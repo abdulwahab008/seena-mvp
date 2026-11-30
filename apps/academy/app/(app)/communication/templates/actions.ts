@@ -437,3 +437,13 @@ export async function previewRender(
 
   return { success: true, renderedText: String(data) };
 }
+
+// A new school starts with an empty library; this adds the standard absence, fee and notice
+// templates (English and Urdu, already published) so the triggers have something to send.
+export async function addStandardTemplates(): Promise<{ error: string | null }> {
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc('seed_default_versioned_templates', { p_tenant_id: null as unknown as string });
+  if (error) return { error: error.message.includes('FORBIDDEN') ? 'Your role cannot add templates.' : 'Could not add the standard templates. Try again.' };
+  revalidatePath('/communication/templates');
+  return { error: null };
+}

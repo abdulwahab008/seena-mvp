@@ -32,6 +32,7 @@ import {
   createNextVersion,
   publishTemplateVersion,
   previewRender,
+  addStandardTemplates,
 } from './actions';
 
 export function calculateSmsSegments(
@@ -554,9 +555,28 @@ export function TemplateDesk({
           <div className="col-span-full py-12 text-center border border-dashed rounded-lg">
             <FileText className="w-10 h-10 mx-auto text-muted-foreground/50 mb-2" />
             <h3 className="font-semibold text-sm">No templates found</h3>
-            <p className="text-xs text-muted-foreground mt-1">
-              Try adjusting your category, audience filter, or search keywords.
-            </p>
+            {templates.length === 0 ? (
+              <>
+                <p className="text-xs text-muted-foreground mt-1">Start from the standard absence, fee and notice messages in English and Urdu.</p>
+                <Button
+                  size="sm"
+                  className="mt-3"
+                  data-testid="add-standard-templates"
+                  onClick={async () => {
+                    const r = await addStandardTemplates();
+                    if (r.error) toast.error(r.error);
+                    else {
+                      toast.success('Standard templates added.');
+                      setTemplates(await getTemplates());
+                    }
+                  }}
+                >
+                  Add standard templates
+                </Button>
+              </>
+            ) : (
+              <p className="text-xs text-muted-foreground mt-1">Try adjusting your category, audience filter, or search keywords.</p>
+            )}
           </div>
         )}
       </div>

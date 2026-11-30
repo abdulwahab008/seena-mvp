@@ -120,3 +120,11 @@ export function libraryErrorMessage(message: string, details?: string | null): s
   if (has('NO_FEE_LEDGER')) return 'The borrower has no active enrolment to post the charge to.';
   return 'Something went wrong. Please try again.';
 }
+
+// The next accession number after the last one used, keeping its prefix and zero padding
+// (LIB-0099 -> LIB-0100), so a clerk registering a pile of books only has to press Register.
+export function nextAccessionNo(last: string | null | undefined): string {
+  const m = /^(.*?)(\d+)$/.exec(last?.trim() ?? '');
+  if (!m) return 'ACC-0001';
+  return m[1] + String(Number(m[2]) + 1).padStart(m[2]!.length, '0');
+}

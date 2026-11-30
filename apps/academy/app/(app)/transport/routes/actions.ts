@@ -46,6 +46,13 @@ export async function addStop(values: Record<string, string>): Promise<ActionRes
   const p = parseValues(transportStopSchema, values);
   if (!p.ok) return { error: p.error };
   const supabase = loose(await supabaseServer());
+  const { data: sameName } = await supabase
+    .from('transport_stop')
+    .select('id')
+    .eq('route_id', p.data.routeId)
+    .ilike('name', p.data.name.replace(/[\\%_]/g, '\\$&'))
+    .limit(1);
+  if (sameName?.length) return { error: 'This route already has a stop with that name.' };
   const { error } = await supabase.rpc('add_transport_stop', {
     p_route_id: p.data.routeId, p_name: p.data.name, p_name_ur: p.data.nameUr, p_lat: p.data.lat, p_lng: p.data.lng,
     p_pickup_time: p.data.pickupTime, p_drop_time: p.data.dropTime, p_fare_slab_id: p.data.fareSlabId,

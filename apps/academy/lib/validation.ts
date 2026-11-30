@@ -3006,7 +3006,7 @@ export const libraryCopySchema = z.object({
   titleId: z.string().uuid('Choose a title'),
   campusId: z.string().uuid('Choose a campus'),
   accessionNo: z.string().trim().min(1, 'Enter the accession number').max(50, 'At most 50 characters'),
-  barcode: z.string().trim().min(1, 'Enter the barcode').max(50, 'At most 50 characters'),
+  barcode: z.string().trim().max(50, 'At most 50 characters').optional(),
   shelf: z.string().trim().max(50, 'At most 50 characters').optional(),
   purchaseCostPkr: z
     .string()
@@ -3051,8 +3051,8 @@ export type LibraryWriteOffInput = z.input<typeof libraryWriteOffSchema>;
 // ── Transport and hostel (FR-P01..P06, FR-Q01..Q06) ────────────────────────
 // Forms post strings; these schemas shape them before the RPC. Every business
 // rule is enforced in the database, not here.
-const tuuid = z.string().uuid('Invalid selection');
-const toptUuid = z.string().optional().transform((v) => (v && v.length > 0 ? v : undefined)).pipe(z.string().uuid('Invalid selection').optional());
+const tuuid = z.string().uuid('Choose an option from the list');
+const toptUuid = z.string().optional().transform((v) => (v && v.length > 0 ? v : undefined)).pipe(z.string().uuid('Choose an option from the list').optional());
 const tdate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose a date');
 const toptDate = z.string().optional().transform((v) => (v && v.length > 0 ? v : undefined)).pipe(z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose a date').optional());
 const toptTime = z.string().optional().transform((v) => (v && v.length > 0 ? v : undefined)).pipe(z.string().regex(/^\d{2}:\d{2}$/, 'Use HH:MM').optional());
@@ -3068,14 +3068,14 @@ const tbool = z.string().optional().transform((v) => v === 'true' || v === 'on')
 // FR-P01
 export const transportRouteSchema = z.object({
   campusId: tuuid,
-  code: z.string().trim().min(1, 'Enter a route code').max(20),
+  code: z.string().trim().toUpperCase().min(1, 'Enter a route code').max(20),
   name: z.string().trim().min(1, 'Enter a route name').max(120),
   shift: z.enum(['morning', 'afternoon'], { message: 'Choose a shift' }),
   active: tbool,
 });
 export const fareSlabSchema = z.object({
   campusId: tuuid,
-  code: z.string().trim().min(1, 'Enter a slab code').max(20),
+  code: z.string().trim().toUpperCase().min(1, 'Enter a slab code').max(20),
   name: z.string().trim().min(1, 'Enter a slab name').max(80),
   amount: trupees('Monthly fare'),
   effectiveFrom: tdate,
@@ -3188,7 +3188,13 @@ const roomTypeEnum = z.enum(['single', 'double', 'triple', 'quad', 'dorm'], { me
 const ROOM_TYPE_BEDS = { single: 1, double: 2, triple: 3, quad: 4 } as const;
 const bedsFitRoomType = (beds: number, type: z.infer<typeof roomTypeEnum>) => type === 'dorm' || ROOM_TYPE_BEDS[type] === beds;
 const BEDS_MISMATCH = { message: 'Beds per room must match the room type (single 1, double 2, triple 3, quad 4; a dorm can have any number)' };
-export const hostelBlockSchema = z.object({
+// A blank "beds per room" follows the room type, so only a dorm needs the number typed.
+const bedsFromType = (v: unknown) => {
+  const o = v as Record<string, unknown>;
+  const type = o?.roomType as keyof typeof ROOM_TYPE_BEDS | undefined;
+  return o && !String(o.bedsPerRoom ?? '').trim() && type && type in ROOM_TYPE_BEDS ? { ...o, bedsPerRoom: String(ROOM_TYPE_BEDS[type]) } : v;
+};
+export const hostelBlockSchema = z.preprocess(bedsFromType, z.object({
   campusId: tuuid,
   code: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{1,6}$/, 'Code is 1 to 6 letters or digits'),
   name: z.string().trim().min(1, 'Enter a block name').max(80),
@@ -3198,7 +3204,7 @@ export const hostelBlockSchema = z.object({
   roomsPerFloor: tint('Rooms per floor', 1, 99).optional().or(z.literal('').transform(() => undefined)),
   roomType: roomTypeEnum,
   wardenStaffId: toptUuid,
-}).refine((v) => bedsFitRoomType(v.bedsPerRoom, v.roomType), BEDS_MISMATCH);
+}).refine((v) => bedsFitRoomType(v.bedsPerRoom, v.roomType), BEDS_MISMATCH));
 export const hostelRoomUpdateSchema = z.object({
   roomId: tuuid,
   bedCount: tint('Bed count', 1, 40),
@@ -3294,7 +3300,7 @@ export const INV_CATEGORIES = ['uniform', 'textbook', 'stationery', 'consumable'
 export const STOCK_REASON_CODES = ['SHRINKAGE', 'DAMAGE', 'EXPIRED', 'FOUND', 'COUNT_ERROR', 'OTHER'] as const;
 const nonNegNumber = (msg: string) => z.coerce.number({ message: msg }).min(0, msg);
 export const invItemSchema = z.object({
-  itemCode: z.string().trim().min(1, 'Enter an item code').max(40),
+  itemCode: z.string().trim().toUpperCase().min(1, 'Enter an item code').max(40),
   name: z.string().trim().min(1, 'Enter an item name').max(200),
   category: z.enum(INV_CATEGORIES, { message: 'Choose a category' }),
   uom: z.string().trim().max(20).optional(),
@@ -3392,10 +3398,10 @@ export const ASSET_CATEGORIES = ['furniture', 'it', 'lab', 'vehicle', 'building'
 export const assetSchema = z
   .object({
     campusId: z.string().uuid('Choose a campus'),
-    tagNo: z.string().trim().min(1, 'Enter a tag number').max(40),
+    tagNo: z.string().trim().toUpperCase().min(1, 'Enter a tag number').max(40),
     name: z.string().trim().min(1, 'Enter a name').max(200),
     category: z.enum(ASSET_CATEGORIES, { message: 'Choose a category' }),
-    purchasedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose the purchase date'),
+    purchasedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose the purchase date').refine((v) => v <= todayPk(), 'The purchase date cannot be in the future'),
     costPkr: z.coerce.number({ message: 'Enter the cost' }).positive('Cost must be more than zero'),
     lifeMonths: z.coerce.number({ message: 'Enter the useful life in months' }).int('Whole months only').min(1).max(1200),
     salvagePkr: z.coerce.number({ message: 'Enter the salvage value' }).min(0).default(0),
