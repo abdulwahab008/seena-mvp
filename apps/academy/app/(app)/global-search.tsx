@@ -6,6 +6,19 @@ import { Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { globalSearch, type GlobalSearchHit } from './global-search-actions';
 
+export type PageLink = { href: string; label: string; section: string };
+
+// Pages are matched in the browser, instantly, so "rooms" or "fee heads" opens the screen without
+// knowing which module it lives in. Every word typed must appear in the label or section.
+function matchPages(pages: PageLink[], q: string): PageLink[] {
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  return pages
+    .filter((p) => words.every((w) => `${p.label} ${p.section}`.toLowerCase().includes(w)))
+    .sort((a, b) => Number(!a.label.toLowerCase().startsWith(words[0]!)) - Number(!b.label.toLowerCase().startsWith(words[0]!)))
+    .slice(0, 6);
+}
+
 const ENTITY_LABEL: Record<string, string> = {
   student: 'Student',
   guardian: 'Guardian',
@@ -23,7 +36,7 @@ const MATCH_LABEL: Record<string, string> = {
   name_ur: 'Urdu name',
 };
 
-export function GlobalSearch() {
+export function GlobalSearch({ pages = [] }: { pages?: PageLink[] }) {
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState('');
@@ -32,6 +45,7 @@ export function GlobalSearch() {
   const [error, setError] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(false);
   const [active, setActive] = React.useState(0);
+  const pageHits = React.useMemo(() => matchPages(pages, query.trim()), [pages, query]);
 
   const inputRef = React.useRef<HTMLInputElement>(null);
   // Responses can land out of order; only the newest query may paint.
@@ -99,7 +113,14 @@ export function GlobalSearch() {
       setOpen(false);
       return;
     }
-    if (results.length === 0) return;
+    if (results.length === 0) {
+      if (e.key === 'Enter' && pageHits[0]) {
+        e.preventDefault();
+        setOpen(false);
+        router.push(pageHits[0].href);
+      }
+      return;
+    }
 
     if (e.key === 'ArrowDown') {
       e.preventDefault();
@@ -113,7 +134,7 @@ export function GlobalSearch() {
     }
   };
 
-  const showEmpty = !loading && !error && query.trim().length >= 2 && results.length === 0;
+  const showEmpty = !loading && !error && query.trim().length >= 2 && results.length === 0 && pageHits.length === 0;
 
   return (
     <>
@@ -149,7 +170,7 @@ export function GlobalSearch() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={onInputKeyDown}
-                placeholder="GR number, name, B-Form, CNIC, phone or challan no."
+                placeholder="A page (e.g. rooms, fee heads), or GR number, name, CNIC, phone, challan no."
                 data-testid="global-search-input"
                 className="h-12 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
                 role="combobox"
@@ -162,6 +183,27 @@ export function GlobalSearch() {
             </div>
 
             <div className="max-h-[min(24rem,60vh)] overflow-y-auto">
+              {pageHits.length > 0 ? (
+                <ul aria-label="Pages" className="border-b py-1" data-testid="global-search-pages">
+                  {pageHits.map((p) => (
+                    <li key={p.href}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOpen(false);
+                          router.push(p.href);
+                        }}
+                        className="flex w-full items-center gap-3 px-4 py-2 text-left text-sm hover:bg-muted"
+                        data-testid={`global-search-page-${p.href}`}
+                      >
+                        <span className="w-16 shrink-0 text-xs text-muted-foreground">Page</span>
+                        <span className="min-w-0 flex-1 truncate font-medium">{p.label}</span>
+                        <span className="shrink-0 text-xs text-muted-foreground">{p.section}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
               {error ? (
                 <p className="px-4 py-6 text-sm text-destructive" data-testid="global-search-error">
                   {error}

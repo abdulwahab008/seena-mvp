@@ -28,6 +28,7 @@ import { todayPk } from '@/lib/dates';
 import { formatPkrCompact } from '@/lib/format-money';
 import { STEP_META } from '../onboarding/step-meta';
 import { TeacherDashboard } from './teacher-dashboard';
+import { isPageHiddenFromRole } from '@/lib/navigation';
 
 type Summary = {
   students_active: number;
@@ -62,11 +63,17 @@ const MONTH = new Intl.DateTimeFormat('en-PK', { month: 'long', year: 'numeric',
 
 export const dynamic = 'force-dynamic';
 
+// Each role sees the first few its sidebar includes, so a librarian is not offered "Enter marks".
 const QUICK_LINKS = [
+  { href: '/front-desk', label: 'Admit a student', icon: Home },
   { href: '/attendance/register', label: 'Mark attendance', icon: BadgeCheck },
   { href: '/fees/counter', label: 'Collect fees', icon: Wallet, collectorsOnly: true },
   { href: '/students', label: 'Find a student', icon: Users },
   { href: '/exams/marks', label: 'Enter marks', icon: GraduationCap },
+  { href: '/library/circulation', label: 'Issue a book', icon: BookOpen },
+  { href: '/transport/dashboard', label: 'Transport', icon: Bus },
+  { href: '/expenses/vouchers', label: 'Record an expense', icon: Receipt },
+  { href: '/staff', label: 'Staff', icon: UserCog },
 ];
 
 export default async function DashboardPage() {
@@ -81,7 +88,7 @@ export default async function DashboardPage() {
     return <TeacherDashboard userId={verified.claims.sub} />;
   }
   const showFees = hasFeeAccess(role);
-  const quickLinks = QUICK_LINKS.filter((l) => !l.collectorsOnly || canCollectFees(role));
+  const quickLinks = QUICK_LINKS.filter((l) => (!l.collectorsOnly || canCollectFees(role)) && !isPageHiddenFromRole(l.href, role)).slice(0, 6);
 
   // RLS scopes every one of these to the caller's tenant and campuses, so the
   // dashboard needs no tenant filter of its own.
