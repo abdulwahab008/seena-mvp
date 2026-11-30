@@ -14,7 +14,11 @@ const schema = z.object({ fromSectionId: z.string().min(1, 'Choose a section') }
 
 export function AutofillControls({ versionId, sectionId, otherSections }: { versionId: string; sectionId: string; otherSections: { id: string; label: string }[] }) {
   const [pending, startTransition] = useTransition();
-  const { register, handleSubmit } = useForm<z.infer<typeof schema>>({ resolver: zodResolver(schema), defaultValues: { fromSectionId: '' } });
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<z.infer<typeof schema>>({ resolver: zodResolver(schema), defaultValues: { fromSectionId: '' } });
   const fill = () =>
     startTransition(async () => {
       const r = await autofillSection(versionId, sectionId);
@@ -46,6 +50,7 @@ export function AutofillControls({ versionId, sectionId, otherSections }: { vers
                 </option>
               ))}
             </select>
+            {errors.fromSectionId && <p className="text-xs text-destructive">{errors.fromSectionId.message}</p>}
           </div>
           <Button type="submit" variant="outline" disabled={pending}>
             Copy

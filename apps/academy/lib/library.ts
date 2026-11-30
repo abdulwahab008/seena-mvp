@@ -104,7 +104,7 @@ export function libraryErrorMessage(message: string, details?: string | null): s
   if (has('COPY_NOT_FOUND')) return 'No copy has that barcode.';
   if (has('COPY_NOT_AVAILABLE')) return 'This copy is not available for issue.';
   if (has('INVALID_STATUS_CHANGE')) return 'That status change is not allowed.';
-  if (has('NO_POLICY')) return 'No borrowing policy applies to this borrower yet.';
+  if (has('NO_POLICY')) return 'No borrowing policy covers this borrower yet. Add one under Library > Policies (loan limit and period for students or staff).';
   if (has('LIMIT_EXCEEDED')) return `Borrowing limit reached${details ? ` (${details})` : ''}.`;
   if (has('BORROWER_BLOCKED')) return `Borrower is blocked for unpaid library fines${details ? `: ${details}` : ''}.`;
   if (has('BORROWER_NOT_FOUND')) return 'No borrower was found for that card.';
