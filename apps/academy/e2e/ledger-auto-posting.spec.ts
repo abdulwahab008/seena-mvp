@@ -17,9 +17,8 @@ test('fees post to the ledger on their own, past fees are backfilled once, and t
   await expect(page).not.toHaveURL(/\/login/);
 
   await page.goto('/accounts');
+  // Setting up the chart posts the fee collected before it, so nothing is left for "Post past records".
   await page.getByRole('button', { name: 'Set up the standard chart of accounts' }).click();
-  await page.getByRole('button', { name: 'Post past records' }).click();
-  await expect(page.getByText('Posted 1 past record.')).toBeVisible();
   await expect(page.getByTestId('journal-entry').filter({ hasText: 'Fee received · early' })).toContainText('auto');
   await page.getByRole('button', { name: 'Post past records' }).click();
   await expect(page.getByText('Everything is already posted.')).toBeVisible();
