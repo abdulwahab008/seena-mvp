@@ -52,17 +52,19 @@ export default async function StudentResultsPage() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground">Overall Score</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {totalObtained} <span className="text-sm font-normal text-muted-foreground">/ {totalMax}</span>
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">Aggregate: {overallPercentage}%</p>
-          </CardContent>
-        </Card>
+        {results.length > 0 && (
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-xs font-medium text-muted-foreground">Overall Score</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">
+                {totalObtained} <span className="text-sm font-normal text-muted-foreground">/ {totalMax}</span>
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">Aggregate: {overallPercentage}%</p>
+            </CardContent>
+          </Card>
+        )}
 
         {/* AC 2: When show_rank is enabled, display student's own rank. When disabled, RLS returns 0 rows and this card is hidden */}
         {latestPosition && latestPosition.is_ranked && latestPosition.rank_in_section && (

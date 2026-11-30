@@ -14,7 +14,7 @@ import { issueStudentLogins, resetSectionPasswords, type ResetSlip } from './bul
 const SELECT = 'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm';
 const schema = z.object({ sectionId: z.string().min(1, 'Choose a section') });
 
-export function BulkPasswordReset({ sections, campuses }: { sections: { id: string; label: string }[]; campuses: { id: string; name: string }[] }) {
+export function BulkPasswordReset({ sections, campuses }: { sections: { id: string; label: string }[]; campuses: { id: string; name: string; loginClass: number }[] }) {
   const [pending, startTransition] = useTransition();
   const [confirming, setConfirming] = useState(false);
   const [slips, setSlips] = useState<ResetSlip[] | null>(null);
@@ -28,9 +28,10 @@ export function BulkPasswordReset({ sections, campuses }: { sections: { id: stri
       toast.success(`Reset ${r.slips?.length ?? 0} student passwords. Print the slips now; they are not shown again.`);
     });
   const [campusId, setCampusId] = useState(campuses.length === 1 ? campuses[0]!.id : '');
+  const [fromClass, setFromClass] = useState(campuses.length === 1 ? campuses[0]!.loginClass : 6);
   const issue = () =>
     startTransition(async () => {
-      const r = await issueStudentLogins(campusId);
+      const r = await issueStudentLogins(campusId, fromClass);
       if (r.error) return void toast.error(r.error);
       setSlips(r.slips ?? []);
       toast.success(`Issued ${r.slips?.length ?? 0} student logins. Print the slips now; they are not shown again.`);
@@ -44,11 +45,29 @@ export function BulkPasswordReset({ sections, campuses }: { sections: { id: stri
         <div className="flex flex-wrap items-end gap-2 print:hidden">
           <div className="min-w-56 space-y-1">
             <Label htmlFor="il-campus">Campus</Label>
-            <select id="il-campus" className={SELECT} value={campusId} onChange={(e) => setCampusId(e.target.value)}>
+            <select
+              id="il-campus"
+              className={SELECT}
+              value={campusId}
+              onChange={(e) => {
+                setCampusId(e.target.value);
+                setFromClass(campuses.find((c) => c.id === e.target.value)?.loginClass ?? 6);
+              }}
+            >
               <option value="">Choose…</option>
               {campuses.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="il-from-class">From class</Label>
+            <select id="il-from-class" className={SELECT} value={fromClass} onChange={(e) => setFromClass(Number(e.target.value))}>
+              {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
+                <option key={n} value={n}>
+                  Class {n} and above
                 </option>
               ))}
             </select>

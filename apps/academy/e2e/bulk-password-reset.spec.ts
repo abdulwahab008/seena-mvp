@@ -51,5 +51,5 @@ test('an owner issues portal logins to students who have none and gets their sli
   await expect(slip).toContainText(gr.gr_number);
 
   await page.getByTestId('issue-student-logins').click();
-  await expect(page.getByText('Every student from the login class upward already has a login.')).toBeVisible();
+  await expect(page.getByText('No student from Class 1 upward is without a login.')).toBeVisible();
 });

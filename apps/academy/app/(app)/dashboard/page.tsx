@@ -84,7 +84,7 @@ export default async function DashboardPage() {
   const [summary, sections, attendanceToday, recentStudents, setup] = await Promise.all([
     supabase.rpc('dashboard_summary'),
     supabase.from('class_section').select('id', { count: 'exact', head: true }).eq('is_active', true),
-    supabase.from('attendance_day').select('status').eq('attendance_date', today),
+    supabase.from('attendance_day').select('status, enrolment!inner(id)').eq('attendance_date', today).is('enrolment.deleted_at', null),
     supabase
       .from('student')
       .select('id, name_en, gr_number, created_at')
