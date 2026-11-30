@@ -3,6 +3,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { pkr } from '@/lib/rpc-action';
 import { PrintButton } from './print-button';
+import { formatDateTimePk } from '@/lib/dates';
 
 type Receipt = {
   serial: string;
@@ -37,7 +38,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
               {r.student.name} · GR {r.student.gr_number}
             </p>
             <p className="text-muted-foreground">
-              Class {r.student.class ?? '—'} · {new Date(r.sold_at).toLocaleString('en-PK', { timeZone: 'Asia/Karachi' })} · {r.settlement === 'cash' ? 'Cash' : 'Charged to fee'}
+              Class {r.student.class ?? '—'} · {formatDateTimePk(r.sold_at)} · {r.settlement === 'cash' ? 'Cash' : 'Charged to fee'}
             </p>
           </div>
           <table className="w-full">

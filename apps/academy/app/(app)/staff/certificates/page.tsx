@@ -2,6 +2,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { getCurrentActor, isHrWriter, one } from '@/lib/hr/current-role';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { IssueCertificateForm, TemplateForm } from './certificate-forms';
+import { formatDatePk } from '@/lib/dates';
 
 export const dynamic = 'force-dynamic';
 
@@ -50,7 +51,7 @@ export default async function StaffCertificatesPage() {
             <div key={c.id} className="flex flex-wrap items-center justify-between gap-2 border-b pb-2" data-testid="certificate-row">
               <span>
                 <strong>{c.certificate_no}</strong> · {c.cert_type} · {one(c.staff)?.full_name}{' '}
-                <span className="text-xs text-muted-foreground">issued {new Date(c.issued_at).toLocaleDateString('en-PK', { timeZone: 'Asia/Karachi' })}{c.override_id ? ' · released by Owner override' : ''}</span>
+                <span className="text-xs text-muted-foreground">issued {formatDatePk(c.issued_at)}{c.override_id ? ' · released by Owner override' : ''}</span>
               </span>
               <a href={`/api/staff-certificates/${c.id}/pdf`} target="_blank" rel="noreferrer" className="text-primary underline" data-testid="print-certificate">
                 Print / download PDF

@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ExportDrilldownButton } from '../export-button';
+import { formatDateTimePk } from '@/lib/dates';
 
 // FR-S04: the rows behind a dashboard number. Reads the live drill-down views
 // (security_invoker, so the base tables' RLS bounds what comes back).
@@ -104,7 +105,7 @@ export default async function DrilldownPage({ params, searchParams }: { params: 
       {rec?.exceeds_tolerance && (
         <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" data-testid="reconciliation-notice">
           The dashboard figure and these live rows differ by {Number(rec.delta_pct).toFixed(2)}%. Dashboard (aggregate): {slug === 'absentees' ? Number(rec.agg_value) : pkr(Number(rec.agg_value))}; live now:{' '}
-          {slug === 'absentees' ? Number(rec.live_value) : pkr(Number(rec.live_value))}. The aggregate was last refreshed {rec.agg_refreshed_at ? new Date(rec.agg_refreshed_at).toLocaleString('en-PK', { timeZone: 'Asia/Karachi' }) : 'never'} — a back-dated entry since then explains the gap.
+          {slug === 'absentees' ? Number(rec.live_value) : pkr(Number(rec.live_value))}. The aggregate was last refreshed {rec.agg_refreshed_at ? formatDateTimePk(rec.agg_refreshed_at) : 'never'} — a back-dated entry since then explains the gap.
         </div>
       )}
 
