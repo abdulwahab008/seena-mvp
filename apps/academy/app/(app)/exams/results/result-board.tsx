@@ -74,6 +74,7 @@ export function ResultBoard({ examTermId, termName, sections }: Props) {
             onChange={(e) => {
               setSectionId(e.target.value);
               setSheet(null);
+              if (e.target.value) void load(e.target.value);
             }}
           >
             <option value="">Choose a section…</option>
