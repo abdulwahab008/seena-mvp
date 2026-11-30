@@ -8,7 +8,7 @@ import { loose, parseValues, rpcError, todayPk, type ActionResult, type LooseCli
 
 const MESSAGES = {
   ROUTE_FULL: 'Route full: no seats left. Add the student to the waiting list below.',
-  ROUTE_NO_VEHICLE: 'No vehicle is assigned to this route on that date, so seats cannot be counted.',
+  ROUTE_NO_VEHICLE: 'No vehicle is assigned to this route on that date, so seats cannot be counted. Assign one under Transport > Assignments first.',
   ROUTE_INACTIVE: 'This route is inactive.',
   ALLOCATION_OVERLAP: 'The student already has a bus allocation overlapping these dates.',
   ALLOCATION_NOT_FOUND: 'No current allocation was found for this student.',

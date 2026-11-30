@@ -16,6 +16,7 @@ const fail = (key: MessageKey, vars?: Record<string, string>): LeaveResult => ({
 function mapSubmitError(message: string, detail: string | undefined): LeaveResult {
   if (message.includes('LEAVE_END_BEFORE_START')) return fail('leave.errEndBeforeStart');
   if (message.includes('LEAVE_OVERLAP')) return fail('leave.errOverlap', { date: /date=(\d{4}-\d{2}-\d{2})/.exec(detail ?? message)?.[1] ?? '' });
+  if (message.includes('LEAVE_TOO_OLD')) return fail('leave.errTooOld');
   if (message.includes('REMARKS_TOO_LONG')) return fail('leave.errRemarks');
   if (message.includes('FORBIDDEN') || message.includes('42501')) return fail('leave.errForbidden');
   return fail('leave.errGeneric');

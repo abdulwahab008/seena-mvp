@@ -6,8 +6,8 @@ import { usePathname } from 'next/navigation';
 import { ChevronRight, LogOut, Menu, User, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { breadcrumbsFor } from '@/lib/navigation';
-import type { FeatureSet } from '@/lib/features';
+import { NAV_SECTIONS, breadcrumbsFor, navSectionsForRole } from '@/lib/navigation';
+import { visibleNavSections, type FeatureSet } from '@/lib/features';
 import { SidebarContent } from './sidebar';
 import { GlobalSearch } from './global-search';
 import { CampusSwitcher, type CampusOption } from './campus-switcher';
@@ -138,6 +138,15 @@ export function AppHeader({
 }) {
   const [drawer, setDrawer] = React.useState(false);
   const pathname = usePathname();
+  const pages = React.useMemo(() => {
+    const forRole = navSectionsForRole(NAV_SECTIONS, role);
+    const sections = features ? visibleNavSections(forRole, features) : forRole;
+    return sections.flatMap((s) =>
+      s.items.flatMap((i) =>
+        i.tabs ? i.tabs.map((t) => ({ href: t.href, label: t.label, section: i.label })) : [{ href: i.href, label: i.label, section: s.label }],
+      ),
+    );
+  }, [role, features]);
 
   // A drawer that survives navigation hides the page the user just asked for.
   React.useEffect(() => setDrawer(false), [pathname]);
@@ -173,7 +182,7 @@ export function AppHeader({
 
         <div className="ml-auto flex items-center gap-2">
           <CampusSwitcher campuses={campuses} activeId={activeCampusId} />
-          <GlobalSearch />
+          <GlobalSearch pages={pages} />
           <UserMenu email={email} role={role} />
         </div>
       </header>

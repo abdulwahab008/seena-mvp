@@ -5,6 +5,7 @@ import { getCurrentActor, isHrWriter, one } from '@/lib/hr/current-role';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ClearButton, CompleteExitForm, WaiveForm } from '../exit-forms';
+import { formatDateTimePk, formatDatePk } from '@/lib/dates';
 
 export const dynamic = 'force-dynamic';
 
@@ -72,7 +73,7 @@ export default async function StaffExitPage({ params }: { params: Promise<{ exit
                   <p className="font-medium">{i.item_name}</p>
                   <p className="text-xs text-muted-foreground">
                     Owner: {i.owner_role.replace('_', ' ')}
-                    {done && i.cleared_at ? ` · cleared ${new Date(i.cleared_at).toLocaleDateString('en-PK', { timeZone: 'Asia/Karachi' })}` : ''}
+                    {done && i.cleared_at ? ` · cleared ${formatDatePk(i.cleared_at)}` : ''}
                     {waived ? ` · waived: ${i.waiver_reason}` : ''}
                   </p>
                 </div>
@@ -110,7 +111,7 @@ export default async function StaffExitPage({ params }: { params: Promise<{ exit
           </CardContent>
         </Card>
       )}
-      {!open && exit.completed_at && <p className="text-sm text-muted-foreground">Completed {new Date(exit.completed_at).toLocaleString('en-PK', { timeZone: 'Asia/Karachi' })}. Access was revoked at that moment.</p>}
+      {!open && exit.completed_at && <p className="text-sm text-muted-foreground">Completed {formatDateTimePk(exit.completed_at)}. Access was revoked at that moment.</p>}
     </div>
   );
 }

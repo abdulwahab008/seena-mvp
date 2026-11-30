@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { leaveApplicationSchema, type LeaveApplicationInput } from '@/lib/validation';
+import { toPkDate } from '@/lib/dates';
 import { t, type Lang, type MessageKey } from '@/lib/i18n/messages';
 import { cancelLeave, submitLeave, type LeaveResult } from './actions';
 import { Button } from '@/components/ui/button';
@@ -63,7 +64,7 @@ export function LeaveForm({ lang, students }: { lang: Lang; students: { enrolmen
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="leaveFrom">{t(lang, 'leave.from')}</Label>
-          <Input id="leaveFrom" type="date" {...form.register('fromDate')} />
+          <Input id="leaveFrom" type="date" min={toPkDate(new Date(Date.now() - 7 * 86400000))} {...form.register('fromDate')} />
           {errors.fromDate && <p className="text-sm text-destructive">{msg(errors.fromDate.message)}</p>}
         </div>
         <div className="space-y-2">

@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
+import { pkNow } from './support/pk-time';
 
 // FR-J06: subject-wise analytics.
 //
@@ -109,7 +110,7 @@ test('a parent sees their child against the section average; a small section is 
   // so only three ranked candidates remain, and refresh.
   await db.from('result_withhold').insert(
     enrolments.slice(3).flatMap((enrolmentId) =>
-      terms.map((t) => ({ tenant_id: tenant, campus_id: campusId, exam_term_id: t.termId, enrolment_id: enrolmentId, reason: 'discipline', cutoff_date: new Date().toISOString().slice(0, 10) })),
+      terms.map((t) => ({ tenant_id: tenant, campus_id: campusId, exam_term_id: t.termId, enrolment_id: enrolmentId, reason: 'discipline', cutoff_date: pkNow().toISOString().slice(0, 10) })),
     ),
   );
   await db.rpc('fn_refresh_subject_averages', { p_exam_term_id: terms[0]!.termId });

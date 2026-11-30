@@ -137,6 +137,32 @@ export function TemplateDesigner({
     });
   };
 
+  // A new school needs all three certificates; this creates and activates the standard wording for
+  // each in one press instead of three create-then-activate rounds.
+  const onCreateStandard = () => {
+    startTransition(async () => {
+      for (const type of Object.keys(DEFAULT_TITLE) as CertificateType[]) {
+        const fd = new FormData();
+        fd.set('certificateType', type);
+        fd.set('title', DEFAULT_TITLE[type]);
+        fd.set('bodyHtml', starterBody(type, catalog));
+        fd.set('boardCode', '');
+        fd.set('language', 'en');
+        fd.set('pageSize', 'A4');
+        fd.set('campusId', newScope === TENANT_DEFAULT ? '' : newScope);
+        const created = await createCertificateTemplate(fd);
+        const activated = created.templateId ? await activateCertificateTemplate(created.templateId) : created;
+        if (created.error || activated.error) {
+          toast.error(`${DEFAULT_TITLE[type]}: ${created.error ?? activated.error}`);
+          router.refresh();
+          return;
+        }
+      }
+      toast.success('Transfer, Character and Bonafide certificates are ready to issue.');
+      router.refresh();
+    });
+  };
+
   const onSave = () => {
     if (!selectedId) return;
     const fd = new FormData();
@@ -298,9 +324,16 @@ export function TemplateDesigner({
           />
         </div>
 
-        <Button type="button" disabled={pending} onClick={onCreate} data-testid="cert-new-submit">
-          Create draft
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" disabled={pending} onClick={onCreate} data-testid="cert-new-submit">
+            Create draft
+          </Button>
+          {templates.length === 0 && (
+            <Button type="button" variant="outline" disabled={pending} onClick={onCreateStandard} data-testid="cert-create-standard">
+              Use standard wording for all three
+            </Button>
+          )}
+        </div>
       </section>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">

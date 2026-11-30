@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
+import { pkNow } from './support/pk-time';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'http://127.0.0.1:54321';
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -14,7 +15,7 @@ const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 // day, which would throw off this test's own exact day-count arithmetic,
 // same reasoning as this batch's late_fee_rules.test.sql pgTAP file.
 function findSafePeriod(): { period: string; dueDate: string } {
-  const now = new Date();
+  const now = pkNow();
   for (let offset = 0; offset < 12; offset++) {
     const periodStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset, 1));
     const periodEnd = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset + 1, 0));

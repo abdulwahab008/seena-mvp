@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
+import { pkNow } from './support/pk-time';
 
 // FR-H12: the Principal sees a class-subject behind plan, refreshes the grid, and acknowledges it with a reason.
 
@@ -17,7 +18,7 @@ test('the Principal sees a behind class-subject and acknowledges it with a reaso
     .select('id, code');
   const phy = subjects!.find((s) => s.code === 'PHY')!;
   const mth = subjects!.find((s) => s.code === 'MTH')!;
-  const lastMonth = new Date();
+  const lastMonth = pkNow();
   lastMonth.setUTCMonth(lastMonth.getUTCMonth() - 1, 1);
   const target = lastMonth.toISOString().slice(0, 7) + '-01';
   // Physics has a plan whose chapters are all overdue and none is covered; Maths has no target months.

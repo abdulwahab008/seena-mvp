@@ -91,9 +91,9 @@ export default async function HostelPage({ searchParams }: { searchParams: Promi
                 { name: 'name', label: 'Block name', required: true, placeholder: 'Iqbal Block' },
                 { name: 'gender', label: 'Block is for', type: 'select', required: true, options: [{ value: 'male', label: 'Boys' }, { value: 'female', label: 'Girls' }] },
                 { name: 'rooms', label: 'Rooms', type: 'number', required: true, min: '1' },
-                { name: 'bedsPerRoom', label: 'Beds per room', type: 'number', required: true, min: '1' },
-                { name: 'roomsPerFloor', label: 'Rooms per floor', type: 'number', min: '1', placeholder: '10' },
                 { name: 'roomType', label: 'Room type', type: 'select', required: true, defaultValue: 'quad', options: ['single', 'double', 'triple', 'quad', 'dorm'].map((r) => ({ value: r, label: r })) },
+                { name: 'bedsPerRoom', label: 'Beds per room', type: 'number', min: '1', placeholder: 'From room type' },
+                { name: 'roomsPerFloor', label: 'Rooms per floor', type: 'number', min: '1', placeholder: '10' },
                 { name: 'wardenStaffId', label: 'Warden', type: 'select', options: ((staff ?? []) as { id: string; full_name: string }[]).map((s) => ({ value: s.id, label: s.full_name })) },
               ]}
             />

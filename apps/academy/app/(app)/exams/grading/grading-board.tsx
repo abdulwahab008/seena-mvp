@@ -75,7 +75,7 @@ const today = () => todayPk();
  * purpose: a boundary is far easier to fix while you can still see the band
  * that leaves the gap, and the database stays the gate either way.
  */
-export function GradingSchemeBoard({ schemes, canEdit }: { schemes: GradingSchemeRow[]; canEdit: boolean }) {
+export function GradingSchemeBoard({ schemes, canEdit, defaultEffectiveFrom }: { schemes: GradingSchemeRow[]; canEdit: boolean; defaultEffectiveFrom?: string }) {
   const router = useRouter();
   const [editing, setEditing] = useState<{ schemeId?: string; board: Board; name: string; effectiveFrom: string } | null>(
     null,
@@ -87,7 +87,7 @@ export function GradingSchemeBoard({ schemes, canEdit }: { schemes: GradingSchem
   const coverageError = editing ? gradingBandCoverageError(bands) : null;
 
   const openNew = () => {
-    setEditing({ board: 'FBISE', name: '', effectiveFrom: today() });
+    setEditing({ board: 'FBISE', name: '', effectiveFrom: defaultEffectiveFrom ?? today() });
     setBands([]);
   };
 

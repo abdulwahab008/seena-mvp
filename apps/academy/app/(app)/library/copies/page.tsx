@@ -124,7 +124,11 @@ export default async function LibraryCopiesPage({ searchParams }: { searchParams
                 <CardTitle className="text-base">Register a copy</CardTitle>
               </CardHeader>
               <CardContent>
-                <RegisterCopyForm titleId={title.id} campuses={await activeCampusFirst(campuses)} />
+                <RegisterCopyForm
+                  titleId={title.id}
+                  campuses={await activeCampusFirst(campuses)}
+                  lastAccession={(await supabase.from('library_copy').select('accession_no').order('created_at', { ascending: false }).limit(1).maybeSingle()).data?.accession_no ?? null}
+                />
               </CardContent>
             </Card>
           )}

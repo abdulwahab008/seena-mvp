@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
+import { pkNow } from './support/pk-time';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'http://127.0.0.1:54321';
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -99,7 +100,7 @@ test('an owner recomputes a monthly attendance summary and a class teacher canno
   const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false } });
   const { data: enrolment, error: enrolFetchError } = await admin.from('enrolment').select('id').eq('student_id', studentId!).single();
   if (enrolFetchError || !enrolment) throw enrolFetchError ?? new Error('enrolment not found after UI enrol');
-  const today = new Date().toISOString().slice(0, 10);
+  const today = pkNow().toISOString().slice(0, 10);
   const { error: seedError } = await admin.from('attendance_day').insert({
     tenant_id: tenantId,
     campus_id: campusId,
@@ -112,8 +113,8 @@ test('an owner recomputes a monthly attendance summary and a class teacher canno
   });
   if (seedError) throw seedError;
 
-  const year = new Date().getFullYear();
-  const month = new Date().getMonth() + 1;
+  const year = pkNow().getUTCFullYear();
+  const month = pkNow().getUTCMonth() + 1;
 
   await page.goto('/attendance/monthly-summary');
   await page.waitForLoadState('networkidle');

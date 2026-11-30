@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
 import { ActionForm } from '@/components/action-form';
 import { pkr } from '@/lib/rpc-action';
+import { pickActiveCampus } from '@/lib/campus-context';
 import { createAssetAction, disposeAssetAction, runDepreciationAction } from './actions';
 
 export default async function AssetsPage() {
@@ -80,7 +81,7 @@ export default async function AssetsPage() {
               submitLabel="Register asset"
               action={createAssetAction}
               fields={[
-                { name: 'campusId', label: 'Campus', type: 'select', required: true, options: (campuses ?? []).map((c) => ({ value: c.id, label: c.name })) },
+                { name: 'campusId', label: 'Campus', type: 'select', required: true, defaultValue: (await pickActiveCampus(campuses))?.id, options: (campuses ?? []).map((c) => ({ value: c.id, label: c.name })) },
                 { name: 'tagNo', label: 'Tag number' },
                 { name: 'name', label: 'Name' },
                 { name: 'category', label: 'Category', type: 'select', required: true, options: ['furniture', 'it', 'lab', 'vehicle', 'building', 'other'].map((c) => ({ value: c, label: c })) },

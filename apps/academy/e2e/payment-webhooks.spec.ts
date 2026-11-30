@@ -44,8 +44,8 @@ async function seedIntent() {
   must(await owner$.rpc('publish_fee_structure', { p_structure_id: structure as string }), 'publish');
   const student = must(await owner$.rpc('create_student', { p_campus_id: campus!.id, p_name_en: 'Webhook Kid', p_dob: '2015-01-01', p_gender: 'male' }), 'student');
   const enrol = must(await owner$.rpc('enrol_student', { p_section_id: section as string, p_student_id: student as string }), 'enrol');
-  const now = new Date();
-  must(await owner$.rpc('generate_challans', { p_campus_id: campus!.id, p_session_id: session!.id, p_period: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 15)).toISOString().slice(0, 10), p_dry_run: false }), 'challans');
+  const period = `${new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' }).slice(0, 7)}-15`;
+  must(await owner$.rpc('generate_challans', { p_campus_id: campus!.id, p_session_id: session!.id, p_period: period, p_dry_run: false }), 'challans');
   const { data: challan } = await db.from('fee_challan').select('id').eq('enrolment_id', enrol as string).single();
 
   const merchant = `MC-${runId}`;

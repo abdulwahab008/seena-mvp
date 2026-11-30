@@ -3,6 +3,7 @@ import { getCurrentActor, isHrWriter, todayKarachi } from '@/lib/hr/current-role
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AttendanceRuleForm, ClockOffsetForm, MapCodeForm, RegisterDeviceForm } from './biometric-forms';
+import { formatDateTimePk } from '@/lib/dates';
 
 export const dynamic = 'force-dynamic';
 
@@ -71,7 +72,7 @@ export default async function BiometricPage({ searchParams }: { searchParams: Pr
                   {d.device_serial} {d.label ? <span className="text-muted-foreground">· {d.label}</span> : null}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {d.last_seen_at ? `Last batch ${new Date(d.last_seen_at).toLocaleString('en-PK', { timeZone: 'Asia/Karachi' })}` : 'No batch received yet'} ·{' '}
+                  {d.last_seen_at ? `Last batch ${formatDateTimePk(d.last_seen_at)}` : 'No batch received yet'} ·{' '}
                   {(maps ?? []).filter((m) => m.device_id === d.id).length} staff mapped
                 </p>
               </div>
@@ -91,7 +92,7 @@ export default async function BiometricPage({ searchParams }: { searchParams: Pr
           {(unmatched.data ?? []).map((u) => (
             <div key={`${u.device_id}-${u.staff_device_code}`} className="space-y-2 border-b pb-3" data-testid="unmatched-row">
               <p>
-                Code <strong>{u.staff_device_code}</strong> on {u.device_serial}: {Number(u.punches)} punch(es), last {new Date(u.last_punch).toLocaleString('en-PK', { timeZone: 'Asia/Karachi' })}
+                Code <strong>{u.staff_device_code}</strong> on {u.device_serial}: {Number(u.punches)} punch(es), last {formatDateTimePk(u.last_punch)}
               </p>
               {canWrite && <MapCodeForm devices={deviceList} staff={staffOptions} defaultDeviceId={u.device_id} defaultCode={u.staff_device_code} />}
             </div>

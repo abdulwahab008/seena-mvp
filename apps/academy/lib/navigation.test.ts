@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { readdirSync, existsSync } from 'node:fs';
 import path from 'node:path';
-import { NAV_SECTIONS, navSectionsForRole, type NavItem } from './navigation';
+import { NAV_SECTIONS, isPageHiddenFromRole, navSectionsForRole, type NavItem } from './navigation';
 
 /** Every page an item opens: its tabs, or the item itself. */
 const pages = (items: NavItem[]) => items.flatMap((i) => (i.tabs ? i.tabs.map((t) => t.href) : [i.href]));
@@ -108,5 +108,16 @@ describe('sidebar by role (audit: everyone saw every module)', () => {
     expect(sectionIds('librarian')).not.toContain('payroll');
     expect(sectionIds('admissions_officer')).toContain('admissions');
     expect(sectionIds('admissions_officer')).not.toContain('payroll');
+  });
+});
+
+describe('pages outside a role', () => {
+  it('are hidden only when they are exact sidebar pages the role is not shown', () => {
+    expect(isPageHiddenFromRole('/payroll/runs', 'subject_teacher')).toBe(true);
+    expect(isPageHiddenFromRole('/payroll/runs', 'owner')).toBe(false);
+    expect(isPageHiddenFromRole('/homework', 'subject_teacher')).toBe(false);
+    expect(isPageHiddenFromRole('/exams/marks', 'class_teacher')).toBe(false);
+    expect(isPageHiddenFromRole('/students/some-id', 'subject_teacher')).toBe(false);
+    expect(isPageHiddenFromRole('/not-in-the-sidebar', 'subject_teacher')).toBe(false);
   });
 });

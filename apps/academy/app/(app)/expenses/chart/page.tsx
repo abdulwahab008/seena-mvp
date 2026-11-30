@@ -1,6 +1,7 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { ExpenseChartDesk } from './expense-chart-desk';
 import { getExpenseChartData } from './actions';
+import { pickActiveCampus } from '@/lib/campus-context';
 
 /**
  * FR-L10 — Expense Head Chart of Accounts with Monthly Budgets.
@@ -66,7 +67,7 @@ export default async function ExpenseChartPage({
   // Resolve active filters
   const campusId = campuses.some((c) => c.id === params.campus)
     ? params.campus!
-    : campuses[0]?.id ?? null;
+    : ((await pickActiveCampus(campuses))?.id ?? null);
   const sessionId = sessions.some((s) => s.id === params.session)
     ? params.session!
     : sessions.find((s) => s.status === 'active')?.id ?? sessions[0]?.id ?? null;

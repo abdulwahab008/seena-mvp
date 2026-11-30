@@ -17,7 +17,7 @@ export async function registerCopy(input: LibraryCopyInput): Promise<Result> {
     p_title_id: p.data.titleId,
     p_campus_id: p.data.campusId,
     p_accession_no: p.data.accessionNo,
-    p_barcode: p.data.barcode,
+    p_barcode: p.data.barcode || p.data.accessionNo,
     p_shelf: p.data.shelf || undefined,
     p_purchase_cost: pkrToPaisa(p.data.purchaseCostPkr),
     p_acquired_on: p.data.acquiredOn || undefined,

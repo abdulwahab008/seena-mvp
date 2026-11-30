@@ -6,7 +6,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { libraryCopySchema, type LibraryCopyInput } from '@/lib/validation';
-import { COPY_IMPORT_HEADER } from '@/lib/library';
+import { COPY_IMPORT_HEADER, nextAccessionNo } from '@/lib/library';
 import { importCopies, registerCopy, setCopyStatus, type ImportReport } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,13 +14,13 @@ import { Label } from '@/components/ui/label';
 
 type Campus = { id: string; name: string };
 
-export function RegisterCopyForm({ titleId, campuses }: { titleId: string; campuses: Campus[] }) {
+export function RegisterCopyForm({ titleId, campuses, lastAccession }: { titleId: string; campuses: Campus[]; lastAccession: string | null }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const form = useForm<LibraryCopyInput>({
     resolver: zodResolver(libraryCopySchema),
-    defaultValues: { titleId, campusId: campuses[0]?.id ?? '', accessionNo: '', barcode: '', shelf: '', purchaseCostPkr: '', acquiredOn: '' },
+    defaultValues: { titleId, campusId: campuses[0]?.id ?? '', accessionNo: nextAccessionNo(lastAccession), barcode: '', shelf: '', purchaseCostPkr: '', acquiredOn: '' },
   });
   const onSubmit = form.handleSubmit((v) =>
     startTransition(async () => {
@@ -28,7 +28,7 @@ export function RegisterCopyForm({ titleId, campuses }: { titleId: string; campu
       setError(r.error);
       if (!r.error) {
         toast.success('Copy registered.');
-        form.reset({ ...v, accessionNo: '', barcode: '' });
+        form.reset({ ...v, accessionNo: nextAccessionNo(v.accessionNo), barcode: '' });
         router.refresh();
       }
     }),
@@ -53,7 +53,7 @@ export function RegisterCopyForm({ titleId, campuses }: { titleId: string; campu
         </select>
       </div>
       {text('accessionNo', 'Accession number')}
-      {text('barcode', 'Barcode')}
+      {text('barcode', 'Barcode (blank to reuse the accession no.)')}
       {text('shelf', 'Shelf')}
       {text('purchaseCostPkr', 'Purchase cost (PKR)')}
       {text('acquiredOn', 'Acquired on', 'date')}

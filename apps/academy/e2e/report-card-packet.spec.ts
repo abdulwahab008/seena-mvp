@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
+import { pkNow } from './support/pk-time';
 
 // FR-J11: the report card handed over with next cycle's fee challan.
 //
@@ -58,7 +59,7 @@ test('packet = card + challan; card alone without a challan; nothing for a withh
 
   // The fee module's next-cycle challan for the first student, at a 25% sibling discount;
   // the other two only have the current cycle's, so for them there is nothing next.
-  const nextMonth = new Date();
+  const nextMonth = pkNow();
   nextMonth.setUTCMonth(nextMonth.getUTCMonth() + 1, 15);
   const challanOf = (enrolmentId: string) => challans.find((c) => c.enrolment_id === enrolmentId)!;
   const { error: updateError } = await db
@@ -66,7 +67,7 @@ test('packet = card + challan; card alone without a challan; nothing for a withh
     .update({ billing_period: nextMonth.toISOString().slice(0, 10), gross_paisa: 1000000, concession_paisa: 250000, net_paisa: 750000 })
     .eq('id', challanOf(withChallan!.enrolmentId).id);
   expect(updateError).toBeNull();
-  await db.from('result_withhold').insert({ tenant_id: tenant, campus_id: campusId, exam_term_id: term!.id, enrolment_id: withheld!.enrolmentId, reason: 'discipline', cutoff_date: new Date().toISOString().slice(0, 10) });
+  await db.from('result_withhold').insert({ tenant_id: tenant, campus_id: campusId, exam_term_id: term!.id, enrolment_id: withheld!.enrolmentId, reason: 'discipline', cutoff_date: pkNow().toISOString().slice(0, 10) });
 
   await page.goto('/login');
   await page.waitForLoadState('networkidle');

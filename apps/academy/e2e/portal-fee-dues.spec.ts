@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
+import { pkNow } from './support/pk-time';
 
 // FR-N04: a parent sees exactly what they owe, separate late fee, the
 // "under reconciliation" guard, a PDF challan without a gateway, and a 1LINK
@@ -57,7 +58,7 @@ test('parent dues: PDF without a gateway, pay options with one, reconciliation g
   // 4. Paid at the bank yesterday, not yet reconciled: no second payment allowed.
   const { data: account } = await db.from('campus_bank_account').insert({ campus_id: campusId, bank_name: 'HBL', title: 'Dues', account_no: '42', iban: 'PK36HABB0000000000000042' }).select('id').single();
   const { data: imp } = await db.from('bank_statement_import').insert({ tenant_id: tenant, campus_id: campusId, bank_account_id: account!.id, file_sha256: 'a'.repeat(64) }).select('id').single();
-  await db.from('bank_statement_line').insert({ tenant_id: tenant, campus_id: campusId, import_id: imp!.id, line_no: 2, txn_date: new Date().toISOString().slice(0, 10), challan_ref: challan.challan_no, amount_paisa: 850000, bank_ref: 'BK-42', raw_line: 'x' });
+  await db.from('bank_statement_line').insert({ tenant_id: tenant, campus_id: campusId, import_id: imp!.id, line_no: 2, txn_date: pkNow().toISOString().slice(0, 10), challan_ref: challan.challan_no, amount_paisa: 850000, bank_ref: 'BK-42', raw_line: 'x' });
   await page.goto('/portal/fees');
   await expect(page.getByTestId(`under-reconciliation-${challan.challan_no}`)).toBeVisible();
   await expect(page.getByTestId(`pay-disabled-${challan.challan_no}`)).toBeDisabled();

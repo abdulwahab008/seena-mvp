@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AckForm, FinaliseButton, ScoreForm } from '../appraisal-forms';
 import { ActionForm } from '@/components/action-form';
 import { reassignRater } from './rater-actions';
+import { formatDateTimePk } from '@/lib/dates';
 
 export const dynamic = 'force-dynamic';
 
@@ -125,7 +126,7 @@ export default async function AppraisalPage({ params }: { params: Promise<{ appr
             <p className="text-base font-semibold" data-testid="appraisal-total">
               Total: {a.total_score === null ? '—' : Number(a.total_score).toFixed(2)} of 100
             </p>
-            {a.acknowledged_at && <p className="text-muted-foreground">Acknowledged {new Date(a.acknowledged_at).toLocaleString('en-PK', { timeZone: 'Asia/Karachi' })}.</p>}
+            {a.acknowledged_at && <p className="text-muted-foreground">Acknowledged {formatDateTimePk(a.acknowledged_at)}.</p>}
             {a.appraisee_comment && (
               <div className="rounded-md border p-3" data-testid="appraisee-comment">
                 <p className="text-xs font-medium text-muted-foreground">Response from {staff?.full_name}</p>

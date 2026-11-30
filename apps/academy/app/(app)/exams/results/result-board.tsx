@@ -74,6 +74,7 @@ export function ResultBoard({ examTermId, termName, sections }: Props) {
             onChange={(e) => {
               setSectionId(e.target.value);
               setSheet(null);
+              if (e.target.value) void load(e.target.value);
             }}
           >
             <option value="">Choose a section…</option>
@@ -100,8 +101,9 @@ export function ResultBoard({ examTermId, termName, sections }: Props) {
               </p>
             ) : (
               <p className="text-destructive" data-testid="result-no-scale">
-                No grade scale is configured for {sheet.board}. Marks can still be signed off, but nothing can be
-                graded until one exists —{' '}
+                No grade scale for {sheet.board} covers this session. Marks can still be signed off, but nothing can be
+                graded until one does. A scale only counts from its &quot;Effective from&quot; date, which must be on or
+                before the session&apos;s first day —{' '}
                 <Link href="/exams/grading" className="underline">
                   configure it here
                 </Link>

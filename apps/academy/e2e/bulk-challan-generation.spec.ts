@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
+import { pkNow } from './support/pk-time';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'http://127.0.0.1:54321';
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -88,7 +89,7 @@ test('an owner generates monthly challans for enrolled students, and a re-run is
   // A freshly built fee plan line takes effect today (effective_from defaults to
   // current_date), so the billing month under test must be the current one — a
   // hard-coded past month legitimately has nothing to charge and is skipped.
-  const period = new Date().toISOString().slice(0, 7);
+  const period = pkNow().toISOString().slice(0, 7);
 
   await page.goto('/login');
   await page.waitForLoadState('networkidle');

@@ -3,6 +3,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CancelReservationButton, ReserveForBorrower } from './reservation-forms';
+import { formatDateTimePk } from '@/lib/dates';
 
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 
@@ -65,7 +66,7 @@ export default async function LibraryReservationsPage() {
                     <Badge variant={r.status === 'held' ? 'success' : 'outline'}>{r.status === 'held' ? 'Held for collection' : 'Waiting'}</Badge>
                   </td>
                   <td className="pr-3 text-muted-foreground">
-                    {r.status === 'waiting' ? `Queue position ${position.get(r.id) ?? '?'}` : `Collect ${one(r.copy)?.accession_no ?? ''} before ${new Date(r.hold_expires_at!).toLocaleString('en-PK', { timeZone: 'Asia/Karachi' })}`}
+                    {r.status === 'waiting' ? `Queue position ${position.get(r.id) ?? '?'}` : `Collect ${one(r.copy)?.accession_no ?? ''} before ${formatDateTimePk(r.hold_expires_at!)}`}
                   </td>
                   <td>
                     <CancelReservationButton reservationId={r.id} />

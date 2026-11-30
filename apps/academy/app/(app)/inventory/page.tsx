@@ -6,6 +6,7 @@ import { ActionForm } from '@/components/action-form';
 import { pkr } from '@/lib/rpc-action';
 import { STOCK_REASON_CODES } from '@/lib/validation';
 import { createItem, createStore, postStockTake, receiveStock, transferStock, updateItem } from './actions';
+import { pickActiveCampus } from '@/lib/campus-context';
 
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 
@@ -208,7 +209,7 @@ export default async function InventoryPage() {
                 submitLabel="Add store"
                 action={createStore}
                 fields={[
-                  { name: 'campusId', label: 'Campus', type: 'select', required: true, options: (campuses.data ?? []).map((c) => ({ value: c.id, label: c.name })) },
+                  { name: 'campusId', label: 'Campus', type: 'select', required: true, defaultValue: (await pickActiveCampus(campuses.data))?.id, options: (campuses.data ?? []).map((c) => ({ value: c.id, label: c.name })) },
                   { name: 'name', label: 'Store name', defaultValue: 'Main Store' },
                 ]}
               />

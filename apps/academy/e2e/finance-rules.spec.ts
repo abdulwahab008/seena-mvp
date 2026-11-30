@@ -12,7 +12,7 @@ test('the owner changes expense approval limits and the refund, TC and shop retu
   await expect(bands).toContainText('PKR 0 to PKR 25,000: no approval needed');
 
   const limits = page.getByTestId('approval-limits-form');
-  await limits.getByLabel('Campus').selectOption({ index: 1 });
+  await limits.getByLabel('Campus').selectOption({ index: 0 });
   await limits.getByLabel('No approval needed up to (PKR)').fill('10000');
   await limits.getByLabel('Principal approves up to (PKR); the owner above').fill('50000');
   await page.getByTestId('approval-limits-form-submit').click();

@@ -10,7 +10,7 @@ import { InitiateExitForm } from '../exits/exit-forms';
 import { ActionForm } from '@/components/action-form';
 import { ActionButton } from '@/components/spec-form';
 import { CONTRACT_TYPE_LABEL } from '@/lib/validation';
-import { formatDatePk, todayPk } from '@/lib/dates';
+import { formatDatePk, formatDateTimePk, todayPk } from '@/lib/dates';
 import { pkr } from '@/lib/rpc-action';
 import { addStaffContract, confirmProbation, linkStaffLogin, setStaffBankAccount } from './contract-actions';
 
@@ -313,11 +313,11 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
                   <p>{r.description}</p>
                   {r.staff_response && (
                     <p className="text-muted-foreground">
-                      Staff response ({r.responded_at ? new Date(r.responded_at).toLocaleString('en-PK', { timeZone: 'Asia/Karachi' }) : ''}): {r.staff_response}
+                      Staff response ({r.responded_at ? formatDateTimePk(r.responded_at) : ''}): {r.staff_response}
                     </p>
                   )}
                   {r.outcome && <p className="text-muted-foreground">Outcome: {r.outcome}</p>}
-                  <p className="text-xs text-muted-foreground">Recorded {new Date(r.created_at).toLocaleString('en-PK', { timeZone: 'Asia/Karachi' })}{r.issued_by_name ? ` by ${r.issued_by_name}` : ''}</p>
+                  <p className="text-xs text-muted-foreground">Recorded {formatDateTimePk(r.created_at)}{r.issued_by_name ? ` by ${r.issued_by_name}` : ''}</p>
                   {isReader && head && r.action_type !== 'reinstatement' && (
                     <div className="flex flex-wrap items-start gap-3">
                       <CorrectionForm staffId={staffId} recordId={r.id} isShowCause={r.action_type === 'show_cause'} isSuspension={r.action_type === 'suspension'} />

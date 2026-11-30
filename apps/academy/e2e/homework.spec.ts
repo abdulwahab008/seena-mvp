@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
+import { pkNow } from './support/pk-time';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'http://127.0.0.1:54321';
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -163,7 +164,7 @@ test('a teacher publishes homework and a parent sees it live in the portal feed,
   await teacherPage.goto('/homework');
   await teacherPage.waitForLoadState('networkidle');
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = pkNow().toISOString().slice(0, 10);
   const pastDue = new Date(Date.now() - 10 * 86400000).toISOString().slice(0, 10);
   const pastAssigned = new Date(Date.now() - 20 * 86400000).toISOString().slice(0, 10);
   const futureDue = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10);

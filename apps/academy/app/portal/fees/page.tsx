@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { supabaseServer } from '@/lib/supabase/server';
+import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChallanActionsClient } from './challan-actions-client';
 import { PayPanel } from './pay-panel';
@@ -177,6 +177,20 @@ export default async function PortalFeesPage({
     }
   }
 
+  // Payment tables are closed to parents, so the advance (money paid beyond the challans, used on
+  // the next one) is read with the service client, only for the enrolment RLS already showed them.
+  let creditPaisa = 0;
+  if (child) {
+    const admin = supabaseServiceRole();
+    const { data: pays } = await admin.from('fee_payment').select('id, amount_paisa').eq('enrolment_id', child.enrolmentId);
+    const payIds = (pays ?? []).map((p) => p.id);
+    const { data: allocs } = payIds.length > 0 ? await admin.from('fee_payment_allocation').select('payment_id, amount_paisa').in('payment_id', payIds) : { data: [] };
+    for (const p of pays ?? []) {
+      const used = (allocs ?? []).filter((a) => a.payment_id === p.id).reduce((sum, a) => sum + Number(a.amount_paisa), 0);
+      creditPaisa += Math.max(0, Number(p.amount_paisa) - used);
+    }
+  }
+
   // Outstanding = what is still owed: principal balance after payments plus accrued late fee.
   const outstandingPaisa = challans
     .filter((c) => c.status === 'unpaid' || c.status === 'part_paid')
@@ -245,6 +259,11 @@ export default async function PortalFeesPage({
                     ? 'Please clear pending challans before the due date to avoid late payment surcharges.'
                     : 'All dues for this student are currently cleared. Thank you!'}
                 </p>
+                {creditPaisa > 0 && (
+                  <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400 mt-2" data-testid="fees-advance-credit">
+                    {t(lang, 'fees.advanceCredit', { amount: formatPkr(creditPaisa) })}
+                  </p>
+                )}
               </div>
 
               {outstandingPaisa > 0 && (

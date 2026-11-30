@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { todayPk } from '@/lib/dates';
 
 /**
  * FR-N03: Child attendance view for parents/guardians.
@@ -94,13 +95,13 @@ export default async function PortalAttendancePage({
   const child = children.find((c) => c.enrolmentId === params.enrolment) ?? children[0];
 
   // 2. Determine target month (defaults to current month or latest available attendance)
-  const now = new Date();
-  const defaultYearMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  // Pakistan's month, not the server's: on the 1st before 05:00 PKT a UTC clock still shows last month.
+  const defaultYearMonth = todayPk().slice(0, 7);
   const selectedMonth = params.month ?? defaultYearMonth;
 
   const [yearStr, monthStr] = selectedMonth.split('-');
-  const year = parseInt(yearStr || '', 10) || now.getFullYear();
-  const month = parseInt(monthStr || '', 10) || now.getMonth() + 1;
+  const year = parseInt(yearStr || '', 10) || Number(defaultYearMonth.slice(0, 4));
+  const month = parseInt(monthStr || '', 10) || Number(defaultYearMonth.slice(5, 7));
 
   const monthStart = `${year}-${String(month).padStart(2, '0')}-01`;
   const nextMonthDate = new Date(year, month, 1);

@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
+import { pkNow } from './support/pk-time';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'http://127.0.0.1:54321';
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -87,7 +88,7 @@ test('an owner caps stacked concessions and the monthly challan job honours it',
 
   // The fee plan lines take effect today, so bill the current month, and let the
   // awards span it (a hard-coded past month has nothing to charge and is skipped).
-  const period = new Date().toISOString().slice(0, 7);
+  const period = pkNow().toISOString().slice(0, 7);
   const awardFrom = `${period}-01`;
   const awardTo = `${Number(period.slice(0, 4)) + 1}-12-31`;
 

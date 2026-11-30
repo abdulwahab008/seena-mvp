@@ -7,6 +7,7 @@
 // error codes to sentences a clerk can act on.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { ZodTypeAny, z } from 'zod';
+import { pickActiveCampus } from '@/lib/campus-context';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type LooseClient = SupabaseClient<any, 'public', any>;
@@ -48,7 +49,7 @@ export const todayPk = (): string => new Date().toLocaleDateString('en-CA', { ti
 export async function pickCampus(supabase: LooseClient, requested?: string): Promise<{ id: string; name: string } | null> {
   const { data } = await supabase.from('campus').select('id, name').eq('status', 'active').order('code');
   const rows = (data ?? []) as { id: string; name: string }[];
-  return rows.find((c) => c.id === requested) ?? rows[0] ?? null;
+  return rows.find((c) => c.id === requested) ?? (await pickActiveCampus(rows)) ?? null;
 }
 
 export async function currentRole(supabase: LooseClient): Promise<string> {

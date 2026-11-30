@@ -91,6 +91,7 @@ export function PositionBoard({ examTermId, termName, campusId, classes }: Props
             onChange={(e) => {
               setClassLevelId(e.target.value);
               setSheet(null);
+              if (e.target.value) void load(e.target.value);
             }}
           >
             <option value="">Choose a class…</option>

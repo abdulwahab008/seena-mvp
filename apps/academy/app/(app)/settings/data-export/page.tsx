@@ -2,6 +2,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { RequestExportButton } from './request-button';
+import { formatDateTimePk } from '@/lib/dates';
 
 // FR-A19: a complete copy of the school's records in open formats (UTF-8 CSV with a byte-order
 // mark so Excel shows Urdu correctly, plus a manifest of row counts). Owner only.
@@ -50,7 +51,7 @@ export default async function DataExportPage() {
                 return (
                   <div key={r.id} className="space-y-1 border-b pb-3" data-testid="tenant-export">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span>{new Date(r.created_at).toLocaleString('en-PK', { timeZone: 'Asia/Karachi' })}</span>
+                      <span>{formatDateTimePk(r.created_at)}</span>
                       <span className="flex items-center gap-3">
                         <Badge variant={r.status === 'done' && live ? 'success' : r.status === 'failed' ? 'destructive' : 'outline'}>{r.status === 'done' && !live ? 'expired' : r.status}</Badge>
                         {live && (
@@ -63,7 +64,7 @@ export default async function DataExportPage() {
                     {r.status === 'done' && (
                       <p className="text-xs text-muted-foreground">
                         {total?.toLocaleString('en-PK')} rows · {r.bytes ? `${(Number(r.bytes) / 1024).toFixed(0)} KB` : ''} · SHA-256 {r.checksum_sha256?.slice(0, 16)}…
-                        {live ? ` · link valid until ${new Date(r.expires_at!).toLocaleString('en-PK', { timeZone: 'Asia/Karachi' })}` : ' · the link has expired — request a new export'}
+                        {live ? ` · link valid until ${formatDateTimePk(r.expires_at!)}` : ' · the link has expired — request a new export'}
                       </p>
                     )}
                     {r.status === 'failed' && r.error && <p className="text-xs text-destructive">{r.error}</p>}

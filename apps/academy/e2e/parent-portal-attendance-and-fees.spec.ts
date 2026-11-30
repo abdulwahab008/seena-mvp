@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
+import { pkNow } from './support/pk-time';
 
 // FR-N03: Child attendance view (/portal/attendance)
 // FR-N04: Fee dues view & payment action (/portal/fees)
@@ -117,7 +118,7 @@ test.describe('FR-N03 & FR-N04: Parent Portal Attendance and Fees', () => {
     await db.from('guardian').update({ auth_user_id: parentUser.user!.id }).eq('id', guardianId);
 
     // 5. Create attendance record for Hamza
-    const today = new Date().toISOString().slice(0, 10);
+    const today = pkNow().toISOString().slice(0, 10);
     await db.from('attendance_day').insert({
       tenant_id: tenant,
       campus_id: campus!.id,

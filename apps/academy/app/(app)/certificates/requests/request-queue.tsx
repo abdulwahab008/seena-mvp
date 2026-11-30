@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { decideCertificateRequest } from './actions';
+import { formatDateTimePk } from '@/lib/dates';
 
 export type PendingRequest = { id: string; student: string; gr: string; purpose: string; justification: string | null; requestedAt: string };
 
@@ -37,7 +38,7 @@ export function RequestQueue({ requests }: { requests: PendingRequest[] }) {
         <div key={r.id} className="space-y-2 rounded-md border p-3 text-sm" data-testid="cert-queue-row">
           <p>
             <span className="font-medium">{r.student}</span> ({r.gr}) · {r.purpose}
-            <span className="text-muted-foreground"> · requested {new Date(r.requestedAt).toLocaleString('en-PK', { timeZone: 'Asia/Karachi' })}</span>
+            <span className="text-muted-foreground"> · requested {formatDateTimePk(r.requestedAt)}</span>
           </p>
           {r.justification && <p className="text-muted-foreground">“{r.justification}”</p>}
           <div className="flex flex-wrap items-center gap-2">

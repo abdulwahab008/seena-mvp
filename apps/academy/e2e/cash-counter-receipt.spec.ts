@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
+import { pkNow } from './support/pk-time';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'http://127.0.0.1:54321';
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -9,7 +10,7 @@ const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 // effective_from defaults to current_date at enrol time, so a period that ends
 // before "today" finds zero applicable charges once real time drifts past it
 // (same fix as arrears-carry-forward.spec.ts).
-const BILLING_PERIOD = new Date().toISOString().slice(0, 7);
+const BILLING_PERIOD = pkNow().toISOString().slice(0, 7);
 
 async function seedOwnerWithPublishedStructure() {
   const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false } });
