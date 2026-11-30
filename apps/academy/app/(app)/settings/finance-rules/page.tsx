@@ -4,6 +4,7 @@ import { ActionForm } from '@/components/action-form';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
 import { setExpenseApprovalLimits, setPettyCashLimits, setReturnWindow, setSettlementThreshold, setTcNoDues } from './actions';
+import { pickActiveCampus } from '@/lib/campus-context';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,6 +22,7 @@ export default async function FinanceRulesPage() {
   ]);
   const campusName = new Map((campuses ?? []).map((c) => [c.id, c.name]));
   const campusOptions = (campuses ?? []).map((c) => ({ value: c.id, label: c.name }));
+  const activeCampusId = (await pickActiveCampus(campuses))?.id;
   const threshold = settlement?.owner_threshold_paisa ?? 2500000;
 
   return (
@@ -52,7 +54,7 @@ export default async function FinanceRulesPage() {
             submitLabel="Save limits"
             action={setExpenseApprovalLimits}
             fields={[
-              { name: 'campusId', label: 'Campus', type: 'select', required: true, options: campusOptions },
+              { name: 'campusId', label: 'Campus', type: 'select', required: true, defaultValue: activeCampusId, options: campusOptions },
               { name: 'selfMaxPkr', label: 'No approval needed up to (PKR)', type: 'number', required: true, defaultValue: '25000' },
               { name: 'principalMaxPkr', label: 'Principal approves up to (PKR); the owner above', type: 'number', required: true, defaultValue: '200000' },
             ]}

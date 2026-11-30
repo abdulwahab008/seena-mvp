@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
 import { createStream, deleteStream, setCampusBoard, setClassOffered, setSubjectBoardCode, setHomeworkLoad, setHomeworkNotificationCap, setMarkPrecision, setSectionStream, setStreamActive } from './actions';
+import { pickActiveCampus } from '@/lib/campus-context';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,6 +37,7 @@ export default async function StreamsPage() {
   const precisionOf = new Map((settings ?? []).filter((x) => x.key === 'mark_precision').map((x) => [x.campus_id, Number(x.value)]));
   const loadOf = new Map((loads ?? []).filter((l) => one(l.session)?.is_current).map((l) => [l.campus_id, l]));
   const campusOptions = (campuses ?? []).map((c) => ({ value: c.id, label: c.name }));
+  const activeCampusId = (await pickActiveCampus(campuses))?.id;
   const className = new Map((classes ?? []).map((c) => [c.ordinal, c.name_en]));
   const boardOf = new Map((boards ?? []).map((b) => [b.campus_id, String(b.value) as keyof typeof BOARD_LABEL]));
   const streamName = new Map((streams ?? []).map((s) => [s.id, s.name_en]));
@@ -73,7 +75,7 @@ export default async function StreamsPage() {
             submitLabel="Save board"
             action={setCampusBoard}
             fields={[
-              { name: 'campusId', label: 'Campus', type: 'select', required: true, options: campusOptions },
+              { name: 'campusId', label: 'Campus', type: 'select', required: true, defaultValue: activeCampusId, options: campusOptions },
               { name: 'board', label: 'Board', type: 'select', required: true, options: boardOptions },
             ]}
           />
@@ -193,7 +195,7 @@ export default async function StreamsPage() {
                 submitLabel="Save"
                 action={setMarkPrecision}
                 fields={[
-                  { name: 'campusId', label: 'Campus', type: 'select', required: true, options: campusOptions },
+                  { name: 'campusId', label: 'Campus', type: 'select', required: true, defaultValue: activeCampusId, options: campusOptions },
                   {
                     name: 'precision',
                     label: 'Decimal places',
@@ -215,7 +217,7 @@ export default async function StreamsPage() {
                 submitLabel="Save"
                 action={setHomeworkLoad}
                 fields={[
-                  { name: 'campusId', label: 'Campus', type: 'select', required: true, options: campusOptions },
+                  { name: 'campusId', label: 'Campus', type: 'select', required: true, defaultValue: activeCampusId, options: campusOptions },
                   { name: 'maxAssignments', label: 'Most assignments a day', type: 'number' },
                   { name: 'maxMinutes', label: 'Most minutes a day', type: 'number' },
                 ]}
