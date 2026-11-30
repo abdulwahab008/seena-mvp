@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { pickActiveCampus } from '@/lib/campus-context';
 
 /** Roles that run the exam office; mirrors app.fn_exam_office() in the database. */
 export const EXAM_OFFICE_ROLES = ['super_admin', 'owner', 'principal', 'exam_controller'] as const;
@@ -23,10 +24,10 @@ export async function getExamOfficeScope(supabase: SupabaseClient): Promise<Exam
   } = await supabase.auth.getUser();
   const { data: appUser } = await supabase.from('app_user').select('app_role').eq('user_id', user!.id).single();
   const role = (appUser?.app_role as string | undefined) ?? 'none';
-  const { data: campuses } = await supabase.from('campus').select('id, name, timezone').eq('status', 'active').order('code').limit(1);
-  const campus = campuses?.[0] ?? null;
+  const { data: campuses } = await supabase.from('campus').select('id, name, timezone').eq('status', 'active').order('code');
+  const campus = (await pickActiveCampus(campuses)) ?? null;
   const { data: sessions } = campus
-    ? await supabase.from('academic_session').select('id, name').or(`campus_id.eq.${campus.id},campus_id.is.null`).eq('is_current', true).order('starts_on', { ascending: false }).limit(1)
+    ? await supabase.from('academic_session').select('id, name').or(`campus_id.eq.${campus.id},campus_id.is.null`).eq('is_current', true).order('campus_id', { nullsFirst: false }).order('starts_on', { ascending: false }).limit(1)
     : { data: null };
   return {
     userId: user!.id,
