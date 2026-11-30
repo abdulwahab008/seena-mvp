@@ -405,6 +405,7 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
             links={guardianLinks ?? []}
             professions={lookupOptions('profession', (guardianLinks ?? []).map((l) => one(l.guardian)?.profession_id ?? null))}
             canEditProfession={canDelete}
+            canUnlink={isLeadership}
           />
           <GuardianForm studentId={student.id} firstGuardianName={(guardianLinks ?? []).length === 0 ? (student.father_name_en ?? '') : null} />
         </div>

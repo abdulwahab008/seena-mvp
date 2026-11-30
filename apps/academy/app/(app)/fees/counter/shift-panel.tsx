@@ -217,7 +217,7 @@ function CreateCounterForm({ campuses }: { campuses: { id: string; name: string 
   );
 }
 
-export function ShiftPanel({ counters, openSession }: { counters: CounterOption[]; openSession: OpenSession | null }) {
+export function ShiftPanel({ counters, openSession, canManage = false }: { counters: CounterOption[]; openSession: OpenSession | null; canManage?: boolean }) {
   return (
     <Card data-testid="shift-panel">
       <CardContent className="space-y-4 pt-6">
@@ -239,7 +239,9 @@ export function ShiftPanel({ counters, openSession }: { counters: CounterOption[
               No counter is open. Open one before taking cash.
             </p>
             {counters.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No counter is set up for your campus yet. Ask the Principal to add one.</p>
+              <p className="text-sm text-muted-foreground">
+                No counter is set up for your campus yet. {canManage ? 'Add one under Counters below.' : 'Ask the Principal to add one.'}
+              </p>
             ) : (
               <OpenForm counters={counters} />
             )}

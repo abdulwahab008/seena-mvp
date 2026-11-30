@@ -14,6 +14,7 @@ export async function addStaffContract(staffId: string, values: Record<string, s
   const p = parseValues(staffContractSchema, values);
   if (!p.ok) return { error: p.error };
   const supabase = await supabaseServer();
+  const { count: earlier } = await supabase.from('staff_contract').select('id', { count: 'exact', head: true }).eq('staff_id', staffId);
   const { error } = await supabase.rpc('create_staff_contract', {
     p_staff_id: staffId,
     p_contract_type: p.data.contractType,
@@ -24,7 +25,7 @@ export async function addStaffContract(staffId: string, values: Record<string, s
   });
   if (error) return { error: rpcError(error.message, MESSAGES) };
   revalidatePath(`/staff/${staffId}`);
-  return { error: null, message: 'Contract saved. The previous one ends the day before it starts.' };
+  return { error: null, message: earlier ? 'Contract saved. The previous one ends the day before it starts.' : 'Contract saved.' };
 }
 
 export async function confirmProbation(staffId: string, contractId: string): Promise<ActionResult> {

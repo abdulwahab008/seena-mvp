@@ -15,7 +15,7 @@ import { formatDatePk } from '@/lib/dates';
 
 type ClassLevel = { id: string; code: string; name_en: string };
 type Campus = { id: string; code: string; name: string };
-type Session = { id: string; name: string };
+type Session = { id: string; name: string; campus_id: string | null };
 
 export function CreateEnquiryForm({
   campuses,
@@ -33,17 +33,21 @@ export function CreateEnquiryForm({
     control,
     reset,
     watch,
+    setValue,
     formState: { errors },
   } = useForm<CreateEnquiryInput>({
     resolver: zodResolver(createEnquirySchema),
     defaultValues: {
       campusId: campuses[0]?.id ?? '',
-      sessionId: sessions[0]?.id ?? '',
+      sessionId: sessions.find((s) => s.campus_id === null || s.campus_id === campuses[0]?.id)?.id ?? '',
       whatsappOptIn: false,
       source: 'walk_in',
     },
   });
   const source = watch('source');
+  // Each campus runs its own same-named sessions: list only the chosen campus's.
+  const campusId = watch('campusId');
+  const campusSessions = sessions.filter((s) => s.campus_id === null || s.campus_id === campusId);
   const [newEnquiryId, setNewEnquiryId] = useState<string | null>(null);
   const [duplicates, setDuplicates] = useState<DuplicateCandidate[] | null>(null);
 
@@ -119,7 +123,13 @@ export function CreateEnquiryForm({
           control={control}
           name="campusId"
           render={({ field }) => (
-            <Select value={field.value} onValueChange={field.onChange}>
+            <Select
+              value={field.value}
+              onValueChange={(v) => {
+                field.onChange(v);
+                setValue('sessionId', sessions.find((s) => s.campus_id === null || s.campus_id === v)?.id ?? '');
+              }}
+            >
               <SelectTrigger data-testid="enquiry-campus-trigger">
                 <SelectValue placeholder="Select a campus" />
               </SelectTrigger>
@@ -145,7 +155,7 @@ export function CreateEnquiryForm({
                 <SelectValue placeholder="Select a session" />
               </SelectTrigger>
               <SelectContent>
-                {sessions.map((s) => (
+                {campusSessions.map((s) => (
                   <SelectItem key={s.id} value={s.id}>
                     {s.name}
                   </SelectItem>

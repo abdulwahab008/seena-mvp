@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { activeCampusFirst } from '@/lib/campus-context';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { BankAccountForm, UploadForm, ProfileForm } from './bank-forms';
@@ -52,7 +53,7 @@ export default async function BankStatementsPage() {
               ))}
             </ul>
           )}
-          <BankAccountForm campuses={campusRes.data ?? []} />
+          <BankAccountForm campuses={await activeCampusFirst(campusRes.data)} />
         </CardContent>
       </Card>
 

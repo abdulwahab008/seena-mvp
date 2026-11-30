@@ -32,3 +32,9 @@ export function pickSessionForCampus<T extends SessionRow>(sessions: T[] | null 
   const mine = (sessions ?? []).filter((s) => s.campus_id === undefined || s.campus_id === null || s.campus_id === campusId);
   return mine.find((s) => s.is_current && s.campus_id === campusId) ?? mine.find((s) => s.is_current) ?? mine[0];
 }
+
+// Forms that offer a campus picker default to its first entry: put the header's campus there.
+export async function activeCampusFirst<T extends { id: string }>(campuses: T[] | null | undefined): Promise<T[]> {
+  const active = await pickActiveCampus(campuses);
+  return active ? [active, ...(campuses ?? []).filter((c) => c.id !== active.id)] : (campuses ?? []);
+}

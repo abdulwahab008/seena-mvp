@@ -1,4 +1,5 @@
 import { supabaseServer } from '@/lib/supabase/server';
+import { activeCampusFirst } from '@/lib/campus-context';
 import { readVouchers, type VoucherStatus } from '@/lib/expenses/voucher-query';
 import { VoucherDesk } from './voucher-desk';
 
@@ -62,7 +63,7 @@ export default async function ExpenseVouchersPage({ searchParams }: { searchPara
 
       <VoucherDesk
         role={role}
-        campuses={campuses}
+        campuses={await activeCampusFirst(campuses)}
         heads={headRows ?? []}
         filters={filters}
         rows={rows}

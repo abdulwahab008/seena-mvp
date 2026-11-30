@@ -391,7 +391,11 @@ export function DepartmentsView({
       {/* Departments Content */}
       {filteredDepts.length === 0 ? (
         <div className="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">
-          No departments found matching &ldquo;{searchQuery}&rdquo;.
+          {searchQuery.trim() ? (
+            <>No departments found matching &ldquo;{searchQuery}&rdquo;.</>
+          ) : (
+            <>No departments yet. Use &ldquo;+ New Department&rdquo; to add your first, e.g. Science or Administration.</>
+          )}
         </div>
       ) : viewMode === 'grid' ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

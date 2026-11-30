@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { activeCampusFirst } from '@/lib/campus-context';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -85,7 +86,7 @@ export default async function PurchasingPage() {
           </CardHeader>
           <CardContent>
             <RequisitionForm
-              campuses={(campuses.data ?? []).map((c) => ({ value: c.id, label: c.name }))}
+              campuses={(await activeCampusFirst(campuses.data)).map((c) => ({ value: c.id, label: c.name }))}
               departments={(departments.data ?? []).map((d) => ({ value: d.id, label: d.name_en }))}
               items={((items.data ?? []) as { id: string; item_code: string; name: string }[]).map((i) => ({ value: i.id, label: `${i.item_code} · ${i.name}`, name: i.name }))}
             />

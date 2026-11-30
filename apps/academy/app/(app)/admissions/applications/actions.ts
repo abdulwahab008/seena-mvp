@@ -14,6 +14,7 @@ import {
   enrolFromOfferSchema,
 } from '@/lib/validation';
 import { supabaseServer } from '@/lib/supabase/server';
+import { toPkMobile } from '@/lib/student-import';
 
 export type IssueOfferState = { error: string | null };
 
@@ -425,8 +426,27 @@ export async function quickAdmission(
   if (!sectionId) return { error: 'Please choose a section.', grNumber: null, studentId: null, applicationNo: null, receiptNo: null };
   if (!parentName.trim()) return { error: 'Parent name is required.', grNumber: null, studentId: null, applicationNo: null, receiptNo: null };
   if (!phone.trim()) return { error: 'Phone number is required.', grNumber: null, studentId: null, applicationNo: null, receiptNo: null };
+  // An unreadable number used to admit the child with no guardian at all, and the fee still taken.
+  if (!toPkMobile(phone)) return { error: 'Enter a Pakistani mobile number, e.g. 0300 1234567.', grNumber: null, studentId: null, applicationNo: null, receiptNo: null };
 
   const supabase = await supabaseServer();
+  // A double-submitted form admitted the same child twice and took the admission fee twice.
+  const { data: same } = await supabase
+    .from('student')
+    .select('gr_number')
+    .ilike('name_en', childName.trim().replace(/[%_\\]/g, '\\$&'))
+    .eq('dob', dob)
+    .is('deleted_at', null)
+    .limit(1)
+    .maybeSingle();
+  if (same)
+    return {
+      error: `${childName.trim()}, born ${dob}, is already on the register as ${same.gr_number}. Open that student instead of admitting again.`,
+      grNumber: null,
+      studentId: null,
+      applicationNo: null,
+      receiptNo: null,
+    };
   const { data, error } = await (supabase.rpc as any)('fn_quick_admission', {
     p_campus_id: campusId,
     p_session_id: sessionId,

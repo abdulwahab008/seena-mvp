@@ -1,4 +1,5 @@
 import { libraryViewer } from '@/lib/library-session';
+import { activeCampusFirst } from '@/lib/campus-context';
 import { formatPkrCompact } from '@/lib/format-money';
 import { PageHeader } from '@/components/ui/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -123,7 +124,7 @@ export default async function LibraryCopiesPage({ searchParams }: { searchParams
                 <CardTitle className="text-base">Register a copy</CardTitle>
               </CardHeader>
               <CardContent>
-                <RegisterCopyForm titleId={title.id} campuses={campuses} />
+                <RegisterCopyForm titleId={title.id} campuses={await activeCampusFirst(campuses)} />
               </CardContent>
             </Card>
           )}
@@ -136,7 +137,7 @@ export default async function LibraryCopiesPage({ searchParams }: { searchParams
             <CardTitle className="text-base">Import copies from CSV</CardTitle>
           </CardHeader>
           <CardContent>
-            <ImportCopiesForm campuses={campuses} />
+            <ImportCopiesForm campuses={await activeCampusFirst(campuses)} />
           </CardContent>
         </Card>
       )}

@@ -1,4 +1,5 @@
 import { supabaseServer } from '@/lib/supabase/server';
+import { activeCampusFirst } from '@/lib/campus-context';
 import { allRows } from '@/lib/supabase/all-rows';
 import { ConsentManager, type AttentionRow, type StudentOption } from './consent-manager';
 
@@ -49,7 +50,7 @@ export default async function ConsentPage() {
         </p>
       </div>
       {canView ? (
-        <ConsentManager campuses={campuses} students={students} attention={attention} purposes={purposes} role={role} />
+        <ConsentManager campuses={await activeCampusFirst(campuses)} students={students} attention={attention} purposes={purposes} role={role} />
       ) : (
         <p className="text-sm text-muted-foreground" data-testid="consent-forbidden">
           You do not have permission to view consent records.

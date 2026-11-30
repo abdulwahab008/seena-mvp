@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { activeCampusFirst } from '@/lib/campus-context';
 import { Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { supabaseServer } from '@/lib/supabase/server';
@@ -11,7 +12,7 @@ export default async function EnquiriesPage() {
 
   const [{ data: campuses }, { data: sessions }, { data: classLevels }, { data: enquiries }, { data: followups }] = await Promise.all([
     supabase.from('campus').select('id, code, name').eq('status', 'active').order('code'),
-    supabase.from('academic_session').select('id, name').order('is_current', { ascending: false }).order('starts_on', { ascending: false }),
+    supabase.from('academic_session').select('id, name, campus_id').order('is_current', { ascending: false }).order('starts_on', { ascending: false }),
     supabase.from('class_level').select('id, code, name_en, ordinal').eq('is_active', true).order('ordinal'),
     supabase
       .from('admission_enquiry')
@@ -45,7 +46,7 @@ export default async function EnquiriesPage() {
         </Button>
       </div>
       <RealtimeEnquiryRefresher />
-      <CreateEnquiryForm campuses={campuses ?? []} sessions={sessions ?? []} classLevels={classLevels ?? []} />
+      <CreateEnquiryForm campuses={await activeCampusFirst(campuses)} sessions={sessions ?? []} classLevels={classLevels ?? []} />
       <EnquiryList enquiries={rows} />
     </div>
   );

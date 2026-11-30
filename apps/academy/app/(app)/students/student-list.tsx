@@ -17,9 +17,13 @@ function localPhone(e164: string) {
   return e164.startsWith('+92') ? `0${e164.slice(3)}` : e164;
 }
 
-export function StudentList({ students, offset }: { students: StudentRow[]; offset: number }) {
+export function StudentList({ students, offset, filtered = true }: { students: StudentRow[]; offset: number; filtered?: boolean }) {
   if (students.length === 0) {
-    return <p className="text-sm text-muted-foreground">No students match these filters.</p>;
+    return (
+      <p className="text-sm text-muted-foreground">
+        {filtered ? 'No students match these filters.' : 'No students yet. Admit your first student with the form above, or bring your register in with Students → Import.'}
+      </p>
+    );
   }
 
   return (

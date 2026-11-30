@@ -1,4 +1,5 @@
 import { supabaseServer } from '@/lib/supabase/server';
+import { activeCampusFirst } from '@/lib/campus-context';
 import { isTenantWideRole } from '@/lib/campus-scope';
 import { CollectionReportView } from './collection-report-view';
 
@@ -38,7 +39,7 @@ export default async function CollectionReportsPage() {
         </p>
       </div>
       {canView && campuses.length > 0 ? (
-        <CollectionReportView campuses={campuses} canFinalise={canFinalise} />
+        <CollectionReportView campuses={await activeCampusFirst(campuses)} canFinalise={canFinalise} />
       ) : (
         <p className="text-sm text-muted-foreground">
           {campuses.length > 0

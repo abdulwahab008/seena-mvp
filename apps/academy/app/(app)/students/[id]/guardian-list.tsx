@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
-import { sendGuardianPortalInvite, setGuardianPortalAccess, setGuardianProfession } from '../actions';
+import { sendGuardianPortalInvite, setGuardianPortalAccess, setGuardianProfession, unlinkGuardianFromStudent } from '../actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -78,6 +78,33 @@ function PortalAccessToggle({ studentId, guardianId, allowed }: { studentId: str
   );
 }
 
+function UnlinkButton({ studentId, guardianId, name }: { studentId: string; guardianId: string; name: string }) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  return (
+    <Button
+      type="button"
+      size="sm"
+      variant="ghost"
+      disabled={pending}
+      data-testid={`guardian-unlink-${guardianId}`}
+      onClick={() => {
+        if (!window.confirm(`Remove ${name} from this student's guardians? Past messages stay on record.`)) return;
+        startTransition(async () => {
+          const r = await unlinkGuardianFromStudent(studentId, guardianId);
+          if (r.error) toast.error(r.error);
+          else {
+            toast.success(`${name} removed.`);
+            router.refresh();
+          }
+        });
+      }}
+    >
+      Remove
+    </Button>
+  );
+}
+
 type Channel = 'whatsapp' | 'sms' | 'print';
 
 function InvitePanel({ guardianId, phone }: { guardianId: string; phone: string | null }) {
@@ -146,12 +173,14 @@ export function GuardianList({
   professions,
   canEditProfession,
   canManagePortal,
+  canUnlink = false,
 }: {
   studentId: string;
   links: GuardianLink[];
   professions: Option[];
   canEditProfession: boolean;
   canManagePortal: boolean;
+  canUnlink?: boolean;
 }) {
   if (links.length === 0) {
     return <p className="text-sm text-muted-foreground">No guardians linked yet.</p>;
@@ -184,6 +213,7 @@ export function GuardianList({
                     <ProfessionSelect guardianId={l.guardian_id} value={guardian.profession_id} options={professions} />
                   )}
                 </div>
+                {canUnlink && <UnlinkButton studentId={studentId} guardianId={l.guardian_id} name={guardian.name_en} />}
                 {guardian.auth_user_id && (
                   <div className="flex flex-col items-end gap-1">
                     <span className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground" data-testid={`guardian-portal-state-${l.guardian_id}`}>

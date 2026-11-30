@@ -6,6 +6,7 @@ import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import { STAFF_ROLES } from '@/lib/staff-roles';
 import { deliverInvitation, type InviteDelivery } from '@/lib/staff-invite';
 import { siteUrl } from '@/lib/auth/recovery';
+import { todayPk } from '@/lib/dates';
 
 const CORE_STAFF_ROLES = STAFF_ROLES;
 
@@ -108,7 +109,11 @@ const RegisterStaffSchema = z.object({
   role: z.enum(CORE_STAFF_ROLES).default('subject_teacher'),
   departmentId: z.string().uuid().optional().or(z.literal('')),
   email: z.string().email('Invalid email address').optional().or(z.literal('')),
-});
+})
+  .refine((v) => v.dob <= `${Number(todayPk().slice(0, 4)) - 16}${todayPk().slice(4)}`, {
+    message: 'Check the date of birth: staff must be at least 16 years old.',
+  })
+  .refine((v) => v.doj > v.dob, { message: 'The date of joining must be after the date of birth.' });
 
 export async function registerStaffMember(formData: FormData): Promise<{
   error: string | null;

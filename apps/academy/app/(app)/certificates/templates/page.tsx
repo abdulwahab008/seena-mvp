@@ -1,4 +1,5 @@
 import { supabaseServer } from '@/lib/supabase/server';
+import { activeCampusFirst } from '@/lib/campus-context';
 import { TemplateDesigner, type CampusOption, type CatalogRow, type TemplateRow } from './template-designer';
 
 // Same authoring roles as cert_template_write_admin and every RPC in
@@ -55,7 +56,7 @@ export default async function CertificateTemplatesPage() {
         <TemplateDesigner
           templates={templates}
           catalog={catalog}
-          campuses={campuses}
+          campuses={await activeCampusFirst(campuses)}
           canAuthorTenantDefault={canAuthorTenantDefault}
         />
       ) : (

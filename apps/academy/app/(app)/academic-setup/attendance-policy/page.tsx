@@ -10,7 +10,7 @@ export default async function AttendancePolicyPage() {
   const campusId = (await pickActiveCampus(campuses))?.id;
 
   const { data: sessions } = campusId
-    ? await supabase.from('academic_session').select('id').eq('is_current', true).limit(1)
+    ? await supabase.from('academic_session').select('id').or(`campus_id.eq.${campusId},campus_id.is.null`).eq('is_current', true).order('campus_id', { nullsFirst: false }).limit(1)
     : { data: [] as never[] };
   const sessionId = sessions?.[0]?.id;
 

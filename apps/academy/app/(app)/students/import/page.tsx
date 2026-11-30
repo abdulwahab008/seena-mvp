@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { activeCampusFirst } from '@/lib/campus-context';
 import { supabaseServer } from '@/lib/supabase/server';
 import type { Json } from '@/lib/database.types';
 import { CommitImportButton, UndoImportButton } from './commit-actions';
@@ -106,7 +107,7 @@ export default async function StudentImportPage({ searchParams }: { searchParams
     <div className="space-y-6">
       {heading}
 
-      <ImportForm campuses={campuses ?? []} sessions={sessions ?? []} />
+      <ImportForm campuses={await activeCampusFirst(campuses)} sessions={sessions ?? []} />
 
       <GuardianImportForm />
 

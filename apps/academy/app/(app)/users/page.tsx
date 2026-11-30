@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { activeCampusFirst } from '@/lib/campus-context';
 import { supabaseServer } from '@/lib/supabase/server';
 import { getCurrentActor } from '@/lib/hr/current-role';
 import { STAFF_ROLE_OPTIONS } from '@/lib/staff-roles';
@@ -50,7 +51,7 @@ export default async function UsersPage() {
           actions={
             <NewAccountButton
               roles={roles}
-              campuses={campuses ?? []}
+              campuses={await activeCampusFirst(campuses)}
               schoolSlug={tenant?.slug ?? ''}
             />
           }
@@ -63,7 +64,7 @@ export default async function UsersPage() {
           <UserList accounts={accounts ?? []} roles={roles} currentUserId={actor.userId} />
         )}
       </div>
-      <BulkPasswordReset sections={sectionOptions} campuses={campuses ?? []} />
+      <BulkPasswordReset sections={sectionOptions} campuses={await activeCampusFirst(campuses)} />
     </>
   );
 }

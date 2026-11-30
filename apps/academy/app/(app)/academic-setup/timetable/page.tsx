@@ -24,7 +24,7 @@ export default async function TimetablePage({
   const campusId = (await pickActiveCampus(campuses))?.id;
 
   const { data: sessions } = campusId
-    ? await supabase.from('academic_session').select('id').eq('is_current', true).limit(1)
+    ? await supabase.from('academic_session').select('id').or(`campus_id.eq.${campusId},campus_id.is.null`).eq('is_current', true).order('campus_id', { nullsFirst: false }).limit(1)
     : { data: [] as never[] };
   const sessionId = sessions?.[0]?.id;
 
@@ -55,6 +55,21 @@ export default async function TimetablePage({
       : { data: [] as never[] };
 
   const sectionId = sectionParam ?? sections?.[0]?.id;
+
+  // The grid's rows are the campus's teaching periods for this shift, with their times.
+  const { data: bell } =
+    campusId && selectedVersion
+      ? await supabase
+          .from('bell_template')
+          .select('bell_period(period_no, kind, start_time, end_time)')
+          .eq('campus_id', campusId)
+          .eq('shift', selectedVersion.shift)
+          .eq('is_default', true)
+          .maybeSingle()
+      : { data: null };
+  const periodTimes = (bell?.bell_period ?? [])
+    .filter((p) => p.kind === 'TEACHING' && p.period_no !== null)
+    .map((p) => ({ periodNo: p.period_no as number, start: p.start_time.slice(0, 5), end: p.end_time.slice(0, 5) }));
 
   const { data: subjects } = await supabase
     .from('subject')
@@ -150,6 +165,7 @@ export default async function TimetablePage({
                 slots={(slots ?? []) as unknown as SlotRow[]}
                 roomWarnings={roomWarnings ?? []}
                 isDraft={selectedVersion?.status === 'DRAFT'}
+                periodTimes={periodTimes}
               />
             </>
           )}

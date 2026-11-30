@@ -18,7 +18,7 @@ export default async function TestSittingsPage() {
   const campusId = activeCampus?.id;
 
   const { data: sessions } = campusId
-    ? await supabase.from('academic_session').select('id, name').eq('is_current', true).limit(1)
+    ? await supabase.from('academic_session').select('id, name').or(`campus_id.eq.${campusId},campus_id.is.null`).eq('is_current', true).order('campus_id', { nullsFirst: false }).limit(1)
     : { data: [] as { id: string; name: string }[] };
   const currentSession = sessions?.[0];
   const sessionId = currentSession?.id;

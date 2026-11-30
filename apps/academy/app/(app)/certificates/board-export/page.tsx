@@ -1,4 +1,5 @@
 import { supabaseServer } from '@/lib/supabase/server';
+import { activeCampusFirst } from '@/lib/campus-context';
 import { BoardExportView, type PastRun } from './board-export-view';
 
 /**
@@ -79,7 +80,7 @@ export default async function BoardExportPage() {
       </div>
 
       <BoardExportView
-        campuses={campusRows ?? []}
+        campuses={await activeCampusFirst(campusRows)}
         sessions={sessionRows ?? []}
         classLevels={classRows ?? []}
         boards={[...new Set((profileRows ?? []).map((p) => p.board_code as string))].sort()}
