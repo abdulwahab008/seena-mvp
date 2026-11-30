@@ -1,7 +1,7 @@
 -- pgTAP tests for FR-A15 (soft delete of business records), scoped to
 -- student + enrolment (+ fee_challan as enrolment's direct dependent).
 begin;
-select plan(26);
+select plan(27);
 
 select public.provision_tenant('test-softdelete-co', 'Soft Delete Co', 'owner@softdeleteco.test');
 select id as tenant_id from public.tenant where slug = 'test-softdelete-co' \gset
@@ -95,6 +95,12 @@ select set_config(
   'request.jwt.claims',
   json_build_object('tenant_id', :'tenant_id', 'app_role', 'owner', 'campus_ids', json_build_array(:'campus_id'), 'sub', :'owner_user_id')::text,
   true
+);
+
+select is(
+  (select count(*)::int from public.enrolment where id = :'ali_enrolment_id'),
+  0,
+  'an owner no longer sees the deleted enrolment in class lists either'
 );
 
 -- ═══════════════════════════════════════════════════════════════════════
