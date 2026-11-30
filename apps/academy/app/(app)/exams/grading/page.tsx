@@ -22,6 +22,10 @@ export default async function GradingSchemesPage() {
   const role = appUser?.app_role ?? 'none';
   const canEdit = GRADING_SCHEME_ROLES.includes(role as (typeof GRADING_SCHEME_ROLES)[number]);
 
+  // Results look a scale up as of the session's start, so a new scale must reach back that far.
+  const { data: currentSessions } = await supabase.from('academic_session').select('starts_on').eq('is_current', true).order('starts_on').limit(1);
+  const sessionStart = currentSessions?.[0]?.starts_on ?? undefined;
+
   const { data: schemes } = await supabase
     .from('v_grading_scheme')
     .select('id, board, name, effective_from, version, status, band_count, bands, coverage_error')
@@ -62,7 +66,7 @@ export default async function GradingSchemesPage() {
         </p>
       )}
 
-      <GradingSchemeBoard schemes={rows} canEdit={canEdit} />
+      <GradingSchemeBoard schemes={rows} canEdit={canEdit} defaultEffectiveFrom={sessionStart} />
     </div>
   );
 }
