@@ -100,6 +100,7 @@ export function PromotionBoard({ sessionId, campusId, classes }: Props) {
             onChange={(e) => {
               setClassId(e.target.value);
               setSheet(null);
+              if (e.target.value) void load(e.target.value);
             }}
           >
             <option value="">Choose a class…</option>
