@@ -55,7 +55,7 @@ export default async function LeavePage() {
       supabase
         .from('leave_application')
         .select(
-          'id, from_date, to_date, is_half_day, working_days, status, reason, submitted_at, leave_type(code, name_en, is_paid)'
+          'id, from_date, to_date, is_half_day, working_days, status, reason, decision_comment, submitted_at, leave_type(code, name_en, is_paid)'
         )
         .eq('staff_id', staff.id)
         .order('submitted_at', { ascending: false }),

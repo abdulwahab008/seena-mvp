@@ -16,6 +16,7 @@ export type ApplicationRow = {
   working_days: number;
   status: string;
   reason: string | null;
+  decision_comment?: string | null;
   leave_type: { code: string; name_en: string; is_paid?: boolean } | null;
 };
 
@@ -108,6 +109,11 @@ export function ApplicationList({ applications }: { applications: ApplicationRow
                   {a.reason && (
                     <p className="text-xs text-muted-foreground italic line-clamp-1">
                       &ldquo;{a.reason}&rdquo;
+                    </p>
+                  )}
+                  {a.status === 'rejected' && a.decision_comment && (
+                    <p className="text-xs text-destructive" data-testid={`leave-app-rejection-${a.id}`}>
+                      Rejected: {a.decision_comment}
                     </p>
                   )}
                 </div>

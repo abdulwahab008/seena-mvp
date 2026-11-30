@@ -446,11 +446,16 @@ export type ApplyLeaveInput = z.infer<typeof applyLeaveSchema>;
 // supabase/migrations/20260730231822_leave_approval_chain.sql.
 export const LEAVE_DECISIONS = ['approved', 'rejected'] as const;
 
-export const decideLeaveSchema = z.object({
-  applicationId: z.string().uuid(),
-  decision: z.enum(LEAVE_DECISIONS),
-  comment: z.string().max(500).optional(),
-});
+export const decideLeaveSchema = z
+  .object({
+    applicationId: z.string().uuid(),
+    decision: z.enum(LEAVE_DECISIONS),
+    comment: z.string().trim().max(500).optional(),
+  })
+  .refine((v) => v.decision !== 'rejected' || (v.comment ?? '').length >= 3, {
+    path: ['comment'],
+    message: 'Give the staff member a reason for the rejection.',
+  });
 export type DecideLeaveInput = z.infer<typeof decideLeaveSchema>;
 
 // Mirrors public.academic_group in

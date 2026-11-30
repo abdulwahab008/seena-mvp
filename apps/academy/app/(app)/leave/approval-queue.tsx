@@ -1,9 +1,10 @@
 'use client';
 
-import { useTransition } from 'react';
+import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { decideLeave } from './actions';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Check, X, Clock, User, Calendar } from 'lucide-react';
@@ -31,11 +32,14 @@ function DecideButton({
   variant: 'default' | 'destructive';
 }) {
   const [pending, startTransition] = useTransition();
+  const [asking, setAsking] = useState(false);
+  const [comment, setComment] = useState('');
 
-  const onClick = () => {
+  const send = () => {
     const fd = new FormData();
     fd.set('applicationId', applicationId);
     fd.set('decision', decision);
+    if (comment.trim()) fd.set('comment', comment.trim());
     startTransition(async () => {
       const result = await decideLeave({ error: null }, fd);
       if (result.error) toast.error(result.error);
@@ -43,13 +47,35 @@ function DecideButton({
     });
   };
 
+  if (asking) {
+    return (
+      <div className="flex items-center gap-2">
+        <Input
+          autoFocus
+          aria-label="Reason for rejecting"
+          placeholder="Reason (the staff member sees this)"
+          value={comment}
+          onChange={(e) => setComment(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && send()}
+          className="h-8 w-56 text-xs"
+        />
+        <Button type="button" variant="destructive" size="sm" disabled={pending} onClick={send} className="text-xs h-8">
+          Confirm reject
+        </Button>
+        <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={() => setAsking(false)} className="text-xs h-8">
+          Cancel
+        </Button>
+      </div>
+    );
+  }
+
   return (
     <Button
       type="button"
       variant={variant}
       size="sm"
       disabled={pending}
-      onClick={onClick}
+      onClick={decision === 'rejected' ? () => setAsking(true) : send}
       className="text-xs h-8 font-medium gap-1"
     >
       {decision === 'approved' ? <Check className="h-3.5 w-3.5" /> : <X className="h-3.5 w-3.5" />}
