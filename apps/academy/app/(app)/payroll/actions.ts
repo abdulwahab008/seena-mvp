@@ -403,6 +403,12 @@ export async function createStaffLoan(
   if (!staffId || principalPkr <= 0 || installmentPkr <= 0) {
     return { error: 'Staff, principal amount, and monthly installment are required.' };
   }
+  if (installmentPkr > principalPkr) {
+    return { error: 'The monthly installment cannot be more than the amount lent.' };
+  }
+  if (repaymentMonth.slice(0, 7) < disbursedAt.slice(0, 7)) {
+    return { error: 'Recovery cannot start before the month the money is paid out.' };
+  }
 
   try {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
