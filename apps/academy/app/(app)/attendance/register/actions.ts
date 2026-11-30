@@ -3,6 +3,7 @@
 import { bulkMarkAttendanceSchema, requestAttendanceCorrectionSchema, syncQueuedRegisterSchema } from '@/lib/validation';
 import { supabaseServer } from '@/lib/supabase/server';
 import type { SyncOutcome } from '@/lib/offline-queue';
+import { todayPk } from '@/lib/dates';
 
 export type RosterStudent = { enrolmentId: string; name: string; grNumber: string; currentStatus: string | null };
 export type LoadRegisterState = {
@@ -93,6 +94,7 @@ export async function bulkMarkAttendance(_prev: SaveRegisterState, formData: For
     exceptions,
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', saved: null };
+  if (parsed.data.attendanceDate > todayPk()) return { error: 'Attendance can only be marked for today or earlier.', saved: null };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('rpc_bulk_mark_attendance', {
