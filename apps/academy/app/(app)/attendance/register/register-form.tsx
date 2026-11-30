@@ -174,28 +174,22 @@ export function RegisterForm({
     };
   }, [drain]);
 
-  const loadFor = useCallback(
-    (forSection: string, forDate: string) => {
-      if (!forSection || !forDate) return;
-      startTransition(async () => {
-        const result = await loadRegisterRoster(campusId, forSection, forDate);
-        if (result.error) {
-          toast.error(result.error);
-          return;
-        }
-        setHoliday(result.holiday);
-        setStudents(result.students);
-        setMarks(Object.fromEntries(result.students.map((s) => [s.enrolmentId, s.currentStatus ?? 'present'])));
-        setLocked(result.locked);
-        setLockedAt(result.lockedAt);
-        setLoaded(true);
-      });
-    },
-    [campusId],
-  );
-  const onLoad = () => loadFor(sectionId, attendanceDate);
-  // The register opens as soon as a section and date are chosen; most teachers have one section.
-  useEffect(() => loadFor(sectionId, attendanceDate), [loadFor, sectionId, attendanceDate]);
+  const onLoad = () => {
+    if (!sectionId || !attendanceDate) return;
+    startTransition(async () => {
+      const result = await loadRegisterRoster(campusId, sectionId, attendanceDate);
+      if (result.error) {
+        toast.error(result.error);
+        return;
+      }
+      setHoliday(result.holiday);
+      setStudents(result.students);
+      setMarks(Object.fromEntries(result.students.map((s) => [s.enrolmentId, s.currentStatus ?? 'present'])));
+      setLocked(result.locked);
+      setLockedAt(result.lockedAt);
+      setLoaded(true);
+    });
+  };
 
   const onLockNow = () => {
     startTransition(async () => {
