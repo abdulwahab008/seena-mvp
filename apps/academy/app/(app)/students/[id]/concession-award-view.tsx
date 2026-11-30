@@ -9,8 +9,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/date-picker';
+import { todayPk } from '@/lib/dates';
 
-type Scheme = { id: string; code: string; name_en: string; calc_type: string };
+type Scheme = { id: string; code: string; name_en: string; calc_type: string; value: number | string };
 
 export type AwardRow = {
   id: string;
@@ -24,12 +25,13 @@ export type AwardRow = {
   canApprove: boolean;
 };
 
-function RequestAwardForm({ studentId, enrolmentId, schemes }: { studentId: string; enrolmentId: string; schemes: Scheme[] }) {
+function RequestAwardForm({ studentId, enrolmentId, schemes, sessionEnd }: { studentId: string; enrolmentId: string; schemes: Scheme[]; sessionEnd: string }) {
   const [pending, startTransition] = useTransition();
   const [schemeId, setSchemeId] = useState('');
   const [value, setValue] = useState('');
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  // The scheme's own value and the rest of the session are what is asked for almost every time.
+  const [from, setFrom] = useState(todayPk());
+  const [to, setTo] = useState(sessionEnd);
   const [documentPath, setDocumentPath] = useState('');
 
   const onSubmit = () => {
@@ -50,8 +52,8 @@ function RequestAwardForm({ studentId, enrolmentId, schemes }: { studentId: stri
         toast.success('Concession award requested.');
         setSchemeId('');
         setValue('');
-        setFrom('');
-        setTo('');
+        setFrom(todayPk());
+        setTo(sessionEnd);
         setDocumentPath('');
       }
     });
@@ -65,7 +67,14 @@ function RequestAwardForm({ studentId, enrolmentId, schemes }: { studentId: stri
     <div className="grid grid-cols-2 gap-2 rounded-lg bg-muted/50 p-4 md:grid-cols-5">
       <div className="space-y-1">
         <Label>Scheme</Label>
-        <Select value={schemeId} onValueChange={setSchemeId}>
+        <Select
+          value={schemeId}
+          onValueChange={(id) => {
+            setSchemeId(id);
+            const picked = schemes.find((s) => s.id === id);
+            if (picked) setValue(String(Number(picked.value)));
+          }}
+        >
           <SelectTrigger data-testid="award-scheme-trigger">
             <SelectValue placeholder="Select a scheme" />
           </SelectTrigger>
@@ -155,12 +164,14 @@ export function ConcessionAwardView({
   awards,
   schemes,
   canRequest,
+  sessionEnd = '',
 }: {
   studentId: string;
   enrolmentId: string;
   awards: AwardRow[];
   schemes: Scheme[];
   canRequest: boolean;
+  sessionEnd?: string;
 }) {
   return (
     <div className="space-y-2">
@@ -187,7 +198,7 @@ export function ConcessionAwardView({
           </Card>
         ))
       )}
-      {canRequest && <RequestAwardForm studentId={studentId} enrolmentId={enrolmentId} schemes={schemes} />}
+      {canRequest && <RequestAwardForm studentId={studentId} enrolmentId={enrolmentId} schemes={schemes} sessionEnd={sessionEnd} />}
     </div>
   );
 }

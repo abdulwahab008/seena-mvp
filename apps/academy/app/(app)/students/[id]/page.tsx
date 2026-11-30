@@ -132,11 +132,10 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
     ['Previous school', student.previous_school_id],
   ].flatMap(([label, id]) => (id ? [`${label}: ${lookupName.get(id) ?? ''}`] : []));
 
-  const { data: schemes } = await supabase
-    .from('concession_scheme')
-    .select('id, code, name_en, calc_type')
-    .eq('is_active', true)
-    .order('code');
+  const [{ data: schemes }, { data: awardSession }] = await Promise.all([
+    supabase.from('concession_scheme').select('id, code, name_en, calc_type, value').eq('is_active', true).order('code'),
+    enrolment ? supabase.from('academic_session').select('ends_on').eq('id', enrolment.session_id).maybeSingle() : Promise.resolve({ data: null }),
+  ]);
 
   let awards: AwardRow[] = [];
   if (enrolment && showAwards) {
@@ -429,7 +428,7 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
 
       {enrolment && showAwards && (
         <Section id="concessions" title="Concession awards">
-          <ConcessionAwardView studentId={student.id} enrolmentId={enrolment.id} awards={awards} schemes={schemes ?? []} canRequest={canRequestAward} />
+          <ConcessionAwardView studentId={student.id} enrolmentId={enrolment.id} awards={awards} schemes={schemes ?? []} canRequest={canRequestAward} sessionEnd={awardSession?.ends_on ?? ''} />
         </Section>
       )}
 
