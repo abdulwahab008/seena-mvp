@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { BookOpen, Calendar, Clock, AlertCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -80,6 +81,13 @@ export default async function StudentHomeworkPage() {
                         </span>
                       )}
                     </div>
+                    <Link
+                      href={`/student/homework/submit?homework=${item.id}&enrolment=${enrolment?.id}`}
+                      className="inline-block text-xs font-medium text-primary underline"
+                      data-testid={`student-submit-${item.id}`}
+                    >
+                      Submit work
+                    </Link>
                   </div>
                 ))}
               </div>
@@ -109,6 +117,13 @@ export default async function StudentHomeworkPage() {
                         </span>
                       )}
                     </div>
+                    <Link
+                      href={`/student/homework/submit?homework=${item.id}&enrolment=${enrolment?.id}`}
+                      className="inline-block text-xs font-medium text-primary underline"
+                      data-testid={`student-submit-${item.id}`}
+                    >
+                      Submit work
+                    </Link>
                   </div>
                 ))}
               </div>
