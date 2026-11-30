@@ -43,7 +43,7 @@ test('a fresh tenant starts the onboarding checklist at 0/7 with every step pend
   // owner lands on the normal dashboard, not forced into the wizard.
   await signIn(page, email, password);
 
-  await page.getByRole('link', { name: 'Setup' }).click();
+  await page.getByRole('link', { name: 'Setup', exact: true }).click();
   await expect(page).toHaveURL(/\/onboarding$/);
   await expect(page.getByTestId('onboarding-progress')).toHaveText('0/7 complete');
 

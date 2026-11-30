@@ -47,9 +47,9 @@ test('an owner builds a bell template, sees correct period numbering, and overla
   await page.goto('/academic-setup/bell-templates');
   await page.waitForLoadState('networkidle');
 
-  // AC: no default template yet for either shift.
+  // AC: no default template yet. A school with no afternoon sections is only warned about the morning shift.
   await expect(page.getByTestId('no-default-banner')).toContainText('MORNING');
-  await expect(page.getByTestId('no-default-banner')).toContainText('AFTERNOON');
+  await expect(page.getByTestId('no-default-banner')).not.toContainText('AFTERNOON');
 
   // 4 segments: assembly, a teaching period, a break, another teaching
   // period — the break must NOT consume a period number.
@@ -81,10 +81,8 @@ test('an owner builds a bell template, sees correct period numbering, and overla
   await row.getByRole('button', { name: 'Save' }).click();
   await expect(row).toContainText('Period 2 — 08:50–09:35');
 
-  // AC: nominating a default clears the MORNING gap in the banner but
-  // AFTERNOON still has none.
-  await expect(page.getByTestId('no-default-banner')).not.toContainText('MORNING');
-  await expect(page.getByTestId('no-default-banner')).toContainText('AFTERNOON');
+  // AC: nominating a default clears the MORNING gap; with no afternoon sections nothing is left to warn about.
+  await expect(page.getByTestId('no-default-banner')).toHaveCount(0);
 
   // AC: a duplicate code for the same campus+shift is rejected.
   await page.getByLabel('Code').fill('REGULAR');
