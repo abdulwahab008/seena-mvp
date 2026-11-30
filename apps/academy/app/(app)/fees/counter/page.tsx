@@ -1,4 +1,5 @@
 import { supabaseServer } from '@/lib/supabase/server';
+import { activeCampusFirst } from '@/lib/campus-context';
 import { CounterView } from './counter-view';
 import { FamilyCounterView } from './family-view';
 import { ManagePanel, ShiftPanel, type CounterOption, type OpenSession, type RecentSession } from './shift-panel';
@@ -62,7 +63,7 @@ export default async function CashCounterPage() {
       campusName: c.campus?.name ?? '',
       thresholdPaisa: c.variance_threshold_paisa,
     }));
-    campuses = campusRows ?? [];
+    campuses = await activeCampusFirst(campusRows);
     const { data: sessionRows } = await supabase
       .from('cash_counter_session')
       .select(
@@ -92,7 +93,7 @@ export default async function CashCounterPage() {
           Open a shift, take cash against challans and admission fees, then close the shift against a physical count.
         </p>
       </div>
-      {runsShift && <ShiftPanel counters={counters} openSession={openSession} />}
+      {runsShift && <ShiftPanel counters={counters} openSession={openSession} canManage={canManage} />}
       {canCollect ? (
         <>
           <CounterView />

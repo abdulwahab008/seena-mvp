@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import { activeCampusFirst } from '@/lib/campus-context';
 import { supabaseServer } from '@/lib/supabase/server';
 import { getPayrollRuns } from '../actions';
 import { RunsDesk } from './runs-desk';
@@ -31,7 +32,7 @@ export default async function PayrollRunsPage({
     <div className="space-y-6">
       <RunsDesk
         initialRuns={runs}
-        campuses={campuses || []}
+        campuses={await activeCampusFirst(campuses)}
         selectedCampusId={campusId}
       />
     </div>

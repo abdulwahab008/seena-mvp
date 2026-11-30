@@ -30,7 +30,7 @@ import { admissionFeeKey } from '@/lib/admissions/admission-fee-defaults';
 
 export interface WalkInFormProps {
   campuses: { id: string; name: string; code: string }[];
-  sessions: { id: string; name: string }[];
+  sessions: { id: string; name: string; campus_id: string | null }[];
   classLevels: { id: string; name_en: string; code: string }[];
   sections: { id: string; class_level_id: string; campus_id: string; session_id: string; name: string }[];
   admissionFeeDefaults: Record<string, number>;
@@ -57,8 +57,21 @@ export function WalkInForm({
 
   // Form states
   const [campusId, setCampusId] = React.useState(campuses[0]?.id ?? '');
-  const [sessionId, setSessionId] = React.useState(sessions[0]?.id ?? '');
-  const [classLevelId, setClassLevelId] = React.useState(classLevels[0]?.id ?? '');
+  // Each campus runs its own sessions, often with the same name ("2026-27"): offer only this campus's,
+  // current first, or the class list comes up empty for a session the campus doesn't run.
+  const sessionsFor = (id: string) => sessions.filter((s) => s.campus_id === null || s.campus_id === id);
+  const campusSessions = sessionsFor(campusId);
+  const [sessionId, setSessionId] = React.useState(sessionsFor(campuses[0]?.id ?? '')[0]?.id ?? '');
+  const changeCampus = (id: string) => {
+    setCampusId(id);
+    setSessionId(sessionsFor(id)[0]?.id ?? '');
+  };
+  const [classLevelId, setClassLevelId] = React.useState(
+    () =>
+      classLevels.find((c) => initialSections.some((x) => x.class_level_id === c.id && x.campus_id === campusId && x.session_id === sessionId))?.id ??
+      classLevels[0]?.id ??
+      '',
+  );
   const [sectionId, setSectionId] = React.useState('');
   const [childName, setChildName] = React.useState('');
   const [dob, setDob] = React.useState('');
@@ -200,7 +213,7 @@ export function WalkInForm({
 
         {/* Compact Campus & Session Selector */}
         <div className="flex items-center gap-2">
-          <Select value={campusId} onValueChange={setCampusId}>
+          <Select value={campusId} onValueChange={changeCampus}>
             <SelectTrigger className="h-8 text-xs w-[180px] bg-background">
               <SelectValue />
             </SelectTrigger>
@@ -218,7 +231,7 @@ export function WalkInForm({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {sessions.map((s) => (
+              {campusSessions.map((s) => (
                 <SelectItem key={s.id} value={s.id}>
                   {s.name}
                 </SelectItem>

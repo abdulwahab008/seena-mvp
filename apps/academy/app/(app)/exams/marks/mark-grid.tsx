@@ -346,6 +346,13 @@ export function MarkGrid({ examTermId, sections, subjects }: Props) {
           <p className="mt-3 text-sm text-destructive" data-testid="mark-entry-pending-message">
             {sheet.message}
           </p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            The paper for this subject and term (its maximum marks and parts) is set under{' '}
+            <a href="/exams/subjects" className="font-medium underline">
+              Exams → Exam subjects
+            </a>
+            .
+          </p>
         </div>
       )}
 

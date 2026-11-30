@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { markApprovalError, markEntryError, markUnlockError, ocrReviewError } from '@/lib/exams/errors';
 import {
   bankQuestionSchema,
@@ -2102,5 +2103,16 @@ describe('addStructureLineSchema months vs frequency', () => {
 
   it('rejects an annual fee billed in more than 2 months', () => {
     expect(addStructureLineSchema.safeParse({ ...base, frequency: 'annual', months: [3, 4, 5] }).success).toBe(false);
+  });
+});
+
+describe('plain error wording', () => {
+  it('says a bare min(0) number cannot be negative', () => {
+    const r = z.object({ n: z.number().min(0) }).safeParse({ n: -1 });
+    expect(r.success ? '' : r.error.issues[0]?.message).toBe('Cannot be negative');
+  });
+  it('keeps a schema’s own message', () => {
+    const r = z.object({ n: z.number().min(0, 'Own message') }).safeParse({ n: -1 });
+    expect(r.success ? '' : r.error.issues[0]?.message).toBe('Own message');
   });
 });

@@ -1,7 +1,7 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { ChallanGenerator, type ChallanRow, type BatchErrorRow, type BatchRow } from './challan-generator';
 import { ChallanTemplateForm, type ChallanTemplateData } from './challan-template-form';
-import { pickActiveCampus } from '@/lib/campus-context';
+import { pickActiveCampus, pickSessionForCampus } from '@/lib/campus-context';
 
 type ChallanQueryRow = {
   id: string;
@@ -23,11 +23,12 @@ export default async function ChallansPage() {
 
   const [{ data: campuses }, { data: sessions }] = await Promise.all([
     supabase.from('campus').select('id').eq('status', 'active').order('code'),
-    supabase.from('academic_session').select('id').eq('is_current', true).order('starts_on', { ascending: false }),
+    supabase.from('academic_session').select('id, is_current, campus_id').eq('is_current', true).order('starts_on', { ascending: false }),
   ]);
 
   const campus = (await pickActiveCampus(campuses));
-  const session = sessions?.[0];
+  // Each campus has its own current session; the first one found may belong to another campus.
+  const session = pickSessionForCampus(sessions, campus?.id);
 
   let batch: BatchRow = null;
   let batchErrors: BatchErrorRow[] = [];

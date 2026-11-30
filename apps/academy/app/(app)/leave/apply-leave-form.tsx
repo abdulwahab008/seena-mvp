@@ -153,7 +153,7 @@ export function ApplyLeaveForm({
         <div>
           <h2 className="text-base font-semibold text-foreground">Apply for Leave</h2>
           <p className="text-xs text-muted-foreground">
-            Submit short-notice casual, sick, or special leave. Total annual paid limit is strictly 18 days.
+            Submit casual, sick or special leave against the leave types your school has set up.
           </p>
         </div>
         {selectedLeaveType && (
@@ -196,7 +196,10 @@ export function ApplyLeaveForm({
         </div>
         <div className="flex flex-wrap gap-2">
           {activeLeaveTypes.length === 0 ? (
-            <p className="text-xs text-muted-foreground italic">No leave policies found or granted.</p>
+            <p className="text-xs text-muted-foreground italic">
+              No leave types yet.{' '}
+              {isApprover ? 'Add them under the Policies & Quotas tab, e.g. Casual and Sick leave.' : 'Ask the principal or HR to set them up.'}
+            </p>
           ) : (
             activeLeaveTypes.map((t) => (
               <span

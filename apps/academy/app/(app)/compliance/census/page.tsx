@@ -1,4 +1,5 @@
 import { supabaseServer } from '@/lib/supabase/server';
+import { activeCampusFirst } from '@/lib/campus-context';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CensusForm } from './census-form';
@@ -29,7 +30,7 @@ export default async function CensusPage() {
           <CardTitle className="text-base">Generate a return</CardTitle>
         </CardHeader>
         <CardContent>
-          <CensusForm campuses={(campuses ?? []).map((c) => ({ value: c.id, label: c.name }))} frameworks={(specs ?? []).map((s) => ({ value: s.framework, label: `${s.display_name} (${s.output_format.toUpperCase()})` }))} />
+          <CensusForm campuses={(await activeCampusFirst(campuses)).map((c) => ({ value: c.id, label: c.name }))} frameworks={(specs ?? []).map((s) => ({ value: s.framework, label: `${s.display_name} (${s.output_format.toUpperCase()})` }))} />
         </CardContent>
       </Card>
 

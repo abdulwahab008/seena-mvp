@@ -48,15 +48,22 @@ export async function resetSectionPasswords(sectionId: string): Promise<{ error:
   return { error: null, slips };
 }
 
-// Students from the campus's login class upward who have no portal login yet get one. The
-// database decides who qualifies and who may do this; the first passwords come back once.
-export async function issueStudentLogins(campusId: string): Promise<{ error: string | null; slips?: ResetSlip[] }> {
+// Students from the chosen class upward who have no portal login yet get one. The class is
+// saved as the campus's login class, which the database uses to decide who qualifies.
+export async function issueStudentLogins(campusId: string, fromClass: number): Promise<{ error: string | null; slips?: ResetSlip[] }> {
   if (!z.string().uuid().safeParse(campusId).success) return { error: 'Choose a campus.' };
+  if (!z.number().int().min(1).max(12).safeParse(fromClass).success) return { error: 'Choose the class logins start from.' };
+  const actor = await getCurrentActor();
+  if (!actor || !['super_admin', 'owner', 'principal'].includes(actor.role)) return { error: 'Only the owner or a principal can issue student logins.' };
   const supabase = await supabaseServer();
+  const { error: policyError } = await supabase
+    .from('campus_portal_policy')
+    .upsert({ campus_id: campusId, tenant_id: actor.tenantId, min_class_for_student_login: fromClass }, { onConflict: 'campus_id' });
+  if (policyError) return { error: 'Could not save the login class. Try again.' };
   const { data, error } = await supabase.rpc('provision_student_accounts', { p_campus_id: campusId });
   if (error) return { error: error.message.includes('FORBIDDEN') ? 'Only the owner or a principal can issue student logins.' : 'Could not issue logins. Try again.' };
   const created = (data ?? []).filter((r) => r.action === 'created' && r.initial_password);
-  if (created.length === 0) return { error: 'Every student from the login class upward already has a login.' };
+  if (created.length === 0) return { error: `No student from Class ${fromClass} upward is without a login.` };
   const { data: students } = await supabase.from('student').select('id, name_en').in('id', created.map((r) => r.student_id));
   const nameOf = new Map((students ?? []).map((s) => [s.id, s.name_en]));
   const slips = created

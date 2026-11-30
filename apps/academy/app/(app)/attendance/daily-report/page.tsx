@@ -34,8 +34,8 @@ export default async function DailyAttendanceReportPage({ searchParams }: { sear
     const { data } = await allRows((from, to) =>
       supabase
         .from('attendance_day')
-        .select('id, status, arrival_time, enrolment:enrolment_id(student:student_id(name_en, gr_number)), section:section_id(name, class_level:class_level_id(name_en, ordinal))')
-        .eq('attendance_date', date)
+        .select('id, status, arrival_time, enrolment:enrolment_id!inner(student:student_id(name_en, gr_number)), section:section_id(name, class_level:class_level_id(name_en, ordinal))')
+        .eq('attendance_date', date).is('enrolment.deleted_at', null)
         .order('id')
         .range(from, to),
     );

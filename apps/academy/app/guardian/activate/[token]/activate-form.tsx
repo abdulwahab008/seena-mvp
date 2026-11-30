@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
-export function ActivateForm({ token, phoneHint }: { token: string; phoneHint: string }) {
+export function ActivateForm({ token, phoneHint, isClaim }: { token: string; phoneHint: string; isClaim: boolean }) {
   const router = useRouter();
   const [phone, setPhone] = useState<string | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -87,9 +87,13 @@ export function ActivateForm({ token, phoneHint }: { token: string; phoneHint: s
         <Button type="button" disabled={pending} onClick={onRequestCode} className="w-full" data-testid="activate-request-code">
           {pending ? 'Sending…' : 'Send code'}
         </Button>
-        <Button type="button" variant="ghost" disabled={pending} onClick={onManualReview} className="w-full" data-testid="activate-manual-review">
-          I can&apos;t receive the code
-        </Button>
+        {isClaim ? (
+          <Button type="button" variant="ghost" disabled={pending} onClick={onManualReview} className="w-full" data-testid="activate-manual-review">
+            I can&apos;t receive the code
+          </Button>
+        ) : (
+          <p className="text-center text-xs text-muted-foreground">Not your number? Ask the school office to correct it and send a new invite.</p>
+        )}
       </div>
     );
   }
@@ -110,9 +114,11 @@ export function ActivateForm({ token, phoneHint }: { token: string; phoneHint: s
       <Button type="submit" disabled={pending} className="w-full" data-testid="activate-verify-code">
         {pending ? 'Verifying…' : 'Activate account'}
       </Button>
-      <Button type="button" variant="ghost" disabled={pending} onClick={onManualReview} className="w-full" data-testid="activate-manual-review">
-        I can&apos;t receive the code
-      </Button>
+      {isClaim && (
+        <Button type="button" variant="ghost" disabled={pending} onClick={onManualReview} className="w-full" data-testid="activate-manual-review">
+          I can&apos;t receive the code
+        </Button>
+      )}
     </form>
   );
 }

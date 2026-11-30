@@ -28,6 +28,9 @@ export async function ensureChart(): Promise<{ error: string | null }> {
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('ensure_chart_of_accounts');
   if (error) return { error: message(error.message) };
+  // Fees and expenses taken before the chart existed were not in the books until someone also
+  // found "Post past records"; post them as part of setting the chart up.
+  await supabase.rpc('post_ledger_backfill');
   revalidatePath('/accounts');
   return { error: null };
 }

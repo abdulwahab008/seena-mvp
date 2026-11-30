@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { NewStudentForm } from './new-student-form';
 import { StudentList, type StudentRow } from './student-list';
 import { getCurrentActor } from '@/lib/hr/current-role';
+import { activeCampusFirst } from '@/lib/campus-context';
 
 export const dynamic = 'force-dynamic';
 
@@ -58,7 +59,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
   const [{ data: campuses }, { data, count }, { data: sections }, { data: categories }] = await Promise.all([
     supabase.from('campus').select('id, code, name').eq('status', 'active').order('code'),
     query.order('gr_number').range(from, from + PAGE_SIZE - 1),
-    supabase.from('class_section').select('id, name, class_level:class_level_id(id, name_en, ordinal)').eq('is_active', true),
+    supabase.from('class_section').select('id, name, campus:campus_id(code), class_level:class_level_id(id, name_en, ordinal)').eq('is_active', true),
     supabase.from('student_lookup').select('id, name').eq('kind', 'category').eq('is_active', true).order('name'),
   ]);
 
@@ -83,9 +84,11 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
     const cl = one(s.class_level);
     if (!cl) continue;
     const entry = classes.get(cl.id) ?? { name: cl.name_en, ordinal: cl.ordinal, sections: [] };
-    entry.sections.push({ id: s.id, name: s.name });
+    // Two campuses each have a "Class 1 A": name the campus so the filter doesn't list it twice.
+    entry.sections.push({ id: s.id, name: (campuses?.length ?? 0) > 1 ? `${s.name} (${one(s.campus)?.code ?? ''})` : s.name });
     classes.set(cl.id, entry);
   }
+  const admitCampuses = await activeCampusFirst(campuses);
   const classOptions = [...classes.entries()].sort((a, b) => a[1].ordinal - b[1].ordinal);
 
   const total = count ?? 0;
@@ -99,7 +102,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
         <h1 className="text-2xl font-semibold">Students</h1>
         <p className="text-sm text-muted-foreground">Student profiles, each with a permanent GR number from admission.</p>
       </div>
-      {actor && ADMITTING_ROLES.includes(actor.role) && <NewStudentForm campuses={campuses ?? []} />}
+      {actor && ADMITTING_ROLES.includes(actor.role) && <NewStudentForm campuses={admitCampuses} />}
 
       <form method="get" className="space-y-3 rounded-lg border p-4 text-sm print:hidden" data-testid="student-filters">
         <div className="flex flex-wrap items-end gap-2">
@@ -161,7 +164,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
         </p>
       </form>
 
-      <StudentList students={students} offset={from} />
+      <StudentList students={students} offset={from} filtered={Object.values(f).some(Boolean)} />
 
       {pages > 1 && (
         <nav className="flex items-center justify-between text-sm print:hidden" aria-label="Pages">

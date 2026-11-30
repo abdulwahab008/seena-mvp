@@ -70,6 +70,15 @@ export function CounterView() {
       toast.error('Enter an amount.');
       return;
     }
+    // More than the challan owes was taken without a word: a typed 30000 for 3000 became a silent advance.
+    const extraPaisa = Math.round(Number(amount) * 100) - lookup.outstandingPaisa;
+    if (
+      extraPaisa > 0 &&
+      !window.confirm(
+        `This is PKR ${(extraPaisa / 100).toLocaleString()} more than the PKR ${(lookup.outstandingPaisa / 100).toLocaleString()} outstanding. The extra is kept as an advance for this student. Collect PKR ${Number(amount).toLocaleString()}?`,
+      )
+    )
+      return;
     const fd = new FormData();
     fd.set('challanId', lookup.challanId);
     fd.set('amountRupees', amount);

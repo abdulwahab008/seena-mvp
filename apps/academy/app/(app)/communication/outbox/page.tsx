@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import { activeCampusFirst } from '@/lib/campus-context';
 import { supabaseServer } from '@/lib/supabase/server';
 import { getOutboxMessages, getOutboxStats } from '../actions';
 import { OutboxDesk } from './outbox-desk';
@@ -35,7 +36,7 @@ export default async function CommunicationOutboxPage({
       <OutboxDesk
         initialMessages={messages}
         initialStats={stats}
-        campuses={campuses || []}
+        campuses={await activeCampusFirst(campuses)}
         selectedCampusId={campusId}
       />
     </div>

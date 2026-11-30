@@ -54,6 +54,7 @@ export function TermSetEditor({ campusId, sessionId, canWrite, terms }: Props) {
     register,
     handleSubmit,
     reset,
+    watch,
     formState: { errors },
   } = useForm<UpsertExamTermInput>({
     resolver: zodResolver(upsertExamTermSchema),
@@ -68,6 +69,11 @@ export function TermSetEditor({ campusId, sessionId, canWrite, terms }: Props) {
       countsTowardAnnual: true,
     },
   });
+
+  // Saving a code that already exists replaces that term (it is how a term is edited), which
+  // looked like adding a new one and quietly lost the old name and weight.
+  const typedCode = (watch('code') ?? '').trim().toUpperCase();
+  const existingTerm = typedCode ? terms.find((t) => t.code.toUpperCase() === typedCode) : undefined;
 
   const onSubmit = handleSubmit((values) => {
     const fd = new FormData();
@@ -256,8 +262,13 @@ export function TermSetEditor({ campusId, sessionId, canWrite, terms }: Props) {
             <input type="checkbox" {...register('countsTowardAnnual')} />
             Counts toward annual
           </label>
+          {existingTerm && (
+            <p className="col-span-full text-sm text-amber-700" data-testid="exam-term-will-update">
+              {existingTerm.code} already exists ({existingTerm.name}). Saving replaces it.
+            </p>
+          )}
           <Button type="submit" disabled={pending} className="col-span-full w-fit" data-testid="save-exam-term">
-            {pending ? 'Saving…' : 'Save term'}
+            {pending ? 'Saving…' : existingTerm ? 'Update term' : 'Save term'}
           </Button>
         </form>
       )}

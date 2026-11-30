@@ -49121,6 +49121,10 @@ export type Database = {
         Args: { p_now?: string; p_run_date?: string; p_tenant_id?: string }
         Returns: Json
       }
+      fill_guardian_contact: {
+        Args: { p_cnic?: string; p_guardian_id: string; p_phone_e164?: string; p_student_id: string }
+        Returns: undefined
+      }
       finalise_appraisal: {
         Args: { p_appraisal_id: string }
         Returns: undefined

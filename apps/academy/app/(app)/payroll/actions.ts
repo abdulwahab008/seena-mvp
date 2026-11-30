@@ -290,6 +290,7 @@ export async function saveEmployeeSalaryStructure(
   if (!staffId || !startDate || basicPkr <= 0) {
     return { error: 'Staff member, start date, and a positive basic salary are required.' };
   }
+  if (endDate && endDate < startDate) return { error: 'The end date must be on or after the start date.' };
 
   const basicPaisa = Math.round(basicPkr * 100);
   let componentOverrides = {};

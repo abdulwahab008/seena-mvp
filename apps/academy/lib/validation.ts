@@ -1,6 +1,18 @@
 import { z } from 'zod';
 import { todayPk } from './dates';
 
+// Plain wording for limits a schema leaves without its own message, instead of Zod's
+// "Number must be greater than or equal to 0". A schema's own message always wins.
+z.setErrorMap((issue, ctx) => {
+  if (issue.code === 'too_small' && issue.type === 'number') {
+    return { message: Number(issue.minimum) === 0 ? 'Cannot be negative' : `Must be at least ${issue.minimum}` };
+  }
+  if (issue.code === 'too_big' && issue.type === 'number') return { message: `Must be at most ${issue.maximum}` };
+  if (issue.code === 'too_small' && issue.type === 'string') return { message: Number(issue.minimum) <= 1 ? 'Required' : `Enter at least ${issue.minimum} characters` };
+  if (issue.code === 'too_big' && issue.type === 'string') return { message: `At most ${issue.maximum} characters` };
+  return { message: ctx.defaultError };
+});
+
 // Mirrors the `tenant_slug_format` CHECK constraint in
 // supabase/migrations/20260729135955_foundation.sql — keep these in sync.
 export const SLUG_REGEX = /^[a-z0-9][a-z0-9-]{2,49}$/;
@@ -630,7 +642,7 @@ export const COUNTER_DENOMINATIONS = [5000, 1000, 500, 100, 50, 20, 10, 5, 2, 1]
 export const createCashCounterSchema = z.object({
   campusId: z.string().uuid('Choose a campus'),
   name: z.string().trim().min(1, 'Name the counter').max(60),
-  thresholdPkr: z.number({ message: 'Enter the variance threshold' }).min(0).max(1_000_000),
+  thresholdPkr: z.number({ message: 'Enter the variance threshold' }).min(0, 'The threshold cannot be negative').max(1_000_000, 'At most PKR 1,000,000'),
 });
 export type CreateCashCounterInput = z.infer<typeof createCashCounterSchema>;
 

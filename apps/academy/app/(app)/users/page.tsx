@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { activeCampusFirst } from '@/lib/campus-context';
 import { supabaseServer } from '@/lib/supabase/server';
 import { getCurrentActor } from '@/lib/hr/current-role';
 import { STAFF_ROLE_OPTIONS } from '@/lib/staff-roles';
@@ -22,23 +23,31 @@ export default async function UsersPage() {
   if (!actor || !MANAGERS.includes(actor.role)) notFound();
 
   const supabase = await supabaseServer();
-  const [{ data: accounts, error }, { data: campuses }, { data: tenant }, { data: sections }] =
+  const [{ data: accounts, error }, { data: campuses }, { data: tenant }, { data: sections }, { data: portalPolicies }] =
     await Promise.all([
       supabase.rpc('list_user_accounts'),
-      supabase.from('campus').select('id, name').eq('status', 'active').order('code'),
+      supabase.from('campus').select('id, name, code').eq('status', 'active').order('code'),
       supabase.from('tenant').select('slug').eq('id', actor.tenantId).maybeSingle(),
       supabase
         .from('class_section')
-        .select('id, name, class_level(name_en, ordinal)')
+        .select('id, name, campus_id, class_level(name_en, ordinal)')
         .eq('is_active', true),
+      supabase.from('campus_portal_policy').select('campus_id, min_class_for_student_login'),
     ]);
+  const campusCode = new Map((campuses ?? []).map((c) => [c.id, c.code]));
+  const multiCampus = (campuses ?? []).length > 1;
+  const loginClass = new Map((portalPolicies ?? []).map((p) => [p.campus_id, p.min_class_for_student_login]));
+  const loginCampuses = (await activeCampusFirst(campuses)).map((c) => ({ ...c, loginClass: loginClass.get(c.id) ?? 6 }));
   const sectionOptions = (sections ?? [])
     .map((s) => ({ s, level: Array.isArray(s.class_level) ? s.class_level[0] : s.class_level }))
     .sort(
       (a, b) =>
         (a.level?.ordinal ?? 0) - (b.level?.ordinal ?? 0) || a.s.name.localeCompare(b.s.name),
     )
-    .map(({ s, level }) => ({ id: s.id, label: `${level?.name_en ?? ''} ${s.name}`.trim() }));
+    .map(({ s, level }) => ({
+      id: s.id,
+      label: `${level?.name_en ?? ''} ${s.name}${multiCampus ? ` (${campusCode.get(s.campus_id) ?? ''})` : ''}`.trim(),
+    }));
   const roles = grantableRoles(actor.role);
 
   return (
@@ -50,7 +59,7 @@ export default async function UsersPage() {
           actions={
             <NewAccountButton
               roles={roles}
-              campuses={campuses ?? []}
+              campuses={await activeCampusFirst(campuses)}
               schoolSlug={tenant?.slug ?? ''}
             />
           }
@@ -63,7 +72,7 @@ export default async function UsersPage() {
           <UserList accounts={accounts ?? []} roles={roles} currentUserId={actor.userId} />
         )}
       </div>
-      <BulkPasswordReset sections={sectionOptions} campuses={campuses ?? []} />
+      <BulkPasswordReset sections={sectionOptions} campuses={loginCampuses} />
     </>
   );
 }

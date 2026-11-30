@@ -84,6 +84,32 @@ export async function linkGuardianToStudent(studentId: string, _prev: LinkGuardi
   if (phone === null) return { error: 'Enter a Pakistani mobile number, e.g. 0300 1234567.' };
 
   const supabase = await supabaseServer();
+  // The same person linked again in the same role is how a missing phone or CNIC gets added:
+  // fill those in on the existing guardian instead of creating a second one.
+  const { data: sameRole } = await supabase
+    .from('student_guardian')
+    .select('guardian_id, guardian(name_en)')
+    .eq('student_id', studentId)
+    .eq('relationship', parsed.data.relationship)
+    .is('to_date', null);
+  const wanted = parsed.data.nameEn.trim().toLowerCase();
+  const existing = (sameRole ?? []).find((r) => (Array.isArray(r.guardian) ? r.guardian[0] : r.guardian)?.name_en.trim().toLowerCase() === wanted);
+  if (existing) {
+    if (!phone && !parsed.data.cnic) return { error: `${parsed.data.nameEn.trim()} is already linked as ${parsed.data.relationship}.` };
+    const { error: fillError } = await supabase.rpc('fill_guardian_contact', {
+      p_student_id: studentId,
+      p_guardian_id: existing.guardian_id,
+      p_phone_e164: phone ?? undefined,
+      p_cnic: parsed.data.cnic,
+    });
+    if (fillError) {
+      if (fillError.code === '23505') return { error: 'That CNIC belongs to another guardian.' };
+      if (fillError.message.includes('ID_INVALID_FORMAT')) return { error: 'CNIC must resolve to 13 digits.' };
+      return { error: 'Could not update the guardian.' };
+    }
+    revalidatePath(`/students/${studentId}`);
+    return { error: null };
+  }
   const { data: guardianId, error: findError } = await supabase.rpc('fn_find_or_create_guardian', {
     p_name_en: parsed.data.nameEn,
     p_cnic: parsed.data.cnic,
@@ -590,6 +616,19 @@ export async function setGuardianPortalAccess(studentId: string, guardianId: str
   if (error) {
     if (error.message.includes('FORBIDDEN')) return { error: 'You do not have permission to change portal access.' };
     return { error: 'Could not change portal access.' };
+  }
+  revalidatePath(`/students/${studentId}`);
+  return { error: null };
+}
+
+export async function unlinkGuardianFromStudent(studentId: string, guardianId: string): Promise<{ error: string | null }> {
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc('unlink_guardian', { p_student_id: studentId, p_guardian_id: guardianId });
+  if (error) {
+    if (error.message.includes('FORBIDDEN')) return { error: 'Only the Owner or Principal can remove a guardian.' };
+    if (error.message.includes('fee notices'))
+      return { error: 'This is the only guardian who receives fee notices. Link the replacement with "Receives fee notices" ticked first, then remove this one.' };
+    return { error: 'Could not remove the guardian.' };
   }
   revalidatePath(`/students/${studentId}`);
   return { error: null };

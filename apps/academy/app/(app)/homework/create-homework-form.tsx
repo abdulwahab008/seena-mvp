@@ -150,6 +150,7 @@ export function CreateHomeworkForm({ assignments }: { assignments: Assignment[] 
       <div className="space-y-1">
         <Label htmlFor="estimatedMinutes">Est. minutes (optional)</Label>
         <Input id="estimatedMinutes" type="number" min={1} {...register('estimatedMinutes')} />
+        {errors.estimatedMinutes && <p className="text-xs text-destructive">{errors.estimatedMinutes.message}</p>}
       </div>
       <label className="flex items-center gap-2 self-end pb-2 text-sm">
         <input type="checkbox" checked={publishNow} onChange={(e) => setPublishNow(e.target.checked)} />

@@ -110,6 +110,7 @@ function WriteSlotForm({
   rooms,
   staff,
   slots,
+  periodNos = [],
 }: {
   versionId: string;
   sectionId: string;
@@ -117,6 +118,7 @@ function WriteSlotForm({
   rooms: Room[];
   staff: Staff[];
   slots: SlotRow[];
+  periodNos?: number[];
 }) {
   const [pending, startTransition] = useTransition();
   const [needsOverride, setNeedsOverride] = useState(false);
@@ -176,6 +178,11 @@ function WriteSlotForm({
   };
 
   const onSubmit = handleSubmit((values) => {
+    // A period the bell timings don't have was saved and showed up as an extra row.
+    if (periodNos.length > 0 && !periodNos.includes(Number(values.periodNo))) {
+      toast.error(`The school day has periods ${periodNos[0]} to ${periodNos[periodNos.length - 1]}. Change the bell timings to add more.`);
+      return;
+    }
     const bucket = existingGroup?.elective_bucket ?? Number(electiveBucket);
 
     startTransition(async () => {
@@ -505,6 +512,7 @@ export function TimetableGrid({
   slots,
   roomWarnings,
   isDraft,
+  periodTimes = [],
 }: {
   versions: Version[];
   selectedVersionId: string;
@@ -516,8 +524,11 @@ export function TimetableGrid({
   slots: SlotRow[];
   roomWarnings: RoomWarning[];
   isDraft: boolean;
+  periodTimes?: { periodNo: number; start: string; end: string }[];
 }) {
-  const periods = Array.from(new Set([...Array.from({ length: 8 }, (_, i) => i + 1), ...slots.map((s) => s.period_no)])).sort((a, b) => a - b);
+  const basePeriods = periodTimes.length > 0 ? periodTimes.map((p) => p.periodNo) : Array.from({ length: 8 }, (_, i) => i + 1);
+  const periods = Array.from(new Set([...basePeriods, ...slots.map((s) => s.period_no)])).sort((a, b) => a - b);
+  const timeOf = (periodNo: number) => periodTimes.find((p) => p.periodNo === periodNo);
   const slotsAt = (weekday: number, periodNo: number) => slots.filter((s) => s.weekday === weekday && s.period_no === periodNo);
   const roomWarningFor = (roomId: string | null, weekday: number, periodNo: number) =>
     roomId ? roomWarnings.find((w) => w.room_id === roomId && w.weekday === weekday && w.period_no === periodNo) : undefined;
@@ -547,7 +558,15 @@ export function TimetableGrid({
           This version is no longer a draft — the grid below is read-only.
         </p>
       ) : (
-        <WriteSlotForm versionId={selectedVersionId} sectionId={selectedSectionId} subjects={subjects} rooms={rooms} staff={staff} slots={slots} />
+        <WriteSlotForm
+          versionId={selectedVersionId}
+          sectionId={selectedSectionId}
+          subjects={subjects}
+          rooms={rooms}
+          staff={staff}
+          slots={slots}
+          periodNos={periodTimes.map((p) => p.periodNo)}
+        />
       )}
 
       {selectedSectionId && (
@@ -566,7 +585,14 @@ export function TimetableGrid({
             <tbody>
               {periods.map((periodNo) => (
                 <tr key={periodNo} className="border-b last:border-0">
-                  <td className="p-2 font-medium text-muted-foreground">{periodNo}</td>
+                  <td className="p-2 font-medium text-muted-foreground">
+                    {periodNo}
+                    {timeOf(periodNo) && (
+                      <span className="block text-xs font-normal">
+                        {timeOf(periodNo)!.start}–{timeOf(periodNo)!.end}
+                      </span>
+                    )}
+                  </td>
                   {WEEKDAYS.map((w) => {
                     const cellSlots = slotsAt(w.value, periodNo);
                     return (

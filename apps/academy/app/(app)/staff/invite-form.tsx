@@ -18,7 +18,13 @@ export function InviteForm({ campusId }: { campusId: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [last, setLast] = useState<{ email: string; delivery: InviteDelivery } | null>(null);
-  const { register, handleSubmit, control, reset } = useForm<FormValues>({
+  const {
+    register,
+    handleSubmit,
+    control,
+    reset,
+    formState: { errors },
+  } = useForm<FormValues>({
     defaultValues: { email: '', role: '' },
   });
 
@@ -47,7 +53,16 @@ export function InviteForm({ campusId }: { campusId: string }) {
     <form onSubmit={onSubmit} className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[2fr_2fr_auto]" noValidate>
       <div className="space-y-1">
         <Label htmlFor="invite-email">Email</Label>
-        <Input id="invite-email" type="email" placeholder="teacher@school.edu.pk" {...register('email', { required: true })} />
+        <Input
+          id="invite-email"
+          type="email"
+          placeholder="teacher@school.edu.pk"
+          {...register('email', {
+            required: 'Enter an email address',
+            pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: 'Enter a valid email address' },
+          })}
+        />
+        {errors.email && <p className="text-xs text-destructive">{errors.email.message}</p>}
       </div>
       <div className="space-y-1">
         <Label htmlFor="invite-role">Role</Label>

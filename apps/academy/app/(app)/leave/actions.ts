@@ -30,6 +30,7 @@ export async function applyLeave(staffId: string, _prev: ApplyLeaveState, formDa
   });
   if (error) {
     if (error.message.includes('INSUFFICIENT_BALANCE')) return { error: 'Not enough leave balance for these dates.' };
+    if (error.message.includes('LEAVE_OVERLAP')) return { error: 'You already have a pending or approved leave covering some of these dates.' };
     if (error.message.includes('FORBIDDEN')) return { error: 'You do not have permission to apply for leave.' };
     return { error: 'Could not submit the leave application.' };
   }

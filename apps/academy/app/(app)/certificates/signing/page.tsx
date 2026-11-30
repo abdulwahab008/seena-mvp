@@ -1,4 +1,5 @@
 import { supabaseServer } from '@/lib/supabase/server';
+import { activeCampusFirst } from '@/lib/campus-context';
 import { SigningIdentityManager, type CampusOption, type IdentityRow } from './signing-identity-manager';
 
 // AC4 and signing_identity_write_owner: whose signature goes on a statutory
@@ -73,7 +74,7 @@ export default async function SigningIdentityPage() {
           Only an Owner or Super Admin can manage the certificate signing identity.
         </p>
       ) : (
-        <SigningIdentityManager campuses={campuses} identities={identities} />
+        <SigningIdentityManager campuses={await activeCampusFirst(campuses)} identities={identities} />
       )}
     </div>
   );

@@ -1,17 +1,18 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { LateFeeRuleView, type RuleRow, type ChallanOption } from './late-fee-rule-view';
-import { pickActiveCampus } from '@/lib/campus-context';
+import { pickActiveCampus, pickSessionForCampus } from '@/lib/campus-context';
 
 export default async function LateFeeRulesPage() {
   const supabase = await supabaseServer();
 
   const [{ data: campuses }, { data: sessions }] = await Promise.all([
     supabase.from('campus').select('id').eq('status', 'active').order('code'),
-    supabase.from('academic_session').select('id').eq('is_current', true).order('starts_on', { ascending: false }),
+    supabase.from('academic_session').select('id, is_current, campus_id').eq('is_current', true).order('starts_on', { ascending: false }),
   ]);
 
   const campus = (await pickActiveCampus(campuses));
-  const session = sessions?.[0];
+  // Each campus has its own current session; the first one found may belong to another campus.
+  const session = pickSessionForCampus(sessions, campus?.id);
 
   let rules: RuleRow[] = [];
   let challans: ChallanOption[] = [];
