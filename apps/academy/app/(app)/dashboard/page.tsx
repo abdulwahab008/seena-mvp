@@ -27,6 +27,7 @@ import { Badge } from '@/components/ui/badge';
 import { todayPk } from '@/lib/dates';
 import { formatPkrCompact } from '@/lib/format-money';
 import { STEP_META } from '../onboarding/step-meta';
+import { TeacherDashboard } from './teacher-dashboard';
 
 type Summary = {
   students_active: number;
@@ -76,6 +77,9 @@ export default async function DashboardPage() {
   // would read as "nothing outstanding"), so the card and the cash-counter link are theirs alone.
   const { data: verified } = await supabase.auth.getClaims();
   const role = verified?.claims.app_role;
+  if ((role === 'class_teacher' || role === 'subject_teacher') && verified?.claims.sub) {
+    return <TeacherDashboard userId={verified.claims.sub} />;
+  }
   const showFees = hasFeeAccess(role);
   const quickLinks = QUICK_LINKS.filter((l) => !l.collectorsOnly || canCollectFees(role));
 

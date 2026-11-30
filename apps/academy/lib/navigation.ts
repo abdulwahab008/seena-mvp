@@ -755,3 +755,20 @@ export function navSectionsForRole(sections: NavSection[], role: string | undefi
     }))
     .filter((section) => section.items.length > 0);
 }
+
+/**
+ * True when `pathname` is exactly a sidebar page (or tab) that `role` is not shown. The app layout
+ * shows "not available" there instead of a page whose data and actions would only refuse the role.
+ * Detail pages under an item are left alone: other screens link into them.
+ */
+export function isPageHiddenFromRole(pathname: string, role: string | undefined): boolean {
+  const allowed = (roles?: readonly string[]) => !roles || (role !== undefined && roles.includes(role));
+  for (const section of NAV_SECTIONS) {
+    for (const item of section.items) {
+      if (item.href === pathname && !item.tabs) return !allowed(item.roles);
+      const tab = item.tabs?.find((t) => t.href === pathname);
+      if (tab) return !allowed(item.roles) || !allowed(tab.roles);
+    }
+  }
+  return false;
+}

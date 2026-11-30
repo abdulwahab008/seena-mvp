@@ -1,0 +1,111 @@
+import Link from 'next/link';
+import { BadgeCheck, BookOpen, CalendarClock, CalendarDays, ClipboardList, GraduationCap, NotebookPen } from 'lucide-react';
+import { supabaseServer } from '@/lib/supabase/server';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { PageHeader, Stat } from '@/components/ui/page-header';
+import { todayPk, toPkDate } from '@/lib/dates';
+
+const one = <T,>(v: T | T[] | null | undefined): T | null => (Array.isArray(v) ? (v[0] ?? null) : (v ?? null));
+const sectionLabel = (s: { name: string; class_level: unknown } | null) =>
+  s ? `${one(s.class_level as { name_en: string } | { name_en: string }[] | null)?.name_en ?? ''} ${s.name}`.trim() : '';
+
+const QUICK = [
+  { href: '/attendance/register', label: 'Mark attendance', icon: BadgeCheck },
+  { href: '/homework', label: 'Set homework', icon: BookOpen },
+  { href: '/lesson-plans', label: 'Lesson plans', icon: NotebookPen },
+  { href: '/exams/marks', label: 'Enter marks', icon: GraduationCap },
+  { href: '/my-timetable', label: 'My timetable', icon: CalendarClock },
+  { href: '/leave', label: 'Apply for leave', icon: CalendarDays },
+];
+
+// A teacher's home: their own classes and what is due, instead of school-wide totals.
+export async function TeacherDashboard({ userId }: { userId: string }) {
+  const supabase = await supabaseServer();
+  const today = todayPk();
+  const weekAhead = toPkDate(new Date(Date.now() + 7 * 86400000));
+
+  const [{ data: classTeacher }, { data: subjects }, { data: homework }] = await Promise.all([
+    supabase
+      .from('section_class_teacher')
+      .select('section_id, class_section(name, class_level(name_en))')
+      .eq('staff_id', userId)
+      .is('effective_to', null),
+    supabase
+      .from('section_subject_teacher')
+      .select('section_id, class_section(name, class_level(name_en)), subject(name_en)')
+      .eq('staff_id', userId)
+      .is('effective_to', null),
+    supabase.from('homework').select('id').eq('teacher_id', userId).gte('due_date', today).lte('due_date', weekAhead),
+  ]);
+
+  const registerIds = (classTeacher ?? []).map((r) => r.section_id);
+  const { data: marked } = registerIds.length
+    ? await supabase.from('attendance_day').select('section_id').eq('attendance_date', today).in('section_id', registerIds)
+    : { data: [] };
+  const markedIds = new Set((marked ?? []).map((m) => m.section_id));
+  const unmarked = (classTeacher ?? []).filter((r) => !markedIds.has(r.section_id));
+
+  return (
+    <div className="space-y-6">
+      <PageHeader title="Dashboard" description="Your classes and what is due." />
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Stat
+          label="Registers to mark today"
+          value={unmarked.length}
+          hint={registerIds.length ? `${registerIds.length - unmarked.length} of ${registerIds.length} done` : 'You are not a class teacher'}
+          tone={unmarked.length ? 'warning' : 'success'}
+          icon={BadgeCheck}
+        />
+        <Stat label="Subjects you teach" value={(subjects ?? []).length} hint="Section and subject pairs" icon={ClipboardList} />
+        <Stat label="Homework due this week" value={(homework ?? []).length} hint="Set by you" icon={BookOpen} />
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Quick actions</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-wrap gap-2">
+          {QUICK.map((q) => (
+            <Button key={q.href} asChild variant="outline" size="sm">
+              <Link href={q.href}>
+                <q.icon className="h-4 w-4" />
+                {q.label}
+              </Link>
+            </Button>
+          ))}
+        </CardContent>
+      </Card>
+
+      <Card data-testid="teacher-classes">
+        <CardHeader>
+          <CardTitle className="text-base">My classes</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-1 text-sm">
+          {(classTeacher ?? []).length === 0 && (subjects ?? []).length === 0 ? (
+            <p className="text-muted-foreground">No classes are assigned to you yet. Ask the principal to add you as a class or subject teacher.</p>
+          ) : (
+            <>
+              {(classTeacher ?? []).map((r) => (
+                <p key={`ct-${r.section_id}`}>
+                  {sectionLabel(one(r.class_section))} · class teacher
+                  {!markedIds.has(r.section_id) && (
+                    <Link href="/attendance/register" className="ml-2 text-primary underline">
+                      mark today&apos;s register
+                    </Link>
+                  )}
+                </p>
+              ))}
+              {(subjects ?? []).map((r, i) => (
+                <p key={`st-${i}`}>
+                  {sectionLabel(one(r.class_section))} · {one(r.subject)?.name_en}
+                </p>
+              ))}
+            </>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
