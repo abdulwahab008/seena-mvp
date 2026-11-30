@@ -53,7 +53,7 @@ export function RegisterCopyForm({ titleId, campuses, lastAccession }: { titleId
         </select>
       </div>
       {text('accessionNo', 'Accession number')}
-      {text('barcode', 'Barcode (blank = accession number)')}
+      {text('barcode', 'Barcode (blank to reuse the accession no.)')}
       {text('shelf', 'Shelf')}
       {text('purchaseCostPkr', 'Purchase cost (PKR)')}
       {text('acquiredOn', 'Acquired on', 'date')}

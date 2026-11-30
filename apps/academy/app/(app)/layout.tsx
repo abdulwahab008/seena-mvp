@@ -1,9 +1,5 @@
-import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { Building2, Lock } from 'lucide-react';
-import Link from 'next/link';
-import { PATHNAME_HEADER } from '@/lib/auth/redirect';
-import { isPageHiddenFromRole } from '@/lib/navigation';
+import { Building2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { supabaseServer } from '@/lib/supabase/server';
 import { requireSession } from '@/lib/auth/require-session';
@@ -132,8 +128,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const { features, stale } = resolveFeatureSet(appUser.tenant_id, resolved, featureError);
   if (stale) logFeatureResolveFailure(appUser.tenant_id, featureError);
 
-  const pathname = ((await headers()).get(PATHNAME_HEADER) ?? '').split('?')[0] ?? '';
-
   return (
     <div className={cn('flex min-h-screen bg-background', imp && 'pt-11')}>
       {banner}
@@ -150,21 +144,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         />
         <main className="mx-auto w-full max-w-[90rem] flex-1 px-4 py-6 sm:px-6 lg:px-8">
           <SectionTabs role={appUser.app_role} features={features} />
-          {isPageHiddenFromRole(pathname, appUser.app_role) ? (
-            <EmptyState
-              icon={Lock}
-              title="This page isn't part of your role"
-              description="Ask the principal or owner if you need it. Everything you can use is in the sidebar."
-              action={
-                <Link href="/dashboard" className="text-sm font-medium text-primary underline">
-                  Back to dashboard
-                </Link>
-              }
-              data-testid="page-not-for-role"
-            />
-          ) : (
-            children
-          )}
+          {children}
         </main>
       </div>
     </div>

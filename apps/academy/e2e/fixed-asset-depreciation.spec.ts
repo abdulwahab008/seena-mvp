@@ -19,7 +19,7 @@ test('register an asset, depreciate a month idempotently and dispose of it', asy
   await signIn(page, email);
   await page.goto('/assets');
   const form = page.getByTestId('asset-form');
-  await form.getByLabel('Campus').selectOption({ index: 1 });
+  await form.getByLabel('Campus').selectOption({ index: 0 });
   await form.getByLabel('Tag number').fill('IT-0042');
   await form.getByLabel('Name').fill('Projector');
   await form.getByLabel('Category').selectOption('it');

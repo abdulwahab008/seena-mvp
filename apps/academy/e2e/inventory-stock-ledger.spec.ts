@@ -20,7 +20,7 @@ test('receive stock, take a physical count and see on-hand follow the immutable 
   await page.goto('/inventory');
   await expect(page.getByTestId('no-store')).toBeVisible();
 
-  await page.getByTestId('store-form').getByLabel('Campus').selectOption({ index: 1 });
+  await page.getByTestId('store-form').getByLabel('Campus').selectOption({ index: 0 });
   await page.getByTestId('store-form-submit').click();
   await expect(page.getByTestId('store-card')).toHaveCount(1);
 
