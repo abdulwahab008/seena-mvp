@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
+import { pkNow } from './support/pk-time';
 
 // FR-K27: a settlement is previewed and proposed from the screen and waits for approval.
 
@@ -21,7 +22,7 @@ test('an owner previews and proposes a withdrawal settlement', async ({ page }) 
 
   await page.goto('/fees/settlements');
   await page.getByLabel('GR number').fill(student!.gr_number);
-  await page.getByLabel('Leaving date').fill(new Date().toISOString().slice(0, 10));
+  await page.getByLabel('Leaving date').fill(pkNow().toISOString().slice(0, 10));
   await page.getByTestId('settlement-preview-btn').click();
   await expect(page.getByTestId('settlement-preview')).toContainText('Refund payable');
 

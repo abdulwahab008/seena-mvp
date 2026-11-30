@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
+import { pkNow } from './support/pk-time';
 
 // FR-A16: an Owner consents, a support engineer acts as one of their staff,
 // the whole product says so, money cannot be moved from inside the session,
@@ -154,7 +155,7 @@ test('consent, session, banner, blocked write, and a mid-session withdrawal that
   await page.getByTestId('voucher-head-option-UTILITIES').click();
   await page.getByTestId('voucher-payee-input').fill('K-Electric');
   await page.getByTestId('voucher-amount-input').fill('1000');
-  await page.getByTestId('voucher-date-input').fill(new Date().toISOString().slice(0, 10));
+  await page.getByTestId('voucher-date-input').fill(pkNow().toISOString().slice(0, 10));
   await page.getByTestId('voucher-submit-button').click();
   await expect(page.getByText(/Blocked: financial and result-publishing changes/)).toBeVisible();
 

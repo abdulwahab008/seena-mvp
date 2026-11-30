@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
+import { pkNow } from './support/pk-time';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'http://127.0.0.1:54321';
 const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
@@ -113,7 +114,7 @@ test('a teacher publishing past the daily section cap sees a non-blocking warnin
   await page.goto('/homework');
   await page.waitForLoadState('networkidle');
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = pkNow().toISOString().slice(0, 10);
   const dueDate = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
 
   const assignments: Array<{ title: string; minutes: number }> = [

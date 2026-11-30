@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
+import { pkNow } from './support/pk-time';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'http://127.0.0.1:54321';
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -130,7 +131,7 @@ test('an owner runs absentee notifications and sees a queued message plus a no-c
   // Direct-seeded attendance_day, same reasoning as the other attendance
   // specs: this spec is about the dispatch/UI layer, not the register
   // itself. Both students absent today.
-  const today = new Date().toISOString().slice(0, 10);
+  const today = pkNow().toISOString().slice(0, 10);
   const { error: e5 } = await admin.from('attendance_day').insert([
     {
       tenant_id: tenantId,

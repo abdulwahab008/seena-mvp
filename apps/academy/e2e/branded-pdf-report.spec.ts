@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
+import { pkNow } from './support/pk-time';
 
 // FR-S09: set a campus address, request a report as PDF, the worker renders it on
 // letterhead, and the download is a real PDF.
@@ -11,7 +12,7 @@ test('an owner prints the fee collection report as a PDF on campus letterhead', 
   const { db, email, tenant, challans, owner$ } = await seedFeesTenant(3, 'pdf-e2e');
   expect(challans.length).toBeGreaterThan(0);
   const { data: enrol } = await db.from('fee_challan').select('enrolment_id').eq('tenant_id', tenant).limit(1).single();
-  const paid = await owner$.rpc('record_payment', { p_enrolment_id: enrol!.enrolment_id, p_amount_paisa: 500000, p_mode: 'cash', p_reference_no: 'pdf-e2e-1', p_value_date: new Date().toISOString().slice(0, 10) });
+  const paid = await owner$.rpc('record_payment', { p_enrolment_id: enrol!.enrolment_id, p_amount_paisa: 500000, p_mode: 'cash', p_reference_no: 'pdf-e2e-1', p_value_date: pkNow().toISOString().slice(0, 10) });
   expect(paid.error).toBeNull();
 
   await page.goto('/login');

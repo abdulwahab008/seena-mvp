@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
+import { pkNow } from './support/pk-time';
 
 // FR-T04: Dues clearance gate before TC release
 // Verifies:
@@ -125,7 +126,7 @@ test.describe('FR-T04: Dues clearance gate before TC release', () => {
       enrolment_id: e1Id as string,
       student_id: s1Id as string,
       session_id: session!.id,
-      billing_period: new Date().toISOString().slice(0, 10),
+      billing_period: pkNow().toISOString().slice(0, 10),
       challan_no: 'CH-GATE-E2E-1',
       due_date: new Date(Date.now() - 10 * 86400000).toISOString().slice(0, 10),
       gross_paisa: 750000,
