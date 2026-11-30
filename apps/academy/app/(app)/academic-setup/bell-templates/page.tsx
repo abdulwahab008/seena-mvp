@@ -39,13 +39,22 @@ export default async function BellTemplatesPage() {
         .order('weekday')
     : { data: [] as never[] };
 
+  const { data: sectionShifts } = campusId
+    ? await supabase.from('class_section').select('shift').eq('campus_id', campusId).eq('is_active', true)
+    : { data: [] as never[] };
+
   const rows = (templates ?? []) as unknown as BellTemplateRow[];
   // A rule with a date_from is FR-F03's date-range override; everything
   // else is FR-F02's plain weekday rule. Two lists, one table.
   const allRules = (rules ?? []) as unknown as (CalendarRuleRow & { date_from: string | null; date_to: string | null })[];
   const ruleRows = allRules.filter((r) => r.date_from === null) as CalendarRuleRow[];
   const dateRuleRows = allRules.filter((r) => r.date_from !== null) as DateRangeRuleRow[];
-  const shiftsWithoutDefault = SHIFTS.filter((s) => !rows.some((t) => t.shift === s && t.is_default));
+  // Only shifts the campus actually runs: a morning-only school was told forever that its
+  // afternoon shift had no bell timings.
+  const shiftsInUse = new Set((sectionShifts ?? []).map((r) => r.shift));
+  const shiftsWithoutDefault = SHIFTS.filter(
+    (s) => (shiftsInUse.size === 0 ? s === 'MORNING' : shiftsInUse.has(s)) && !rows.some((t) => t.shift === s && t.is_default),
+  );
 
   return (
     <div className="space-y-6">

@@ -107,6 +107,11 @@ export function CreateBellTemplateForm({ campusId }: { campusId: string }) {
             </Button>
           </div>
         ))}
+        {fields.map((field, i) => {
+          const e = errors.segments?.[i];
+          const msg = e?.startTime?.message ?? e?.endTime?.message;
+          return msg ? <p key={field.id} className="text-sm text-destructive">Segment {i + 1}: {msg}</p> : null;
+        })}
         {errors.segments?.root?.message && <p className="text-sm text-destructive">{errors.segments.root.message}</p>}
         <Button type="button" variant="outline" size="sm" data-testid="add-segment-button" onClick={() => append(EMPTY_SEGMENT)}>
           Add segment

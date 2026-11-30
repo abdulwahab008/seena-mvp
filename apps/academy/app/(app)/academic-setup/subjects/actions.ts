@@ -8,9 +8,8 @@ const SubjectSchema = z.object({
   id: z.string().uuid().optional(),
   code: z
     .string()
-    .min(1, 'Subject code is required')
-    .max(10, 'Code must be 10 characters or less')
-    .transform((v) => v.trim().toUpperCase()),
+    .transform((v) => v.trim().toUpperCase())
+    .pipe(z.string().regex(/^[A-Z0-9-]{2,10}$/, 'Code is 2 to 10 letters, numbers or dashes')),
   name_en: z
     .string()
     .min(1, 'Subject name is required')

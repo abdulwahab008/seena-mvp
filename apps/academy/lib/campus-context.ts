@@ -1,4 +1,5 @@
 import { cookies } from 'next/headers';
+import { supabaseServer } from '@/lib/supabase/server';
 
 export const ACTIVE_CAMPUS_COOKIE = 'sa_campus';
 
@@ -8,7 +9,19 @@ export const ACTIVE_CAMPUS_COOKIE = 'sa_campus';
 export async function pickActiveCampus<T extends { id: string }>(campuses: T[] | null | undefined): Promise<T | undefined> {
   if (!campuses?.length) return undefined;
   const chosen = (await cookies()).get(ACTIVE_CAMPUS_COOKIE)?.value;
-  return campuses.find((c) => c.id === chosen) ?? campuses[0];
+  const picked = campuses.find((c) => c.id === chosen);
+  if (picked || campuses.length === 1) return picked ?? campuses[0];
+  // Callers list campuses by code or by name, so "the first" differed between screens, and adding
+  // a branch could move the whole app onto it. With no choice made, use the oldest campus.
+  const supabase = await supabaseServer();
+  const { data } = await supabase
+    .from('campus')
+    .select('id')
+    .in('id', campuses.map((c) => c.id))
+    .order('created_at')
+    .limit(1)
+    .maybeSingle();
+  return campuses.find((c) => c.id === data?.id) ?? campuses[0];
 }
 
 type SessionRow = { id: string; is_current?: boolean | null; campus_id?: string | null };

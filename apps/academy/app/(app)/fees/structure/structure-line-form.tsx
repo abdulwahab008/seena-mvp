@@ -14,6 +14,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 
 export const ALL_MONTHS = Array.from({ length: 12 }, (_, i) => i);
 export const frequencyLabel = (f: string) => f.replace(/_/g, ' ');
+// The session runs April to March: quarters start in Apr, Jul, Oct and Jan; an annual fee is billed in April.
+export const monthsForFrequency = (f: string) => (f === 'quarterly' ? [0, 3, 6, 9] : f === 'annual' ? [3] : ALL_MONTHS);
 
 type ClassLevel = { id: string; name_en: string };
 type FeeHead = { id: string; code: string; name_en: string };
@@ -165,7 +167,13 @@ export function StructureLineForm({ structureId, classLevels, feeHeads }: { stru
                 control={control}
                 name="frequency"
                 render={({ field }) => (
-                  <Select value={field.value} onValueChange={field.onChange}>
+                  <Select
+                    value={field.value}
+                    onValueChange={(v) => {
+                      field.onChange(v);
+                      setValue('months', monthsForFrequency(v));
+                    }}
+                  >
                     <SelectTrigger id="frequency" data-testid="structure-line-frequency-trigger">
                       <SelectValue />
                     </SelectTrigger>
