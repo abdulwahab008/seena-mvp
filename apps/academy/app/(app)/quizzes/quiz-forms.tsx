@@ -21,8 +21,8 @@ const quizSchema = z.object({
   title: z.string().trim().min(1, 'Enter a title').max(200),
   opensAt: z.string().min(1, 'Choose when it opens'),
   closesAt: z.string().min(1, 'Choose when it closes'),
-  durationMin: z.string().regex(/^\d+$/, 'Enter minutes'),
-});
+  durationMin: z.string().regex(/^\d+$/, 'Enter minutes').refine((v) => +v >= 1 && +v <= 300, 'The time limit must be 1 to 300 minutes'),
+}).refine((v) => !v.opensAt || !v.closesAt || v.closesAt > v.opensAt, { message: 'It must close after it opens', path: ['closesAt'] });
 
 export function NewQuizForm({ sections }: { sections: { id: string; label: string }[] }) {
   const router = useRouter();
@@ -66,14 +66,17 @@ export function NewQuizForm({ sections }: { sections: { id: string; label: strin
           <div className="space-y-1">
             <Label htmlFor="quiz-opens">Opens</Label>
             <Input id="quiz-opens" type="datetime-local" {...register('opensAt')} />
+            {errors.opensAt && <p className="text-sm text-destructive">{errors.opensAt.message}</p>}
           </div>
           <div className="space-y-1">
             <Label htmlFor="quiz-closes">Closes</Label>
             <Input id="quiz-closes" type="datetime-local" {...register('closesAt')} />
+            {errors.closesAt && <p className="text-sm text-destructive">{errors.closesAt.message}</p>}
           </div>
           <div className="space-y-1">
             <Label htmlFor="quiz-duration">Time limit (minutes)</Label>
             <Input id="quiz-duration" type="number" min={1} max={300} {...register('durationMin')} />
+            {errors.durationMin && <p className="text-sm text-destructive">{errors.durationMin.message}</p>}
           </div>
           <Button type="submit" disabled={pending} className="w-full">
             Create and add questions
@@ -84,12 +87,17 @@ export function NewQuizForm({ sections }: { sections: { id: string; label: strin
   );
 }
 
+const optionLines = (v: string) => v.split('\n').map((o) => o.trim()).filter(Boolean);
 const questionSchema = z.object({
   prompt: z.string().trim().min(1, 'Enter the question').max(2000),
-  options: z.string().min(1, 'Enter the options'),
+  options: z
+    .string()
+    .min(1, 'Enter the options')
+    .refine((v) => optionLines(v).length >= 2 && optionLines(v).length <= 6, 'Enter 2 to 6 options, one per line')
+    .refine((v) => new Set(optionLines(v).map((o) => o.toLowerCase())).size === optionLines(v).length, 'Each option must be different'),
   correct: z.string().regex(/^\d$/, 'Enter the number of the right option'),
-  marks: z.string().regex(/^\d+$/, 'Enter marks'),
-});
+  marks: z.string().regex(/^\d+$/, 'Enter marks').refine((v) => +v >= 1 && +v <= 100, 'Marks must be 1 to 100'),
+}).refine((v) => +v.correct >= 1 && +v.correct <= optionLines(v.options).length, { message: 'Pick one of the option numbers above', path: ['correct'] });
 
 export function QuestionForm({ quizId }: { quizId: string }) {
   const [pending, startTransition] = useTransition();
@@ -97,7 +105,7 @@ export function QuestionForm({ quizId }: { quizId: string }) {
   const { register, handleSubmit, reset, formState: { errors } } = useForm<z.infer<typeof questionSchema>>({ resolver: zodResolver(questionSchema), defaultValues: blank });
   const onSubmit = handleSubmit((v) =>
     startTransition(async () => {
-      const options = v.options.split('\n').map((o) => o.trim()).filter(Boolean);
+      const options = optionLines(v.options);
       const r = await addQuestion({ quizId, prompt: v.prompt, options, correct: v.correct, marks: v.marks });
       if (r.error) return void toast.error(r.error);
       toast.success('Question added.');
@@ -124,10 +132,12 @@ export function QuestionForm({ quizId }: { quizId: string }) {
           <div className="space-y-1">
             <Label htmlFor="q-correct">Right option number</Label>
             <Input id="q-correct" type="number" min={1} max={6} {...register('correct')} />
+            {errors.correct && <p className="text-sm text-destructive">{errors.correct.message}</p>}
           </div>
           <div className="space-y-1">
             <Label htmlFor="q-marks">Marks</Label>
             <Input id="q-marks" type="number" min={1} max={100} {...register('marks')} />
+            {errors.marks && <p className="text-sm text-destructive">{errors.marks.message}</p>}
           </div>
           <Button type="submit" disabled={pending} className="sm:w-fit">
             Add question

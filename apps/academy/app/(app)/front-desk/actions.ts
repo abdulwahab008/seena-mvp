@@ -12,7 +12,7 @@ const entrySchema = z.object({
   campusId: z.string().uuid(),
   kind: z.enum(FRONT_DESK_KINDS),
   person_name: z.string().trim().min(1, 'Required').max(200),
-  phone: opt(30),
+  phone: z.string().trim().regex(/^(\+?\d[\d\s-]{6,18})?$/, 'Enter a valid phone number').optional(),
   purpose: opt(500),
   host_name: opt(200),
   reference: opt(100),

@@ -47,7 +47,7 @@ export default async function HostelAllocationsPage({ searchParams }: { searchPa
           <SpecForm
             testId="bed-form"
             submitLabel="Allocate"
-            action={allocateBed}
+            action={allocateBed.bind(null, campus.id)}
             columns={4}
             fields={[
               { name: 'grNumber', label: 'Student GR number', required: true },
@@ -104,7 +104,7 @@ export default async function HostelAllocationsPage({ searchParams }: { searchPa
           <SpecForm
             testId="transfer-form"
             submitLabel="Transfer"
-            action={transferBed}
+            action={transferBed.bind(null, campus.id)}
             columns={4}
             fields={[
               { name: 'grNumber', label: 'Student GR number', required: true },

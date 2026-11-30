@@ -9,13 +9,14 @@ describe('PTM validation (FR-N11)', () => {
   });
 
   it('accepts a 10-minute event with a 24-hour cutoff', () => {
-    expect(ptmEventSchema.safeParse({ title: 'Term 1 PTM', eventDate: '2026-11-07', startTime: '10:00', cutoffHours: 24, slotMinutes: 10 }).success).toBe(true);
+    expect(ptmEventSchema.safeParse({ title: 'Term 1 PTM', eventDate: '2099-11-07', startTime: '10:00', cutoffHours: 24, slotMinutes: 10 }).success).toBe(true);
   });
 
   it('rejects slots shorter than 5 or longer than 60 minutes and a negative cutoff', () => {
-    expect(ptmEventSchema.safeParse({ title: 'x', eventDate: '2026-11-07', startTime: '10:00', cutoffHours: 24, slotMinutes: 3 }).success).toBe(false);
-    expect(ptmEventSchema.safeParse({ title: 'x', eventDate: '2026-11-07', startTime: '10:00', cutoffHours: 24, slotMinutes: 90 }).success).toBe(false);
-    expect(ptmEventSchema.safeParse({ title: 'x', eventDate: '2026-11-07', startTime: '10:00', cutoffHours: -1, slotMinutes: 10 }).success).toBe(false);
+    expect(ptmEventSchema.safeParse({ title: 'x', eventDate: '2099-11-07', startTime: '10:00', cutoffHours: 24, slotMinutes: 3 }).success).toBe(false);
+    expect(ptmEventSchema.safeParse({ title: 'x', eventDate: '2099-11-07', startTime: '10:00', cutoffHours: 24, slotMinutes: 90 }).success).toBe(false);
+    expect(ptmEventSchema.safeParse({ title: 'x', eventDate: '2099-11-07', startTime: '10:00', cutoffHours: -1, slotMinutes: 10 }).success).toBe(false);
+    expect(ptmEventSchema.safeParse({ title: 'x', eventDate: '2020-01-01', startTime: '10:00', cutoffHours: 24, slotMinutes: 10 }).success).toBe(false);
   });
 
   it('requires the slot window to end after it starts and at least one teacher', () => {

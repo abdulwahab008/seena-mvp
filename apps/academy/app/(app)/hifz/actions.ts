@@ -42,6 +42,7 @@ export async function setMember(halqaId: string, studentId: string, member: bool
 
 const para = z.coerce.number().int().min(1).max(30).optional().or(z.literal('').transform(() => undefined));
 const count = z.coerce.number().int().min(0).max(1000).optional().or(z.literal('').transform(() => undefined));
+const mistakeCount = z.coerce.number().int().min(0).max(500, 'Mistakes can be at most 500').optional().or(z.literal('').transform(() => undefined));
 
 const lessonSchema = z.object({
   halqaId: z.string().uuid(),
@@ -52,10 +53,10 @@ const lessonSchema = z.object({
   paraTo: para,
   portion: z.string().trim().max(200).optional(),
   lines: count,
-  mistakes: count,
-  tajweedMistakes: count,
+  mistakes: mistakeCount,
+  tajweedMistakes: mistakeCount,
   grade: z.enum(['excellent', 'good', 'average', 'weak', 'repeat']).optional().or(z.literal('').transform(() => undefined)),
-});
+}).refine((v) => v.paraFrom == null || v.paraTo == null || v.paraTo >= v.paraFrom, { message: 'The "to" para cannot be before the "from" para', path: ['paraTo'] });
 
 export async function recordLesson(input: unknown): Promise<{ error: string | null }> {
   const p = lessonSchema.safeParse(input);

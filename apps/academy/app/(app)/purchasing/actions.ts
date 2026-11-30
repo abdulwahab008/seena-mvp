@@ -21,6 +21,10 @@ const MESSAGES: [string, string][] = [
   ['STORE_NOT_FOUND', 'Choose a store at the purchasing campus.'],
   ['AMOUNT_MUST_BE_POSITIVE', 'The requisition needs a cost before it can be submitted.'],
   ['FORBIDDEN', 'You are not allowed to do this step.'],
+  ['REQUISITION_NOT_FOUND', 'That requisition no longer exists. Reload the page.'],
+  ['PO_LINE_NOT_FOUND', 'That order line no longer exists. Reload the page.'],
+  ['QTY_MUST_BE_POSITIVE', 'Each quantity must be more than zero.'],
+  ['LINES_REQUIRED', 'Add at least one line.'],
 ];
 const first = (e: { issues: { message: string }[] } | undefined) => e?.issues[0]?.message ?? 'Invalid input.';
 const uuid = z.string().uuid();

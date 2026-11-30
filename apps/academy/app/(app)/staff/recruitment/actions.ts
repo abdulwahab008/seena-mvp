@@ -44,9 +44,9 @@ export async function saveOpening(input: unknown): Promise<{ error: string | nul
 const applicantSchema = z.object({
   jobOpeningId: z.string().uuid(),
   candidateName: z.string().trim().min(1, 'Enter a name').max(200),
-  phone: z.string().trim().max(30).optional(),
+  phone: z.string().trim().regex(/^(\+?\d[\d\s-]{6,18})?$/, 'Enter a valid phone number').optional(),
   email: z.string().trim().email('Enter a valid email').optional().or(z.literal('')),
-  cnic: z.string().trim().max(15).optional(),
+  cnic: z.string().trim().regex(/^(\d{5}-?\d{7}-?\d)?$/, 'CNIC must be 13 digits, e.g. 35202-1234567-1').optional(),
   qualification: z.string().trim().max(300).optional(),
   experienceYrs: z.coerce.number().min(0).max(60).optional().or(z.literal('').transform(() => undefined)),
   source: z.string().trim().max(100).optional(),

@@ -20,21 +20,22 @@ const MESSAGES = {
   BED_NOT_FOUND: 'No bed has that code.',
 };
 
-async function lookup(supabase: LooseClient, gr: string, bedCode: string): Promise<{ studentId: string; bedId: string } | { error: string }> {
+async function lookup(supabase: LooseClient, campusId: string, gr: string, bedCode: string): Promise<{ studentId: string; bedId: string } | { error: string }> {
   const [{ data: s }, { data: b }] = await Promise.all([
     supabase.from('student').select('id').eq('gr_number', gr).is('deleted_at', null).maybeSingle(),
-    supabase.from('hostel_bed').select('id').eq('bed_code', bedCode).maybeSingle(),
+    supabase.from('hostel_bed').select('id').eq('campus_id', campusId).eq('bed_code', bedCode).maybeSingle(),
   ]);
   if (!s) return { error: 'No student has that GR number.' };
   if (!b) return { error: 'No bed has that code.' };
   return { studentId: (s as { id: string }).id, bedId: (b as { id: string }).id };
 }
 
-export async function allocateBed(values: Record<string, string>): Promise<ActionResult> {
+export async function allocateBed(campusId: string, values: Record<string, string>): Promise<ActionResult> {
+  if (!z.string().uuid().safeParse(campusId).success) return { error: 'Invalid campus.' };
   const p = parseValues(hostelAllocateSchema, values);
   if (!p.ok) return { error: p.error };
   const supabase = loose(await supabaseServer());
-  const found = await lookup(supabase, p.data.grNumber, p.data.bedCode);
+  const found = await lookup(supabase, campusId, p.data.grNumber, p.data.bedCode);
   if ('error' in found) return found;
   const { error } = await supabase.rpc('allocate_bed', { p_student_id: found.studentId, p_bed_id: found.bedId, p_from: p.data.from, p_to: p.data.to });
   if (error) return { error: rpcError(error.message, MESSAGES) };
@@ -42,11 +43,12 @@ export async function allocateBed(values: Record<string, string>): Promise<Actio
   return { error: null, message: `Bed ${p.data.bedCode} allocated.` };
 }
 
-export async function transferBed(values: Record<string, string>): Promise<ActionResult> {
+export async function transferBed(campusId: string, values: Record<string, string>): Promise<ActionResult> {
+  if (!z.string().uuid().safeParse(campusId).success) return { error: 'Invalid campus.' };
   const p = parseValues(hostelAllocateSchema, values);
   if (!p.ok) return { error: p.error };
   const supabase = loose(await supabaseServer());
-  const found = await lookup(supabase, p.data.grNumber, p.data.bedCode);
+  const found = await lookup(supabase, campusId, p.data.grNumber, p.data.bedCode);
   if ('error' in found) return found;
   const { error } = await supabase.rpc('transfer_bed', { p_student_id: found.studentId, p_to_bed_id: found.bedId, p_from: p.data.from, p_reason: p.data.reason });
   if (error) return { error: rpcError(error.message, MESSAGES) };

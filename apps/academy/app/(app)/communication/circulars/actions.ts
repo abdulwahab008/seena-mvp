@@ -6,6 +6,13 @@ import { revalidatePath } from 'next/cache';
 const MAX_ATTACHMENT_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB = 10,485,760 bytes
 const MAX_ATTACHMENTS_PER_CIRCULAR = 5;
 
+function friendly(message: string | undefined): string {
+  if (!message) return 'Could not save the circular. Please try again.';
+  if (message.includes('ck_circular_expiry')) return 'The expiry time must be after the publish time.';
+  if (/permission|row-level security|FORBIDDEN/i.test(message)) return 'You are not allowed to do this.';
+  return 'Could not save the circular. Please try again.';
+}
+
 export interface CircularAttachmentInput {
   storage_path: string;
   file_name: string;
@@ -106,6 +113,10 @@ export async function createCircularAction(payload: CreateCircularPayload) {
     return { success: false, error: 'At least one body content (English or Urdu) is required.' };
   }
 
+  if (payload.expires_at && new Date(payload.expires_at) <= new Date(payload.publish_at || Date.now())) {
+    return { success: false, error: 'The expiry time must be after the publish time.' };
+  }
+
   // AC 1: Validate attachments count
   const attachments = payload.attachments || [];
   if (attachments.length > MAX_ATTACHMENTS_PER_CIRCULAR) {
@@ -161,7 +172,7 @@ export async function createCircularAction(payload: CreateCircularPayload) {
     .single();
 
   if (circError || !circData) {
-    return { success: false, error: circError?.message || 'Failed to create circular.' };
+    return { success: false, error: friendly(circError?.message) };
   }
 
   const circularId = (circData as any).id;
@@ -181,7 +192,8 @@ export async function createCircularAction(payload: CreateCircularPayload) {
       .insert(attachmentRows as any);
 
     if (attError) {
-      return { success: false, error: attError.message };
+      await client.from('circular').delete().eq('id', circularId);
+      return { success: false, error: friendly(attError.message) };
     }
   }
 
@@ -197,7 +209,8 @@ export async function createCircularAction(payload: CreateCircularPayload) {
       .insert(audienceRows as any);
 
     if (audError) {
-      return { success: false, error: audError.message };
+      await client.from('circular').delete().eq('id', circularId);
+      return { success: false, error: friendly(audError.message) };
     }
   }
 
@@ -215,7 +228,7 @@ export async function publishCircularAction(circularId: string, publishAt?: stri
   });
 
   if (error) {
-    return { success: false, error: error.message };
+    return { success: false, error: friendly(error.message) };
   }
 
   revalidatePath('/communication/circulars');
@@ -231,7 +244,7 @@ export async function unpublishCircularAction(circularId: string) {
   });
 
   if (error) {
-    return { success: false, error: error.message };
+    return { success: false, error: friendly(error.message) };
   }
 
   revalidatePath('/communication/circulars');
