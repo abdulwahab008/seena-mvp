@@ -103,7 +103,7 @@ export const createEnquirySchema = z
     sessionId: z.string().uuid('Choose a session'),
     childName: z.string().min(1, 'Required').max(200),
     childNameUr: z.string().max(200).optional(),
-    dob: z.string().min(1, 'Required'),
+    dob: z.string().min(1, 'Required').refine((v) => v < todayPk(), 'Date of birth must be in the past'),
     classAppliedId: z.string().uuid('Choose a class'),
     parentName: z.string().min(1, 'Required').max(200),
     parentCnic: z.string().max(20).optional(),
@@ -2458,7 +2458,7 @@ export type LessonPlanInput = z.input<typeof lessonPlanSchema>;
 export const houseSchema = z.object({
   name: z.string().trim().min(1, 'Enter a house name').max(60),
   colourHex: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Choose a colour'),
-  motto: z.string().trim().max(120).optional(),
+  motto: z.string().trim().max(120, 'Keep the motto under 120 characters').optional(),
 });
 export type HouseInput = z.infer<typeof houseSchema>;
 export const houseMoveSchema = z.object({
@@ -2469,10 +2469,10 @@ export const houseMoveSchema = z.object({
 export type HouseMoveInput = z.infer<typeof houseMoveSchema>;
 export const housePointsSchema = z.object({
   grNumber: z.string().trim().min(1, 'Enter the GR number'),
-  points: z.number({ message: 'Enter the points' }).int('Whole points only').min(-100).max(1000).refine((n) => n !== 0, 'Points cannot be zero'),
-  awardedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose a date'),
+  points: z.number({ message: 'Enter the points' }).int('Whole points only').min(-100, 'At most 100 points can be taken away').max(1000, 'At most 1000 points at a time').refine((n) => n !== 0, 'Points cannot be zero'),
+  awardedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose a date').refine((v) => v <= todayPk(), 'Points cannot be dated in the future'),
   category: z.enum(['sports', 'academic', 'discipline', 'other']),
-  note: z.string().trim().max(200).optional(),
+  note: z.string().trim().max(200, 'Keep the note under 200 characters').optional(),
 });
 export type HousePointsInput = z.infer<typeof housePointsSchema>;
 
@@ -2514,7 +2514,7 @@ export type PaperRequestInput = z.input<typeof paperScopeRequestSchema>;
 // FR-N11: PTM events and slots.
 export const ptmEventSchema = z.object({
   title: z.string().trim().min(1, 'Enter a title').max(120),
-  eventDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose the meeting date'),
+  eventDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose the meeting date').refine((v) => v >= todayPk(), 'The meeting date cannot be in the past'),
   startTime: z.string().regex(/^\d{2}:\d{2}$/, 'Choose the start time'),
   cutoffHours: z.number({ message: 'Enter the cutoff in hours' }).int('Whole hours only').min(0).max(336),
   opensAt: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, 'Choose when booking opens').optional().or(z.literal('')),

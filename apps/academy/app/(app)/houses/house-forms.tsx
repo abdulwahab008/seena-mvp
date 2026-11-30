@@ -54,6 +54,7 @@ export function HouseForm({ campusId }: { campusId: string }) {
       <div className="space-y-1 sm:col-span-2">
         <Label htmlFor="houseMotto">Motto (optional)</Label>
         <Input id="houseMotto" {...form.register('motto')} />
+        {form.formState.errors.motto && <p className="text-xs text-destructive">{form.formState.errors.motto.message}</p>}
       </div>
       {error && <p role="alert" className="text-sm text-destructive sm:col-span-4" data-testid="house-error">{error}</p>}
       <div className="sm:col-span-4">
@@ -133,6 +134,7 @@ export function MoveForm({ houses }: { houses: HouseOption[] }) {
       <div className="space-y-1">
         <Label htmlFor="moveDate">Effective from</Label>
         <Input id="moveDate" type="date" {...form.register('effectiveDate')} />
+        {form.formState.errors.effectiveDate && <p className="text-xs text-destructive">{form.formState.errors.effectiveDate.message}</p>}
       </div>
       {error && <p role="alert" className="text-sm text-destructive sm:col-span-4" data-testid="move-error">{error}</p>}
       <div className="sm:col-span-4">
@@ -158,10 +160,12 @@ export function PointsForm() {
       <div className="space-y-1">
         <Label htmlFor="ptPoints">Points</Label>
         <Input id="ptPoints" type="number" {...form.register('points', { valueAsNumber: true })} />
+        {form.formState.errors.points && <p className="text-xs text-destructive">{form.formState.errors.points.message}</p>}
       </div>
       <div className="space-y-1">
         <Label htmlFor="ptDate">Date earned</Label>
         <Input id="ptDate" type="date" {...form.register('awardedOn')} />
+        {form.formState.errors.awardedOn && <p className="text-xs text-destructive">{form.formState.errors.awardedOn.message}</p>}
       </div>
       <div className="space-y-1">
         <Label htmlFor="ptCat">Category</Label>
@@ -175,6 +179,7 @@ export function PointsForm() {
       <div className="space-y-1">
         <Label htmlFor="ptNote">Note</Label>
         <Input id="ptNote" {...form.register('note')} />
+        {form.formState.errors.note && <p className="text-xs text-destructive">{form.formState.errors.note.message}</p>}
       </div>
       {error && <p role="alert" className="text-sm text-destructive sm:col-span-5" data-testid="points-error">{error}</p>}
       <div className="sm:col-span-5">

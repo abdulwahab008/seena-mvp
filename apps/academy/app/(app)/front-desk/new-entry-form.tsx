@@ -15,7 +15,7 @@ import { Textarea } from '@/components/ui/textarea';
 
 const schema = z.object({
   person_name: z.string().trim().min(1, 'Required').max(200),
-  phone: z.string().trim().max(30).optional(),
+  phone: z.string().trim().regex(/^(\+?\d[\d\s-]{6,18})?$/, 'Enter a valid phone number').optional(),
   purpose: z.string().trim().max(500).optional(),
   host_name: z.string().trim().max(200).optional(),
   reference: z.string().trim().max(100).optional(),
@@ -50,6 +50,7 @@ export function NewEntryForm({ kind, campusId }: { kind: FrontDeskKind; campusId
         ) : (
           <Input id={id} type={name === 'follow_up_on' ? 'date' : name === 'phone' ? 'tel' : 'text'} {...register(name)} />
         )}
+        {errors[name] && <p className="text-sm text-destructive">{errors[name]?.message}</p>}
       </div>
     );
   };
