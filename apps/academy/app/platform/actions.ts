@@ -31,6 +31,10 @@ export async function provisionSchool(_prev: ProvisionState, formData: FormData)
     return { error: 'Could not create the school.', tenantId: null };
   }
 
+  const requestId = formData.get('requestId');
+  if (typeof requestId === 'string' && z.string().uuid().safeParse(requestId).success) {
+    await supabase.rpc('platform_set_registration_status', { p_id: requestId, p_status: 'onboarded' });
+  }
   const { data: inviteId } = await supabase.rpc('platform_renew_owner_invite', { p_tenant_id: data });
   const delivery = inviteId ? await deliverInvitation(inviteId) : null;
   revalidatePath('/platform');

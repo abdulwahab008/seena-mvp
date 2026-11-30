@@ -13,7 +13,7 @@ import { Label } from '@/components/ui/label';
 
 type FormValues = ProvisionTenantInput;
 
-export function NewSchoolForm() {
+export function NewSchoolForm({ prefill }: { prefill?: { requestId: string; slug: string; legalName: string; ownerEmail: string } }) {
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<(ProvisionState & { ownerEmail: string }) | null>(null);
   const {
@@ -21,7 +21,7 @@ export function NewSchoolForm() {
     handleSubmit,
     reset,
     formState: { errors },
-  } = useForm<FormValues>({ resolver: zodResolver(provisionTenantSchema) });
+  } = useForm<FormValues>({ resolver: zodResolver(provisionTenantSchema), defaultValues: prefill });
 
   const onSubmit = handleSubmit((values) => {
     setResult(null);
@@ -29,6 +29,7 @@ export function NewSchoolForm() {
     fd.set('slug', values.slug);
     fd.set('legalName', values.legalName);
     fd.set('ownerEmail', values.ownerEmail);
+    if (prefill) fd.set('requestId', prefill.requestId);
     startTransition(async () => {
       const r = await provisionSchool({ error: null, tenantId: null }, fd);
       setResult({ ...r, ownerEmail: values.ownerEmail });

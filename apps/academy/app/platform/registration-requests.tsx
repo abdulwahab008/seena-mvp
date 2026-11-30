@@ -1,6 +1,7 @@
 'use client';
 
 import { useTransition } from 'react';
+import Link from 'next/link';
 import { toast } from 'sonner';
 import { formatDatePk } from '@/lib/dates';
 import { setRegistrationStatus } from './actions';
@@ -78,7 +79,12 @@ export function RegistrationRequests({ requests }: { requests: Request[] }) {
             {r.message && <p className="text-muted-foreground">{r.message}</p>}
             <p className="text-xs text-muted-foreground">Asked {formatDatePk(r.created_at.slice(0, 10))}</p>
           </div>
-          <StatusSelect id={r.id} status={r.status} />
+          <div className="flex items-center gap-2">
+            <Link href={`/platform?request=${r.id}`} className="text-sm font-medium text-primary underline" data-testid="setup-from-request">
+              Set up this school
+            </Link>
+            <StatusSelect id={r.id} status={r.status} />
+          </div>
         </li>
       ))}
     </ul>
