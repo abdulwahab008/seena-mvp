@@ -12,6 +12,8 @@ function mapError(message: string): string {
   if (message.includes('SESSION_NOT_FOUND')) return 'Session not found.';
   if (message.includes('TERM_LOCKED')) return 'Terms cannot be edited once results have been published for this session.';
   if (message.includes('TERM_COUNT_INVALID')) return 'Define between 1 and 4 terms.';
+  if (message.includes('TERM_OUTSIDE_SESSION')) return 'Every term must fall within the session dates and end after it starts.';
+  if (message.includes('TERM_OVERLAP')) return 'Terms must not overlap.';
   if (message.includes('TERM_WEIGHTAGE_SUM')) return 'Term weightages must sum to exactly 100.';
   if (message.includes('FORBIDDEN')) return 'You do not have permission to do that.';
   return 'Something went wrong.';

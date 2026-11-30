@@ -26,6 +26,7 @@ import { canCollectFees, hasFeeAccess } from '@/lib/auth/fee-access';
 import { Badge } from '@/components/ui/badge';
 import { todayPk } from '@/lib/dates';
 import { formatPkrCompact } from '@/lib/format-money';
+import { STEP_META } from '../onboarding/step-meta';
 
 type Summary = {
   students_active: number;
@@ -80,7 +81,7 @@ export default async function DashboardPage() {
 
   // RLS scopes every one of these to the caller's tenant and campuses, so the
   // dashboard needs no tenant filter of its own.
-  const [summary, sections, attendanceToday, recentStudents] = await Promise.all([
+  const [summary, sections, attendanceToday, recentStudents, setup] = await Promise.all([
     supabase.rpc('dashboard_summary'),
     supabase.from('class_section').select('id', { count: 'exact', head: true }).eq('is_active', true),
     supabase.from('attendance_day').select('status').eq('attendance_date', today),
@@ -90,7 +91,16 @@ export default async function DashboardPage() {
       .is('deleted_at', null)
       .order('created_at', { ascending: false })
       .limit(6),
+    supabase.from('onboarding_progress').select('step_key, status'),
   ]);
+
+  // A new school opened onto a page of zeros with nothing saying where to start. Until every setup
+  // step is done or skipped, the dashboard leads with the next one.
+  const setupStatus = new Map((setup.data ?? []).map((r) => [r.step_key, r.status]));
+  const nextStep = ['owner', 'principal', 'super_admin'].includes(String(role)) && setupStatus.size > 0
+    ? STEP_META.find((m) => setupStatus.get(m.key) === 'pending')
+    : undefined;
+  const stepsLeft = STEP_META.filter((m) => setupStatus.get(m.key) === 'pending').length;
 
   const marks = attendanceToday.data ?? [];
   const presentish = marks.filter((m) => ['present', 'late', 'half_day'].includes(m.status)).length;
@@ -116,6 +126,24 @@ export default async function DashboardPage() {
             : 'Today at a glance — enrolment, staffing and attendance.'
         }
       />
+
+      {nextStep && (
+        <Card className="mb-4 border-primary/40 bg-primary/5" data-testid="dashboard-setup-card">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
+            <div className="space-y-0.5">
+              <p className="font-medium">Finish setting up your school</p>
+              <p className="text-sm text-muted-foreground">
+                {STEP_META.length - stepsLeft} of {STEP_META.length} steps done. Next: {nextStep.title}. {nextStep.description}
+              </p>
+            </div>
+            <Button asChild>
+              <Link href="/onboarding">
+                Continue setup <ArrowRight className="ml-1 h-4 w-4" aria-hidden />
+              </Link>
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
       <section aria-label="Key figures" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Active students" value={n(sum?.students_active)} icon={Users} hint={`Total students: ${n(sum?.students_total)}`} />

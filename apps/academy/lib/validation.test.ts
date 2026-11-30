@@ -169,10 +169,23 @@ describe('createSessionSchema', () => {
 });
 
 describe('termsSchema', () => {
-  const term = (name: string, weightage: number) => ({ name, startsOn: '2027-01-01', endsOn: '2027-04-30', weightage });
+  const term = (name: string, weightage: number, month = 1) => ({
+    name,
+    startsOn: `2027-${String(month).padStart(2, '0')}-01`,
+    endsOn: `2027-${String(month).padStart(2, '0')}-28`,
+    weightage,
+  });
 
   it('accepts terms summing to exactly 100', () => {
-    expect(termsSchema.safeParse({ terms: [term('First', 30), term('Mid', 30), term('Final', 40)] }).success).toBe(true);
+    expect(termsSchema.safeParse({ terms: [term('First', 30, 1), term('Mid', 30, 2), term('Final', 40, 3)] }).success).toBe(true);
+  });
+
+  it('rejects overlapping terms', () => {
+    expect(termsSchema.safeParse({ terms: [term('First', 50, 1), term('Final', 50, 1)] }).success).toBe(false);
+  });
+
+  it('rejects a term that ends before it starts', () => {
+    expect(termsSchema.safeParse({ terms: [{ name: 'First', startsOn: '2027-03-01', endsOn: '2027-02-01', weightage: 100 }] }).success).toBe(false);
   });
 
   it('rejects terms summing to 95 (matches the DB TERM_WEIGHTAGE_SUM check)', () => {
@@ -2066,5 +2079,28 @@ describe('bankQuestionSchema', () => {
   });
   it('accepts a short question without options or answer', () => {
     expect(bankQuestionSchema.safeParse({ ...base, type: 'short', marks: 2 }).success).toBe(true);
+  });
+});
+
+describe('addStructureLineSchema months vs frequency', () => {
+  const base = {
+    structureId: '11111111-1111-1111-1111-111111111111',
+    classFromId: '22222222-2222-2222-2222-222222222222',
+    feeHeadId: '33333333-3333-3333-3333-333333333333',
+    amountRupees: 1500,
+  };
+  const all = Array.from({ length: 12 }, (_, i) => i);
+
+  it('rejects a quarterly fee billed in all 12 months', () => {
+    expect(addStructureLineSchema.safeParse({ ...base, frequency: 'quarterly', months: all }).success).toBe(false);
+  });
+
+  it('accepts a quarterly fee billed in 4 months and a monthly fee in 12', () => {
+    expect(addStructureLineSchema.safeParse({ ...base, frequency: 'quarterly', months: [0, 3, 6, 9] }).success).toBe(true);
+    expect(addStructureLineSchema.safeParse({ ...base, frequency: 'monthly', months: all }).success).toBe(true);
+  });
+
+  it('rejects an annual fee billed in more than 2 months', () => {
+    expect(addStructureLineSchema.safeParse({ ...base, frequency: 'annual', months: [3, 4, 5] }).success).toBe(false);
   });
 });

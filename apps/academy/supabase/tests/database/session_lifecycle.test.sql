@@ -1,7 +1,7 @@
 -- pgTAP tests for FR-A04 (set_current_session, overlap guard) and FR-A05
 -- (set_academic_terms).
 begin;
-select plan(13);
+select plan(15);
 
 select public.provision_tenant('test-session-co', 'Session Co', 'owner@sessionco.test');
 select id as tenant_id from public.tenant where slug = 'test-session-co' \gset
@@ -116,6 +116,23 @@ select is(
   (select count(*)::int from public.academic_term where session_id = :'year2_id'),
   3,
   'all 3 terms are persisted'
+);
+
+select throws_ok(
+  format(
+    $$ select public.set_academic_terms(%L::uuid, '[{"name":"First","starts_on":"2026-01-01","ends_on":"2026-06-30","weightage":50},{"name":"Final","starts_on":"2026-07-01","ends_on":"2027-03-31","weightage":50}]'::jsonb) $$,
+    :'year2_id'
+  ),
+  'TERM_OUTSIDE_SESSION',
+  'a term ending after its session ends is rejected'
+);
+select throws_ok(
+  format(
+    $$ select public.set_academic_terms(%L::uuid, '[{"name":"First","starts_on":"2026-01-01","ends_on":"2026-07-31","weightage":50},{"name":"Final","starts_on":"2026-07-01","ends_on":"2026-12-31","weightage":50}]'::jsonb) $$,
+    :'year2_id'
+  ),
+  'TERM_OVERLAP',
+  'overlapping terms are rejected'
 );
 
 -- ── FR-A04: create_academic_session (the authenticated-user entry point) ─

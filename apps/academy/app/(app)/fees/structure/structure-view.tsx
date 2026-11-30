@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { createDraftStructure, publishStructure, createNextStructureVersion, updateStructureLine, removeStructureLine } from './actions';
-import { StructureLineForm, MonthPicker, ALL_MONTHS, frequencyLabel } from './structure-line-form';
+import { StructureLineForm, MonthPicker, ALL_MONTHS, frequencyLabel, monthsForFrequency } from './structure-line-form';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -156,7 +156,13 @@ function LineEditRow({ line, onDone }: { line: StructureLineRow; onDone: () => v
           </div>
           <div className="space-y-1">
             <Label>Frequency</Label>
-            <Select value={frequency} onValueChange={setFrequency}>
+            <Select
+              value={frequency}
+              onValueChange={(v) => {
+                setFrequency(v);
+                setMonths(monthsForFrequency(v));
+              }}
+            >
               <SelectTrigger className="h-9 w-36" aria-label="Frequency">
                 <SelectValue />
               </SelectTrigger>

@@ -45,18 +45,24 @@ export type CreateSessionInput = z.infer<typeof createSessionSchema>;
 // Mirrors set_academic_terms()'s validation in
 // supabase/migrations/20260729155339_session_lifecycle_and_terms.sql —
 // client-side check is a UX nicety, the function is the real gate.
-export const termSchema = z.object({
-  name: z.string().min(1, 'Required').max(100),
-  startsOn: z.string().min(1, 'Required'),
-  endsOn: z.string().min(1, 'Required'),
-  weightage: z.coerce.number().min(0.01).max(100),
-});
+export const termSchema = z
+  .object({
+    name: z.string().trim().min(1, 'Enter a term name').max(100),
+    startsOn: z.string().min(1, 'Choose a start date'),
+    endsOn: z.string().min(1, 'Choose an end date'),
+    weightage: z.coerce.number().min(0.01, 'Weight must be more than 0').max(100, 'Weight is at most 100'),
+  })
+  .refine((t) => !t.startsOn || !t.endsOn || t.endsOn >= t.startsOn, { message: 'A term must end after it starts', path: ['endsOn'] });
 export const termsSchema = z
   .object({ terms: z.array(termSchema).min(1, 'At least one term').max(4, 'At most 4 terms') })
   .refine((v) => Math.round(v.terms.reduce((s, t) => s + t.weightage, 0) * 100) / 100 === 100, {
     message: 'Weightages must sum to exactly 100',
     path: ['terms'],
-  });
+  })
+  .refine(
+    (v) => v.terms.every((a, i) => v.terms.every((b, j) => j <= i || a.endsOn < b.startsOn || b.endsOn < a.startsOn)),
+    { message: 'Terms must not overlap', path: ['terms'] },
+  );
 export type TermsInput = z.infer<typeof termsSchema>;
 
 // Format itself is enforced by normalize_pk_phone() server-side (which
@@ -286,7 +292,14 @@ export const MONTH_LABELS = [
 // supabase/migrations/20260731060000_fee_structure.sql — amountRupees is
 // converted to paisa (amount * 100) only at the server-action boundary,
 // never carried as a float through the schema itself.
-export const addStructureLineSchema = z.object({
+
+// A quarterly or annual line billed in every month charged the full amount each month.
+const monthsFitFrequency = (v: { frequency: string; months: number[] }) =>
+  (v.frequency !== 'quarterly' || v.months.length <= 4) && (v.frequency !== 'annual' || v.months.length <= 2);
+const monthsFitFrequencyError = { message: 'A quarterly fee is billed in at most 4 months, an annual fee in at most 2', path: ['months'] };
+
+export const addStructureLineSchema = z
+  .object({
   structureId: z.string().uuid(),
   // From/To class, in class order; the line is set for every class in the range. To defaults to From.
   classFromId: z.string().uuid('Choose a class'),
@@ -298,7 +311,8 @@ export const addStructureLineSchema = z.object({
   // Checkbox groups hand React Hook Form an array of string values
   // ("0".."11") — coerce rather than expect numbers already.
   months: z.array(z.coerce.number().int().min(0).max(11)).min(1, 'Choose at least one month'),
-});
+  })
+  .refine(monthsFitFrequency, monthsFitFrequencyError);
 export type AddStructureLineInput = z.infer<typeof addStructureLineSchema>;
 
 export const createDraftStructureSchema = z.object({ campusId: z.string().uuid(), sessionId: z.string().uuid() });
@@ -545,12 +559,14 @@ export const createNextStructureVersionSchema = z.object({
 });
 export type CreateNextStructureVersionInput = z.infer<typeof createNextStructureVersionSchema>;
 
-export const updateStructureLineSchema = z.object({
-  lineId: z.string().uuid(),
-  amountRupees: z.coerce.number().nonnegative('Enter an amount'),
-  frequency: z.enum(FEE_FREQUENCIES),
-  months: z.array(z.coerce.number().int().min(0).max(11)).min(1, 'Choose at least one month'),
-});
+export const updateStructureLineSchema = z
+  .object({
+    lineId: z.string().uuid(),
+    amountRupees: z.coerce.number().nonnegative('Enter an amount'),
+    frequency: z.enum(FEE_FREQUENCIES),
+    months: z.array(z.coerce.number().int().min(0).max(11)).min(1, 'Choose at least one month'),
+  })
+  .refine(monthsFitFrequency, monthsFitFrequencyError);
 export type UpdateStructureLineInput = z.infer<typeof updateStructureLineSchema>;
 
 // Mirrors publish_fee_structure()'s own REGULATOR_REFERENCE_REQUIRED

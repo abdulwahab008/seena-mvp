@@ -20,6 +20,11 @@ const CreateClassSchema = z.object({
   position: z.enum(['start', 'end']),
 });
 
+async function classNameTaken(supabase: Awaited<ReturnType<typeof supabaseServer>>, name: string, exceptId?: string) {
+  const { data } = await supabase.from('class_level').select('id, name_en');
+  return (data ?? []).some((c) => c.id !== exceptId && c.name_en.trim().toLowerCase() === name.toLowerCase());
+}
+
 // Ordinal sets promotion order, so a new class goes before the first one
 // (e.g. Playgroup) or after the last one.
 export async function createClassLevel(formData: FormData): Promise<{ error: string | null }> {
@@ -31,6 +36,7 @@ export async function createClassLevel(formData: FormData): Promise<{ error: str
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input' };
 
   const supabase = await supabaseServer();
+  if (await classNameTaken(supabase, parsed.data.name)) return { error: `A class named "${parsed.data.name}" already exists.` };
   const { data: edge } = await supabase
     .from('class_level')
     .select('ordinal')
@@ -60,6 +66,7 @@ export async function renameClassLevel(id: string, name: string): Promise<{ erro
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input' };
 
   const supabase = await supabaseServer();
+  if (await classNameTaken(supabase, parsed.data.name, parsed.data.id)) return { error: `A class named "${parsed.data.name}" already exists.` };
   const { error } = await supabase.rpc('rename_class_level', { p_id: parsed.data.id, p_name_en: parsed.data.name });
   if (error) {
     if (error.message.includes('FORBIDDEN')) return { error: 'Only an Owner or Principal can rename classes.' };

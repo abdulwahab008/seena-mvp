@@ -118,7 +118,7 @@ export function SubjectModal({
               className="font-mono uppercase font-semibold"
               required
             />
-            <p className="text-[11px] text-muted-foreground">Short code (2-6 letters)</p>
+            <p className="text-[11px] text-muted-foreground">Short code: 2 to 10 letters or numbers</p>
           </div>
 
           <div className="sm:col-span-2 space-y-1.5">

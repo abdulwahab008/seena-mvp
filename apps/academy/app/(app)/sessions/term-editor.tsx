@@ -78,6 +78,11 @@ export function TermEditor({ sessionId, existingTerms }: { sessionId: string; ex
           </Button>
         </div>
       ))}
+      {fields.map((field, i) => {
+        const e = errors.terms?.[i];
+        const msg = e?.name?.message ?? e?.startsOn?.message ?? e?.endsOn?.message ?? e?.weightage?.message;
+        return msg ? <p key={field.id} className="text-sm text-destructive">Term {i + 1}: {msg}</p> : null;
+      })}
       {errors.terms?.root?.message && <p className="text-sm text-destructive">{errors.terms.root.message}</p>}
       <div className="flex gap-2">
         <Button
