@@ -7,7 +7,7 @@
 -- caveat already documented for every other race this codebase closes
 -- this way (FR-K10, FR-K16, module_k_accounting_review_fixes).
 begin;
-select plan(21);
+select plan(24);
 
 select public.provision_tenant('test-waitlist-co', 'Waitlist Co', 'owner@waitlistco.test');
 select id as tenant_id from public.tenant where slug = 'test-waitlist-co' \gset
@@ -99,6 +99,11 @@ select is(
 -- free seat to hand out.
 select (public.fn_promote_waitlist(:'campus_id'::uuid, :'session_id'::uuid, :'class6_id'::uuid) ->> 'reason') as no_seats_reason \gset
 select is(:'no_seats_reason'::text, 'NO_SEATS_AVAILABLE', 'a still-pending promotion continues to hold its seat — no second promotion for the same one seat');
+
+-- The promoted applicant can now be given the offer their hold reserved, and the hold is released.
+select lives_ok(format('select public.fn_issue_offer(%L, 5000)', :'app2_id'), 'the promoted applicant can be given an offer');
+select is((select status from public.admission_waitlist where application_id = :'app2_id'::uuid), 'withdrawn'::public.waitlist_status, 'issuing the offer releases the waitlist hold');
+select is((public.fn_promote_waitlist(:'campus_id'::uuid, :'session_id'::uuid, :'class6_id'::uuid) ->> 'reason'), 'NO_SEATS_AVAILABLE', 'and the seat is held once, by the offer, not twice');
 
 -- ── AC4: an empty waitlist with a genuinely free seat is a no-op ───────
 

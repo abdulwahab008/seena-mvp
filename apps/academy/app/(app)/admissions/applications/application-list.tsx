@@ -917,6 +917,11 @@ export function ApplicationList({ applications }: { applications: ApplicationRow
                 </div>
               ) : a.offer && a.offer.status === 'lapsed' ? (
                 <ReinstateOfferButton offerId={a.offer.id} />
+              ) : a.waitlist?.status === 'offer_pending' && !a.offer ? (
+                <div className="flex items-center gap-3">
+                  <WaitlistBadge waitlist={a.waitlist} />
+                  <IssueOfferForm applicationId={a.id} availableSeats={1} defaultFee={a.defaultAdmissionFee} />
+                </div>
               ) : a.waitlist ? (
                 <WaitlistBadge waitlist={a.waitlist} />
               ) : (
