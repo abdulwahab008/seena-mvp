@@ -1,5 +1,5 @@
 begin;
-select plan(16);
+select plan(17);
 
 select public.provision_tenant('test-results-extra', 'Results Extra Co', 'owner@resultsextra.test') as tenant_id \gset
 select id as campus_id from public.campus where tenant_id = :'tenant_id' \gset
@@ -64,6 +64,7 @@ select is((select marks_before from public.result_recheck where id = :'recheck_i
 select throws_ok(format($$ select public.request_result_recheck(%L, %L, %L, 0, 'again') $$, :'term_id', :'bilal', :'subject_id'),
   '23505', null, 'one open re-check per subject');
 select throws_ok(format($$ select public.decide_result_recheck(%L, true, null, 'x') $$, :'recheck_id'), '22023', 'MARKS_REQUIRED', 'a changed outcome needs the new marks');
+select throws_ok(format($$ select public.decide_result_recheck(%L, true, 100000, 'x') $$, :'recheck_id'), '22023', 'MARKS_OUT_OF_RANGE', 'the new marks can''t exceed the paper''s maximum');
 select public.decide_result_recheck(:'recheck_id', true, 34, 'Question 4 marked: +14');
 select is((select status || ' ' || marks_after from public.result_recheck where id = :'recheck_id'), 'changed 34.00', 'the outcome is recorded');
 select throws_ok(format($$ select public.decide_result_recheck(%L, false, null, null) $$, :'recheck_id'), '55000', 'RECHECK_DECIDED', 'a decided re-check is final');

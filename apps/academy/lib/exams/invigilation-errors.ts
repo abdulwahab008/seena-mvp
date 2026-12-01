@@ -13,12 +13,13 @@ export function blockedReasonText(code: string): string {
 
 export function invigilationError(message: string): string {
   const eligible = /STAFF_NOT_ELIGIBLE: (\w+)/.exec(message);
-  if (eligible) return `That person cannot take this paper: they ${blockedReasonText(eligible[1]!)}.`;
+  if (eligible) return `That person cannot take this paper: this staff member ${blockedReasonText(eligible[1]!)}.`;
   if (message.includes('STAFF_NOT_IN_POOL')) return 'That person is not an active staff member of this campus.';
   if (message.includes('SLOT_NOT_FOUND')) return 'Paper slot not found.';
   if (message.includes('DUTY_NOT_FOUND')) return 'Duty not found.';
   if (message.includes('DATESHEET_NOT_FOUND')) return 'Datesheet not found.';
   if (message.includes('EXAM_TERM_NOT_FOUND')) return 'Exam term not found.';
+  if (message.includes('EXCLUSION_EXISTS')) return 'This exclusion is already recorded.';
   if (message.includes('EXCLUSION_TARGET_INVALID')) return 'Choose either a date or a paper to exclude.';
   if (message.includes('EXCLUSION_NOT_FOUND')) return 'Exclusion not found.';
   if (message.includes('REASON_REQUIRED')) return 'Enter a reason.';

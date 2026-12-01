@@ -9,6 +9,7 @@ function message(m: string) {
   if (m.includes('RESULT_NOT_FOUND')) return 'This student has no computed result in that subject yet.';
   if (m.includes('uq_result_recheck_open')) return 'A re-check for this subject is already open.';
   if (m.includes('MARKS_REQUIRED')) return 'Enter the corrected marks.';
+  if (m.includes('MARKS_OUT_OF_RANGE')) return 'The corrected marks must be between 0 and the paper\'s total.';
   if (m.includes('RECHECK_DECIDED')) return 'This re-check is already decided.';
   return 'Something went wrong. Try again.';
 }
@@ -17,8 +18,8 @@ const requestSchema = z.object({
   termId: z.string().uuid(),
   enrolmentId: z.string().uuid('Choose a student'),
   subjectId: z.string().uuid('Choose a subject'),
-  fee: z.coerce.number().min(0, 'The fee cannot be negative'),
-  reason: z.string().trim().min(1, 'Give a reason').max(500),
+  fee: z.coerce.number({ message: 'Enter the fee' }).min(0, 'The fee cannot be negative').max(100_000, 'The fee can be at most PKR 100,000'),
+  reason: z.string().trim().min(1, 'Give a reason').max(500, 'Keep the reason under 500 characters'),
 });
 
 export async function requestRecheck(input: unknown): Promise<{ error: string | null }> {

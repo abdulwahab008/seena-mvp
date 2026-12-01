@@ -58,10 +58,12 @@ export function UnitForm({ scope, unit, onDone }: { scope?: SyllabusScope; unit?
       <div className="space-y-1">
         <Label htmlFor={id('unitPeriods')}>Planned periods</Label>
         <Input id={id('unitPeriods')} type="number" {...form.register('plannedPeriods', { valueAsNumber: true })} />
+        {form.formState.errors.plannedPeriods && <p className="text-xs text-destructive">{form.formState.errors.plannedPeriods.message}</p>}
       </div>
       <div className="space-y-1">
         <Label htmlFor={id('unitMonth')}>Target month</Label>
         <Input id={id('unitMonth')} type="month" {...form.register('targetMonth')} />
+        {form.formState.errors.targetMonth && <p className="text-xs text-destructive">{form.formState.errors.targetMonth.message}</p>}
       </div>
       {error && <p role="alert" className="text-sm text-destructive sm:col-span-5">{error}</p>}
       <div className="sm:col-span-5">
