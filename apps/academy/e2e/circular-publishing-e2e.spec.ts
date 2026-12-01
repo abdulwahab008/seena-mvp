@@ -49,7 +49,7 @@ test.describe('FR-M12: Circular Publishing with Attachments', () => {
     await page.locator('#body-ur').fill('محترم والدین، شش ماہی امتحانات کا شیڈول ملاحظہ فرمائیں۔');
 
     // Attach a valid file (500KB)
-    const validBuffer = Buffer.alloc(500 * 1024, 'b');
+    const validBuffer = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(500 * 1024, 'b')]);
     await fileInput.setInputFiles({
       name: 'midterm_datesheet.pdf',
       mimeType: 'application/pdf',

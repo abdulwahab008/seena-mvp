@@ -60,7 +60,7 @@ export async function GET(req: NextRequest) {
   } else {
     const { data, error } = await supabase
       .from('staff')
-      .select('full_name, employee_code, cnic, photo_path, designation:designation_id(name_en), department:department_id(name_en)')
+      .select('full_name, employee_code, photo_path, designation:designation_id(name_en), department:department_id(name_en)')
       .eq('campus_id', campus.id)
       .eq('employment_status', 'active')
       .order('full_name')
@@ -74,7 +74,6 @@ export async function GET(req: NextRequest) {
         { label: 'Employee No', value: s.employee_code },
         { label: 'Designation', value: one(s.designation)?.name_en ?? null },
         { label: 'Department', value: one(s.department)?.name_en ?? null },
-        { label: 'CNIC', value: s.cnic },
       ],
     }));
   }

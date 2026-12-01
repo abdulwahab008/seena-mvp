@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import type { MessageKey } from '@/lib/i18n/messages';
 import { leaveApplicationSchema } from '@/lib/validation';
+import { contentMatchesType } from '@/lib/uploads/sniff';
 
 const MAX_FILES = 3;
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
@@ -57,6 +58,10 @@ export async function submitLeave(formData: FormData): Promise<LeaveResult> {
   const fileErrors: LeaveResult['fileErrors'] = [];
   const service = supabaseServiceRole();
   for (const file of files) {
+    if (MIME.includes(file.type) && !(await contentMatchesType(file))) {
+      fileErrors.push({ name: file.name, key: 'leave.errType' });
+      continue;
+    }
     if (!MIME.includes(file.type) || file.size > MAX_FILE_BYTES) {
       fileErrors.push({ name: file.name, key: MIME.includes(file.type) ? 'leave.errTotalTooLarge' : 'leave.errType' });
       continue;

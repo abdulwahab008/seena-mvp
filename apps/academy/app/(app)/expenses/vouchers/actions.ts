@@ -17,6 +17,7 @@ import {
   rupeesToPaisa,
   submitExpenseVoucherSchema,
 } from '@/lib/validation';
+import { contentMatchesType } from '@/lib/uploads/sniff';
 
 /**
  * FR-L11. Nothing here writes to expense_voucher directly:
@@ -73,6 +74,7 @@ export async function submitExpenseVoucher(
     if (!ALLOWED_DOCUMENT_MIME_TYPES.includes(file.type as (typeof ALLOWED_DOCUMENT_MIME_TYPES)[number])) {
       return { error: 'Only JPEG, PNG and PDF bills are accepted.' };
     }
+    if (!(await contentMatchesType(file))) return { error: 'That file is not really a JPEG, PNG or PDF.' };
     const ext = file.name.includes('.') ? file.name.split('.').pop()!.toLowerCase() : 'bin';
 
     const { data: path, error: reserveError } = await supabase.rpc('reserve_expense_attachment_path', {

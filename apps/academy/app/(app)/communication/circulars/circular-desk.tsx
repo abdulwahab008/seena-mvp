@@ -7,6 +7,7 @@ import {
   unpublishCircularAction,
   fetchCircularStatsAction,
   exportUnreadSegmentAction,
+  uploadCircularFile,
   CircularAttachmentInput,
 } from './actions';
 import { Button } from '@/components/ui/button';
@@ -137,7 +138,7 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
     return matchesStatus && matchesSearch;
   });
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     setAttachmentError(null);
     const files = e.target.files;
     if (!files || files.length === 0) return;
@@ -161,11 +162,18 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
         return;
       }
 
+      const fd = new FormData();
+      fd.set('file', file);
+      const uploaded = await uploadCircularFile(fd);
+      if (uploaded.error || !uploaded.storagePath) {
+        setAttachmentError(uploaded.error ?? 'Could not upload the file.');
+        return;
+      }
       newAttachments.push({
         file_name: file.name,
         mime_type: file.type || 'application/octet-stream',
         size_bytes: file.size,
-        storage_path: `circulars/${Date.now()}_${file.name}`,
+        storage_path: uploaded.storagePath,
       });
     }
 
