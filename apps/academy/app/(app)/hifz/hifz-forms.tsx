@@ -99,7 +99,7 @@ const lessonSchema = z.object({
   lessonType: z.enum(['sabaq', 'sabqi', 'manzil']),
   paraFrom: z.string(),
   paraTo: z.string(),
-  portion: z.string().max(200),
+  portion: z.string().max(200, 'Keep this under 200 characters'),
   lines: z.string(),
   mistakes: z.string(),
   tajweedMistakes: z.string(),
@@ -161,6 +161,7 @@ export function LessonForm({ halqaId, students }: { halqaId: string; students: O
           <div className="space-y-1 sm:col-span-2">
             <Label htmlFor="lesson-portion">Surah / ayat or pages</Label>
             <Input id="lesson-portion" {...register('portion')} />
+            {errors.portion && <p className="text-sm text-destructive">{errors.portion.message}</p>}
           </div>
           {num('lesson-lines', 'Lines', 'lines', 1000)}
           {num('lesson-mistakes', 'Mistakes', 'mistakes', 500)}

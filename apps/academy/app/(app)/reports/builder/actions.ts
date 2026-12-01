@@ -25,6 +25,7 @@ export type PreviewResult = {
 };
 
 function mapError(message: string): string {
+  if (message.includes('REPORT_NAME_DUPLICATE')) return 'You already have a report with this name.';
   if (message.includes('column_not_permitted')) return 'This report uses a column your role is not allowed to see.';
   if (message.includes('DATASET_NOT_AVAILABLE')) return 'You do not have access to this dataset.';
   if (message.includes('DEFINITION_INVALID')) return `The report definition is not valid${/DETAIL:\s*(.+)/.exec(message)?.[1] ? `: ${/DETAIL:\s*(.+)/.exec(message)![1]}` : '.'}`;
