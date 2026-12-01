@@ -37,7 +37,7 @@ test('an owner schedules a follow-up on an enquiry and marks it done with the ou
   const row = page.getByTestId(`followup-${no}`);
   await expect(row).toContainText('Hira Malik');
   await expect(row).toContainText('WhatsApp');
-  await expect(row).toContainText('Overdue');
+  await expect(row).not.toContainText('Overdue');
   await page.getByTestId(`complete-followup-${no}`).click();
   await page.getByLabel('Note').fill('Coming Saturday');
   await page.getByRole('button', { name: 'Visit booked' }).click();
