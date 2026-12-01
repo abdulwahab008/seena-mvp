@@ -15,6 +15,7 @@ import {
 } from '@/lib/validation';
 import { supabaseServer } from '@/lib/supabase/server';
 import { toPkMobile } from '@/lib/student-import';
+import { contentMatchesType } from '@/lib/uploads/sniff';
 
 export type IssueOfferState = { error: string | null };
 
@@ -182,6 +183,7 @@ export async function uploadAdmissionDocument(_prev: UploadDocumentState, formDa
   if (!ALLOWED_DOCUMENT_MIME_TYPES.includes(file.type as (typeof ALLOWED_DOCUMENT_MIME_TYPES)[number])) {
     return { error: 'Only JPEG, PNG, and PDF files are accepted.' };
   }
+  if (!(await contentMatchesType(file))) return { error: 'That file is not really a JPEG, PNG or PDF.' };
 
   const ext = file.name.includes('.') ? file.name.split('.').pop()! : 'bin';
   const supabase = await supabaseServer();

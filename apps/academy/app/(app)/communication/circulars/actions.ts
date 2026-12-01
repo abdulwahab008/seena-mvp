@@ -2,6 +2,8 @@
 
 import { supabaseServer } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
+import { getCurrentActor } from '@/lib/hr/current-role';
+import { contentMatchesType } from '@/lib/uploads/sniff';
 
 const MAX_ATTACHMENT_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB = 10,485,760 bytes
 const MAX_ATTACHMENTS_PER_CIRCULAR = 5;
@@ -96,6 +98,21 @@ export async function fetchCircularsDashboardData() {
     segments: segmentsRes.data || [],
     campuses: campusesRes.data || [],
   };
+}
+
+// Stores one attachment under the school's own folder; the storage policy enforces the folder and the role.
+export async function uploadCircularFile(formData: FormData): Promise<{ error: string | null; storagePath?: string }> {
+  const file = formData.get('file');
+  if (!(file instanceof File) || file.size === 0) return { error: 'Choose a file to attach.' };
+  if (file.size > MAX_ATTACHMENT_SIZE_BYTES) return { error: `"${file.name}" is over the 10 MB limit.` };
+  if (!(await contentMatchesType(file))) return { error: `"${file.name}" isn't a PDF, image, Office or text file.` };
+  const actor = await getCurrentActor();
+  if (!actor) return { error: 'Sign in again.' };
+  const storagePath = `${actor.tenantId}/${crypto.randomUUID()}-${file.name.replace(/[^\w.-]+/g, '_')}`;
+  const supabase = await supabaseServer();
+  const { error } = await supabase.storage.from('circulars').upload(storagePath, file, { contentType: file.type, upsert: false });
+  if (error) return { error: friendly(error.message) };
+  return { error: null, storagePath };
 }
 
 export async function createCircularAction(payload: CreateCircularPayload) {

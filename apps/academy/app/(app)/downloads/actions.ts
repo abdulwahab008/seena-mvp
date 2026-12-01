@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
+import { contentMatchesType } from '@/lib/uploads/sniff';
 
 const ALLOWED = new Set([
   'application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'text/plain',
@@ -27,6 +28,7 @@ export async function uploadDownload(formData: FormData): Promise<{ error: strin
   if (!(file instanceof File) || file.size === 0) return { error: 'Choose a file.' };
   if (file.size > MAX_BYTES) return { error: 'Files can be at most 10 MB.' };
   if (!ALLOWED.has(file.type)) return { error: 'Only PDF, Word, Excel, PowerPoint, text and image files can be shared.' };
+  if (!(await contentMatchesType(file))) return { error: 'The file\'s contents don\'t match its type.' };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('register_download_item', {

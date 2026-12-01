@@ -8,6 +8,7 @@ import {
   ALLOWED_DOCUMENT_MIME_TYPES,
 } from '@/lib/validation';
 import { supabaseServer } from '@/lib/supabase/server';
+import { contentMatchesType } from '@/lib/uploads/sniff';
 
 const PATH = '/consent';
 
@@ -55,6 +56,7 @@ export async function recordConsent(_prev: RecordConsentState, formData: FormDat
     if (!ALLOWED_DOCUMENT_MIME_TYPES.includes(upload.type as (typeof ALLOWED_DOCUMENT_MIME_TYPES)[number])) {
       return { error: 'Only JPEG, PNG and PDF scans are accepted.' };
     }
+    if (!(await contentMatchesType(upload))) return { error: 'That file is not really a JPEG, PNG or PDF.' };
     const ext = upload.name.includes('.') ? upload.name.split('.').pop()!.toLowerCase() : 'bin';
 
     const { data: path, error: reserveError } = await supabase.rpc('reserve_consent_evidence_path', {

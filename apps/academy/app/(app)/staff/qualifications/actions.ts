@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { addStaffQualificationSchema, verifyStaffQualificationSchema } from '@/lib/validation';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
+import { contentMatchesType } from '@/lib/uploads/sniff';
 
 export type ActionState = { error: string | null };
 
@@ -33,6 +34,7 @@ export async function addStaffQualification(_prev: ActionState, formData: FormDa
     if (!ALLOWED_MIME_TYPES.includes(file.type)) {
       return { error: 'Only PDF, JPEG, and PNG files are accepted.' };
     }
+    if (!(await contentMatchesType(file))) return { error: 'That file is not really a JPEG, PNG or PDF.' };
     if (file.size > 10 * 1024 * 1024) {
       return { error: 'Document must be less than 10 MB.' };
     }

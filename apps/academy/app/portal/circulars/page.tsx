@@ -33,6 +33,9 @@ export default async function PortalCircularsPage() {
     .order('publish_at', { ascending: false });
 
   const activeCirculars = circulars || [];
+  const paths = activeCirculars.flatMap((c: any) => (c.circular_attachment ?? []).map((a: any) => a.storage_path as string));
+  const { data: signed } = paths.length ? await supabase.storage.from('circulars').createSignedUrls(paths, 3600) : { data: [] };
+  const urlFor = new Map<string, string>((signed ?? []).flatMap((x) => (x.path && x.signedUrl ? [[x.path, x.signedUrl] as [string, string]] : [])));
 
   // AC 1: Automatically record circular read receipts for the viewing guardian
   if (activeCirculars.length > 0) {
@@ -92,15 +95,18 @@ export default async function PortalCircularsPage() {
                   </span>
                   <div className="flex flex-wrap gap-2">
                     {circ.circular_attachment.map((att: any) => (
-                      <div
+                      <a
                         key={att.id}
+                        href={urlFor.get(att.storage_path) ?? undefined}
+                        target="_blank"
+                        rel="noreferrer"
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-muted text-xs font-medium text-foreground hover:bg-muted/80 transition-colors"
                       >
                         <span>📎 {att.file_name}</span>
                         <span className="text-muted-foreground text-[10px]">
                           ({(att.size_bytes / 1024 / 1024).toFixed(2)} MB)
                         </span>
-                      </div>
+                      </a>
                     ))}
                   </div>
                 </div>
