@@ -141,6 +141,7 @@ export async function submitApplication(_prev: SubmitApplicationState, formData:
     if (error.message.includes('Group is required')) return { error: 'Choose a group — required for classes 9-12.' };
     if (error.message.includes('FORBIDDEN')) return { error: 'You do not have permission to submit applications.' };
     if (error.message.includes('ENQUIRY_NOT_FOUND')) return { error: 'Enquiry not found.' };
+    if (error.message.includes('DUPLICATE_APPLICATION')) return { error: 'This child already has an application this session (same name, date of birth and phone). Open that one, or merge the enquiries.' };
     return { error: 'Could not submit the application.' };
   }
 

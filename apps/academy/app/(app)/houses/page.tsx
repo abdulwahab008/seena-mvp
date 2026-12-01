@@ -1,7 +1,7 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AutoAssignPanel, DeleteHouseButton, HouseForm, MoveForm, PointsForm } from './house-forms';
-import { pickActiveCampus } from '@/lib/campus-context';
+import { pickActiveCampus, pickSessionForCampus } from '@/lib/campus-context';
 
 type SearchParams = { from?: string; to?: string };
 const isoDate = /^\d{4}-\d{2}-\d{2}$/;
@@ -14,14 +14,14 @@ export default async function HousesPage({ searchParams }: { searchParams: Promi
   const supabase = await supabaseServer();
   const { data: campuses } = await supabase.from('campus').select('id').eq('status', 'active').order('code');
   const campusId = (await pickActiveCampus(campuses))?.id;
-  const { data: sessions } = await supabase.from('academic_session').select('id, is_current').order('starts_on', { ascending: false });
-  const sessionId = sessions?.find((s) => s.is_current)?.id ?? sessions?.[0]?.id;
+  const { data: sessions } = await supabase.from('academic_session').select('id, is_current, campus_id').order('starts_on', { ascending: false });
+  const sessionId = pickSessionForCampus(sessions, campusId)?.id;
 
   const [{ data: houses }, { data: setting }, { data: standings }, { count: unhousedCount }] = await Promise.all([
-    supabase.from('house').select('id, name, colour_hex, motto').order('name'),
+    supabase.from('house').select('id, name, colour_hex, motto').eq('campus_id', campusId ?? '').order('name'),
     campusId ? supabase.from('house_setting').select('capacity_balancing').eq('campus_id', campusId).maybeSingle() : Promise.resolve({ data: null }),
     campusId ? supabase.rpc('house_standings', { p_campus_id: campusId, p_from: from, p_to: to }) : Promise.resolve({ data: [] }),
-    supabase.from('student').select('id', { count: 'exact', head: true }).is('house_id', null).eq('status', 'active'),
+    supabase.from('student').select('id', { count: 'exact', head: true }).eq('campus_id', campusId ?? '').is('house_id', null).eq('status', 'active'),
   ]);
   const rows = standings ?? [];
 

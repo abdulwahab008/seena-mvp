@@ -130,8 +130,8 @@ test('an owner scores an interview, a merit-overriding recommendation needs a ju
   await page.getByRole('option', { name: /Ranked Candidate/ }).click();
   await page.getByTestId('interview-panel-trigger').click();
   await page.getByRole('option', { name: /Panel One/ }).click();
-  await page.locator('#interviewStartsAt').fill('2026-08-15T09:00');
-  await page.locator('#interviewEndsAt').fill('2026-08-15T09:20');
+  await page.locator('#interviewStartsAt').fill('2099-08-15T09:00');
+  await page.locator('#interviewEndsAt').fill('2099-08-15T09:20');
   await page.getByRole('button', { name: 'Book interview' }).click();
   await expect(page.getByText('Interview booked.')).toBeVisible();
 
@@ -139,8 +139,8 @@ test('an owner scores an interview, a merit-overriding recommendation needs a ju
   await page.getByRole('option', { name: /Ranked Candidate/ }).click();
   await page.getByTestId('interview-panel-trigger').click();
   await page.getByRole('option', { name: /Panel Two/ }).click();
-  await page.locator('#interviewStartsAt').fill('2026-08-15T10:00');
-  await page.locator('#interviewEndsAt').fill('2026-08-15T10:20');
+  await page.locator('#interviewStartsAt').fill('2099-08-15T10:00');
+  await page.locator('#interviewEndsAt').fill('2099-08-15T10:20');
   await page.getByRole('button', { name: 'Book interview' }).click();
   await expect(page.getByText('Interview booked.')).toBeVisible();
 

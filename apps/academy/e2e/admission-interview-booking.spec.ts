@@ -102,8 +102,8 @@ test('an owner books an interview slot, a conflicting attempt is refused, cancel
   await page.getByRole('option', { name: /Interview One/ }).click();
   await page.getByTestId('interview-panel-trigger').click();
   await page.getByRole('option', { name: /Ms\. Principal/ }).click();
-  await page.locator('#interviewStartsAt').fill('2026-08-10T11:00');
-  await page.locator('#interviewEndsAt').fill('2026-08-10T11:20');
+  await page.locator('#interviewStartsAt').fill('2099-08-10T11:00');
+  await page.locator('#interviewEndsAt').fill('2099-08-10T11:20');
   await page.locator('#interviewVenue').fill('Principal office');
   await page.getByRole('button', { name: 'Book interview' }).click();
   await expect(page.getByText('Interview booked.')).toBeVisible();
@@ -116,8 +116,8 @@ test('an owner books an interview slot, a conflicting attempt is refused, cancel
   await page.getByRole('option', { name: /Interview Two/ }).click();
   await page.getByTestId('interview-panel-trigger').click();
   await page.getByRole('option', { name: /Ms\. Principal/ }).click();
-  await page.locator('#interviewStartsAt').fill('2026-08-10T11:10');
-  await page.locator('#interviewEndsAt').fill('2026-08-10T11:30');
+  await page.locator('#interviewStartsAt').fill('2099-08-10T11:10');
+  await page.locator('#interviewEndsAt').fill('2099-08-10T11:30');
   await page.getByRole('button', { name: 'Book interview' }).click();
   await expect(page.getByText(/already has a booking that overlaps/)).toBeVisible();
 
@@ -131,8 +131,8 @@ test('an owner books an interview slot, a conflicting attempt is refused, cancel
   await page.getByRole('option', { name: /Interview Two/ }).click();
   await page.getByTestId('interview-panel-trigger').click();
   await page.getByRole('option', { name: /Ms\. Principal/ }).click();
-  await page.locator('#interviewStartsAt').fill('2026-08-10T11:00');
-  await page.locator('#interviewEndsAt').fill('2026-08-10T11:20');
+  await page.locator('#interviewStartsAt').fill('2099-08-10T11:00');
+  await page.locator('#interviewEndsAt').fill('2099-08-10T11:20');
   await page.getByRole('button', { name: 'Book interview' }).click();
   await expect(page.getByText('Interview booked.')).toBeVisible();
 

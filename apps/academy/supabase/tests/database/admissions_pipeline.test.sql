@@ -1,7 +1,7 @@
 -- pgTAP tests for FR-B08 (submit application), FR-B15 (issue offer with
 -- hard expiry) and FR-B16 (offer response and auto-lapse).
 begin;
-select plan(13);
+select plan(14);
 
 select public.provision_tenant('test-pipeline-co', 'Pipeline Co', 'owner@pipelineco.test');
 select id as tenant_id from public.tenant where slug = 'test-pipeline-co' \gset
@@ -44,6 +44,16 @@ select is(
 );
 
 select public.fn_submit_application(:'class1_enquiry_id'::uuid, 'pre_medical') as class1_app_id \gset
+select public.create_enquiry(
+  p_campus_id => :'campus_id', p_session_id => :'session_id', p_child_name => 'class 1 applicant ',
+  p_dob => '2020-01-01'::date, p_class_applied_id => :'class1_id', p_parent_name => 'Parent One',
+  p_phone => '03001111111', p_whatsapp_opt_in => false, p_source => 'walk_in'
+) as class1_dup_enquiry_id \gset
+select throws_ok(
+  format('select public.fn_submit_application(%L)', :'class1_dup_enquiry_id'),
+  'DUPLICATE_APPLICATION',
+  'the same child (name, date of birth, phone) can''t have two live applications in a session'
+);
 select is(
   (select group_applied from public.admission_application where id = :'class1_app_id'),
   null,

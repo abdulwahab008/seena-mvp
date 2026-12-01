@@ -81,7 +81,7 @@ test('an owner records subject-wise scores, sees the merit rank, publishes it, a
   await page.waitForLoadState('networkidle');
   await page.getByTestId('sitting-class-trigger').click();
   await page.getByRole('option', { name: 'Class 1', exact: true }).click();
-  await page.locator('#startsAt').fill('2026-08-10T09:00');
+  await page.locator('#startsAt').fill('2099-08-10T09:00');
   await page.locator('#venue').fill('Score hall');
   await page.locator('#capacity').fill('5');
   await page.getByRole('button', { name: 'Schedule sitting' }).click();

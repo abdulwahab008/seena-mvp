@@ -4,6 +4,7 @@ import { useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { todayPk } from '@/lib/dates';
 import { toast } from 'sonner';
 import { logEntry } from './actions';
 import { KIND_CONFIG, type FrontDeskKind } from './kinds';
@@ -14,13 +15,13 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 
 const schema = z.object({
-  person_name: z.string().trim().min(1, 'Required').max(200),
+  person_name: z.string().trim().min(1, 'Required').max(200, 'Keep this under 200 characters'),
   phone: z.string().trim().regex(/^(\+?\d[\d\s-]{6,18})?$/, 'Enter a valid phone number').optional(),
-  purpose: z.string().trim().max(500).optional(),
-  host_name: z.string().trim().max(200).optional(),
-  reference: z.string().trim().max(100).optional(),
-  details: z.string().trim().max(2000).optional(),
-  follow_up_on: z.string().optional(),
+  purpose: z.string().trim().max(500, 'Keep this under 500 characters').optional(),
+  host_name: z.string().trim().max(200, 'Keep this under 200 characters').optional(),
+  reference: z.string().trim().max(100, 'Keep this under 100 characters').optional(),
+  details: z.string().trim().max(2000, 'Keep this under 2000 characters').optional(),
+  follow_up_on: z.string().optional().refine((v) => !v || v >= todayPk(), 'The date cannot be in the past'),
 });
 type Values = z.infer<typeof schema>;
 

@@ -1,6 +1,6 @@
 -- pgTAP tests for FR-B09: versioned document checklist per class.
 begin;
-select plan(20);
+select plan(21);
 
 select public.provision_tenant('test-checklist-co', 'Checklist Co', 'owner@checklistco.test');
 select id as tenant_id from public.tenant where slug = 'test-checklist-co' \gset
@@ -48,6 +48,12 @@ select is(
 -- Now transfer_certificate becomes mandatory for classes covering class 6,
 -- effective immediately.
 select public.set_document_requirement(:'campus_id'::uuid, :'class6_ordinal'::smallint, :'class6_ordinal'::smallint, 'transfer_certificate'::public.document_type, true, 1::smallint) as req_id \gset
+select public.set_document_requirement(:'campus_id'::uuid, :'class6_ordinal'::smallint, :'class6_ordinal'::smallint, 'transfer_certificate'::public.document_type, true, 1::smallint) as req_id \gset
+select is(
+  (select count(*)::int from public.admission_document_requirement where campus_id = :'campus_id'::uuid and doc_type = 'transfer_certificate' and effective_to is null),
+  1,
+  're-saving a rule on the same day replaces it instead of leaving two active rules'
+);
 
 select is(
   (select checklist_snapshot from public.admission_application where id = :'app2_id'::uuid),
