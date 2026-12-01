@@ -64,16 +64,17 @@ export type ApplicationRow = {
   waitlist: { id: string; position: number | null; status: string } | null;
   checklistSnapshot: { doc_type: string; is_mandatory: boolean; min_count: number }[];
   documents: DocumentRow[];
+  savedStatuses: Record<string, string>;
   payments: PaymentRow[];
   waivers: WaiverRow[];
   sections: SectionOption[];
 };
 
-function ChecklistPanel({ applicationId, docTypes }: { applicationId: string; docTypes: string[] }) {
+function ChecklistPanel({ applicationId, docTypes, savedStatuses }: { applicationId: string; docTypes: string[]; savedStatuses: Record<string, string> }) {
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<{ complete: boolean; missing: MissingItem[] } | null>(null);
   const [docType, setDocType] = useState(docTypes[0] ?? '');
-  const [status, setStatus] = useState('uploaded');
+  const [status, setStatus] = useState(savedStatuses[docTypes[0] ?? ''] ?? 'uploaded');
   const [count, setCount] = useState('');
   const [deadline, setDeadline] = useState('');
 
@@ -119,7 +120,7 @@ function ChecklistPanel({ applicationId, docTypes }: { applicationId: string; do
         )}
       </div>
       <div className="flex flex-wrap items-end gap-2">
-        <Select value={docType} onValueChange={setDocType}>
+        <Select value={docType} onValueChange={(v) => { setDocType(v); setStatus(savedStatuses[v] ?? 'uploaded'); }}>
           <SelectTrigger className="h-8 w-40" data-testid={`checklist-doctype-trigger-${applicationId}`}>
             <SelectValue />
           </SelectTrigger>
@@ -934,7 +935,7 @@ export function ApplicationList({ applications }: { applications: ApplicationRow
                 )
               )}
             </div>
-            <ChecklistPanel applicationId={a.id} docTypes={a.checklistSnapshot.map((d) => d.doc_type)} />
+            <ChecklistPanel applicationId={a.id} docTypes={a.checklistSnapshot.map((d) => d.doc_type)} savedStatuses={a.savedStatuses} />
             <DocumentsPanel applicationId={a.id} documents={a.documents} />
             {a.offer && a.offer.status === 'accepted' && (
               <EnrolmentPanel applicationId={a.id} offer={a.offer} payments={a.payments} waivers={a.waivers} sections={a.sections} enrolled={a.status === 'enrolled'} />

@@ -65,6 +65,7 @@ function mapDecideError(message: string): string {
   if (message.includes('FORBIDDEN')) return 'You do not have permission to decide this application.';
   if (message.includes('STEP_ESCALATED')) return 'This request has escalated to Owner — you can no longer decide it.';
   if (message.includes('APPLICATION_NOT_PENDING')) return 'This application was already decided.';
+  if (message.includes('CANNOT_DECIDE_OWN_APPLICATION')) return 'You cannot decide your own leave. Someone else must approve it.';
   return 'Could not record the decision.';
 }
 

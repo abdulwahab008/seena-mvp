@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
+import { todayPk } from '@/lib/dates';
 
 export type CommPolicy = {
   id: string;
@@ -384,6 +385,9 @@ export async function updateCommPolicyAction(input: {
     if (!tenantId) {
       return { ok: false, error: 'Tenant context required' };
     }
+    if (!input.quietStart || !input.quietEnd || input.quietStart.slice(0, 5) === input.quietEnd.slice(0, 5)) {
+      return { ok: false, error: 'Quiet hours need different start and end times.' };
+    }
 
     const { error } = await client
       .from('tenant_comm_policy')
@@ -426,6 +430,15 @@ export async function createSeasonalOverrideAction(input: {
     }
     if (!input.startDate || !input.endDate) {
       return { ok: false, error: 'Start date and end date are required' };
+    }
+    if (input.endDate < input.startDate) {
+      return { ok: false, error: 'The end date must be on or after the start date.' };
+    }
+    if (input.endDate < todayPk()) {
+      return { ok: false, error: 'This override would already be over. Choose dates from today onwards.' };
+    }
+    if (!input.quietStart || !input.quietEnd || input.quietStart.slice(0, 5) === input.quietEnd.slice(0, 5)) {
+      return { ok: false, error: 'Quiet hours need different start and end times.' };
     }
 
     const daterangeStr = `[${input.startDate},${input.endDate}]`;

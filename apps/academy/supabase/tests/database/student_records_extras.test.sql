@@ -1,5 +1,5 @@
 begin;
-select plan(17);
+select plan(19);
 
 select public.provision_tenant('test-records-extra', 'Records Extra Co', 'owner@recordsextra.test') as tenant_id \gset
 select id as campus_a from public.campus where tenant_id = :'tenant_id' \gset
@@ -45,6 +45,9 @@ select public.save_student_vaccination(:'zara', 'Typhoid', 1, current_date + 10,
 select public.save_student_vaccination(:'zara', 'typhoid', 1, current_date + 10, current_date, 'Given at school');
 select is((select count(*)::int || ' ' || (given_on is not null)::text from public.student_vaccination group by given_on), '1 true', 'the same dose is updated, not duplicated');
 select throws_ok(format($$ select public.save_student_vaccination(%L, 'Polio', 1, null, current_date + 1, null) $$, :'zara'), '22023', 'DATE_INVALID', 'a dose cannot be given in the future');
+select public.save_student_vaccination(:'zara', 'Typhoid', 1, current_date + 30, null, null);
+select is((select given_on from public.student_vaccination where lower(vaccine) = 'typhoid' and dose_no = 1), current_date, 'saving only a new due date keeps the date the dose was given');
+select throws_ok(format($$ select public.save_student_vaccination(%L, 'Polio', 2, null, '1900-01-01', null) $$, :'zara'), '22023', 'GIVEN_BEFORE_BIRTH', 'a dose can''t be dated before the child was born');
 select set_config('request.jwt.claims', json_build_object('tenant_id', :'tenant_id', 'app_role', 'subject_teacher', 'campus_ids', json_build_array(:'campus_b'))::text, true);
 select throws_ok(format($$ select public.save_student_vaccination(%L, 'Polio', 1, current_date, null, null) $$, :'zara'), '42501', 'FORBIDDEN', 'a subject teacher cannot record vaccinations');
 select is((select count(*)::int from public.student_vaccination), 0, 'or read them');

@@ -1,6 +1,6 @@
 -- pgTAP tests for FR-P04: stop allocation drives the transport fee.
 begin;
-select plan(25);
+select plan(26);
 
 select public.provision_tenant('test-alloc-co', 'Alloc Co', 'owner@alloc.test');
 select id as tenant_id from public.tenant where slug = 'test-alloc-co' \gset
@@ -95,6 +95,9 @@ select is((select count(*) from public.fee_ledger where value_date = '2026-08-01
 -- Free some seats for October (service ends 30 September for five riders).
 select set_config('request.jwt.claims', json_build_object('sub', :'tm_uid', 'tenant_id', :'tenant_id', 'app_role', 'transport_manager', 'campus_ids', json_build_array(:'campus_id'))::text, true);
 select public.end_transport_allocation(a.id, '2026-09-30') from public.transport_allocation a where a.student_id in (select sid from stu where n between 4 and 8);
+select public.allocate_transport((select sid from stu where n = 4), :'stop_b'::uuid, :'stop_b'::uuid, '2030-01-01') as alloc_future \gset
+select public.end_transport_allocation(:'alloc_future'::uuid, '2026-12-01');
+select is((select count(*)::int from public.transport_allocation where id = :'alloc_future'), 0, 'ending an allocation that hasn''t started yet cancels it');
 
 -- ── AC4: a mid-month move from Zone B to Zone C ──────────────────────────────
 select set_config('request.jwt.claims', json_build_object('sub', :'tm_uid', 'tenant_id', :'tenant_id', 'app_role', 'transport_manager', 'campus_ids', json_build_array(:'campus_id'))::text, true);
