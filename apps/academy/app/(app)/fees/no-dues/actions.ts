@@ -21,6 +21,7 @@ const MESSAGES: [string, string][] = [
   ['REASON_MIN_LENGTH_20', 'Give a reason of at least 20 characters.'],
   ['ENROLMENT_NOT_FOUND', 'No active enrolment found for that GR number.'],
   ['DEPOSIT_ALREADY_HELD', 'This student already has a deposit on hold.'],
+  ['DATE_IN_FUTURE', 'The date received cannot be in the future.'],
   ['NO_DEPOSIT_HELD', 'No deposit is held for this student.'],
   ['NO_DEPOSIT_AVAILABLE', 'There is no deposit available to net against.'],
   ['NOTHING_TO_NET', 'There is nothing left to net.'],

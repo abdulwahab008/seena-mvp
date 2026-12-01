@@ -36,6 +36,8 @@ function dbError(e: unknown): string {
       (err.error_description as string) ||
       'Unknown error';
     // Map DB error codes to friendly messages
+    if (msg.includes('CAMPUS_ACCESS_DENIED')) return 'You can only set budgets for your own campus.';
+    if (msg.includes('BUDGET_AMOUNT_NEGATIVE')) return 'The budget cannot be negative.';
     if (msg.includes('EXPENSE_HEAD_CYCLE_DETECTED')) return 'That parent would create a cycle.';
     if (msg.includes('EXPENSE_HEAD_MAX_DEPTH_EXCEEDED')) return 'Maximum hierarchy depth (5) reached.';
     if (msg.includes('EXPENSE_HEAD_NOT_LEAF')) return 'Vouchers can only be charged to leaf-level heads.';

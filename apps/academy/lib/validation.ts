@@ -2314,7 +2314,7 @@ export type StartClearanceInput = z.infer<typeof startClearanceSchema>;
 export const recordDepositSchema = z.object({
   grNumber: z.string().trim().min(1, 'Enter the GR number').max(30),
   amountPkr: z.number({ message: 'Enter the amount' }).positive('Amount must be above zero').max(10_000_000),
-  receivedOn: z.string().min(1, 'Choose the date received'),
+  receivedOn: z.string().min(1, 'Choose the date received').refine((v) => v <= todayPk(), 'The date received cannot be in the future'),
   mode: z.enum(['cash', 'cheque', 'transfer', 'bank_challan']),
   receiptRef: z.string().trim().max(60).optional(),
 });
@@ -2348,7 +2348,7 @@ export const pettyCashPaymentSchema = z.object({
   accountId: z.string().uuid(),
   amountPkr: z.number({ message: 'Enter the amount' }).positive('Amount must be above zero').max(1_000_000),
   headId: z.string().uuid('Choose an expense head'),
-  narrative: z.string().trim().max(200).optional(),
+  narrative: z.string().trim().max(200, 'Keep the note under 200 characters').optional(),
 });
 export type PettyCashPaymentInput = z.infer<typeof pettyCashPaymentSchema>;
 

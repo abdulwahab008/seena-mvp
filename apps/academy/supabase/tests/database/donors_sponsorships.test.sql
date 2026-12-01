@@ -1,5 +1,5 @@
 begin;
-select plan(9);
+select plan(10);
 
 select public.provision_tenant('test-donors', 'Donors Co', 'owner@donors.test') as tenant_id \gset
 select id as campus_id from public.campus where tenant_id = :'tenant_id' \gset
@@ -24,6 +24,7 @@ select public.generate_challans(:'campus_id'::uuid, :'session_id'::uuid, (date_t
 
 select set_config('request.jwt.claims', json_build_object('sub', :'uid', 'tenant_id', :'tenant_id', 'app_role', 'accountant', 'campus_ids', json_build_array(:'campus_id'))::text, true);
 select public.save_donor('Haji Rashid', '+923001112222') as donor_id \gset
+select throws_ok($$ select public.save_donor(' haji rashid', '+923001112222') $$, 'DONOR_DUPLICATE', 'the same donor (name and phone) can''t be added twice');
 select isnt(public.record_donation(:'donor_id', 1000000, current_date, 'bank', 'zakat', 'TT-1'), null, 'a donation is recorded');
 select throws_ok(format($$ select public.record_donation(%L, 100, current_date + 1, 'cash', 'general') $$, :'donor_id'), '22023', 'DATE_INVALID', 'not in the future');
 
