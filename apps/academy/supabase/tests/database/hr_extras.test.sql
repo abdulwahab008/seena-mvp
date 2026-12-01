@@ -1,5 +1,5 @@
 begin;
-select plan(12);
+select plan(13);
 
 select public.provision_tenant('test-hr-extras', 'HR Extras Co', 'owner@hrextras.test') as tenant_id \gset
 select id as campus_id from public.campus where tenant_id = :'tenant_id' \gset
@@ -24,6 +24,9 @@ select throws_ok(format($$ select public.hire_applicant(%L, 'E-2', 'female') $$,
 select public.make_job_offer(:'app_id', 9000000, current_date + 14);
 select is((select stage || ' ' || offer_salary_paisa from public.job_application where id = :'app_id'), 'offered 9000000', 'the offer is recorded');
 select public.hire_applicant(:'app_id', 'E-2', 'female') as staff_id \gset
+select public.add_job_application(:'opening_id'::uuid, 'Second Candidate', '03001234568', null::text, '35202-3333333-3', 'MSc Physics', 2::numeric, 'Walk-in') as app2_id \gset
+select public.make_job_offer(:'app2_id', 9000000, current_date + 14);
+select throws_ok(format($$ select public.hire_applicant(%L, 'E-3', 'male') $$, :'app2_id'), '55000', 'POSITIONS_FILLED', 'an opening can''t hire more people than its posts');
 reset role;
 select is((select full_name || ' ' || doj || ' ' || (department_id = :'dept_id')::text from public.staff where id = :'staff_id'),
   'Sana Iqbal ' || (current_date + 14) || ' true', 'hiring creates the staff record on the offered date and department');

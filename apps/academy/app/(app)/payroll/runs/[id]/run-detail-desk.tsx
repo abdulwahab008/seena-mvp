@@ -420,7 +420,7 @@ export function RunDetailDesk({ run, lines }: Props) {
             <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between">
               <div>
                 <div className="text-xs text-emerald-700 dark:text-emerald-300 font-medium">Net Disbursable Salary</div>
-                <div className="text-xs text-emerald-600 dark:text-emerald-400">Transferred to verified employee bank account</div>
+                <div className="text-xs text-emerald-600 dark:text-emerald-400">{run.status === 'paid' ? 'Paid' : 'Payable once the run is paid'}</div>
               </div>
               <div className="text-2xl font-bold text-emerald-700 dark:text-emerald-300">
                 {formatPkr(selectedLine.net_paisa)}

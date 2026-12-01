@@ -160,7 +160,7 @@ export function RolesView({
         title={editing?.role ? 'Edit role' : 'New role'}
         description="Only the permissions you hold yourself are listed. Granting anything else is refused by the server, not just hidden here."
       >
-        <form onSubmit={onSubmit} className="space-y-5" data-testid="role-form">
+        <form key={editing ? (editing.role?.id ?? 'new') : 'closed'} onSubmit={onSubmit} className="space-y-5" data-testid="role-form">
           {editing?.role ? <input type="hidden" name="roleId" value={editing.role.id} /> : null}
           <div className="space-y-2">
             <Label htmlFor="role-name">Role name</Label>
