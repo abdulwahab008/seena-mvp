@@ -75,6 +75,7 @@ export default async function MarkUnlocksPage() {
       <UnlockBoard
         currentUserId={user!.id}
         canDecide={MARK_UNLOCK_APPROVER_ROLES.includes(role as (typeof MARK_UNLOCK_APPROVER_ROLES)[number])}
+        canDecideOwn={role === 'owner' || role === 'super_admin'}
         pending={pending}
         open={open}
         decided={decided}

@@ -19,7 +19,7 @@ import { formatDateTimePk } from '@/lib/dates';
  *   pending  — what a Principal has to decide. The Approve control is hidden
  *              on a request the signed-in user raised, because the database
  *              refuses it (UNLOCK_SELF_APPROVAL) and a button that always
- *              fails is worse than no button.
+ *              fails is worse than no button. The Owner may decide their own.
  *   open     — windows that are running right now, with the minutes left. The
  *              countdown is decoration: the deadline is enforced server-side
  *              on every write, so a stale tab cannot buy a single extra edit.
@@ -29,6 +29,7 @@ import { formatDateTimePk } from '@/lib/dates';
 type Props = {
   currentUserId: string;
   canDecide: boolean;
+  canDecideOwn: boolean;
   pending: MarkUnlockRequestRow[];
   open: MarkUnlockRequestRow[];
   decided: MarkUnlockRequestRow[];
@@ -38,7 +39,7 @@ type Props = {
 const label = (r: MarkUnlockRequestRow) =>
   `${r.class_name ?? ''} ${r.section_name ?? ''} · ${r.subject_name ?? ''}`.trim();
 
-export function UnlockBoard({ currentUserId, canDecide, pending, open, decided, exceptions }: Props) {
+export function UnlockBoard({ currentUserId, canDecide, canDecideOwn, pending, open, decided, exceptions }: Props) {
   const router = useRouter();
   const [pendingTransition, startTransition] = useTransition();
   const [windows, setWindows] = useState<Record<string, string>>({});
@@ -93,7 +94,7 @@ export function UnlockBoard({ currentUserId, canDecide, pending, open, decided, 
           </p>
         )}
         {pending.map((r) => {
-          const own = r.requested_by === currentUserId;
+          const own = r.requested_by === currentUserId && !canDecideOwn;
           return (
             <div key={r.id} className="space-y-3 rounded-md border p-4" data-testid={`unlock-pending-${r.id}`}>
               <div className="flex flex-wrap items-center gap-3">
