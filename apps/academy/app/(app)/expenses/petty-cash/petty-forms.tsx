@@ -68,6 +68,7 @@ export function PayForm({ accountId, heads }: { accountId: string; heads: Option
       <div className="space-y-1 sm:col-span-2">
         <Label htmlFor={`pay-note-${accountId}`}>What for</Label>
         <Input id={`pay-note-${accountId}`} {...form.register('narrative')} />
+        {form.formState.errors.narrative && <p className="text-xs text-destructive">{form.formState.errors.narrative.message}</p>}
       </div>
       {error && <p role="alert" className="text-sm text-destructive sm:col-span-4">{error}</p>}
       <div className="sm:col-span-4">

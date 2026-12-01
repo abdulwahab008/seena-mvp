@@ -11,6 +11,8 @@ const paisa = (rupees: string) => Math.round(Number(rupees) * 100);
 function message(m: string) {
   if (m.includes('FORBIDDEN')) return 'Only the accountant or owner can do this.';
   if (m.includes('DATE_INVALID')) return 'The date cannot be in the future.';
+  if (m.includes('DONOR_DUPLICATE')) return 'A donor with this name and phone already exists.';
+  if (m.includes('amount_paisa')) return 'The amount must be more than zero.';
   if (m.includes('NOT_FOUND')) return 'Check the donor and the student.';
   return 'Something went wrong. Try again.';
 }

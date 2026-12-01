@@ -8,7 +8,8 @@ function message(m: string) {
   if (m.includes('FORBIDDEN')) return 'Only the accountant and owner can post to the ledger.';
   if (m.includes('NOT_BALANCED')) return 'Debits and credits must be equal.';
   if (m.includes('LINES_REQUIRED')) return 'A voucher needs at least two lines.';
-  if (m.includes('DATE_INVALID')) return 'Choose a date that has already passed.';
+  if (m.includes('RECURRING_NAME_DUPLICATE')) return 'A recurring voucher with this name already exists.';
+  if (m.includes('DATE_INVALID')) return 'The date cannot be in the future.';
   if (m.includes('ACCOUNT_TYPE_LOCKED')) return 'This account has postings, so its type cannot change.';
   if (m.includes('CANNOT_REVERSE')) return 'This voucher is already a reversal or has been reversed.';
   if (m.includes('ACCOUNT_NOT_FOUND')) return 'Fee heads post to an income account and expense heads to an expense account.';

@@ -1,6 +1,6 @@
 -- pgTAP tests for FR-K27: withdrawal refund and pro-rata adjustment.
 begin;
-select plan(24);
+select plan(25);
 
 select public.provision_tenant('test-settle-co', 'Settle Co', 'owner@settleco.test');
 select id as tenant_id from public.tenant where slug = 'test-settle-co' \gset
@@ -50,6 +50,7 @@ select is(app.fn_head_prorates(:'exam_id'::uuid), false, 'nor an exam fee');
 set local role authenticated;
 select set_config('request.jwt.claims', json_build_object('sub', :'acct_uid', 'tenant_id', :'tenant_id', 'app_role', 'accountant', 'campus_ids', json_build_array(:'campus_id'))::text, true);
 select public.compute_withdrawal_settlement(:'e1'::uuid, :'leaving'::date, 'half_month') as calc \gset
+select throws_ok(format($$ select public.compute_withdrawal_settlement(%L, '2000-01-01', 'half_month') $$, :'e1'), 'LEAVING_BEFORE_JOINING', 'the leaving date can''t be before the student joined');
 select is((:'calc'::jsonb ->> 'credit_adjustment_paisa')::bigint, 1250000::bigint, 'AC1: leaving on the 12th, half-month basis -> half of this month plus the next two = 12,500');
 select is((:'calc'::jsonb ->> 'ledger_balance_paisa')::bigint, 300000::bigint, 'the family owes the 3,000 of exam fees on the ledger');
 select is((:'calc'::jsonb ->> 'net_refund_paisa')::bigint, 950000::bigint, 'AC2: refund payable is 9,500 after netting the dues');

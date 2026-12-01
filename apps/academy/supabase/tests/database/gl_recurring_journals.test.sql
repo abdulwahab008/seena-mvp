@@ -1,5 +1,5 @@
 begin;
-select plan(16);
+select plan(17);
 
 select is(app.fn_recurring_next_run('2026-01-31', 'monthly', '2026-01-31'), '2026-02-28'::date, 'a run due on the 31st falls on the last day of February');
 select is(app.fn_recurring_next_run('2026-01-31', 'monthly', '2026-02-28'), '2026-03-31'::date, 'and goes back to the 31st after');
@@ -28,6 +28,8 @@ select public.save_recurring_journal('Building rent', 'Monthly rent', 'monthly',
   jsonb_build_object('account_id', :'rent', 'debit', 15000000), jsonb_build_object('account_id', :'bank', 'credit', 15000000))) as rent_tpl \gset
 select public.save_recurring_journal('Generator service', 'Generator service', 'yearly', current_date, jsonb_build_array(
   jsonb_build_object('account_id', :'repairs', 'debit', 500000), jsonb_build_object('account_id', :'bank', 'credit', 500000))) as gen_tpl \gset
+select throws_ok(format($$ select public.save_recurring_journal(' building RENT', 'Rent again', 'monthly', current_date, jsonb_build_array(
+  jsonb_build_object('account_id', %L, 'debit', 500000), jsonb_build_object('account_id', %L, 'credit', 500000))) $$, :'repairs', :'bank'), 'RECURRING_NAME_DUPLICATE', 'a second template with the same name is refused');
 select public.set_recurring_journal_active(:'gen_tpl', false);
 
 select set_config('request.jwt.claims', json_build_object('sub', :'uid_a', 'tenant_id', :'tenant_a', 'app_role', 'principal')::text, true);
