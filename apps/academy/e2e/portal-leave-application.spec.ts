@@ -39,8 +39,8 @@ test('a parent applies for leave: own children only, date order, overlap, attach
   await page.getByLabel('To', { exact: true }).fill(day(11));
   await page.getByLabel(/Remarks/).fill('بخار کی وجہ سے');
   await page.getByLabel(/Attachments/).setInputFiles([
-    { name: 'doctor.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(6 * 1024 * 1024, 1) },
-    { name: 'report.png', mimeType: 'image/png', buffer: Buffer.alloc(5 * 1024 * 1024, 2) },
+    { name: 'doctor.pdf', mimeType: 'application/pdf', buffer: Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(6 * 1024 * 1024, 1)]) },
+    { name: 'report.png', mimeType: 'image/png', buffer: Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(5 * 1024 * 1024, 2)]) },
   ]);
   await page.getByTestId('leave-submit').click();
   await expect(page.getByTestId('leave-file-errors')).toContainText('report.png');
