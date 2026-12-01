@@ -23,6 +23,10 @@ export default async function FinanceRulesPage() {
   const campusName = new Map((campuses ?? []).map((c) => [c.id, c.name]));
   const campusOptions = (campuses ?? []).map((c) => ({ value: c.id, label: c.name }));
   const activeCampusId = (await pickActiveCampus(campuses))?.id;
+  const savedMax = (role: string | null, fallback: string) => {
+    const max = (bands ?? []).find((x) => x.campus_id === activeCampusId && x.required_role === role)?.max_amount_paisa;
+    return max == null ? fallback : String(max / 100);
+  };
   const threshold = settlement?.owner_threshold_paisa ?? 2500000;
 
   return (
@@ -55,8 +59,8 @@ export default async function FinanceRulesPage() {
             action={setExpenseApprovalLimits}
             fields={[
               { name: 'campusId', label: 'Campus', type: 'select', required: true, defaultValue: activeCampusId, options: campusOptions },
-              { name: 'selfMaxPkr', label: 'No approval needed up to (PKR)', type: 'number', required: true, defaultValue: '25000' },
-              { name: 'principalMaxPkr', label: 'Principal approves up to (PKR); the owner above', type: 'number', required: true, defaultValue: '200000' },
+              { name: 'selfMaxPkr', label: 'No approval needed up to (PKR)', type: 'number', required: true, defaultValue: savedMax(null, '25000') },
+              { name: 'principalMaxPkr', label: 'Principal approves up to (PKR); the owner above', type: 'number', required: true, defaultValue: savedMax('principal', '200000') },
             ]}
           />
         </CardContent>
@@ -126,6 +130,7 @@ export default async function FinanceRulesPage() {
                   label: 'Require no-dues clearance first',
                   type: 'select',
                   required: true,
+                  defaultValue: noDues?.tc_requires_clearance ? 'yes' : 'no',
                   options: [
                     { value: 'yes', label: 'Yes' },
                     { value: 'no', label: 'No' },

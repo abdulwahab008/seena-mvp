@@ -1,6 +1,6 @@
 -- pgTAP tests for FR-Q05: weekly mess menu and mess-off days.
 begin;
-select plan(23);
+select plan(24);
 
 select public.provision_tenant('test-mess-co', 'Mess Co', 'owner@mess.test');
 select id as tenant_id from public.tenant where slug = 'test-mess-co' \gset
@@ -27,6 +27,8 @@ select public.create_student(:'campus_id'::uuid, 'Boarder One', '2012-01-01'::da
 select public.create_student(:'campus_id'::uuid, 'Boarder Two', '2012-01-01'::date, 'male') as s2 \gset
 select public.enrol_student(:'section_id'::uuid, :'s1'::uuid);
 select public.enrol_student(:'section_id'::uuid, :'s2'::uuid);
+select public.create_student(:'campus_id'::uuid, 'Day Scholar', '2012-01-01'::date, 'male') as s_day \gset
+select public.enrol_student(:'section_id'::uuid, :'s_day'::uuid);
 select public.allocate_bed(:'s1'::uuid, (select id from public.hostel_bed where bed_code = 'IQ-101-B1'), '2026-01-05');
 select public.allocate_bed(:'s2'::uuid, (select id from public.hostel_bed where bed_code = 'IQ-101-B2'), '2026-01-05');
 
@@ -59,6 +61,7 @@ select throws_ok(format($$ select public.save_mess_menu(%L, '2026-08-03', '[{"da
 -- AC2: an approved mess-off of 10-14 August takes billable days from 31 to 26.
 select is(public.billable_mess_days(:'s1'::uuid, '2026-08-01'), 31, 'AC2: a full August is 31 billable mess days');
 select public.record_mess_off(:'s1'::uuid, '2026-08-10', '2026-08-14', 'Home for the break') as off1 \gset
+select throws_ok(format($$ select public.record_mess_off(%L, '2026-08-10', '2026-08-14') $$, :'s_day'), 'NOT_A_BOARDER', 'staff can''t record a mess-off for a student who doesn''t board');
 select is(public.billable_mess_days(:'s1'::uuid, '2026-08-15'), 26, 'AC2: an approved mess-off of 10 to 14 August leaves 26 billable days');
 select is(public.billable_mess_days(:'s2'::uuid, '2026-08-01'), 31, 'another student''s count is unaffected');
 

@@ -8,15 +8,17 @@ function message(m: string) {
   if (m.includes('FORBIDDEN')) return 'You cannot schedule or cancel classes for that section.';
   if (m.includes('live_class_meeting_url_check')) return 'The meeting link must start with https://';
   if (m.includes('live_class_duration_min_check')) return 'A class lasts 5 to 240 minutes.';
+  if (m.includes('START_IN_PAST')) return 'The start time has already passed.';
+  if (m.includes('LIVE_CLASS_DUPLICATE')) return 'This class is already scheduled at that time.';
   return 'Something went wrong. Try again.';
 }
 
 const schema = z.object({
   sectionId: z.string().uuid('Choose a section'),
   subjectId: z.string().uuid().or(z.literal('')),
-  title: z.string().trim().min(1, 'Enter a title').max(150),
-  startsAt: z.string().datetime({ offset: true }),
-  durationMin: z.coerce.number().int().min(5).max(240),
+  title: z.string().trim().min(1, 'Enter a title').max(150, 'Keep the title under 150 characters'),
+  startsAt: z.string().datetime({ offset: true, message: 'Choose when the class starts' }),
+  durationMin: z.coerce.number({ message: 'Enter the length in minutes' }).int().min(5, 'A class lasts 5 to 240 minutes').max(240, 'A class lasts 5 to 240 minutes'),
   meetingUrl: z.string().trim().url('Paste the meeting link').startsWith('https://', 'The link must start with https://'),
 });
 

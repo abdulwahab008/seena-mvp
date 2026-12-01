@@ -1,5 +1,5 @@
 begin;
-select plan(10);
+select plan(12);
 
 select public.provision_tenant('test-live-co', 'Live Co', 'owner@live.test') as tenant_id \gset
 select id as campus_id from public.campus where tenant_id = :'tenant_id' \gset
@@ -21,6 +21,8 @@ select public.enrol_student(:'sec'::uuid, :'kid'::uuid);
 select set_config('request.jwt.claims', json_build_object('sub', :'t_uid', 'tenant_id', :'tenant_id', 'app_role', 'subject_teacher', 'campus_ids', json_build_array(:'campus_id'))::text, true);
 select throws_ok(format($$ select public.schedule_live_class(%L, 'x', now(), 40::smallint, 'http://insecure.example') $$, :'sec'), '23514', null, 'the link must be https');
 select public.schedule_live_class(:'sec', 'Fractions live', now() + interval '5 minutes', 40::smallint, 'https://meet.example/abc') as live_now \gset
+select throws_ok(format($$ select public.schedule_live_class(%L, 'Old', now() - interval '1 day', 40::smallint, 'https://meet.example/old') $$, :'sec'), 'START_IN_PAST', 'a class can''t be scheduled in the past');
+select throws_ok(format($$ select public.schedule_live_class(%L, ' fractions LIVE', %L::timestamptz, 40::smallint, 'https://meet.example/abc') $$, :'sec', (select starts_at from public.live_class where id = :'live_now')), 'LIVE_CLASS_DUPLICATE', 'the same class can''t be scheduled twice');
 select public.schedule_live_class(:'sec', 'Tomorrow', now() + interval '1 day', 40::smallint, 'https://meet.example/tmr') as live_later \gset
 select public.schedule_live_class(:'sec', 'Cancelled', now(), 40::smallint, 'https://meet.example/x') as live_cancel \gset
 select public.cancel_live_class(:'live_cancel');

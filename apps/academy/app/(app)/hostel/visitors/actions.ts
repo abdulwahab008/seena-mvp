@@ -8,6 +8,7 @@ import { loose, parseValues, rpcError, type ActionResult } from '@/lib/transport
 
 const MESSAGES = {
   CNIC_INVALID: 'CNIC must be 13 digits.',
+  NOT_A_BOARDER: 'This student does not live in the hostel.',
   STUDENT_NOT_FOUND: 'No student has that GR number.',
   VISIT_NOT_FOUND: 'That visit was not found.',
   VISIT_ALREADY_CLOSED: 'This visitor has already been signed out.',

@@ -1,6 +1,6 @@
 -- pgTAP tests for FR-S07: custom report builder.
 begin;
-select plan(41);
+select plan(42);
 
 select public.provision_tenant('test-builder-co', 'Builder Co', 'owner@builder.test');
 select id as tenant_id from public.tenant where slug = 'test-builder-co' \gset
@@ -59,6 +59,7 @@ select public.save_report('Pre-Med by section', 'ds_student_enrolment',
   '{"columns":["gr_number","student_name","section_name"],"filters":[{"column":"class_code","op":"eq","value":"9"},{"column":"group_name","op":"eq","value":"Pre-Medical"}],"group_by":["section_name"]}'::jsonb, true) as r_group \gset
 select public.save_report('Pre-Med list', 'ds_student_enrolment',
   '{"columns":["gr_number","student_name","section_name","class_name","group_name"],"filters":[{"column":"class_code","op":"eq","value":"9"},{"column":"group_name","op":"eq","value":"Pre-Medical"}],"order_by":[{"column":"gr_number"}]}'::jsonb, true) as r_list \gset
+select throws_ok($$ select public.save_report('pre-med LIST ', 'ds_student_enrolment', '{"columns":["gr_number"]}'::jsonb, false) $$, 'REPORT_NAME_DUPLICATE', 'you can''t save two reports with the same name');
 select is((select jsonb_array_length(public.fn_run_saved_report(:'r_group'::uuid) -> 'rows')), 3, 'AC1: grouped by section: 9-A, 9-B (campus A) and 9-X (campus B) for the owner');
 select is((select (public.fn_run_saved_report(:'r_group'::uuid) -> 'rows' -> 0 ->> 'row_count')::int), 200, 'AC1: with the row count per section');
 select is((select jsonb_array_length(public.fn_run_saved_report(:'r_list'::uuid) -> 'rows')), 100, 'AC1: the preview is the first 100 rows');

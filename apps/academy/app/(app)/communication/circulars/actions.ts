@@ -105,6 +105,7 @@ export async function createCircularAction(payload: CreateCircularPayload) {
   if (!payload.title || !payload.title.trim()) {
     return { success: false, error: 'Circular title is required.' };
   }
+  if (payload.title.trim().length > 200) return { success: false, error: 'Keep the title under 200 characters.' };
 
   // Validate bilingual body (at least one must be provided)
   const hasEn = payload.body_en && payload.body_en.trim().length > 0;
