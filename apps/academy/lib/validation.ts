@@ -2696,7 +2696,7 @@ export const datesheetSlotSchema = z
   .object({
     datesheetId: z.string().uuid(),
     examSubjectId: z.string().uuid({ message: 'Choose a paper' }),
-    examDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose a date').refine((v) => v >= todayPk(), 'The paper date cannot be in the past'),
+    examDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose a date'),
     startTime: z.string().regex(TIME_HHMM, 'Enter a start time'),
     endTime: z.string().regex(TIME_HHMM, 'Enter an end time'),
     hallId: z.string().uuid().optional().or(z.literal('')),
