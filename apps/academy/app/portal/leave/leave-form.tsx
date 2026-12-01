@@ -35,8 +35,12 @@ export function LeaveForm({ lang, students }: { lang: Lang; students: { enrolmen
       fd.set('toDate', v.toDate);
       fd.set('category', v.category);
       fd.set('remarks', v.remarks ?? '');
-      for (const f of Array.from(fileRef.current?.files ?? [])) fd.append('files', f);
-      const r = await submitLeave(fd);
+      const files = Array.from(fileRef.current?.files ?? []);
+      // The server never receives a request over its 12 MB body limit, so such uploads must be stopped here or the form just hangs.
+      if (files.reduce((n, f) => n + f.size, 0) > 11.5 * 1024 * 1024) return void toast.error(t(lang, 'leave.errTotalTooLarge'));
+      for (const f of files) fd.append('files', f);
+      const r = await submitLeave(fd).catch(() => null);
+      if (!r) return void toast.error(t(lang, 'leave.errGeneric'));
       setResult(r);
       if (!r.error) {
         toast.success(t(lang, 'leave.submitted'));
