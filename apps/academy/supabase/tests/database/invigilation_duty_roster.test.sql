@@ -11,7 +11,7 @@
 -- Plus the manual exclusion list (the roster runs without HR leave data), the
 -- overlap rule, the hr_manager / self-read policies and the roster notice.
 begin;
-select plan(36);
+select plan(37);
 
 select public.provision_tenant('test-invig-co', 'Invigilation Co', 'owner@invig.test');
 select id as tenant_id from public.tenant where slug = 'test-invig-co' \gset
@@ -119,6 +119,7 @@ select d.staff_id as ex_uid, d.datesheet_slot_id as ex_slot, (s.start_at at time
   from public.invigilation_duty d join public.datesheet_slot s on s.id = d.datesheet_slot_id
  where d.exam_term_id = :'term1' and d.status = 'assigned' and d.staff_id <> :'leave_uid' order by s.start_at desc limit 1 \gset
 select public.add_invigilation_exclusion(:'term1'::uuid, :'ex_uid'::uuid, :'ex_date'::date, 'Family wedding') as excl \gset
+select throws_ok(format($$ select public.add_invigilation_exclusion(%L, %L, %L::date, 'Again') $$, :'term1', :'ex_uid', :'ex_date'), 'EXCLUSION_EXISTS', 'the same exclusion can''t be added twice');
 select is(pg_temp.blocked(:'ex_slot'::uuid, :'ex_uid'::uuid), 'excluded', 'a manual exclusion blocks the member for that date');
 select is(public.flag_invigilation_conflicts(:'ds'::uuid), 1, 'and flags the duty they already held that day');
 select is((select reason from public.invigilation_substitution_task t join public.invigilation_duty d on d.id = t.duty_id where d.staff_id = :'ex_uid'::uuid and d.datesheet_slot_id = :'ex_slot'::uuid), 'excluded', 'with an "excluded" substitution task');

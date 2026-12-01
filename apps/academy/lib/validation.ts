@@ -1371,8 +1371,8 @@ export const AUDIT_EXPORT_ENTITIES = [
 
 export const requestAuditExportSchema = z
   .object({
-    from: z.string().min(1, 'Required'),
-    to: z.string().min(1, 'Required'),
+    from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose the start date'),
+    to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose the end date').refine((v) => v <= '2100-12-31', 'Choose a real end date'),
     tableNames: z.array(z.enum(AUDIT_EXPORT_ENTITIES)).min(1, 'Choose at least one entity'),
     campusId: z.union([z.string().uuid(), z.literal('')]).optional(),
   })
@@ -2119,7 +2119,7 @@ export type RaiseWithholdInput = z.infer<typeof raiseWithholdSchema>;
 // in the action, so no component has to remember which unit it is holding.
 export const setWithholdThresholdSchema = z.object({
   campusId: z.string().uuid(),
-  rupees: z.coerce.number().int().min(0).max(100_000_000),
+  rupees: z.coerce.number({ message: 'Enter an amount in rupees' }).int('Whole rupees only').min(0, 'The threshold cannot be negative').max(100_000_000, 'That threshold is too large'),
 });
 export type SetWithholdThresholdInput = z.infer<typeof setWithholdThresholdSchema>;
 
@@ -2484,8 +2484,8 @@ export const coverageSchema = z
     subjectId: z.string().uuid(),
     unitId: z.string().uuid(),
     status: z.enum(['not_started', 'in_progress', 'completed']),
-    startedOn: isoDay.optional().or(z.literal('')),
-    completedOn: isoDay.optional().or(z.literal('')),
+    startedOn: isoDay.refine((v) => v <= todayPk(), 'The start date cannot be in the future').optional().or(z.literal('')),
+    completedOn: isoDay.refine((v) => v <= todayPk(), 'The completion date cannot be in the future').optional().or(z.literal('')),
     periodsUsed: z.number({ message: 'Enter the periods used' }).int('Whole periods only').min(0).max(1000).optional(),
   })
   .refine((v) => !v.startedOn || !v.completedOn || v.completedOn >= v.startedOn, {
@@ -2696,7 +2696,7 @@ export const datesheetSlotSchema = z
   .object({
     datesheetId: z.string().uuid(),
     examSubjectId: z.string().uuid({ message: 'Choose a paper' }),
-    examDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose a date'),
+    examDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose a date').refine((v) => v >= todayPk(), 'The paper date cannot be in the past'),
     startTime: z.string().regex(TIME_HHMM, 'Enter a start time'),
     endTime: z.string().regex(TIME_HHMM, 'Enter an end time'),
     hallId: z.string().uuid().optional().or(z.literal('')),
@@ -2720,8 +2720,8 @@ export type ExamSettingsInput = z.infer<typeof examSettingsSchema>;
 export const invigilationExclusionSchema = z.object({
   examTermId: z.string().uuid(),
   staffUserId: z.string().uuid({ message: 'Choose a staff member' }),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose a date'),
-  reason: z.string().trim().min(1, 'Enter a reason').max(300),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose a date').refine((v) => v >= todayPk(), 'The date cannot be in the past'),
+  reason: z.string().trim().min(1, 'Enter a reason').max(300, 'Keep the reason under 300 characters'),
 });
 export type InvigilationExclusionInput = z.infer<typeof invigilationExclusionSchema>;
 export const invigilationDutySchema = z.object({
@@ -2977,7 +2977,7 @@ export const examRegistrationSchema = z.object({
       }),
     )
     .min(1, 'Add at least one subject'),
-});
+}).refine((v) => Math.abs(Number(v.sessionDate.slice(0, 4)) - v.sessionYear) <= 1, { message: 'The session date should fall in the session year', path: ['sessionDate'] });
 export type ExamRegistrationInput = z.infer<typeof examRegistrationSchema>;
 export const boardExamExportSchema = z.object({
   campusId: z.string().uuid(),

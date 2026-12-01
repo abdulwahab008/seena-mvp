@@ -3,9 +3,9 @@ import { z } from 'zod';
 export const classTestSchema = z.object({
   sectionId: z.string().uuid('Choose a class and section'),
   subjectId: z.string().uuid().or(z.literal('')),
-  title: z.string().trim().min(1, 'Give the test a name').max(100),
+  title: z.string().trim().min(1, 'Give the test a name').max(100, 'Keep the name under 100 characters'),
   testDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose a date'),
-  totalMarks: z.coerce.number().positive('Total marks must be more than 0').max(1000),
+  totalMarks: z.coerce.number({ message: 'Enter the total marks' }).positive('Total marks must be more than 0').max(1000, 'Total marks can be at most 1000'),
 });
 
 export const marksSchema = z.object({
