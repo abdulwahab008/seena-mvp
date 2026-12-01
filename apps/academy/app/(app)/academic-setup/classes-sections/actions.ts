@@ -125,6 +125,26 @@ export async function createSection(formData: FormData): Promise<{ error: string
   return { error: null, sectionId: data as string };
 }
 
+export async function setSectionCapacity(sectionId: string, capacity: string): Promise<{ error: string | null }> {
+  const parsed = z
+    .object({ sectionId: z.string().uuid(), capacity: z.coerce.number().int('Enter a whole number').min(1, 'Seat capacity must be between 1 and 200.').max(200, 'Seat capacity must be between 1 and 200.') })
+    .safeParse({ sectionId, capacity });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input' };
+
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc('set_section_capacity', { p_section_id: parsed.data.sectionId, p_capacity: parsed.data.capacity });
+  if (error) {
+    if (error.message.includes('FORBIDDEN')) return { error: 'Only an Owner or Principal can change seat capacity.' };
+    if (error.message.includes('CAPACITY_BELOW_ENROLMENT')) return { error: 'More students are already enrolled in this section than that. Move some out first.' };
+    if (error.message.includes('CAPACITY_OUT_OF_RANGE')) return { error: 'Seat capacity must be between 1 and 200.' };
+    return { error: 'Could not change the seat capacity.' };
+  }
+
+  revalidatePath('/academic-setup/classes-sections');
+  revalidatePath('/admissions/walk-in');
+  return { error: null };
+}
+
 export async function assignClassTeacher(formData: FormData): Promise<{ error: string | null; warning?: string | null }> {
   const parsed = AssignTeacherSchema.safeParse({
     sectionId: formData.get('sectionId'),
