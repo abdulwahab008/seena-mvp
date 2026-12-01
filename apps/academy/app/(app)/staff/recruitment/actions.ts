@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { todayPk } from '@/lib/dates';
 import { supabaseServer } from '@/lib/supabase/server';
 
 function message(m: string) {
@@ -10,6 +11,7 @@ function message(m: string) {
   if (m.includes('APPLICATION_CLOSED')) return 'This application is already finished.';
   if (m.includes('INTERVIEW_TIME_REQUIRED')) return 'Choose an interview time.';
   if (m.includes('uq_job_application_cnic')) return 'This CNIC has already applied for this opening.';
+  if (m.includes('POSITIONS_FILLED')) return 'Every post on this opening is already filled.';
   return 'Something went wrong. Try again.';
 }
 
@@ -19,7 +21,7 @@ const openingSchema = z.object({
   positions: z.coerce.number().int().min(1).max(100),
   salaryRange: z.string().trim().max(100).optional(),
   description: z.string().trim().max(4000).optional(),
-  closesOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal('')),
+  closesOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((v) => v >= todayPk(), 'The closing date cannot be in the past').optional().or(z.literal('')),
 });
 
 export async function saveOpening(input: unknown): Promise<{ error: string | null; id?: string }> {

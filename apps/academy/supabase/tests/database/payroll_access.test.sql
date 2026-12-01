@@ -5,7 +5,7 @@
 -- signed-in user could generate, approve or lock any school's payroll. The payroll read policies also
 -- let in everyone whose token carries the campus: every teacher, nurse, parent and student.
 begin;
-select plan(35);
+select plan(37);
 
 select public.provision_tenant('test-payroll-access-a', 'Payroll Access A', 'owner@payrollaccess-a.test');
 select public.provision_tenant('test-payroll-access-b', 'Payroll Access B', 'owner@payrollaccess-b.test');
@@ -126,6 +126,10 @@ select throws_ok(format($$ select public.fn_lock_payroll_run(%L) $$, :'run_a2'),
 select set_config('request.jwt.claims', json_build_object('role', 'authenticated', 'tenant_id', :'tenant_a', 'app_role', 'owner',
   'campus_ids', json_build_array(:'campus_a'))::text, true);
 select lives_ok(format($$ select public.fn_approve_payroll_run(%L) $$, :'run_a2'), 'the school''s own owner can approve it');
+select lives_ok(format($$ select public.generate_payroll_run(%L, '2026-09-01') $$, :'campus_a'), 'an approved run can still be recalculated');
+select is((select status::text || ' ' || (approved_at is null)::text from public.payroll_run where id = :'run_a2'), 'draft true', 'but recalculating clears the approval');
+select public.fn_submit_payroll_for_approval(:'run_a2');
+select public.fn_approve_payroll_run(:'run_a2');
 select lives_ok(format($$ select public.fn_lock_payroll_run(%L) $$, :'run_a2'), 'and lock it');
 reset role;
 

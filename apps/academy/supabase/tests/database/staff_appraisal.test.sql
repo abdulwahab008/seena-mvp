@@ -1,6 +1,6 @@
 -- pgTAP tests for FR-D14: staff appraisal cycle and scoring.
 begin;
-select plan(35);
+select plan(36);
 
 select public.provision_tenant('test-appr-co', 'Appraisal Co', 'owner@appr.test');
 select id as tenant_id from public.tenant where slug = 'test-appr-co' \gset
@@ -31,6 +31,7 @@ insert into public.staff (tenant_id, campus_id, user_id, employee_code, cnic, ge
 set local role authenticated;
 select set_config('request.jwt.claims', json_build_object('sub', :'hr_uid', 'tenant_id', :'tenant_id', 'app_role', 'hr_manager', 'campus_ids', json_build_array(:'campus_id'))::text, true);
 select public.create_appraisal_cycle(:'session_id'::uuid, '2026 annual appraisal', '2026-04-01'::date, '2026-09-30'::date, 90::smallint) as cyc \gset
+select throws_ok(format($$ select public.create_appraisal_cycle(%L, ' 2026 ANNUAL appraisal', '2026-04-01', '2026-09-30', 90::smallint) $$, :'session_id'), 'CYCLE_NAME_DUPLICATE', 'cycle names are unique within a session');
 
 -- ── AC1: weights must sum to 100 before a cycle can be published ─────────
 select public.set_cycle_competencies(:'cyc'::uuid, '[{"name":"Subject knowledge","weight_pct":25},{"name":"Planning","weight_pct":20},{"name":"Classroom","weight_pct":20},{"name":"Assessment","weight_pct":15},{"name":"Professionalism","weight_pct":10},{"name":"Communication","weight_pct":9}]'::jsonb);

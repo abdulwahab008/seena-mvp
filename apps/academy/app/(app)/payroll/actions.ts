@@ -126,6 +126,9 @@ function parseDbError(e: unknown): string {
     if (msg.includes('uq_salary_component_tenant_code')) return 'A salary component with that code already exists.';
     if (msg.includes('row-level security')) return 'Your role cannot make this change.';
     if (msg.includes('RUN_NOT_APPROVED')) return 'Submit the run and approve it before locking.';
+    if (msg.includes('calc_pct_check') || msg.includes('exemption_cap_pct_check')) return 'Percentages must be between 0 and 100.';
+    if (msg.includes('calc_value_paisa_check')) return 'The amount cannot be negative.';
+    if (msg.includes('check constraint')) return 'One of the values is out of range.';
     return msg;
   }
   return String(e);
@@ -170,6 +173,9 @@ export async function saveSalaryComponent(
   if (!code || !nameEn) {
     return { error: 'Component code and English name are required.' };
   }
+  if (![calcValuePkr, calcPct, exemptionCapPct].every(Number.isFinite)) return { error: 'Enter numbers for the amount and percentages.' };
+  if (calcValuePkr < 0) return { error: 'The amount cannot be negative.' };
+  if (calcPct < 0 || calcPct > 100 || exemptionCapPct < 0 || exemptionCapPct > 100) return { error: 'Percentages must be between 0 and 100.' };
 
   // Convert PKR to paisa
   const calcValuePaisa = Math.round(calcValuePkr * 100);
@@ -458,11 +464,18 @@ export async function recordLoanPayoff(
   const amountPkr = parseFloat(formData.get('amount_pkr')?.toString() || '0');
   const notes = formData.get('notes')?.toString() || 'Manual lump sum payment';
 
-  if (!loanId || amountPkr <= 0) {
+  if (!loanId || !(amountPkr > 0)) {
     return { error: 'Invalid payoff amount.' };
   }
 
   try {
+    // ponytail: read-then-insert, so two clerks paying at the same instant could both pass; move into the DB if that ever matters.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: loan } = await (supabase as any).from('staff_loan').select('principal_paisa, total_repaid_paisa').eq('id', loanId).maybeSingle();
+    if (!loan) return { error: 'Loan not found.' };
+    const outstanding = loan.principal_paisa - loan.total_repaid_paisa;
+    if (Math.round(amountPkr * 100) > outstanding) return { error: `Only Rs ${(outstanding / 100).toLocaleString('en-PK')} is outstanding on this loan.` };
+
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { error } = await (supabase as any)
       .from('staff_loan_recovery')

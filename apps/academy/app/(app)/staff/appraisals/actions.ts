@@ -9,6 +9,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 export type AppraisalState = { error: string | null; message?: string | null; id?: string | null };
 
 function mapError(message: string): string {
+  if (message.includes('CYCLE_NAME_DUPLICATE')) return 'A cycle with this name already exists for the session.';
   if (message.includes('WEIGHTS_NOT_100')) return 'The competency weights must add up to exactly 100 before the cycle can be published.';
   if (message.includes('CYCLE_TEMPLATE_FROZEN')) return 'The cycle is published; its competencies can no longer be changed.';
   if (message.includes('CYCLE_ALREADY_PUBLISHED')) return 'This cycle is already published.';
