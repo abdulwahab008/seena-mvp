@@ -28,7 +28,7 @@ test('an owner schedules a follow-up on an enquiry and marks it done with the ou
 
   await page.goto('/admissions/enquiries');
   await page.getByTestId(`schedule-followup-${no}`).click();
-  await page.getByLabel('Follow up on').fill('2026-01-05T10:30');
+  await page.getByLabel('Follow up on').fill('2099-01-05T10:30');
   await page.getByLabel('Follow up by').selectOption('whatsapp');
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Follow-up scheduled.')).toBeVisible();

@@ -10,6 +10,8 @@ type Result = { error: string | null; count?: number };
 function mapError(message: string): string {
   if (message.includes('FORBIDDEN')) return 'Only the Principal can set up a PTM.';
   if (message.includes('END_BEFORE_START')) return 'The end time must be after the start time.';
+  if (message.includes('WINDOW_SHORTER_THAN_SLOT')) return 'The window is shorter than one slot. Widen it or shorten the slot length.';
+  if (message.includes('PTM_EVENT_DUPLICATE')) return 'A PTM with this title is already set up for that day.';
   if (message.includes('TEACHER_NOT_FOUND')) return 'One of the teachers could not be found.';
   if (message.includes('chk_ptm_window')) return 'Booking must open before it closes.';
   return 'Something went wrong. Please try again.';

@@ -880,7 +880,7 @@ describe('setDocumentSubmissionSchema', () => {
 
   it('accepts a promised status with a deadline', () => {
     expect(
-      setDocumentSubmissionSchema.safeParse({ ...base, status: 'promised', promisedDeadline: '2026-09-01' }).success
+      setDocumentSubmissionSchema.safeParse({ ...base, status: 'promised', promisedDeadline: '2099-09-01' }).success
     ).toBe(true);
   });
 });
@@ -890,7 +890,7 @@ describe('createTestSittingSchema', () => {
     campusId: '11111111-1111-1111-1111-111111111111',
     sessionId: '22222222-2222-2222-2222-222222222222',
     classLevelId: '33333333-3333-3333-3333-333333333333',
-    startsAt: '2026-08-10T09:00',
+    startsAt: '2099-08-10T09:00',
     capacity: 30,
   };
 
@@ -904,6 +904,7 @@ describe('createTestSittingSchema', () => {
 
   it('rejects a missing start time', () => {
     expect(createTestSittingSchema.safeParse({ ...base, startsAt: '' }).success).toBe(false);
+    expect(createTestSittingSchema.safeParse({ ...base, startsAt: '2020-01-05T09:00' }).success).toBe(false);
   });
 
   it('rejects a missing class', () => {
@@ -966,8 +967,8 @@ describe('bookInterviewSchema', () => {
   const base = {
     applicationId: '11111111-1111-1111-1111-111111111111',
     panelUserId: '22222222-2222-2222-2222-222222222222',
-    startsAt: '2026-08-10T11:00',
-    endsAt: '2026-08-10T11:20',
+    startsAt: '2099-08-10T11:00',
+    endsAt: '2099-08-10T11:20',
   };
 
   it('accepts a valid booking', () => {
@@ -975,7 +976,8 @@ describe('bookInterviewSchema', () => {
   });
 
   it('rejects an end time at or before the start time', () => {
-    expect(bookInterviewSchema.safeParse({ ...base, endsAt: '2026-08-10T10:00' }).success).toBe(false);
+    expect(bookInterviewSchema.safeParse({ ...base, endsAt: '2099-08-10T10:00' }).success).toBe(false);
+    expect(bookInterviewSchema.safeParse({ ...base, startsAt: '2020-01-05T09:00', endsAt: '2020-01-05T09:20' }).success).toBe(false);
   });
 
   it('rejects a missing panel member', () => {

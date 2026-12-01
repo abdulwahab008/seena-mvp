@@ -2,22 +2,23 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { todayPk } from '@/lib/dates';
 import { supabaseServer } from '@/lib/supabase/server';
 import { FRONT_DESK_KINDS } from './kinds';
 import { quickSmsSchema } from './quick-sms-schema';
 
-const opt = (max: number) => z.string().trim().max(max).optional();
+const opt = (max: number) => z.string().trim().max(max, `Keep this under ${max} characters`).optional();
 
 const entrySchema = z.object({
   campusId: z.string().uuid(),
   kind: z.enum(FRONT_DESK_KINDS),
-  person_name: z.string().trim().min(1, 'Required').max(200),
+  person_name: z.string().trim().min(1, 'Required').max(200, 'Keep this under 200 characters'),
   phone: z.string().trim().regex(/^(\+?\d[\d\s-]{6,18})?$/, 'Enter a valid phone number').optional(),
   purpose: opt(500),
   host_name: opt(200),
   reference: opt(100),
   details: opt(2000),
-  follow_up_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal('')),
+  follow_up_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((v) => v >= todayPk(), 'The date cannot be in the past').optional().or(z.literal('')),
 });
 
 export async function logEntry(input: z.input<typeof entrySchema>): Promise<{ error: string | null }> {

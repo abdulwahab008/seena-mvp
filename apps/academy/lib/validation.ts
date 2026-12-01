@@ -216,7 +216,7 @@ export const FOLLOWUP_OUTCOME_LABEL = {
   not_interested: 'Not interested',
 } as const;
 export const scheduleFollowupSchema = z.object({
-  dueAt: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, 'Choose when to follow up'),
+  dueAt: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, 'Choose when to follow up').refine((v) => new Date(`${v}:00+05:00`) > new Date(), 'The follow-up must be in the future'),
   channel: z.enum(keysOf(FOLLOWUP_CHANNEL_LABEL), { errorMap: () => ({ message: 'Choose how to follow up' }) }),
 });
 export const completeFollowupSchema = z.object({
@@ -801,8 +801,8 @@ export const DOC_STATUSES = ['pending', 'uploaded', 'verified', 'rejected', 'pro
 export const setDocumentRequirementSchema = z
   .object({
     campusId: z.string().uuid('Choose a campus'),
-    minClassOrdinal: z.coerce.number().int(),
-    maxClassOrdinal: z.coerce.number().int(),
+    minClassOrdinal: z.coerce.number({ message: 'Choose the starting class' }).int(),
+    maxClassOrdinal: z.coerce.number({ message: 'Choose the ending class' }).int(),
     docType: z.enum(DOCUMENT_TYPES),
     isMandatory: z.boolean(),
     minCount: z.coerce.number().int().positive('Must be at least 1'),
@@ -820,7 +820,7 @@ export const setDocumentSubmissionSchema = z
     docType: z.enum(DOCUMENT_TYPES),
     status: z.enum(DOC_STATUSES),
     uploadedCount: z.coerce.number().int().nonnegative().optional(),
-    promisedDeadline: z.string().optional(),
+    promisedDeadline: z.string().optional().refine((v) => !v || v >= todayPk(), 'The deadline cannot be in the past'),
   })
   .refine((v) => v.status !== 'promised' || !!v.promisedDeadline, {
     message: 'A promised document needs a deadline',
@@ -834,9 +834,9 @@ export const createTestSittingSchema = z.object({
   campusId: z.string().uuid('Choose a campus'),
   sessionId: z.string().uuid('Choose a session'),
   classLevelId: z.string().uuid('Choose a class'),
-  startsAt: z.string().min(1, 'Choose a date and time'),
+  startsAt: z.string().min(1, 'Choose a date and time').refine((v) => new Date(`${v}:00+05:00`) > new Date(), 'The sitting must be in the future'),
   capacity: z.coerce.number().int().positive('Must be at least 1'),
-  venue: z.string().max(200).optional(),
+  venue: z.string().max(200, 'Keep the venue under 200 characters').optional(),
 });
 export type CreateTestSittingInput = z.infer<typeof createTestSittingSchema>;
 
@@ -853,7 +853,7 @@ export const TEST_ATTENDANCES = ['pending', 'present', 'absent'] as const;
 export const setTestScoreSchema = z
   .object({
     candidateId: z.string().uuid(),
-    subjectCode: z.string().min(1, 'Required').max(50),
+    subjectCode: z.string().trim().toUpperCase().min(1, 'Required').max(50),
     obtained: z.coerce.number().min(0, 'Cannot be negative'),
     total: z.coerce.number().positive('Must be more than 0'),
   })
@@ -872,7 +872,7 @@ export const bookInterviewSchema = z
   .object({
     applicationId: z.string().uuid('Choose an application'),
     panelUserId: z.string().uuid('Choose a panel member'),
-    startsAt: z.string().min(1, 'Choose a start time'),
+    startsAt: z.string().min(1, 'Choose a start time').refine((v) => new Date(`${v}:00+05:00`) > new Date(), 'The interview must be in the future'),
     endsAt: z.string().min(1, 'Choose an end time'),
     venue: z.string().max(200).optional(),
   })

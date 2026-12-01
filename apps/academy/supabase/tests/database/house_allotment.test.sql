@@ -1,6 +1,6 @@
 -- pgTAP tests for FR-C06: allot house with sibling affinity.
 begin;
-select plan(26);
+select plan(27);
 
 select public.provision_tenant('test-house-co', 'House Co', 'owner@house.test');
 select id as tenant_id from public.tenant where slug = 'test-house-co' \gset
@@ -29,6 +29,7 @@ select public.create_house(:'campus_id'::uuid, 'Jinnah', '#2563eb') as h_jinnah 
 select public.create_house(:'campus_id'::uuid, 'Liaquat', '#dc2626') as h_liaquat \gset
 select public.create_house(:'campus_id'::uuid, 'Fatima', '#9333ea') as h_fatima \gset
 select throws_ok(format($$ select public.create_house(%L, 'Iqbal') $$, :'campus_id'), 'HOUSE_NAME_DUPLICATE', 'house names are unique within a campus');
+select throws_ok(format($$ select public.create_house(%L, ' iqbal ') $$, :'campus_id'), 'HOUSE_NAME_DUPLICATE', 'the duplicate check ignores case and spaces');
 select throws_ok(format($$ select public.create_house(%L, 'Bad', 'blue') $$, :'campus_id'), '23514', null, 'the colour must be a hex value');
 
 reset role;
