@@ -103,7 +103,7 @@ export const createEnquirySchema = z
     sessionId: z.string().uuid('Choose a session'),
     childName: z.string().min(1, 'Required').max(200),
     childNameUr: z.string().max(200).optional(),
-    dob: z.string().min(1, 'Required').refine((v) => v < todayPk(), 'Date of birth must be in the past'),
+    dob: z.string().min(1, 'Required').refine((v) => v < todayPk(), 'Date of birth must be in the past').refine((v) => Number(v.slice(0, 4)) >= Number(todayPk().slice(0, 4)) - 30, 'Check the date of birth: the child would be over 30'),
     classAppliedId: z.string().uuid('Choose a class'),
     parentName: z.string().min(1, 'Required').max(200),
     parentCnic: z.string().max(20).optional(),

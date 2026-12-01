@@ -17,6 +17,7 @@ export default async function ApplicationsPage() {
     { data: offers },
     { data: waitlistRows },
     { data: documentRows },
+    { data: submissionRows },
   ] = await Promise.all([
     supabase
       .from('admission_application')
@@ -33,6 +34,7 @@ export default async function ApplicationsPage() {
       .from('admission_document')
       .select('id, application_id, doc_type, status, reject_reason, b_form_no, created_at')
       .order('created_at', { ascending: false }),
+    supabase.from('admission_document_submission').select('application_id, doc_type, status'),
   ]);
 
   const latestOfferByApp = new Map<
@@ -113,6 +115,7 @@ export default async function ApplicationsPage() {
         waitlist: waitlistByApp.get(a.id) ?? null,
         checklistSnapshot: (a.checklist_snapshot ?? []) as { doc_type: string; is_mandatory: boolean; min_count: number }[],
         documents: documentsByApp.get(a.id) ?? [],
+        savedStatuses: Object.fromEntries((submissionRows ?? []).filter((s) => s.application_id === a.id).map((s) => [s.doc_type, s.status])),
         payments: offer ? (paymentsByOffer.get(offer.id) ?? []) : [],
         waivers: offer ? (waiversByOffer.get(offer.id) ?? []) : [],
         sections,
