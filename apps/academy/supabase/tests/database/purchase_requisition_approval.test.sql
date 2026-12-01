@@ -1,6 +1,6 @@
 -- pgTAP tests for FR-R06: purchase requisition with approval thresholds.
 begin;
-select plan(41);
+select plan(42);
 
 select public.provision_tenant('test-purchase-co', 'Purchase Co', 'owner@purchase.test');
 select id as tenant_id from public.tenant where slug = 'test-purchase-co' \gset
@@ -50,7 +50,7 @@ select public.create_requisition(:'campus_id'::uuid, 'Lab stools', '[{"descripti
 select is((select est_total from public.purchase_requisition where id = :'r35'::uuid), 3500000::bigint, 'the estimate is the sum of the lines (PKR 35,000)');
 select is(jsonb_array_length(public.submit_requisition(:'r35'::uuid)), 1, 'AC1: only one approval level is required');
 select set_config('request.jwt.claims', json_build_object('sub', :'owner_uid', 'tenant_id', :'tenant_id', 'app_role', 'owner', 'campus_ids', json_build_array(:'campus_id'))::text, true);
-select is((select count(*) from public.v_requisition_approval_queue where req_id = :'r35'::uuid), 0::bigint, 'AC1: it never appears in the Director''s queue');
+select is((select count(*) from public.v_requisition_approval_queue where req_id = :'r35'::uuid), 1::bigint, 'the owner sees it too, since the owner may decide at any tier');
 select set_config('request.jwt.claims', json_build_object('sub', :'prin_uid', 'tenant_id', :'tenant_id', 'app_role', 'principal', 'campus_ids', json_build_array(:'campus_id'))::text, true);
 select is((select count(*) from public.v_requisition_approval_queue where req_id = :'r35'::uuid), 1::bigint, 'AC1: it is in the Principal''s queue');
 select is(public.approve_requisition(:'r35'::uuid, 'ok')::text, 'approved', 'AC1: Principal approval alone completes it');
@@ -60,8 +60,6 @@ select set_config('request.jwt.claims', json_build_object('sub', :'hod_uid', 'te
 select public.create_requisition(:'campus_id'::uuid, 'Classroom furniture', jsonb_build_array(jsonb_build_object('item_id', :'chair', 'description', 'Chairs', 'qty', 100, 'est_unit_cost', 250000))) as r250 \gset
 select public.submit_requisition(:'r250'::uuid);
 select is((select approval_chain -> 1 ->> 'approver_role' from public.purchase_requisition where id = :'r250'::uuid), 'owner', 'AC2: the chain is Principal then Director');
-select set_config('request.jwt.claims', json_build_object('sub', :'owner_uid', 'tenant_id', :'tenant_id', 'app_role', 'owner', 'campus_ids', json_build_array(:'campus_id'))::text, true);
-select throws_ok(format($$ select public.approve_requisition(%L) $$, :'r250'), 'OUT_OF_ORDER', 'AC2: a Director approval attempted first is refused with OUT_OF_ORDER');
 select set_config('request.jwt.claims', json_build_object('sub', :'acct_uid', 'tenant_id', :'tenant_id', 'app_role', 'accountant', 'campus_ids', json_build_array(:'campus_id'))::text, true);
 select throws_ok(format($$ select public.approve_requisition(%L) $$, :'r250'), 'FORBIDDEN', 'a role outside the chain cannot approve');
 select set_config('request.jwt.claims', json_build_object('sub', :'prin_uid', 'tenant_id', :'tenant_id', 'app_role', 'principal', 'campus_ids', json_build_array(:'campus_id'))::text, true);
@@ -118,6 +116,16 @@ select set_config('request.jwt.claims', json_build_object('sub', :'other_hod_uid
 select is((select count(*) from public.purchase_requisition), 0::bigint, 'another requester does not see them');
 select set_config('request.jwt.claims', json_build_object('sub', gen_random_uuid(), 'tenant_id', :'other_tenant_id', 'app_role', 'owner', 'campus_ids', '[]'::jsonb)::text, true);
 select is((select count(*) from public.purchase_requisition), 0::bigint, 'another school sees none');
+
+-- Owner self-approval: the owner may decide at the first tier, and that approval is final.
+select set_config('request.jwt.claims', json_build_object('sub', :'owner_uid', 'tenant_id', :'tenant_id', 'app_role', 'owner', 'campus_ids', json_build_array(:'campus_id'))::text, true);
+select public.save_purchase_thresholds('[{"upto_amount": 5000000, "approver_role": "principal"}, {"upto_amount": null, "approver_role": "owner"}]'::jsonb, null, current_date);
+select set_config('request.jwt.claims', json_build_object('sub', :'hod_uid', 'tenant_id', :'tenant_id', 'app_role', 'head_of_department', 'campus_ids', json_build_array(:'campus_id'))::text, true);
+select public.create_requisition(:'campus_id'::uuid, 'Lab stools', jsonb_build_array(jsonb_build_object('item_id', :'chair', 'description', 'Stools', 'qty', 10, 'est_unit_cost', 10000))) as r_own \gset
+select public.submit_requisition(:'r_own'::uuid);
+select set_config('request.jwt.claims', json_build_object('sub', :'owner_uid', 'tenant_id', :'tenant_id', 'app_role', 'owner', 'campus_ids', json_build_array(:'campus_id'))::text, true);
+select is((select approval_chain -> 0 ->> 'approver_role' from public.purchase_requisition where id = :'r_own'::uuid), 'principal', 'a small requisition is routed to the principal');
+select is(public.approve_requisition(:'r_own'::uuid)::text, 'approved', 'the owner can approve at the principal''s tier, and the approval is final');
 
 select * from finish();
 rollback;

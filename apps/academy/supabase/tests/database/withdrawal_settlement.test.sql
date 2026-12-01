@@ -1,6 +1,6 @@
 -- pgTAP tests for FR-K27: withdrawal refund and pro-rata adjustment.
 begin;
-select plan(25);
+select plan(26);
 
 select public.provision_tenant('test-settle-co', 'Settle Co', 'owner@settleco.test');
 select id as tenant_id from public.tenant where slug = 'test-settle-co' \gset
@@ -94,6 +94,10 @@ select set_config('request.jwt.claims', json_build_object('sub', :'acct_uid', 't
 select throws_ok(format($$ select public.disburse_fee_settlement(%L, 'cash') $$, :'sid2'), 'SETTLEMENT_NOT_APPROVED', 'AC3: so no disbursement entry can be posted yet');
 select set_config('request.jwt.claims', json_build_object('sub', :'owner_uid', 'tenant_id', :'tenant_id', 'app_role', 'owner', 'campus_ids', json_build_array(:'campus_id'))::text, true);
 select is(public.decide_fee_settlement(:'sid2'::uuid, true), 'approved', 'AC3: the Owner''s approval completes it');
+select public.create_student(:'campus_id'::uuid, 'Leaver Three', '2015-03-01'::date, 'female') as s3 \gset
+select public.enrol_student(:'section_id'::uuid, :'s3'::uuid) as e3 \gset
+select public.propose_fee_settlement(:'e3'::uuid, (date_trunc('month', current_date)::date + 5), 'half_month', 'Owner-only school') as sid3 \gset
+select is(public.decide_fee_settlement(:'sid3'::uuid, true), 'approved', 'an owner can approve a settlement they proposed, and that approval is final');
 reset role;
 
 select * from finish();
