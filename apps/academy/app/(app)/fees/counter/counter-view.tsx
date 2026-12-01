@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
-import { lookupChallan, collectCashPayment, printReceipt, type PrintResult } from './actions';
+import { lookupChallan, collectCashPayment, printReceipt, findReceipt, type PrintResult } from './actions';
 import { FEE_PAYMENT_MODES } from '@/lib/validation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -29,6 +29,8 @@ export function CounterView() {
   const [idemKey, setIdemKey] = useState<string | null>(null);
   const [receiptId, setReceiptId] = useState<string | null>(null);
   const [printResult, setPrintResult] = useState<PrintResult | null>(null);
+  const [reprintNo, setReprintNo] = useState('');
+  const [reprintChoices, setReprintChoices] = useState<{ id: string; campusName: string }[]>([]);
 
   const onLookup = () => {
     if (!challanNo) {
@@ -108,10 +110,10 @@ export function CounterView() {
     });
   };
 
-  const onPrint = () => {
-    if (!receiptId) return;
+  const onPrint = (id = receiptId) => {
+    if (!id) return;
     const fd = new FormData();
-    fd.set('receiptId', receiptId);
+    fd.set('receiptId', id);
     startTransition(async () => {
       const result = await printReceipt({ error: null }, fd);
       if (result.error) {
@@ -119,6 +121,25 @@ export function CounterView() {
         return;
       }
       setPrintResult(result);
+    });
+  };
+
+  const reprint = (id: string) => {
+    setReprintChoices([]);
+    setReceiptId(id);
+    setPrintResult(null);
+    onPrint(id);
+  };
+
+  const onFindReceipt = () => {
+    startTransition(async () => {
+      const result = await findReceipt(reprintNo);
+      if (result.error) {
+        toast.error(result.error);
+        return;
+      }
+      if (result.matches!.length === 1) reprint(result.matches![0]!.id);
+      else setReprintChoices(result.matches!);
     });
   };
 
@@ -138,6 +159,30 @@ export function CounterView() {
         <Button type="button" disabled={pending} onClick={onLookup} data-testid="counter-lookup-button">
           {pending ? 'Looking up…' : 'Look up'}
         </Button>
+        <div className="ml-auto space-y-1">
+          <Label htmlFor="counter-reprint-no">Reprint a receipt</Label>
+          <Input
+            id="counter-reprint-no"
+            data-testid="counter-reprint-no-input"
+            placeholder="RCP-00000012"
+            value={reprintNo}
+            onChange={(e) => setReprintNo(e.target.value)}
+            className="w-44"
+          />
+        </div>
+        <Button type="button" variant="outline" disabled={pending} onClick={onFindReceipt} data-testid="counter-reprint-button">
+          Reprint
+        </Button>
+        {reprintChoices.length > 0 && (
+          <div className="flex w-full flex-wrap items-center gap-2 text-sm">
+            <span className="text-muted-foreground">That number exists on more than one campus:</span>
+            {reprintChoices.map((c) => (
+              <Button key={c.id} type="button" size="sm" variant="secondary" onClick={() => reprint(c.id)}>
+                {c.campusName}
+              </Button>
+            ))}
+          </div>
+        )}
       </div>
 
       {lookup && (
@@ -188,7 +233,7 @@ export function CounterView() {
       {receiptId && (
         <Card data-testid="counter-receipt-card">
           <CardContent className="space-y-2 p-4 text-sm">
-            <Button type="button" variant="outline" disabled={pending} onClick={onPrint} data-testid="counter-print-button">
+            <Button type="button" variant="outline" disabled={pending} onClick={() => onPrint()} data-testid="counter-print-button">
               {pending ? 'Printing…' : printResult ? 'Reprint' : 'Print receipt'}
             </Button>
             {printResult && (

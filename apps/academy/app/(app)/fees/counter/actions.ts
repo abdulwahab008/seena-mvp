@@ -147,3 +147,18 @@ export async function printReceipt(_prev: PrintResult, formData: FormData): Prom
     isDuplicate: result.is_duplicate,
   };
 }
+
+export type FindReceiptResult = { error: string | null; matches?: { id: string; campusName: string }[] };
+
+// Receipt numbers run per campus, so the same number can exist on two campuses.
+export async function findReceipt(receiptNo: string): Promise<FindReceiptResult> {
+  const raw = receiptNo.trim().toUpperCase();
+  if (!raw) return { error: 'Enter a receipt number.' };
+  const no = /^\d+$/.test(raw) ? `RCP-${raw.padStart(8, '0')}` : raw;
+
+  const supabase = await supabaseServer();
+  const { data, error } = await supabase.from('fee_receipt').select('id, campus:campus_id(name)').eq('receipt_no', no);
+  if (error) return { error: 'Could not look up that receipt.' };
+  if (!data.length) return { error: `No receipt ${no} found.` };
+  return { error: null, matches: data.map((r) => ({ id: r.id, campusName: r.campus?.name ?? '' })) };
+}
