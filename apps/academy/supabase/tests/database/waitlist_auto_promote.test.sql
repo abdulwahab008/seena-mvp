@@ -55,12 +55,13 @@ set local role authenticated;
 select public.create_section(p_campus_id => :'campus_id', p_session_id => :'session_id', p_class_level_id => :'class6_id', p_name => 'B', p_capacity => 1);
 select is(pg_temp.pending(), 3::bigint, 'a new section with one seat promotes one applicant');
 
--- An enrolled student leaving frees their seat.
+-- An enrolled student leaving frees their seat, even when a service-role job writes it.
 reset role;
+set local role service_role;
 update public.enrolment set status = 'left', left_on = '2026-11-30' where id = :'enrolment_id';
-select is(pg_temp.pending(), 4::bigint, 'an enrolled student leaving promotes the next applicant');
+select is(pg_temp.pending(), 4::bigint, 'an enrolled student leaving promotes the next applicant, from a service-role write too');
 
--- An unrelated change to an active enrolment promotes nobody.
+reset role;
 update public.class_section set capacity = 3 where id = :'section_a';
 select is(pg_temp.pending(), 4::bigint, 'saving the same capacity again promotes nobody');
 

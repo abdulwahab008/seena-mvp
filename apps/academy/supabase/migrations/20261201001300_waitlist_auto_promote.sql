@@ -27,6 +27,7 @@ $$;
 create or replace function app.tg_section_seats_promote_waitlist()
 returns trigger
 language plpgsql
+security definer
 set search_path = ''
 as $$
 begin
@@ -44,6 +45,7 @@ create trigger trg_section_seats_promote_waitlist
 create or replace function app.tg_enrolment_seat_freed_promote_waitlist()
 returns trigger
 language plpgsql
+security definer
 set search_path = ''
 as $$
 begin
@@ -64,4 +66,7 @@ create trigger trg_enrolment_seat_freed_promote_waitlist
   after update of status, deleted_at, campus_id, session_id, class_level_id or delete on public.enrolment
   for each row execute function app.tg_enrolment_seat_freed_promote_waitlist();
 
+-- The triggers run as definer so a write by any role (an RPC, a service-role job) can promote; nobody calls these directly.
 revoke execute on function app.fn_fill_from_waitlist(uuid, uuid, uuid) from public, anon, authenticated;
+revoke execute on function app.tg_section_seats_promote_waitlist() from public, anon, authenticated;
+revoke execute on function app.tg_enrolment_seat_freed_promote_waitlist() from public, anon, authenticated;
