@@ -22,7 +22,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Modal } from '@/components/ui/modal';
 import { DatePicker } from '@/components/ui/date-picker';
-import { createSection, assignClassTeacher, createClassLevel, renameClassLevel } from './actions';
+import { createSection, assignClassTeacher, createClassLevel, renameClassLevel, setSectionCapacity } from './actions';
 import { todayPk } from '@/lib/dates';
 import { roleLabel } from '@/lib/staff-roles';
 import { useRouter } from 'next/navigation';
@@ -77,6 +77,8 @@ export function ClassesSectionsView({
 
   const [renaming, setRenaming] = React.useState<{ id: string; name: string } | null>(null);
   const [isRenaming, startRenameTransition] = React.useTransition();
+  const [capacityEdit, setCapacityEdit] = React.useState<{ id: string; name: string; capacity: string } | null>(null);
+  const [isSavingCapacity, startCapacityTransition] = React.useTransition();
 
   // Assign Class Teacher Modal State
   const [assignModalOpen, setAssignModalOpen] = React.useState(false);
@@ -175,6 +177,21 @@ export function ClassesSectionsView({
       } else {
         toast.success(`Class renamed to ${renaming.name.trim()}.`);
         setRenaming(null);
+        router.refresh();
+      }
+    });
+  };
+
+  const handleSaveCapacity = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!capacityEdit) return;
+    startCapacityTransition(async () => {
+      const result = await setSectionCapacity(capacityEdit.id, capacityEdit.capacity);
+      if (result.error) {
+        toast.error(result.error);
+      } else {
+        toast.success(`Section ${capacityEdit.name} now has ${capacityEdit.capacity} seats.`);
+        setCapacityEdit(null);
         router.refresh();
       }
     });
@@ -399,6 +416,15 @@ export function ClassesSectionsView({
                               >
                                 {enrolled} / {capacity}
                               </Badge>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => setCapacityEdit({ id: sec.id, name: sec.name, capacity: String(capacity) })}
+                                className="h-6 text-[11px] px-2"
+                                data-testid={`edit-capacity-${sec.name}`}
+                              >
+                                Seats
+                              </Button>
                             </div>
 
                             {/* Occupancy Progress Bar */}
@@ -612,6 +638,37 @@ export function ClassesSectionsView({
             </Button>
             <Button type="submit" disabled={isRenaming} className="bg-indigo-600 hover:bg-indigo-700 text-white">
               {isRenaming ? 'Saving…' : 'Save'}
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        open={capacityEdit !== null}
+        onClose={() => setCapacityEdit(null)}
+        title={`Seats in Section ${capacityEdit?.name ?? ''}`}
+        description="It can't go below the students already enrolled."
+      >
+        <form onSubmit={handleSaveCapacity} className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="section-capacity-edit">Seat capacity</Label>
+            <Input
+              id="section-capacity-edit"
+              data-testid="input-edit-capacity"
+              type="number"
+              min={1}
+              max={200}
+              value={capacityEdit?.capacity ?? ''}
+              onChange={(e) => setCapacityEdit((c) => (c ? { ...c, capacity: e.target.value } : c))}
+              required
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2 border-t">
+            <Button type="button" variant="outline" onClick={() => setCapacityEdit(null)}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={isSavingCapacity} className="bg-indigo-600 hover:bg-indigo-700 text-white" data-testid="save-capacity">
+              {isSavingCapacity ? 'Saving…' : 'Save'}
             </Button>
           </div>
         </form>
