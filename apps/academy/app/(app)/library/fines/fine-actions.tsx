@@ -22,7 +22,7 @@ export function FineActions({ borrowerId, name }: { borrowerId: string; name: st
 
   return (
     <div className="flex flex-wrap items-center gap-2" data-testid="fine-actions">
-      <Input aria-label={`Receipt reference for ${name}`} placeholder="Receipt id (optional)" className="h-8 w-44 text-xs" value={receipt} onChange={(e) => setReceipt(e.target.value)} />
+      <Input aria-label={`Receipt number for ${name}`} placeholder="Receipt no. (optional)" className="h-8 w-44 text-xs" value={receipt} onChange={(e) => setReceipt(e.target.value)} />
       <Button
         size="sm"
         disabled={pending}
