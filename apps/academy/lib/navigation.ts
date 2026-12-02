@@ -48,7 +48,7 @@ export type NavItem = {
   roles?: readonly string[];
 };
 
-export const NAV_GROUPS = ['Students', 'Teaching', 'Exams', 'Finance', 'People', 'Campus', 'Administration'] as const;
+export const NAV_GROUPS = ['Teaching', 'Students', 'Exams', 'Finance', 'People', 'Campus', 'Administration'] as const;
 export type NavGroup = (typeof NAV_GROUPS)[number];
 
 export type NavSection = {
@@ -82,9 +82,9 @@ const forRoles = (roles: readonly string[], items: NavItem[]): NavItem[] => item
 const FEES_ADMISSIONS_ROLES = [...FEE_STAFF_ROLES, 'admissions_officer'] as const;
 
 /**
- * The app's information architecture. Sections are grouped the way a school is run
- * (students -> teaching -> exams -> money -> people -> campus -> administration),
- * not the order the features happened to be built in.
+ * The app's information architecture, in the order a school is set up and then run: setup, classes and
+ * timetable, students, exams, money, people, campus, administration. Inside each module, set-up pages
+ * come first, then daily work, then reports.
  *
  * Every entry here points at a route that exists. Nothing aspirational.
  */
@@ -114,7 +114,81 @@ export const NAV_SECTIONS: NavSection[] = [
     id: 'setup',
     label: 'Setup',
     icon: ListChecks,
-    items: [{ href: '/onboarding', label: 'Setup', roles: SCHOOL_ADMIN }],
+    items: [
+      {
+        href: '/onboarding',
+        label: 'Setup',
+        // The pages a new school fills in first, as tabs behind one always-visible link.
+        tabs: [
+          { href: '/onboarding', label: 'Checklist', roles: SCHOOL_ADMIN },
+          { href: '/campuses', label: 'Campuses', roles: SCHOOL_ADMIN },
+          { href: '/sessions', label: 'Academic Sessions', roles: SCHOOL_ADMIN },
+          { href: '/branding', label: 'Branding', roles: SCHOOL_ADMIN },
+          { href: '/users', label: 'User Accounts', roles: SCHOOL_ADMIN },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'academics',
+    group: 'Teaching',
+    label: 'Academics',
+    icon: BookOpen,
+    items: forRoles(TEACHING_ROLES, [
+      { href: '/academic-setup/classes-sections', label: 'Classes & Sections', roles: [...TEACHING_ROLES, 'admissions_officer'] },
+      { href: '/academic-setup/subjects', label: 'Subjects', roles: [...TEACHING_ROLES, 'admissions_officer'] },
+      { href: '/academic-setup/rooms', label: 'Rooms' },
+      { href: '/academic-setup/streams', label: 'Board, Streams & Rules', roles: ['super_admin', 'owner', 'principal'] },
+      {
+        href: '/academic-setup/competency',
+        label: 'Teacher Subjects',
+        roles: ACADEMIC_LEADS,
+        tabs: [
+          { href: '/academic-setup/competency', label: 'Competency', roles: ACADEMIC_LEADS },
+          { href: '/academic-setup/teachable-subjects', label: 'Teachable Subjects', roles: ACADEMIC_LEADS },
+        ],
+      },
+      {
+        href: '/academic-setup/bell-templates',
+        label: 'Timetable',
+        // Left to right is the order a new school sets a timetable up in.
+        tabs: [
+          { href: '/academic-setup/bell-templates', label: 'School Timings' },
+          { href: '/academic-setup/curriculum', label: 'Subjects & Periods' },
+          { href: '/academic-setup/timetable-teachers', label: 'Teachers', roles: ACADEMIC_LEADS },
+          { href: '/academic-setup/timetable', label: 'Timetable' },
+          { href: '/academic-setup/substitutions', label: 'Substitutions' },
+          { href: '/academic-setup/free-periods', label: 'Free Teachers & Rooms' },
+          { href: '/academic-setup/timetable-export', label: 'Print' },
+          { href: '/my-timetable', label: 'My Timetable' },
+        ],
+      },
+      {
+        href: '/academic-setup/syllabus',
+        label: 'Syllabus',
+        tabs: [
+          { href: '/academic-setup/syllabus', label: 'Syllabus' },
+          { href: '/syllabus-coverage', label: 'Coverage' },
+          { href: '/syllabus-variance', label: 'Variance' },
+          { href: '/academic-setup/curriculum-reports', label: 'Curriculum Reports', roles: ACADEMIC_LEADS },
+        ],
+      },
+      { href: '/lesson-plans', label: 'Lesson Plans' },
+      { href: '/homework', label: 'Homework', feature: 'module.homework' },
+      { href: '/quizzes', label: 'Online Quizzes' },
+      { href: '/live-classes', label: 'Live Classes' },
+      {
+        href: '/hifz',
+        label: 'Hifz & Quran',
+        tabs: [
+          { href: '/hifz', label: 'Hifz & Quran' },
+          { href: '/hifz/progress', label: 'Progress Register' },
+        ],
+      },
+      { href: '/downloads', label: 'Download Centre', roles: ['super_admin', 'owner', 'principal', 'vice_principal', 'head_of_department', 'class_teacher', 'subject_teacher', 'exam_controller', 'admissions_officer'] },
+      { href: '/academic-setup/class-reports', label: 'Class Reports' },
+      { href: '/academic-setup/rollover', label: 'Session Rollover', roles: LEADERSHIP },
+    ]),
   },
   {
     id: 'admissions',
@@ -122,12 +196,12 @@ export const NAV_SECTIONS: NavSection[] = [
     label: 'Admissions',
     icon: ClipboardCheck,
     items: [
+      { href: '/admissions/checklist', label: 'Document Checklist', roles: FRONT_OFFICE },
       { href: '/front-desk', label: 'Front Desk', roles: FRONT_OFFICE },
       { href: '/admissions/walk-in', label: 'Walk-in Desk', roles: ['super_admin', 'owner', 'principal', 'admissions_officer'] },
       { href: '/admissions/enquiries', label: 'Enquiries', roles: ['super_admin', 'owner', 'principal', 'admissions_officer'] },
       { href: '/admissions/follow-ups', label: 'Follow-ups', roles: ['super_admin', 'owner', 'principal', 'admissions_officer'] },
       { href: '/admissions/applications', label: 'Applications', roles: FRONT_OFFICE },
-      { href: '/admissions/checklist', label: 'Document Checklist', roles: FRONT_OFFICE },
       { href: '/admissions/test-sittings', label: 'Test Sittings', roles: FRONT_OFFICE },
       { href: '/admissions/interviews', label: 'Interviews', roles: FRONT_OFFICE },
       { href: '/admissions/reminders', label: 'Reminders', roles: FRONT_OFFICE },
@@ -142,10 +216,32 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { href: '/students/dashboard', label: 'Students Dashboard', roles: FRONT_OFFICE },
       { href: '/students', label: 'All Students' },
+      {
+        href: '/students/import',
+        label: 'Student Tools',
+        tabs: [
+          { href: '/students/import', label: 'Bulk Import', roles: FRONT_OFFICE },
+          { href: '/students/merge', label: 'Merge Duplicates', roles: ['super_admin', 'owner', 'principal'] },
+          { href: '/students/recycle-bin', label: 'Recycle Bin', roles: FRONT_OFFICE },
+        ],
+      },
       { href: '/students/families', label: 'Family List', roles: FRONT_OFFICE },
-      { href: '/students/reports', label: 'Student Reports', roles: FRONT_OFFICE },
       { href: '/students/documents', label: 'Student Documents', roles: FRONT_OFFICE },
+      { href: '/id-cards', label: 'Student & Staff ID Cards', roles: [...FRONT_OFFICE, 'hr_manager'] },
+      { href: '/houses', label: 'Houses' },
+      { href: '/consent', label: 'Consent' },
+      { href: '/ptm', label: 'Parent-Teacher Meetings' },
+      { href: '/students/coaching', label: 'Extra Coaching', roles: [...LEADERSHIP, 'accountant'] },
+      { href: '/students/vaccinations', label: 'Vaccinations', roles: [...LEADERSHIP, 'nurse'] },
       { href: '/students/transfers', label: 'Campus Transfers', roles: FRONT_OFFICE },
+      {
+        href: '/students/promotion',
+        label: 'Promotion',
+        tabs: [
+          { href: '/students/promotion', label: 'Promote Students', roles: [...LEADERSHIP, 'exam_controller'] },
+          { href: '/exams/promotion', label: 'Promotion Decisions', roles: TEACHING_ROLES },
+        ],
+      },
       {
         href: '/students/admission-register',
         label: 'Registers',
@@ -156,133 +252,22 @@ export const NAV_SECTIONS: NavSection[] = [
           { href: '/students/alumni', label: 'Alumni' },
         ],
       },
-      { href: '/students/coaching', label: 'Extra Coaching', roles: [...LEADERSHIP, 'accountant'] },
-      { href: '/students/vaccinations', label: 'Vaccinations', roles: [...LEADERSHIP, 'nurse'] },
-      {
-        href: '/students/import',
-        label: 'Student Tools',
-        tabs: [
-          { href: '/students/import', label: 'Bulk Import', roles: FRONT_OFFICE },
-          { href: '/students/merge', label: 'Merge Duplicates', roles: ['super_admin', 'owner', 'principal'] },
-          { href: '/students/recycle-bin', label: 'Recycle Bin', roles: FRONT_OFFICE },
-        ],
-      },
-      { href: '/id-cards', label: 'Student & Staff ID Cards', roles: [...FRONT_OFFICE, 'hr_manager'] },
-      {
-        href: '/students/promotion',
-        label: 'Promotion',
-        tabs: [
-          { href: '/students/promotion', label: 'Promote Students', roles: [...LEADERSHIP, 'exam_controller'] },
-          { href: '/exams/promotion', label: 'Promotion Decisions', roles: TEACHING_ROLES },
-        ],
-      },
-      { href: '/consent', label: 'Consent' },
-      { href: '/houses', label: 'Houses' },
-      { href: '/ptm', label: 'Parent-Teacher Meetings' },
+      { href: '/students/reports', label: 'Student Reports', roles: FRONT_OFFICE },
     ],
-  },
-  {
-    id: 'certificates',
-    group: 'Students',
-    label: 'Certificates',
-    icon: Award,
-    items: [
-      {
-        href: '/certificates/issue',
-        label: 'Issue Certificate',
-        tabs: [
-          { href: '/certificates/issue', label: 'Transfer', roles: [...FRONT_OFFICE, 'exam_controller'] },
-          { href: '/certificates/issue/character', label: 'Character', roles: [...FRONT_OFFICE, 'exam_controller'] },
-          { href: '/certificates/issue/leaving', label: 'Leaving', roles: [...FRONT_OFFICE, 'exam_controller'] },
-        ],
-      },
-      { href: '/certificates/requests', label: 'Bonafide Requests', roles: [...FRONT_OFFICE, 'exam_controller'] },
-      { href: '/certificates/verification', label: 'Verification Activity', roles: [...FRONT_OFFICE, 'exam_controller'] },
-      { href: '/certificates/register', label: 'Register', roles: [...FRONT_OFFICE, 'exam_controller'] },
-      {
-        href: '/certificates/templates',
-        label: 'Certificate Settings',
-        tabs: [
-          { href: '/certificates/templates', label: 'Templates', roles: [...FRONT_OFFICE, 'exam_controller'] },
-          { href: '/certificates/serials', label: 'Serial Numbers', roles: [...FRONT_OFFICE, 'exam_controller'] },
-          { href: '/certificates/signing', label: 'Signing Identities', roles: [...FRONT_OFFICE, 'exam_controller'] },
-        ],
-      },
-      { href: '/certificates/board-export', label: 'Board Registration Export', roles: [...FRONT_OFFICE, 'exam_controller'] },
-    ],
-  },
-  {
-    id: 'academics',
-    group: 'Teaching',
-    label: 'Academics',
-    icon: BookOpen,
-    items: forRoles(TEACHING_ROLES, [
-      { href: '/academic-setup/subjects', label: 'Subjects', roles: [...TEACHING_ROLES, 'admissions_officer'] },
-      { href: '/academic-setup/streams', label: 'Board, Streams & Rules', roles: ['super_admin', 'owner', 'principal'] },
-      { href: '/academic-setup/classes-sections', label: 'Classes & Sections', roles: [...TEACHING_ROLES, 'admissions_officer'] },
-      { href: '/academic-setup/class-reports', label: 'Class Reports' },
-      {
-        href: '/academic-setup/syllabus',
-        label: 'Syllabus',
-        tabs: [
-          { href: '/academic-setup/syllabus', label: 'Syllabus' },
-          { href: '/syllabus-coverage', label: 'Coverage' },
-          { href: '/syllabus-variance', label: 'Variance' },
-          { href: '/academic-setup/curriculum-reports', label: 'Curriculum Reports', roles: ACADEMIC_LEADS },
-        ],
-      },
-      { href: '/academic-setup/rooms', label: 'Rooms' },
-      {
-        href: '/academic-setup/bell-templates',
-        label: 'Timetable',
-        // Left to right is the order a new school sets a timetable up in.
-        tabs: [
-          { href: '/academic-setup/bell-templates', label: 'School Timings' },
-          { href: '/academic-setup/curriculum', label: 'Subjects & Periods' },
-          { href: '/academic-setup/timetable-teachers', label: 'Teachers', roles: ACADEMIC_LEADS },
-          { href: '/academic-setup/timetable', label: 'Timetable' },
-          { href: '/academic-setup/substitutions', label: 'Substitutions' },
-          { href: '/academic-setup/free-periods', label: 'Free Teachers & Rooms' },
-          { href: '/academic-setup/timetable-export', label: 'Print' },
-        ],
-      },
-      { href: '/my-timetable', label: 'My Timetable' },
-      { href: '/homework', label: 'Homework', feature: 'module.homework' },
-      { href: '/quizzes', label: 'Online Quizzes' },
-      { href: '/live-classes', label: 'Live Classes' },
-      {
-        href: '/hifz',
-        label: 'Hifz & Quran',
-        tabs: [
-          { href: '/hifz', label: 'Hifz & Quran' },
-          { href: '/hifz/progress', label: 'Progress Register' },
-        ],
-      },
-      { href: '/downloads', label: 'Download Centre', roles: ['super_admin', 'owner', 'principal', 'vice_principal', 'head_of_department', 'class_teacher', 'subject_teacher', 'exam_controller', 'admissions_officer'] },
-      { href: '/lesson-plans', label: 'Lesson Plans' },
-      { href: '/academic-setup/rollover', label: 'Session Rollover', roles: LEADERSHIP },
-      {
-        href: '/academic-setup/competency',
-        label: 'Teacher Subjects',
-        roles: ACADEMIC_LEADS,
-        tabs: [
-          { href: '/academic-setup/competency', label: 'Competency', roles: ACADEMIC_LEADS },
-          { href: '/academic-setup/teachable-subjects', label: 'Teachable Subjects', roles: ACADEMIC_LEADS },
-        ],
-      },
-    ]),
   },
   {
     id: 'attendance',
-    group: 'Teaching',
+    group: 'Students',
     label: 'Attendance',
     icon: BadgeCheck,
     items: forRoles(TEACHING_ROLES, [
+      { href: '/academic-setup/attendance-policy', label: 'Attendance Policy', roles: LEADERSHIP },
       { href: '/attendance/register', label: 'Daily Register' },
-      { href: '/attendance/student-leaves', label: 'Student Leave Requests', roles: ['super_admin', 'owner', 'principal', 'vice_principal', 'admissions_officer', 'receptionist', 'class_teacher', 'head_of_department'] },
-      { href: '/attendance/staff', label: 'Staff Attendance', roles: ['super_admin', 'owner', 'principal', 'hr_manager'] },
       { href: '/attendance/periods', label: 'Period Attendance' },
+      { href: '/attendance/student-leaves', label: 'Student Leave Requests', roles: ['super_admin', 'owner', 'principal', 'vice_principal', 'admissions_officer', 'receptionist', 'class_teacher', 'head_of_department'] },
       { href: '/attendance/corrections', label: 'Corrections' },
+      { href: '/attendance/staff', label: 'Staff Attendance', roles: ['super_admin', 'owner', 'principal', 'hr_manager'] },
+      { href: '/attendance/absentee-notifications', label: 'Absentee Alerts', roles: [...TEACHING_ROLES, 'admissions_officer', 'receptionist'] },
       {
         href: '/attendance/daily-report',
         label: 'Attendance Reports',
@@ -294,9 +279,37 @@ export const NAV_SECTIONS: NavSection[] = [
           { href: '/attendance/shortage', label: 'Shortage Warnings' },
         ],
       },
-      { href: '/attendance/absentee-notifications', label: 'Absentee Alerts', roles: [...TEACHING_ROLES, 'admissions_officer', 'receptionist'] },
-      { href: '/academic-setup/attendance-policy', label: 'Attendance Policy', roles: LEADERSHIP },
     ]),
+  },
+  {
+    id: 'certificates',
+    group: 'Students',
+    label: 'Certificates',
+    icon: Award,
+    items: [
+      {
+        href: '/certificates/templates',
+        label: 'Certificate Settings',
+        tabs: [
+          { href: '/certificates/templates', label: 'Templates', roles: [...FRONT_OFFICE, 'exam_controller'] },
+          { href: '/certificates/serials', label: 'Serial Numbers', roles: [...FRONT_OFFICE, 'exam_controller'] },
+          { href: '/certificates/signing', label: 'Signing Identities', roles: [...FRONT_OFFICE, 'exam_controller'] },
+        ],
+      },
+      {
+        href: '/certificates/issue',
+        label: 'Issue Certificate',
+        tabs: [
+          { href: '/certificates/issue', label: 'Transfer', roles: [...FRONT_OFFICE, 'exam_controller'] },
+          { href: '/certificates/issue/character', label: 'Character', roles: [...FRONT_OFFICE, 'exam_controller'] },
+          { href: '/certificates/issue/leaving', label: 'Leaving', roles: [...FRONT_OFFICE, 'exam_controller'] },
+        ],
+      },
+      { href: '/certificates/requests', label: 'Bonafide Requests', roles: [...FRONT_OFFICE, 'exam_controller'] },
+      { href: '/certificates/register', label: 'Register', roles: [...FRONT_OFFICE, 'exam_controller'] },
+      { href: '/certificates/verification', label: 'Verification Activity', roles: [...FRONT_OFFICE, 'exam_controller'] },
+      { href: '/certificates/board-export', label: 'Board Registration Export', roles: [...FRONT_OFFICE, 'exam_controller'] },
+    ],
   },
   {
     id: 'exams',
@@ -307,9 +320,20 @@ export const NAV_SECTIONS: NavSection[] = [
       { href: '/exams/dashboard', label: 'Exams Dashboard', roles: [...LEADERSHIP, 'exam_controller', 'head_of_department'] },
       { href: '/exams/terms', label: 'Exam Terms' },
       { href: '/exams/subjects', label: 'Subjects & Components' },
-      { href: '/exams/marks', label: 'Mark Entry' },
-      { href: '/exams/class-tests', label: 'Class Tests', roles: ['super_admin', 'owner', 'principal', 'vice_principal', 'head_of_department', 'exam_controller', 'class_teacher', 'subject_teacher'] },
       { href: '/exams/paper-scope', label: 'Syllabus Paper Scope' },
+      {
+        href: '/exams/datesheet',
+        label: 'Exam Schedule',
+        tabs: [
+          { href: '/exams/datesheet', label: 'Datesheet' },
+          { href: '/exams/invigilation', label: 'Invigilation' },
+          { href: '/exams/seating', label: 'Seating Plans' },
+        ],
+      },
+      { href: '/exams/question-bank', label: 'Question Bank', roles: ['super_admin', 'owner', 'principal', 'exam_controller', 'head_of_department', 'class_teacher', 'subject_teacher'] },
+      { href: '/exams/papers', label: 'Question Papers' },
+      { href: '/exams/class-tests', label: 'Class Tests', roles: ['super_admin', 'owner', 'principal', 'vice_principal', 'head_of_department', 'exam_controller', 'class_teacher', 'subject_teacher'] },
+      { href: '/exams/marks', label: 'Mark Entry' },
       { href: '/exams/remarks', label: 'Teacher Remarks' },
       {
         href: '/exams/moderation',
@@ -320,17 +344,6 @@ export const NAV_SECTIONS: NavSection[] = [
           { href: '/exams/unlocks', label: 'Break-Glass Unlocks' },
         ],
       },
-      {
-        href: '/exams/datesheet',
-        label: 'Exam Schedule',
-        tabs: [
-          { href: '/exams/datesheet', label: 'Datesheet' },
-          { href: '/exams/invigilation', label: 'Invigilation' },
-          { href: '/exams/seating', label: 'Seating Plans' },
-        ],
-      },
-      { href: '/exams/papers', label: 'Question Papers' },
-      { href: '/exams/question-bank', label: 'Question Bank', roles: ['super_admin', 'owner', 'principal', 'exam_controller', 'head_of_department', 'class_teacher', 'subject_teacher'] },
     ]),
   },
   {
@@ -358,11 +371,11 @@ export const NAV_SECTIONS: NavSection[] = [
         ],
       },
       { href: '/exams/behaviour', label: 'Behaviour Ratings' },
+      { href: '/exams/packets', label: 'Report Card Packets' },
       { href: '/exams/rechecks', label: 'Re-checks' },
+      { href: '/exams/resits', label: 'Re-sits & Improvements' },
       { href: '/exams/analytics', label: 'Subject Analytics' },
       { href: '/exams/mastery', label: 'Topic Mastery' },
-      { href: '/exams/packets', label: 'Report Card Packets' },
-      { href: '/exams/resits', label: 'Re-sits & Improvements' },
       { href: '/exams/board-forms', label: 'Board Exam Forms' },
       { href: '/transcripts', label: 'Transcripts', roles: [...TEACHING_ROLES, 'admissions_officer'] },
     ]),
@@ -382,14 +395,6 @@ export const NAV_SECTIONS: NavSection[] = [
         ],
       },
       { href: '/fees/structure', label: 'Fee Structure', roles: FEE_STAFF_ROLES },
-      { href: '/fees/student-fees', label: 'Student Fees', roles: FEE_STAFF_ROLES },
-      { href: '/fees/challans', label: 'Challans', roles: FEE_STAFF_ROLES },
-      { href: '/fees/counter', label: 'Cash Counter', roles: [...FEE_STAFF_ROLES, ...FRONT_DESK_ROLES] },
-      { href: '/fees/defaulters', label: 'Defaulters', roles: FEE_STAFF_ROLES },
-      { href: '/fees/commitments', label: 'Commitments & Bad Debts', roles: FEE_STAFF_ROLES },
-      { href: '/fees/reminders', label: 'Reminders', roles: FEE_STAFF_ROLES },
-      { href: '/fees/settlements', label: 'Withdrawal Settlements', roles: FEE_STAFF_ROLES },
-      { href: '/fees/no-dues', label: 'Deposits and No-Dues', roles: FEE_STAFF_ROLES },
       {
         href: '/fees/concessions',
         label: 'Discounts',
@@ -399,6 +404,16 @@ export const NAV_SECTIONS: NavSection[] = [
           { href: '/fees/attendance-concessions', label: 'Attendance Concessions', roles: FEE_STAFF_ROLES },
         ],
       },
+      { href: '/fees/installments', label: 'Installments', roles: FEE_STAFF_ROLES },
+      { href: '/fees/student-fees', label: 'Student Fees', roles: FEE_STAFF_ROLES },
+      { href: '/fees/challans', label: 'Challans', roles: FEE_STAFF_ROLES },
+      { href: '/fees/counter', label: 'Cash Counter', roles: [...FEE_STAFF_ROLES, ...FRONT_DESK_ROLES] },
+      { href: '/fees/reminders', label: 'Reminders', roles: FEE_STAFF_ROLES },
+      { href: '/fees/defaulters', label: 'Defaulters', roles: FEE_STAFF_ROLES },
+      { href: '/fees/commitments', label: 'Commitments & Bad Debts', roles: FEE_STAFF_ROLES },
+      { href: '/fees/settlements', label: 'Withdrawal Settlements', roles: FEE_STAFF_ROLES },
+      { href: '/fees/no-dues', label: 'Deposits and No-Dues', roles: FEE_STAFF_ROLES },
+      { href: '/fees/donors', label: 'Donors & Sponsorships', roles: ['super_admin', 'owner', 'principal', 'accountant'] },
       {
         href: '/fees/gateways',
         label: 'Online & Bank',
@@ -417,8 +432,6 @@ export const NAV_SECTIONS: NavSection[] = [
           { href: '/fees/analytics', label: 'Fee Analytics', roles: FEE_STAFF_ROLES },
         ],
       },
-      { href: '/fees/donors', label: 'Donors & Sponsorships', roles: ['super_admin', 'owner', 'principal', 'accountant'] },
-      { href: '/fees/installments', label: 'Installments', roles: FEE_STAFF_ROLES },
     ],
   },
   {
@@ -427,9 +440,9 @@ export const NAV_SECTIONS: NavSection[] = [
     label: 'Accounts',
     icon: Landmark,
     items: [
+      { href: '/accounts/cost-centres', label: 'Cost Centres', roles: ['super_admin', 'owner', 'principal', 'accountant'] },
       { href: '/accounts', label: 'General Ledger', roles: ['super_admin', 'owner', 'principal', 'accountant'] },
       { href: '/accounts/recurring', label: 'Recurring Vouchers', roles: ['super_admin', 'owner', 'principal', 'accountant'] },
-      { href: '/accounts/cost-centres', label: 'Cost Centres', roles: ['super_admin', 'owner', 'principal', 'accountant'] },
       { href: '/accounts/budgets', label: 'Budget vs Actual', roles: ['super_admin', 'owner', 'principal', 'accountant'] },
     ],
   },
@@ -439,10 +452,10 @@ export const NAV_SECTIONS: NavSection[] = [
     label: 'Expenses',
     icon: Receipt,
     items: [
+      { href: '/expenses/chart', label: 'Chart & Budgets', feature: 'module.expenses', roles: FINANCE_ROLES },
       { href: '/expenses/vouchers', label: 'Vouchers', feature: 'module.expenses', roles: FINANCE_ROLES },
       { href: '/expenses/approvals', label: 'Approvals', feature: 'module.expenses', roles: FINANCE_ROLES },
       { href: '/expenses/petty-cash', label: 'Petty Cash', feature: 'module.expenses', roles: FINANCE_ROLES },
-      { href: '/expenses/chart', label: 'Chart & Budgets', feature: 'module.expenses', roles: FINANCE_ROLES },
     ],
   },
   {
@@ -451,7 +464,6 @@ export const NAV_SECTIONS: NavSection[] = [
     label: 'Payroll',
     icon: Banknote,
     items: [
-      { href: '/payroll/runs', label: 'Payroll Runs', roles: PAYROLL_ROLES },
       {
         href: '/payroll/components',
         label: 'Salary Setup',
@@ -462,6 +474,10 @@ export const NAV_SECTIONS: NavSection[] = [
           { href: '/payroll/tax-slabs', label: 'Tax Slabs', roles: PAYROLL_ROLES },
         ],
       },
+      { href: '/payroll/runs', label: 'Payroll Runs', roles: PAYROLL_ROLES },
+      { href: '/payroll/loans', label: 'Staff Loans', roles: PAYROLL_ROLES },
+      { href: '/payroll/security-deposits', label: 'Security Deposits', roles: PAYROLL_ROLES },
+      { href: '/payroll/gratuity', label: 'Gratuity & Provident Fund', roles: ['super_admin', 'owner', 'hr_manager', 'accountant'] },
       {
         href: '/payroll/reports',
         label: 'Payroll Reports',
@@ -470,9 +486,6 @@ export const NAV_SECTIONS: NavSection[] = [
           { href: '/payroll/statutory', label: 'Statutory Report', roles: PAYROLL_ROLES },
         ],
       },
-      { href: '/payroll/loans', label: 'Staff Loans', roles: PAYROLL_ROLES },
-      { href: '/payroll/security-deposits', label: 'Security Deposits', roles: PAYROLL_ROLES },
-      { href: '/payroll/gratuity', label: 'Gratuity & Provident Fund', roles: ['super_admin', 'owner', 'hr_manager', 'accountant'] },
     ],
   },
   {
@@ -481,6 +494,8 @@ export const NAV_SECTIONS: NavSection[] = [
     label: 'Staff',
     icon: UserCog,
     items: [
+      { href: '/staff/hr-dashboard', label: 'HR Dashboard', roles: ['super_admin', 'owner', 'principal', 'vice_principal', 'hr_manager'] },
+      { href: '/staff/departments', label: 'Departments', roles: HR_ROLES },
       {
         href: '/staff',
         label: 'All Staff',
@@ -489,9 +504,6 @@ export const NAV_SECTIONS: NavSection[] = [
           { href: '/staff/directory', label: 'Directory' },
         ],
       },
-      { href: '/staff/reports', label: 'Staff Reports', roles: HR_ROLES },
-      { href: '/staff/org-chart', label: 'Org Chart' },
-      { href: '/staff/departments', label: 'Departments', roles: HR_ROLES },
       {
         href: '/staff/qualifications',
         label: 'Staff Records',
@@ -501,12 +513,11 @@ export const NAV_SECTIONS: NavSection[] = [
           { href: '/staff/certificates', label: 'Certificates', roles: HR_ROLES },
         ],
       },
-      { href: '/staff/biometric', label: 'Biometric Attendance', roles: HR_ROLES },
-      { href: '/staff/discipline', label: 'Disciplinary', roles: HR_ROLES },
-      { href: '/staff/exits', label: 'Exits', roles: HR_ROLES },
-      { href: '/staff/workload', label: 'Teacher Workload', roles: [...ACADEMIC_LEADS, 'exam_controller'] },
       { href: '/staff/recruitment', label: 'Recruitment', roles: HR_ROLES },
-      { href: '/staff/hr-dashboard', label: 'HR Dashboard', roles: ['super_admin', 'owner', 'principal', 'vice_principal', 'hr_manager'] },
+      { href: '/staff/org-chart', label: 'Org Chart' },
+      { href: '/leave', label: 'Leave' },
+      { href: '/staff/biometric', label: 'Biometric Attendance', roles: HR_ROLES },
+      { href: '/staff/workload', label: 'Teacher Workload', roles: [...ACADEMIC_LEADS, 'exam_controller'] },
       {
         href: '/staff/appraisals',
         label: 'Development',
@@ -515,10 +526,12 @@ export const NAV_SECTIONS: NavSection[] = [
           { href: '/staff/training', label: 'Training & CPD', roles: SCHOOL_ADMIN_HR },
         ],
       },
-      { href: '/staff/grievances', label: 'Grievances' },
       { href: '/staff/remarks', label: 'Remarks Moderation', roles: [...ACADEMIC_LEADS, 'exam_controller'] },
+      { href: '/staff/grievances', label: 'Grievances' },
+      { href: '/staff/discipline', label: 'Disciplinary', roles: HR_ROLES },
       { href: '/staff/tickets', label: 'Support Tickets' },
-      { href: '/leave', label: 'Leave' },
+      { href: '/staff/exits', label: 'Exits', roles: HR_ROLES },
+      { href: '/staff/reports', label: 'Staff Reports', roles: HR_ROLES },
     ],
   },
   {
@@ -527,15 +540,6 @@ export const NAV_SECTIONS: NavSection[] = [
     label: 'Communication',
     icon: MessageSquare,
     items: [
-      {
-        href: '/communication/outbox',
-        label: 'Message Log',
-        tabs: [
-          { href: '/communication/outbox', label: 'Outbox', roles: [...LEADERSHIP, 'admissions_officer', 'receptionist'] },
-          { href: '/communication/receipts', label: 'Delivery Receipts', roles: [...LEADERSHIP, 'admissions_officer', 'receptionist'] },
-          { href: '/communication/emails', label: 'Email Log', roles: [...LEADERSHIP, 'admissions_officer', 'receptionist'] },
-        ],
-      },
       {
         href: '/communication/sms-gateway',
         label: 'Messaging Settings',
@@ -547,13 +551,22 @@ export const NAV_SECTIONS: NavSection[] = [
           { href: '/communication/opt-outs', label: 'Opt-Outs', roles: [...LEADERSHIP, 'admissions_officer', 'receptionist'] },
         ],
       },
-      { href: '/communication/scheduled', label: 'Scheduled Sends', roles: [...LEADERSHIP, 'admissions_officer', 'receptionist'] },
+      { href: '/communication/templates', label: 'Template Library', roles: [...LEADERSHIP, 'admissions_officer', 'receptionist'] },
+      { href: '/communication/segments', label: 'Audience Segments', roles: [...LEADERSHIP, 'admissions_officer', 'receptionist'] },
       { href: '/communication/triggers', label: 'Trigger Rules', roles: [...LEADERSHIP, 'admissions_officer', 'receptionist'] },
       { href: '/communication/circulars', label: 'Circulars', roles: [...LEADERSHIP, 'admissions_officer', 'receptionist'] },
       { href: '/communication/calendar', label: 'Events Calendar', roles: [...LEADERSHIP, 'admissions_officer', 'receptionist'] },
-      { href: '/communication/segments', label: 'Audience Segments', roles: [...LEADERSHIP, 'admissions_officer', 'receptionist'] },
-      { href: '/communication/templates', label: 'Template Library', roles: [...LEADERSHIP, 'admissions_officer', 'receptionist'] },
+      { href: '/communication/scheduled', label: 'Scheduled Sends', roles: [...LEADERSHIP, 'admissions_officer', 'receptionist'] },
       { href: '/communication/discussions', label: 'Staff Discussions' },
+      {
+        href: '/communication/outbox',
+        label: 'Message Log',
+        tabs: [
+          { href: '/communication/outbox', label: 'Outbox', roles: [...LEADERSHIP, 'admissions_officer', 'receptionist'] },
+          { href: '/communication/receipts', label: 'Delivery Receipts', roles: [...LEADERSHIP, 'admissions_officer', 'receptionist'] },
+          { href: '/communication/emails', label: 'Email Log', roles: [...LEADERSHIP, 'admissions_officer', 'receptionist'] },
+        ],
+      },
     ],
   },
   {
@@ -569,9 +582,9 @@ export const NAV_SECTIONS: NavSection[] = [
       { href: '/transport/assignments', label: 'Assignments', feature: 'module.transport', roles: [...LEADERSHIP, 'transport_manager', 'accountant'] },
       { href: '/transport/allocations', label: 'Student Allocation', feature: 'module.transport', roles: [...LEADERSHIP, 'transport_manager', 'accountant'] },
       { href: '/transport/requests', label: 'Parent Requests', feature: 'module.transport', roles: [...LEADERSHIP, 'transport_manager'] },
-      { href: '/transport/report', label: 'Transport Reports', feature: 'module.transport', roles: [...LEADERSHIP, 'transport_manager', 'accountant'] },
       { href: '/transport/boarding', label: 'Boarding', feature: 'module.transport', roles: [...LEADERSHIP, 'transport_manager', 'accountant'] },
       { href: '/transport/live', label: 'Live Tracking', feature: 'module.transport', roles: [...LEADERSHIP, 'transport_manager', 'accountant'] },
+      { href: '/transport/report', label: 'Transport Reports', feature: 'module.transport', roles: [...LEADERSHIP, 'transport_manager', 'accountant'] },
     ],
   },
   {
@@ -582,11 +595,11 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { href: '/hostel', label: 'Blocks & Beds', roles: [...LEADERSHIP, 'accountant'] },
       { href: '/hostel/allocations', label: 'Bed Allocation', roles: [...LEADERSHIP, 'accountant'] },
+      { href: '/hostel/fees', label: 'Hostel & Mess Fees', roles: [...LEADERSHIP, 'accountant'] },
+      { href: '/hostel/mess', label: 'Mess Menu & Mess-off', roles: [...LEADERSHIP, 'accountant'] },
       { href: '/hostel/roll-call', label: 'Roll Call', roles: LEADERSHIP },
       { href: '/hostel/gate-passes', label: 'Gate Passes', roles: [...LEADERSHIP, 'accountant'] },
       { href: '/hostel/visitors', label: 'Visitors', roles: [...LEADERSHIP, 'accountant'] },
-      { href: '/hostel/mess', label: 'Mess Menu & Mess-off', roles: [...LEADERSHIP, 'accountant'] },
-      { href: '/hostel/fees', label: 'Hostel & Mess Fees', roles: [...LEADERSHIP, 'accountant'] },
       { href: '/hostel/reports', label: 'Hostel Reports', roles: [...LEADERSHIP, 'accountant'] },
     ],
   },
@@ -597,15 +610,15 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: Library,
     items: [
       { href: '/library/dashboard', label: 'Library Dashboard', roles: [...LEADERSHIP, 'librarian'] },
+      { href: '/library/policies', label: 'Borrowing Policy', roles: [...LEADERSHIP, 'librarian'] },
       { href: '/library/titles', label: 'Catalogue', roles: [...LEADERSHIP, 'librarian'] },
       { href: '/library/copies', label: 'Copies', roles: [...LEADERSHIP, 'librarian'] },
-      { href: '/library/reports', label: 'Library Reports', roles: [...LEADERSHIP, 'librarian'] },
       { href: '/library/circulation', label: 'Circulation Desk', roles: [...LEADERSHIP, 'librarian'] },
       { href: '/library/reservations', label: 'Reservations', roles: [...LEADERSHIP, 'librarian'] },
       { href: '/library/fines', label: 'Fines', roles: [...LEADERSHIP, 'librarian'] },
       { href: '/library/stock-audit', label: 'Stock Audit', roles: [...LEADERSHIP, 'librarian'] },
       { href: '/library/write-offs', label: 'Write-offs', roles: [...LEADERSHIP, 'librarian'] },
-      { href: '/library/policies', label: 'Borrowing Policy', roles: [...LEADERSHIP, 'librarian'] },
+      { href: '/library/reports', label: 'Library Reports', roles: [...LEADERSHIP, 'librarian'] },
     ],
   },
   {
@@ -616,7 +629,13 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { href: '/inventory/dashboard', label: 'Shop Dashboard', roles: [...LEADERSHIP, 'accountant'] },
       { href: '/inventory', label: 'Stores and Stock', roles: [...LEADERSHIP, 'accountant'] },
+      { href: '/purchasing', label: 'Requisitions', roles: [...LEADERSHIP, 'accountant'] },
+      { href: '/purchasing/orders', label: 'Purchase Orders', roles: [...LEADERSHIP, 'accountant'] },
       { href: '/inventory/sales', label: 'Counter Sales', roles: [...LEADERSHIP, 'accountant'] },
+      { href: '/inventory/movements', label: 'Stock Movements', roles: [...LEADERSHIP, 'accountant'] },
+      { href: '/assets', label: 'Asset Register', roles: [...LEADERSHIP, 'accountant'] },
+      { href: '/assets/custody', label: 'Asset Custody', roles: [...LEADERSHIP, 'accountant'] },
+      { href: '/assets/maintenance', label: 'Maintenance', roles: [...LEADERSHIP, 'accountant'] },
       {
         href: '/inventory/sales-report',
         label: 'Shop Reports',
@@ -626,13 +645,7 @@ export const NAV_SECTIONS: NavSection[] = [
           { href: '/inventory/dues', label: 'Shop Dues', roles: [...LEADERSHIP, 'accountant'] },
         ],
       },
-      { href: '/inventory/movements', label: 'Stock Movements', roles: [...LEADERSHIP, 'accountant'] },
-      { href: '/assets', label: 'Asset Register', roles: [...LEADERSHIP, 'accountant'] },
-      { href: '/assets/custody', label: 'Asset Custody', roles: [...LEADERSHIP, 'accountant'] },
-      { href: '/assets/maintenance', label: 'Maintenance', roles: [...LEADERSHIP, 'accountant'] },
       { href: '/assets/reports', label: 'Asset & Stock Reports', roles: [...LEADERSHIP, 'accountant'] },
-      { href: '/purchasing', label: 'Requisitions', roles: [...LEADERSHIP, 'accountant'] },
-      { href: '/purchasing/orders', label: 'Purchase Orders', roles: [...LEADERSHIP, 'accountant'] },
       { href: '/purchasing/suppliers', label: 'Supplier Report', roles: [...LEADERSHIP, 'accountant'] },
     ],
   },
@@ -642,6 +655,7 @@ export const NAV_SECTIONS: NavSection[] = [
     label: 'Reports',
     icon: FileBarChart,
     items: [
+      { href: '/reports/builder', label: 'Report Builder', roles: [...LEADERSHIP, 'accountant'] },
       {
         href: '/reports/exports',
         label: 'Excel Exports',
@@ -652,7 +666,6 @@ export const NAV_SECTIONS: NavSection[] = [
       },
       { href: '/reports/digests', label: 'Scheduled Digests', roles: [...LEADERSHIP, 'accountant'] },
       { href: '/reports/year-on-year', label: 'Year on Year', roles: [...LEADERSHIP, 'accountant'] },
-      { href: '/reports/builder', label: 'Report Builder', roles: [...LEADERSHIP, 'accountant'] },
     ],
   },
   {
@@ -672,16 +685,12 @@ export const NAV_SECTIONS: NavSection[] = [
     label: 'Settings',
     icon: Building2,
     items: [
-      { href: '/campuses', label: 'Campuses', roles: SCHOOL_ADMIN },
-      { href: '/sessions', label: 'Academic Sessions', roles: SCHOOL_ADMIN },
-      { href: '/branding', label: 'Branding', roles: SCHOOL_ADMIN },
-      { href: '/users', label: 'User Accounts', roles: SCHOOL_ADMIN },
       { href: '/roles', label: 'Roles', roles: SCHOOL_ADMIN },
       { href: '/feature-flags', label: 'Modules', roles: SCHOOL_ADMIN },
       { href: '/settings/finance-rules', label: 'Finance Rules', roles: ['super_admin', 'owner'] },
-      { href: '/settings/data-export', label: 'Export School Data', roles: SCHOOL_ADMIN },
       { href: '/settings/student-lists', label: 'Student Lists', roles: [...SCHOOL_ADMIN, 'admissions_officer'] },
       { href: '/settings/retention', label: 'Data Retention', roles: SCHOOL_ADMIN },
+      { href: '/settings/data-export', label: 'Export School Data', roles: SCHOOL_ADMIN },
     ],
   },
 ];
