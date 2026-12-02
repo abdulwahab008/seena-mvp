@@ -15,7 +15,7 @@ export function CampusSwitcher({ campuses, activeId }: { campuses: CampusOption[
     <label className="flex items-center gap-2 text-sm">
       <span className="sr-only sm:not-sr-only sm:text-muted-foreground">Campus</span>
       <select
-        className="h-9 max-w-[12rem] truncate rounded-md border bg-background px-2 text-sm"
+        className="h-9 max-w-[9rem] truncate rounded-md border bg-background px-2 text-sm sm:max-w-[12rem]"
         value={activeId ?? ''}
         disabled={pending}
         data-testid="campus-switcher"

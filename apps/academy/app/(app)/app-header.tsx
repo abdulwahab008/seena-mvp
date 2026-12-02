@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ChevronRight, LogOut, Menu, User, X } from 'lucide-react';
+import { Bell, ChevronRight, LogOut, Menu, User, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { NAV_SECTIONS, breadcrumbsFor, navSectionsForRole } from '@/lib/navigation';
@@ -127,6 +127,7 @@ export function AppHeader({
   impersonating = false,
   campuses = [],
   activeCampusId = null,
+  unreadCount = 0,
 }: {
   email: string;
   role: string;
@@ -135,6 +136,7 @@ export function AppHeader({
   impersonating?: boolean;
   campuses?: CampusOption[];
   activeCampusId?: string | null;
+  unreadCount?: number;
 }) {
   const [drawer, setDrawer] = React.useState(false);
   const pathname = usePathname();
@@ -183,6 +185,19 @@ export function AppHeader({
         <div className="ml-auto flex items-center gap-2">
           <CampusSwitcher campuses={campuses} activeId={activeCampusId} />
           <GlobalSearch pages={pages} />
+          <Link
+            href="/notifications"
+            aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+            className="relative rounded-full p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            data-testid="notifications-bell"
+          >
+            <Bell className="h-5 w-5" aria-hidden />
+            {unreadCount > 0 ? (
+              <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-destructive-foreground" data-testid="notifications-unread">
+                {unreadCount > 99 ? '99+' : unreadCount}
+              </span>
+            ) : null}
+          </Link>
           <UserMenu email={email} role={role} />
         </div>
       </header>
