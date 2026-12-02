@@ -1,4 +1,6 @@
+import Link from 'next/link';
 import { supabaseServer } from '@/lib/supabase/server';
+import { Button } from '@/components/ui/button';
 import { InviteForm } from './invite-form';
 import { AddStaffModal } from './add-staff-modal';
 import { InvitationRow } from './invitation-row';
@@ -37,12 +39,19 @@ export default async function StaffPage() {
           </p>
         </div>
         {firstCampus && actor && STAFF_REGISTRAR_ROLES.includes(actor.role) && (
-          <AddStaffModal
-            campusId={firstCampus.id}
-            campusName={firstCampus.name}
-            subjects={subjects ?? []}
-            departments={departments ?? []}
-          />
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline">
+              <Link href="/staff/import" data-testid="import-staff-link">
+                Import staff from Excel
+              </Link>
+            </Button>
+            <AddStaffModal
+              campusId={firstCampus.id}
+              campusName={firstCampus.name}
+              subjects={subjects ?? []}
+              departments={departments ?? []}
+            />
+          </div>
         )}
       </div>
       {firstCampus && actor && ['super_admin', 'owner', 'principal'].includes(actor.role) && (

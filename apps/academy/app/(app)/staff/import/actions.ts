@@ -1,0 +1,70 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { supabaseServer } from '@/lib/supabase/server';
+import { parseCsv } from '@/lib/student-import';
+import { todayPk } from '@/lib/dates';
+import { MAX_STAFF_IMPORT_ROWS, mapStaffHeader, staffImportValuesSchema, validateStaffRows, type StaffImportRow } from '@/lib/staff-import';
+
+const MAX_FILE_SIZE = 2 * 1024 * 1024;
+
+/** Reads the file and checks every row. Saves nothing. */
+export async function checkStaffImport(formData: FormData): Promise<{ error: string | null; rows?: StaffImportRow[] }> {
+  const file = formData.get('file');
+  if (!(file instanceof File) || file.size === 0) return { error: 'Choose a CSV file.' };
+  if (file.size > MAX_FILE_SIZE) return { error: 'The file is larger than 2 MB.' };
+  if (!/\.csv$/i.test(file.name)) return { error: 'Save the sheet as CSV first: in Excel, File → Save As → CSV.' };
+
+  const matrix = parseCsv(await file.text());
+  if (matrix.length < 2) return { error: 'The file has no staff rows under the header.' };
+  const header = mapStaffHeader(matrix[0]!);
+  if (!header.ok) return { error: header.message };
+  if (matrix.length - 1 > MAX_STAFF_IMPORT_ROWS) return { error: `Import at most ${MAX_STAFF_IMPORT_ROWS} staff at a time.` };
+
+  const supabase = await supabaseServer();
+  const { data: departments } = await supabase.from('department').select('id, code, name_en');
+  // Staff CNICs are not readable here (they are private to HR), so a CNIC already on staff is
+  // caught when the row is saved, and reported in the import result.
+  return { error: null, rows: validateStaffRows(matrix.slice(1), header.index, departments ?? [], todayPk()) };
+}
+
+/** Registers each checked row, the same way the Register Staff form does. No logins or invitations. */
+export async function importStaff(
+  campusId: string,
+  rows: StaffImportRow[],
+): Promise<{ error: string | null; created?: number; failed?: { rowNo: number; name: string; error: string }[] }> {
+  const ready = rows.filter((r) => r.values);
+  if (!campusId || ready.length === 0) return { error: 'There are no rows ready to import.' };
+  if (ready.length > MAX_STAFF_IMPORT_ROWS) return { error: `Import at most ${MAX_STAFF_IMPORT_ROWS} staff at a time.` };
+
+  const supabase = await supabaseServer();
+  let created = 0;
+  const failed: { rowNo: number; name: string; error: string }[] = [];
+  for (const { rowNo, name, values } of ready) {
+    const checked = staffImportValuesSchema.safeParse(values);
+    if (!checked.success) {
+      failed.push({ rowNo, name, error: 'This row changed after it was checked. Check the file again.' });
+      continue;
+    }
+    const v = checked.data;
+    const { error } = await supabase.rpc('register_staff_member', {
+      p_campus_id: campusId,
+      p_full_name: v.fullName,
+      p_gender: v.gender,
+      p_id_document_type: 'cnic',
+      p_cnic: v.cnic,
+      p_dob: v.dob,
+      p_doj: v.doj,
+      p_mobile: v.mobile,
+      p_role: v.role,
+      p_contract_type: v.contractType,
+      p_department_id: v.departmentId || undefined,
+    });
+    if (!error) created++;
+    else if (error.message.includes('FORBIDDEN')) return { error: 'You do not have permission to register staff.', created, failed };
+    else failed.push({ rowNo, name, error: error.message.includes('CNIC_CONFLICT') ? 'Already on staff (same CNIC).' : 'Could not be saved. Try this row again.' });
+  }
+  revalidatePath('/staff');
+  revalidatePath('/staff/directory');
+  return { error: null, created, failed };
+}
