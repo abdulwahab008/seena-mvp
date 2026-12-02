@@ -124,6 +124,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // failed resolve falls back to the last-known-good set rather than blacking
   // out every optional module. Hiding a nav item is presentation only — each
   // gated module is enforced by its own RLS policy and write trigger.
+  const { count: unreadCount } = await supabase.from('user_notification').select('id', { count: 'exact', head: true }).is('read_at', null);
   const { data: resolved, error: featureError } = await supabase.rpc('resolved_features');
   const { features, stale } = resolveFeatureSet(appUser.tenant_id, resolved, featureError);
   if (stale) logFeatureResolveFailure(appUser.tenant_id, featureError);
@@ -141,6 +142,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           impersonating={!!imp}
           campuses={campusRows ?? []}
           activeCampusId={activeCampus?.id ?? null}
+          unreadCount={unreadCount ?? 0}
         />
         <main className="mx-auto w-full max-w-[90rem] flex-1 px-4 py-6 sm:px-6 lg:px-8">
           <SectionTabs role={appUser.app_role} features={features} />
