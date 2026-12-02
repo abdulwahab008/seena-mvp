@@ -8,7 +8,6 @@ import {
   Layers,
   Plus,
   School,
-  UserCheck,
   Users,
   Search,
   CheckCircle2,
@@ -23,6 +22,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Modal } from '@/components/ui/modal';
 import { DatePicker } from '@/components/ui/date-picker';
 import { createSection, assignClassTeacher, createClassLevel, renameClassLevel, setSectionCapacity } from './actions';
+import { SameSectionsModal } from './same-sections-modal';
+import { SectionActions } from './section-actions';
 import { todayPk } from '@/lib/dates';
 import { roleLabel } from '@/lib/staff-roles';
 import { useRouter } from 'next/navigation';
@@ -70,6 +71,7 @@ export function ClassesSectionsView({
   const [newShift, setNewShift] = React.useState('MORNING');
   const [isCreating, startCreateTransition] = React.useTransition();
 
+  const [sameSectionsOpen, setSameSectionsOpen] = React.useState(false);
   const [classModalOpen, setClassModalOpen] = React.useState(false);
   const [newClassName, setNewClassName] = React.useState('');
   const [newClassCode, setNewClassCode] = React.useState('');
@@ -258,6 +260,12 @@ export function ClassesSectionsView({
             <Plus className="h-4 w-4" />
             <span>Add Class</span>
           </Button>
+          {campus && currentSession && (
+            <Button variant="outline" onClick={() => setSameSectionsOpen(true)} className="gap-1.5" data-testid="same-sections-btn">
+              <Layers className="h-4 w-4" />
+              <span>Same sections for all classes</span>
+            </Button>
+          )}
           <Button
             onClick={() => handleOpenAddModal()}
             className="gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm"
@@ -390,90 +398,76 @@ export function ClassesSectionsView({
                       </Button>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                      {classSections.map((sec) => {
-                        const enrolled = studentCountMap[sec.id] ?? 0;
-                        const capacity = sec.capacity || 40;
-                        const occupancy = Math.round((enrolled / capacity) * 100);
-                        const teacherId = teacherAssignmentMap[sec.id];
-                        const teacherName = teacherId ? staffMap[teacherId] : null;
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="text-left text-xs text-muted-foreground">
+                          <th className="pb-2 font-medium">Section</th>
+                          <th className="pb-2 font-medium">Students</th>
+                          <th className="pb-2 font-medium">Class teacher</th>
+                          <th className="pb-2" />
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y">
+                        {classSections.map((sec) => {
+                          const enrolled = studentCountMap[sec.id] ?? 0;
+                          const capacity = sec.capacity || 40;
+                          const occupancy = Math.round((enrolled / capacity) * 100);
+                          const teacherId = teacherAssignmentMap[sec.id];
+                          const teacherName = teacherId ? staffMap[teacherId] : null;
 
-                        return (
-                          <div
-                            key={sec.id}
-                            className="border rounded-lg p-3.5 bg-card hover:border-indigo-200 dark:hover:border-indigo-900 transition-colors space-y-3"
-                            data-testid={`section-card-${sec.name}`}
-                          >
-                            <div className="flex items-center justify-between">
-                              <div className="flex items-center gap-2">
-                                <span className="font-bold text-base text-foreground">Section {sec.name}</span>
-                                <Badge variant="default" className="text-[10px] px-1.5 py-0 h-4 uppercase">
-                                  {sec.shift}
-                                </Badge>
-                              </div>
-                              <Badge
-                                variant={occupancy >= 100 ? 'destructive' : occupancy >= 80 ? 'outline' : 'default'}
-                                className="text-xs"
-                              >
-                                {enrolled} / {capacity}
-                              </Badge>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={() => setCapacityEdit({ id: sec.id, name: sec.name, capacity: String(capacity) })}
-                                className="h-6 text-[11px] px-2"
-                                data-testid={`edit-capacity-${sec.name}`}
-                              >
-                                Seats
-                              </Button>
-                            </div>
-
-                            {/* Occupancy Progress Bar */}
-                            <div className="space-y-1">
-                              <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
-                                <div
-                                  className={`h-full transition-all ${
-                                    occupancy >= 100
-                                      ? 'bg-destructive'
-                                      : occupancy >= 80
-                                      ? 'bg-amber-500'
-                                      : 'bg-emerald-500'
-                                  }`}
-                                  style={{ width: `${Math.min(occupancy, 100)}%` }}
-                                />
-                              </div>
-                              <div className="flex justify-between text-[11px] text-muted-foreground">
-                                <span>{capacity - enrolled > 0 ? `${capacity - enrolled} seats left` : 'Section full'}</span>
-                                <span>{occupancy}%</span>
-                              </div>
-                            </div>
-
-                            {/* Class In-Charge (Homeroom Teacher) */}
-                            <div className="pt-2 border-t flex items-center justify-between gap-2">
-                              <div className="min-w-0 flex items-center gap-1.5 text-xs">
-                                <UserCheck className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                                <span className="truncate text-muted-foreground">
-                                  {teacherName ? (
-                                    <span className="font-medium text-foreground">{teacherName}</span>
-                                  ) : (
-                                    <span className="italic text-amber-600 dark:text-amber-400">Unassigned</span>
-                                  )}
-                                </span>
-                              </div>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={() => handleOpenAssignModal(sec, cl.name_en)}
-                                className="h-6 text-[11px] px-2 text-indigo-600 dark:text-indigo-400 hover:text-indigo-700"
-                                data-testid={`assign-teacher-${sec.id}`}
-                              >
-                                {teacherName ? 'Change' : 'Assign'}
-                              </Button>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
+                          return (
+                            <tr key={sec.id} data-testid={`section-card-${sec.name}`}>
+                              <td className="py-2.5 pr-3">
+                                <span className="font-medium text-foreground">{sec.name}</span>
+                                {sec.shift === 'AFTERNOON' && <span className="ml-2 text-xs text-muted-foreground">Afternoon</span>}
+                              </td>
+                              <td className="py-2.5 pr-3">
+                                <div className="flex items-center gap-2">
+                                  <span className="tabular-nums">
+                                    {enrolled} / {capacity}
+                                  </span>
+                                  <div className="hidden h-1.5 w-20 overflow-hidden rounded-full bg-muted sm:block" title={`${occupancy}% full`}>
+                                    <div
+                                      className={occupancy >= 100 ? 'h-full bg-destructive' : occupancy >= 80 ? 'h-full bg-amber-500' : 'h-full bg-emerald-500'}
+                                      style={{ width: `${Math.min(occupancy, 100)}%` }}
+                                    />
+                                  </div>
+                                  {occupancy >= 100 && <span className="text-xs text-destructive">Full</span>}
+                                </div>
+                              </td>
+                              <td className="py-2.5 pr-3">
+                                {teacherName ? (
+                                  <span className="text-foreground">{teacherName}</span>
+                                ) : (
+                                  <span className="text-muted-foreground">Not assigned</span>
+                                )}
+                              </td>
+                              <td className="py-2.5 text-right whitespace-nowrap">
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => handleOpenAssignModal(sec, cl.name_en)}
+                                  className="h-7 text-xs"
+                                  data-testid={`assign-teacher-${sec.id}`}
+                                >
+                                  {teacherName ? 'Change teacher' : 'Assign teacher'}
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => setCapacityEdit({ id: sec.id, name: sec.name, capacity: String(capacity) })}
+                                  className="h-7 text-xs"
+                                  data-testid={`edit-capacity-${sec.name}`}
+                                >
+                                  Seats
+                                </Button>
+                                <SectionActions section={sec} className={cl.name_en} />
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
                   )}
                 </CardContent>
               </Card>
@@ -620,6 +614,17 @@ export function ClassesSectionsView({
           </div>
         </form>
       </Modal>
+
+      {campus && currentSession && sameSectionsOpen && (
+        <SameSectionsModal
+          open
+          onClose={() => setSameSectionsOpen(false)}
+          campusId={campus.id}
+          sessionId={currentSession.id}
+          classLevels={classLevels}
+          sections={sections}
+        />
+      )}
 
       <Modal open={renaming !== null} onClose={() => setRenaming(null)} title="Rename Class" description="The class code stays the same.">
         <form onSubmit={handleRenameClass} className="space-y-4">

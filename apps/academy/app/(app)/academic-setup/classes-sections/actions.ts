@@ -125,6 +125,55 @@ export async function createSection(formData: FormData): Promise<{ error: string
   return { error: null, sectionId: data as string };
 }
 
+const sameSectionsSchema = z.object({
+  campusId: z.string().uuid(),
+  sessionId: z.string().uuid(),
+  classLevelIds: z.array(z.string().uuid()).min(1, 'Choose at least one class.'),
+  names: z
+    .array(z.string().trim().toUpperCase().min(1).max(10, 'A section name can be at most 10 characters.'))
+    .min(1, 'Type at least one section name, e.g. A, B, C.')
+    .max(26, 'At most 26 sections per class.'),
+  capacity: z.coerce.number().int().min(1, 'Seats must be between 1 and 200.').max(200, 'Seats must be between 1 and 200.'),
+  shift: z.enum(['MORNING', 'AFTERNOON']),
+});
+
+// Gives every chosen class the same sections in one go (A, B, C ...). A class that already has one
+// of those sections keeps it as it is, so running it twice changes nothing.
+export async function createSameSections(
+  input: z.input<typeof sameSectionsSchema>,
+): Promise<{ error: string | null; created?: number; skipped?: number }> {
+  const parsed = sameSectionsSchema.safeParse(input);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the form.' };
+  const { campusId, sessionId, classLevelIds, capacity, shift } = parsed.data;
+  const names = Array.from(new Set(parsed.data.names));
+
+  const supabase = await supabaseServer();
+  let created = 0;
+  let skipped = 0;
+  for (const classLevelId of classLevelIds) {
+    for (const name of names) {
+      const { error } = await supabase.rpc('create_section', {
+        p_campus_id: campusId,
+        p_session_id: sessionId,
+        p_class_level_id: classLevelId,
+        p_name: name,
+        p_capacity: capacity,
+        p_shift: shift,
+      });
+      if (!error) created++;
+      else if (error.message.includes('SECTION_NAME_DUPLICATE')) skipped++;
+      else {
+        revalidatePath('/academic-setup/classes-sections');
+        if (error.message.includes('FORBIDDEN')) return { error: 'You do not have permission to create sections.', created, skipped };
+        return { error: `Stopped after ${created} sections: could not create section ${name}. Try again.`, created, skipped };
+      }
+    }
+  }
+  revalidatePath('/academic-setup/classes-sections');
+  revalidatePath('/admissions/walk-in');
+  return { error: null, created, skipped };
+}
+
 export async function setSectionCapacity(sectionId: string, capacity: string): Promise<{ error: string | null }> {
   const parsed = z
     .object({ sectionId: z.string().uuid(), capacity: z.coerce.number().int('Enter a whole number').min(1, 'Seat capacity must be between 1 and 200.').max(200, 'Seat capacity must be between 1 and 200.') })
@@ -190,4 +239,33 @@ export async function autoPlaceStudents(classLevelId: string, sessionId: string,
   revalidatePath('/academic-setup/classes-sections');
   const placed = (data as { placed?: number } | null)?.placed ?? p.data.studentIds.length;
   return { error: null, message: `Placed ${placed} student${placed === 1 ? '' : 's'} in the emptiest sections.` };
+}
+
+export async function renameSection(sectionId: string, name: string): Promise<{ error: string | null }> {
+  const parsed = z.object({ sectionId: z.string().uuid(), name: z.string().trim().min(1, 'Type a section name.').max(10, 'A section name can be at most 10 characters.') }).safeParse({ sectionId, name });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the name.' };
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc('rename_section', { p_section_id: parsed.data.sectionId, p_name: parsed.data.name });
+  if (error) {
+    if (error.message.includes('SECTION_NAME_DUPLICATE')) return { error: `This class already has a section named ${parsed.data.name.toUpperCase()}.` };
+    if (error.message.includes('FORBIDDEN')) return { error: 'You do not have permission to rename sections.' };
+    return { error: 'Could not rename the section. Try again.' };
+  }
+  revalidatePath('/academic-setup/classes-sections');
+  return { error: null };
+}
+
+export async function deleteSection(sectionId: string): Promise<{ error: string | null }> {
+  if (!z.string().uuid().safeParse(sectionId).success) return { error: 'Section not found.' };
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc('delete_section', { p_section_id: sectionId });
+  if (error) {
+    if (error.message.includes('SECTION_HAS_STUDENTS')) return { error: 'This section has had students, so it cannot be deleted. Move them to another section, or rename this one instead.' };
+    if (error.message.includes('SECTION_IN_USE')) return { error: 'This section is used elsewhere (for example in fees or exams), so it cannot be deleted.' };
+    if (error.message.includes('FORBIDDEN')) return { error: 'You do not have permission to delete sections.' };
+    return { error: 'Could not delete the section. Try again.' };
+  }
+  revalidatePath('/academic-setup/classes-sections');
+  revalidatePath('/admissions/walk-in');
+  return { error: null };
 }
