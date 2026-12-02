@@ -72,6 +72,9 @@ export async function renderPdf(doc: PrintDocument): Promise<Buffer> {
   try {
     browser = await launchBrowser();
   } catch (cause) {
+    // Callers answer with a plain 503; the reason belongs in the server log, or a failure on
+    // Vercel (a Node version the serverless Chromium does not support, a missing binary) is invisible.
+    console.error('[pdf] could not start Chromium:', cause instanceof Error ? cause.message : cause);
     throw new RendererUnavailableError(cause);
   }
 
