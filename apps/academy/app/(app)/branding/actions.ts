@@ -92,13 +92,3 @@ export async function setTenantTheme(_prev: SetTenantThemeState, formData: FormD
   revalidatePath('/branding');
   return { error: null };
 }
-
-export async function getBrandingAssetSignedUrl(assetId: string): Promise<{ error: string | null; url: string | null }> {
-  const supabase = await supabaseServer();
-  const { data: asset, error: fetchError } = await supabase.from('branding_asset').select('storage_path').eq('id', assetId).single();
-  if (fetchError || !asset) return { error: 'Asset not found.', url: null };
-
-  const { data, error } = await supabase.storage.from('branding').createSignedUrl(asset.storage_path, 900);
-  if (error || !data) return { error: 'Could not generate a preview link.', url: null };
-  return { error: null, url: data.signedUrl };
-}
