@@ -2,8 +2,9 @@
 
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
-import { campusBoardSchema, subjectBoardCodeSchema, homeworkLoadSchema, homeworkNotificationCapSchema, markPrecisionSchema, sectionStreamSchema, streamSchema } from '@/lib/validation';
+import { BOARD_LABEL, subjectBoardCodeSchema, homeworkLoadSchema, homeworkNotificationCapSchema, markPrecisionSchema, sectionStreamSchema, streamSchema } from '@/lib/validation';
 import { parseValues, rpcError, type ActionResult } from '@/lib/transport/rpc';
+import { boardByCode } from '@/lib/pakistan-boards';
 
 const MESSAGES = {
   uq_stream_tenant_code: 'A stream with this code already exists.',
@@ -54,12 +55,53 @@ export async function setSectionStream(values: Record<string, string>): Promise<
   return done('Section stream saved.');
 }
 
-export async function setCampusBoard(values: Record<string, string>): Promise<ActionResult> {
-  const p = parseValues(campusBoardSchema, values);
-  if (!p.ok) return { error: p.error };
+export async function setCampusBoardByName(campusId: string, boardCode: string): Promise<ActionResult> {
+  const board = boardByCode(boardCode);
+  if (!board) return { error: 'Choose a board.' };
   const supabase = await supabaseServer();
-  const { error } = await supabase.rpc('set_campus_board', { p_campus_id: p.data.campusId, p_board: p.data.board });
-  return error ? { error: rpcError(error.message, MESSAGES) } : done('Exam board saved.');
+  const { error } = await supabase.rpc('set_campus_board_name', {
+    p_campus_id: campusId,
+    p_board: board.family,
+    p_board_code: board.code,
+    p_board_name: board.name,
+  });
+  return error ? { error: rpcError(error.message, MESSAGES) } : done(`Board saved: ${board.name}.`);
+}
+
+// Groups most Pakistani schools offer, so a new school adds them with one click.
+const STANDARD_STREAMS = {
+  matric: { fromCode: '9', streams: [{ code: 'SCI', nameEn: 'Science', nameUr: 'سائنس' }, { code: 'ARTS', nameEn: 'Arts', nameUr: 'آرٹس' }] },
+  inter: {
+    fromCode: '11',
+    streams: [
+      { code: 'PRE-MED', nameEn: 'Pre-Medical', nameUr: 'پری میڈیکل' },
+      { code: 'PRE-ENG', nameEn: 'Pre-Engineering', nameUr: 'پری انجینئرنگ' },
+      { code: 'ICS', nameEn: 'ICS', nameUr: 'آئی سی ایس' },
+      { code: 'ICOM', nameEn: 'I.Com', nameUr: 'آئی کام' },
+    ],
+  },
+} as const;
+
+export async function addStandardStreams(kind: keyof typeof STANDARD_STREAMS, family: string): Promise<ActionResult> {
+  const set = STANDARD_STREAMS[kind];
+  if (!set || !(family in BOARD_LABEL)) return { error: 'Set the exam board first.' };
+  const supabase = await supabaseServer();
+  const { data: from } = await supabase.from('class_level').select('ordinal').eq('code', set.fromCode).maybeSingle();
+  if (!from) return { error: `This school has no Class ${set.fromCode}. Add it in Classes & Sections first.` };
+  const { data: existing } = await supabase.from('stream').select('code');
+  const have = new Set((existing ?? []).map((s) => s.code));
+  let added = 0;
+  for (const s of set.streams) {
+    if (have.has(s.code)) continue;
+    const { error } = await supabase.rpc('create_stream', { p_code: s.code, p_name_en: s.nameEn, p_name_ur: s.nameUr, p_board: family as keyof typeof BOARD_LABEL, p_applies_from_ordinal: from.ordinal });
+    if (error) return { error: rpcError(error.message, MESSAGES) };
+    added++;
+  }
+  return done(added ? `Added ${added} ${added === 1 ? 'group' : 'groups'}.` : 'These groups are already there.');
+}
+
+export async function setSectionStreamTo(sectionId: string, streamId: string): Promise<ActionResult> {
+  return setSectionStream({ sectionId, streamId });
 }
 
 export async function setMarkPrecision(values: Record<string, string>): Promise<ActionResult> {

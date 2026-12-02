@@ -138,7 +138,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { href: '/academic-setup/classes-sections', label: 'Classes & Sections', roles: [...TEACHING_ROLES, 'admissions_officer'] },
       { href: '/academic-setup/subjects', label: 'Subjects', roles: [...TEACHING_ROLES, 'admissions_officer'] },
       { href: '/academic-setup/rooms', label: 'Rooms' },
-      { href: '/academic-setup/streams', label: 'Board, Streams & Rules', roles: ['super_admin', 'owner', 'principal'] },
+      { href: '/academic-setup/streams', label: 'Board, Groups & Rules', roles: ['super_admin', 'owner', 'principal'] },
       {
         href: '/academic-setup/competency',
         label: 'Teacher Subjects',

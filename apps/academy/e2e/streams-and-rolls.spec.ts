@@ -9,42 +9,55 @@ test('an owner sets the campus exam board, adds a stream and puts a section on i
   if (subjectError) throw subjectError;
   await signInAs(page, seed.email);
 
+  const { data: campus } = await seed.db.from('campus').select('id').eq('tenant_id', seed.tenant).single();
+  const { data: session } = await seed.db.from('academic_session').select('id').eq('tenant_id', seed.tenant).eq('is_current', true).limit(1).single();
+  const { data: class9 } = await seed.db.from('class_level').select('id').eq('tenant_id', seed.tenant).eq('code', '9').single();
+  const { error: sectionError } = await seed.db.from('class_section').insert({ tenant_id: seed.tenant, campus_id: campus!.id, session_id: session!.id, class_level_id: class9!.id, name: 'B', capacity: 40 });
+  if (sectionError) throw sectionError;
+
   await page.goto('/academic-setup/streams');
-  const board = page.getByTestId('campus-board-form');
-  await board.getByLabel('Campus').selectOption({ index: 0 });
-  await board.getByLabel('Board').selectOption('PUNJAB');
-  await page.getByTestId('campus-board-form-submit').click();
-  await expect(page.getByTestId('campus-boards')).toContainText('BISE Punjab');
+  // Province first, then only that province's boards.
+  const picker = page.locator('[data-testid^="board-picker-"]').first();
+  await expect(picker.getByLabel('Board')).toBeDisabled();
+  await picker.getByLabel('Province').selectOption('Punjab');
+  await expect(picker.getByLabel('Board').locator('option')).toHaveCount(10);
+  await picker.getByLabel('Board').selectOption({ label: 'BISE Rawalpindi' });
+  await picker.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Board saved: BISE Rawalpindi.')).toBeVisible();
+  await expect(page.getByTestId('campus-boards')).toContainText('BISE Rawalpindi');
+  await expect.poll(async () => (await seed.db.from('campus_setting').select('value').eq('campus_id', campus!.id).eq('key', 'board').single()).data?.value).toBe('PUNJAB');
 
-  const form = page.getByTestId('stream-form');
-  await form.getByLabel('Code').fill('SCI');
-  await form.getByLabel('Name', { exact: true }).fill('Science');
-  await form.getByLabel('Board').selectOption('PUNJAB');
-  await form.getByLabel('Starts from class').selectOption({ index: 1 });
-  await page.getByTestId('stream-form-submit').click();
+  // One click adds Science and Arts from Class 9, then the Class 9 section is put in Science.
+  await page.getByTestId('add-matric-groups').click();
+  await expect(page.getByText('Added 2 groups.')).toBeVisible();
   await expect(page.getByTestId('stream-SCI')).toContainText('Science');
-
-  const sec = page.getByTestId('section-stream-form');
-  await sec.getByLabel('Section').selectOption({ index: 1 });
-  await sec.getByLabel('Stream').selectOption({ label: 'Science' });
-  await page.getByTestId('section-stream-form-submit').click();
-  await expect.poll(async () => (await seed.db.from('class_section').select('stream_id').eq('tenant_id', seed.tenant).single()).data?.stream_id).toBeTruthy();
+  await page.getByTestId('section-groups').getByRole('combobox').first().selectOption({ label: 'Science' });
+  await expect(page.getByText(/group saved/)).toBeVisible();
+  await expect.poll(async () => (await seed.db.from('class_section').select('stream_id').eq('tenant_id', seed.tenant).eq('name', 'B').single()).data?.stream_id).toBeTruthy();
 
   await page.getByTestId('stream-toggle-SCI').click();
   await expect(page.getByTestId('stream-SCI')).toContainText('Inactive');
 
+  // A group of the school's own.
+  await page.getByText('Add a different group').click();
+  const form = page.getByTestId('stream-form');
+  await form.getByLabel('Name', { exact: true }).fill('Computer Science');
+  await form.getByLabel('Short code').fill('CS');
+  await form.getByLabel('Starts from class').selectOption({ index: 1 });
+  await page.getByTestId('stream-form-submit').click();
+  await expect(page.getByTestId('stream-CS')).toContainText('Computer Science');
+
   const marks = page.getByTestId('mark-precision-form');
-  await marks.getByLabel('Campus').selectOption({ index: 0 });
   await marks.getByLabel('Decimal places').selectOption('1');
   await page.getByTestId('mark-precision-form-submit').click();
-  await expect(page.getByTestId('campus-rules')).toContainText('marks up to 1 decimal place');
+  await expect(page.getByTestId('campus-rules')).toContainText('Marks up to 1 decimal place');
 
   const hw = page.getByTestId('homework-load-form');
-  await hw.getByLabel('Campus').selectOption({ index: 0 });
   await hw.getByLabel('Most assignments a day').fill('3');
   await page.getByTestId('homework-load-form-submit').click();
   await expect(page.getByTestId('campus-rules')).toContainText('at most 3 assignments a day per section');
 
+  await page.getByText('Advanced: subject codes').click();
   const code = page.getByTestId('board-code-form');
   await code.getByLabel('Subject').selectOption({ label: 'Physics' });
   await code.getByLabel('Board', { exact: true }).selectOption('PUNJAB');

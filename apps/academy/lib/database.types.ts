@@ -53131,6 +53131,15 @@ export type Database = {
         }
         Returns: undefined
       }
+      set_campus_board_name: {
+        Args: {
+          p_board: Database['public']['Enums']['board']
+          p_board_code: string
+          p_board_name: string
+          p_campus_id: string
+        }
+        Returns: undefined
+      }
       set_campus_feature_flag: {
         Args: { p_campus_id: string; p_enabled: boolean; p_flag_key: string }
         Returns: undefined
