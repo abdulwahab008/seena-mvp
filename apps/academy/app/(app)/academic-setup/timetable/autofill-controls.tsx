@@ -33,16 +33,22 @@ export function AutofillControls({ versionId, sectionId, sections }: { versionId
     startTransition(async () => {
       let placed = 0;
       const short: string[] = [];
+      const failed: string[] = [];
       for (const s of sections) {
         const r = await autofillSection(versionId, s.id);
-        if (r.error) return void toast.error(`${s.label}: ${r.error}`);
+        if (r.error) {
+          failed.push(`${s.label} (${r.error})`);
+          continue;
+        }
         placed += r.placed ?? 0;
         if (r.unplaced?.length) short.push(s.label);
       }
-      toast.success(
-        `Placed ${placed} ${placed === 1 ? 'period' : 'periods'} across ${sections.length} ${sections.length === 1 ? 'class' : 'classes'}.` +
-          (short.length ? ` Some periods did not fit in: ${short.join(', ')}. Open those classes to see what is missing.` : ''),
-      );
+      const done = sections.length - failed.length;
+      const summary =
+        `Placed ${placed} ${placed === 1 ? 'period' : 'periods'} across ${done} ${done === 1 ? 'class' : 'classes'}.` +
+        (short.length ? ` Some periods did not fit in: ${short.join(', ')}. Open those classes to see what is missing.` : '');
+      if (failed.length) toast.error(`${summary} Not filled: ${failed.join('; ')}`);
+      else toast.success(summary);
     });
   const copy = handleSubmit((v) =>
     startTransition(async () => {

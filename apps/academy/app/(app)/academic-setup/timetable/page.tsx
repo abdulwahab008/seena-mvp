@@ -116,6 +116,7 @@ export default async function TimetablePage({
   const hasAfternoon = (sections ?? []).some((s) => s.shift === 'AFTERNOON');
   const sectionOptions = (sections ?? []).map((s) => ({
     id: s.id,
+    shift: s.shift,
     label: `${(Array.isArray(s.class_level) ? s.class_level[0] : s.class_level)?.name_en ?? ''} ${s.name}`.trim(),
   }));
 
@@ -183,7 +184,11 @@ export default async function TimetablePage({
             <TimetableGrid
               toolbar={
                 selectedVersion?.status === 'DRAFT' && sectionId ? (
-                  <AutofillControls versionId={versionId!} sectionId={sectionId} sections={sectionOptions} />
+                  <AutofillControls
+                    versionId={versionId!}
+                    sectionId={sectionId}
+                    sections={sectionOptions.filter((s) => s.shift === selectedVersion.shift)}
+                  />
                 ) : null
               }
               versions={versions}

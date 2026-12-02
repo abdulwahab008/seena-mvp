@@ -14,6 +14,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/date-picker';
 import { cn } from '@/lib/utils';
+import { todayPk } from '@/lib/dates';
 
 const WEEKDAYS = [
   { value: 1, label: 'Monday' },
@@ -409,7 +410,7 @@ function PublishVersionForm({ versionId }: { versionId: string }) {
     formState: { errors },
   } = useForm<PublishTimetableInput>({
     resolver: zodResolver(publishTimetableSchema),
-    defaultValues: { effectiveFrom: new Date().toLocaleDateString('en-CA'), overrideReason: '' },
+    defaultValues: { effectiveFrom: todayPk(), overrideReason: '' },
   });
 
   const onSubmit = handleSubmit((values) => {

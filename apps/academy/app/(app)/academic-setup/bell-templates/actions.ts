@@ -15,6 +15,8 @@ function mapError(message: string): string {
   if (message.startsWith('BELL_PERIOD_OVERLAP')) return message.replace('BELL_PERIOD_OVERLAP: segments', 'Segments') + ' overlap.';
   if (message.includes('BELL_TEMPLATE_EMPTY')) return 'Add at least one row.';
   if (message.includes('BELL_TEMPLATE_CODE_DUPLICATE')) return 'You already have a timing with this name for this shift.';
+  if (message.includes('BELL_TEMPLATE_IN_USE'))
+    return 'A published timetable uses this timing, so the number of periods cannot change. You can still change the times and breaks.';
   if (message.includes('BELL_TEMPLATE_LOCKED')) return 'This timing is locked because a published timetable uses it.';
   if (message.includes('BELL_TEMPLATE_NOT_FOUND')) return 'Template not found.';
   if (message.includes('BELL_PERIOD_NOT_FOUND')) return 'Segment not found.';
