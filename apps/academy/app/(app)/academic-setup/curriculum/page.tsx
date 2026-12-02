@@ -1,10 +1,10 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { CurriculumMapper } from './curriculum-mapper';
+import { PeriodsTable } from './periods-table';
+import { PageHeader } from '@/components/ui/page-header';
 import { pickActiveCampus } from '@/lib/campus-context';
-import { TimetableJourney } from '../timetable-journey';
 
-export default async function CurriculumPage({ searchParams }: { searchParams: Promise<{ journey?: string }> }) {
-  const { journey } = await searchParams;
+export default async function CurriculumPage() {
   const supabase = await supabaseServer();
 
   // Picks the alphabetically-first active campus, same as every other
@@ -36,7 +36,7 @@ export default async function CurriculumPage({ searchParams }: { searchParams: P
     campusId && sessionId
       ? supabase
           .from('class_subject')
-          .select('id, class_level_id, subject_id, weekly_periods, is_compulsory, elective_bucket')
+          .select('id, class_level_id, subject_id, weekly_periods, is_compulsory, elective_bucket, stream_id')
           .eq('campus_id', campusId)
           .eq('session_id', sessionId)
       : Promise.resolve({ data: [] as never[] }),
@@ -52,22 +52,32 @@ export default async function CurriculumPage({ searchParams }: { searchParams: P
 
   return (
     <div className="space-y-6">
-      {journey && <TimetableJourney step={2} />}
-      <div>
-        <h1 className="text-2xl font-semibold">Curriculum mapping</h1>
-        <p className="text-sm text-muted-foreground">Declare which subjects each class offers and how many periods a week each needs.</p>
-      </div>
+      <PageHeader title="Subjects & Periods" description="Which subjects each class studies, and how many periods a week. The timetable is filled from this." />
       {!campusId || !sessionId ? (
         <p className="text-sm text-muted-foreground">No active campus or session found.</p>
       ) : (
-        <CurriculumMapper
-          campusId={campusId}
-          sessionId={sessionId}
-          classLevels={classLevels ?? []}
-          subjects={subjects ?? []}
-          mappings={mappings ?? []}
-          weeklyLoad={weeklyLoad ?? []}
-        />
+        <>
+          <PeriodsTable
+            campusId={campusId}
+            sessionId={sessionId}
+            classLevels={classLevels ?? []}
+            subjects={subjects ?? []}
+            mappings={(mappings ?? []).filter((m) => m.elective_bucket === null && m.stream_id === null)}
+          />
+          <details className="rounded-lg border bg-card p-4">
+            <summary className="cursor-pointer select-none text-sm font-medium">More options: electives, streams, copying between classes</summary>
+            <div className="pt-4">
+              <CurriculumMapper
+                campusId={campusId}
+                sessionId={sessionId}
+                classLevels={classLevels ?? []}
+                subjects={subjects ?? []}
+                mappings={mappings ?? []}
+                weeklyLoad={weeklyLoad ?? []}
+              />
+            </div>
+          </details>
+        </>
       )}
     </div>
   );

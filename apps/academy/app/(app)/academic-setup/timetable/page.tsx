@@ -6,9 +6,9 @@ import { pickActiveCampus } from '@/lib/campus-context';
 import { ActionForm } from '@/components/action-form';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
+import Link from 'next/link';
 import { currentRole, loose } from '@/lib/transport/rpc';
 import { saveTimetableRules } from './rules-actions';
-import { TimetableJourney } from '../timetable-journey';
 
 export default async function TimetablePage({
   searchParams,
@@ -119,6 +119,20 @@ export default async function TimetablePage({
     label: `${(Array.isArray(s.class_level) ? s.class_level[0] : s.class_level)?.name_en ?? ''} ${s.name}`.trim(),
   }));
 
+  // What "Fill automatically" needs; teachers are optional, the slots just stay unstaffed.
+  const [{ count: timingCount }, { count: plannedCount }] = await Promise.all([
+    campusId
+      ? supabase.from('bell_template').select('id', { count: 'exact', head: true }).eq('campus_id', campusId).eq('is_default', true)
+      : Promise.resolve({ count: 0 }),
+    campusId && sessionId
+      ? supabase.from('class_subject').select('id', { count: 'exact', head: true }).eq('campus_id', campusId).eq('session_id', sessionId).gt('weekly_periods', 0)
+      : Promise.resolve({ count: 0 }),
+  ]);
+  const missing = [
+    !timingCount && { href: '/academic-setup/bell-templates', label: 'School Timings' },
+    !plannedCount && { href: '/academic-setup/curriculum', label: 'Subjects & Periods' },
+  ].filter((m): m is { href: string; label: string } => !!m);
+
   const role = await currentRole(loose(supabase));
   const canSetRules = ['super_admin', 'owner', 'principal'].includes(role);
   const { data: ruleRows } = campusId
@@ -131,11 +145,24 @@ export default async function TimetablePage({
 
   return (
     <div className="space-y-6">
-      <TimetableJourney step={4} />
       <PageHeader
         title="Build timetable"
         description="Fill every class's week automatically, click any period to change it, then publish."
       />
+      {missing.length > 0 && (
+        <p className="rounded-md border border-amber-400 bg-amber-50 p-3 text-sm text-amber-900" data-testid="timetable-missing">
+          Set up{' '}
+          {missing.map((m, i) => (
+            <span key={m.href}>
+              {i > 0 && ' and '}
+              <Link href={m.href} className="font-medium underline">
+                {m.label}
+              </Link>
+            </span>
+          ))}{' '}
+          first. The timetable is filled from them.
+        </p>
+      )}
       {!campusId || !sessionId ? (
         <p className="text-sm text-muted-foreground">No active campus or session found.</p>
       ) : (

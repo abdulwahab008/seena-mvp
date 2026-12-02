@@ -40,7 +40,7 @@ export function SubjectTeacherForm({
     });
 
   return (
-    <Card id="subject-teachers" data-testid="subject-teachers">
+    <Card data-testid="subject-teachers">
       <CardHeader>
         <CardTitle className="text-base">Subject teachers</CardTitle>
         <CardDescription>

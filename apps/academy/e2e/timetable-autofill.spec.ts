@@ -36,17 +36,13 @@ test('the timetable fills a section automatically and copies it to another secti
   await expect(page.getByText('Copied 3 periods.')).toBeVisible();
 });
 
-test('the journey bar shows what is done and every class fills in one click', async ({ page }) => {
+test('every class fills in one click and a period opens in the editor', async ({ page }) => {
   const { owner, secA, version } = await seed();
   await signInAs(page, owner.email);
   await page.goto(`/academic-setup/timetable?version=${version.id}&section=${secA.id}`);
 
-  const journey = page.getByTestId('timetable-journey');
-  await expect(journey.getByRole('link', { name: /School timings/ }).getByLabel('done')).toBeVisible();
-  await expect(journey.getByRole('link', { name: /Subjects per class/ }).getByLabel('done')).toBeVisible();
-  // No teacher is assigned to any section yet, so the step bar says so before filling.
-  await expect(page.getByTestId('journey-missing')).toContainText('Teachers');
-  await expect(page.getByTestId('journey-next')).toHaveAttribute('href', '/academic-setup/timetable-export');
+  // Timings and subjects are set, so nothing is flagged as missing.
+  await expect(page.getByTestId('timetable-missing')).toHaveCount(0);
 
   await page.getByTestId('fill-all-classes').click();
   await expect(page.getByText('Placed 6 periods across 2 classes.')).toBeVisible();

@@ -8,7 +8,6 @@ import {
   Building2,
   Bus,
   BedDouble,
-  CalendarClock,
   ClipboardCheck,
   FileBarChart,
   GraduationCap,
@@ -32,8 +31,6 @@ export type NavItem = {
   href: string;
   /** Related pages shown as tabs across the top of each other instead of as separate sidebar links. */
   tabs?: NavTab[];
-  /** The pages are steps of one journey with their own step bar, so the plain tab bar is not drawn. */
-  journey?: boolean;
   label: string;
   /** Extra path prefixes that should also light this item up. */
   match?: string[];
@@ -226,11 +223,25 @@ export const NAV_SECTIONS: NavSection[] = [
           { href: '/academic-setup/syllabus', label: 'Syllabus' },
           { href: '/syllabus-coverage', label: 'Coverage' },
           { href: '/syllabus-variance', label: 'Variance' },
-          { href: '/academic-setup/curriculum', label: 'Curriculum' },
           { href: '/academic-setup/curriculum-reports', label: 'Curriculum Reports', roles: ACADEMIC_LEADS },
         ],
       },
       { href: '/academic-setup/rooms', label: 'Rooms' },
+      {
+        href: '/academic-setup/bell-templates',
+        label: 'Timetable',
+        // Left to right is the order a new school sets a timetable up in.
+        tabs: [
+          { href: '/academic-setup/bell-templates', label: 'School Timings' },
+          { href: '/academic-setup/curriculum', label: 'Subjects & Periods' },
+          { href: '/academic-setup/timetable-teachers', label: 'Teachers', roles: ACADEMIC_LEADS },
+          { href: '/academic-setup/timetable', label: 'Timetable' },
+          { href: '/academic-setup/substitutions', label: 'Substitutions' },
+          { href: '/academic-setup/free-periods', label: 'Free Teachers & Rooms' },
+          { href: '/academic-setup/timetable-export', label: 'Print' },
+        ],
+      },
+      { href: '/my-timetable', label: 'My Timetable' },
       { href: '/homework', label: 'Homework', feature: 'module.homework' },
       { href: '/quizzes', label: 'Online Quizzes' },
       { href: '/live-classes', label: 'Live Classes' },
@@ -253,27 +264,6 @@ export const NAV_SECTIONS: NavSection[] = [
           { href: '/academic-setup/teachable-subjects', label: 'Teachable Subjects', roles: ACADEMIC_LEADS },
         ],
       },
-    ],
-  },
-  {
-    id: 'timetable',
-    group: 'Teaching',
-    label: 'Timetable',
-    icon: CalendarClock,
-    items: [
-      {
-        href: '/academic-setup/timetable',
-        label: 'Timetable',
-        journey: true,
-        tabs: [
-          { href: '/academic-setup/bell-templates', label: 'School Timings' },
-          { href: '/academic-setup/timetable', label: 'Timetable' },
-          { href: '/academic-setup/timetable-export', label: 'Print & Export' },
-        ],
-      },
-      { href: '/academic-setup/substitutions', label: 'Substitutions' },
-      { href: '/academic-setup/free-periods', label: 'Free Teachers & Rooms' },
-      { href: '/my-timetable', label: 'My Timetable' },
     ],
   },
   {

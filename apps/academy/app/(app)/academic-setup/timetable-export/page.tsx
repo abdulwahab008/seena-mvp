@@ -1,6 +1,5 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import type { TimetableExportLayout } from '@/lib/validation';
-import { TimetableJourney } from '../timetable-journey';
 import { TimetableExportView, type ExportJobRow, type StaffOption, type VersionOption } from './timetable-export-view';
 
 const ADMIN_ROLES = ['super_admin', 'owner', 'principal', 'vice_principal', 'exam_controller'];
@@ -64,7 +63,6 @@ export default async function TimetableExportPage() {
 
   return (
     <div className="space-y-6">
-      {isAdmin && <TimetableJourney step={5} />}
       <div>
         <h1 className="text-2xl font-semibold">Timetable print &amp; export</h1>
         <p className="text-sm text-muted-foreground">

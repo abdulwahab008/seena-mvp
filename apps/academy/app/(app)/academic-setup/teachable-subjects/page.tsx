@@ -1,12 +1,8 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { CreateTeachableSubjectForm } from './create-teachable-subject-form';
 import { TeachableSubjectList, type GrantRow } from './teachable-subject-list';
-import { SubjectTeacherForm } from './subject-teacher-form';
-import { pickActiveCampus } from '@/lib/campus-context';
-import { TimetableJourney } from '../timetable-journey';
 
-export default async function TeachableSubjectsPage({ searchParams }: { searchParams: Promise<{ journey?: string }> }) {
-  const { journey } = await searchParams;
+export default async function TeachableSubjectsPage() {
   const supabase = await supabaseServer();
 
   const { data: staff } = await supabase
@@ -25,50 +21,8 @@ export default async function TeachableSubjectsPage({ searchParams }: { searchPa
     )
     .order('created_at', { ascending: false });
 
-  const { data: campuses } = await supabase.from('campus').select('id').eq('status', 'active').order('code');
-  const campusId = (await pickActiveCampus(campuses))?.id;
-  const { data: sections } = campusId
-    ? await supabase
-        .from('class_section')
-        .select('id, name, class_level(name_en, ordinal)')
-        .eq('campus_id', campusId)
-        .eq('is_active', true)
-    : { data: [] as never[] };
-  const sectionOptions = (sections ?? [])
-    .map((s) => {
-      const cl = Array.isArray(s.class_level) ? s.class_level[0] : s.class_level;
-      return { id: s.id, label: `${cl?.name_en ?? ''} ${s.name}`.trim(), ordinal: cl?.ordinal ?? 0 };
-    })
-    .sort((a, b) => a.ordinal - b.ordinal || a.label.localeCompare(b.label));
-  const { data: allocations } = await supabase
-    .from('section_subject_teacher')
-    .select('id, section_id, subject_id, staff_id')
-    .is('effective_to', null);
-  const sectionLabel = new Map(sectionOptions.map((o) => [o.id, o.label]));
-  const subjectLabel = new Map((subjects ?? []).map((x) => [x.id, x.name_en]));
-  const teacherLabel = new Map((staff ?? []).map((x) => [x.user_id, x.full_name]));
-  const allocationRows = (allocations ?? [])
-    .filter((a) => sectionLabel.has(a.section_id))
-    .map((a) => ({
-      id: a.id,
-      section: sectionLabel.get(a.section_id) ?? '',
-      subject: subjectLabel.get(a.subject_id) ?? '',
-      teacher: (a.staff_id && teacherLabel.get(a.staff_id)) || '',
-    }));
-
-  // In the timetable journey this is the step's whole point, so it comes first.
-  const teachersForm = (
-    <SubjectTeacherForm
-      sections={sectionOptions.map(({ id, label }) => ({ id, label }))}
-      subjects={(subjects ?? []).map((x) => ({ id: x.id, label: `${x.name_en} (${x.code})` }))}
-      teachers={(staff ?? []).map((x) => ({ id: x.user_id, label: x.full_name }))}
-      rows={allocationRows}
-    />
-  );
-
   return (
     <div className="space-y-6">
-      {journey && <TimetableJourney step={3} />}
       <div>
         <h1 className="text-2xl font-semibold">Teachable Subjects</h1>
         <p className="text-sm text-muted-foreground">
@@ -76,10 +30,8 @@ export default async function TeachableSubjectsPage({ searchParams }: { searchPa
           out-of-scope assignment unless a Principal overrides it with a reason.
         </p>
       </div>
-      {journey && teachersForm}
       <CreateTeachableSubjectForm staff={staff ?? []} subjects={subjects ?? []} classLevels={classLevels ?? []} streams={streams ?? []} />
       <TeachableSubjectList grants={(grants ?? []) as unknown as GrantRow[]} />
-      {!journey && teachersForm}
     </div>
   );
 }
