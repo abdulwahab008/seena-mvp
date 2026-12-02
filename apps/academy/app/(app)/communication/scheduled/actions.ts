@@ -292,6 +292,7 @@ export async function scheduleCampaignAction(input: {
   scheduledAt: string; // ISO string or local PKT string
   isEmergency?: boolean;
   emergencyBypassReason?: string | null;
+  draftId?: string | null;
 }): Promise<{ ok: boolean; campaignId?: string; data?: ScheduledSendsData; error?: string }> {
   try {
     const { client, tenantId, campusId } = await resolveTenantAndCampus();
@@ -338,6 +339,9 @@ export async function scheduleCampaignAction(input: {
       }
       return { ok: false, error: rpcError.message };
     }
+
+    // The scheduled campaign replaces the draft it was opened from.
+    if (input.draftId) await client.from('message_campaign').delete().eq('id', input.draftId).eq('status', 'draft');
 
     revalidatePath('/communication/scheduled');
     const freshData = await getScheduledSendsData();
@@ -513,4 +517,43 @@ export async function cancelCampaignAction(campaignId: string): Promise<{ ok: bo
   } catch (err: any) {
     return { ok: false, error: err?.message || 'Failed to cancel campaign' };
   }
+}
+
+export async function saveCampaignDraftAction(input: {
+  draftId?: string | null;
+  title: string;
+  segmentId?: string | null;
+  channel: string;
+  body: string;
+  scheduledAt?: string | null;
+}): Promise<{ ok: boolean; draftId?: string; data?: ScheduledSendsData; error?: string }> {
+  if (!input.title?.trim()) return { ok: false, error: 'Give the draft a title.' };
+  const { client, tenantId, campusId } = await resolveTenantAndCampus();
+  if (!tenantId) return { ok: false, error: 'Tenant context required' };
+
+  const fields = {
+    title: input.title.trim(),
+    segment_id: input.segmentId || null,
+    channel: input.channel || 'sms',
+    body: input.body.trim(),
+    // A draft has no real send time yet; the column is required, so it holds the chosen time or now.
+    scheduled_at: input.scheduledAt || new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  };
+  const { data: saved, error } = input.draftId
+    ? await client.from('message_campaign').update(fields).eq('id', input.draftId).eq('status', 'draft').select('id').maybeSingle()
+    : await client.from('message_campaign').insert({ ...fields, tenant_id: tenantId, campus_id: campusId, status: 'draft' }).select('id').single();
+  if (error) return { ok: false, error: 'Could not save the draft.' };
+  if (!saved) return { ok: false, error: 'That draft was already scheduled or discarded.' };
+
+  revalidatePath('/communication/scheduled');
+  return { ok: true, draftId: saved.id, data: await getScheduledSendsData() };
+}
+
+export async function discardCampaignDraftAction(draftId: string): Promise<{ ok: boolean; data?: ScheduledSendsData; error?: string }> {
+  const { client } = await resolveTenantAndCampus();
+  const { error } = await client.from('message_campaign').delete().eq('id', draftId).eq('status', 'draft');
+  if (error) return { ok: false, error: 'Could not discard the draft.' };
+  revalidatePath('/communication/scheduled');
+  return { ok: true, data: await getScheduledSendsData() };
 }
