@@ -106,7 +106,7 @@ set local role authenticated;
 select set_config('request.jwt.claims', json_build_object('sub', :'ec_uid', 'tenant_id', :'tenant_id', 'app_role', 'exam_controller', 'campus_ids', json_build_array(:'campus_id'))::text, true);
 select is(pg_temp.blocked(:'leave_slot'::uuid, :'leave_uid'::uuid), 'on_leave', 'AC3: a member on approved leave that day is excluded');
 select public.assign_invigilation(:'ds'::uuid) as run2 \gset
-select is((select status from public.invigilation_duty where datesheet_slot_id = :'leave_slot'::uuid and staff_id = :'leave_uid'::uuid), 'substitution_needed', 'AC3: the existing duty on the leave date is flagged');
+select is((select status from public.invigilation_duty where datesheet_slot_id = :'leave_slot'::uuid and staff_id = :'leave_uid'::uuid), 'cancelled', 'AC3: the existing duty on the leave date is flagged, and closed once the same run replaces it');
 select is((select reason from public.invigilation_substitution_task t join public.invigilation_duty d on d.id = t.duty_id where d.staff_id = :'leave_uid'::uuid and d.datesheet_slot_id = :'leave_slot'::uuid), 'staff_on_leave', 'AC3: and a substitution task is raised for it');
 select is((select count(*) from public.invigilation_duty where datesheet_slot_id = :'leave_slot'::uuid and status = 'assigned'), 2::bigint, 'the same run fills the freed place with someone else');
 select is((select t.status from public.invigilation_substitution_task t join public.invigilation_duty d on d.id = t.duty_id where d.staff_id = :'leave_uid'::uuid and d.datesheet_slot_id = :'leave_slot'::uuid), 'resolved', 'so the task is resolved with a replacement');
