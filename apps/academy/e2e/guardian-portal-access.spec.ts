@@ -16,8 +16,8 @@ test('the office blocks, then restores, a parent\'s portal access to one child',
   await page.goto(`/students/${student!.id}`);
   const state = page.getByTestId(`guardian-portal-state-${guardian!.id}`);
   await expect(state).toHaveText('portal active');
-  page.once('dialog', (d) => d.accept());
   await page.getByTestId(`guardian-portal-toggle-${guardian!.id}`).click();
+  await page.getByTestId('confirm-action').click();
   await expect(state).toHaveText('portal blocked for this child');
   const { data: link } = await seed.db.from('student_guardian').select('portal_access').eq('guardian_id', guardian!.id).single();
   expect(link!.portal_access).toBe(false);

@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ThermalReceipt } from './thermal-receipt';
+import { useConfirm } from '@/components/use-confirm';
 
 type LookupState = {
   challanId: string;
@@ -21,6 +22,7 @@ type LookupState = {
 };
 
 export function CounterView() {
+  const [ask, confirmDialog] = useConfirm();
   const [pending, startTransition] = useTransition();
   const [challanNo, setChallanNo] = useState('');
   const [lookup, setLookup] = useState<LookupState | null>(null);
@@ -66,7 +68,7 @@ export function CounterView() {
     });
   };
 
-  const onCollect = () => {
+  const onCollect = async () => {
     if (!lookup || !idemKey) return;
     if (!amount) {
       toast.error('Enter an amount.');
@@ -76,9 +78,11 @@ export function CounterView() {
     const extraPaisa = Math.round(Number(amount) * 100) - lookup.outstandingPaisa;
     if (
       extraPaisa > 0 &&
-      !window.confirm(
-        `This is PKR ${(extraPaisa / 100).toLocaleString()} more than the PKR ${(lookup.outstandingPaisa / 100).toLocaleString()} outstanding. The extra is kept as an advance for this student. Collect PKR ${Number(amount).toLocaleString()}?`,
-      )
+      !(await ask({
+        title: `Collect PKR ${Number(amount).toLocaleString()}?`,
+        description: `This is PKR ${(extraPaisa / 100).toLocaleString()} more than the PKR ${(lookup.outstandingPaisa / 100).toLocaleString()} outstanding. The extra is kept as an advance for this student.`,
+        confirmLabel: 'Collect',
+      }))
     )
       return;
     const fd = new FormData();
@@ -145,6 +149,7 @@ export function CounterView() {
 
   return (
     <div className="space-y-4">
+      {confirmDialog}
       <div className="flex flex-wrap items-end gap-2 rounded-lg border p-4">
         <div className="space-y-1">
           <Label htmlFor="counter-challan-no">Challan number</Label>

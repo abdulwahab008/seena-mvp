@@ -18,6 +18,7 @@ import { todayPk } from '@/lib/dates';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useConfirm } from '@/components/use-confirm';
 
 const selectClass = 'h-10 w-full rounded-md border bg-background px-3 text-sm';
 type Result = { error: string | null };
@@ -137,12 +138,14 @@ export function ItemControls({ itemId, domain, hasDeposit }: { itemId: string; d
 
 export function ClearanceActions({ clearanceId, enrolmentId, status, hasDeposit, approved }: { clearanceId: string; enrolmentId: string; status: string; hasDeposit: boolean; approved: boolean }) {
   const { pending, error, run } = useAction();
+  const [ask, confirmDialog] = useConfirm();
   const [reason, setReason] = useState('');
   const [forfeitReason, setForfeitReason] = useState('');
   const form = useForm<DisburseDepositInput>({ resolver: zodResolver(disburseDepositSchema), defaultValues: { enrolmentId, instrumentType: 'cheque', instrumentRef: '' } });
   const onDisburse = form.handleSubmit((v) => run(() => disburseRefund(v), 'Refund disbursed.'));
   return (
     <div className="space-y-3">
+      {confirmDialog}
       {status === 'open' && (
         <div className="flex flex-wrap items-center gap-2">
           <Input aria-label="Override reason" className="h-8 w-72" placeholder="Owner override reason (20+ characters)" value={reason} onChange={(e) => setReason(e.target.value)} />
@@ -163,7 +166,10 @@ export function ClearanceActions({ clearanceId, enrolmentId, status, hasDeposit,
             size="sm"
             variant="outline"
             disabled={pending}
-            onClick={() => window.confirm('Keep this deposit instead of refunding it?') && run(() => forfeitDeposit(enrolmentId, forfeitReason), 'Deposit forfeited.')}
+            onClick={async () => {
+              if (await ask({ title: 'Keep this deposit instead of refunding it?', confirmLabel: 'Forfeit deposit', destructive: true }))
+                run(() => forfeitDeposit(enrolmentId, forfeitReason), 'Deposit forfeited.');
+            }}
             data-testid="forfeit-deposit"
           >
             Forfeit deposit

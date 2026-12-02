@@ -28,6 +28,7 @@ import {
   ChevronRight,
   ShieldAlert,
 } from 'lucide-react';
+import { useConfirm } from '@/components/use-confirm';
 
 interface Props {
   initialRuns: PayrollRunRow[];
@@ -36,6 +37,7 @@ interface Props {
 }
 
 export function RunsDesk({ initialRuns, campuses, selectedCampusId }: Props) {
+  const [ask, confirmDialog] = useConfirm();
   const router = useRouter();
   const runs = initialRuns;
   const [generateModalOpen, setGenerateModalOpen] = useState(false);
@@ -92,10 +94,14 @@ export function RunsDesk({ initialRuns, campuses, selectedCampusId }: Props) {
     });
   };
 
-  const handleLock = (runId: string) => {
-    if (!confirm('Locking a payroll run permanently freezes all line items, tax withholdings, and loan recoveries. Proceed?')) {
-      return;
-    }
+  const handleLock = async (runId: string) => {
+    const ok = await ask({
+      title: 'Lock this payroll run?',
+      description: 'Locking permanently freezes all line items, tax withholdings and loan recoveries.',
+      confirmLabel: 'Lock run',
+      destructive: true,
+    });
+    if (!ok) return;
 
     startTransition(async () => {
       const res = await lockPayrollRun(runId);
@@ -139,6 +145,7 @@ export function RunsDesk({ initialRuns, campuses, selectedCampusId }: Props) {
 
   return (
     <div className="space-y-6">
+      {confirmDialog}
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
         <div>
