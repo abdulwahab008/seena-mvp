@@ -35,10 +35,9 @@ test.describe('Classes & Sections Management and Teacher Exam Presets E2E', () =
     await page.waitForLoadState('networkidle');
     await expect(page.locator('h1')).toContainText('Classes & Sections');
 
-    // 3. Verify metrics overview cards
-    await expect(page.getByText('Class Levels', { exact: true })).toBeVisible();
-    await expect(page.getByText('Active Sections', { exact: true })).toBeVisible();
-    await expect(page.getByText('Enrolled Students', { exact: true })).toBeVisible();
+    // 3. Verify the one-line summary
+    await expect(page.getByTestId('classes-summary')).toContainText('classes');
+    await expect(page.getByTestId('classes-summary')).toContainText('seats filled');
 
     // 4. Test Search filter
     const searchInput = page.getByPlaceholder(/Search classes/i);
