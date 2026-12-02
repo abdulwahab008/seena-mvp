@@ -28,6 +28,7 @@ import {
   DollarSign,
 } from 'lucide-react';
 import { formatDateTimePk } from '@/lib/dates';
+import { useConfirm } from '@/components/use-confirm';
 
 interface Props {
   run: PayrollRunRow;
@@ -35,6 +36,7 @@ interface Props {
 }
 
 export function RunDetailDesk({ run, lines }: Props) {
+  const [ask, confirmDialog] = useConfirm();
   const router = useRouter();
   const [selectedLine, setSelectedLine] = useState<PayrollRunLineRow | null>(null);
   const [payslipModalOpen, setPayslipModalOpen] = useState(false);
@@ -62,10 +64,14 @@ export function RunDetailDesk({ run, lines }: Props) {
     }).format(paisa / 100);
   };
 
-  const handleLock = () => {
-    if (!confirm('Locking this payroll run will permanently seal all lines and components. This cannot be undone. Proceed?')) {
-      return;
-    }
+  const handleLock = async () => {
+    const ok = await ask({
+      title: 'Lock this payroll run?',
+      description: 'Locking permanently seals all lines and components. This cannot be undone.',
+      confirmLabel: 'Lock run',
+      destructive: true,
+    });
+    if (!ok) return;
 
     startTransition(async () => {
       const res = await lockPayrollRun(run.id);
@@ -129,6 +135,7 @@ export function RunDetailDesk({ run, lines }: Props) {
 
   return (
     <div className="space-y-6">
+      {confirmDialog}
       {/* Top Bar Navigation & Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
         <div className="flex items-center gap-3">

@@ -7,6 +7,7 @@ import { sendGuardianPortalInvite, setGuardianPortalAccess, setGuardianProfessio
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useConfirm } from '@/components/use-confirm';
 
 export type GuardianLink = {
   guardian_id: string;
@@ -54,54 +55,62 @@ function ProfessionSelect({ guardianId, value, options }: { guardianId: string; 
 function PortalAccessToggle({ studentId, guardianId, allowed }: { studentId: string; guardianId: string; allowed: boolean }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [ask, confirmDialog] = useConfirm();
   return (
-    <Button
-      type="button"
-      size="sm"
-      variant="ghost"
-      disabled={pending}
-      data-testid={`guardian-portal-toggle-${guardianId}`}
-      onClick={() => {
-        if (allowed && !window.confirm('Stop this parent seeing this child in the parent portal?')) return;
-        startTransition(async () => {
-          const r = await setGuardianPortalAccess(studentId, guardianId, !allowed);
-          if (r.error) toast.error(r.error);
-          else {
-            toast.success(allowed ? 'Portal access blocked for this child.' : 'Portal access allowed.');
-            router.refresh();
-          }
-        });
-      }}
-    >
-      {allowed ? 'Block portal access' : 'Allow portal access'}
-    </Button>
+    <>
+      {confirmDialog}
+      <Button
+        type="button"
+        size="sm"
+        variant="ghost"
+        disabled={pending}
+        data-testid={`guardian-portal-toggle-${guardianId}`}
+        onClick={async () => {
+          if (allowed && !(await ask({ title: 'Stop this parent seeing this child in the parent portal?', confirmLabel: 'Block access', destructive: true }))) return;
+          startTransition(async () => {
+            const r = await setGuardianPortalAccess(studentId, guardianId, !allowed);
+            if (r.error) toast.error(r.error);
+            else {
+              toast.success(allowed ? 'Portal access blocked for this child.' : 'Portal access allowed.');
+              router.refresh();
+            }
+          });
+        }}
+      >
+        {allowed ? 'Block portal access' : 'Allow portal access'}
+      </Button>
+    </>
   );
 }
 
 function UnlinkButton({ studentId, guardianId, name }: { studentId: string; guardianId: string; name: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [ask, confirmDialog] = useConfirm();
   return (
-    <Button
-      type="button"
-      size="sm"
-      variant="ghost"
-      disabled={pending}
-      data-testid={`guardian-unlink-${guardianId}`}
-      onClick={() => {
-        if (!window.confirm(`Remove ${name} from this student's guardians? Past messages stay on record.`)) return;
-        startTransition(async () => {
-          const r = await unlinkGuardianFromStudent(studentId, guardianId);
-          if (r.error) toast.error(r.error);
-          else {
-            toast.success(`${name} removed.`);
-            router.refresh();
-          }
-        });
-      }}
-    >
-      Remove
-    </Button>
+    <>
+      {confirmDialog}
+      <Button
+        type="button"
+        size="sm"
+        variant="ghost"
+        disabled={pending}
+        data-testid={`guardian-unlink-${guardianId}`}
+        onClick={async () => {
+          if (!(await ask({ title: `Remove ${name} from this student's guardians?`, description: 'Past messages stay on record.', confirmLabel: 'Remove', destructive: true }))) return;
+          startTransition(async () => {
+            const r = await unlinkGuardianFromStudent(studentId, guardianId);
+            if (r.error) toast.error(r.error);
+            else {
+              toast.success(`${name} removed.`);
+              router.refresh();
+            }
+          });
+        }}
+      >
+        Remove
+      </Button>
+    </>
   );
 }
 

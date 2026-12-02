@@ -41,6 +41,7 @@ import {
   dispatchCampaignAudienceSnapshot,
 } from './actions';
 import { formatDateTimePk, formatDatePk } from '@/lib/dates';
+import { useConfirm } from '@/components/use-confirm';
 
 interface Props {
   initialSegments: MessageSegmentRow[];
@@ -57,6 +58,7 @@ export function DynamicSegmentDesk({
   initialCutoffTime,
   campusId,
 }: Props) {
+  const [ask, confirmDialog] = useConfirm();
   const [segments, setSegments] = useState<MessageSegmentRow[]>(initialSegments);
   const [snapshots, setSnapshots] = useState<AudienceSnapshotRow[]>(initialSnapshots);
   const [stats, setStats] = useState<SegmentStats>(initialStats);
@@ -251,7 +253,7 @@ export function DynamicSegmentDesk({
 
   // Action: Delete Segment
   const handleDeleteSegment = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this segment?')) return;
+    if (!(await ask({ title: 'Delete this segment?', confirmLabel: 'Delete', destructive: true }))) return;
     const res = await deleteSegment(id);
     if (res.success) {
       setSegments((prev) => prev.filter((s) => s.id !== id));
@@ -279,6 +281,7 @@ export function DynamicSegmentDesk({
 
   return (
     <div className="space-y-6">
+      {confirmDialog}
       {/* Header and Controls */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>

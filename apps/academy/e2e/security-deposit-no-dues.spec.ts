@@ -65,8 +65,8 @@ test('the owner forfeits a held deposit with a reason', async ({ page }) => {
 
   await page.goto('/fees/no-dues');
   await page.getByLabel('Forfeit reason').fill('Lab equipment broken and not paid for');
-  page.once('dialog', (d) => d.accept());
   await page.getByTestId('forfeit-deposit').click();
+  await page.getByTestId('confirm-action').click();
   await expect(page.getByTestId('deposit-line')).toContainText('forfeited');
   const { data } = await db.from('security_deposit').select('status, forfeit_reason').eq('enrolment_id', challan.enrolment_id).single();
   expect(data).toEqual({ status: 'forfeited', forfeit_reason: 'Lab equipment broken and not paid for' });

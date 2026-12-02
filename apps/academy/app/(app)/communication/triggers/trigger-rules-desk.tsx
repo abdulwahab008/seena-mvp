@@ -28,12 +28,14 @@ import {
   TriggerEventType,
 } from './actions';
 import { todayPk, formatTimePk } from '@/lib/dates';
+import { useConfirm } from '@/components/use-confirm';
 
 interface Props {
   initialData: TriggerRulesData;
 }
 
 export function TriggerRulesDesk({ initialData }: Props) {
+  const [ask, confirmDialog] = useConfirm();
   const [data, setData] = useState<TriggerRulesData>(initialData);
   const [activeTab, setActiveTab] = useState<'rules' | 'fires' | 'simulate'>('rules');
   const [isPending, startTransition] = useTransition();
@@ -118,8 +120,8 @@ export function TriggerRulesDesk({ initialData }: Props) {
     });
   };
 
-  const handleDelete = (ruleId: string) => {
-    if (!confirm('Are you sure you want to delete this trigger rule?')) return;
+  const handleDelete = async (ruleId: string) => {
+    if (!(await ask({ title: 'Delete this trigger rule?', confirmLabel: 'Delete', destructive: true }))) return;
     startTransition(async () => {
       const res = await deleteTriggerRuleAction(ruleId);
       if (!res.ok) {
@@ -159,6 +161,7 @@ export function TriggerRulesDesk({ initialData }: Props) {
 
   return (
     <div className="space-y-6">
+      {confirmDialog}
       {/* Toast Notification */}
       {toastMessage && (
         <div

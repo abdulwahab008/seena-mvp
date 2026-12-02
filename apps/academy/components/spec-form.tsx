@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/modal';
 
 export type SpecField = {
   name: string;
@@ -148,28 +149,36 @@ export function ActionButton<A extends unknown[] = []>({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
+  const run = () =>
+    startTransition(async () => {
+      const r = await action(...((args ?? []) as A));
+      setAsking(false);
+      setError(r.error);
+      if (!r.error) {
+        if (r.message) toast.success(r.message);
+        router.refresh();
+      }
+    });
   return (
     <span className="inline-flex items-center gap-1">
-      <Button
-        type="button"
-        size="sm"
-        variant={variant}
-        disabled={pending}
-        data-testid={testId}
-        onClick={() => {
-          if (confirm && !window.confirm(confirm)) return;
-          startTransition(async () => {
-            const r = await action(...((args ?? []) as A));
-            setError(r.error);
-            if (!r.error) {
-              if (r.message) toast.success(r.message);
-              router.refresh();
-            }
-          });
-        }}
-      >
+      <Button type="button" size="sm" variant={variant} disabled={pending} data-testid={testId} onClick={() => (confirm ? setAsking(true) : run())}>
         {label}
       </Button>
+      {confirm && asking && (
+        // The app's own dialog, not the browser's confirm box.
+        <span className="whitespace-normal text-left">
+          <ConfirmDialog
+            open
+            onClose={() => setAsking(false)}
+            onConfirm={run}
+            title={confirm}
+            confirmLabel={label}
+            destructive={/delete|remove/i.test(label)}
+            pending={pending}
+          />
+        </span>
+      )}
       {error && (
         <span role="alert" className="text-xs text-destructive">
           {error}

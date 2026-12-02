@@ -29,12 +29,14 @@ import {
   saveCampaignDraftAction,
   discardCampaignDraftAction,
 } from './actions';
+import { useConfirm } from '@/components/use-confirm';
 
 interface Props {
   initialData: ScheduledSendsData;
 }
 
 export function ScheduledDesk({ initialData }: Props) {
+  const [ask, confirmDialog] = useConfirm();
   const [data, setData] = useState<ScheduledSendsData>(initialData);
   const [activeTab, setActiveTab] = useState<'campaigns' | 'bypass_logs' | 'overrides'>('campaigns');
   const [isPending, startTransition] = useTransition();
@@ -212,8 +214,8 @@ export function ScheduledDesk({ initialData }: Props) {
     setIsScheduleOpen(true);
   };
 
-  const handleDiscardDraft = (id: string) => {
-    if (!confirm('Discard this draft?')) return;
+  const handleDiscardDraft = async (id: string) => {
+    if (!(await ask({ title: 'Discard this draft?', confirmLabel: 'Discard', destructive: true }))) return;
     startTransition(async () => {
       const res = await discardCampaignDraftAction(id);
       if (!res.ok) {
@@ -287,8 +289,8 @@ export function ScheduledDesk({ initialData }: Props) {
     });
   };
 
-  const handleDeleteOverride = (overrideId: string) => {
-    if (!confirm('Are you sure you want to delete this seasonal override?')) return;
+  const handleDeleteOverride = async (overrideId: string) => {
+    if (!(await ask({ title: 'Delete this seasonal override?', confirmLabel: 'Delete', destructive: true }))) return;
     startTransition(async () => {
       const res = await deleteSeasonalOverrideAction(overrideId);
       if (!res.ok) {
@@ -300,8 +302,8 @@ export function ScheduledDesk({ initialData }: Props) {
     });
   };
 
-  const handleCancelCampaign = (campaignId: string) => {
-    if (!confirm('Are you sure you want to cancel this scheduled campaign?')) return;
+  const handleCancelCampaign = async (campaignId: string) => {
+    if (!(await ask({ title: 'Cancel this scheduled campaign?', confirmLabel: 'Cancel campaign', destructive: true }))) return;
     startTransition(async () => {
       const res = await cancelCampaignAction(campaignId);
       if (!res.ok) {
@@ -315,6 +317,7 @@ export function ScheduledDesk({ initialData }: Props) {
 
   return (
     <div className="space-y-6">
+      {confirmDialog}
       {/* Toast Notification */}
       {toastMessage && (
         <div
