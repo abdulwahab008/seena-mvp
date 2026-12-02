@@ -1,7 +1,9 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
+import { saveSubject } from '../subjects/actions';
 
 export type UpsertClassSubjectState = { error: string | null };
 
@@ -171,4 +173,75 @@ export async function assignSubjectToMultipleClasses({
 
   revalidatePath('/academic-setup/curriculum');
   return { error: null, count: assignedCount };
+}
+
+const periodsTableSchema = z.object({
+  campusId: z.string().uuid(),
+  sessionId: z.string().uuid(),
+  cells: z.array(
+    z.object({
+      classLevelId: z.string().uuid(),
+      subjectId: z.string().uuid(),
+      existingId: z.string().uuid().nullable(),
+      weeklyPeriods: z.number().int().min(0, 'Periods cannot be negative').max(12, 'At most 12 periods a week'),
+    }),
+  ),
+});
+
+// The Subjects & Periods table saves only the cells that changed: a number writes the class's
+// plain (no stream, no elective) mapping, and 0 or blank removes it.
+export async function saveWeeklyPeriods(input: z.input<typeof periodsTableSchema>): Promise<{ error: string | null }> {
+  const parsed = periodsTableSchema.safeParse(input);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the numbers.' };
+  const { campusId, sessionId, cells } = parsed.data;
+  const supabase = await supabaseServer();
+  for (const c of cells) {
+    if (c.weeklyPeriods === 0) {
+      if (!c.existingId) continue;
+      const removed = await deleteClassSubject(c.existingId);
+      if (removed.error) return removed;
+      continue;
+    }
+    const { error } = await supabase.rpc('upsert_class_subject', {
+      p_campus_id: campusId,
+      p_session_id: sessionId,
+      p_class_level_id: c.classLevelId,
+      p_subject_id: c.subjectId,
+      p_weekly_periods: c.weeklyPeriods,
+      p_is_compulsory: true,
+    });
+    if (error) {
+      if (error.message.includes('FORBIDDEN')) return { error: 'You do not have permission to edit the curriculum for this campus.' };
+      return { error: 'Could not save every class. Try again.' };
+    }
+  }
+  revalidatePath('/academic-setup/curriculum');
+  revalidatePath('/academic-setup/timetable');
+  return { error: null };
+}
+
+function codeFor(name: string, taken: Set<string>) {
+  const base = name.toUpperCase().replace(/[^A-Z0-9]+/g, '').slice(0, 8) || 'SUBJ';
+  const pad = base.length < 2 ? `${base}X` : base;
+  let code = pad;
+  for (let n = 2; taken.has(code); n++) code = `${pad}${n}`;
+  taken.add(code);
+  return code;
+}
+
+export async function addSubjects(names: string[]): Promise<{ error: string | null }> {
+  const wanted = Array.from(new Set(names.map((n) => n.trim()).filter(Boolean)));
+  if (wanted.length === 0) return { error: 'Type a subject name.' };
+  if (wanted.some((n) => n.length > 100)) return { error: 'A subject name can be at most 100 characters.' };
+  const supabase = await supabaseServer();
+  const { data: existing } = await supabase.from('subject').select('code, name_en');
+  const haveName = new Set((existing ?? []).map((s) => s.name_en.toLowerCase()));
+  const taken = new Set((existing ?? []).map((s) => s.code));
+  for (const name of wanted) {
+    if (haveName.has(name.toLowerCase())) continue;
+    const r = await saveSubject({ code: codeFor(name, taken), name_en: name, subject_type: 'CORE', is_examinable: true });
+    if (r.error) return r;
+  }
+  revalidatePath('/academic-setup/curriculum');
+  return { error: null };
 }

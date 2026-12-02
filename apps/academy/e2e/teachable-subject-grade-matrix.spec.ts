@@ -105,7 +105,7 @@ test('an owner manages teachable-subject approvals and overrides a scope violati
   await page.waitForLoadState('networkidle');
 
   await page.getByTestId('slot-subject-trigger').click();
-  await page.getByRole('option', { name: 'Physics (PHY)' }).click();
+  await page.getByRole('option', { name: 'Physics' }).click();
   await page.getByTestId('slot-staff-trigger').click();
   await page.getByRole('option', { name: teacherName }).click();
   await page.getByTestId('slot-period-input').fill('1');
@@ -118,5 +118,5 @@ test('an owner manages teachable-subject approvals and overrides a scope violati
   await page.getByTestId('slot-override-reason-input').fill('temporary cover until replacement joins');
   await page.getByRole('button', { name: 'Save with override' }).click();
   await expect(page.getByText('Slot saved.')).toBeVisible();
-  await expect(page.getByTestId('grid-cell-1-1')).toContainText('PHY');
+  await expect(page.getByTestId('grid-cell-1-1')).toContainText('Physics');
 });

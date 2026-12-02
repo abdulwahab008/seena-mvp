@@ -30,6 +30,7 @@ test('an owner places unsectioned students, sets teacher load rules, adds a pack
   await expect(page.getByTestId('auto-place')).toHaveCount(0);
 
   await page.goto('/academic-setup/timetable');
+  await page.getByText('Advanced: teacher workload warnings').click();
   const rules = page.getByTestId('timetable-rules-form');
   await rules.getByLabel('Most periods a day').fill('6');
   await rules.getByLabel('Most periods in a row').fill('3');

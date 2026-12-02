@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { seedHrTenant, signInAs } from './support/hr-seed';
 
-test('the timetable fills a section automatically and copies it to another section', async ({ page }) => {
+async function seed() {
   const { db, tenantId: tenant_id, campusId: campus_id, owner, runId } = await seedHrTenant('tt-autofill');
   const one = async (q: PromiseLike<{ data: unknown; error: { message: string } | null }>) => {
     const { data, error } = await q;
@@ -18,16 +18,63 @@ test('the timetable fills a section automatically and copies it to another secti
   const bell = await one(db.from('bell_template').insert({ tenant_id, campus_id, shift: 'MORNING', code: 'STD', name: 'Standard', is_default: true }).select('id').single());
   await db.from('bell_period').insert([1, 2, 3, 4].map((n) => ({ bell_template_id: bell.id, segment_ordinal: n, period_no: n, kind: 'TEACHING', start_time: `0${7 + n}:00`.slice(-5), end_time: `0${7 + n}:40`.slice(-5) })));
   const version = await one(db.from('timetable_version').insert({ tenant_id, campus_id, session_id: session.id, shift: 'MORNING', name: 'Draft', version_no: 1 }).select('id').single());
+  return { db, tenant_id, campus_id, session, level, owner, secA, version };
+}
 
+test('the timetable fills a section automatically and copies it to another section', async ({ page }) => {
+  const { db, campus_id, owner, secA, version } = await seed();
   await signInAs(page, owner.email);
   await page.goto(`/academic-setup/timetable?version=${version.id}&section=${secA.id}`);
-  await page.getByRole('button', { name: 'Fill empty periods automatically' }).click();
+  await page.getByRole('button', { name: 'Fill this class only' }).click();
   await expect(page.getByText('Placed 3 periods.')).toBeVisible();
 
   const { data: sections } = await db.from('class_section').select('id, name').eq('campus_id', campus_id);
   const secB = sections!.find((s) => s.name === 'B')!;
   await page.goto(`/academic-setup/timetable?version=${version.id}&section=${secB.id}`);
-  await page.getByLabel('Copy from section').selectOption(secA.id);
+  await page.getByLabel("Copy another class's week").selectOption(secA.id);
   await page.getByRole('button', { name: 'Copy', exact: true }).click();
   await expect(page.getByText('Copied 3 periods.')).toBeVisible();
+});
+
+test('every class fills in one click and a period opens in the editor', async ({ page }) => {
+  const { owner, secA, version } = await seed();
+  await signInAs(page, owner.email);
+  await page.goto(`/academic-setup/timetable?version=${version.id}&section=${secA.id}`);
+
+  // Timings and subjects are set, so nothing is flagged as missing.
+  await expect(page.getByTestId('timetable-missing')).toHaveCount(0);
+
+  await page.getByTestId('fill-all-classes').click();
+  await expect(page.getByText('Placed 6 periods across 2 classes.')).toBeVisible();
+  await expect(page.locator('[data-testid^="grid-slot-"]')).toHaveCount(3);
+
+  // Clicking a cell opens it in the editor below the grid.
+  await page.getByTestId('grid-cell-6-4').click();
+  await expect(page.getByTestId('write-slot-form')).toContainText('Saturday, period 4');
+});
+
+test('a published timetable keeps its number of periods, and Fill all leaves the other shift alone', async ({ page }) => {
+  const { db, tenant_id, campus_id, session, level, owner, secA, version } = await seed();
+  await db.from('class_section').insert({ tenant_id, campus_id, session_id: session.id, class_level_id: level.id, capacity: 30, name: 'PM', shift: 'AFTERNOON' });
+  await signInAs(page, owner.email);
+
+  await page.goto(`/academic-setup/timetable?version=${version.id}&section=${secA.id}`);
+  await page.getByTestId('fill-all-classes').click();
+  // Two morning classes filled; the afternoon class is not part of a morning timetable.
+  await expect(page.getByText('Placed 6 periods across 2 classes.')).toBeVisible();
+
+  await db.from('timetable_version').update({ status: 'PUBLISHED', effective_from: '2026-08-01' }).eq('id', version.id);
+  await page.goto('/academic-setup/bell-templates');
+  const row = page.getByTestId('bell-template-row-STD');
+  await row.getByRole('button', { name: 'Edit' }).click();
+  await row.getByRole('button', { name: 'Remove' }).last().click();
+  await row.getByTestId('save-timing-edit').click();
+  await expect(page.getByText('A published timetable uses this timing, so the number of periods cannot change.')).toBeVisible();
+
+  // Times can still change.
+  await row.getByRole('button', { name: 'Cancel' }).click();
+  await row.getByRole('button', { name: 'Edit' }).click();
+  await row.getByLabel('Row 1 ends').fill('08:45');
+  await row.getByTestId('save-timing-edit').click();
+  await expect(page.getByText('Standard saved.')).toBeVisible();
 });

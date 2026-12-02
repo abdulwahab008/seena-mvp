@@ -28,6 +28,7 @@ test('curriculum mapping: single-class one-by-one mapping and bulk multi-class a
   // 2. Navigate to Curriculum Mapping
   await page.goto('/academic-setup/curriculum');
   await page.waitForLoadState('networkidle');
+  await page.getByText('More options: electives').click();
 
   // Verify class selector and switch to Class 1
   await page.getByTestId('curriculum-class-trigger').click();

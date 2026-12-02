@@ -47,6 +47,7 @@ test('an owner maps a subject onto class 9 and sees the weekly-period total upda
 
   await page.goto('/academic-setup/curriculum');
   await page.waitForLoadState('networkidle');
+  await page.getByText('More options: electives').click();
 
   await page.getByTestId('curriculum-class-trigger').click();
   await page.getByRole('option', { name: 'Class 9', exact: true }).click();
@@ -76,6 +77,7 @@ test('submitting with no subject chosen shows a field error instead of silently 
 
   await page.goto('/academic-setup/curriculum');
   await page.waitForLoadState('networkidle');
+  await page.getByText('More options: electives').click();
 
   await page.getByTestId('curriculum-class-trigger').click();
   await page.getByRole('option', { name: 'Class 9', exact: true }).click();
@@ -102,6 +104,7 @@ test('weekly periods over 12 is rejected with a visible error, not silently save
 
   await page.goto('/academic-setup/curriculum');
   await page.waitForLoadState('networkidle');
+  await page.getByText('More options: electives').click();
 
   await page.getByTestId('curriculum-class-trigger').click();
   await page.getByRole('option', { name: 'Class 9', exact: true }).click();

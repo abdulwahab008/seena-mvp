@@ -228,7 +228,7 @@ export function RamadanOverrides({
                 <SelectContent>
                   {shiftTemplates.map((t) => (
                     <SelectItem key={t.id} value={t.id}>
-                      {t.name} ({t.code})
+                      {t.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -331,7 +331,7 @@ export function RamadanOverrides({
                     </span>
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    {r.bell_template?.name} ({r.bell_template?.code}) · precedence {r.precedence}
+                    {r.bell_template?.name} · precedence {r.precedence}
                     {r.note ? ` · ${r.note}` : ''}
                   </p>
                 </div>

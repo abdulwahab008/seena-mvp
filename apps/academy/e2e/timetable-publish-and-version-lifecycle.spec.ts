@@ -106,8 +106,8 @@ test('an owner is blocked from publishing a short timetable, overrides it, then 
 
   await page.goto(`/academic-setup/timetable?version=${versionId}&section=${sectionId}`);
   await page.waitForLoadState('networkidle');
-  await expect(page.getByTestId('version-info')).toContainText('Version 1');
-  await expect(page.getByTestId('version-info')).toContainText('DRAFT');
+  await expect(page.getByTestId('version-info')).toContainText('Draft');
+  await expect(page.getByTestId('version-picker')).toHaveCount(0);
 
   // AC (F09): a genuine shortfall (Physics 1/2) blocks the publish and
   // names it, with no way to force it through except a real reason.
@@ -115,15 +115,15 @@ test('an owner is blocked from publishing a short timetable, overrides it, then 
   await page.getByTestId('publish-button').click();
   await expect(page.getByText("This timetable doesn't yet deliver every subject's required periods.")).toBeVisible();
   await expect(page.getByTestId('quota-shortfall-message')).toContainText('A PHY 1/2');
-  await expect(page.getByTestId('version-info')).toContainText('DRAFT');
+  await expect(page.getByTestId('version-info')).toContainText('Draft');
 
   await page.getByTestId('publish-override-reason-input').fill('temporary vacancy, second teacher joins next week');
   await page.getByTestId('publish-button').click();
   await expect(page.getByText('Timetable published.')).toBeVisible();
-  await expect(page.getByTestId('version-info')).toContainText('PUBLISHED');
-  await expect(page.getByTestId('version-info')).toContainText('effective 2026-08-10');
+  await expect(page.getByTestId('version-info')).toContainText('Published');
+  await expect(page.getByTestId('version-info')).toContainText('in use from 2026-08-10');
   // The one scheduled Physics period is staffed, so there's nothing to warn about.
-  await expect(page.getByTestId('version-info')).toContainText('0 warning(s)');
+  await expect(page.getByTestId('version-info')).not.toContainText('warning');
 
   // AC1: a genuinely Published version's grid is read-only — no write form.
   await expect(page.getByTestId('version-immutable-banner')).toBeVisible();
@@ -131,12 +131,12 @@ test('an owner is blocked from publishing a short timetable, overrides it, then 
 
   // AC (F10): cloning opens a fresh, editable Draft revision.
   await page.getByTestId('clone-version-button').click();
-  await expect(page.getByText('Cloned as a new draft.')).toBeVisible();
-  await expect(page.getByTestId('version-info')).toContainText('Version 2');
-  await expect(page.getByTestId('version-info')).toContainText('DRAFT');
+  await expect(page.getByText('A new draft copy is ready to change.')).toBeVisible();
+  await expect(page.getByTestId('version-info')).toContainText('Draft');
+  await expect(page.getByTestId('version-picker').locator('option')).toHaveCount(2);
   await expect(page.getByTestId('write-slot-form')).toBeVisible();
 
   // The clone carried over the original's own Physics period 1 slot.
   const cell = page.getByTestId('grid-cell-1-1');
-  await expect(cell).toContainText('PHY');
+  await expect(cell).toContainText('Physics');
 });

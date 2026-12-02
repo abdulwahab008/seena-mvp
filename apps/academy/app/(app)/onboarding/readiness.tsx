@@ -31,7 +31,7 @@ export async function SetupReadiness({ campusId }: { campusId: string }) {
   ]);
 
   const checks: Check[] = [
-    { label: 'Default bell timings', why: 'Timetable auto-fill and attendance windows', href: '/academic-setup/bell-templates', done: count(bells) },
+    { label: 'School timings', why: 'Timetable auto-fill and attendance windows', href: '/academic-setup/bell-templates', done: count(bells) },
     { label: 'Subjects mapped to classes', why: 'Homework, exams, timetable', href: '/academic-setup/curriculum', done: count(curriculum) },
     { label: 'Rooms', why: 'Timetable rooms and exam halls', href: '/academic-setup/rooms', done: count(rooms) },
     { label: 'Active exam term', why: 'Mark entry', href: '/exams/terms', done: count(terms) },

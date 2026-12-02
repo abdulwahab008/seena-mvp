@@ -72,7 +72,7 @@ export async function assignSubjectTeacher(input: z.input<typeof subjectTeacherS
     if (error.message.includes('SUBJECT_TEACHER_ALREADY_ACTIVE')) return { error: 'This teacher already teaches that subject in this section.' };
     return { error: mapError(error.message) };
   }
-  revalidatePath('/academic-setup/teachable-subjects');
+  revalidatePath('/academic-setup/timetable-teachers');
   const warning = (data as { warning?: string | null } | null)?.warning;
   return { error: null, warning: warning === 'NO_COMPETENCY_ON_RECORD' ? 'Assigned. This teacher has no competency on record for this subject; add it under Academic setup > Competency.' : null };
 }
