@@ -18,7 +18,7 @@ test('Subject catalog, adding new subject, and verifying competency & class curr
   await page.waitForLoadState('networkidle');
 
   // Verify header and seeded subjects
-  await expect(page.getByText('Master Subject Catalog')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Subjects', exact: true })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Mathematics', exact: true })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Physics', exact: true })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'English', exact: true })).toBeVisible();

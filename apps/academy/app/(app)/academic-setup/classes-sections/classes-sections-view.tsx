@@ -4,11 +4,8 @@ import * as React from 'react';
 import { toast } from 'sonner';
 import {
   BookOpen,
-  GraduationCap,
   Layers,
   Plus,
-  School,
-  Users,
   Search,
   CheckCircle2,
   AlertCircle,
@@ -16,7 +13,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
+import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Modal } from '@/components/ui/modal';
@@ -236,100 +233,38 @@ export function ClassesSectionsView({
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b pb-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight">Classes & Sections</h1>
-            <Badge variant="outline" className="bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-300">
-              Academic Architecture
-            </Badge>
-          </div>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            Manage academic sections, seat capacities, and Class In-charge (Homeroom) assignments across class levels.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          <div className="text-xs text-muted-foreground text-right hidden sm:block">
-            <span className="font-semibold text-foreground">{campus?.name ?? 'Main Campus'}</span>
-            <br />
-            <span>Session: {currentSession?.name ?? 'Current'}</span>
-          </div>
-          <Button variant="outline" onClick={() => setClassModalOpen(true)} className="gap-1.5" data-testid="create-class-btn">
-            <Plus className="h-4 w-4" />
-            <span>Add Class</span>
-          </Button>
-          {campus && currentSession && (
-            <Button variant="outline" onClick={() => setSameSectionsOpen(true)} className="gap-1.5" data-testid="same-sections-btn">
-              <Layers className="h-4 w-4" />
-              <span>Same sections for all classes</span>
+      <PageHeader
+        title="Classes & Sections"
+        description={`Each class, its sections, seats and class teacher${campus ? ` · ${campus.name}` : ''}${currentSession ? ` · Session ${currentSession.name}` : ''}.`}
+        actions={
+          <>
+            <Button variant="outline" onClick={() => setClassModalOpen(true)} className="gap-1.5" data-testid="create-class-btn">
+              <Plus className="h-4 w-4" />
+              Add Class
             </Button>
-          )}
-          <Button
-            onClick={() => handleOpenAddModal()}
-            className="gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm"
-            data-testid="create-section-btn"
-          >
-            <Plus className="h-4 w-4" />
-            <span>Add Section</span>
-          </Button>
-        </div>
-      </div>
+            {campus && currentSession && (
+              <Button variant="outline" onClick={() => setSameSectionsOpen(true)} className="gap-1.5" data-testid="same-sections-btn">
+                <Layers className="h-4 w-4" />
+                Same sections for all classes
+              </Button>
+            )}
+            <Button onClick={() => handleOpenAddModal()} className="gap-1.5" data-testid="create-section-btn">
+              <Plus className="h-4 w-4" />
+              Add Section
+            </Button>
+          </>
+        }
+      />
 
-      {/* KPI Overview */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card className="p-4 shadow-sm border-border/80">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-muted-foreground">Class Levels</span>
-            <GraduationCap className="h-4 w-4 text-indigo-500" />
-          </div>
-          <p className="text-2xl font-bold mt-1">{totalClasses}</p>
-          <span className="text-xs text-muted-foreground">Playgroup to Grade 10/12</span>
-        </Card>
-
-        <Card className="p-4 shadow-sm border-border/80">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-muted-foreground">Active Sections</span>
-            <Layers className="h-4 w-4 text-emerald-500" />
-          </div>
-          <p className="text-2xl font-bold mt-1">{totalSections}</p>
-          <span className="text-xs text-muted-foreground">Across all class levels</span>
-        </Card>
-
-        <Card className="p-4 shadow-sm border-border/80">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-muted-foreground">Enrolled Students</span>
-            <Users className="h-4 w-4 text-blue-500" />
-          </div>
-          <p className="text-2xl font-bold mt-1">{totalEnrolled}</p>
-          <span className="text-xs text-muted-foreground">In active sections</span>
-        </Card>
-
-        <Card className="p-4 shadow-sm border-border/80">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-muted-foreground">Total Capacity</span>
-            <School className="h-4 w-4 text-amber-500" />
-          </div>
-          <p className="text-2xl font-bold mt-1">
-            {totalCapacity} <span className="text-xs font-normal text-muted-foreground">seats</span>
-          </p>
-          <span className="text-xs font-medium text-indigo-600 dark:text-indigo-400">
-            {overallOccupancyPct}% occupied
-          </span>
-        </Card>
-      </div>
-
-      {/* Search & Filter Bar */}
-      <div className="flex flex-col sm:flex-row items-center gap-3">
-        <div className="relative flex-1 w-full">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm text-muted-foreground" data-testid="classes-summary">
+          <span className="font-medium text-foreground">{totalClasses}</span> classes ·{' '}
+          <span className="font-medium text-foreground">{totalSections}</span> sections ·{' '}
+          <span className="font-medium text-foreground">{totalEnrolled}</span> of {totalCapacity} seats filled ({overallOccupancyPct}%)
+        </p>
+        <div className="relative w-full sm:w-72">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Search classes (e.g. Class 8, Nursery, Matric)..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 h-9"
-          />
+          <Input placeholder="Search classes" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9 h-9" />
         </div>
       </div>
 
@@ -386,17 +321,12 @@ export function ClassesSectionsView({
 
                 <CardContent className="p-4">
                   {classSections.length === 0 ? (
-                    <div className="text-center py-5 border border-dashed rounded-lg bg-muted/10">
-                      <p className="text-xs text-muted-foreground">No sections created for {cl.name_en} yet.</p>
-                      <Button
-                        size="sm"
-                        variant="link"
-                        onClick={() => handleOpenAddModal(cl.id, 'A')}
-                        className="text-xs text-indigo-600 dark:text-indigo-400 font-semibold p-0 mt-1 h-auto"
-                      >
-                        + Create Section A now
-                      </Button>
-                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      No sections yet.{' '}
+                      <button type="button" onClick={() => handleOpenAddModal(cl.id, 'A')} className="font-medium text-foreground underline">
+                        Add section A
+                      </button>
+                    </p>
                   ) : (
                     <table className="w-full text-sm">
                       <thead>
