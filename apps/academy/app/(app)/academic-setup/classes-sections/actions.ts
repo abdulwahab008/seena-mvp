@@ -240,3 +240,32 @@ export async function autoPlaceStudents(classLevelId: string, sessionId: string,
   const placed = (data as { placed?: number } | null)?.placed ?? p.data.studentIds.length;
   return { error: null, message: `Placed ${placed} student${placed === 1 ? '' : 's'} in the emptiest sections.` };
 }
+
+export async function renameSection(sectionId: string, name: string): Promise<{ error: string | null }> {
+  const parsed = z.object({ sectionId: z.string().uuid(), name: z.string().trim().min(1, 'Type a section name.').max(10, 'A section name can be at most 10 characters.') }).safeParse({ sectionId, name });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the name.' };
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc('rename_section', { p_section_id: parsed.data.sectionId, p_name: parsed.data.name });
+  if (error) {
+    if (error.message.includes('SECTION_NAME_DUPLICATE')) return { error: `This class already has a section named ${parsed.data.name.toUpperCase()}.` };
+    if (error.message.includes('FORBIDDEN')) return { error: 'You do not have permission to rename sections.' };
+    return { error: 'Could not rename the section. Try again.' };
+  }
+  revalidatePath('/academic-setup/classes-sections');
+  return { error: null };
+}
+
+export async function deleteSection(sectionId: string): Promise<{ error: string | null }> {
+  if (!z.string().uuid().safeParse(sectionId).success) return { error: 'Section not found.' };
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc('delete_section', { p_section_id: sectionId });
+  if (error) {
+    if (error.message.includes('SECTION_HAS_STUDENTS')) return { error: 'This section has had students, so it cannot be deleted. Move them to another section, or rename this one instead.' };
+    if (error.message.includes('SECTION_IN_USE')) return { error: 'This section is used elsewhere (for example in fees or exams), so it cannot be deleted.' };
+    if (error.message.includes('FORBIDDEN')) return { error: 'You do not have permission to delete sections.' };
+    return { error: 'Could not delete the section. Try again.' };
+  }
+  revalidatePath('/academic-setup/classes-sections');
+  revalidatePath('/admissions/walk-in');
+  return { error: null };
+}

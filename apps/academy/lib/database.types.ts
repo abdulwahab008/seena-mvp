@@ -48796,6 +48796,7 @@ export type Database = {
         Returns: undefined
       }
       delete_saved_report: { Args: { p_id: string }; Returns: undefined }
+      delete_section: { Args: { p_section_id: string }; Returns: undefined }
       delete_staff_document: {
         Args: { p_document_id: string }
         Returns: undefined
@@ -50670,6 +50671,10 @@ export type Database = {
       }
       rename_class_level: {
         Args: { p_id: string; p_name_en: string }
+        Returns: undefined
+      }
+      rename_section: {
+        Args: { p_name: string; p_section_id: string }
         Returns: undefined
       }
       replace_bell_template: {

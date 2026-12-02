@@ -23,6 +23,7 @@ import { Modal } from '@/components/ui/modal';
 import { DatePicker } from '@/components/ui/date-picker';
 import { createSection, assignClassTeacher, createClassLevel, renameClassLevel, setSectionCapacity } from './actions';
 import { SameSectionsModal } from './same-sections-modal';
+import { SectionActions } from './section-actions';
 import { todayPk } from '@/lib/dates';
 import { roleLabel } from '@/lib/staff-roles';
 import { useRouter } from 'next/navigation';
@@ -460,6 +461,7 @@ export function ClassesSectionsView({
                                 >
                                   Seats
                                 </Button>
+                                <SectionActions section={sec} className={cl.name_en} />
                               </td>
                             </tr>
                           );
