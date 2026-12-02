@@ -23,6 +23,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Modal } from '@/components/ui/modal';
 import { DatePicker } from '@/components/ui/date-picker';
 import { createSection, assignClassTeacher, createClassLevel, renameClassLevel, setSectionCapacity } from './actions';
+import { SameSectionsModal } from './same-sections-modal';
 import { todayPk } from '@/lib/dates';
 import { roleLabel } from '@/lib/staff-roles';
 import { useRouter } from 'next/navigation';
@@ -70,6 +71,7 @@ export function ClassesSectionsView({
   const [newShift, setNewShift] = React.useState('MORNING');
   const [isCreating, startCreateTransition] = React.useTransition();
 
+  const [sameSectionsOpen, setSameSectionsOpen] = React.useState(false);
   const [classModalOpen, setClassModalOpen] = React.useState(false);
   const [newClassName, setNewClassName] = React.useState('');
   const [newClassCode, setNewClassCode] = React.useState('');
@@ -258,6 +260,12 @@ export function ClassesSectionsView({
             <Plus className="h-4 w-4" />
             <span>Add Class</span>
           </Button>
+          {campus && currentSession && (
+            <Button variant="outline" onClick={() => setSameSectionsOpen(true)} className="gap-1.5" data-testid="same-sections-btn">
+              <Layers className="h-4 w-4" />
+              <span>Same sections for all classes</span>
+            </Button>
+          )}
           <Button
             onClick={() => handleOpenAddModal()}
             className="gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm"
@@ -620,6 +628,17 @@ export function ClassesSectionsView({
           </div>
         </form>
       </Modal>
+
+      {campus && currentSession && sameSectionsOpen && (
+        <SameSectionsModal
+          open
+          onClose={() => setSameSectionsOpen(false)}
+          campusId={campus.id}
+          sessionId={currentSession.id}
+          classLevels={classLevels}
+          sections={sections}
+        />
+      )}
 
       <Modal open={renaming !== null} onClose={() => setRenaming(null)} title="Rename Class" description="The class code stays the same.">
         <form onSubmit={handleRenameClass} className="space-y-4">
