@@ -14,7 +14,7 @@ test('expiry reminders are armed once and the compliance tile follows the docume
 
   await signInAs(page, owner.email);
   await page.goto('/staff/compliance');
-  await page.getByLabel('Staff member').selectOption(teacher.userId);
+  await page.getByLabel('Staff member').selectOption(teacher.staffId!);
   await page.getByLabel('Document').selectOption('police_verification');
   await page.getByLabel('Expires on').fill(iso(40));
   await page.getByTestId('save-document').click();

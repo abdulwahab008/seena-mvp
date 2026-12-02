@@ -19,8 +19,9 @@ test('HR links a login to a staff record and makes a new document required', asy
   expect(linked!.user_id).toBe(clerk.userId);
 
   await page.goto('/staff/compliance');
+  await page.getByText('Which papers are required').click();
   const form = page.getByTestId('document-policy-form');
-  await form.getByLabel('Paperwork').selectOption('new');
+  await form.getByLabel('Paper', { exact: true }).selectOption('new');
   await form.getByLabel('Name shown to HR').fill('Degree verification');
   await form.getByLabel('Required').selectOption('yes');
   await page.getByTestId('document-policy-form-submit').click();
