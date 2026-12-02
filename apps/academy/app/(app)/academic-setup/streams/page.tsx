@@ -1,10 +1,10 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { BOARD_LABEL } from '@/lib/validation';
-import { ActionForm, type FieldDef } from '@/components/action-form';
+import { ActionForm } from '@/components/action-form';
 import { ActionButton } from '@/components/spec-form';
 import { PageHeader } from '@/components/ui/page-header';
-import { createStream, deleteStream, setClassOffered, setSubjectBoardCode, setHomeworkLoad, setHomeworkNotificationCap, setMarkPrecision, setStreamActive } from './actions';
-import { BoardPicker, SectionGroupSelect, StandardGroupButtons } from './board-and-groups';
+import { createStream, deleteStream, setClassOffered, setSubjectBoardCode, setStreamActive } from './actions';
+import { BoardPicker, RulesForm, SectionGroupSelect, StandardGroupButtons } from './board-and-groups';
 import { pickActiveCampus } from '@/lib/campus-context';
 
 export const dynamic = 'force-dynamic';
@@ -62,12 +62,20 @@ export default async function StreamsPage() {
   const class9Ordinal = (allClasses ?? []).find((c) => c.code === '9')?.ordinal ?? null;
   const groupSections = currentSections.filter((s) => class9Ordinal !== null && (one(s.class_level)?.ordinal ?? 0) >= class9Ordinal);
   const activeStreams = (streams ?? []).filter((s) => s.is_active);
-  const activeLoad = activeCampusId ? loadOf.get(activeCampusId) : undefined;
-  // One campus needs no campus picker on every rule.
-  const hiddenCampusField: FieldDef =
-    campusOptions.length === 1
-      ? { name: 'campusId', label: 'Campus', type: 'hidden', defaultValue: activeCampusId }
-      : { name: 'campusId', label: 'Campus', type: 'select', required: true, defaultValue: activeCampusId, options: campusOptions };
+  const rulesByCampus = Object.fromEntries(
+    (campuses ?? []).map((c) => {
+      const l = loadOf.get(c.id);
+      const p = String(precisionOf.get(c.id) ?? 0);
+      return [
+        c.id,
+        {
+          precision: (p === '1' || p === '2' ? p : '0') as '0' | '1' | '2',
+          maxAssignments: l?.max_assignments_per_day ? String(l.max_assignments_per_day) : '',
+          maxMinutes: l?.max_minutes_per_day ? String(l.max_minutes_per_day) : '',
+        },
+      ];
+    }),
+  );
 
   return (
     <div className="max-w-5xl space-y-6">
@@ -188,69 +196,13 @@ export default async function StreamsPage() {
         </details>
       </Step>
 
-      <Step n={4} title="Marks and homework" why="How marks are typed, and how much homework a section can be given in a day.">
-        <ul className="space-y-1 text-sm" data-testid="campus-rules">
-          {(campuses ?? []).map((c) => {
-            const p = precisionOf.get(c.id) ?? 0;
-            const l = loadOf.get(c.id);
-            const limits = [l?.max_assignments_per_day && `${l.max_assignments_per_day} assignments`, l?.max_minutes_per_day && `${l.max_minutes_per_day} minutes`].filter(Boolean);
-            return (
-              <li key={c.id}>
-                {multiCampus && <span className="font-medium">{c.name}: </span>}
-                Marks {p === 0 ? 'in whole numbers' : `up to ${p} decimal place${p === 1 ? '' : 's'}`}; homework{' '}
-                {limits.length ? `at most ${limits.join(' or ')} a day per section` : 'not limited'}; at most{' '}
-                {notifyCap?.daily_cap_per_campus ?? 100} homework messages to parents a day.
-              </li>
-            );
-          })}
-        </ul>
-        <div className="grid gap-6 md:grid-cols-3">
-          <div className="space-y-2">
-            <h3 className="text-sm font-medium">Marks</h3>
-            <ActionForm
-              testId="mark-precision-form"
-              submitLabel="Save"
-              action={setMarkPrecision}
-              fields={[
-                hiddenCampusField,
-                {
-                  name: 'precision',
-                  label: 'Decimal places',
-                  type: 'select',
-                  required: true,
-                  defaultValue: String((activeCampusId && precisionOf.get(activeCampusId)) || 0),
-                  options: [
-                    { value: '0', label: 'Whole marks only (45)' },
-                    { value: '1', label: 'One decimal (45.5)' },
-                    { value: '2', label: 'Two decimals (45.25)' },
-                  ],
-                },
-              ]}
-            />
-          </div>
-          <div className="space-y-2">
-            <h3 className="text-sm font-medium">Homework per day</h3>
-            <ActionForm
-              testId="homework-load-form"
-              submitLabel="Save"
-              action={setHomeworkLoad}
-              fields={[
-                hiddenCampusField,
-                { name: 'maxAssignments', label: 'Most assignments a day', type: 'number', placeholder: 'No limit', defaultValue: activeLoad?.max_assignments_per_day ? String(activeLoad.max_assignments_per_day) : undefined },
-                { name: 'maxMinutes', label: 'Most minutes a day', type: 'number', placeholder: 'No limit', defaultValue: activeLoad?.max_minutes_per_day ? String(activeLoad.max_minutes_per_day) : undefined },
-              ]}
-            />
-          </div>
-          <div className="space-y-2">
-            <h3 className="text-sm font-medium">Messages to parents</h3>
-            <ActionForm
-              testId="homework-notify-form"
-              submitLabel="Save"
-              action={setHomeworkNotificationCap}
-              fields={[{ name: 'cap', label: 'Most homework messages a day', type: 'number', required: true, defaultValue: String(notifyCap?.daily_cap_per_campus ?? 100) }]}
-            />
-          </div>
-        </div>
+      <Step n={4} title="Marks and homework" why="How marks are typed, and limits on homework so no section is overloaded.">
+        <RulesForm
+          campuses={campusOptions}
+          initialCampusId={activeCampusId ?? campusOptions[0]?.value ?? ''}
+          rulesByCampus={rulesByCampus}
+          cap={String(notifyCap?.daily_cap_per_campus ?? 100)}
+        />
       </Step>
 
       <details className="rounded-lg border bg-card p-4">

@@ -9,7 +9,7 @@ import { toast } from 'sonner';
 import { PROVINCES } from '@/lib/pakistan-boards';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { addStandardStreams, setCampusBoardByName, setSectionStreamTo } from './actions';
+import { addStandardStreams, setCampusBoardByName, setHomeworkLoad, setHomeworkNotificationCap, setMarkPrecision, setSectionStreamTo } from './actions';
 
 const SELECT = 'h-9 w-full rounded-md border bg-background px-2 text-sm';
 const boardSchema = z.object({ province: z.string().min(1, 'Choose a province.'), board: z.string().min(1, 'Choose a board.') });
@@ -137,5 +137,129 @@ export function SectionGroupSelect({
         </option>
       ))}
     </select>
+  );
+}
+
+type CampusRules = { precision: '0' | '1' | '2'; maxAssignments: string; maxMinutes: string };
+const rulesSchema = z.object({
+  campusId: z.string().min(1, 'Choose a campus.'),
+  precision: z.enum(['0', '1', '2']),
+  maxAssignments: z.string().refine((v) => v === '' || (/^\d+$/.test(v) && +v >= 1 && +v <= 20), 'Enter 1 to 20, or leave empty.'),
+  maxMinutes: z.string().refine((v) => v === '' || (/^\d+$/.test(v) && +v >= 1 && +v <= 600), 'Enter 1 to 600, or leave empty.'),
+  cap: z.string().refine((v) => /^\d+$/.test(v) && +v <= 5000, 'Enter 0 to 5000.'),
+});
+type RulesValues = z.infer<typeof rulesSchema>;
+
+/** Marks and homework rules as one short list with one Save, instead of three small forms. */
+export function RulesForm({
+  campuses,
+  initialCampusId,
+  rulesByCampus,
+  cap,
+}: {
+  campuses: { value: string; label: string }[];
+  initialCampusId: string;
+  rulesByCampus: Record<string, CampusRules>;
+  cap: string;
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const blank: CampusRules = { precision: '0', maxAssignments: '', maxMinutes: '' };
+  const {
+    register,
+    handleSubmit,
+    reset,
+    getValues,
+    formState: { errors, isDirty, dirtyFields },
+  } = useForm<RulesValues>({ resolver: zodResolver(rulesSchema), defaultValues: { campusId: initialCampusId, cap, ...(rulesByCampus[initialCampusId] ?? blank) } });
+
+  const onSubmit = handleSubmit((v) =>
+    startTransition(async () => {
+      if (dirtyFields.precision) {
+        const r = await setMarkPrecision({ campusId: v.campusId, precision: v.precision });
+        if (r.error) return void toast.error(r.error);
+      }
+      if ((dirtyFields.maxAssignments || dirtyFields.maxMinutes) && (v.maxAssignments || v.maxMinutes)) {
+        const r = await setHomeworkLoad({ campusId: v.campusId, maxAssignments: v.maxAssignments, maxMinutes: v.maxMinutes });
+        if (r.error) return void toast.error(r.error);
+      }
+      if (dirtyFields.cap) {
+        const r = await setHomeworkNotificationCap({ cap: v.cap });
+        if (r.error) return void toast.error(r.error);
+      }
+      toast.success('Rules saved.');
+      reset(v);
+      router.refresh();
+    }),
+  );
+
+  const row = 'grid gap-1 py-3 sm:grid-cols-[1fr_14rem] sm:items-center sm:gap-6';
+  const field = 'h-9 w-full rounded-md border bg-background px-2 text-sm';
+  return (
+    <form onSubmit={onSubmit} className="space-y-1" noValidate data-testid="rules-form">
+      {campuses.length > 1 && (
+        <div className={row}>
+          <Label htmlFor="rules-campus">Campus</Label>
+          <select
+            id="rules-campus"
+            className={field}
+            {...register('campusId', {
+              onChange: (e) => reset({ ...getValues(), campusId: e.target.value, ...(rulesByCampus[e.target.value] ?? blank) }),
+            })}
+          >
+            {campuses.map((c) => (
+              <option key={c.value} value={c.value}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+      <div className="divide-y">
+        <div className={row}>
+          <Label htmlFor="rules-precision">How marks are typed</Label>
+          <select id="rules-precision" className={field} {...register('precision')}>
+            <option value="0">Whole marks only (45)</option>
+            <option value="1">One decimal (45.5)</option>
+            <option value="2">Two decimals (45.25)</option>
+          </select>
+        </div>
+        <div className={row}>
+          <div>
+            <Label htmlFor="rules-assignments">Most homework a section gets in a day</Label>
+            <p className="text-xs text-muted-foreground">Number of assignments. Empty means no limit.</p>
+          </div>
+          <div>
+            <input id="rules-assignments" type="number" min={1} max={20} placeholder="No limit" className={field} {...register('maxAssignments')} />
+            {errors.maxAssignments && <p className="text-xs text-destructive">{errors.maxAssignments.message}</p>}
+          </div>
+        </div>
+        <div className={row}>
+          <div>
+            <Label htmlFor="rules-minutes">Most homework time in a day</Label>
+            <p className="text-xs text-muted-foreground">In minutes. Empty means no limit.</p>
+          </div>
+          <div>
+            <input id="rules-minutes" type="number" min={1} max={600} placeholder="No limit" className={field} {...register('maxMinutes')} />
+            {errors.maxMinutes && <p className="text-xs text-destructive">{errors.maxMinutes.message}</p>}
+          </div>
+        </div>
+        <div className={row}>
+          <div>
+            <Label htmlFor="rules-cap">Most homework messages to parents in a day</Label>
+            <p className="text-xs text-muted-foreground">For the whole school, so a busy day cannot use up your SMS credit.</p>
+          </div>
+          <div>
+            <input id="rules-cap" type="number" min={0} max={5000} className={field} {...register('cap')} />
+            {errors.cap && <p className="text-xs text-destructive">{errors.cap.message}</p>}
+          </div>
+        </div>
+      </div>
+      <div className="pt-3">
+        <Button type="submit" disabled={pending || !isDirty} data-testid="rules-save">
+          {pending ? 'Saving…' : 'Save rules'}
+        </Button>
+      </div>
+    </form>
   );
 }

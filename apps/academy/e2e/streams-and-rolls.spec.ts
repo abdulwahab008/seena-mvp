@@ -53,15 +53,15 @@ test('an owner sets the campus exam board, adds a stream and puts a section on i
   await page.getByTestId('stream-form-submit').click();
   await expect(page.getByTestId('stream-CS')).toContainText('Computer Science');
 
-  const marks = page.getByTestId('mark-precision-form');
-  await marks.getByLabel('Decimal places').selectOption('1');
-  await page.getByTestId('mark-precision-form-submit').click();
-  await expect(page.getByTestId('campus-rules')).toContainText('Marks up to 1 decimal place');
-
-  const hw = page.getByTestId('homework-load-form');
-  await hw.getByLabel('Most assignments a day').fill('3');
-  await page.getByTestId('homework-load-form-submit').click();
-  await expect(page.getByTestId('campus-rules')).toContainText('at most 3 assignments a day per section');
+  // Marks and homework are one short list with one Save.
+  const rules = page.getByTestId('rules-form');
+  await rules.getByLabel('How marks are typed').selectOption('1');
+  await rules.getByLabel('Most homework a section gets in a day').fill('3');
+  await page.getByTestId('rules-save').click();
+  await expect(page.getByText('Rules saved.')).toBeVisible();
+  await page.reload();
+  await expect(page.getByTestId('rules-form').getByLabel('How marks are typed')).toHaveValue('1');
+  await expect(page.getByTestId('rules-form').getByLabel('Most homework a section gets in a day')).toHaveValue('3');
 
   await page.getByText('Advanced: subject codes').click();
   const code = page.getByTestId('board-code-form');
