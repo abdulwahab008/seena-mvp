@@ -73,6 +73,11 @@ const SCHOOL_ADMIN_HR = [...SCHOOL_ADMIN, 'hr_manager'] as const;
 const PAYROLL_ROLES = ['super_admin', 'owner', 'principal', 'hr_manager', 'accountant'] as const;
 export const FINANCE_ROLES = ['super_admin', 'owner', 'principal', 'accountant'] as const;
 const ACADEMIC_LEADS = [...LEADERSHIP, 'head_of_department', 'hr_manager'] as const;
+// The teaching sections are for the people who teach, run exams or lead the school; the finance, front-desk, library,
+// health, transport and HR roles open the few pages they use from their own sections.
+const TEACHING_ROLES = [...LEADERSHIP, 'head_of_department', 'class_teacher', 'subject_teacher', 'exam_controller'] as const;
+/** Gives every item of a section that names no roles of its own the section's roles. */
+const forRoles = (roles: readonly string[], items: NavItem[]): NavItem[] => items.map((i) => (i.roles ? i : { ...i, roles }));
 
 /** The fee staff, plus the admissions officer for the two fees pages their admissions work uses. */
 const FEES_ADMISSIONS_ROLES = [...FEE_STAFF_ROLES, 'admissions_officer'] as const;
@@ -169,7 +174,7 @@ export const NAV_SECTIONS: NavSection[] = [
         label: 'Promotion',
         tabs: [
           { href: '/students/promotion', label: 'Promote Students', roles: [...LEADERSHIP, 'exam_controller'] },
-          { href: '/exams/promotion', label: 'Promotion Decisions' },
+          { href: '/exams/promotion', label: 'Promotion Decisions', roles: TEACHING_ROLES },
         ],
       },
       { href: '/consent', label: 'Consent' },
@@ -212,10 +217,10 @@ export const NAV_SECTIONS: NavSection[] = [
     group: 'Teaching',
     label: 'Academics',
     icon: BookOpen,
-    items: [
-      { href: '/academic-setup/subjects', label: 'Subjects' },
+    items: forRoles(TEACHING_ROLES, [
+      { href: '/academic-setup/subjects', label: 'Subjects', roles: [...TEACHING_ROLES, 'admissions_officer'] },
       { href: '/academic-setup/streams', label: 'Board, Streams & Rules', roles: ['super_admin', 'owner', 'principal'] },
-      { href: '/academic-setup/classes-sections', label: 'Classes & Sections' },
+      { href: '/academic-setup/classes-sections', label: 'Classes & Sections', roles: [...TEACHING_ROLES, 'admissions_officer'] },
       { href: '/academic-setup/class-reports', label: 'Class Reports' },
       {
         href: '/academic-setup/syllabus',
@@ -242,23 +247,24 @@ export const NAV_SECTIONS: NavSection[] = [
       },
       { href: '/downloads', label: 'Download Centre', roles: ['super_admin', 'owner', 'principal', 'vice_principal', 'head_of_department', 'class_teacher', 'subject_teacher', 'exam_controller', 'admissions_officer'] },
       { href: '/lesson-plans', label: 'Lesson Plans' },
-      { href: '/academic-setup/rollover', label: 'Session Rollover' },
+      { href: '/academic-setup/rollover', label: 'Session Rollover', roles: LEADERSHIP },
       {
         href: '/academic-setup/competency',
         label: 'Teacher Subjects',
+        roles: ACADEMIC_LEADS,
         tabs: [
           { href: '/academic-setup/competency', label: 'Competency', roles: ACADEMIC_LEADS },
           { href: '/academic-setup/teachable-subjects', label: 'Teachable Subjects', roles: ACADEMIC_LEADS },
         ],
       },
-    ],
+    ]),
   },
   {
     id: 'timetable',
     group: 'Teaching',
     label: 'Timetable',
     icon: CalendarClock,
-    items: [
+    items: forRoles(TEACHING_ROLES, [
       {
         href: '/academic-setup/timetable',
         label: 'Timetable',
@@ -271,14 +277,14 @@ export const NAV_SECTIONS: NavSection[] = [
       { href: '/academic-setup/substitutions', label: 'Substitutions' },
       { href: '/academic-setup/free-periods', label: 'Free Teachers & Rooms' },
       { href: '/my-timetable', label: 'My Timetable' },
-    ],
+    ]),
   },
   {
     id: 'attendance',
     group: 'Teaching',
     label: 'Attendance',
     icon: BadgeCheck,
-    items: [
+    items: forRoles(TEACHING_ROLES, [
       { href: '/attendance/register', label: 'Daily Register' },
       { href: '/attendance/student-leaves', label: 'Student Leave Requests', roles: ['super_admin', 'owner', 'principal', 'vice_principal', 'admissions_officer', 'receptionist', 'class_teacher', 'head_of_department'] },
       { href: '/attendance/staff', label: 'Staff Attendance', roles: ['super_admin', 'owner', 'principal', 'hr_manager'] },
@@ -287,6 +293,7 @@ export const NAV_SECTIONS: NavSection[] = [
       {
         href: '/attendance/daily-report',
         label: 'Attendance Reports',
+        roles: [...TEACHING_ROLES, 'admissions_officer', 'receptionist'],
         tabs: [
           { href: '/attendance/daily-report', label: 'Daily Report' },
           { href: '/attendance/monthly-summary', label: 'Monthly Summary' },
@@ -294,16 +301,16 @@ export const NAV_SECTIONS: NavSection[] = [
           { href: '/attendance/shortage', label: 'Shortage Warnings' },
         ],
       },
-      { href: '/attendance/absentee-notifications', label: 'Absentee Alerts' },
-      { href: '/academic-setup/attendance-policy', label: 'Attendance Policy' },
-    ],
+      { href: '/attendance/absentee-notifications', label: 'Absentee Alerts', roles: [...TEACHING_ROLES, 'admissions_officer', 'receptionist'] },
+      { href: '/academic-setup/attendance-policy', label: 'Attendance Policy', roles: LEADERSHIP },
+    ]),
   },
   {
     id: 'exams',
     group: 'Exams',
     label: 'Examinations',
     icon: GraduationCap,
-    items: [
+    items: forRoles(TEACHING_ROLES, [
       { href: '/exams/dashboard', label: 'Exams Dashboard', roles: [...LEADERSHIP, 'exam_controller', 'head_of_department'] },
       { href: '/exams/terms', label: 'Exam Terms' },
       { href: '/exams/subjects', label: 'Subjects & Components' },
@@ -331,14 +338,14 @@ export const NAV_SECTIONS: NavSection[] = [
       },
       { href: '/exams/papers', label: 'Question Papers' },
       { href: '/exams/question-bank', label: 'Question Bank', roles: ['super_admin', 'owner', 'principal', 'exam_controller', 'head_of_department', 'class_teacher', 'subject_teacher'] },
-    ],
+    ]),
   },
   {
     id: 'results',
     group: 'Exams',
     label: 'Results',
     icon: FileBarChart,
-    items: [
+    items: forRoles(TEACHING_ROLES, [
       { href: '/exams/grading', label: 'Grading Schemes' },
       {
         href: '/exams/results',
@@ -364,8 +371,8 @@ export const NAV_SECTIONS: NavSection[] = [
       { href: '/exams/packets', label: 'Report Card Packets' },
       { href: '/exams/resits', label: 'Re-sits & Improvements' },
       { href: '/exams/board-forms', label: 'Board Exam Forms' },
-      { href: '/transcripts', label: 'Transcripts' },
-    ],
+      { href: '/transcripts', label: 'Transcripts', roles: [...TEACHING_ROLES, 'admissions_officer'] },
+    ]),
   },
   {
     id: 'fees',
