@@ -50672,6 +50672,10 @@ export type Database = {
         Args: { p_id: string; p_name_en: string }
         Returns: undefined
       }
+      replace_bell_template: {
+        Args: { p_id: string; p_name: string; p_segments: Json }
+        Returns: undefined
+      }
       set_bank_question_active: {
         Args: { p_active: boolean; p_id: string }
         Returns: undefined

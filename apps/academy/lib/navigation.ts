@@ -264,7 +264,7 @@ export const NAV_SECTIONS: NavSection[] = [
         label: 'Timetable',
         tabs: [
           { href: '/academic-setup/timetable', label: 'Timetable' },
-          { href: '/academic-setup/bell-templates', label: 'Bell Templates' },
+          { href: '/academic-setup/bell-templates', label: 'School Timings' },
           { href: '/academic-setup/timetable-export', label: 'Print & Export' },
         ],
       },

@@ -13,9 +13,9 @@ export type ActionState = { error: string | null };
 
 function mapError(message: string): string {
   if (message.startsWith('BELL_PERIOD_OVERLAP')) return message.replace('BELL_PERIOD_OVERLAP: segments', 'Segments') + ' overlap.';
-  if (message.includes('BELL_TEMPLATE_EMPTY')) return 'Add at least one segment.';
-  if (message.includes('BELL_TEMPLATE_CODE_DUPLICATE')) return 'A template with this code already exists for this campus and shift.';
-  if (message.includes('BELL_TEMPLATE_LOCKED')) return 'This template is locked because it is referenced by a published timetable.';
+  if (message.includes('BELL_TEMPLATE_EMPTY')) return 'Add at least one row.';
+  if (message.includes('BELL_TEMPLATE_CODE_DUPLICATE')) return 'You already have a timing with this name for this shift.';
+  if (message.includes('BELL_TEMPLATE_LOCKED')) return 'This timing is locked because a published timetable uses it.';
   if (message.includes('BELL_TEMPLATE_NOT_FOUND')) return 'Template not found.';
   if (message.includes('BELL_PERIOD_NOT_FOUND')) return 'Segment not found.';
   if (message.includes('BELL_PERIOD_TIME_ORDER_INVALID')) return 'End time must be after start time.';
@@ -153,16 +153,17 @@ export async function deleteBellCalendarRule(id: string, _prev: ActionState, _fo
   return { error: null };
 }
 
-export async function updateBellPeriodTime(periodId: string, start: string, end: string): Promise<ActionState> {
-  if (!/^\d{2}:\d{2}$/.test(start) || !/^\d{2}:\d{2}$/.test(end)) return { error: 'Enter a start and end time.' };
+export async function replaceBellTemplate(id: string, input: { name: string; segments: unknown }): Promise<ActionState> {
+  const parsed = createBellTemplateSchema.pick({ name: true, segments: true }).safeParse(input);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the timings.' };
   const supabase = await supabaseServer();
-  const { error } = await supabase.rpc('update_bell_period_time', { p_period_id: periodId, p_start_time: start, p_end_time: end });
-  if (error) {
-    if (error.message.includes('BELL_PERIOD_TIME_ORDER_INVALID')) return { error: 'The period must end after it starts.' };
-    if (error.message.includes('BELL_PERIOD_OVERLAP')) return { error: 'These times overlap another period in this template.' };
-    if (error.message.includes('BELL_TEMPLATE_LOCKED')) return { error: 'This template is locked because a timetable uses it.' };
-    return { error: mapError(error.message) };
-  }
+  const { error } = await supabase.rpc('replace_bell_template', {
+    p_id: id,
+    p_name: parsed.data.name,
+    p_segments: parsed.data.segments.map((s) => ({ kind: s.kind, start_time: s.startTime, end_time: s.endTime })),
+  });
+  if (error) return { error: mapError(error.message) };
   revalidatePath('/academic-setup/bell-templates');
+  revalidatePath('/academic-setup/timetable');
   return { error: null };
 }

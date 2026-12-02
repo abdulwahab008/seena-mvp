@@ -27,16 +27,18 @@ async function seedOwner() {
   return { email, password };
 }
 
-async function createTemplate(page: import('@playwright/test').Page, code: string, name: string, start: string, end: string, isDefault: boolean) {
-  await page.getByLabel('Code').fill(code);
+async function createTemplate(page: import('@playwright/test').Page, name: string, start: string, end: string, isDefault: boolean) {
+  const form = page.getByTestId('custom-timing');
+  if (!(await form.evaluate((d) => (d as HTMLDetailsElement).open))) await form.locator('summary').click();
   await page.getByLabel('Name').fill(name);
   await page.getByTestId('segment-kind-trigger-0').click();
-  await page.getByRole('option', { name: 'TEACHING', exact: true }).click();
+  await page.getByRole('option', { name: 'Period', exact: true }).click();
   await page.getByTestId('segment-start-0').fill(start);
   await page.getByTestId('segment-end-0').fill(end);
-  if (isDefault) await page.getByRole('checkbox', { name: 'Set as default for this campus + shift' }).check();
+  if (isDefault) await page.getByRole('checkbox', { name: 'Use as the main timing for this shift' }).check();
   await page.getByTestId('create-bell-template-button').click();
   await expect(page.getByText(`${name} created.`)).toBeVisible();
+  await expect(page.locator('[data-testid^="bell-template-row-"]').filter({ hasText: name })).toBeVisible();
 }
 
 test('a Principal activates a Ramadan window, is blocked from an overlapping one, and corrects the dates after the moon sighting', async ({
@@ -54,15 +56,16 @@ test('a Principal activates a Ramadan window, is blocked from an overlapping one
   await page.goto('/academic-setup/bell-templates');
   await page.waitForLoadState('networkidle');
 
-  await createTemplate(page, 'REGULAR', 'Regular Morning', '08:00', '08:40', true);
-  await createTemplate(page, 'RAMADAN', 'Ramadan Day', '08:00', '08:30', false);
+  await createTemplate(page, 'Regular Morning', '08:00', '08:40', true);
+  await createTemplate(page, 'Ramadan Day', '08:00', '08:30', false);
+  await page.getByText('Special days').click();
 
   await expect(page.getByTestId('no-date-rules')).toBeVisible();
 
   // AC: the Principal enters the window by hand — Ramadan dates are not
   // knowable in advance.
   await page.getByTestId('override-template-trigger').click();
-  await page.getByRole('option', { name: 'Ramadan Day (RAMADAN)' }).click();
+  await page.getByRole('option', { name: 'Ramadan Day' }).click();
   await page.getByTestId('override-date-from').fill('2027-02-18');
   await page.getByTestId('override-date-to').fill('2027-03-19');
   await page.getByLabel('Ramadan note').fill('Ramadan 1448');
@@ -71,14 +74,14 @@ test('a Principal activates a Ramadan window, is blocked from an overlapping one
 
   const overrideRow = page.locator('[data-testid^="date-rule-row-"]');
   await expect(overrideRow).toContainText('2027-02-18 → 2027-03-19');
-  await expect(overrideRow).toContainText('Ramadan Day (RAMADAN)');
+  await expect(overrideRow).toContainText('Ramadan Day');
   // Above FR-F02's weekday rules, so a Ramadan Friday takes Ramadan timings.
   await expect(overrideRow).toContainText('precedence 100');
 
   // AC5: a second override of the same precedence overlapping the first
   // is genuinely ambiguous and is refused.
   await page.getByTestId('override-template-trigger').click();
-  await page.getByRole('option', { name: 'Regular Morning (REGULAR)' }).click();
+  await page.getByRole('option', { name: 'Regular Morning' }).click();
   await page.getByTestId('override-date-from').fill('2027-03-01');
   await page.getByTestId('override-date-to').fill('2027-04-01');
   await page.getByTestId('create-date-rule-button').click();
