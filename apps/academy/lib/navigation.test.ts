@@ -72,9 +72,9 @@ describe('the Fees section', () => {
   it('shows an accountant every fees page and an admissions officer the counter and two more', () => {
     expect(pages(navSectionsForRole(NAV_SECTIONS, 'accountant').find((s) => s.id === 'fees')!.items)).toEqual(pages(feeItems));
     expect(pages(navSectionsForRole(NAV_SECTIONS, 'admissions_officer').find((s) => s.id === 'fees')!.items)).toEqual([
-      '/fees/counter',
       '/fees/concessions',
       '/fees/sibling-discounts',
+      '/fees/counter',
     ]);
   });
 

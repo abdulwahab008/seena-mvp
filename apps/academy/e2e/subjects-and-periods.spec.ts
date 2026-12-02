@@ -8,7 +8,7 @@ test('an owner adds common subjects and sets every class’s weekly periods from
 
   // The timetable's pages are tabs of one Academics item, in setup order.
   const tabs = page.getByRole('navigation', { name: 'Timetable pages' });
-  await expect(tabs.getByRole('link')).toHaveText(['School Timings', 'Subjects & Periods', 'Teachers', 'Timetable', 'Substitutions', 'Free Teachers & Rooms', 'Print']);
+  await expect(tabs.getByRole('link')).toHaveText(['School Timings', 'Subjects & Periods', 'Teachers', 'Timetable', 'Substitutions', 'Free Teachers & Rooms', 'Print', 'My Timetable']);
 
   const table = page.getByTestId('periods-table');
   await table.getByTestId('add-common-subjects').click();
