@@ -33,6 +33,11 @@ export function pickSessionForCampus<T extends SessionRow>(sessions: T[] | null 
   return mine.find((s) => s.is_current && s.campus_id === campusId) ?? mine.find((s) => s.is_current) ?? mine[0];
 }
 
+// Each campus names its own sessions, usually the same; a list of every campus's sessions needs the campus to tell them apart.
+export function withCampusLabel<T extends { name: string; campus?: { name: string } | null }>(s: T): T {
+  return s.campus ? { ...s, name: `${s.name} · ${s.campus.name}` } : s;
+}
+
 // Forms that offer a campus picker default to its first entry: put the header's campus there.
 export async function activeCampusFirst<T extends { id: string }>(campuses: T[] | null | undefined): Promise<T[]> {
   const active = await pickActiveCampus(campuses);

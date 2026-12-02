@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { supabaseServer } from '@/lib/supabase/server';
+import { withCampusLabel } from '@/lib/campus-context';
 import { getCurrentActor, isHrWriter, one } from '@/lib/hr/current-role';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -23,7 +24,7 @@ export default async function AppraisalsPage() {
 
   const [{ data: cycles }, { data: sessions }, { data: rows }] = await Promise.all([
     canSeeCycles ? supabase.from('appraisal_cycle').select('id, name, opens_on, closes_on, status, min_service_days').order('closes_on', { ascending: false }) : Promise.resolve({ data: [] as { id: string; name: string; opens_on: string; closes_on: string; status: string; min_service_days: number }[] }),
-    canManage ? supabase.from('academic_session').select('id, name').order('name', { ascending: false }) : Promise.resolve({ data: [] as { id: string; name: string }[] }),
+    canManage ? supabase.from('academic_session').select('id, name, campus:campus_id(name)').order('name', { ascending: false }) : Promise.resolve({ data: [] as { id: string; name: string }[] }),
     supabase.from('appraisal').select('id, status, total_score, rater_id, cycle_id, staff:staff_id(full_name, user_id)').order('created_at', { ascending: false }).limit(300),
   ]);
 
@@ -110,7 +111,7 @@ export default async function AppraisalsPage() {
             <CardTitle className="text-base">New appraisal cycle</CardTitle>
           </CardHeader>
           <CardContent>
-            <CreateCycleForm sessions={(sessions ?? []).map((s) => ({ id: s.id, name: s.name }))} />
+            <CreateCycleForm sessions={(sessions ?? []).map((s) => ({ id: s.id, name: withCampusLabel(s).name }))} />
           </CardContent>
         </Card>
       )}
