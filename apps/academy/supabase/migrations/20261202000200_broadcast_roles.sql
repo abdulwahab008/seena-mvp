@@ -29,3 +29,42 @@ create trigger trg_message_campaign_role_check
 create trigger trg_circular_role_check
   before insert or update or delete on public.circular
   for each row execute function app.tg_broadcast_role_check();
+
+-- The same pages' settings had the same gap: any staff member could change the school's quiet hours and seasonal
+-- overrides, or add an automatic message rule.
+create trigger trg_tenant_comm_policy_role_check
+  before insert or update or delete on public.tenant_comm_policy
+  for each row execute function app.tg_broadcast_role_check();
+
+create trigger trg_comm_quiet_hours_override_role_check
+  before insert or update or delete on public.comm_quiet_hours_override
+  for each row execute function app.tg_broadcast_role_check();
+
+create trigger trg_comm_trigger_rule_role_check
+  before insert or update or delete on public.comm_trigger_rule
+  for each row execute function app.tg_broadcast_role_check();
+
+-- The emergency bypass log is the audit trail for sending in quiet hours: schedule_campaign() writes it, and nobody
+-- may edit or delete it afterwards (it could be emptied by any staff member).
+create or replace function app.tg_append_only()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if app.auth_role() <> 'none' then
+    raise exception 'FORBIDDEN: % is append-only', tg_table_name using errcode = '42501';
+  end if;
+  return coalesce(new, old);
+end;
+$$;
+
+revoke execute on function app.tg_append_only() from public, anon, authenticated;
+
+create trigger trg_quiet_hours_bypass_log_role_check
+  before insert on public.quiet_hours_bypass_log
+  for each row execute function app.tg_broadcast_role_check();
+
+create trigger trg_quiet_hours_bypass_log_append_only
+  before update or delete on public.quiet_hours_bypass_log
+  for each row execute function app.tg_append_only();
