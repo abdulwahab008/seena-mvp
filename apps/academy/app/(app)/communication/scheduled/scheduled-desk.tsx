@@ -26,6 +26,8 @@ import {
   createSeasonalOverrideAction,
   deleteSeasonalOverrideAction,
   cancelCampaignAction,
+  saveCampaignDraftAction,
+  discardCampaignDraftAction,
 } from './actions';
 
 interface Props {
@@ -50,6 +52,7 @@ export function ScheduledDesk({ initialData }: Props) {
   const [scheduledAt, setScheduledAt] = useState('');
   const [isEmergency, setIsEmergency] = useState(false);
   const [emergencyReason, setEmergencyReason] = useState('');
+  const [draftId, setDraftId] = useState<string | null>(null);
   const [scheduleError, setScheduleError] = useState<string | null>(null);
   const [scheduleSuccess, setScheduleSuccess] = useState<string | null>(null);
 
@@ -150,6 +153,7 @@ export function ScheduledDesk({ initialData }: Props) {
         scheduledAt: new Date(scheduledAt).toISOString(),
         isEmergency,
         emergencyBypassReason: isEmergency ? emergencyReason : null,
+        draftId,
       });
 
       if (!res.ok) {
@@ -165,6 +169,58 @@ export function ScheduledDesk({ initialData }: Props) {
         setScheduledAt('');
         setIsEmergency(false);
         setEmergencyReason('');
+        setDraftId(null);
+      }
+    });
+  };
+
+  const handleSaveDraft = () => {
+    setScheduleError(null);
+    startTransition(async () => {
+      const res = await saveCampaignDraftAction({
+        draftId,
+        title,
+        channel,
+        segmentId: segmentId || null,
+        body,
+        scheduledAt: scheduledAt ? new Date(scheduledAt).toISOString() : null,
+      });
+      if (!res.ok) {
+        setScheduleError(res.error || 'Could not save the draft.');
+        return;
+      }
+      if (res.data) setData(res.data);
+      showToast('success', 'Draft saved');
+      setIsScheduleOpen(false);
+      setDraftId(null);
+      setTitle('');
+      setBody('');
+      setScheduledAt('');
+    });
+  };
+
+  const handleOpenDraft = (c: ScheduledSendsData['campaigns'][number]) => {
+    setDraftId(c.id);
+    setTitle(c.title);
+    setChannel(c.channel);
+    setSegmentId(c.segment_id ?? '');
+    setBody(c.body);
+    setScheduledAt('');
+    setIsEmergency(false);
+    setEmergencyReason('');
+    setScheduleError(null);
+    setIsScheduleOpen(true);
+  };
+
+  const handleDiscardDraft = (id: string) => {
+    if (!confirm('Discard this draft?')) return;
+    startTransition(async () => {
+      const res = await discardCampaignDraftAction(id);
+      if (!res.ok) {
+        showToast('error', res.error || 'Could not discard the draft.');
+      } else {
+        if (res.data) setData(res.data);
+        showToast('success', 'Draft discarded');
       }
     });
   };
@@ -318,7 +374,7 @@ export function ScheduledDesk({ initialData }: Props) {
 
           <button
             type="button"
-            onClick={() => setIsScheduleOpen(true)}
+            onClick={() => { if (draftId) { setDraftId(null); setTitle(''); setBody(''); } setIsScheduleOpen(true); }}
             className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 transition-colors shadow-sm"
           >
             <Plus className="h-4 w-4" />
@@ -530,6 +586,11 @@ export function ScheduledDesk({ initialData }: Props) {
                           {scheduledDate}
                         </td>
                         <td className="px-5 py-4">
+                          {c.status === 'draft' && (
+                            <span className="inline-flex items-center rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground">
+                              Draft
+                            </span>
+                          )}
                           {c.status === 'scheduled' && (
                             <span className="inline-flex items-center rounded-full bg-blue-500/10 border border-blue-500/30 px-2.5 py-0.5 text-xs font-medium text-blue-400">
                               Scheduled
@@ -563,6 +624,26 @@ export function ScheduledDesk({ initialData }: Props) {
                           {deferredDate}
                         </td>
                         <td className="px-5 py-4 text-right">
+                          {c.status === 'draft' && (
+                            <span className="inline-flex gap-3">
+                              <button
+                                type="button"
+                                onClick={() => handleOpenDraft(c)}
+                                data-testid="open-draft"
+                                className="text-xs text-indigo-400 hover:text-indigo-300 font-medium"
+                              >
+                                Open
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDiscardDraft(c.id)}
+                                data-testid="discard-draft"
+                                className="text-xs text-rose-400 hover:text-rose-300 font-medium"
+                              >
+                                Discard
+                              </button>
+                            </span>
+                          )}
                           {['scheduled', 'deferred_quiet_hours'].includes(c.status) && (
                             <button
                               type="button"
@@ -907,6 +988,15 @@ export function ScheduledDesk({ initialData }: Props) {
                   className="rounded-lg border border-border px-4 py-2 text-xs font-medium text-foreground hover:bg-muted transition-colors"
                 >
                   Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={isPending}
+                  onClick={handleSaveDraft}
+                  data-testid="save-draft"
+                  className="rounded-lg border border-border px-4 py-2 text-xs font-medium text-foreground hover:bg-muted transition-colors disabled:opacity-50"
+                >
+                  Save draft
                 </button>
                 <button
                   type="submit"
