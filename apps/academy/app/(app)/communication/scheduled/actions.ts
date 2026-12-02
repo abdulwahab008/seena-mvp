@@ -88,6 +88,8 @@ export type ScheduledSendsData = {
   campusId: string | null;
 };
 
+const FORBIDDEN_MESSAGE = 'Only leadership and the front office can send messages to parents.';
+
 async function resolveTenantAndCampus() {
   const supabase = await supabaseServer();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -331,6 +333,7 @@ export async function scheduleCampaignAction(input: {
           error: 'Validation Error: Scheduled time cannot be in the past. Please select a future time.',
         };
       }
+      if (rpcError.message.includes('FORBIDDEN') && !input.isEmergency) return { ok: false, error: FORBIDDEN_MESSAGE };
       if (rpcError.message.includes('EMERGENCY_REASON_REQUIRED')) {
         return {
           ok: false,
@@ -508,7 +511,7 @@ export async function cancelCampaignAction(campaignId: string): Promise<{ ok: bo
       .eq('tenant_id', tenantId);
 
     if (error) {
-      return { ok: false, error: error.message };
+      return { ok: false, error: error.message.includes('FORBIDDEN') ? FORBIDDEN_MESSAGE : error.message };
     }
 
     revalidatePath('/communication/scheduled');
@@ -528,7 +531,7 @@ export async function saveCampaignDraftAction(input: {
   scheduledAt?: string | null;
 }): Promise<{ ok: boolean; draftId?: string; data?: ScheduledSendsData; error?: string }> {
   if (!input.title?.trim()) return { ok: false, error: 'Give the draft a title.' };
-  const { client, tenantId, campusId } = await resolveTenantAndCampus();
+  const { client, userId, tenantId, campusId } = await resolveTenantAndCampus();
   if (!tenantId) return { ok: false, error: 'Tenant context required' };
 
   const fields = {
@@ -542,8 +545,8 @@ export async function saveCampaignDraftAction(input: {
   };
   const { data: saved, error } = input.draftId
     ? await client.from('message_campaign').update(fields).eq('id', input.draftId).eq('status', 'draft').select('id').maybeSingle()
-    : await client.from('message_campaign').insert({ ...fields, tenant_id: tenantId, campus_id: campusId, status: 'draft' }).select('id').single();
-  if (error) return { ok: false, error: 'Could not save the draft.' };
+    : await client.from('message_campaign').insert({ ...fields, tenant_id: tenantId, campus_id: campusId, status: 'draft', created_by: userId }).select('id').single();
+  if (error) return { ok: false, error: error.message.includes('FORBIDDEN') ? FORBIDDEN_MESSAGE : 'Could not save the draft.' };
   if (!saved) return { ok: false, error: 'That draft was already scheduled or discarded.' };
 
   revalidatePath('/communication/scheduled');
@@ -553,7 +556,7 @@ export async function saveCampaignDraftAction(input: {
 export async function discardCampaignDraftAction(draftId: string): Promise<{ ok: boolean; data?: ScheduledSendsData; error?: string }> {
   const { client } = await resolveTenantAndCampus();
   const { error } = await client.from('message_campaign').delete().eq('id', draftId).eq('status', 'draft');
-  if (error) return { ok: false, error: 'Could not discard the draft.' };
+  if (error) return { ok: false, error: error.message.includes('FORBIDDEN') ? FORBIDDEN_MESSAGE : 'Could not discard the draft.' };
   revalidatePath('/communication/scheduled');
   return { ok: true, data: await getScheduledSendsData() };
 }
