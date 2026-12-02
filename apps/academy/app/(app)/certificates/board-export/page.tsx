@@ -1,5 +1,5 @@
 import { supabaseServer } from '@/lib/supabase/server';
-import { activeCampusFirst } from '@/lib/campus-context';
+import { activeCampusFirst, withCampusLabel } from '@/lib/campus-context';
 import { BoardExportView, type PastRun } from './board-export-view';
 
 /**
@@ -36,7 +36,7 @@ export default async function BoardExportPage() {
   const [{ data: campusRows }, { data: sessionRows }, { data: classRows }, { data: profileRows }, { data: runRows }] =
     await Promise.all([
       supabase.from('campus').select('id, code, name').eq('status', 'active').order('code'),
-      supabase.from('academic_session').select('id, name').order('starts_on', { ascending: false }),
+      supabase.from('academic_session').select('id, name, campus:campus_id(name)').order('starts_on', { ascending: false }),
       supabase.from('class_level').select('id, code, name_en').eq('is_active', true).order('ordinal'),
       supabase.from('board_profile').select('board_code').eq('export_kind', 'registration'),
       supabase
@@ -81,7 +81,7 @@ export default async function BoardExportPage() {
 
       <BoardExportView
         campuses={await activeCampusFirst(campusRows)}
-        sessions={sessionRows ?? []}
+        sessions={(sessionRows ?? []).map(withCampusLabel)}
         classLevels={classRows ?? []}
         boards={[...new Set((profileRows ?? []).map((p) => p.board_code as string))].sort()}
         runs={runs}

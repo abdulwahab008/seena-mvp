@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { raiseWithhold, readWithholdSheet, releaseWithhold, setWithholdThreshold, syncFeeWithholds } from './actions';
 import type { MarkClassOption } from '@/lib/exams/mark-query';
@@ -40,6 +40,9 @@ export function WithholdBoard({ examTermId, termName, campusId, classes }: Props
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [thresholdRupees, setThresholdRupees] = useState('');
+  // Choosing a class and pressing Open each load the sheet; a load landing after the user typed a threshold must not
+  // put the stored value back in the box, or Save stores that instead.
+  const thresholdEdited = useRef(false);
   const [pending, setPending] = useState<{ kind: 'release' | 'hold'; id: string; name: string } | null>(null);
   const [reason, setReason] = useState('');
 
@@ -57,7 +60,7 @@ export function WithholdBoard({ examTermId, termName, campusId, classes }: Props
       return;
     }
     setSheet(result.sheet);
-    setThresholdRupees(String(Math.round(result.sheet.threshold_paisa / 100)));
+    if (!thresholdEdited.current) setThresholdRupees(String(Math.round(result.sheet.threshold_paisa / 100)));
   };
 
   const onSync = async () => {
@@ -82,6 +85,7 @@ export function WithholdBoard({ examTermId, termName, campusId, classes }: Props
       return;
     }
     toast.success('Threshold saved. Sync the term to apply it.');
+    thresholdEdited.current = false;
     await load(classLevelId);
   };
 
@@ -165,7 +169,10 @@ export function WithholdBoard({ examTermId, termName, campusId, classes }: Props
                     inputMode="numeric"
                     value={thresholdRupees}
                     data-testid="withhold-threshold-input"
-                    onChange={(e) => setThresholdRupees(e.target.value)}
+                    onChange={(e) => {
+                      thresholdEdited.current = true;
+                      setThresholdRupees(e.target.value);
+                    }}
                   />
                 </div>
                 <Button variant="outline" disabled={busy} data-testid="save-withhold-threshold" onClick={() => void onThreshold()}>

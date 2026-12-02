@@ -56,18 +56,18 @@ export default async function ExpenseChartPage({
       .order('code'),
     supabase
       .from('academic_session')
-      .select('id, name, status')
-      .order('starts_on', { ascending: false })
-      .limit(10),
+      .select('id, name, status, campus_id')
+      .order('starts_on', { ascending: false }),
   ]);
 
   const campuses = campusRows ?? [];
-  const sessions = sessionRows ?? [];
+  const allSessions = sessionRows ?? [];
 
   // Resolve active filters
   const campusId = campuses.some((c) => c.id === params.campus)
     ? params.campus!
     : ((await pickActiveCampus(campuses))?.id ?? null);
+  const sessions = allSessions.filter((s) => !s.campus_id || s.campus_id === campusId);
   const sessionId = sessions.some((s) => s.id === params.session)
     ? params.session!
     : sessions.find((s) => s.status === 'active')?.id ?? sessions[0]?.id ?? null;

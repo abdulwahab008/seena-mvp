@@ -6,7 +6,7 @@ export default async function RolloverPage() {
 
   const [{ data: campuses }, { data: sessions }] = await Promise.all([
     supabase.from('campus').select('id, name').eq('status', 'active').order('code'),
-    supabase.from('academic_session').select('id, name').order('starts_on', { ascending: false }),
+    supabase.from('academic_session').select('id, name, campus_id').order('starts_on', { ascending: false }),
   ]);
 
   return (

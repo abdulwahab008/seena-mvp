@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { activeCampusFirst } from '@/lib/campus-context';
+import { activeCampusFirst, withCampusLabel } from '@/lib/campus-context';
 import { supabaseServer } from '@/lib/supabase/server';
 import type { Json } from '@/lib/database.types';
 import { CommitImportButton, UndoImportButton } from './commit-actions';
@@ -69,7 +69,7 @@ export default async function StudentImportPage({ searchParams }: { searchParams
 
   const [{ data: campuses }, { data: sessions }, { data: batches }] = await Promise.all([
     supabase.from('campus').select('id, code, name').eq('status', 'active').order('code'),
-    supabase.from('academic_session').select('id, name').order('starts_on', { ascending: false }),
+    supabase.from('academic_session').select('id, name, campus:campus_id(name)').order('starts_on', { ascending: false }),
     supabase
       .from('v_import_batch')
       .select(
@@ -107,7 +107,7 @@ export default async function StudentImportPage({ searchParams }: { searchParams
     <div className="space-y-6">
       {heading}
 
-      <ImportForm campuses={await activeCampusFirst(campuses)} sessions={sessions ?? []} />
+      <ImportForm campuses={await activeCampusFirst(campuses)} sessions={(sessions ?? []).map(withCampusLabel)} />
 
       <GuardianImportForm />
 
