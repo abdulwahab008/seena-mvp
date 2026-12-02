@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { supabaseServer } from '@/lib/supabase/server';
+import { withCampusLabel } from '@/lib/campus-context';
 import { formatDatePk } from '@/lib/dates';
 import { PrintButton } from '@/components/print-button';
 import { Button } from '@/components/ui/button';
@@ -13,7 +14,7 @@ export default async function AdmissionRegisterPage({ searchParams }: { searchPa
   const supabase = await supabaseServer();
   const [{ data: rows, error }, { data: sessions }, { data: classes }] = await Promise.all([
     loadAdmissionRegister(filters),
-    supabase.from('academic_session').select('id, name').order('starts_on', { ascending: false }),
+    supabase.from('academic_session').select('id, name, campus:campus_id(name)').order('starts_on', { ascending: false }),
     supabase.from('class_level').select('id, name_en').order('ordinal'),
   ]);
   const query = new URLSearchParams(Object.entries(filters).filter((e): e is [string, string] => Boolean(e[1]))).toString();
@@ -41,7 +42,7 @@ export default async function AdmissionRegisterPage({ searchParams }: { searchPa
             <option value="">All sessions</option>
             {(sessions ?? []).map((s) => (
               <option key={s.id} value={s.id}>
-                {s.name}
+                {withCampusLabel(s).name}
               </option>
             ))}
           </select>
