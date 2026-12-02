@@ -64,7 +64,8 @@ export function ClassesSectionsView({
   const [addModalOpen, setAddModalOpen] = React.useState(false);
   const [targetClassId, setTargetClassId] = React.useState(classLevels[0]?.id ?? '');
   const [newSectionName, setNewSectionName] = React.useState('');
-  const [newCapacity, setNewCapacity] = React.useState(40);
+  // Kept as typed text: a number state turns a cleared box into 0, and typing then shows 030.
+  const [newCapacity, setNewCapacity] = React.useState('40');
   const [newMedium, setNewMedium] = React.useState('ENGLISH');
   const [newShift, setNewShift] = React.useState('MORNING');
   const [isCreating, startCreateTransition] = React.useTransition();
@@ -115,7 +116,7 @@ export function ClassesSectionsView({
   const handleOpenAddModal = (classId?: string, suggestedName = '') => {
     if (classId) setTargetClassId(classId);
     setNewSectionName(suggestedName);
-    setNewCapacity(40);
+    setNewCapacity('40');
     setAddModalOpen(true);
   };
 
@@ -131,7 +132,7 @@ export function ClassesSectionsView({
     fd.set('sessionId', currentSession.id);
     fd.set('classLevelId', targetClassId);
     fd.set('name', newSectionName.trim().toUpperCase());
-    fd.set('capacity', String(newCapacity));
+    fd.set('capacity', newCapacity);
     fd.set('medium', newMedium);
     fd.set('shift', newShift);
 
@@ -527,7 +528,7 @@ export function ClassesSectionsView({
                 min={1}
                 max={200}
                 value={newCapacity}
-                onChange={(e) => setNewCapacity(Number(e.target.value))}
+                onChange={(e) => setNewCapacity(e.target.value)}
                 required
                 data-testid="input-section-capacity"
               />
