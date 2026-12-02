@@ -52,6 +52,12 @@ export class RendererUnavailableError extends Error {
     super('RENDERER_UNAVAILABLE');
     this.cause = cause;
   }
+
+  /** The first line of why Chromium would not start, short enough to show a signed-in user. */
+  get reason(): string {
+    const text = this.cause instanceof Error ? this.cause.message : String(this.cause);
+    return text.split('\n')[0]!.slice(0, 300);
+  }
 }
 
 // Vercel functions have no Chromium of their own (@playwright/test is a devDependency and its

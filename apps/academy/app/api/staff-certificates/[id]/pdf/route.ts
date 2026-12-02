@@ -50,7 +50,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
       render: () => renderHrPdf((font) => buildCertificateDocument(payload, font), certificateStrings(payload), new Date(c.issued_at)),
     });
   } catch (e) {
-    if (e instanceof RendererUnavailableError) return NextResponse.json({ error: 'No PDF renderer is available on this server.' }, { status: 503 });
+    if (e instanceof RendererUnavailableError) return NextResponse.json({ error: 'No PDF renderer is available on this server.', reason: e.reason }, { status: 503 });
     if (e instanceof MissingGlyphsError) return NextResponse.json({ error: 'The Urdu font is missing characters used in this certificate.', missing: e.missing }, { status: 422 });
     return NextResponse.json({ error: 'Could not produce the certificate.' }, { status: 500 });
   }
