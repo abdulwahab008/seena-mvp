@@ -67,7 +67,7 @@ function TimingCard({ t, campusId, canEdit }: { t: BellTemplateRow; campusId: st
   const periods = [...t.bell_period].sort((a, b) => a.segment_ordinal - b.segment_ordinal);
 
   return (
-    <Card data-testid={`bell-template-row-${t.code}`}>
+    <Card data-testid={`bell-template-row-${t.code}`} className={editing ? 'lg:col-span-2' : undefined}>
       <CardContent className="space-y-3 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>

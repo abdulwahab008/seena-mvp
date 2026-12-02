@@ -14,6 +14,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 
 type Segment = CreateBellTemplateInput['segments'][number];
 
+// The browser's own clock icon is loud and sits mid-field; keep it small and at the end.
+const TIME = 'tabular-nums [&::-webkit-calendar-picker-indicator]:ml-auto [&::-webkit-calendar-picker-indicator]:opacity-40 [&::-webkit-calendar-picker-indicator]:hover:opacity-80';
+
 const STANDARD_DAY: Segment[] = [
   { kind: 'ASSEMBLY', startTime: '08:00', endTime: '08:15' },
   { kind: 'TEACHING', startTime: '08:15', endTime: '08:55' },
@@ -161,13 +164,13 @@ export function CreateBellTemplateForm({ campusId, makeDefault, editing }: { cam
       </div>
 
       <div className="space-y-2">
-        <div className="grid grid-cols-[1fr_1fr_1fr_4rem] gap-2 text-xs font-medium text-muted-foreground">
+        <div className="grid grid-cols-[minmax(7rem,1fr)_minmax(8.5rem,1fr)_minmax(8.5rem,1fr)_4.5rem] gap-2 text-xs font-medium text-muted-foreground">
           <span>What</span>
           <span>Starts</span>
           <span>Ends</span>
         </div>
         {fields.map((field, i) => (
-          <div key={field.id} className="grid grid-cols-[1fr_1fr_1fr_4rem] items-center gap-2">
+          <div key={field.id} className="grid grid-cols-[minmax(7rem,1fr)_minmax(8.5rem,1fr)_minmax(8.5rem,1fr)_4.5rem] items-center gap-2">
             <Controller
               control={control}
               name={`segments.${i}.kind`}
@@ -186,8 +189,8 @@ export function CreateBellTemplateForm({ campusId, makeDefault, editing }: { cam
                 </Select>
               )}
             />
-            <Input type="time" aria-label={`Row ${i + 1} starts`} data-testid={`segment-start-${i}`} {...register(`segments.${i}.startTime`)} />
-            <Input type="time" aria-label={`Row ${i + 1} ends`} data-testid={`segment-end-${i}`} {...register(`segments.${i}.endTime`)} />
+            <Input type="time" step={300} className={TIME} aria-label={`Row ${i + 1} starts`} data-testid={`segment-start-${i}`} {...register(`segments.${i}.startTime`)} />
+            <Input type="time" step={300} className={TIME} aria-label={`Row ${i + 1} ends`} data-testid={`segment-end-${i}`} {...register(`segments.${i}.endTime`)} />
             <Button type="button" variant="ghost" size="sm" onClick={() => remove(i)} disabled={fields.length <= 1}>
               Remove
             </Button>
