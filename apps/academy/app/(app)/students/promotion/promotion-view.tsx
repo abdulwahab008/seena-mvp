@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState, useTransition } from 'react';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm, useWatch, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import {
@@ -26,7 +26,7 @@ const HOLD_REASON: Record<string, string> = {
 };
 
 type CampusOption = { id: string; name: string };
-type SessionOption = { id: string; name: string };
+type SessionOption = { id: string; name: string; campus_id: string | null };
 
 // Safety cap on the client-side "drive to completion" loop — well beyond
 // any realistic batch count (p_limit=200 per call), just so a genuine bug
@@ -43,6 +43,9 @@ export function PromotionView({ campuses, sessions }: { campuses: CampusOption[]
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
   const { handleSubmit, control } = useForm<StartRolloverInput>({ resolver: zodResolver(startRolloverSchema) });
+  // Every campus has its own sessions, often with the same name, so only the chosen campus's (and shared ones) are offered.
+  const campusId = useWatch({ control, name: 'campusId' });
+  const campusSessions = sessions.filter((s) => s.campus_id === null || s.campus_id === campusId);
 
   const exceptions = useMemo(() => decisions.filter((d) => d.errorCode !== null), [decisions]);
   const pct = runSummary && runSummary.total_count > 0 ? Math.round((runSummary.processed_count / runSummary.total_count) * 100) : 0;
@@ -174,7 +177,7 @@ export function PromotionView({ campuses, sessions }: { campuses: CampusOption[]
                   <SelectValue placeholder="Select a session" />
                 </SelectTrigger>
                 <SelectContent>
-                  {sessions.map((s) => (
+                  {campusSessions.map((s) => (
                     <SelectItem key={s.id} value={s.id}>
                       {s.name}
                     </SelectItem>
@@ -195,7 +198,7 @@ export function PromotionView({ campuses, sessions }: { campuses: CampusOption[]
                   <SelectValue placeholder="Select a session" />
                 </SelectTrigger>
                 <SelectContent>
-                  {sessions.map((s) => (
+                  {campusSessions.map((s) => (
                     <SelectItem key={s.id} value={s.id}>
                       {s.name}
                     </SelectItem>

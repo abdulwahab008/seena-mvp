@@ -13,11 +13,11 @@ export default async function PromotionPage() {
   const canView = role === 'super_admin' || role === 'owner' || role === 'principal';
 
   let campuses: Array<{ id: string; name: string }> = [];
-  let sessions: Array<{ id: string; name: string }> = [];
+  let sessions: Array<{ id: string; name: string; campus_id: string | null }> = [];
   if (canView) {
     const [{ data: campusRows }, { data: sessionRows }] = await Promise.all([
       supabase.from('campus').select('id, name').eq('status', 'active').order('code'),
-      supabase.from('academic_session').select('id, name').order('starts_on', { ascending: false }),
+      supabase.from('academic_session').select('id, name, campus_id').order('starts_on', { ascending: false }),
     ]);
     campuses = campusRows ?? [];
     sessions = sessionRows ?? [];
