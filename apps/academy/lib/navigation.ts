@@ -32,6 +32,8 @@ export type NavItem = {
   href: string;
   /** Related pages shown as tabs across the top of each other instead of as separate sidebar links. */
   tabs?: NavTab[];
+  /** The pages are steps of one journey with their own step bar, so the plain tab bar is not drawn. */
+  journey?: boolean;
   label: string;
   /** Extra path prefixes that should also light this item up. */
   match?: string[];
@@ -262,9 +264,10 @@ export const NAV_SECTIONS: NavSection[] = [
       {
         href: '/academic-setup/timetable',
         label: 'Timetable',
+        journey: true,
         tabs: [
-          { href: '/academic-setup/timetable', label: 'Timetable' },
           { href: '/academic-setup/bell-templates', label: 'School Timings' },
+          { href: '/academic-setup/timetable', label: 'Timetable' },
           { href: '/academic-setup/timetable-export', label: 'Print & Export' },
         ],
       },

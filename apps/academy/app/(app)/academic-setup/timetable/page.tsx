@@ -5,8 +5,10 @@ import { AutofillControls } from './autofill-controls';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { ActionForm } from '@/components/action-form';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { PageHeader } from '@/components/ui/page-header';
 import { currentRole, loose } from '@/lib/transport/rpc';
 import { saveTimetableRules } from './rules-actions';
+import { TimetableJourney } from '../timetable-journey';
 
 export default async function TimetablePage({
   searchParams,
@@ -47,7 +49,7 @@ export default async function TimetablePage({
     campusId && sessionId
       ? await supabase
           .from('class_section')
-          .select('id, name, class_level_id, class_level:class_level_id(name_en, code)')
+          .select('id, name, shift, class_level_id, class_level:class_level_id(name_en, code)')
           .eq('campus_id', campusId)
           .eq('session_id', sessionId)
           .eq('is_active', true)
@@ -111,6 +113,12 @@ export default async function TimetablePage({
         .eq('timetable_version_id', versionId)
     : { data: [] as never[] };
 
+  const hasAfternoon = (sections ?? []).some((s) => s.shift === 'AFTERNOON');
+  const sectionOptions = (sections ?? []).map((s) => ({
+    id: s.id,
+    label: `${(Array.isArray(s.class_level) ? s.class_level[0] : s.class_level)?.name_en ?? ''} ${s.name}`.trim(),
+  }));
+
   const role = await currentRole(loose(supabase));
   const canSetRules = ['super_admin', 'owner', 'principal'].includes(role);
   const { data: ruleRows } = campusId
@@ -123,57 +131,58 @@ export default async function TimetablePage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Timetable Builder</h1>
-        <p className="text-sm text-muted-foreground">
-          Assign subjects, teachers and rooms onto a draft timetable, one section at a time.
-        </p>
-      </div>
+      <TimetableJourney step={4} />
+      <PageHeader
+        title="Build timetable"
+        description="Fill every class's week automatically, click any period to change it, then publish."
+      />
       {!campusId || !sessionId ? (
         <p className="text-sm text-muted-foreground">No active campus or session found.</p>
       ) : (
         <>
-          <CreateVersionForm campusId={campusId} sessionId={sessionId} />
-
           {!versions || versions.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              No draft timetable versions yet — create one above.
-            </p>
+            <Card data-testid="start-timetable">
+              <CardHeader>
+                <CardTitle className="text-base">Start your timetable</CardTitle>
+                <p className="text-sm text-muted-foreground">
+                  This makes a draft that only you can see. Fill it, check it, and publish it when it is ready.
+                </p>
+              </CardHeader>
+              <CardContent>
+                <CreateVersionForm campusId={campusId} sessionId={sessionId} showShift={hasAfternoon} />
+              </CardContent>
+            </Card>
           ) : (
-            <>
-              {selectedVersion?.status === 'DRAFT' && sectionId && (
-                <AutofillControls
-                  versionId={versionId!}
-                  sectionId={sectionId}
-                  otherSections={(sections ?? [])
-                    .filter((s) => s.id !== sectionId)
-                    .map((s) => ({
-                      id: s.id,
-                      label:
-                        `${(Array.isArray(s.class_level) ? s.class_level[0] : s.class_level)?.name_en ?? ''} ${s.name}`.trim(),
-                    }))}
-                />
-              )}
-              <TimetableGrid
-                versions={versions}
-                selectedVersionId={versionId!}
-                sections={(sections ?? []) as never[]}
-                selectedSectionId={sectionId ?? null}
-                subjects={subjects ?? []}
-                rooms={rooms ?? []}
-                staff={staff ?? []}
-                slots={(slots ?? []) as unknown as SlotRow[]}
-                roomWarnings={roomWarnings ?? []}
-                isDraft={selectedVersion?.status === 'DRAFT'}
-                periodTimes={periodTimes}
-              />
-            </>
+            <TimetableGrid
+              toolbar={
+                selectedVersion?.status === 'DRAFT' && sectionId ? (
+                  <AutofillControls versionId={versionId!} sectionId={sectionId} sections={sectionOptions} />
+                ) : null
+              }
+              versions={versions}
+              selectedVersionId={versionId!}
+              sections={(sections ?? []) as never[]}
+              selectedSectionId={sectionId ?? null}
+              subjects={subjects ?? []}
+              rooms={rooms ?? []}
+              staff={staff ?? []}
+              slots={(slots ?? []) as unknown as SlotRow[]}
+              roomWarnings={roomWarnings ?? []}
+              isDraft={selectedVersion?.status === 'DRAFT'}
+              periodTimes={periodTimes}
+            />
           )}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Teacher load warnings</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3 text-sm">
+          {versions && versions.length > 0 && (
+            <details className="rounded-lg border bg-card p-4" data-testid="start-another-timetable">
+              <summary className="cursor-pointer select-none text-sm font-medium">Start another timetable</summary>
+              <div className="pt-4">
+                <CreateVersionForm campusId={campusId} sessionId={sessionId} showShift={hasAfternoon} />
+              </div>
+            </details>
+          )}
+          <details className="rounded-lg border bg-card p-4">
+            <summary className="cursor-pointer select-none text-sm font-medium">Advanced: teacher workload warnings</summary>
+            <div className="space-y-3 pt-4 text-sm">
               <p data-testid="timetable-rules">
                 A teacher is flagged above {maxPerDay} periods a day or {maxConsecutive} periods in a row{flagIsolated ? ', and for a single free period stuck between classes' : ''}.
               </p>
@@ -201,8 +210,8 @@ export default async function TimetablePage({
                   ]}
                 />
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </details>
         </>
       )}
     </div>

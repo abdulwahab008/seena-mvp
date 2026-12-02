@@ -126,7 +126,7 @@ test('an owner builds a draft timetable slot with prefill, sees SUBJECT_NOT_OFFE
   // AC: choosing Physics pre-fills the section's primary teacher and home
   // room, both still overridable (left as-is here).
   await page.getByTestId('slot-subject-trigger').click();
-  await page.getByRole('option', { name: 'Physics (PHY)' }).click();
+  await page.getByRole('option', { name: 'Physics' }).click();
   await expect(page.getByTestId('slot-staff-trigger')).toContainText('Physics Teacher');
   await expect(page.getByTestId('slot-room-trigger')).toContainText('Room 1 (R1)');
 
@@ -137,12 +137,12 @@ test('an owner builds a draft timetable slot with prefill, sees SUBJECT_NOT_OFFE
   await expect(page.getByText('Slot saved.')).toBeVisible();
 
   const cell = page.getByTestId('grid-cell-1-3');
-  await expect(cell).toContainText('PHY');
+  await expect(cell).toContainText('Physics');
   await expect(cell).toContainText('R1');
 
   // AC: a subject absent from the class-subject map is rejected.
   await page.getByTestId('slot-subject-trigger').click();
-  await page.getByRole('option', { name: 'Urdu (URD)' }).click();
+  await page.getByRole('option', { name: 'Urdu' }).click();
   await page.getByTestId('slot-weekday-trigger').click();
   await page.getByRole('option', { name: 'Tuesday', exact: true }).click();
   await page.getByTestId('slot-period-input').fill('1');
@@ -169,7 +169,7 @@ test('an owner builds a draft timetable slot with prefill, sees SUBJECT_NOT_OFFE
   await expect(coBuilderPage.getByTestId('grid-cell-4-2')).toContainText('Free');
 
   await page.getByTestId('slot-subject-trigger').click();
-  await page.getByRole('option', { name: 'Physics (PHY)' }).click();
+  await page.getByRole('option', { name: 'Physics' }).click();
   await page.getByTestId('slot-weekday-trigger').click();
   await page.getByRole('option', { name: 'Thursday', exact: true }).click();
   await page.getByTestId('slot-period-input').fill('2');
@@ -177,7 +177,7 @@ test('an owner builds a draft timetable slot with prefill, sees SUBJECT_NOT_OFFE
   await expect(page.getByText('Slot saved.')).toBeVisible();
 
   // AC: the co-builder's grid reflects the write live, no reload.
-  await expect(coBuilderPage.getByTestId('grid-cell-4-2')).toContainText('PHY', { timeout: 10000 });
+  await expect(coBuilderPage.getByTestId('grid-cell-4-2')).toContainText('Physics', { timeout: 10000 });
 
   // AC: clearing a slot deletes the row — the cell renders free again,
   // and this too propagates live to the co-builder.

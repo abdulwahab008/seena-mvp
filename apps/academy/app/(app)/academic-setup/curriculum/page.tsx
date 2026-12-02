@@ -1,8 +1,10 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { CurriculumMapper } from './curriculum-mapper';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { TimetableJourney } from '../timetable-journey';
 
-export default async function CurriculumPage() {
+export default async function CurriculumPage({ searchParams }: { searchParams: Promise<{ journey?: string }> }) {
+  const { journey } = await searchParams;
   const supabase = await supabaseServer();
 
   // Picks the alphabetically-first active campus, same as every other
@@ -50,6 +52,7 @@ export default async function CurriculumPage() {
 
   return (
     <div className="space-y-6">
+      {journey && <TimetableJourney step={2} />}
       <div>
         <h1 className="text-2xl font-semibold">Curriculum mapping</h1>
         <p className="text-sm text-muted-foreground">Declare which subjects each class offers and how many periods a week each needs.</p>

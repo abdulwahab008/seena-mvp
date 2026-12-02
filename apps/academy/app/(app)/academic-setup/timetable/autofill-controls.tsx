@@ -12,8 +12,11 @@ import { autofillSection, copySection } from './autofill-actions';
 const SELECT = 'h-9 rounded-md border bg-background px-2 text-sm';
 const schema = z.object({ fromSectionId: z.string().min(1, 'Choose a section') });
 
-export function AutofillControls({ versionId, sectionId, otherSections }: { versionId: string; sectionId: string; otherSections: { id: string; label: string }[] }) {
+type SectionOption = { id: string; label: string };
+
+export function AutofillControls({ versionId, sectionId, sections }: { versionId: string; sectionId: string; sections: SectionOption[] }) {
   const [pending, startTransition] = useTransition();
+  const otherSections = sections.filter((s) => s.id !== sectionId);
   const {
     register,
     handleSubmit,
@@ -26,6 +29,21 @@ export function AutofillControls({ versionId, sectionId, otherSections }: { vers
       const short = (r.unplaced ?? []).map((u) => `${u.subject} (${u.missing})`).join(', ');
       toast.success(`Placed ${r.placed} ${r.placed === 1 ? 'period' : 'periods'}.${short ? ` Could not place: ${short}.` : ''}`);
     });
+  const fillAll = () =>
+    startTransition(async () => {
+      let placed = 0;
+      const short: string[] = [];
+      for (const s of sections) {
+        const r = await autofillSection(versionId, s.id);
+        if (r.error) return void toast.error(`${s.label}: ${r.error}`);
+        placed += r.placed ?? 0;
+        if (r.unplaced?.length) short.push(s.label);
+      }
+      toast.success(
+        `Placed ${placed} ${placed === 1 ? 'period' : 'periods'} across ${sections.length} ${sections.length === 1 ? 'class' : 'classes'}.` +
+          (short.length ? ` Some periods did not fit in: ${short.join(', ')}. Open those classes to see what is missing.` : ''),
+      );
+    });
   const copy = handleSubmit((v) =>
     startTransition(async () => {
       const r = await copySection(versionId, v.fromSectionId, sectionId);
@@ -35,13 +53,16 @@ export function AutofillControls({ versionId, sectionId, otherSections }: { vers
   );
   return (
     <div className="flex flex-wrap items-end gap-3 rounded-md border p-3" data-testid="autofill-controls">
+      <Button onClick={fillAll} disabled={pending} data-testid="fill-all-classes">
+        {pending ? 'Filling…' : 'Fill all classes automatically'}
+      </Button>
       <Button variant="outline" onClick={fill} disabled={pending}>
-        Fill empty periods automatically
+        Fill this class only
       </Button>
       {otherSections.length > 0 && (
         <form onSubmit={copy} className="flex items-end gap-2" noValidate>
           <div className="space-y-1">
-            <Label htmlFor="tt-copy-from">Copy from section</Label>
+            <Label htmlFor="tt-copy-from">Copy another class's week</Label>
             <select id="tt-copy-from" className={SELECT} {...register('fromSectionId')}>
               <option value="">Choose…</option>
               {otherSections.map((s) => (
@@ -57,7 +78,7 @@ export function AutofillControls({ versionId, sectionId, otherSections }: { vers
           </Button>
         </form>
       )}
-      <p className="w-full text-xs text-muted-foreground">Only empty periods are filled; nothing already placed changes. Teacher and room clashes are still refused.</p>
+      <p className="w-full text-xs text-muted-foreground">Uses each class&apos;s subjects, periods per week and teachers. Only empty periods are filled, and a teacher or room is never put in two places at once.</p>
     </div>
   );
 }

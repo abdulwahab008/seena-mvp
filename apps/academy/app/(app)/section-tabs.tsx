@@ -11,7 +11,7 @@ export function SectionTabs({ role, features }: { role?: string; features?: Feat
   const pathname = usePathname();
   const forRole = navSectionsForRole(NAV_SECTIONS, role);
   const item = findActiveItem(pathname, features ? visibleNavSections(forRole, features) : forRole);
-  if (!item?.tabs || item.tabs.length < 2) return null;
+  if (!item?.tabs || item.tabs.length < 2 || item.journey) return null;
   const current = activeTabHref(item, pathname);
   if (!current) return null;
 

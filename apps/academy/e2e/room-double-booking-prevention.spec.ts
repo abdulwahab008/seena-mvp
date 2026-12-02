@@ -141,20 +141,20 @@ test('a different subject clashes with an occupied room, but the same subject co
   await page.goto(`/academic-setup/timetable?version=${versionId}&section=${sectionAId}`);
   await page.waitForLoadState('networkidle');
 
-  await selectOption(page, 'slot-subject-trigger', 'Islamiyat (ISL)');
+  await selectOption(page, 'slot-subject-trigger', 'Islamiyat');
   await selectOption(page, 'slot-room-trigger', 'The Hall (HALL)');
   await selectOption(page, 'slot-weekday-trigger', 'Monday', true);
   await page.getByTestId('slot-period-input').fill('1');
   await page.getByTestId('save-slot-button').click();
   await expect(page.getByText('Slot saved.').last()).toBeVisible();
-  await expect(page.getByTestId('grid-cell-1-1')).toContainText('ISL');
+  await expect(page.getByTestId('grid-cell-1-1')).toContainText('Islamiyat');
 
   // AC1: section B tries a DIFFERENT subject in the same room at the same
   // time — rejected, naming section A and the clash time.
   await page.goto(`/academic-setup/timetable?version=${versionId}&section=${sectionBId}`);
   await page.waitForLoadState('networkidle');
 
-  await selectOption(page, 'slot-subject-trigger', 'Physics (PHY)');
+  await selectOption(page, 'slot-subject-trigger', 'Physics');
   await selectOption(page, 'slot-room-trigger', 'The Hall (HALL)');
   await selectOption(page, 'slot-weekday-trigger', 'Monday', true);
   await page.getByTestId('slot-period-input').fill('1');
@@ -164,13 +164,13 @@ test('a different subject clashes with an occupied room, but the same subject co
 
   // AC2: the SAME subject for section B is a deliberate combined lecture
   // — it saves, no clash.
-  await selectOption(page, 'slot-subject-trigger', 'Islamiyat (ISL)');
+  await selectOption(page, 'slot-subject-trigger', 'Islamiyat');
   await selectOption(page, 'slot-room-trigger', 'The Hall (HALL)');
   await selectOption(page, 'slot-weekday-trigger', 'Monday', true);
   await page.getByTestId('slot-period-input').fill('1');
   await page.getByTestId('save-slot-button').click();
   await expect(page.getByText('Slot saved.').last()).toBeVisible();
-  await expect(page.getByTestId('grid-cell-1-1')).toContainText('ISL');
+  await expect(page.getByTestId('grid-cell-1-1')).toContainText('Islamiyat');
 
   // AC4: 40 (A) + 40 (B) = 80 against the Hall's own capacity of 50 — a
   // visible warning, not a block. Visible from either section's own view,

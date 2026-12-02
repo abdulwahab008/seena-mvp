@@ -3,8 +3,10 @@ import { CreateTeachableSubjectForm } from './create-teachable-subject-form';
 import { TeachableSubjectList, type GrantRow } from './teachable-subject-list';
 import { SubjectTeacherForm } from './subject-teacher-form';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { TimetableJourney } from '../timetable-journey';
 
-export default async function TeachableSubjectsPage() {
+export default async function TeachableSubjectsPage({ searchParams }: { searchParams: Promise<{ journey?: string }> }) {
+  const { journey } = await searchParams;
   const supabase = await supabaseServer();
 
   const { data: staff } = await supabase
@@ -54,8 +56,19 @@ export default async function TeachableSubjectsPage() {
       teacher: (a.staff_id && teacherLabel.get(a.staff_id)) || '',
     }));
 
+  // In the timetable journey this is the step's whole point, so it comes first.
+  const teachersForm = (
+    <SubjectTeacherForm
+      sections={sectionOptions.map(({ id, label }) => ({ id, label }))}
+      subjects={(subjects ?? []).map((x) => ({ id: x.id, label: `${x.name_en} (${x.code})` }))}
+      teachers={(staff ?? []).map((x) => ({ id: x.user_id, label: x.full_name }))}
+      rows={allocationRows}
+    />
+  );
+
   return (
     <div className="space-y-6">
+      {journey && <TimetableJourney step={3} />}
       <div>
         <h1 className="text-2xl font-semibold">Teachable Subjects</h1>
         <p className="text-sm text-muted-foreground">
@@ -63,14 +76,10 @@ export default async function TeachableSubjectsPage() {
           out-of-scope assignment unless a Principal overrides it with a reason.
         </p>
       </div>
+      {journey && teachersForm}
       <CreateTeachableSubjectForm staff={staff ?? []} subjects={subjects ?? []} classLevels={classLevels ?? []} streams={streams ?? []} />
       <TeachableSubjectList grants={(grants ?? []) as unknown as GrantRow[]} />
-      <SubjectTeacherForm
-        sections={sectionOptions.map(({ id, label }) => ({ id, label }))}
-        subjects={(subjects ?? []).map((x) => ({ id: x.id, label: `${x.name_en} (${x.code})` }))}
-        teachers={(staff ?? []).map((x) => ({ id: x.user_id, label: x.full_name }))}
-        rows={allocationRows}
-      />
+      {!journey && teachersForm}
     </div>
   );
 }

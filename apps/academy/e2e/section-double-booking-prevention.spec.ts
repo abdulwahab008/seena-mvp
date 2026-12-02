@@ -169,13 +169,13 @@ test('an owner builds a parallel elective block, sees both members share the cel
   // A plain, ordinary period first — proves the new toggle doesn't disturb
   // the existing non-elective flow.
   await page.getByTestId('slot-subject-trigger').click();
-  await page.getByRole('option', { name: 'Maths (MATH)' }).click();
+  await page.getByRole('option', { name: 'Maths' }).click();
   await page.getByTestId('slot-weekday-trigger').click();
   await page.getByRole('option', { name: 'Monday', exact: true }).click();
   await page.getByTestId('slot-period-input').fill('1');
   await page.getByTestId('save-slot-button').click();
   await expect(page.getByText('Slot saved.').last()).toBeVisible();
-  await expect(page.getByTestId('grid-cell-1-1')).toContainText('MATH');
+  await expect(page.getByTestId('grid-cell-1-1')).toContainText('Maths');
   await expect(page.getByTestId('slot-elective-toggle')).not.toBeChecked();
 
   // AC2: start a genuine parallel elective block — Computer Science first.
@@ -185,7 +185,7 @@ test('an owner builds a parallel elective block, sees both members share the cel
   await page.getByTestId('slot-elective-toggle').check();
   await page.getByTestId('slot-elective-bucket-input').fill('1');
   await page.getByTestId('slot-subject-trigger').click();
-  await page.getByRole('option', { name: 'Computer Science (CS)' }).click();
+  await page.getByRole('option', { name: 'Computer Science' }).click();
   await page.getByTestId('slot-staff-trigger').click();
   await page.getByRole('option', { name: 'CS Teacher' }).click();
   await page.getByTestId('slot-room-trigger').click();
@@ -194,8 +194,8 @@ test('an owner builds a parallel elective block, sees both members share the cel
   await expect(page.getByText('Slot saved.').last()).toBeVisible();
 
   let cell = page.getByTestId('grid-cell-1-2');
-  await expect(cell).toContainText('CS');
-  await expect(cell).toContainText('(bucket 1)');
+  await expect(cell).toContainText('Computer Science');
+  await expect(cell).toContainText('(group 1)');
   await expect(cell).toContainText('R1');
 
   // AC2/AC4: returning to that exact cell auto-joins the existing group —
@@ -209,7 +209,7 @@ test('an owner builds a parallel elective block, sees both members share the cel
   // Biology joins as the block's second, independent member — its own
   // teacher and room, no clash with CS's.
   await page.getByTestId('slot-subject-trigger').click();
-  await page.getByRole('option', { name: 'Biology (BIO)' }).click();
+  await page.getByRole('option', { name: 'Biology' }).click();
   await page.getByTestId('slot-staff-trigger').click();
   await page.getByRole('option', { name: 'Bio Teacher' }).click();
   await page.getByTestId('slot-room-trigger').click();
@@ -218,8 +218,8 @@ test('an owner builds a parallel elective block, sees both members share the cel
   await expect(page.getByText('Slot saved.').last()).toBeVisible();
 
   cell = page.getByTestId('grid-cell-1-2');
-  await expect(cell).toContainText('CS');
-  await expect(cell).toContainText('BIO');
+  await expect(cell).toContainText('Computer Science');
+  await expect(cell).toContainText('Biology');
   await expect(cell).toContainText('R1');
   await expect(cell).toContainText('R2');
 
@@ -229,7 +229,7 @@ test('an owner builds a parallel elective block, sees both members share the cel
   await expect(page.getByText('Slot cleared.')).toBeVisible();
   await expect(page.getByTestId('grid-cell-1-2')).toContainText('Free');
   // The unrelated plain Monday-period-1 slot is untouched by the clear.
-  await expect(page.getByTestId('grid-cell-1-1')).toContainText('MATH');
+  await expect(page.getByTestId('grid-cell-1-1')).toContainText('Maths');
 });
 
 test('AC1: a direct plain write into a cell already committed to a parallel block is rejected with SECTION_CLASH', async () => {

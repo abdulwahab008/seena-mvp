@@ -1,4 +1,5 @@
 import { supabaseServer } from '@/lib/supabase/server';
+import { TimetableJourney } from '../timetable-journey';
 import { PageHeader } from '@/components/ui/page-header';
 import { CreateBellTemplateForm, StandardTimingsCard } from './create-bell-template-form';
 import { BellTemplateList, type BellTemplateRow } from './bell-template-list';
@@ -62,6 +63,7 @@ export default async function BellTemplatesPage() {
 
   return (
     <div className="max-w-4xl space-y-6">
+      <TimetableJourney step={1} />
       <PageHeader
         title="School timings"
         description="When each period and break starts and ends. The timetable and attendance use these times."

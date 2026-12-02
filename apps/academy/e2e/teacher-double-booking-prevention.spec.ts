@@ -108,7 +108,7 @@ test('an owner sees a named clash naming the section and time when double-bookin
   await page.waitForLoadState('networkidle');
 
   await page.getByTestId('slot-subject-trigger').click();
-  await page.getByRole('option', { name: 'Physics (PHY)' }).click();
+  await page.getByRole('option', { name: 'Physics' }).click();
   await page.getByTestId('slot-staff-trigger').click();
   await page.getByRole('option', { name: 'Mr Kamran' }).click();
   await page.getByTestId('slot-weekday-trigger').click();
@@ -124,7 +124,7 @@ test('an owner sees a named clash naming the section and time when double-bookin
   await page.waitForLoadState('networkidle');
 
   await page.getByTestId('slot-subject-trigger').click();
-  await page.getByRole('option', { name: 'Physics (PHY)' }).click();
+  await page.getByRole('option', { name: 'Physics' }).click();
   await page.getByTestId('slot-staff-trigger').click();
   await page.getByRole('option', { name: 'Mr Kamran' }).click();
   await page.getByTestId('slot-weekday-trigger').click();

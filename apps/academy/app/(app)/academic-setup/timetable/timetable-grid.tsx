@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/date-picker';
+import { cn } from '@/lib/utils';
 
 const WEEKDAYS = [
   { value: 1, label: 'Monday' },
@@ -39,6 +40,8 @@ type Subject = { id: string; code: string; name_en: string };
 type Room = { id: string; code: string; name: string };
 type Staff = { user_id: string; full_name: string };
 export type RoomWarning = { room_id: string; weekday: number; period_no: number; total_students: number; room_capacity: number };
+type SelectedCell = { weekday: number; periodNo: number; subjectId: string; staffId?: string; roomId?: string };
+
 export type SlotRow = {
   id: string;
   weekday: number;
@@ -66,9 +69,10 @@ function VersionSectionPicker({
   const router = useRouter();
 
   return (
-    <div className="grid grid-cols-2 gap-3 rounded-lg border p-4 md:grid-cols-4">
-      <div className="space-y-1">
-        <Label htmlFor="version-picker">Version</Label>
+    <div className="flex flex-wrap items-end gap-3">
+      {versions.length > 1 && (
+      <div className="flex flex-col gap-1">
+        <Label htmlFor="version-picker">Timetable</Label>
         <select
           id="version-picker"
           data-testid="version-picker"
@@ -78,17 +82,18 @@ function VersionSectionPicker({
         >
           {versions.map((v) => (
             <option key={v.id} value={v.id}>
-              {v.name} ({v.shift}, {v.status})
+              {v.name} · {v.status === 'DRAFT' ? 'Draft' : v.status === 'PUBLISHED' ? 'Published' : 'Old'}
             </option>
           ))}
         </select>
       </div>
-      <div className="space-y-1">
-        <Label htmlFor="section-picker">Section</Label>
+      )}
+      <div className="flex flex-col gap-1">
+        <Label htmlFor="section-picker">Class</Label>
         <select
           id="section-picker"
           data-testid="section-picker"
-          className="h-9 w-full rounded-md border px-3 text-sm"
+          className="h-9 min-w-48 rounded-md border px-3 text-sm"
           value={selectedSectionId ?? ''}
           onChange={(e) => router.push(`/academic-setup/timetable?version=${selectedVersionId}&section=${e.target.value}`)}
         >
@@ -111,6 +116,7 @@ function WriteSlotForm({
   staff,
   slots,
   periodNos = [],
+  cell,
 }: {
   versionId: string;
   sectionId: string;
@@ -119,6 +125,7 @@ function WriteSlotForm({
   staff: Staff[];
   slots: SlotRow[];
   periodNos?: number[];
+  cell: SelectedCell | null;
 }) {
   const [pending, startTransition] = useTransition();
   const [needsOverride, setNeedsOverride] = useState(false);
@@ -138,6 +145,13 @@ function WriteSlotForm({
     resolver: zodResolver(upsertTimetableSlotSchema),
     defaultValues: { weekday: 1, periodNo: 1, subjectId: '', staffId: undefined, roomId: undefined },
   });
+
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (!cell) return;
+    reset({ weekday: cell.weekday, periodNo: cell.periodNo, subjectId: cell.subjectId, staffId: cell.staffId, roomId: cell.roomId });
+    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [cell, reset]);
 
   const weekday = watch('weekday');
   const periodNo = watch('periodNo');
@@ -226,9 +240,13 @@ function WriteSlotForm({
   });
 
   return (
-    <form onSubmit={onSubmit} className="grid grid-cols-2 gap-3 rounded-lg border p-4 md:grid-cols-5" data-testid="write-slot-form" noValidate>
+    <form ref={formRef} onSubmit={onSubmit} className="grid grid-cols-2 gap-3 rounded-lg border bg-card p-4 md:grid-cols-5" data-testid="write-slot-form" noValidate>
+      <p className="col-span-full text-sm font-medium">
+        {WEEKDAYS.find((w) => w.value === Number(weekday))?.label}, period {periodNo}
+        <span className="ml-2 font-normal text-muted-foreground">Click any period in the grid above to change it here.</span>
+      </p>
       <div className="space-y-1">
-        <Label htmlFor="slot-weekday">Weekday</Label>
+        <Label htmlFor="slot-weekday">Day</Label>
         <Controller
           control={control}
           name="weekday"
@@ -265,7 +283,7 @@ function WriteSlotForm({
               <SelectContent>
                 {subjects.map((s) => (
                   <SelectItem key={s.id} value={s.id}>
-                    {s.name_en} ({s.code})
+                    {s.name_en}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -275,7 +293,7 @@ function WriteSlotForm({
         {errors.subjectId && <p className="text-xs text-destructive">{errors.subjectId.message}</p>}
       </div>
       <div className="space-y-1">
-        <Label htmlFor="slot-staff">Teacher (pre-filled, overridable)</Label>
+        <Label htmlFor="slot-staff">Teacher</Label>
         <Controller
           control={control}
           name="staffId"
@@ -305,7 +323,7 @@ function WriteSlotForm({
         />
       </div>
       <div className="space-y-1">
-        <Label htmlFor="slot-room">Room (pre-filled, overridable)</Label>
+        <Label htmlFor="slot-room">Room</Label>
         <Controller
           control={control}
           name="roomId"
@@ -332,7 +350,7 @@ function WriteSlotForm({
           )}
         />
       </div>
-      <div className="col-span-full flex flex-wrap items-end gap-3 rounded-md border p-3">
+      <div className="col-span-full flex flex-wrap items-end gap-3 text-sm text-muted-foreground">
         <div className="flex items-center gap-2">
           <input
             id="slot-is-elective"
@@ -342,7 +360,7 @@ function WriteSlotForm({
             disabled={!!existingGroup}
             onChange={(e) => setIsElective(e.target.checked)}
           />
-          <Label htmlFor="slot-is-elective">Parallel elective block</Label>
+          <Label htmlFor="slot-is-elective" className="font-normal">Elective block (students split into groups this period)</Label>
         </div>
         {effectiveIsElective && (
           <div className="space-y-1">
@@ -374,7 +392,7 @@ function WriteSlotForm({
         </div>
       )}
       <Button type="submit" disabled={pending} data-testid="save-slot-button" className="col-span-full w-fit">
-        {pending ? 'Saving…' : needsOverride ? 'Save with override' : 'Save slot'}
+        {pending ? 'Saving…' : needsOverride ? 'Save with override' : 'Save'}
       </Button>
     </form>
   );
@@ -391,7 +409,7 @@ function PublishVersionForm({ versionId }: { versionId: string }) {
     formState: { errors },
   } = useForm<PublishTimetableInput>({
     resolver: zodResolver(publishTimetableSchema),
-    defaultValues: { effectiveFrom: '', overrideReason: '' },
+    defaultValues: { effectiveFrom: new Date().toLocaleDateString('en-CA'), overrideReason: '' },
   });
 
   const onSubmit = handleSubmit((values) => {
@@ -416,8 +434,12 @@ function PublishVersionForm({ versionId }: { versionId: string }) {
 
   return (
     <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-3 rounded-lg border border-blue-300 bg-blue-50 p-4" data-testid="publish-version-form">
+      <div className="w-full">
+        <p className="font-medium text-blue-950">Ready? Publish this timetable</p>
+        <p className="text-sm text-blue-900">Teachers, students and parents see it from the date you choose. You can still make changes later.</p>
+      </div>
       <div className="space-y-1">
-        <Label htmlFor="publish-effective-from">Effective from</Label>
+        <Label htmlFor="publish-effective-from">Starts from</Label>
         <Controller
           control={control}
           name="effectiveFrom"
@@ -428,7 +450,7 @@ function PublishVersionForm({ versionId }: { versionId: string }) {
               value={field.value}
               onChange={field.onChange}
               onBlur={field.onBlur}
-              placeholder="Effective from"
+              placeholder="Starts from"
               data-testid="publish-effective-from-input"
             />
           )}
@@ -438,7 +460,7 @@ function PublishVersionForm({ versionId }: { versionId: string }) {
       {needsOverride && (
         <div className="w-full space-y-1 rounded-md border border-amber-400 bg-amber-50 p-3">
           <p className="text-sm text-amber-900" data-testid="quota-shortfall-message">
-            Short: {shortfallMessage}
+            Some subjects have fewer periods than planned: {shortfallMessage}
           </p>
           <Label htmlFor="publish-override-reason" className="text-amber-900">
             Publish anyway — give a reason (at least 10 characters)
@@ -452,7 +474,7 @@ function PublishVersionForm({ versionId }: { versionId: string }) {
         </div>
       )}
       <Button type="submit" disabled={pending} data-testid="publish-button">
-        {pending ? 'Publishing…' : needsOverride ? 'Publish with override' : 'Publish'}
+        {pending ? 'Publishing…' : needsOverride ? 'Publish anyway' : 'Publish timetable'}
       </Button>
     </form>
   );
@@ -468,13 +490,13 @@ function CloneVersionButton({ versionId, sectionId }: { versionId: string; secti
         toast.error(result.error);
         return;
       }
-      toast.success('Cloned as a new draft.');
+      toast.success('A new draft copy is ready to change.');
       router.push(`/academic-setup/timetable?version=${result.newVersionId}${sectionId ? `&section=${sectionId}` : ''}`);
     });
   };
   return (
     <Button type="button" variant="outline" onClick={onClick} disabled={pending} data-testid="clone-version-button">
-      {pending ? 'Cloning…' : 'Clone as new draft'}
+      {pending ? 'Copying…' : 'Make changes'}
     </Button>
   );
 }
@@ -502,6 +524,7 @@ function ClearSlotButton({ versionId, sectionId, weekday, periodNo }: { versionI
 }
 
 export function TimetableGrid({
+  toolbar,
   versions,
   selectedVersionId,
   sections,
@@ -514,6 +537,7 @@ export function TimetableGrid({
   isDraft,
   periodTimes = [],
 }: {
+  toolbar?: React.ReactNode;
   versions: Version[];
   selectedVersionId: string;
   sections: Section[];
@@ -526,51 +550,46 @@ export function TimetableGrid({
   isDraft: boolean;
   periodTimes?: { periodNo: number; start: string; end: string }[];
 }) {
+  const [cell, setCell] = useState<SelectedCell | null>(null);
   const basePeriods = periodTimes.length > 0 ? periodTimes.map((p) => p.periodNo) : Array.from({ length: 8 }, (_, i) => i + 1);
   const periods = Array.from(new Set([...basePeriods, ...slots.map((s) => s.period_no)])).sort((a, b) => a - b);
   const timeOf = (periodNo: number) => periodTimes.find((p) => p.periodNo === periodNo);
   const slotsAt = (weekday: number, periodNo: number) => slots.filter((s) => s.weekday === weekday && s.period_no === periodNo);
   const roomWarningFor = (roomId: string | null, weekday: number, periodNo: number) =>
     roomId ? roomWarnings.find((w) => w.room_id === roomId && w.weekday === weekday && w.period_no === periodNo) : undefined;
+  const teacherName = (id: string | null) => (id ? staff.find((t) => t.user_id === id)?.full_name : undefined);
   const selectedVersion = versions.find((v) => v.id === selectedVersionId);
+  const pick = (weekday: number, periodNo: number) => {
+    const existing = slots.find((s) => s.weekday === weekday && s.period_no === periodNo && !s.parallel_group_id);
+    setCell({ weekday, periodNo, subjectId: existing?.subject_id ?? '', staffId: existing?.staff_id ?? undefined, roomId: existing?.room_id ?? undefined });
+  };
 
   return (
     <div className="space-y-4">
       <TimetableRealtimeRefresher versionId={selectedVersionId} />
-      <VersionSectionPicker versions={versions} selectedVersionId={selectedVersionId} sections={sections} selectedSectionId={selectedSectionId} />
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <VersionSectionPicker versions={versions} selectedVersionId={selectedVersionId} sections={sections} selectedSectionId={selectedSectionId} />
+        {selectedVersion && (
+          <div className="flex items-center gap-3">
+            <p className="text-sm text-muted-foreground" data-testid="version-info">
+              {selectedVersion.status === 'DRAFT'
+                ? 'Draft: only you can see it until you publish'
+                : selectedVersion.status === 'PUBLISHED'
+                  ? `Published, in use from ${selectedVersion.effective_from}${selectedVersion.effective_to ? ` to ${selectedVersion.effective_to}` : ''}`
+                  : `Old timetable, used ${selectedVersion.effective_from} to ${selectedVersion.effective_to ?? 'now'}`}
+              {selectedVersion.status !== 'DRAFT' && selectedVersion.warning_count > 0 && ` · ${selectedVersion.warning_count} warnings`}
+            </p>
+            {selectedVersion.status !== 'DRAFT' && <CloneVersionButton versionId={selectedVersionId} sectionId={selectedSectionId} />}
+          </div>
+        )}
+      </div>
 
-      {selectedVersion && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4">
-          <p className="text-sm" data-testid="version-info">
-            Version {selectedVersion.version_no} · {selectedVersion.status}
-            {selectedVersion.effective_from && ` · effective ${selectedVersion.effective_from}${selectedVersion.effective_to ? ` to ${selectedVersion.effective_to}` : ' onward'}`}
-            {selectedVersion.status !== 'DRAFT' && ` · ${selectedVersion.warning_count} warning(s)`}
-          </p>
-          <CloneVersionButton versionId={selectedVersionId} sectionId={selectedSectionId} />
-        </div>
-      )}
-      {isDraft && <PublishVersionForm versionId={selectedVersionId} />}
+      {toolbar}
 
       {!selectedSectionId ? (
-        <p className="text-sm text-muted-foreground">No sections found for this campus/session.</p>
-      ) : !isDraft ? (
-        <p data-testid="version-immutable-banner" className="rounded-md border border-amber-400 bg-amber-50 p-3 text-sm text-amber-900">
-          This version is no longer a draft — the grid below is read-only.
-        </p>
+        <p className="text-sm text-muted-foreground">No classes found. Add classes and sections first.</p>
       ) : (
-        <WriteSlotForm
-          versionId={selectedVersionId}
-          sectionId={selectedSectionId}
-          subjects={subjects}
-          rooms={rooms}
-          staff={staff}
-          slots={slots}
-          periodNos={periodTimes.map((p) => p.periodNo)}
-        />
-      )}
-
-      {selectedSectionId && (
-        <div className="overflow-x-auto rounded-lg border">
+        <div className="overflow-x-auto rounded-lg border bg-card">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b bg-muted/50">
@@ -595,35 +614,42 @@ export function TimetableGrid({
                   </td>
                   {WEEKDAYS.map((w) => {
                     const cellSlots = slotsAt(w.value, periodNo);
+                    const selected = cell?.weekday === w.value && cell.periodNo === periodNo;
                     return (
-                      <td key={w.value} data-testid={`grid-cell-${w.value}-${periodNo}`} className="p-2 align-top">
+                      <td
+                        key={w.value}
+                        data-testid={`grid-cell-${w.value}-${periodNo}`}
+                        onClick={isDraft ? () => pick(w.value, periodNo) : undefined}
+                        className={cn('p-2 align-top', isDraft && 'cursor-pointer hover:bg-muted/50', selected && 'bg-primary/10 ring-2 ring-inset ring-primary')}
+                      >
                         {cellSlots.length > 0 ? (
                           <div className="space-y-1">
                             {cellSlots.map((slot) => {
                               const warning = roomWarningFor(slot.room_id, w.value, periodNo);
                               return (
                                 <div key={slot.id} className="space-y-0.5" data-testid={`grid-slot-${slot.id}`}>
-                                  <p className="font-medium">
-                                    {slot.subject?.code ?? '—'}
-                                    {slot.elective_bucket !== null && (
-                                      <span className="ml-1 text-xs text-blue-600">(bucket {slot.elective_bucket})</span>
-                                    )}
+                                  <p className="font-medium" title={slot.subject?.code}>
+                                    {slot.subject?.name_en ?? '—'}
+                                    {slot.elective_bucket !== null && <span className="ml-1 text-xs text-blue-600">(group {slot.elective_bucket})</span>}
                                   </p>
-                                  {slot.room && <p className="text-xs text-muted-foreground">{slot.room.code}</p>}
+                                  {teacherName(slot.staff_id) && <p className="text-xs text-muted-foreground">{teacherName(slot.staff_id)}</p>}
+                                  {slot.room && <p className="text-xs text-muted-foreground">Room {slot.room.code}</p>}
                                   {warning && (
                                     <p className="text-xs font-medium text-amber-700" data-testid={`room-capacity-warning-${w.value}-${periodNo}`}>
-                                      ⚠ over capacity ({warning.total_students}/{warning.room_capacity})
+                                      ⚠ room too small ({warning.total_students}/{warning.room_capacity})
                                     </p>
                                   )}
                                 </div>
                               );
                             })}
                             {isDraft && (
-                              <ClearSlotButton versionId={selectedVersionId} sectionId={selectedSectionId} weekday={w.value} periodNo={periodNo} />
+                              <span onClick={(e) => e.stopPropagation()}>
+                                <ClearSlotButton versionId={selectedVersionId} sectionId={selectedSectionId} weekday={w.value} periodNo={periodNo} />
+                              </span>
                             )}
                           </div>
                         ) : (
-                          <span className="text-xs text-muted-foreground">Free</span>
+                          <span className="text-xs text-muted-foreground">{isDraft ? 'Free · click to add' : 'Free'}</span>
                         )}
                       </td>
                     );
@@ -633,6 +659,25 @@ export function TimetableGrid({
             </tbody>
           </table>
         </div>
+      )}
+
+      {selectedSectionId && isDraft && (
+        <WriteSlotForm
+          versionId={selectedVersionId}
+          sectionId={selectedSectionId}
+          subjects={subjects}
+          rooms={rooms}
+          staff={staff}
+          slots={slots}
+          periodNos={periodTimes.map((p) => p.periodNo)}
+          cell={cell}
+        />
+      )}
+      {isDraft && <PublishVersionForm versionId={selectedVersionId} />}
+      {selectedSectionId && !isDraft && (
+        <p data-testid="version-immutable-banner" className="text-sm text-muted-foreground">
+          A published timetable can&apos;t be edited directly. Click &ldquo;Make changes&rdquo; to get a draft copy.
+        </p>
       )}
     </div>
   );
