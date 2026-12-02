@@ -69,7 +69,7 @@ test('an owner sets the campus exam board, adds a stream and puts a section on i
   await code.getByLabel('Board', { exact: true }).selectOption('PUNJAB');
   await code.getByLabel('Code used by the board').fill('PHY-12');
   await page.getByTestId('board-code-form-submit').click();
-  await expect(page.getByTestId('board-codes')).toContainText('Physics · BISE Punjab: PHY-12');
+  await expect(page.getByTestId('board-codes')).toContainText('Physics · Punjab boards (Lahore, Rawalpindi, Multan and the rest): PHY-12');
 
   // Class 1 holds no students in this seed, so it can be hidden and offered again.
   const class1 = page.getByTestId('class-offered-Class 1');

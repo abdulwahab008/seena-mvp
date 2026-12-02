@@ -10,7 +10,18 @@ import { pickActiveCampus } from '@/lib/campus-context';
 export const dynamic = 'force-dynamic';
 
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
-const boardOptions = Object.entries(BOARD_LABEL).map(([value, label]) => ({ value, label }));
+// Board codes and group rules are shared by every board in a province (all nine Punjab BISEs
+// use the same), so these choices name the province's boards rather than one city.
+const FAMILY_CHOICE: Record<keyof typeof BOARD_LABEL, string> = {
+  FBISE: 'Federal Board (FBISE)',
+  PUNJAB: 'Punjab boards (Lahore, Rawalpindi, Multan and the rest)',
+  SINDH: 'Sindh boards (Karachi, Hyderabad, Sukkur and the rest)',
+  KPK: 'Khyber Pakhtunkhwa boards (Peshawar, Mardan and the rest)',
+  BALOCHISTAN: 'Balochistan board (Quetta)',
+  AKU_EB: 'Aga Khan University board',
+  CAMBRIDGE: 'Cambridge',
+};
+const boardOptions = Object.entries(FAMILY_CHOICE).map(([value, label]) => ({ value, label }));
 
 export default async function StreamsPage() {
   const supabase = await supabaseServer();
@@ -51,6 +62,7 @@ export default async function StreamsPage() {
   const class9Ordinal = (allClasses ?? []).find((c) => c.code === '9')?.ordinal ?? null;
   const groupSections = currentSections.filter((s) => class9Ordinal !== null && (one(s.class_level)?.ordinal ?? 0) >= class9Ordinal);
   const activeStreams = (streams ?? []).filter((s) => s.is_active);
+  const activeLoad = activeCampusId ? loadOf.get(activeCampusId) : undefined;
   // One campus needs no campus picker on every rule.
   const hiddenCampusField: FieldDef =
     campusOptions.length === 1
@@ -206,6 +218,7 @@ export default async function StreamsPage() {
                   label: 'Decimal places',
                   type: 'select',
                   required: true,
+                  defaultValue: String((activeCampusId && precisionOf.get(activeCampusId)) || 0),
                   options: [
                     { value: '0', label: 'Whole marks only (45)' },
                     { value: '1', label: 'One decimal (45.5)' },
@@ -221,7 +234,11 @@ export default async function StreamsPage() {
               testId="homework-load-form"
               submitLabel="Save"
               action={setHomeworkLoad}
-              fields={[hiddenCampusField, { name: 'maxAssignments', label: 'Most assignments a day', type: 'number' }, { name: 'maxMinutes', label: 'Most minutes a day', type: 'number' }]}
+              fields={[
+                hiddenCampusField,
+                { name: 'maxAssignments', label: 'Most assignments a day', type: 'number', placeholder: 'No limit', defaultValue: activeLoad?.max_assignments_per_day ? String(activeLoad.max_assignments_per_day) : undefined },
+                { name: 'maxMinutes', label: 'Most minutes a day', type: 'number', placeholder: 'No limit', defaultValue: activeLoad?.max_minutes_per_day ? String(activeLoad.max_minutes_per_day) : undefined },
+              ]}
             />
           </div>
           <div className="space-y-2">
@@ -239,12 +256,14 @@ export default async function StreamsPage() {
       <details className="rounded-lg border bg-card p-4">
         <summary className="cursor-pointer select-none text-sm font-medium">Advanced: subject codes on board registration forms</summary>
         <div className="space-y-4 pt-4">
-          <p className="text-sm text-muted-foreground">Only needed if your board prints its own code for a subject on the registration form.</p>
+          <p className="text-sm text-muted-foreground">
+            Only needed if your board prints its own code for a subject on the registration form. A code applies to every board in that province.
+          </p>
           {(codes ?? []).length > 0 && (
             <ul className="space-y-1 text-sm" data-testid="board-codes">
               {(codes ?? []).map((c) => (
                 <li key={`${c.subject_id}-${c.board}`}>
-                  {subjectName.get(c.subject_id) ?? 'Subject'} · {BOARD_LABEL[c.board]}: <span className="font-mono">{c.board_code}</span>
+                  {subjectName.get(c.subject_id) ?? 'Subject'} · {FAMILY_CHOICE[c.board]}: <span className="font-mono">{c.board_code}</span>
                 </li>
               ))}
             </ul>
