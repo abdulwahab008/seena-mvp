@@ -1,5 +1,5 @@
 begin;
-select plan(14);
+select plan(16);
 
 select public.provision_tenant('test-broadcast-co', 'Broadcast Co', 'owner@broadcastco.test');
 select id as tenant_id from public.tenant where slug = 'test-broadcast-co' \gset
@@ -9,6 +9,10 @@ select gen_random_uuid() as owner_id \gset
 insert into auth.users (id, email, encrypted_password, email_confirmed_at, aud, role)
 values (:'owner_id', 'realowner@broadcastco.test', 'x', now(), 'authenticated', 'authenticated');
 insert into public.app_user (user_id, tenant_id, app_role, full_name) values (:'owner_id', :'tenant_id', 'owner', 'Real Owner');
+insert into public.comm_trigger_rule (tenant_id, name, event_type, condition, channel, is_enabled)
+values (:'tenant_id', 'TEST absent', 'attendance_absent', '{}', 'sms', true) returning id as rule_id \gset
+insert into public.comm_trigger_fire (tenant_id, rule_id, entity_id, fire_key, status, metadata)
+values (:'tenant_id', :'rule_id', gen_random_uuid(), 'TEST-key', 'enqueued', '{}');
 
 set local role authenticated;
 create or replace function pg_temp.as_role(r text) returns void language sql as $$
@@ -36,6 +40,8 @@ select throws_ok($$ update public.message_campaign set status = 'cancelled' wher
 
 select throws_ok(format($$ update public.tenant_comm_policy set quiet_start = '00:00' where tenant_id = %L $$, :'tenant_id'), '42501', null, 'a teacher cannot change the quiet hours');
 select throws_ok(format($$ insert into public.comm_quiet_hours_override (tenant_id, name, date_range, quiet_start, quiet_end) values (%L, 'TEST', daterange(current_date, current_date + 1), '23:00', '08:00') $$, :'tenant_id'), '42501', null, 'nor add a seasonal override');
+select throws_ok(format($$ delete from public.comm_trigger_fire where tenant_id = %L $$, :'tenant_id'), '42501', null, 'nor delete the record that an automatic message was sent');
+select throws_ok(format($$ update public.comm_trigger_fire set status = 'pending' where tenant_id = %L $$, :'tenant_id'), '42501', null, 'nor mark it unsent');
 select throws_ok(format($$ insert into public.comm_trigger_rule (tenant_id, name, event_type, condition, channel) values (%L, 'TEST rule', 'x', '{}', 'sms') $$, :'tenant_id'), '42501', null, 'nor add an automatic message rule');
 
 select set_config('request.jwt.claims', json_build_object('sub', :'owner_id', 'tenant_id', :'tenant_id', 'app_role', 'owner', 'campus_ids', json_build_array(:'campus_id'))::text, true);

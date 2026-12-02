@@ -68,3 +68,10 @@ create trigger trg_quiet_hours_bypass_log_role_check
 create trigger trg_quiet_hours_bypass_log_append_only
   before update or delete on public.quiet_hours_bypass_log
   for each row execute function app.tg_append_only();
+
+-- comm_trigger_fire is the record that stops an automatic message going out twice. Inserts happen in whoever's
+-- session raised the event (a teacher marking a student absent), but changing or deleting a fire is the triggers
+-- page's or the dispatcher's job: a deleted fire is sent again.
+create trigger trg_comm_trigger_fire_role_check
+  before update or delete on public.comm_trigger_fire
+  for each row execute function app.tg_broadcast_role_check();
