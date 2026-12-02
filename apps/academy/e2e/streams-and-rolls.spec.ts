@@ -38,6 +38,12 @@ test('an owner sets the campus exam board, adds a stream and puts a section on i
   await page.getByTestId('stream-toggle-SCI').click();
   await expect(page.getByTestId('stream-SCI')).toContainText('Inactive');
 
+  // Deleting a group asks in the app's own dialog, not the browser's.
+  await page.getByTestId('stream-ARTS').getByRole('button', { name: 'Delete' }).click();
+  await expect(page.getByRole('dialog')).toContainText('Delete the Arts group?');
+  await page.getByTestId('confirm-action').click();
+  await expect(page.getByTestId('stream-ARTS')).toHaveCount(0);
+
   // A group of the school's own.
   await page.getByText('Add a different group').click();
   const form = page.getByTestId('stream-form');
@@ -91,8 +97,8 @@ test('a roll number is changed by hand, then the section is renumbered A to Z', 
   await page.waitForLoadState('networkidle');
   await expect(page.getByLabel('Roll number of rolls-e2e Kid 3')).toHaveValue('9');
 
-  page.once('dialog', (d) => d.accept());
   await page.getByTestId('renumber-rolls').click();
+  await page.getByTestId('confirm-action').click();
   await expect(page.getByText('Renumbered 3 students A to Z.')).toBeVisible();
   await expect(page.getByLabel('Roll number of rolls-e2e Kid 3')).toHaveValue('3');
   await expect(page.getByLabel('Roll number of rolls-e2e Kid 1')).toHaveValue('1');

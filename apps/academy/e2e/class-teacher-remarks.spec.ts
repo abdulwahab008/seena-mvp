@@ -61,8 +61,8 @@ test('a class teacher writes remarks with the library, the 250 cap and apply-to-
   // A remark written by mistake is cleared, and a stock remark nobody uses is removed from the library.
   await page.getByTestId('remark-row').first().getByTestId('clear-remark').click();
   await expect(page.getByTestId('missing-count')).toHaveText('1');
-  page.once('dialog', (d) => d.accept());
   await page.getByTestId('library-list').locator('li').first().getByRole('button', { name: 'Delete' }).click();
+  await page.getByTestId('confirm-action').click();
   await expect(page.getByTestId('library-list').locator('li')).toHaveCount(7);
 
   // With remarks_required on, a missing remark would block bulk generation: clear one and the batch is refused naming its GR number.
