@@ -42,28 +42,26 @@ test('an owner uploads a branding logo — too-small is refused, a valid one act
   await page.waitForLoadState('networkidle');
 
   // AC1: a logo narrower than the required minimum is rejected, naming it.
-  await page.getByTestId('branding-file-input').setInputFiles({
+  await page.getByTestId('branding-file-input-logo').setInputFiles({
     name: 'small-logo.png',
     mimeType: 'image/png',
     buffer: makeSolidPng(400, 300),
   });
-  await page.getByTestId('branding-upload-submit').click();
   await expect(page.getByText('Image is too small — minimum width for a logo is 600px.')).toBeVisible();
   await expect(page.locator('[data-testid^="branding-asset-row-"]')).toHaveCount(0);
 
   // AC2/AC3: a valid tenant-wide logo uploads, activates, and is listed.
-  await page.getByTestId('branding-file-input').setInputFiles({
+  await page.getByTestId('branding-file-input-logo').setInputFiles({
     name: 'logo.png',
     mimeType: 'image/png',
     buffer: makeSolidPng(800, 600),
   });
-  await page.getByTestId('branding-upload-submit').click();
   await expect(page.getByText('Branding asset uploaded.')).toBeVisible();
 
   const row = page.locator('[data-testid^="branding-asset-row-"]');
   await expect(row).toBeVisible();
-  await expect(row).toContainText('logo · Tenant-wide');
-  await expect(row).toContainText('v1 · 800×600px');
+  await expect(row).toContainText('Logo');
+  await expect(row).toContainText('800×600px · version 1');
 
   const testId = await row.getAttribute('data-testid');
   const assetId = testId!.replace('branding-asset-row-', '');
@@ -80,6 +78,7 @@ test('an owner uploads a branding logo — too-small is refused, a valid one act
   expect(imageResponse.headers.get('content-type')).toBe('image/png');
 
   // Theme colours save independently of the asset flow.
+  await page.getByText('Colours', { exact: true }).click();
   await page.locator('#theme-primary').fill('#112233');
   await page.locator('#theme-secondary').fill('#445566');
   await page.getByTestId('theme-save').click();

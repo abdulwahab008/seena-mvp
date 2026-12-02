@@ -33596,7 +33596,8 @@ export type Database = {
           expires_on: string | null
           id: string
           label: string
-          staff_id: string
+          staff_id: string | null
+          staff_record_id: string | null
           storage_path: string | null
           tenant_id: string
           uploaded_at: string
@@ -33607,7 +33608,8 @@ export type Database = {
           expires_on?: string | null
           id?: string
           label: string
-          staff_id: string
+          staff_id?: string | null
+          staff_record_id?: string | null
           storage_path?: string | null
           tenant_id: string
           uploaded_at?: string
@@ -33618,7 +33620,8 @@ export type Database = {
           expires_on?: string | null
           id?: string
           label?: string
-          staff_id?: string
+          staff_id?: string | null
+          staff_record_id?: string | null
           storage_path?: string | null
           tenant_id?: string
           uploaded_at?: string
@@ -33986,7 +33989,8 @@ export type Database = {
           id: string
           institution: string
           level: Database['public']['Enums']['qualification_level']
-          staff_id: string
+          staff_id: string | null
+          staff_record_id: string | null
           tenant_id: string
           verification_status: Database['public']['Enums']['qualification_verification_status']
           verified_at: string | null
@@ -34000,7 +34004,8 @@ export type Database = {
           id?: string
           institution: string
           level: Database['public']['Enums']['qualification_level']
-          staff_id: string
+          staff_id?: string | null
+          staff_record_id?: string | null
           tenant_id: string
           verification_status?: Database['public']['Enums']['qualification_verification_status']
           verified_at?: string | null
@@ -34014,7 +34019,8 @@ export type Database = {
           id?: string
           institution?: string
           level?: Database['public']['Enums']['qualification_level']
-          staff_id?: string
+          staff_id?: string | null
+          staff_record_id?: string | null
           tenant_id?: string
           verification_status?: Database['public']['Enums']['qualification_verification_status']
           verified_at?: string | null

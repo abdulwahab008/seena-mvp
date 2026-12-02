@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 
 const initial: ActionState = { error: null };
 
-export function AddDocumentForm({ staff, types }: { staff: { userId: string; name: string }[]; types: { code: string; label: string }[] }) {
+export function AddDocumentForm({ staff, types }: { staff: { id: string; name: string }[]; types: { code: string; label: string }[] }) {
   const router = useRouter();
   const [state, action, pending] = useActionState(addComplianceDocument, initial);
   useEffect(() => {
@@ -26,7 +26,7 @@ export function AddDocumentForm({ staff, types }: { staff: { userId: string; nam
         <select id="staffUserId" name="staffUserId" required className="h-9 w-full rounded-md border bg-background px-2 text-sm">
           <option value="">Choose…</option>
           {staff.map((s) => (
-            <option key={s.userId} value={s.userId}>
+            <option key={s.id} value={s.id}>
               {s.name}
             </option>
           ))}
