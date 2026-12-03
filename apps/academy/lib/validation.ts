@@ -733,8 +733,8 @@ export const declareCompetencySchema = z
   .object({
     staffId: z.string().uuid('Choose a teacher'),
     subjectId: z.string().uuid('Choose a subject'),
-    minClassOrdinal: z.coerce.number().int(),
-    maxClassOrdinal: z.coerce.number().int(),
+    minClassOrdinal: z.coerce.number({ message: 'Choose the first class' }).int(),
+    maxClassOrdinal: z.coerce.number({ message: 'Choose the last class' }).int(),
   })
   .refine((v) => v.minClassOrdinal <= v.maxClassOrdinal, {
     message: 'The starting class must be at or before the ending class',
@@ -1169,13 +1169,19 @@ export type CreateHomeworkInput = z.infer<typeof createHomeworkSchema>;
 export const BELL_SHIFTS = ['MORNING', 'AFTERNOON'] as const;
 export const BELL_SEGMENT_KINDS = ['TEACHING', 'BREAK', 'ASSEMBLY', 'PRAYER'] as const;
 
+const minutesOf = (hhmm: string) => {
+  const [h, m] = hhmm.split(':').map(Number);
+  return (h ?? 0) * 60 + (m ?? 0);
+};
+
 export const bellSegmentSchema = z
   .object({
     kind: z.enum(BELL_SEGMENT_KINDS),
     startTime: z.string().min(1, 'Required'),
     endTime: z.string().min(1, 'Required'),
   })
-  .refine((v) => v.endTime > v.startTime, { message: 'End time must be after start time', path: ['endTime'] });
+  .refine((v) => v.endTime > v.startTime, { message: 'End time must be after start time', path: ['endTime'] })
+  .refine((v) => minutesOf(v.endTime) - minutesOf(v.startTime) <= 180, { message: 'A period or break cannot be longer than 3 hours', path: ['endTime'] });
 
 export const createBellTemplateSchema = z.object({
   shift: z.enum(BELL_SHIFTS),

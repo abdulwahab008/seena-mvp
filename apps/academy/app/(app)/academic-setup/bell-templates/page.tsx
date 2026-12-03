@@ -89,8 +89,12 @@ export default async function BellTemplatesPage() {
           <BellTemplateList templates={rows} campusId={campusId} canEdit={canEdit} />
           <details className="rounded-lg border bg-card p-4" data-testid="custom-timing">
             <summary className={summaryClass}>Add another timing, for example a shorter Friday</summary>
-            <div className="pt-4">
-              <CreateBellTemplateForm campusId={campusId} makeDefault={shiftsWithoutDefault.includes('MORNING')} />
+            <div className="space-y-6 pt-4">
+              {canEdit && <StandardTimingsCard campusId={campusId} first={false} makeDefault={shiftsWithoutDefault.includes('MORNING')} />}
+              <div className="space-y-3 border-t pt-4">
+                <h3 className="font-semibold">Or set your own</h3>
+                <CreateBellTemplateForm campusId={campusId} makeDefault={shiftsWithoutDefault.includes('MORNING')} />
+              </div>
             </div>
           </details>
           <details className="rounded-lg border bg-card p-4" data-testid="special-days">

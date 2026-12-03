@@ -95,4 +95,16 @@ test('an owner declares a teacher competency, verifies it, and finds it via the 
   await expect(candidate).toBeVisible();
   await expect(candidate).toContainText('VERIFIED');
   await expect(candidate).not.toContainText('out of class range');
+
+  // A second declaration right after the first, re-picking the class still shown, saves too.
+  await page.getByTestId('competency-staff-trigger').click();
+  await page.getByRole('option', { name: teacherName, exact: true }).click();
+  await page.getByTestId('competency-subject-trigger').click();
+  await page.getByRole('option', { name: 'Chemistry', exact: true }).click();
+  await page.getByTestId('competency-min-class-trigger').click();
+  await page.getByRole('option', { name: 'Nursery', exact: true }).click();
+  await page.getByTestId('competency-max-class-trigger').click();
+  await page.getByRole('option', { name: 'Class 12', exact: true }).click();
+  await page.getByRole('button', { name: 'Declare competency' }).click();
+  await expect(row).toContainText('Nursery');
 });

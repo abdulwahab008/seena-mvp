@@ -1354,6 +1354,8 @@ describe('bellSegmentSchema', () => {
   it('rejects a segment where end is not after start', () => {
     expect(bellSegmentSchema.safeParse({ kind: 'TEACHING', startTime: '08:40', endTime: '08:00' }).success).toBe(false);
     expect(bellSegmentSchema.safeParse({ kind: 'TEACHING', startTime: '08:00', endTime: '08:00' }).success).toBe(false);
+    expect(bellSegmentSchema.safeParse({ kind: 'TEACHING', startTime: '08:00', endTime: '11:00' }).success).toBe(true);
+    expect(bellSegmentSchema.safeParse({ kind: 'TEACHING', startTime: '08:00', endTime: '23:00' }).success).toBe(false);
   });
 });
 

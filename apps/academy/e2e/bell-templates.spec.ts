@@ -182,10 +182,17 @@ test('a new owner sets standard school timings in one click', async ({ page }) =
 
   await page.goto('/academic-setup/bell-templates');
   await page.waitForLoadState('networkidle');
+  await page.getByRole('radio', { name: '8:00 to 2:00' }).click();
   await page.getByTestId('use-standard-timings').click();
 
   const row = page.getByTestId('bell-template-row-REGULAR');
   await expect(row).toContainText('Main timing');
-  await expect(row.getByRole('listitem').filter({ hasText: 'Period 7' })).toContainText('12:35 – 13:15');
-  await expect(page.getByTestId('standard-timings-card')).toHaveCount(0);
+  await expect(row.getByRole('listitem').filter({ hasText: 'Period 8' })).toContainText('13:20 – 14:00');
+  await expect(page.getByRole('heading', { name: 'Start with standard timings' })).toHaveCount(0);
+
+  // A second ready-made timing is added from "Add another timing" under its own name.
+  await page.getByTestId('custom-timing').locator('summary').click();
+  await page.getByRole('radio', { name: '7:30 to 1:30' }).click();
+  await page.getByTestId('use-standard-timings').click();
+  await expect(page.getByTestId('bell-template-row-7_30_TO_1_30')).toContainText('12:50 – 13:30');
 });
