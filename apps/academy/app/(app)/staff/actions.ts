@@ -199,3 +199,31 @@ export async function registerStaffMember(formData: FormData): Promise<{
   const delivery = created.invitation_id ? await deliverInvitation(created.invitation_id) : null;
   return { error: null, data: created, delivery };
 }
+
+const StaffLoginSchema = z.object({
+  staffId: z.string().uuid(),
+  email: z.string().trim().email('Enter a valid email address'),
+  role: z.enum(CORE_STAFF_ROLES),
+});
+
+/** Invites a login for an existing staff record; accepting it links the login to the record. */
+export async function inviteStaffLogin(input: unknown): Promise<InviteState> {
+  const parsed = StaffLoginSchema.safeParse(input);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the form.' };
+  const supabase = await supabaseServer();
+  const { data: invitationId, error } = await supabase.rpc('invite_staff_login', {
+    p_staff_id: parsed.data.staffId,
+    p_email: parsed.data.email,
+    p_role: parsed.data.role,
+  });
+  if (error) {
+    if (error.message.includes('STAFF_ALREADY_HAS_LOGIN')) return { error: 'This person already has a login.' };
+    if (error.message.includes('FORBIDDEN')) return { error: 'Only the owner or principal can give logins, and only for roles up to their own.' };
+    return { error: 'Could not create the invitation.' };
+  }
+  const delivery = await deliverInvitation(invitationId);
+  revalidatePath('/staff');
+  revalidatePath(`/staff/${parsed.data.staffId}`);
+  revalidatePath('/academic-setup/timetable-teachers');
+  return { error: null, delivery };
+}

@@ -11,7 +11,7 @@ test('HR links a login to a staff record and makes a new document required', asy
 
   await signInAs(page, hr.email);
   await page.goto(`/staff/${clerk.staffId}`);
-  await expect(page.getByTestId('linked-login')).toContainText('Not linked to a login');
+  await expect(page.getByTestId('linked-login')).toContainText('No login yet');
   await page.getByTestId('link-login-form').getByLabel('Login').selectOption({ label: 'clerk user (accountant)' });
   await page.getByTestId('link-login-form-submit').click();
   await expect(page.getByTestId('linked-login')).toContainText('Signs in as clerk user (accountant)');
