@@ -27,7 +27,7 @@ export default async function TimetableTeachersPage() {
     campusId ? supabase.from('class_subject').select('class_level_id, subject_id, session_id').eq('campus_id', campusId) : Promise.resolve({ data: [] as never[] }),
     supabase.from('section_subject_teacher').select('section_id, subject_id, staff_id').eq('role', 'primary').is('effective_to', null),
     canEdit
-      ? supabase.from('staff').select('id, full_name, employee_code').is('user_id', null).eq('employment_status', 'active').order('full_name')
+      ? supabase.from('staff').select('id, full_name, employee_code, login_role').is('user_id', null).eq('employment_status', 'active').order('full_name')
       : Promise.resolve({ data: [] as never[] }),
     canEdit ? supabase.from('tenant_invitation').select('id, email, staff_id').not('staff_id', 'is', null).is('accepted_at', null) : Promise.resolve({ data: [] as never[] }),
   ]);
@@ -52,6 +52,9 @@ export default async function TimetableTeachersPage() {
   const current: Current = {};
   for (const a of allocations ?? []) if (a.staff_id) current[`${a.section_id}|${a.subject_id}`] = a.staff_id;
   const inviteOf = new Map((invites ?? []).map((i) => [i.staff_id, i]));
+  // Teachers, and anyone whose role was never recorded so the owner can say; accountants and other
+  // non-teaching staff are invited from their own profile.
+  const teachingNoLogin = (noLogin ?? []).filter((s) => !s.login_role || (TEACHING_ROLES as readonly string[]).includes(s.login_role));
 
   return (
     <div className="max-w-4xl space-y-6">
@@ -85,14 +88,17 @@ export default async function TimetableTeachersPage() {
         )}
       </section>
 
-      {canEdit && (noLogin ?? []).length > 0 && (
+      {canEdit && teachingNoLogin.length > 0 && (
         <section className="rounded-lg border border-amber-300 bg-card" data-testid="staff-without-login">
           <div className="border-b px-5 py-3">
-            <h2 className="font-semibold">Staff without a login ({(noLogin ?? []).length})</h2>
-            <p className="text-sm text-muted-foreground">Send each teacher a login invitation. When they accept, they appear above and can be given subjects.</p>
+            <h2 className="font-semibold">Teachers without a login ({teachingNoLogin.length})</h2>
+            <p className="text-sm text-muted-foreground">
+              Send each teacher a login invitation. When they accept, they appear above and can be given subjects. Staff whose role is not set are listed too; pick
+              their role before sending. Non-teaching staff are invited from their profile under Staff.
+            </p>
           </div>
           <ul className="divide-y">
-            {(noLogin ?? []).map((s) => {
+            {teachingNoLogin.map((s) => {
               const invite = inviteOf.get(s.id);
               return (
                 <li key={s.id} className="space-y-2 px-5 py-4" data-testid="no-login-row">
@@ -101,8 +107,9 @@ export default async function TimetableTeachersPage() {
                       {s.full_name}
                     </Link>{' '}
                     <span className="text-xs text-muted-foreground">{s.employee_code}</span>
+                    {!s.login_role && <span className="ml-2 rounded bg-warning-muted px-1.5 py-0.5 text-xs text-warning">Role not set</span>}
                   </p>
-                  <GiveLoginForm staffId={s.id} compact pending={invite ? { id: invite.id, email: invite.email } : null} />
+                  <GiveLoginForm staffId={s.id} compact defaultRole={s.login_role} pending={invite ? { id: invite.id, email: invite.email } : null} />
                 </li>
               );
             })}

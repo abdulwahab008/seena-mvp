@@ -7,6 +7,8 @@ test('the owner invites a teacher who has no login, and gives a class its subjec
   const bilal = await mkUser('bilal', 'subject_teacher', { staff: {} });
   const { error: e1 } = await db.from('staff').insert({ tenant_id: tenantId, campus_id: campusId, employee_code: `NL-${runId}`, cnic: '42101-9876543-1', gender: 'female', full_name: 'Ayesha Khan', doj: '2020-01-01' });
   if (e1) throw new Error(e1.message);
+  // An accountant without a login is invited from their profile, not listed with teachers.
+  await db.from('staff').insert({ tenant_id: tenantId, campus_id: campusId, employee_code: `AC-${runId}`, cnic: '42101-9876543-2', gender: 'male', full_name: 'Accounts Person', doj: '2020-01-01', login_role: 'accountant' });
   const { data: session } = await db.from('academic_session').select('id').eq('tenant_id', tenantId).limit(1).single();
   const { data: level } = await db.from('class_level').select('id').eq('tenant_id', tenantId).eq('code', '5').single();
   const { data: sections, error: e2 } = await db
@@ -35,11 +37,18 @@ test('the owner invites a teacher who has no login, and gives a class its subjec
   await page.goto('/academic-setup/timetable-teachers');
   await expect(page.getByTestId('teacher-chips')).toContainText('sana user');
 
-  // The teacher with no login can be invited from here.
+  // The teacher with no login can be invited from here; her role was never recorded, so it must be picked.
+  await expect(page.getByTestId('staff-without-login')).not.toContainText('Accounts Person');
   const row = page.getByTestId('no-login-row').filter({ hasText: 'Ayesha Khan' });
+  await expect(row).toContainText('Role not set');
   await row.getByLabel('Their email').fill(`ayesha-${runId}@teach-assign.test`);
   await row.getByRole('button', { name: 'Send login invitation' }).click();
+  await expect(row.getByText('Choose their role')).toHaveCount(2);
+  await row.getByLabel('Role').selectOption('subject_teacher');
+  await row.getByRole('button', { name: 'Send login invitation' }).click();
   await expect(row.getByTestId('invite-link')).toContainText('/accept-invite/');
+  await expect(row.getByTestId('share-whatsapp')).toHaveAttribute('href', /^https:\/\/wa\.me\/\?text=.*accept-invite/);
+  const inviteLink = (await row.getByTestId('invite-link').textContent())!.trim();
 
   // Class 5 A: Maths to Sana, Urdu to Bilal, copied to Class 5 B.
   await page.getByTestId('grid-section').selectOption(a!.id);
@@ -55,4 +64,9 @@ test('the owner invites a teacher who has no login, and gives a class its subjec
   await page.getByTestId('save-section-teachers').click();
   await expect(page.getByText('Saved.')).toBeVisible();
   await expect.poll(async () => (await db.from('section_subject_teacher').select('staff_id').eq('section_id', a!.id).eq('subject_id', maths!.id).is('effective_to', null).single()).data?.staff_id).toBe(bilal.userId);
+
+  // The join screen already carries the name on her staff record.
+  await page.context().clearCookies();
+  await page.goto(new URL(inviteLink).pathname);
+  await expect(page.getByLabel('Your full name')).toHaveValue('Ayesha Khan');
 });

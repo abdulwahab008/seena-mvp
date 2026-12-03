@@ -9,6 +9,8 @@ export default async function AcceptInvitePage({ params }: { params: Promise<{ t
   const { data } = await supabase.rpc('get_invitation_preview', { p_token: token }).maybeSingle();
 
   const { data: state } = data?.valid ? await supabaseServiceRole().rpc('invite_account_state', { p_token: token }).maybeSingle<{ school_code: string }>() : { data: null };
+  // The name already on the staff record the invitation was sent for, so they need not type it.
+  const { data: staffName } = data?.valid ? await supabaseServiceRole().rpc('invitation_staff_name', { p_token: token }) : { data: null };
 
   if (!data || !data.valid) {
     return (
@@ -36,7 +38,7 @@ export default async function AcceptInvitePage({ params }: { params: Promise<{ t
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <AcceptForm token={token} email={data.email} schoolCode={state?.school_code ?? null} />
+          <AcceptForm token={token} email={data.email} schoolCode={state?.school_code ?? null} fullName={staffName ?? ''} />
         </CardContent>
       </Card>
     </div>
