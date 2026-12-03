@@ -28,6 +28,15 @@ describe('staff certificate document (FR-D18)', () => {
     expect(html).toContain('EXP-2026-0043');
   });
 
+  it('prints the uploaded signature and stamp only when the school has them', () => {
+    const sig = 'data:image/png;base64,U0lH';
+    const stamp = 'data:image/png;base64,U1RBTVA=';
+    const withMarks = buildCertificateDocument(payload, null, { signatureDataUri: sig, stampDataUri: stamp }).html;
+    expect(withMarks).toContain(`src="${sig}"`);
+    expect(withMarks).toContain(`src="${stamp}"`);
+    expect(buildCertificateDocument(payload, null).html).not.toContain('<img');
+  });
+
   it('escapes merged values and drops scripts from the template', () => {
     const { html } = buildCertificateDocument(payload, null);
     expect(html).toContain('Ayesha &lt;Khan&gt;');

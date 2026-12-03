@@ -12,7 +12,7 @@ export default async function StaffCertificatesPage() {
   const supabase = await supabaseServer();
   const canIssue = isHrWriter(actor?.role);
 
-  const [{ data: certs }, { data: staff }, { data: templates }] = await Promise.all([
+  const [{ data: certs }, { data: staff }, { data: templates }, { data: marks }] = await Promise.all([
     supabase
       .from('staff_certificate')
       .select('id, certificate_no, cert_type, issued_at, override_id, staff:staff_id(full_name, employee_code)')
@@ -20,7 +20,10 @@ export default async function StaffCertificatesPage() {
       .limit(200),
     canIssue ? supabase.from('staff').select('id, full_name, employee_code').order('full_name') : Promise.resolve({ data: [] as { id: string; full_name: string; employee_code: string }[] }),
     canIssue ? supabase.from('staff_certificate_template').select('cert_type, title, body_html, number_format').order('cert_type') : Promise.resolve({ data: [] as { cert_type: string; title: string; body_html: string; number_format: string }[] }),
+    supabase.from('branding_asset').select('asset_type').is('campus_id', null).eq('is_current', true).in('asset_type', ['signature', 'stamp']),
   ]);
+  const hasMark = (t: string) => (marks ?? []).some((m) => m.asset_type === t);
+  const canUploadMarks = ['super_admin', 'owner', 'principal'].includes(actor?.role ?? '');
 
   const TYPE_LABEL: Record<string, string> = { experience: 'Experience', service: 'Service', noc: 'No objection' };
   const seesAll = canIssue || actor?.role === 'principal';
@@ -35,6 +38,18 @@ export default async function StaffCertificatesPage() {
       {canIssue && (
         <section className="space-y-3 rounded-lg border bg-card p-5">
           <h2 className="font-semibold">Issue a certificate</h2>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md bg-muted/40 px-3 py-2 text-sm" data-testid="certificate-marks">
+            <span>Principal&apos;s signature: {hasMark('signature') ? <span className="text-emerald-700">uploaded</span> : <span className="text-muted-foreground">not uploaded</span>}</span>
+            <span>School stamp: {hasMark('stamp') ? <span className="text-emerald-700">uploaded</span> : <span className="text-muted-foreground">not uploaded</span>}</span>
+            {canUploadMarks ? (
+              <Button asChild size="sm" variant="outline">
+                <a href="/branding">{hasMark('signature') && hasMark('stamp') ? 'Change signature or stamp' : 'Upload signature and stamp'}</a>
+              </Button>
+            ) : (
+              !(hasMark('signature') && hasMark('stamp')) && <span className="text-muted-foreground">Ask the principal to upload them under School branding.</span>
+            )}
+            <span className="w-full text-xs text-muted-foreground">They are printed on each certificate the first time it is printed. A certificate already printed keeps what it had.</span>
+          </div>
           <IssueCertificateForm staff={(staff ?? []).map((s) => ({ id: s.id, name: `${s.full_name} (${s.employee_code})` }))} isOwner={actor?.role === 'owner' || actor?.role === 'super_admin'} />
         </section>
       )}
