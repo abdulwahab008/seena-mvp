@@ -494,6 +494,7 @@ export const NAV_SECTIONS: NavSection[] = [
     label: 'Staff',
     icon: UserCog,
     items: [
+      { href: '/my-work', label: 'My Work' },
       { href: '/staff/hr-dashboard', label: 'HR Dashboard', roles: ['super_admin', 'owner', 'principal', 'vice_principal', 'hr_manager'] },
       { href: '/staff/departments', label: 'Departments', roles: HR_ROLES },
       {
@@ -527,7 +528,7 @@ export const NAV_SECTIONS: NavSection[] = [
           { href: '/staff/training', label: 'Training & CPD', roles: SCHOOL_ADMIN_HR },
         ],
       },
-      { href: '/staff/remarks', label: 'Remarks Moderation', roles: [...ACADEMIC_LEADS, 'exam_controller'] },
+      { href: '/staff/remarks', label: 'Notes for Parents', roles: [...LEADERSHIP, 'head_of_department', 'class_teacher', 'subject_teacher'] },
       { href: '/staff/grievances', label: 'Grievances' },
       { href: '/staff/discipline', label: 'Disciplinary', roles: HR_ROLES },
       { href: '/staff/tickets', label: 'Support Tickets' },

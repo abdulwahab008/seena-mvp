@@ -1,108 +1,63 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 
-export type ActionResponse = {
-  success: boolean;
-  message?: string;
-  data?: any;
-  error?: string;
-};
+export type RemarkResult = { error: string | null };
 
-export async function submitRemarkAction(
-  studentId: string,
-  body: string,
-  language: 'en' | 'ur' = 'en'
-): Promise<ActionResponse> {
-  if (!studentId) return { success: false, error: 'Student is required' };
-  if (!body || !body.trim()) return { success: false, error: 'Remark body cannot be empty' };
-
-  const supabase = await supabaseServer();
-  const { data, error } = await (supabase as any).rpc('submit_student_remark', {
-    p_student_id: studentId,
-    p_body: body.trim(),
-    p_language: language,
-  });
-
-  if (error) {
-    return { success: false, error: error.message };
+function message(m: string): string {
+  if (m.includes('FORBIDDEN')) {
+    if (m.includes('students you teach')) return 'You can only write notes about students in classes you teach.';
+    if (m.includes('approve')) return 'Only the principal can approve or send back notes.';
+    if (m.includes('remark approval')) return 'Only the owner or principal can change this setting.';
+    return 'You are not allowed to change this note.';
   }
-
-  revalidatePath('/staff/remarks');
-  revalidatePath('/portal/remarks');
-  return { success: true, data };
+  if (m.includes('already been moderated')) return 'This note has already been checked.';
+  return 'Something went wrong. Try again.';
 }
 
-export async function editRemarkAction(
-  remarkId: string,
-  body: string,
-  language: 'en' | 'ur' = 'en'
-): Promise<ActionResponse> {
-  if (!remarkId) return { success: false, error: 'Remark ID is required' };
-  if (!body || !body.trim()) return { success: false, error: 'Remark body cannot be empty' };
-
-  const supabase = await supabaseServer();
-  const { data, error } = await (supabase as any).rpc('edit_student_remark', {
-    p_remark_id: remarkId,
-    p_body: body.trim(),
-    p_language: language,
-  });
-
-  if (error) {
-    return { success: false, error: error.message };
-  }
-
+function done(): RemarkResult {
   revalidatePath('/staff/remarks');
   revalidatePath('/portal/remarks');
-  return { success: true, data };
+  return { error: null };
 }
 
-export async function moderateRemarkAction(
-  versionId: string,
-  action: 'approved' | 'rejected',
-  reason?: string
-): Promise<ActionResponse> {
-  if (!versionId) return { success: false, error: 'Version ID is required' };
-  if (action === 'rejected' && (!reason || !reason.trim())) {
-    return { success: false, error: 'Rejection reason is mandatory when rejecting a remark' };
-  }
+const noteSchema = z.object({
+  body: z.string().trim().min(1, 'Write the note.').max(2000, 'Keep it under 2000 characters.'),
+  language: z.enum(['en', 'ur']),
+});
 
+export async function submitRemark(input: unknown): Promise<RemarkResult> {
+  const p = noteSchema.extend({ studentId: z.string().uuid('Choose a student.') }).safeParse(input);
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the note.' };
   const supabase = await supabaseServer();
-  const { data, error } = await (supabase as any).rpc('moderate_student_remark', {
-    p_version_id: versionId,
-    p_action: action,
-    p_reason: reason?.trim() || null,
-  });
-
-  if (error) {
-    return { success: false, error: error.message };
-  }
-
-  revalidatePath('/staff/remarks');
-  revalidatePath('/portal/remarks');
-  return { success: true, data };
+  const { error } = await supabase.rpc('submit_student_remark', { p_student_id: p.data.studentId, p_body: p.data.body, p_language: p.data.language });
+  return error ? { error: message(error.message) } : done();
 }
 
-export async function toggleCampusPolicyAction(
-  campusId: string,
-  requireApproval: boolean
-): Promise<ActionResponse> {
-  if (!campusId) return { success: false, error: 'Campus ID is required' };
-
+export async function editRemark(input: unknown): Promise<RemarkResult> {
+  const p = noteSchema.extend({ remarkId: z.string().uuid() }).safeParse(input);
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the note.' };
   const supabase = await supabaseServer();
-  const { error } = await (supabase as any)
-    .from('campus_portal_policy')
-    .upsert({
-      campus_id: campusId,
-      require_remark_approval: requireApproval,
-      updated_at: new Date().toISOString(),
-    });
+  const { error } = await supabase.rpc('edit_student_remark', { p_remark_id: p.data.remarkId, p_body: p.data.body, p_language: p.data.language });
+  return error ? { error: message(error.message) } : done();
+}
 
-  if (error) {
-    return { success: false, error: error.message };
-  }
+export async function decideRemark(input: unknown): Promise<RemarkResult> {
+  const p = z
+    .object({ versionId: z.string().uuid(), action: z.enum(['approved', 'rejected']), reason: z.string().trim().max(500).optional() })
+    .refine((v) => v.action === 'approved' || !!v.reason, { message: 'Tell the teacher why it is sent back.' })
+    .safeParse(input);
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the reason.' };
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc('moderate_student_remark', { p_version_id: p.data.versionId, p_action: p.data.action, p_reason: p.data.reason });
+  return error ? { error: message(error.message) } : done();
+}
 
-  revalidatePath('/staff/remarks');
-  return { success: true };
+export async function setApproval(campusId: string, required: boolean): Promise<RemarkResult> {
+  if (!z.string().uuid().safeParse(campusId).success) return { error: 'Choose a campus.' };
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc('set_remark_approval', { p_campus_id: campusId, p_required: required });
+  return error ? { error: message(error.message) } : done();
 }
