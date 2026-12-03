@@ -53147,6 +53147,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      assign_support_ticket: {
+        Args: { p_assignee: string | null; p_ticket_id: string }
+        Returns: undefined
+      }
       set_campus_board_name: {
         Args: {
           p_board: Database['public']['Enums']['board']

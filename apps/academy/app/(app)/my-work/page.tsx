@@ -18,6 +18,14 @@ const STATUS: Record<string, { label: string; variant: 'success' | 'warning' | '
   on_leave: { label: 'On leave', variant: 'info' },
   half_day: { label: 'Half day', variant: 'outline' },
 };
+const NOTICE: Record<string, string> = {
+  warning: 'Warning',
+  show_cause: 'Show-cause notice',
+  inquiry: 'Inquiry',
+  suspension: 'Suspension',
+  termination: 'Termination',
+  reinstatement: 'Reinstated',
+};
 const APPRAISAL: Record<string, string> = { released: 'Ready for you to read', awaiting_acknowledgement: 'Waiting for HR', final: 'Closed' };
 
 export default async function MyWorkPage() {
@@ -43,12 +51,15 @@ export default async function MyWorkPage() {
   const year = Number(today.slice(0, 4));
   const teaches = TEACHING.includes(actor!.role);
 
-  const [{ data: attendance }, { data: appraisals }, { data: training }, weekRes] = await Promise.all([
+  const [{ data: attendance }, { data: appraisals }, { data: training }, weekRes, { data: notices }] = await Promise.all([
     supabase.from('staff_attendance').select('att_date, status, first_punch_at, last_punch_at').eq('staff_id', me.id).gte('att_date', monthStart).order('att_date', { ascending: false }),
     supabase.from('appraisal').select('id, status, total_score, released_at').eq('staff_id', me.id).order('created_at', { ascending: false }),
     supabase.from('training_attendance').select('training_program(title, held_on, hours)').eq('staff_id', me.id),
     teaches ? supabase.rpc('get_my_teaching_week', { p_iso_week: week }) : Promise.resolve({ data: null }),
+    supabase.from('staff_disciplinary').select('id, action_type, issued_on, description, response_due_on, outcome, supersedes_id').eq('staff_id', me.id).order('issued_on', { ascending: false }),
   ]);
+  const replacedBy = new Map((notices ?? []).filter((n) => n.supersedes_id).map((n) => [n.supersedes_id!, n]));
+  const myNotices = (notices ?? []).filter((n) => !n.supersedes_id).map((n) => ({ ...n, latest: replacedBy.get(n.id) }));
 
   const count = (s: string) => (attendance ?? []).filter((a) => a.status === s).length;
   const sessions = (training ?? [])
@@ -165,6 +176,29 @@ export default async function MyWorkPage() {
             )}
           </section>
         </div>
+
+        {myNotices.length > 0 && (
+          <section className="rounded-lg border bg-card p-5" data-testid="my-notices">
+            <h2 className="mb-1 font-semibold">Notices from the school</h2>
+            <p className="mb-3 text-sm text-muted-foreground">Only you, HR, the owner and the person who raised them can see these. If a reply is asked for, give it to HR by the date shown.</p>
+            <ul className="divide-y rounded-md border">
+              {myNotices.map((n) => (
+                <li key={n.id} className="space-y-1 px-3 py-3 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-medium">{NOTICE[n.action_type] ?? n.action_type}</span>
+                    <span className="text-xs text-muted-foreground">{formatDatePk(n.issued_on)}</span>
+                  </div>
+                  <p className="text-muted-foreground">{n.description}</p>
+                  {n.latest?.outcome ? (
+                    <p>Outcome: {n.latest.outcome}</p>
+                  ) : n.response_due_on ? (
+                    <p className="text-warning">Reply to HR by {formatDatePk(n.response_due_on)}</p>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <p className="text-sm text-muted-foreground">
           Need time off? <Link href="/leave" className="text-primary hover:underline">Apply for leave</Link>.

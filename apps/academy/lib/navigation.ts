@@ -531,7 +531,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { href: '/staff/remarks', label: 'Notes for Parents', roles: [...LEADERSHIP, 'head_of_department', 'class_teacher', 'subject_teacher'] },
       { href: '/staff/grievances', label: 'Grievances' },
       { href: '/staff/discipline', label: 'Disciplinary', roles: HR_ROLES },
-      { href: '/staff/tickets', label: 'Support Tickets' },
+      { href: '/staff/tickets', label: 'Complaints' },
       { href: '/staff/exits', label: 'Exits', roles: HR_ROLES },
       { href: '/staff/reports', label: 'Staff Reports', roles: HR_ROLES },
     ],
