@@ -49,7 +49,7 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
 
   const { data: staff } = await supabase
     .from('staff')
-    .select('id, user_id, employee_code, full_name, full_name_ur, employment_status, contract_type, doj, photo_path, designation:designation_id(name_en), department:department_id(name_en)')
+    .select('id, user_id, login_role, employee_code, full_name, full_name_ur, employment_status, contract_type, doj, photo_path, designation:designation_id(name_en), department:department_id(name_en)')
     .eq('id', staffId)
     .maybeSingle();
   if (!staff) notFound();
@@ -161,7 +161,7 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
                 <p data-testid="linked-login" className="text-muted-foreground">
                   No login yet, so this person cannot be given periods or subjects, and cannot see their own leave, payslips or timetable.
                 </p>
-                {canInvite && <GiveLoginForm staffId={staff.id} pending={invite ? { id: invite.id, email: invite.email } : null} />}
+                {canInvite && <GiveLoginForm staffId={staff.id} defaultRole={staff.login_role} pending={invite ? { id: invite.id, email: invite.email } : null} />}
               </div>
             )}
             {canLink && (

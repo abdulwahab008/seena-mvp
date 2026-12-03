@@ -32590,6 +32590,7 @@ export type Database = {
           gender: Database['public']['Enums']['gender']
           id: string
           id_document_type: Database['public']['Enums']['id_document_type']
+          login_role: Database['public']['Enums']['app_role'] | null
           name_ur_roman: string | null
           passport_no: string | null
           reports_to_staff_id: string | null
@@ -32615,6 +32616,7 @@ export type Database = {
           gender: Database['public']['Enums']['gender']
           id?: string
           id_document_type?: Database['public']['Enums']['id_document_type']
+          login_role?: Database['public']['Enums']['app_role'] | null
           name_ur_roman?: never
           passport_no?: string | null
           reports_to_staff_id?: string | null
@@ -32640,6 +32642,7 @@ export type Database = {
           gender?: Database['public']['Enums']['gender']
           id?: string
           id_document_type?: Database['public']['Enums']['id_document_type']
+          login_role?: Database['public']['Enums']['app_role'] | null
           name_ur_roman?: never
           passport_no?: string | null
           reports_to_staff_id?: string | null
@@ -50666,6 +50669,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      invitation_staff_name: { Args: { p_token: string }; Returns: string }
       invite_staff_login: {
         Args: { p_email: string; p_role: Database['public']['Enums']['app_role']; p_staff_id: string }
         Returns: string
@@ -53161,6 +53165,10 @@ export type Database = {
       set_section_subject_teacher: {
         Args: { p_section_id: string; p_staff_id: string | null; p_subject_id: string }
         Returns: Json
+      }
+      set_staff_login_role: {
+        Args: { p_role: Database['public']['Enums']['app_role']; p_staff_id: string }
+        Returns: undefined
       }
       set_campus_board_name: {
         Args: {

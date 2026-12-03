@@ -17,7 +17,7 @@ const PasswordSchema = z.object({
 });
 type PasswordValues = z.infer<typeof PasswordSchema>;
 
-export function AcceptForm({ token, email, schoolCode }: { token: string; email: string; schoolCode: string | null }) {
+export function AcceptForm({ token, email, schoolCode, fullName = '' }: { token: string; email: string; schoolCode: string | null; fullName?: string }) {
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -25,7 +25,7 @@ export function AcceptForm({ token, email, schoolCode }: { token: string; email:
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<PasswordValues>({ resolver: zodResolver(PasswordSchema), defaultValues: { fullName: '', username: '', password: '' } });
+  } = useForm<PasswordValues>({ resolver: zodResolver(PasswordSchema), defaultValues: { fullName, username: '', password: '' } });
 
   const onSubmit = handleSubmit((values) => {
     setServerError(null);
