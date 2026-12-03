@@ -150,7 +150,7 @@ export function CompetencyRegistry({
             control={control}
             name="minClassOrdinal"
             render={({ field }) => (
-              <Select value={field.value?.toString()} onValueChange={(v) => field.onChange(Number(v))}>
+              <Select value={field.value === undefined ? '' : String(field.value)} onValueChange={(v) => field.onChange(Number(v))}>
                 <SelectTrigger data-testid="competency-min-class-trigger">
                   <SelectValue placeholder="From" />
                 </SelectTrigger>
@@ -164,6 +164,7 @@ export function CompetencyRegistry({
               </Select>
             )}
           />
+          {errors.minClassOrdinal && <p className="text-xs text-destructive">{errors.minClassOrdinal.message}</p>}
         </div>
         <div className="space-y-1">
           <Label htmlFor="maxClassOrdinal">To class</Label>
@@ -171,7 +172,7 @@ export function CompetencyRegistry({
             control={control}
             name="maxClassOrdinal"
             render={({ field }) => (
-              <Select value={field.value?.toString()} onValueChange={(v) => field.onChange(Number(v))}>
+              <Select value={field.value === undefined ? '' : String(field.value)} onValueChange={(v) => field.onChange(Number(v))}>
                 <SelectTrigger data-testid="competency-max-class-trigger">
                   <SelectValue placeholder="To" />
                 </SelectTrigger>

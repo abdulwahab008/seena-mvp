@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useTransition } from 'react';
+import { useId, useState, useTransition } from 'react';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
@@ -17,16 +17,57 @@ type Segment = CreateBellTemplateInput['segments'][number];
 // The browser's own clock icon is loud and sits mid-field; keep it small and at the end.
 const TIME = 'tabular-nums [&::-webkit-calendar-picker-indicator]:ml-auto [&::-webkit-calendar-picker-indicator]:opacity-40 [&::-webkit-calendar-picker-indicator]:hover:opacity-80';
 
-const STANDARD_DAY: Segment[] = [
-  { kind: 'ASSEMBLY', startTime: '08:00', endTime: '08:15' },
-  { kind: 'TEACHING', startTime: '08:15', endTime: '08:55' },
-  { kind: 'TEACHING', startTime: '08:55', endTime: '09:35' },
-  { kind: 'TEACHING', startTime: '09:35', endTime: '10:15' },
-  { kind: 'BREAK', startTime: '10:15', endTime: '10:35' },
-  { kind: 'TEACHING', startTime: '10:35', endTime: '11:15' },
-  { kind: 'TEACHING', startTime: '11:15', endTime: '11:55' },
-  { kind: 'TEACHING', startTime: '11:55', endTime: '12:35' },
-  { kind: 'TEACHING', startTime: '12:35', endTime: '13:15' },
+const day = (rows: [Segment['kind'], string, string][]): Segment[] => rows.map(([kind, startTime, endTime]) => ({ kind, startTime, endTime }));
+
+// Common Pakistani school days: assembly, eight 40-minute periods and one break, or a shorter seven-period day.
+const PRESETS: { name: string; note: string; segments: Segment[] }[] = [
+  {
+    name: '7:30 to 1:30',
+    note: 'Assembly, eight 40-minute periods and a 25-minute break.',
+    segments: day([
+      ['ASSEMBLY', '07:30', '07:45'],
+      ['TEACHING', '07:45', '08:25'],
+      ['TEACHING', '08:25', '09:05'],
+      ['TEACHING', '09:05', '09:45'],
+      ['TEACHING', '09:45', '10:25'],
+      ['BREAK', '10:25', '10:50'],
+      ['TEACHING', '10:50', '11:30'],
+      ['TEACHING', '11:30', '12:10'],
+      ['TEACHING', '12:10', '12:50'],
+      ['TEACHING', '12:50', '13:30'],
+    ]),
+  },
+  {
+    name: '8:00 to 2:00',
+    note: 'Assembly, eight 40-minute periods and a 25-minute break.',
+    segments: day([
+      ['ASSEMBLY', '08:00', '08:15'],
+      ['TEACHING', '08:15', '08:55'],
+      ['TEACHING', '08:55', '09:35'],
+      ['TEACHING', '09:35', '10:15'],
+      ['TEACHING', '10:15', '10:55'],
+      ['BREAK', '10:55', '11:20'],
+      ['TEACHING', '11:20', '12:00'],
+      ['TEACHING', '12:00', '12:40'],
+      ['TEACHING', '12:40', '13:20'],
+      ['TEACHING', '13:20', '14:00'],
+    ]),
+  },
+  {
+    name: '8:00 to 1:15',
+    note: 'Assembly, seven 40-minute periods and a 20-minute break.',
+    segments: day([
+      ['ASSEMBLY', '08:00', '08:15'],
+      ['TEACHING', '08:15', '08:55'],
+      ['TEACHING', '08:55', '09:35'],
+      ['TEACHING', '09:35', '10:15'],
+      ['BREAK', '10:15', '10:35'],
+      ['TEACHING', '10:35', '11:15'],
+      ['TEACHING', '11:15', '11:55'],
+      ['TEACHING', '11:55', '12:35'],
+      ['TEACHING', '12:35', '13:15'],
+    ]),
+  },
 ];
 
 // The code is a database key nobody needs to type; it follows from the name.
@@ -46,25 +87,47 @@ function save(campusId: string, values: CreateBellTemplateInput) {
   return createBellTemplate(campusId, { error: null }, fd);
 }
 
-export function StandardTimingsCard({ campusId }: { campusId: string }) {
+/**
+ * Ready-made school days. The first one a school picks becomes its main timing (code REGULAR); picked
+ * later from "Add another timing", a preset is saved under its own name.
+ */
+export function StandardTimingsCard({ campusId, first = true, makeDefault = true }: { campusId: string; first?: boolean; makeDefault?: boolean }) {
   const [pending, startTransition] = useTransition();
+  const [chosen, setChosen] = useState(0);
+  const preset = PRESETS[chosen]!;
   let period = 0;
 
   const onClick = () =>
     startTransition(async () => {
-      const result = await save(campusId, { shift: 'MORNING', code: 'REGULAR', name: 'Regular day', segments: STANDARD_DAY, isDefault: true });
+      const code = first ? 'REGULAR' : codeFromName(preset.name);
+      const result = await save(campusId, { shift: 'MORNING', code, name: preset.name, segments: preset.segments, isDefault: makeDefault });
       if (result.error) toast.error(result.error);
-      else toast.success('School timings saved. You can change any time.');
+      else toast.success(`${preset.name} saved. You can change any time.`);
     });
 
   return (
-    <div className="space-y-4 rounded-lg border bg-card p-5" data-testid="standard-timings-card">
+    <div className={first ? 'space-y-4 rounded-lg border bg-card p-5' : 'space-y-4'} data-testid="standard-timings-card">
       <div className="space-y-1">
-        <h2 className="font-semibold">Start with standard timings</h2>
-        <p className="text-sm text-muted-foreground">8:00 to 1:15, seven periods and one break. You can change any time after saving.</p>
+        <h2 className="font-semibold">{first ? 'Start with standard timings' : 'Ready-made timings'}</h2>
+        <p className="text-sm text-muted-foreground">Pick the school day closest to yours. You can change any time after saving.</p>
       </div>
+      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Standard timings">
+        {PRESETS.map((p, i) => (
+          <button
+            key={p.name}
+            type="button"
+            role="radio"
+            aria-checked={i === chosen}
+            onClick={() => setChosen(i)}
+            className={`rounded-md border px-3 py-1.5 text-sm font-medium ${i === chosen ? 'border-primary bg-primary/5 text-primary' : 'hover:bg-muted'}`}
+          >
+            {p.name}
+          </button>
+        ))}
+      </div>
+      <p className="text-sm text-muted-foreground">{preset.note}</p>
       <ul className="divide-y rounded-md border text-sm">
-        {STANDARD_DAY.map((s) => (
+        {preset.segments.map((s) => (
           <li key={s.startTime} className="flex justify-between px-3 py-1.5">
             <span>{s.kind === 'TEACHING' ? `Period ${++period}` : KIND_LABELS[s.kind]}</span>
             <span className="tabular-nums text-muted-foreground">
@@ -74,7 +137,7 @@ export function StandardTimingsCard({ campusId }: { campusId: string }) {
         ))}
       </ul>
       <Button type="button" onClick={onClick} disabled={pending} data-testid="use-standard-timings">
-        {pending ? 'Saving…' : 'Use these timings'}
+        {pending ? 'Saving…' : `Use ${preset.name}`}
       </Button>
     </div>
   );
