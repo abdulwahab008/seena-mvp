@@ -742,14 +742,37 @@ export function isSectionActive(section: NavSection, pathname: string) {
 
 export type Crumb = { label: string; href?: string };
 
+// Pages below a sidebar page whose address reads badly as a crumb, by full path or by last segment.
+const SUB_PAGE_BY_PATH: Record<string, string> = {
+  '/staff/reports/strength': 'Staff strength',
+  '/staff/reports/staff-list': 'Staff list',
+  '/staff/reports/attendance': 'Attendance by month',
+  '/staff/reports/leave': 'Leave taken',
+  '/students/reports/strength': 'Student strength',
+};
+const SUB_PAGE_BY_SEGMENT: Record<string, string> = { settlement: 'Final settlement' };
+const ID_SEGMENT = /^[0-9a-f]{8}-[0-9a-f]{4}-|^\d+$/i;
+
+function subPageLabel(pathname: string): string {
+  if (SUB_PAGE_BY_PATH[pathname]) return SUB_PAGE_BY_PATH[pathname];
+  const segment = pathname.split('/').filter(Boolean).pop() ?? '';
+  if (ID_SEGMENT.test(segment)) return 'Details';
+  const words = (SUB_PAGE_BY_SEGMENT[segment] ?? segment.replace(/-/g, ' ')).trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 export function breadcrumbsFor(pathname: string): Crumb[] {
   const active = findActiveItem(pathname);
   if (!active) return [];
   const crumbs: Crumb[] = [{ label: active.section.label }];
   // A single-item section would otherwise read "Overview / Dashboard".
   if (active.section.items.length > 1 || active.section.items[0]?.label !== active.section.label) {
-    crumbs.push({ label: active.label, href: active.href });
+    crumbs.push({ label: active.label, href: activeTabHref(active, pathname) ?? active.href });
   }
+  // A page below the sidebar page (a report, a record's detail) gets its own last crumb, so the one
+  // above it becomes a link back.
+  const onSidebarPage = active.href === pathname || active.tabs?.some((t) => t.href === pathname);
+  if (!onSidebarPage) crumbs.push({ label: subPageLabel(pathname) });
   return crumbs;
 }
 

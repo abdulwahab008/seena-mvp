@@ -7,54 +7,14 @@ import { PageHeader } from '@/components/ui/page-header';
 
 export const dynamic = 'force-dynamic';
 
-type Report = { href: string; label: string; hint: string; excel?: boolean };
+type Report = { href: string; label: string; hint: string };
 
-const GROUPS: { title: string; reports: Report[] }[] = [
-  {
-    title: 'People',
-    reports: [
-      { href: '/staff/reports/strength', label: 'Staff strength', hint: 'Headcount by department, designation and gender' },
-      { href: '/staff/directory', label: 'Staff directory', hint: 'Names, designations and contact numbers' },
-      { href: '/staff/org-chart', label: 'Org chart', hint: 'Who reports to whom' },
-      { href: '/staff/qualifications', label: 'Qualifications', hint: 'Degrees on file and whether HR has checked them' },
-      { href: '/staff/compliance', label: 'Documents and expiries', hint: 'Missing or expiring CNICs and documents' },
-    ],
-  },
-  {
-    title: 'Attendance, leave and workload',
-    reports: [
-      { href: '/attendance/staff', label: 'Staff attendance', hint: 'Who was present, late or absent on a day' },
-      { href: '/leave', label: 'Leave register', hint: 'Leave applied, approved and balances' },
-      { href: '/staff/workload', label: 'Teacher workload', hint: 'Periods taught against each contract', excel: true },
-      { href: '/staff/biometric', label: 'Fingerprint problems', hint: 'Missing sign-outs and unknown machine numbers' },
-    ],
-  },
-  {
-    title: 'Pay',
-    reports: [
-      { href: '/payroll/runs', label: 'Salary sheets and payslips', hint: 'Each month’s salary run, with payslips to print' },
-      { href: '/payroll/statutory', label: 'EOBI, provident fund and tax', hint: 'Statutory deductions for each run', excel: true },
-      { href: '/payroll/loans', label: 'Loans and advances', hint: 'What each person still owes' },
-      { href: '/payroll/gratuity', label: 'Gratuity and provident fund', hint: 'Amounts built up per person' },
-    ],
-  },
-  {
-    title: 'Development and conduct',
-    reports: [
-      { href: '/staff/appraisals', label: 'Appraisals', hint: 'Cycles, scores and who has responded' },
-      { href: '/staff/training', label: 'Training hours', hint: 'Training hours per person this year' },
-      { href: '/staff/grievances', label: 'Grievances', hint: 'Complaints raised by staff and their outcome' },
-      { href: '/staff/discipline', label: 'Disciplinary', hint: 'Overdue replies and current suspensions' },
-      { href: '/staff/exits', label: 'Exits', hint: 'People leaving and their clearance' },
-    ],
-  },
-  {
-    title: 'Letters and cards',
-    reports: [
-      { href: '/staff/certificates', label: 'Experience and service certificates', hint: 'Issue and reprint certificates' },
-      { href: '/id-cards', label: 'Staff ID cards', hint: 'Print ID cards' },
-    ],
-  },
+// Only reports live here; the pages they summarise (Leave, Exits, Appraisals…) stay in the menu.
+const REPORTS: Report[] = [
+  { href: '/staff/reports/strength', label: 'Staff strength', hint: 'Headcount by department and designation, men and women' },
+  { href: '/staff/reports/staff-list', label: 'Staff list', hint: 'Everyone working now, with designation, joining date and contract' },
+  { href: '/staff/reports/attendance', label: 'Staff attendance by month', hint: 'Days present, late, absent and on leave for each person' },
+  { href: '/staff/reports/leave', label: 'Leave taken', hint: 'Approved leave days for each person this year, by type' },
 ];
 
 export default async function StaffReportsPage() {
@@ -85,7 +45,7 @@ export default async function StaffReportsPage() {
 
   return (
     <>
-      <PageHeader title="Staff reports" description="Today at a glance, and every staff and pay report in one place." />
+      <PageHeader title="Staff reports" description="Today at a glance, and reports you can print." />
 
       <div className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6" data-testid="staff-kpis">
         {tiles.map((t) => (
@@ -97,32 +57,26 @@ export default async function StaffReportsPage() {
         ))}
       </div>
 
-      <div className="space-y-8">
-        {GROUPS.map((g) => (
-          <section key={g.title}>
-            <h2 className="mb-3 text-sm font-semibold text-muted-foreground">{g.title}</h2>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {g.reports.map((r) => (
-                <Link
-                  key={r.href}
-                  href={r.href}
-                  className="group flex items-center justify-between gap-3 rounded-lg border bg-card p-4 transition-colors hover:border-primary/40"
-                  data-testid="report-row"
-                >
-                  <span>
-                    <span className="flex items-center gap-2 font-medium">
-                      {r.label}
-                      {r.excel && <span className="rounded bg-success-muted px-1.5 py-0.5 text-[10px] font-semibold text-success">Excel</span>}
-                    </span>
-                    <span className="block text-sm text-muted-foreground">{r.hint}</span>
-                  </span>
-                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
-                </Link>
-              ))}
-            </div>
-          </section>
+      <h2 className="mb-3 text-sm font-semibold text-muted-foreground">Reports</h2>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {REPORTS.map((r) => (
+          <Link
+            key={r.href}
+            href={r.href}
+            className="group flex items-center justify-between gap-3 rounded-lg border bg-card p-4 transition-colors hover:border-primary/40"
+            data-testid="report-row"
+          >
+            <span>
+              <span className="block font-medium">{r.label}</span>
+              <span className="block text-sm text-muted-foreground">{r.hint}</span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+          </Link>
         ))}
       </div>
+      <p className="mt-6 text-sm text-muted-foreground">
+        Pay reports (salary sheets, EOBI and tax) are under Payroll, and the teacher workload report under Staff → Teacher Workload.
+      </p>
     </>
   );
 }
