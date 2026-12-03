@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { supabaseServer } from '@/lib/supabase/server';
+import { getCurrentActor } from '@/lib/hr/current-role';
 import { allRows } from '@/lib/supabase/all-rows';
 import { formatDatePk, todayPk } from '@/lib/dates';
 import { cn } from '@/lib/utils';
@@ -11,6 +12,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { DatePicker } from '@/components/ui/date-picker';
 
 export const dynamic = 'force-dynamic';
+
+// The staff view lists colleagues' attendance, which only these roles may read.
+const SEES_STAFF = ['super_admin', 'owner', 'principal', 'vice_principal', 'hr_manager'];
 
 const one = <T,>(v: T | T[] | null | undefined) => (Array.isArray(v) ? v[0] : v) ?? null;
 // Students' "excused" and staff "on_leave" are both shown as leave.
@@ -26,7 +30,9 @@ export default async function DailyAttendanceReportPage({ searchParams }: { sear
   const f = await searchParams;
   const today = todayPk();
   const date = f.date && /^\d{4}-\d{2}-\d{2}$/.test(f.date) && f.date <= today ? f.date : today;
-  const who = f.who === 'staff' ? 'staff' : 'students';
+  const actor = await getCurrentActor();
+  const seesStaff = SEES_STAFF.includes(actor?.role ?? '');
+  const who = f.who === 'staff' && seesStaff ? 'staff' : 'students';
   const status = f.status && f.status in LABEL ? (f.status as Group) : null;
   const supabase = await supabaseServer();
 
@@ -82,14 +88,16 @@ export default async function DailyAttendanceReportPage({ searchParams }: { sear
         </div>
       </div>
       <div className="flex flex-wrap items-end gap-4 print:hidden">
-        <nav className="flex gap-2" aria-label="Who">
-          <Link href={href({ who: 'students' })} className={pill(who === 'students')} aria-current={who === 'students' ? 'page' : undefined}>
-            Students
-          </Link>
-          <Link href={href({ who: 'staff' })} className={pill(who === 'staff')} aria-current={who === 'staff' ? 'page' : undefined}>
-            Staff
-          </Link>
-        </nav>
+        {seesStaff && (
+          <nav className="flex gap-2" aria-label="Who">
+            <Link href={href({ who: 'students' })} className={pill(who === 'students')} aria-current={who === 'students' ? 'page' : undefined}>
+              Students
+            </Link>
+            <Link href={href({ who: 'staff' })} className={pill(who === 'staff')} aria-current={who === 'staff' ? 'page' : undefined}>
+              Staff
+            </Link>
+          </nav>
+        )}
         <form method="get" className="flex items-end gap-2 text-sm">
           <input type="hidden" name="who" value={who} />
           {status && <input type="hidden" name="status" value={status} />}
