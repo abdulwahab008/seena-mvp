@@ -6,7 +6,9 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
-import { checkStaffImport, importStaff } from './actions';
+import { checkStaffImport, importStaff, type ImportResult } from './actions';
+import { LoginSlipCard, printSlips } from '../login-slip';
+import { InviteLinkPanel } from '../invite-link-panel';
 import type { StaffImportRow } from '@/lib/staff-import';
 import { roleLabel } from '@/lib/staff-roles';
 import { toCsv } from '@/lib/csv';
@@ -15,7 +17,7 @@ import { Label } from '@/components/ui/label';
 
 const schema = z.object({ file: z.custom<FileList>((v) => v instanceof FileList && v.length === 1, 'Choose a CSV file.') });
 
-type Result = { created: number; failed: { rowNo: number; name: string; error: string }[] };
+type Result = Required<Pick<ImportResult, 'created' | 'failed' | 'slips' | 'invites'>>;
 
 function downloadProblems(rows: { rowNo: number; name: string; problem: string }[]) {
   const csv = toCsv(['Row in your file', 'Name', 'What to fix'], rows.map((r) => [r.rowNo, r.name, r.problem]));
@@ -30,6 +32,7 @@ export function StaffImportForm({ campusId, campusName }: { campusId: string; ca
   const [pending, startTransition] = useTransition();
   const [rows, setRows] = useState<StaffImportRow[] | null>(null);
   const [result, setResult] = useState<Result | null>(null);
+  const [giveLogins, setGiveLogins] = useState(true);
   const {
     register,
     handleSubmit,
@@ -55,9 +58,9 @@ export function StaffImportForm({ campusId, campusName }: { campusId: string; ca
 
   const onImport = () =>
     startTransition(async () => {
-      const r = await importStaff(campusId, ready);
+      const r = await importStaff(campusId, ready, giveLogins);
       if (r.error) return void toast.error(r.error);
-      setResult({ created: r.created ?? 0, failed: r.failed ?? [] });
+      setResult({ created: r.created ?? 0, failed: r.failed ?? [], slips: r.slips ?? [], invites: r.invites ?? [] });
       setRows(null);
       toast.success(`Added ${r.created} staff to ${campusName}.`);
       router.refresh();
@@ -94,6 +97,7 @@ export function StaffImportForm({ campusId, campusName }: { campusId: string; ca
                   <th className="px-3 py-2 font-medium">Row</th>
                   <th className="px-3 py-2 font-medium">Name</th>
                   <th className="px-3 py-2 font-medium">Role</th>
+                  <th className="px-3 py-2 font-medium">Login</th>
                   <th className="px-3 py-2 font-medium">Check</th>
                 </tr>
               </thead>
@@ -103,6 +107,7 @@ export function StaffImportForm({ campusId, campusName }: { campusId: string; ca
                     <td className="px-3 py-2 tabular-nums text-muted-foreground">{r.rowNo}</td>
                     <td className="px-3 py-2">{r.name || '—'}</td>
                     <td className="px-3 py-2 text-muted-foreground">{r.values ? roleLabel(r.values.role) : ''}</td>
+                    <td className="px-3 py-2 text-muted-foreground">{r.values ? (r.values.email ? 'Email invitation' : giveLogins ? 'Username' : 'None yet') : ''}</td>
                     <td className="px-3 py-2">
                       {r.values ? (
                         <span className="text-emerald-700">Ready</span>
@@ -119,6 +124,10 @@ export function StaffImportForm({ campusId, campusName }: { campusId: string; ca
               </tbody>
             </table>
           </div>
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" className="mt-1" checked={giveLogins} onChange={(e) => setGiveLogins(e.target.checked)} data-testid="give-logins" />
+            <span>Give everyone a login. Staff with an email get an invitation; the rest get a username and temporary password on a printable slip.</span>
+          </label>
           <div className="flex flex-wrap gap-2">
             <Button type="button" onClick={onImport} disabled={pending || ready.length === 0} data-testid="import-staff">
               {pending ? 'Adding…' : `Add ${ready.length} staff`}
@@ -145,6 +154,32 @@ export function StaffImportForm({ campusId, campusName }: { campusId: string; ca
             </a>{' '}
             with their employee codes.
           </p>
+          {result.slips.length > 0 && (
+            <div className="space-y-2 border-t pt-3" data-testid="import-slips">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-medium">Login slips ({result.slips.length}). The passwords are shown only now, so print or share them before leaving.</p>
+                <Button type="button" size="sm" onClick={() => printSlips(result.slips)}>
+                  Print all slips
+                </Button>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {result.slips.map((s) => (
+                  <LoginSlipCard key={s.username} slip={s} />
+                ))}
+              </div>
+            </div>
+          )}
+          {result.invites.length > 0 && (
+            <div className="space-y-2 border-t pt-3" data-testid="import-invites">
+              <p className="text-sm font-medium">Email invitations ({result.invites.length})</p>
+              {result.invites.map((i) => (
+                <div key={i.email} className="space-y-1">
+                  <p className="text-sm">{i.name}</p>
+                  <InviteLinkPanel email={i.email} delivery={{ link: i.link, emailed: i.emailed, note: null }} />
+                </div>
+              ))}
+            </div>
+          )}
           {result.failed.length > 0 && (
             <>
               <ul className="text-sm text-destructive">

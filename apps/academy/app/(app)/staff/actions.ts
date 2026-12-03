@@ -7,6 +7,9 @@ import { STAFF_ROLES } from '@/lib/staff-roles';
 import { deliverInvitation, type InviteDelivery } from '@/lib/staff-invite';
 import { siteUrl } from '@/lib/auth/recovery';
 import { todayPk } from '@/lib/dates';
+import { createStaffLoginFor, schoolSignInUrl, type LoginSlip } from '@/lib/staff-login';
+import { tempPassword } from '@/lib/auth/temp-password';
+import { resetAccountPassword } from '../users/actions';
 
 const CORE_STAFF_ROLES = STAFF_ROLES;
 
@@ -226,4 +229,38 @@ export async function inviteStaffLogin(input: unknown): Promise<InviteState> {
   revalidatePath(`/staff/${parsed.data.staffId}`);
   revalidatePath('/academic-setup/timetable-teachers');
   return { error: null, delivery };
+}
+
+const UsernameLoginSchema = z.object({
+  staffId: z.string().uuid(),
+  role: z.enum(CORE_STAFF_ROLES, { message: 'Choose their role' }),
+  username: z.string().trim().toLowerCase().regex(/^[a-z0-9][a-z0-9._-]{2,31}$/, 'Use 3 to 32 letters, numbers, dots, dashes or underscores'),
+});
+
+/** Gives a staff record a username and temporary password, shown once on a slip. */
+export async function createStaffLogin(input: unknown): Promise<{ error: string | null; slip?: LoginSlip }> {
+  const parsed = UsernameLoginSchema.safeParse(input);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the form.' };
+  const supabase = await supabaseServer();
+  const { error: roleError } = await supabase.rpc('set_staff_login_role', { p_staff_id: parsed.data.staffId, p_role: parsed.data.role });
+  if (roleError) return { error: roleError.message.includes('FORBIDDEN') ? 'Only the owner or principal can give logins.' : 'This person already has a login.' };
+  const r = await createStaffLoginFor(parsed.data.staffId, parsed.data.username);
+  revalidatePath('/staff');
+  revalidatePath(`/staff/${parsed.data.staffId}`);
+  revalidatePath('/academic-setup/timetable-teachers');
+  return r;
+}
+
+/** A new temporary password for a staff member who signs in with a username; they choose their own at next sign-in. */
+export async function resetStaffPassword(staffId: string): Promise<{ error: string | null; slip?: LoginSlip }> {
+  if (!z.string().uuid().safeParse(staffId).success) return { error: 'Staff member not found.' };
+  const supabase = await supabaseServer();
+  const { data: staff } = await supabase.from('staff').select('full_name, user_id').eq('id', staffId).maybeSingle();
+  if (!staff?.user_id) return { error: 'This person has no login yet.' };
+  const { data: user } = await supabase.from('app_user').select('username').eq('user_id', staff.user_id).maybeSingle();
+  if (!user?.username) return { error: 'They sign in with their email, so they can use "Forgot password" on the sign-in page.' };
+  const password = tempPassword();
+  const r = await resetAccountPassword(staff.user_id, password);
+  if (r.error) return { error: r.error };
+  return { error: null, slip: { name: staff.full_name, username: user.username, password, signInUrl: await schoolSignInUrl() } };
 }

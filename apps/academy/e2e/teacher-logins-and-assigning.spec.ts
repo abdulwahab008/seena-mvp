@@ -41,6 +41,7 @@ test('the owner invites a teacher who has no login, and gives a class its subjec
   await expect(page.getByTestId('staff-without-login')).not.toContainText('Accounts Person');
   const row = page.getByTestId('no-login-row').filter({ hasText: 'Ayesha Khan' });
   await expect(row).toContainText('Role not set');
+  await row.getByRole('radio', { name: 'Email invitation' }).click();
   await row.getByLabel('Their email').fill(`ayesha-${runId}@teach-assign.test`);
   await row.getByRole('button', { name: 'Send login invitation' }).click();
   await expect(row.getByText('Choose their role')).toHaveCount(2);
