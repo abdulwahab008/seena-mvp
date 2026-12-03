@@ -7,6 +7,7 @@ import { generateCensusReturn } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { DatePicker } from '@/components/ui/date-picker';
 
 export type Option = { value: string; label: string };
 
@@ -52,7 +53,7 @@ export function CensusForm({ campuses, frameworks }: { campuses: Option[]; frame
       </div>
       <div className="space-y-1">
         <Label htmlFor="censusDate">Census date</Label>
-        <Input id="censusDate" type="date" value={censusDate} onChange={(e) => setCensusDate(e.target.value)} />
+        <DatePicker id="censusDate" value={censusDate} onChange={setCensusDate} />
       </div>
       {error && (
         <p role="alert" className="text-sm text-destructive sm:col-span-3" data-testid="census-error">

@@ -7,6 +7,7 @@ import { clearItem, completeExit, initiateExit, waiveItem, type ExitState } from
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { DatePicker } from '@/components/ui/date-picker';
 
 const initial: ExitState = { error: null };
 
@@ -42,11 +43,11 @@ export function InitiateExitForm({ staffId }: { staffId: string }) {
         </div>
         <div className="space-y-1">
           <Label htmlFor="noticeDate">Notice given on</Label>
-          <Input id="noticeDate" name="noticeDate" type="date" />
+          <DatePicker id="noticeDate" name="noticeDate" />
         </div>
         <div className="space-y-1">
           <Label htmlFor="lastWorkingDate">Last working date</Label>
-          <Input id="lastWorkingDate" name="lastWorkingDate" type="date" required />
+          <DatePicker id="lastWorkingDate" name="lastWorkingDate" required />
         </div>
       </div>
       <div className="space-y-1">

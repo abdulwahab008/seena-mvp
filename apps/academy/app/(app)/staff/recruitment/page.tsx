@@ -6,9 +6,10 @@ import { pickActiveCampus } from '@/lib/campus-context';
 import { formatDatePk } from '@/lib/dates';
 import { formatPkr } from '@/lib/challan/html';
 import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
-import { ApplicantBoard, ApplicantForm, OpeningForm } from './recruitment-forms';
+import { AddApplicantButton, ApplicantBoard, NewOpeningButton, OpeningForm } from './recruitment-forms';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,7 +27,7 @@ export default async function RecruitmentPage({ searchParams }: { searchParams: 
 
   const { data: openings } = await supabase
     .from('job_opening')
-    .select('id, title, positions, status, closes_on, job_application(stage)')
+    .select('id, title, positions, status, closes_on, salary_range, job_application(stage)')
     .eq('campus_id', campus.id)
     .order('created_at', { ascending: false });
   const selected = (openings ?? []).find((o) => o.id === job) ?? (openings ?? [])[0];
@@ -38,34 +39,75 @@ export default async function RecruitmentPage({ searchParams }: { searchParams: 
         .order('created_at')
     : { data: [] };
 
-  return (
-    <>
-      <PageHeader title="Recruitment" description="Job openings and their applicants, from application to hire." />
-      <div className="grid gap-6 lg:grid-cols-[18rem_1fr]">
-        <div className="space-y-3">
-          <nav className="space-y-1" aria-label="Openings">
-            {(openings ?? []).map((o) => {
-              const active = (o.job_application ?? []).filter((a) => !['hired', 'rejected', 'withdrawn'].includes(a.stage)).length;
-              const hired = (o.job_application ?? []).filter((a) => a.stage === 'hired').length;
-              return (
-                <Link
-                  key={o.id}
-                  href={`/staff/recruitment?job=${o.id}`}
-                  className={cn('block rounded-md border px-3 py-2 text-sm', o.id === selected?.id ? 'border-primary bg-primary/5' : 'hover:bg-muted')}
-                >
-                  <span className="font-medium">{o.title}</span>
-                  <span className="block text-xs text-muted-foreground">
-                    {o.status} · {active} in progress · {hired}/{o.positions} hired{o.closes_on ? ` · closes ${formatDatePk(o.closes_on)}` : ''}
-                  </span>
-                </Link>
-              );
-            })}
-            {(openings ?? []).length === 0 && <p className="text-sm text-muted-foreground">No openings yet.</p>}
-          </nav>
+  const list = openings ?? [];
+  if (list.length === 0) {
+    return (
+      <>
+        <PageHeader title="Recruitment" description="Post a job, add the people who apply, and move each one from application to hire." />
+        <div className="mx-auto max-w-2xl rounded-lg border bg-card p-6">
+          <h2 className="text-lg font-semibold">Post your first job opening</h2>
+          <p className="mb-5 text-sm text-muted-foreground">Once it is posted you can add applicants to it and track interviews, offers and hiring.</p>
           <OpeningForm campusId={campus.id} />
         </div>
-        {selected ? (
-          <div className="space-y-4">
+      </>
+    );
+  }
+
+  const stages = (selected?.job_application ?? []).map((a) => a.stage);
+  const count = (s: string) => stages.filter((x) => x === s).length;
+
+  return (
+    <>
+      <PageHeader title="Recruitment" description="Post a job, add the people who apply, and move each one from application to hire." actions={<NewOpeningButton campusId={campus.id} />} />
+      <div className="grid gap-6 lg:grid-cols-[20rem_1fr]">
+        <nav className="h-fit rounded-lg border bg-card" aria-label="Openings">
+          <h2 className="border-b px-4 py-3 text-sm font-semibold">Openings ({list.length})</h2>
+          <ul className="divide-y">
+            {list.map((o) => {
+              const inProgress = (o.job_application ?? []).filter((a) => !['hired', 'rejected', 'withdrawn'].includes(a.stage)).length;
+              const hired = (o.job_application ?? []).filter((a) => a.stage === 'hired').length;
+              return (
+                <li key={o.id}>
+                  <Link
+                    href={`/staff/recruitment?job=${o.id}`}
+                    className={cn('block border-l-2 px-4 py-3 text-sm', o.id === selected?.id ? 'border-l-primary bg-primary/5' : 'border-l-transparent hover:bg-muted/50')}
+                  >
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="truncate font-medium">{o.title}</span>
+                      <Badge variant={o.status === 'open' ? 'success' : 'outline'}>{STATUS[o.status] ?? o.status}</Badge>
+                    </span>
+                    <span className="mt-0.5 block text-xs text-muted-foreground">
+                      {inProgress} in progress · {hired} of {o.positions} hired
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+        {selected && (
+          <section className="space-y-4">
+            <div className="rounded-lg border bg-card p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2 className="text-xl font-semibold">{selected.title}</h2>
+                  <p className="text-sm text-muted-foreground">
+                    {selected.positions} {selected.positions === 1 ? 'post' : 'posts'}
+                    {selected.salary_range ? ` · ${selected.salary_range}` : ''}
+                    {selected.closes_on ? ` · closes ${formatDatePk(selected.closes_on)}` : ''}
+                  </p>
+                </div>
+                {selected.status !== 'closed' && <AddApplicantButton jobOpeningId={selected.id} />}
+              </div>
+              <dl className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-5">
+                {PIPELINE.map(([key, label]) => (
+                  <div key={key} className="rounded-md bg-muted/40 px-3 py-2">
+                    <dt className="text-xs text-muted-foreground">{label}</dt>
+                    <dd className="text-lg font-semibold tabular-nums">{count(key)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
             <ApplicantBoard
               applicants={(applicants ?? []).map((a) => ({
                 id: a.id,
@@ -79,15 +121,21 @@ export default async function RecruitmentPage({ searchParams }: { searchParams: 
                 lastNote: [...(a.job_application_event ?? [])].sort((x, y) => y.created_at.localeCompare(x.created_at)).find((e) => e.note)?.note ?? null,
               }))}
             />
-            {selected.status !== 'closed' && <ApplicantForm jobOpeningId={selected.id} />}
-          </div>
-        ) : (
-          <EmptyState title="Post your first opening" description="Use the form on the left." />
+          </section>
         )}
       </div>
     </>
   );
 }
+
+const STATUS: Record<string, string> = { open: 'Open', on_hold: 'On hold', closed: 'Closed' };
+const PIPELINE: [string, string][] = [
+  ['applied', 'Applied'],
+  ['shortlisted', 'Shortlisted'],
+  ['interview', 'Interview'],
+  ['offered', 'Offered'],
+  ['hired', 'Hired'],
+];
 
 function scoreSummary(scores: { subject_knowledge: number; communication: number; teaching_demo: number; attitude: number; recommendation: string }[]): string | null {
   if (scores.length === 0) return null;

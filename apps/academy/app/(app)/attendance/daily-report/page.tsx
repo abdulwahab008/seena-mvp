@@ -8,6 +8,7 @@ import { Stat } from '@/components/ui/page-header';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { DatePicker } from '@/components/ui/date-picker';
 
 export const dynamic = 'force-dynamic';
 
@@ -92,7 +93,7 @@ export default async function DailyAttendanceReportPage({ searchParams }: { sear
         <form method="get" className="flex items-end gap-2 text-sm">
           <input type="hidden" name="who" value={who} />
           {status && <input type="hidden" name="status" value={status} />}
-          <input type="date" name="date" defaultValue={date} max={today} aria-label="Date" className="h-9 rounded-md border bg-background px-2" />
+          <DatePicker name="date" defaultValue={date} max={today} aria-label="Date" className="w-44" />
           <Button type="submit" size="sm" variant="outline">
             Show
           </Button>

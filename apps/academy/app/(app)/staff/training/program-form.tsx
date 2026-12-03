@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { DatePicker } from '@/components/ui/date-picker';
 
 const schema = z.object({
   title: z.string().trim().min(1, 'Enter a title').max(200),
@@ -54,7 +55,7 @@ export function ProgramForm({ campusId, staff }: { campusId: string; staff: { id
           <div className="grid grid-cols-2 gap-2">
             <div className="space-y-1">
               <Label htmlFor="tp-date">Date</Label>
-              <Input id="tp-date" type="date" {...register('heldOn')} />
+              <Controller control={control} name="heldOn" render={({ field }) => <DatePicker id="tp-date" value={field.value ?? ''} onChange={field.onChange} onBlur={field.onBlur} />} />
             </div>
             <div className="space-y-1">
               <Label htmlFor="tp-hours">Hours</Label>

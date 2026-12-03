@@ -1,11 +1,12 @@
 'use client';
 
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { DatePicker } from '@/components/ui/date-picker';
 
 const schema = z.object({
   kind: z.enum(['student', 'staff']),
@@ -22,7 +23,7 @@ const SELECT =
 
 export function IdCardForm({ campusId, sections }: { campusId: string; sections: { id: string; label: string }[] }) {
   const nextYear = `${new Date().getFullYear() + 1}-03-31`;
-  const { register, handleSubmit, watch, formState: { errors } } = useForm<Values>({
+  const { register, control, handleSubmit, watch, formState: { errors } } = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: { kind: 'student', sectionId: '', validUntil: nextYear, gender: '', template: 'landscape-front', color: '#1e3a8a' },
   });
@@ -89,7 +90,7 @@ export function IdCardForm({ campusId, sections }: { campusId: string; sections:
       </div>
       <div className="space-y-1">
         <Label htmlFor="card-valid">Valid until</Label>
-        <Input id="card-valid" type="date" {...register('validUntil')} />
+        <Controller control={control} name="validUntil" render={({ field }) => <DatePicker id="card-valid" value={field.value ?? ''} onChange={field.onChange} onBlur={field.onBlur} />} />
         {errors.validUntil && <p className="text-sm text-destructive">{errors.validUntil.message}</p>}
       </div>
       <Button type="submit">Print cards</Button>

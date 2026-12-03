@@ -1,7 +1,7 @@
 'use client';
 
 import { useTransition } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Modal } from '@/components/ui/modal';
 import { Textarea } from '@/components/ui/textarea';
 import { hire, makeOffer, saveScore } from './hiring-actions';
+import { DatePicker } from '@/components/ui/date-picker';
 
 const SELECT = 'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm';
 type Props = { applicationId: string; name: string; onClose: () => void };
@@ -99,7 +100,7 @@ const offerSchema = z.object({ salary: z.string().regex(/^\d+(\.\d{1,2})?$/, 'En
 
 export function OfferModal({ applicationId, name, onClose }: Props) {
   const [pending, startTransition] = useTransition();
-  const { register, handleSubmit, formState: { errors } } = useForm<z.infer<typeof offerSchema>>({ resolver: zodResolver(offerSchema), defaultValues: { salary: '', joiningOn: todayPk() } });
+  const { register, control, handleSubmit, formState: { errors } } = useForm<z.infer<typeof offerSchema>>({ resolver: zodResolver(offerSchema), defaultValues: { salary: '', joiningOn: todayPk() } });
   const onSubmit = handleSubmit((v) =>
     startTransition(async () => {
       const r = await makeOffer({ ...v, applicationId });
@@ -115,7 +116,7 @@ export function OfferModal({ applicationId, name, onClose }: Props) {
         <Input id="of-salary" inputMode="decimal" {...register('salary')} />
         {errors.salary && <p className="text-sm text-destructive">{errors.salary.message}</p>}
         <Label htmlFor="of-join">Joining date</Label>
-        <Input id="of-join" type="date" {...register('joiningOn')} />
+        <Controller control={control} name="joiningOn" render={({ field }) => <DatePicker id="of-join" value={field.value ?? ''} onChange={field.onChange} onBlur={field.onBlur} />} />
       </form>
     </Shell>
   );

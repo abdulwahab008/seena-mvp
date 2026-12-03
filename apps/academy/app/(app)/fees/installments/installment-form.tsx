@@ -1,7 +1,7 @@
 'use client';
 
 import { useTransition } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { todayPk } from '@/lib/dates';
@@ -11,11 +11,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { setInstallments } from './actions';
 import { installmentFormSchema, type InstallmentFormInput } from './plan';
+import { DatePicker } from '@/components/ui/date-picker';
 
 export function InstallmentForm() {
   const [pending, startTransition] = useTransition();
   const blank: InstallmentFormInput = { challanNo: '', parts: '3', firstDue: todayPk() };
-  const { register, handleSubmit, reset, formState: { errors } } = useForm<InstallmentFormInput>({ resolver: zodResolver(installmentFormSchema), defaultValues: blank });
+  const { register, control, handleSubmit, reset, formState: { errors } } = useForm<InstallmentFormInput>({ resolver: zodResolver(installmentFormSchema), defaultValues: blank });
   const onSubmit = handleSubmit((v) =>
     startTransition(async () => {
       const r = await setInstallments(v);
@@ -43,7 +44,7 @@ export function InstallmentForm() {
           </div>
           <div className="space-y-1">
             <Label htmlFor="in-first">First due on</Label>
-            <Input id="in-first" type="date" {...register('firstDue')} />
+            <Controller control={control} name="firstDue" render={({ field }) => <DatePicker id="in-first" value={field.value ?? ''} onChange={field.onChange} onBlur={field.onBlur} />} />
             {errors.firstDue && <p className="text-sm text-destructive">{errors.firstDue.message}</p>}
           </div>
           <div className="flex items-end">

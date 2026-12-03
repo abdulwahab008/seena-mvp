@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { libraryPolicySchema, type LibraryPolicyInput } from '@/lib/validation';
@@ -10,6 +10,7 @@ import { savePolicy } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { DatePicker } from '@/components/ui/date-picker';
 
 type Option = { id: string; name: string };
 
@@ -99,7 +100,7 @@ export function PolicyForm({ campuses, classes }: { campuses: Option[]; classes:
       </div>
       <div className="space-y-1">
         <Label htmlFor="pol-effective">Effective from</Label>
-        <Input id="pol-effective" type="date" {...form.register('effectiveFrom')} />
+        <Controller control={form.control} name="effectiveFrom" render={({ field }) => <DatePicker id="pol-effective" value={field.value ?? ''} onChange={field.onChange} onBlur={field.onBlur} />} />
         {err('effectiveFrom')}
       </div>
       <div className="space-y-1">

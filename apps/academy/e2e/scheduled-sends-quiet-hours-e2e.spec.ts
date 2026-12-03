@@ -133,8 +133,8 @@ test.describe('FR-M07: Scheduled Sends with Quiet Hours & PTA Anti-Spam Complian
     await overrideDialog.getByPlaceholder(/Ramadan 2026 Night Schedule/i).fill(overrideNameVal);
 
     // Set date range (e.g. 2026-10-01 to 2026-10-30)
-    await overrideDialog.locator('input[type="date"]').first().fill('2099-10-01');
-    await overrideDialog.locator('input[type="date"]').nth(1).fill('2099-10-30');
+    await overrideDialog.getByLabel('Start date').fill('2099-10-01');
+    await overrideDialog.getByLabel('End date').fill('2099-10-30');
 
     // Quiet start 23:30, quiet end 09:00
     await overrideDialog.locator('input[type="time"]').first().fill('23:30');

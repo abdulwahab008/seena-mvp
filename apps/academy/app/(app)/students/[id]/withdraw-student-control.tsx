@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Modal } from '@/components/ui/modal';
 import { Textarea } from '@/components/ui/textarea';
+import { DatePicker } from '@/components/ui/date-picker';
 
 export function WithdrawStudentControl({ studentId, studentName }: { studentId: string; studentName: string }) {
   const router = useRouter();
@@ -50,7 +51,7 @@ export function WithdrawStudentControl({ studentId, studentName }: { studentId: 
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1">
                 <Label htmlFor="withdraw-date">Leaving date</Label>
-                <Input id="withdraw-date" name="leavingDate" type="date" defaultValue={today} max={today} required />
+                <DatePicker id="withdraw-date" name="leavingDate" defaultValue={today} max={today} required />
               </div>
               <div className="space-y-1">
                 <Label htmlFor="withdraw-reason">Reason</Label>

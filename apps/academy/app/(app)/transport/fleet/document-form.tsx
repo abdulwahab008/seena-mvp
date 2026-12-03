@@ -7,6 +7,7 @@ import { supabaseBrowser } from '@/lib/supabase/client';
 import { sniffMime } from '@/lib/uploads/sniff';
 import { Button } from '@/components/ui/button';
 import { addDocument } from './actions';
+import { DatePicker } from '@/components/ui/date-picker';
 
 const CONTROL = 'h-9 w-full rounded-md border bg-background px-2 text-sm';
 
@@ -92,11 +93,11 @@ export function DocumentForm({ tenantId, vehicles }: { tenantId: string; vehicle
         </label>
         <label className="space-y-1 text-sm">
           <span className="block text-muted-foreground">Issued on</span>
-          <input type="date" name="issuedOn" className={CONTROL} />
+          <DatePicker name="issuedOn" className="w-44" />
         </label>
         <label className="space-y-1 text-sm">
           <span className="block text-muted-foreground">Expires on *</span>
-          <input type="date" name="expiresOn" className={CONTROL} />
+          <DatePicker name="expiresOn" className="w-44" />
         </label>
         <label className="space-y-1 text-sm">
           <span className="block text-muted-foreground">Scan (PDF or image, optional)</span>

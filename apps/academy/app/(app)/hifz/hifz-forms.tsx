@@ -2,7 +2,7 @@
 
 import { useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { DatePicker } from '@/components/ui/date-picker';
 
 const SELECT = 'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm';
 type Option = { id: string; name: string };
@@ -110,7 +111,7 @@ type LessonValues = z.infer<typeof lessonSchema>;
 export function LessonForm({ halqaId, students }: { halqaId: string; students: Option[] }) {
   const [pending, startTransition] = useTransition();
   const blank: LessonValues = { studentId: '', lessonDate: todayPk(), lessonType: 'sabaq', paraFrom: '', paraTo: '', portion: '', lines: '', mistakes: '0', tajweedMistakes: '0', grade: '' };
-  const { register, handleSubmit, reset, formState: { errors } } = useForm<LessonValues>({ resolver: zodResolver(lessonSchema), defaultValues: blank });
+  const { register, control, handleSubmit, reset, formState: { errors } } = useForm<LessonValues>({ resolver: zodResolver(lessonSchema), defaultValues: blank });
   const onSubmit = handleSubmit((v) =>
     startTransition(async () => {
       const r = await recordLesson({ ...v, halqaId });
@@ -146,7 +147,7 @@ export function LessonForm({ halqaId, students }: { halqaId: string; students: O
           </div>
           <div className="space-y-1">
             <Label htmlFor="lesson-date">Date</Label>
-            <Input id="lesson-date" type="date" max={todayPk()} {...register('lessonDate')} />
+            <Controller control={control} name="lessonDate" render={({ field }) => <DatePicker id="lesson-date" max={todayPk()} value={field.value ?? ''} onChange={field.onChange} onBlur={field.onBlur} />} />
           </div>
           <div className="space-y-1">
             <Label htmlFor="lesson-type">Lesson</Label>

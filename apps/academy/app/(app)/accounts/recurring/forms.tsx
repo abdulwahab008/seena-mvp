@@ -2,7 +2,7 @@
 
 import { useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFieldArray, useForm } from 'react-hook-form';
+import { useFieldArray, useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { DatePicker } from '@/components/ui/date-picker';
 
 const SELECT = 'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm';
 const money = (v: string) => Number(v || 0);
@@ -87,7 +88,7 @@ export function RecurringForm({
             </div>
             <div className="space-y-1">
               <Label htmlFor="rj-next">Next due</Label>
-              <Input id="rj-next" type="date" {...register('nextRun')} />
+              <Controller control={control} name="nextRun" render={({ field }) => <DatePicker id="rj-next" value={field.value ?? ''} onChange={field.onChange} onBlur={field.onBlur} />} />
               {errors.nextRun && <p className="text-sm text-destructive">{errors.nextRun.message}</p>}
             </div>
           </div>

@@ -30,6 +30,7 @@ import {
   discardCampaignDraftAction,
 } from './actions';
 import { useConfirm } from '@/components/use-confirm';
+import { DatePicker } from '@/components/ui/date-picker';
 
 interface Props {
   initialData: ScheduledSendsData;
@@ -1062,25 +1063,11 @@ export function ScheduledDesk({ initialData }: Props) {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-foreground mb-1">Start Date</label>
-                  <input
-                    type="date"
-                    required
-                    value={overrideStart}
-                    onChange={(e) => setOverrideStart(e.target.value)}
-                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs font-mono text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  >
-                  </input>
+                  <DatePicker required aria-label="Start date" value={overrideStart} onChange={setOverrideStart} />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-foreground mb-1">End Date</label>
-                  <input
-                    type="date"
-                    required
-                    value={overrideEnd}
-                    onChange={(e) => setOverrideEnd(e.target.value)}
-                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs font-mono text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  >
-                  </input>
+                  <DatePicker required aria-label="End date" value={overrideEnd} onChange={setOverrideEnd} />
                 </div>
               </div>
 

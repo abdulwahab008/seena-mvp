@@ -1,7 +1,7 @@
 'use client';
 
 import { useTransition } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -9,13 +9,14 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { addContact, addTask, completeTask } from './actions';
 import { CATEGORY_LABEL, contactSchema, taskSchema, type ContactInput, type TaskInput } from './schema';
+import { DatePicker } from '@/components/ui/date-picker';
 
 const SELECT = 'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm';
 
 export function TaskForm({ staff }: { staff: { id: string; name: string }[] }) {
   const [pending, startTransition] = useTransition();
   const blank: TaskInput = { title: '', assignedTo: '', dueOn: '' };
-  const { register, handleSubmit, reset, formState: { errors } } = useForm<TaskInput>({ resolver: zodResolver(taskSchema), defaultValues: blank });
+  const { register, control, handleSubmit, reset, formState: { errors } } = useForm<TaskInput>({ resolver: zodResolver(taskSchema), defaultValues: blank });
   const onSubmit = handleSubmit((v) =>
     startTransition(async () => {
       const r = await addTask(v);
@@ -44,7 +45,7 @@ export function TaskForm({ staff }: { staff: { id: string; name: string }[] }) {
       </div>
       <div className="space-y-1">
         <Label htmlFor="tk-due">Due</Label>
-        <Input id="tk-due" type="date" {...register('dueOn')} />
+        <Controller control={control} name="dueOn" render={({ field }) => <DatePicker id="tk-due" value={field.value ?? ''} onChange={field.onChange} onBlur={field.onBlur} />} />
       </div>
       <Button type="submit" disabled={pending}>
         Add task

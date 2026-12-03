@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Stat } from '@/components/ui/page-header';
 import { Button } from '@/components/ui/button';
 import { StaffRegister, type StaffMark } from './staff-register';
+import { DatePicker } from '@/components/ui/date-picker';
 
 export const dynamic = 'force-dynamic';
 
@@ -47,7 +48,7 @@ export default async function StaffAttendancePage({ searchParams }: { searchPara
       <form method="get" className="flex items-end gap-2 text-sm">
         <label className="space-y-1">
           <span className="block text-muted-foreground">Date</span>
-          <input type="date" name="date" defaultValue={date} max={todayPk()} className="h-9 rounded-md border bg-background px-2" />
+          <DatePicker name="date" defaultValue={date} max={todayPk()} className="w-44" />
         </label>
         <Button type="submit" size="sm" variant="outline">
           Show

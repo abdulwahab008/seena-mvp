@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ActionButton, SpecForm } from '@/components/spec-form';
 import { currentRole, loose, pickCampus, pkr, todayPk } from '@/lib/transport/rpc';
 import { postCharges, receiveDeposit, refundDeposit, saveTariff } from './actions';
+import { DatePicker } from '@/components/ui/date-picker';
 
 export const dynamic = 'force-dynamic';
 
@@ -121,7 +122,7 @@ export default async function HostelFeesPage({ searchParams }: { searchParams: P
             </label>
             <label className="space-y-1">
               <span className="block text-muted-foreground">Month</span>
-              <input type="date" name="month" defaultValue={month} className="h-9 rounded-md border bg-background px-2" />
+              <DatePicker name="month" defaultValue={month} className="w-44" />
             </label>
             <button type="submit" className="h-9 rounded-md border px-3" data-testid="explain-submit">
               Show

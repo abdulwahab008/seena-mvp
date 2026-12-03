@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { todayPk } from '@/lib/dates';
@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Modal } from '@/components/ui/modal';
 import { endEnrolment, enrolInBatch, postCoachingCharges, saveBatch } from './actions';
 import { batchSchema, coachingEnrolSchema, postMonthSchema, type BatchInput, type CoachingEnrolInput, type PostMonthInput } from './schema';
+import { DatePicker } from '@/components/ui/date-picker';
 
 const select = 'h-10 w-full rounded-md border bg-background px-3 text-sm';
 
@@ -99,7 +100,7 @@ export function EditBatchButton({ campusId, staff, batch }: { campusId: string; 
 export function CoachingEnrolForm({ batches }: { batches: Option[] }) {
   const [pending, startTransition] = useTransition();
   const blank: CoachingEnrolInput = { batchId: '', grNumber: '', startsOn: todayPk() };
-  const { register, handleSubmit, reset, formState: { errors } } = useForm<CoachingEnrolInput>({ resolver: zodResolver(coachingEnrolSchema), defaultValues: blank });
+  const { register, control, handleSubmit, reset, formState: { errors } } = useForm<CoachingEnrolInput>({ resolver: zodResolver(coachingEnrolSchema), defaultValues: blank });
   const onSubmit = handleSubmit((v) =>
     startTransition(async () => {
       const r = await enrolInBatch(v);
@@ -129,7 +130,7 @@ export function CoachingEnrolForm({ batches }: { batches: Option[] }) {
       </div>
       <div className="space-y-1">
         <Label htmlFor="ce-start">From</Label>
-        <Input id="ce-start" type="date" {...register('startsOn')} />
+        <Controller control={control} name="startsOn" render={({ field }) => <DatePicker id="ce-start" value={field.value ?? ''} onChange={field.onChange} onBlur={field.onBlur} />} />
         {errors.startsOn && <p className="text-sm text-destructive">{errors.startsOn.message}</p>}
       </div>
       <div className="flex items-end">

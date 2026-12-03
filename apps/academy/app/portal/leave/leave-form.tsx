@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { leaveApplicationSchema, type LeaveApplicationInput } from '@/lib/validation';
@@ -12,6 +12,7 @@ import { cancelLeave, submitLeave, type LeaveResult } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { DatePicker } from '@/components/ui/date-picker';
 
 const CATEGORIES = ['medical', 'family', 'travel', 'religious', 'other'] as const;
 const selectClass = 'h-10 w-full rounded-md border bg-background px-3 text-sm';
@@ -68,12 +69,12 @@ export function LeaveForm({ lang, students }: { lang: Lang; students: { enrolmen
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="leaveFrom">{t(lang, 'leave.from')}</Label>
-          <Input id="leaveFrom" type="date" min={toPkDate(new Date(Date.now() - 7 * 86400000))} {...form.register('fromDate')} />
+          <Controller control={form.control} name="fromDate" render={({ field }) => <DatePicker id="leaveFrom" min={toPkDate(new Date(Date.now() - 7 * 86400000))} value={field.value ?? ''} onChange={field.onChange} onBlur={field.onBlur} />} />
           {errors.fromDate && <p className="text-sm text-destructive">{msg(errors.fromDate.message)}</p>}
         </div>
         <div className="space-y-2">
           <Label htmlFor="leaveTo">{t(lang, 'leave.to')}</Label>
-          <Input id="leaveTo" type="date" {...form.register('toDate')} />
+          <Controller control={form.control} name="toDate" render={({ field }) => <DatePicker id="leaveTo" value={field.value ?? ''} onChange={field.onChange} onBlur={field.onBlur} />} />
           {errors.toDate && (
             <p className="text-sm text-destructive" data-testid="leave-error-to">
               {msg(errors.toDate.message)}

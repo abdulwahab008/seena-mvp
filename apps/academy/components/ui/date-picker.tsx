@@ -19,6 +19,7 @@ export interface DatePickerProps {
   className?: string;
   required?: boolean;
   'data-testid'?: string;
+  'aria-label'?: string;
   yearRange?: { start?: number; end?: number };
 }
 
@@ -73,6 +74,7 @@ export function DatePicker({
   className,
   required,
   'data-testid': testId,
+  'aria-label': ariaLabel,
   yearRange,
 }: DatePickerProps) {
   const [internalValue, setInternalValue] = React.useState<string>(controlledValue ?? defaultValue ?? '');
@@ -189,6 +191,7 @@ export function DatePicker({
           disabled={disabled}
           required={required}
           data-testid={testId}
+          aria-label={ariaLabel}
           className={cn(
             'flex h-10 w-full rounded-md border border-input bg-background pl-3 pr-16 py-2 text-sm ring-offset-background transition-colors',
             'file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground',
@@ -205,7 +208,7 @@ export function DatePicker({
               type="button"
               onClick={handleClear}
               className="rounded p-1 hover:bg-muted hover:text-foreground cursor-pointer transition-colors"
-              aria-label="Clear date"
+              aria-label="Clear field"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -215,7 +218,7 @@ export function DatePicker({
             type="button"
             onClick={() => !disabled && setOpen(!open)}
             disabled={disabled}
-            aria-label="Toggle calendar date picker"
+            aria-label="Open picker"
             className="rounded p-1 hover:bg-muted hover:text-foreground cursor-pointer transition-colors"
           >
             <CalendarIcon className="h-4 w-4" />
@@ -319,14 +322,17 @@ export function DatePicker({
                 new Date().getFullYear() === viewYear &&
                 new Date().getMonth() === viewMonth &&
                 new Date().getDate() === day;
+              const iso = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+              const outOfRange = (!!min && iso < min) || (!!max && iso > max);
 
               return (
                 <button
                   key={`day-${day}`}
                   type="button"
+                  disabled={outOfRange}
                   onClick={() => handleSelectDay(day)}
                   className={cn(
-                    'h-8 w-8 rounded-md text-xs font-medium transition-colors flex items-center justify-center mx-auto cursor-pointer',
+                    'h-8 w-8 rounded-md text-xs font-medium transition-colors flex items-center justify-center mx-auto cursor-pointer disabled:cursor-not-allowed disabled:opacity-30',
                     isSelected
                       ? 'bg-indigo-600 text-white font-bold hover:bg-indigo-700'
                       : 'hover:bg-accent hover:text-accent-foreground',

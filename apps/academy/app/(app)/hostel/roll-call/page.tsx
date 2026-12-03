@@ -9,6 +9,7 @@ import { Stat } from '@/components/ui/page-header';
 import { Button } from '@/components/ui/button';
 import { RollCallForm, type Resident } from './roll-call-form';
 import { ROLL_SESSIONS } from './statuses';
+import { DatePicker } from '@/components/ui/date-picker';
 
 export const dynamic = 'force-dynamic';
 
@@ -65,7 +66,7 @@ export default async function HostelRollCallPage({ searchParams }: { searchParam
         </nav>
         <form method="get" className="flex items-end gap-2 text-sm">
           <input type="hidden" name="session" value={session} />
-          <input type="date" name="date" defaultValue={date} max={today} aria-label="Date" className="h-9 rounded-md border bg-background px-2" />
+          <DatePicker name="date" defaultValue={date} max={today} aria-label="Date" className="w-44" />
           <Button type="submit" size="sm" variant="outline">
             Show
           </Button>

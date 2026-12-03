@@ -844,7 +844,7 @@ function ExtendOfferControl({ offerId }: { offerId: string }) {
   }
   return (
     <div className="flex flex-wrap items-center gap-1">
-      <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="New expiry date" className="h-9 rounded-md border bg-background px-2 text-sm" />
+      <DatePicker value={date} onChange={setDate} aria-label="New expiry date" className="w-44" />
       <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason" aria-label="Reason for extension" maxLength={200} className="h-9 w-40 rounded-md border bg-background px-2 text-sm" />
       <Button
         type="button"

@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Stat } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { DatePicker } from '@/components/ui/date-picker';
 
 export const dynamic = 'force-dynamic';
 
@@ -86,8 +87,8 @@ export default async function LibraryReportsPage({ searchParams }: { searchParam
         <>
           <form method="get" className="flex flex-wrap items-end gap-2 text-sm print:hidden">
             <input type="hidden" name="report" value="circulation" />
-            <input type="date" name="from" defaultValue={from} aria-label="From" className="h-9 rounded-md border bg-background px-2" />
-            <input type="date" name="to" defaultValue={to} aria-label="To" className="h-9 rounded-md border bg-background px-2" />
+            <DatePicker name="from" defaultValue={from} aria-label="From" className="w-44" />
+            <DatePicker name="to" defaultValue={to} aria-label="To" className="w-44" />
             <Button type="submit" size="sm" variant="outline">
               Show
             </Button>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { useFieldArray, useForm } from 'react-hook-form';
+import { useFieldArray, useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Modal } from '@/components/ui/modal';
 import { Textarea } from '@/components/ui/textarea';
+import { DatePicker } from '@/components/ui/date-picker';
 
 const SELECT = 'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm';
 const money = (v: string) => Number(v || 0);
@@ -120,7 +121,7 @@ export function VoucherForm({ accounts, costCenters = [] }: { accounts: { id: st
           <div className="grid gap-3 sm:grid-cols-[10rem_1fr]">
             <div className="space-y-1">
               <Label htmlFor="jv-date">Date</Label>
-              <Input id="jv-date" type="date" max={todayPk()} {...register('entryDate')} />
+              <Controller control={control} name="entryDate" render={({ field }) => <DatePicker id="jv-date" max={todayPk()} value={field.value ?? ''} onChange={field.onChange} onBlur={field.onBlur} />} />
             </div>
             <div className="space-y-1">
               <Label htmlFor="jv-narration">Narration</Label>
@@ -285,7 +286,7 @@ const openingFormSchema = z.object({
 
 export function OpeningBalancesForm({ accounts }: { accounts: { id: string; label: string }[] }) {
   const [pending, startTransition] = useTransition();
-  const { register, handleSubmit, watch, formState: { errors } } = useForm<z.infer<typeof openingFormSchema>>({
+  const { register, control, handleSubmit, watch, formState: { errors } } = useForm<z.infer<typeof openingFormSchema>>({
     resolver: zodResolver(openingFormSchema),
     defaultValues: { date: todayPk(), amounts: Object.fromEntries(accounts.map((a) => [a.id, ''])) },
   });
@@ -309,7 +310,7 @@ export function OpeningBalancesForm({ accounts }: { accounts: { id: string; labe
           </p>
           <div className="space-y-1 sm:w-48">
             <Label htmlFor="ob-date">As of</Label>
-            <Input id="ob-date" type="date" max={todayPk()} {...register('date')} />
+            <Controller control={control} name="date" render={({ field }) => <DatePicker id="ob-date" max={todayPk()} value={field.value ?? ''} onChange={field.onChange} onBlur={field.onBlur} />} />
           </div>
           <div className="grid gap-2 sm:grid-cols-2">
             {accounts.map((a) => (
@@ -334,7 +335,7 @@ const closeSchema = z.object({ yearEnd: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 
 export function CloseYearForm({ defaultYearEnd }: { defaultYearEnd: string }) {
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
-  const { register, handleSubmit, getValues } = useForm<z.infer<typeof closeSchema>>({ resolver: zodResolver(closeSchema), defaultValues: { yearEnd: defaultYearEnd } });
+  const { register, control, handleSubmit, getValues } = useForm<z.infer<typeof closeSchema>>({ resolver: zodResolver(closeSchema), defaultValues: { yearEnd: defaultYearEnd } });
   const onConfirm = handleSubmit((v) =>
     startTransition(async () => {
       const r = await closeYear(v.yearEnd);
@@ -355,7 +356,7 @@ export function CloseYearForm({ defaultYearEnd }: { defaultYearEnd: string }) {
         <div className="flex items-end gap-2">
           <div className="space-y-1">
             <Label htmlFor="close-date">Year end</Label>
-            <Input id="close-date" type="date" max={todayPk()} {...register('yearEnd')} />
+            <Controller control={control} name="yearEnd" render={({ field }) => <DatePicker id="close-date" max={todayPk()} value={field.value ?? ''} onChange={field.onChange} onBlur={field.onBlur} />} />
           </div>
           <Button variant="outline" onClick={() => setOpen(true)}>
             Close year

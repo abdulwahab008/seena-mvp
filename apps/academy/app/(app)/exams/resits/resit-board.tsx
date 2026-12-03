@@ -6,6 +6,7 @@ import { generateResitList, grantException, readResitSheet, recordAttempt, setPo
 import { BASIS_LABEL, POLICY_LABEL, type ResitRow, type ResitSheet } from '@/lib/exams/resit-query';
 import { RESIT_POLICIES, type ResitPolicy } from '@/lib/validation';
 import { Button } from '@/components/ui/button';
+import { DatePicker } from '@/components/ui/date-picker';
 
 type Props = { examTermId: string; campusId: string };
 
@@ -190,14 +191,7 @@ export function ResitBoard({ examTermId, campusId }: Props) {
             </label>
             <label className="space-y-1">
               <span className="block text-muted-foreground">Sat on</span>
-              <input
-                type="date"
-                className="h-9 rounded-md border bg-background px-2"
-                value={satOn}
-                max={today()}
-                data-testid="attempt-date"
-                onChange={(e) => setSatOn(e.target.value)}
-              />
+              <DatePicker value={satOn} max={today()} data-testid="attempt-date" onChange={setSatOn} className="w-44" />
             </label>
             <Button
               disabled={busy}

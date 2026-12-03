@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { formatDateTimePk } from '@/lib/dates';
+import { DatePicker } from '@/components/ui/date-picker';
 
 type SearchParams = { user?: string; from?: string; to?: string };
 
@@ -50,11 +51,11 @@ export default async function ReportAuditPage({ searchParams }: { searchParams: 
         </label>
         <label className="space-y-1">
           <span>From</span>
-          <input name="from" type="date" defaultValue={sp.from} className="h-9 rounded-md border bg-background px-2" />
+          <DatePicker name="from" defaultValue={sp.from} className="w-44" />
         </label>
         <label className="space-y-1">
           <span>To</span>
-          <input name="to" type="date" defaultValue={sp.to} className="h-9 rounded-md border bg-background px-2" />
+          <DatePicker name="to" defaultValue={sp.to} className="w-44" />
         </label>
         <button type="submit" className="h-9 rounded-md border px-3 hover:bg-accent">
           Filter

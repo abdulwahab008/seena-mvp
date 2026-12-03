@@ -7,6 +7,7 @@ import { issueDisciplinaryAction, reinstateStaff, supersedeDisciplinaryRecord, t
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { DatePicker } from '@/components/ui/date-picker';
 
 const initial: DisciplineState = { error: null };
 const selectCls = 'h-9 w-full rounded-md border bg-background px-2 text-sm';
@@ -49,11 +50,11 @@ export function IssueForm({ staffId, canTerminate }: { staffId: string; canTermi
           <>
             <div className="space-y-1">
               <Label htmlFor="suspendFrom">Suspended from</Label>
-              <Input id="suspendFrom" name="suspendFrom" type="date" />
+              <DatePicker id="suspendFrom" name="suspendFrom" />
             </div>
             <div className="space-y-1">
               <Label htmlFor="suspendTo">Suspended until</Label>
-              <Input id="suspendTo" name="suspendTo" type="date" />
+              <DatePicker id="suspendTo" name="suspendTo" />
             </div>
           </>
         )}
@@ -104,8 +105,8 @@ export function CorrectionForm({ staffId, recordId, isShowCause, isSuspension }:
       </div>
       {isSuspension && (
         <div className="grid gap-2 sm:grid-cols-2">
-          <Input name="suspendFrom" type="date" aria-label="New suspension start" />
-          <Input name="suspendTo" type="date" aria-label="New suspension end" />
+          <DatePicker name="suspendFrom" aria-label="New suspension start" />
+          <DatePicker name="suspendTo" aria-label="New suspension end" />
         </div>
       )}
       {state.error && <p role="alert" className="text-sm text-destructive">{state.error}</p>}

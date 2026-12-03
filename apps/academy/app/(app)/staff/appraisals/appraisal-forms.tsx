@@ -11,6 +11,7 @@ import { appraisalScore, parseCompetencies } from '@/lib/appraisal/scoring';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { DatePicker } from '@/components/ui/date-picker';
 
 const initial: AppraisalState = { error: null };
 
@@ -63,11 +64,11 @@ export function CreateCycleForm({ sessions }: { sessions: { id: string; name: st
         </div>
         <div className="space-y-1">
           <Label htmlFor="opensOn">Opens</Label>
-          <Input id="opensOn" name="opensOn" type="date" required />
+          <DatePicker id="opensOn" name="opensOn" required />
         </div>
         <div className="space-y-1">
           <Label htmlFor="closesOn">Closes</Label>
-          <Input id="closesOn" name="closesOn" type="date" required />
+          <DatePicker id="closesOn" name="closesOn" required />
         </div>
       </div>
       <div className="space-y-1 sm:w-64">

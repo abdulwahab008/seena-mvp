@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import type { Database } from '@/lib/database.types';
+import { DatePicker } from '@/components/ui/date-picker';
 
 export const dynamic = 'force-dynamic';
 
@@ -68,11 +69,11 @@ export default async function EmailLogPage({ searchParams }: { searchParams: Pro
         </div>
         <div className="space-y-1">
           <Label htmlFor="el-from">From</Label>
-          <Input id="el-from" name="from" type="date" defaultValue={from} />
+          <DatePicker id="el-from" name="from" defaultValue={from} />
         </div>
         <div className="space-y-1">
           <Label htmlFor="el-to">To</Label>
-          <Input id="el-to" name="to" type="date" defaultValue={to} />
+          <DatePicker id="el-to" name="to" defaultValue={to} />
         </div>
         <Button type="submit" variant="outline">
           Filter

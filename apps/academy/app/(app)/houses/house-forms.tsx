@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { houseMoveSchema, housePointsSchema, houseSchema, type HouseInput, type HouseMoveInput, type HousePointsInput } from '@/lib/validation';
@@ -10,6 +10,7 @@ import { autoAssign, awardPoints, createHouse, deleteHouse, moveStudent, setBala
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { DatePicker } from '@/components/ui/date-picker';
 
 function useRun() {
   const router = useRouter();
@@ -133,7 +134,7 @@ export function MoveForm({ houses }: { houses: HouseOption[] }) {
       </div>
       <div className="space-y-1">
         <Label htmlFor="moveDate">Effective from</Label>
-        <Input id="moveDate" type="date" {...form.register('effectiveDate')} />
+        <Controller control={form.control} name="effectiveDate" render={({ field }) => <DatePicker id="moveDate" value={field.value ?? ''} onChange={field.onChange} onBlur={field.onBlur} />} />
         {form.formState.errors.effectiveDate && <p className="text-xs text-destructive">{form.formState.errors.effectiveDate.message}</p>}
       </div>
       {error && <p role="alert" className="text-sm text-destructive sm:col-span-4" data-testid="move-error">{error}</p>}
@@ -164,7 +165,7 @@ export function PointsForm() {
       </div>
       <div className="space-y-1">
         <Label htmlFor="ptDate">Date earned</Label>
-        <Input id="ptDate" type="date" {...form.register('awardedOn')} />
+        <Controller control={form.control} name="awardedOn" render={({ field }) => <DatePicker id="ptDate" value={field.value ?? ''} onChange={field.onChange} onBlur={field.onBlur} />} />
         {form.formState.errors.awardedOn && <p className="text-xs text-destructive">{form.formState.errors.awardedOn.message}</p>}
       </div>
       <div className="space-y-1">
