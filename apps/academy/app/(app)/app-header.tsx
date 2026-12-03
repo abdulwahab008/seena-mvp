@@ -29,6 +29,10 @@ function Breadcrumbs() {
                 <span className="truncate font-medium text-foreground" aria-current="page">
                   {c.label}
                 </span>
+              ) : c.href ? (
+                <Link href={c.href} className="truncate hover:text-foreground hover:underline">
+                  {c.label}
+                </Link>
               ) : (
                 <span className="truncate">{c.label}</span>
               )}

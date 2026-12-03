@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { readdirSync, existsSync } from 'node:fs';
 import path from 'node:path';
-import { NAV_SECTIONS, isPageHiddenFromRole, navSectionsForRole, type NavItem } from './navigation';
+import { NAV_SECTIONS, breadcrumbsFor, isPageHiddenFromRole, navSectionsForRole, type NavItem } from './navigation';
 
 /** Every page an item opens: its tabs, or the item itself. */
 const pages = (items: NavItem[]) => items.flatMap((i) => (i.tabs ? i.tabs.map((t) => t.href) : [i.href]));
@@ -29,7 +29,7 @@ function staticRoutes(dir: string, segments: string[] = []): string[] {
 
 // Pages that are deliberately not in the sidebar: reached from the header, or from a page of their own.
 // Pages opened from a hub page rather than the sidebar.
-const REACHED_ELSEWHERE = new Set(['/account', '/notifications', '/exams/mastery/capture', '/academic-setup/class-reports/class-list', '/students/reports/strength', '/students/reports/admission-form', '/staff/reports/strength', '/admissions']);
+const REACHED_ELSEWHERE = new Set(['/account', '/notifications', '/exams/mastery/capture', '/academic-setup/class-reports/class-list', '/students/reports/strength', '/students/reports/admission-form', '/staff/reports/strength', '/staff/reports/staff-list', '/staff/reports/attendance', '/staff/reports/leave', '/admissions']);
 
 describe('sidebar', () => {
   const hrefs = new Set(NAV_SECTIONS.flatMap((s) => pages(s.items)));
@@ -119,5 +119,15 @@ describe('pages outside a role', () => {
     expect(isPageHiddenFromRole('/exams/marks', 'class_teacher')).toBe(false);
     expect(isPageHiddenFromRole('/students/some-id', 'subject_teacher')).toBe(false);
     expect(isPageHiddenFromRole('/not-in-the-sidebar', 'subject_teacher')).toBe(false);
+  });
+});
+
+describe('breadcrumbs', () => {
+  it('ends at the sidebar page when you are on it', () => {
+    expect(breadcrumbsFor('/staff/reports')).toEqual([{ label: 'Staff' }, { label: 'Staff Reports', href: '/staff/reports' }]);
+  });
+  it('adds the page below it and links back up', () => {
+    expect(breadcrumbsFor('/staff/reports/strength')).toEqual([{ label: 'Staff' }, { label: 'Staff Reports', href: '/staff/reports' }, { label: 'Staff strength' }]);
+    expect(breadcrumbsFor('/staff/tickets/9b2f6c1e-1a2b-4c3d-8e9f-001122334455').at(-1)).toEqual({ label: 'Details' });
   });
 });
