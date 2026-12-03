@@ -2,7 +2,7 @@ import { toCsv } from '@/lib/csv';
 import { z } from 'zod';
 import { STAFF_ROLE_OPTIONS, type StaffRole } from '@/lib/staff-roles';
 
-export const STAFF_IMPORT_COLUMNS = ['Name', 'Gender', 'CNIC', 'Date of birth', 'Date of joining', 'Mobile', 'Role', 'Department', 'Contract type'] as const;
+export const STAFF_IMPORT_COLUMNS = ['Name', 'Gender', 'CNIC', 'Date of birth', 'Date of joining', 'Mobile', 'Role', 'Department', 'Contract type', 'Email'] as const;
 export const MAX_STAFF_IMPORT_ROWS = 500;
 
 export type StaffImportRow = {
@@ -18,6 +18,7 @@ export type StaffImportRow = {
     role: StaffRole;
     departmentId: string;
     contractType: 'permanent' | 'contractual' | 'visiting';
+    email: string;
   } | null;
   errors: string[];
 };
@@ -53,12 +54,16 @@ export const staffImportValuesSchema = z.object({
   role: z.enum(IMPORT_ROLES.map((o) => o.value) as [StaffRole, ...StaffRole[]]),
   departmentId: z.string().uuid().or(z.literal('')),
   contractType: z.enum(['permanent', 'contractual', 'visiting']),
+  email: z.string().trim().toLowerCase().email().or(z.literal('')),
 });
 
 export function buildStaffImportTemplateCsv() {
   return toCsv(
     [...STAFF_IMPORT_COLUMNS],
-    [['Ayesha Khan', 'Female', '35202-1234567-8', '15/03/1992', '01/04/2024', '0300-1234567', 'Teacher', '', 'Permanent']],
+    [
+      ['Ayesha Khan', 'Female', '35202-1234567-8', '15/03/1992', '01/04/2024', '0300-1234567', 'Teacher', '', 'Permanent', 'ayesha@gmail.com'],
+      ['Bilal Ahmed', 'Male', '35202-7654321-9', '02/11/1988', '01/04/2024', '0301-7654321', 'Accountant', '', 'Permanent', ''],
+    ],
   );
 }
 
@@ -96,6 +101,7 @@ export function validateStaffRows(
   today: string,
 ): StaffImportRow[] {
   const seenCnic = new Map<string, number>();
+  const seenEmail = new Map<string, number>();
   const cell = (row: string[], col: string) => (index[col] === undefined ? '' : (row[index[col]!] ?? '').trim());
   const latestDob = `${Number(today.slice(0, 4)) - 16}${today.slice(4)}`;
 
@@ -139,13 +145,18 @@ export function validateStaffRows(
       const contractType = !c || c === 'permanent' ? 'permanent' : c === 'contract' || c === 'contractual' ? 'contractual' : c === 'visiting' ? 'visiting' : null;
       if (!contractType) errors.push('Contract type should be Permanent, Contract or Visiting.');
 
+      const email = cell(row, 'Email').toLowerCase();
+      if (email && !z.string().email().safeParse(email).success) errors.push('Email does not look right. Leave it empty to give a username instead.');
+      else if (email && seenEmail.has(email)) errors.push(`Same email as row ${seenEmail.get(email)}.`);
+      else if (email) seenEmail.set(email, rowNo);
+
       return {
         rowNo,
         name: fullName,
         errors,
         values:
           errors.length === 0
-            ? { fullName, gender: gender!, cnic, dob: dob!, doj: doj!, mobile, role: role!, departmentId: department?.id ?? '', contractType: contractType! }
+            ? { fullName, gender: gender!, cnic, dob: dob!, doj: doj!, mobile, role: role!, departmentId: department?.id ?? '', contractType: contractType!, email }
             : null,
       };
     });

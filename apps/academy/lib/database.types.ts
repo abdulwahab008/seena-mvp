@@ -51112,6 +51112,10 @@ export type Database = {
           tenant_name: string
         }[]
       }
+      create_staff_login: {
+        Args: { p_staff_id: string; p_user_id: string; p_username: string }
+        Returns: undefined
+      }
       create_user_account: {
         Args: {
           p_campus_ids: string[]

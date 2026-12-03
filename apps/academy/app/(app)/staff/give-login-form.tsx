@@ -6,38 +6,76 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
-import { getInvitationLink, inviteStaffLogin } from './actions';
+import { createStaffLogin, getInvitationLink, inviteStaffLogin } from './actions';
 import { STAFF_ROLE_OPTIONS, STAFF_ROLES } from '@/lib/staff-roles';
 import type { InviteDelivery } from '@/lib/staff-invite';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { InviteLinkPanel } from './invite-link-panel';
+import { LoginSlipCard } from './login-slip';
+import type { LoginSlip } from '@/lib/staff-login';
 
-const schema = z.object({
-  email: z.string().trim().email('Enter a valid email address'),
-  role: z.enum(STAFF_ROLES, { message: 'Choose their role' }),
-});
+const schema = z
+  .object({
+    mode: z.enum(['username', 'email']),
+    email: z.string().trim(),
+    username: z.string().trim().toLowerCase(),
+    role: z.enum(STAFF_ROLES, { message: 'Choose their role' }),
+  })
+  .superRefine((v, ctx) => {
+    if (v.mode === 'email' && !z.string().email().safeParse(v.email).success) ctx.addIssue({ code: 'custom', path: ['email'], message: 'Enter a valid email address' });
+    if (v.mode === 'username' && !/^[a-z0-9][a-z0-9._-]{2,31}$/.test(v.username))
+      ctx.addIssue({ code: 'custom', path: ['username'], message: 'Use 3 to 32 letters, numbers, dots, dashes or underscores' });
+  });
 type Values = z.infer<typeof schema>;
 type Role = Values['role'];
 
 export type PendingInvite = { id: string; email: string };
 
+const MODE = 'rounded-md px-3 py-1 text-sm';
+
 /**
- * Gives a staff member who has no login one: an invitation by email, tied to their record so it links
- * itself when they accept. A pending invitation can be re-shared instead.
+ * Gives a staff member who has no login one: a username and temporary password shown on a slip, or an
+ * invitation by email, tied to their record so it links itself when they accept. A pending invitation
+ * can be re-shared instead.
  */
-export function GiveLoginForm({ staffId, defaultRole, pending: pendingInvite, compact = false }: { staffId: string; defaultRole?: string | null; pending?: PendingInvite | null; compact?: boolean }) {
+export function GiveLoginForm({
+  staffId,
+  suggestedUsername,
+  defaultRole,
+  pending: pendingInvite,
+  compact = false,
+}: {
+  staffId: string;
+  suggestedUsername: string;
+  defaultRole?: string | null;
+  pending?: PendingInvite | null;
+  compact?: boolean;
+}) {
   const knownRole = (STAFF_ROLES as readonly string[]).includes(defaultRole ?? '') ? (defaultRole as Role) : null;
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [sent, setSent] = useState<{ email: string; delivery: InviteDelivery } | null>(null);
+  const [slip, setSlip] = useState<LoginSlip | null>(null);
   const [again, setAgain] = useState(false);
-  const { register, handleSubmit, formState: { errors } } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { email: '', role: (knownRole ?? '') as Role } });
+  const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm<Values>({
+    resolver: zodResolver(schema),
+    defaultValues: { mode: 'username', email: '', username: suggestedUsername, role: (knownRole ?? '') as Role },
+  });
+  const mode = watch('mode');
 
   const onSubmit = handleSubmit((v) =>
     startTransition(async () => {
-      const r = await inviteStaffLogin({ ...v, staffId });
+      if (v.mode === 'username') {
+        const r = await createStaffLogin({ staffId, role: v.role, username: v.username });
+        if (r.error || !r.slip) return void toast.error(r.error ?? 'Could not create the login.');
+        toast.success('Login created. Give them the slip; the password is shown only now.');
+        setSlip(r.slip);
+        router.refresh();
+        return;
+      }
+      const r = await inviteStaffLogin({ email: v.email, role: v.role, staffId });
       if (r.error) return void toast.error(r.error);
       toast.success(r.delivery?.emailed ? `Invitation emailed to ${v.email}.` : `Invitation created for ${v.email}.`);
       if (r.delivery) setSent({ email: v.email, delivery: r.delivery });
@@ -53,6 +91,7 @@ export function GiveLoginForm({ staffId, defaultRole, pending: pendingInvite, co
       setSent({ email: invite.email, delivery: r.delivery });
     });
 
+  if (slip) return <LoginSlipCard slip={slip} />;
   if (sent) return <InviteLinkPanel email={sent.email} delivery={sent.delivery} />;
 
   if (pendingInvite && !again) {
@@ -66,7 +105,7 @@ export function GiveLoginForm({ staffId, defaultRole, pending: pendingInvite, co
             Copy the link again
           </Button>
           <Button type="button" size="sm" variant="ghost" onClick={() => setAgain(true)}>
-            Use a different email
+            Use a different email or a username
           </Button>
         </div>
       </div>
@@ -74,12 +113,40 @@ export function GiveLoginForm({ staffId, defaultRole, pending: pendingInvite, co
   }
 
   return (
-    <form onSubmit={onSubmit} className={compact ? 'flex flex-wrap items-end gap-2' : 'space-y-3'} noValidate data-testid="give-login-form">
-      <div className="min-w-48 flex-1 space-y-1">
-        <Label htmlFor={`gl-email-${staffId}`}>Their email</Label>
-        <Input id={`gl-email-${staffId}`} type="email" placeholder="teacher@gmail.com" {...register('email')} />
-        {errors.email && <p className="text-xs text-destructive">{errors.email.message}</p>}
+    <form onSubmit={onSubmit} className="space-y-2" noValidate data-testid="give-login-form">
+      <div className="inline-flex rounded-md border p-0.5" role="radiogroup" aria-label="How they sign in">
+        {(
+          [
+            ['username', 'Username and password'],
+            ['email', 'Email invitation'],
+          ] as const
+        ).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            role="radio"
+            aria-checked={mode === value}
+            className={`${MODE} ${mode === value ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+            onClick={() => setValue('mode', value)}
+          >
+            {label}
+          </button>
+        ))}
       </div>
+      <div className={compact ? 'flex flex-wrap items-end gap-2' : 'space-y-3'}>
+        {mode === 'username' ? (
+          <div className="min-w-48 flex-1 space-y-1">
+            <Label htmlFor={`gl-username-${staffId}`}>Username</Label>
+            <Input id={`gl-username-${staffId}`} autoComplete="off" {...register('username')} />
+            {errors.username && <p className="text-xs text-destructive">{errors.username.message}</p>}
+          </div>
+        ) : (
+          <div className="min-w-48 flex-1 space-y-1">
+            <Label htmlFor={`gl-email-${staffId}`}>Their email</Label>
+            <Input id={`gl-email-${staffId}`} type="email" placeholder="teacher@gmail.com" {...register('email')} />
+            {errors.email && <p className="text-xs text-destructive">{errors.email.message}</p>}
+          </div>
+        )}
       <div className="space-y-1">
         <Label htmlFor={`gl-role-${staffId}`}>Role</Label>
         <select id={`gl-role-${staffId}`} className="h-10 w-full rounded-md border bg-background px-2 text-sm" {...register('role')}>
@@ -93,8 +160,10 @@ export function GiveLoginForm({ staffId, defaultRole, pending: pendingInvite, co
         {errors.role && <p className="text-xs text-destructive">{errors.role.message}</p>}
       </div>
       <Button type="submit" disabled={pending}>
-        {pending ? 'Sending…' : 'Send login invitation'}
+        {pending ? 'Saving…' : mode === 'username' ? 'Create login' : 'Send login invitation'}
       </Button>
+      </div>
+      {mode === 'username' && <p className="text-xs text-muted-foreground">You get a slip with a temporary password. They choose their own the first time they sign in.</p>}
     </form>
   );
 }

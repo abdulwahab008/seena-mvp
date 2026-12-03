@@ -4,6 +4,7 @@ import { pickActiveCampus } from '@/lib/campus-context';
 import { getCurrentActor, one } from '@/lib/hr/current-role';
 import { PageHeader } from '@/components/ui/page-header';
 import { GiveLoginForm } from '../../staff/give-login-form';
+import { staffUsername } from '@/lib/auth/staff-username';
 import { SectionTeachersGrid, type Current, type Section } from './teachers-desk';
 
 export const dynamic = 'force-dynamic';
@@ -109,7 +110,7 @@ export default async function TimetableTeachersPage() {
                     <span className="text-xs text-muted-foreground">{s.employee_code}</span>
                     {!s.login_role && <span className="ml-2 rounded bg-warning-muted px-1.5 py-0.5 text-xs text-warning">Role not set</span>}
                   </p>
-                  <GiveLoginForm staffId={s.id} compact defaultRole={s.login_role} pending={invite ? { id: invite.id, email: invite.email } : null} />
+                  <GiveLoginForm staffId={s.id} suggestedUsername={staffUsername(s.full_name, s.employee_code)} compact defaultRole={s.login_role} pending={invite ? { id: invite.id, email: invite.email } : null} />
                 </li>
               );
             })}

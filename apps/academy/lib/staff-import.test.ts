@@ -16,8 +16,8 @@ describe('staff import', () => {
     if (!header.ok) return;
     const rows = validateStaffRows(
       [
-        ['Ayesha Khan', 'F', '3520212345678', '15/03/1992', '01/04/2024', '0300-1234567', 'Teacher', 'sci', ''],
-        ['Bilal', 'Boy', '35202-1234567-8', '01/01/2020', '01/01/2019', '123', 'Techer', 'Sports', 'Weekly'],
+        ['Ayesha Khan', 'F', '3520212345678', '15/03/1992', '01/04/2024', '0300-1234567', 'Teacher', 'sci', '', ' Ayesha@Gmail.com '],
+        ['Bilal', 'Boy', '35202-1234567-8', '01/01/2020', '01/01/2019', '123', 'Techer', 'Sports', 'Weekly', 'not-an-email'],
         ['', '', '', '', '', '', '', '', ''],
       ],
       header.index,
@@ -35,6 +35,7 @@ describe('staff import', () => {
       role: 'subject_teacher',
       departmentId: 'dep-1',
       contractType: 'permanent',
+      email: 'ayesha@gmail.com',
     });
     expect(rows[1]!.values).toBeNull();
     expect(rows[1]!.errors).toEqual([
@@ -46,6 +47,7 @@ describe('staff import', () => {
       'Role "Techer" is not one the app knows, e.g. Teacher, Class Teacher, Accountant.',
       'Department "Sports" does not exist yet. Add it under Staff → Departments, or leave it empty.',
       'Contract type should be Permanent, Contract or Visiting.',
+      'Email does not look right. Leave it empty to give a username instead.',
     ]);
   });
 

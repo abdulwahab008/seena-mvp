@@ -8,6 +8,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CorrectionForm, IssueForm, ReinstateForm } from './discipline-forms';
 import { InitiateExitForm } from '../exits/exit-forms';
 import { GiveLoginForm } from '../give-login-form';
+import { ResetStaffPassword } from '../login-slip';
+import { staffUsername } from '@/lib/auth/staff-username';
 import { ActionForm } from '@/components/action-form';
 import { ActionButton } from '@/components/spec-form';
 import { CONTRACT_TYPE_LABEL } from '@/lib/validation';
@@ -105,6 +107,7 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
     canInvite && !staff.user_id
       ? await supabase.from('tenant_invitation').select('id, email, app_role').eq('staff_id', staff.id).is('accepted_at', null).order('created_at', { ascending: false }).limit(1).maybeSingle()
       : { data: null };
+  const { data: login } = canInvite && staff.user_id ? await supabase.from('app_user').select('username').eq('user_id', staff.user_id).maybeSingle() : { data: null };
   const { data: photo } = staff.photo_path ? await supabase.storage.from('staff-photos').createSignedUrl(staff.photo_path, 3600) : { data: null };
   const designation = one(staff.designation)?.name_en;
   const department = one(staff.department)?.name_en;
@@ -152,16 +155,25 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
           </CardHeader>
           <CardContent className="grid gap-6 text-sm md:grid-cols-2">
             {staff.user_id ? (
-              <p data-testid="linked-login">
-                Signs in as {linkedUser?.full_name ?? 'a user'}
-                {linkedUser ? ` (${linkedUser.app_role.replaceAll('_', ' ')})` : ''}.
-              </p>
+              <div className="space-y-3">
+                <p data-testid="linked-login">
+                  Signs in as {linkedUser?.full_name ?? 'a user'}
+                  {linkedUser ? ` (${linkedUser.app_role.replaceAll('_', ' ')})` : ''}
+                  {login?.username ? (
+                    <>
+                      {' '}with username <span className="font-mono">{login.username}</span>
+                    </>
+                  ) : null}
+                  .
+                </p>
+                {login?.username && <ResetStaffPassword staffId={staff.id} />}
+              </div>
             ) : (
               <div className="space-y-3">
                 <p data-testid="linked-login" className="text-muted-foreground">
                   No login yet, so this person cannot be given periods or subjects, and cannot see their own leave, payslips or timetable.
                 </p>
-                {canInvite && <GiveLoginForm staffId={staff.id} defaultRole={staff.login_role} pending={invite ? { id: invite.id, email: invite.email } : null} />}
+                {canInvite && <GiveLoginForm staffId={staff.id} suggestedUsername={staffUsername(staff.full_name, staff.employee_code)} defaultRole={staff.login_role} pending={invite ? { id: invite.id, email: invite.email } : null} />}
               </div>
             )}
             {canLink && (

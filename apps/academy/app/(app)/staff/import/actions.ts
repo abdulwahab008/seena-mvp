@@ -4,6 +4,8 @@ import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { parseCsv } from '@/lib/student-import';
 import { todayPk } from '@/lib/dates';
+import { deliverInvitation } from '@/lib/staff-invite';
+import { createStaffLoginFor, type LoginSlip } from '@/lib/staff-login';
 import { MAX_STAFF_IMPORT_ROWS, mapStaffHeader, staffImportValuesSchema, validateStaffRows, type StaffImportRow } from '@/lib/staff-import';
 
 const MAX_FILE_SIZE = 2 * 1024 * 1024;
@@ -28,11 +30,21 @@ export async function checkStaffImport(formData: FormData): Promise<{ error: str
   return { error: null, rows: validateStaffRows(matrix.slice(1), header.index, departments ?? [], todayPk()) };
 }
 
-/** Registers each checked row, the same way the Register Staff form does. No logins or invitations. */
-export async function importStaff(
-  campusId: string,
-  rows: StaffImportRow[],
-): Promise<{ error: string | null; created?: number; failed?: { rowNo: number; name: string; error: string }[] }> {
+export type ImportedInvite = { name: string; email: string; link: string; emailed: boolean };
+export type ImportResult = {
+  error: string | null;
+  created?: number;
+  failed?: { rowNo: number; name: string; error: string }[];
+  slips?: LoginSlip[];
+  invites?: ImportedInvite[];
+};
+
+/**
+ * Registers each checked row, the same way the Register Staff form does. A row with an email gets a login
+ * invitation; with giveLogins, a row without one gets a username and temporary password.
+ */
+// ponytail: one row at a time; a 500-row import with logins can run past a short server timeout, batch it if that bites.
+export async function importStaff(campusId: string, rows: StaffImportRow[], giveLogins = false): Promise<ImportResult> {
   const ready = rows.filter((r) => r.values);
   if (!campusId || ready.length === 0) return { error: 'There are no rows ready to import.' };
   if (ready.length > MAX_STAFF_IMPORT_ROWS) return { error: `Import at most ${MAX_STAFF_IMPORT_ROWS} staff at a time.` };
@@ -40,6 +52,8 @@ export async function importStaff(
   const supabase = await supabaseServer();
   let created = 0;
   const failed: { rowNo: number; name: string; error: string }[] = [];
+  const slips: LoginSlip[] = [];
+  const invites: ImportedInvite[] = [];
   for (const { rowNo, name, values } of ready) {
     const checked = staffImportValuesSchema.safeParse(values);
     if (!checked.success) {
@@ -47,7 +61,7 @@ export async function importStaff(
       continue;
     }
     const v = checked.data;
-    const { error } = await supabase.rpc('register_staff_member', {
+    const { data, error } = await supabase.rpc('register_staff_member', {
       p_campus_id: campusId,
       p_full_name: v.fullName,
       p_gender: v.gender,
@@ -60,11 +74,27 @@ export async function importStaff(
       p_contract_type: v.contractType,
       p_department_id: v.departmentId || undefined,
     });
-    if (!error) created++;
-    else if (error.message.includes('FORBIDDEN')) return { error: 'You do not have permission to register staff.', created, failed };
+    if (!error) {
+      created++;
+      const staffId = (data as { staff_id: string }).staff_id;
+      if (v.email) {
+        // Not register_staff_member's own p_email: that links any existing account with the address.
+        const { data: invitationId, error: inviteError } = await supabase.rpc('invite_staff_login', { p_staff_id: staffId, p_email: v.email, p_role: v.role });
+        if (inviteError) failed.push({ rowNo, name, error: 'Added, but the login invitation could not be sent. Send it from their profile.' });
+        else {
+          const delivery = await deliverInvitation(invitationId);
+          if (delivery) invites.push({ name, email: v.email, link: delivery.link, emailed: delivery.emailed });
+        }
+      } else if (giveLogins) {
+        const r = await createStaffLoginFor(staffId);
+        if (r.slip) slips.push(r.slip);
+        else failed.push({ rowNo, name, error: `Added, but no login: ${r.error}` });
+      }
+    } else if (error.message.includes('FORBIDDEN')) return { error: 'You do not have permission to register staff.', created, failed, slips, invites };
     else failed.push({ rowNo, name, error: error.message.includes('CNIC_CONFLICT') ? 'Already on staff (same CNIC).' : 'Could not be saved. Try this row again.' });
   }
   revalidatePath('/staff');
   revalidatePath('/staff/directory');
-  return { error: null, created, failed };
+  revalidatePath('/academic-setup/timetable-teachers');
+  return { error: null, created, failed, slips, invites };
 }
