@@ -35,4 +35,12 @@ test('the daily attendance report lists absent students and late staff for the d
   await page.getByRole('link', { name: 'Late list' }).click();
   await expect(page).toHaveURL(/status=late/);
   await expect(page.getByTestId('daily-attendance-row')).toContainText('teacher user');
+
+  // A teacher sees students only: no staff switch, and asking for it by address shows students.
+  await signInAs(page, teacher.email);
+  await page.goto('/attendance/daily-report?who=staff');
+  await expect(page.getByRole('navigation', { name: 'Who' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Summary' })).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: 'Employee no.' })).toHaveCount(0);
+  await expect(page.getByText('teacher user')).toHaveCount(0);
 });
