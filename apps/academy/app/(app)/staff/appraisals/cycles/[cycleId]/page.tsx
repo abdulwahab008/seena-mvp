@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { formatDatePk } from '@/lib/dates';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
 import { getCurrentActor, isHrWriter, one } from '@/lib/hr/current-role';
@@ -61,11 +62,11 @@ export default async function AppraisalCyclePage({ params, searchParams }: { par
             {cycle.name}
           </h1>
           <p className="text-sm text-muted-foreground">
-            {cycle.opens_on} to {cycle.closes_on} · staff need at least {cycle.min_service_days} days of service at {cycle.closes_on}
+            {formatDatePk(cycle.opens_on)} – {formatDatePk(cycle.closes_on)} · staff who joined less than {cycle.min_service_days} days before it closes are left out
           </p>
           <p className="text-sm">
-            <Link href="/staff/appraisals" className="underline">
-              All cycles
+            <Link href="/staff/appraisals" className="text-primary hover:underline">
+              ← All cycles
             </Link>
           </p>
         </div>
@@ -76,7 +77,7 @@ export default async function AppraisalCyclePage({ params, searchParams }: { par
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Competencies and weights</CardTitle>
+          <CardTitle className="text-base">What each person is rated on</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
           {cycle.status === 'draft' ? (
@@ -98,7 +99,7 @@ export default async function AppraisalCyclePage({ params, searchParams }: { par
                 </form>
               )}
               <CompetenciesForm key={startText} cycleId={cycleId} initialText={startText} />
-              <p className="text-muted-foreground">Saved weights add up to {sum}. A cycle can only be published when they add up to exactly 100; publishing freezes the template.</p>
+              <p className="text-muted-foreground">Saved shares add up to {sum}%. The cycle can be published once they add up to exactly 100%; after that they can no longer change.</p>
               <PublishButton cycleId={cycleId} />
             </>
           ) : (
@@ -169,7 +170,7 @@ export default async function AppraisalCyclePage({ params, searchParams }: { par
                 </span>
                 <span className="flex items-center gap-2">
                   {a.total_score !== null && <strong>{Number(a.total_score).toFixed(2)}</strong>}
-                  <Badge variant="outline">{a.status.replace(/_/g, ' ')}</Badge>
+                  <Badge variant="outline">{a.status === 'in_progress' ? 'Being rated' : a.status.replace(/_/g, ' ')}</Badge>
                 </span>
               </div>
             ))}

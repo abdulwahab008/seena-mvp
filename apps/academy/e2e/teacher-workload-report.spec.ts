@@ -56,7 +56,7 @@ test('the workload report shows variance, separates substitution, and exports on
   await expect(rowA.getByTestId('substituted')).toHaveText('3');
   await expect(rowA).toContainText('Over-loaded');
 
-  const week = (await page.getByTestId('workload-week').textContent())!.split(' ')[0]!;
+  const week = (await page.getByTestId('workload-week').getAttribute('data-week'))!;
   const xlsx = await page.request.get(`/api/reports/teacher-workload?campus=${campusId}&week=${week}`);
   expect(xlsx.status()).toBe(200);
   expect(xlsx.headers()['content-type']).toContain('spreadsheetml');

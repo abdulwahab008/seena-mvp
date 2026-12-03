@@ -3,7 +3,11 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { todayKarachi } from '@/lib/hr/current-role';
 import { formatVariance, isoWeekOf, mondayOfIsoWeek, shiftIsoWeek, workloadFlag, type WorkloadRow } from '@/lib/reports/teacher-workload';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
+import { PageHeader } from '@/components/ui/page-header';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { RefreshButton } from './refresh-button';
 
 export const dynamic = 'force-dynamic';
@@ -22,91 +26,127 @@ export default async function TeacherWorkloadPage({ searchParams }: { searchPara
   const next = shiftIsoWeek(week, 1);
   const base = `/staff/workload?campus=${campus.id}`;
 
+  const monday = mondayOfIsoWeek(week)!;
+  const sunday = new Date(`${monday}T00:00:00Z`);
+  sunday.setUTCDate(sunday.getUTCDate() + 6);
+  const fmt = (d: Date, withYear: boolean) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(withYear ? { year: 'numeric' } : {}), timeZone: 'UTC' });
+  const weekLabel = `${fmt(new Date(`${monday}T00:00:00Z`), false)} – ${fmt(sunday, true)}`;
+  const total = (k: 'timetabled_periods' | 'delivered_periods' | 'not_delivered_periods' | 'substituted_periods') => rows.reduce((n, r) => n + Number(r[k] ?? 0), 0);
+  const noContract = rows.filter((r) => r.contracted_periods == null).length;
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Teacher workload</h1>
-          <p className="text-sm text-muted-foreground">
-            Periods taught against periods contracted, per teacher and week. Substitution periods are shown separately and are never added to a teacher&apos;s own load.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <RefreshButton campusId={campus.id} />
-          <a href={`/api/reports/teacher-workload?campus=${campus.id}&week=${week}`} className="inline-flex h-10 items-center rounded-md border px-4 text-sm font-medium" data-testid="export-workload">
-            Export XLSX
-          </a>
-        </div>
-      </div>
+    <>
+      <PageHeader
+        title="Teacher workload"
+        description="Each teacher's periods for the week against the periods in their contract. Substitution cover is counted separately."
+        actions={
+          <div className="flex items-center gap-2">
+            <RefreshButton campusId={campus.id} />
+            <Button asChild variant="outline">
+              <a href={`/api/reports/teacher-workload?campus=${campus.id}&week=${week}`} data-testid="export-workload">
+                Download Excel
+              </a>
+            </Button>
+          </div>
+        }
+      />
 
-      <div className="flex flex-wrap items-center gap-3 text-sm">
-        {prev && (
-          <Link href={`${base}&week=${prev}`} className="underline">
-            ← {prev}
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <Button asChild variant="outline" size="sm" aria-label="Previous week">
+          <Link href={`${base}&week=${prev ?? week}`}>
+            <ChevronLeft className="h-4 w-4" />
           </Link>
-        )}
-        <span className="font-medium" data-testid="workload-week">
-          {week} (week of {mondayOfIsoWeek(week)})
+        </Button>
+        <span className="min-w-48 text-center font-medium" data-testid="workload-week" data-week={week}>
+          {weekLabel}
         </span>
-        {next && (
-          <Link href={`${base}&week=${next}`} className="underline">
-            {next} →
+        <Button asChild variant="outline" size="sm" aria-label="Next week">
+          <Link href={`${base}&week=${next ?? week}`}>
+            <ChevronRight className="h-4 w-4" />
           </Link>
+        </Button>
+        {week !== isoWeekOf(todayKarachi()) && (
+          <Button asChild variant="ghost" size="sm">
+            <Link href={base}>This week</Link>
+          </Button>
         )}
-        <span className="text-muted-foreground">{campus.name}</span>
       </div>
 
-      {error && <p role="alert" className="text-sm text-destructive">You cannot view the workload report for this campus.</p>}
-
-      {!error && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Teachers ({rows.length})</CardTitle>
-          </CardHeader>
-          <CardContent className="overflow-x-auto text-sm">
-            <table className="w-full min-w-[720px]" data-testid="workload-table">
-              <thead>
-                <tr className="border-b text-left text-muted-foreground">
-                  <th className="py-2">Teacher</th>
-                  <th className="py-2 text-right">Contracted</th>
-                  <th className="py-2 text-right">Timetabled</th>
-                  <th className="py-2 text-right">Variance</th>
-                  <th className="py-2 text-right">Delivered</th>
-                  <th className="py-2 text-right">Not delivered</th>
-                  <th className="py-2 text-right">Substitution covered</th>
-                  <th className="py-2" />
+      {error ? (
+        <p role="alert" className="text-sm text-destructive">You cannot view the workload report for this campus.</p>
+      ) : rows.length === 0 ? (
+        <EmptyState
+          title="No teaching periods this week"
+          description="Teachers appear here once a timetable is published for this week. If you just published one, press Refresh now."
+          action={
+            <Button asChild variant="outline">
+              <Link href="/academic-setup/timetable">Go to the timetable</Link>
+            </Button>
+          }
+        />
+      ) : (
+        <div className="space-y-2">
+          <div className="overflow-x-auto rounded-lg border bg-card">
+            <table className="w-full min-w-[760px] text-sm" data-testid="workload-table">
+              <thead className="text-left text-xs text-muted-foreground">
+                <tr className="border-b">
+                  <th className="px-4 py-2.5 font-medium">Teacher</th>
+                  <th className="px-3 py-2.5 text-right font-medium">In contract</th>
+                  <th className="px-3 py-2.5 text-right font-medium">On timetable</th>
+                  <th className="px-3 py-2.5 text-right font-medium">Difference</th>
+                  <th className="px-3 py-2.5 text-right font-medium">Taught</th>
+                  <th className="px-3 py-2.5 text-right font-medium">Missed</th>
+                  <th className="px-3 py-2.5 text-right font-medium">Covered for others</th>
+                  <th className="px-4 py-2.5 font-medium" />
                 </tr>
               </thead>
-              <tbody>
-                {rows.length === 0 && (
-                  <tr>
-                    <td colSpan={8} className="py-4 text-muted-foreground">
-                      No published timetable periods or substitutions for this week. Refresh if the timetable was just published.
-                    </td>
-                  </tr>
-                )}
+              <tbody className="divide-y">
                 {rows.map((r) => (
-                  <tr key={r.staff_id} className="border-b" data-testid={`workload-row-${r.employee_code}`}>
-                    <td className="py-2">
-                      {r.staff_name} <span className="text-xs text-muted-foreground">({r.employee_code})</span>
+                  <tr
+                    key={r.staff_id}
+                    className={cn(r.all_not_delivered ? 'bg-destructive/5' : r.is_overloaded ? 'bg-warning-muted/60' : '')}
+                    data-testid={`workload-row-${r.employee_code}`}
+                  >
+                    <td className="px-4 py-2.5">
+                      <span className="font-medium">{r.staff_name}</span> <span className="text-xs text-muted-foreground">{r.employee_code}</span>
                     </td>
-                    <td className="py-2 text-right tabular-nums">{r.contracted_periods ?? '—'}</td>
-                    <td className="py-2 text-right tabular-nums">{r.timetabled_periods}</td>
-                    <td className="py-2 text-right tabular-nums" data-testid="variance">{formatVariance(r.variance)}</td>
-                    <td className="py-2 text-right tabular-nums">{r.delivered_periods}</td>
-                    <td className="py-2 text-right tabular-nums">{r.not_delivered_periods}</td>
-                    <td className="py-2 text-right tabular-nums" data-testid="substituted">{r.substituted_periods}</td>
-                    <td className="py-2">
-                      {workloadFlag(r) && <Badge variant={r.all_not_delivered ? 'warning' : 'destructive'}>{workloadFlag(r)}</Badge>}
+                    <td className="px-3 py-2.5 text-right tabular-nums">{r.contracted_periods ?? <span className="text-muted-foreground">Not set</span>}</td>
+                    <td className="px-3 py-2.5 text-right tabular-nums">{r.timetabled_periods}</td>
+                    <td
+                      className={cn('px-3 py-2.5 text-right font-medium tabular-nums', (r.variance ?? 0) > 0 ? 'text-warning' : (r.variance ?? 0) < 0 ? 'text-info' : '')}
+                      data-testid="variance"
+                    >
+                      {formatVariance(r.variance)}
                     </td>
+                    <td className="px-3 py-2.5 text-right tabular-nums">{r.delivered_periods}</td>
+                    <td className="px-3 py-2.5 text-right tabular-nums">{r.not_delivered_periods}</td>
+                    <td className="px-3 py-2.5 text-right tabular-nums" data-testid="substituted">
+                      {r.substituted_periods}
+                    </td>
+                    <td className="px-4 py-2.5">{workloadFlag(r) && <Badge variant={r.all_not_delivered ? 'destructive' : 'warning'}>{workloadFlag(r)}</Badge>}</td>
                   </tr>
                 ))}
               </tbody>
+              <tfoot className="border-t-2 font-semibold">
+                <tr>
+                  <td className="px-4 py-2.5">Total ({rows.length} teachers)</td>
+                  <td />
+                  <td className="px-3 py-2.5 text-right tabular-nums">{total('timetabled_periods')}</td>
+                  <td />
+                  <td className="px-3 py-2.5 text-right tabular-nums">{total('delivered_periods')}</td>
+                  <td className="px-3 py-2.5 text-right tabular-nums">{total('not_delivered_periods')}</td>
+                  <td className="px-3 py-2.5 text-right tabular-nums">{total('substituted_periods')}</td>
+                  <td />
+                </tr>
+              </tfoot>
             </table>
-            <p className="mt-3 text-xs text-muted-foreground">Figures are as of the last refresh (daily at 02:30 PKT, or use Refresh now after publishing a timetable or approving leave).</p>
-          </CardContent>
-        </Card>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {noContract > 0 && <>{noContract} {noContract === 1 ? 'teacher has' : 'teachers have'} no periods set in their contract; add them in the Contract section of the teacher&apos;s profile. </>}
+            Figures update every night, or press Refresh now after publishing a timetable or approving leave.
+          </p>
+        </div>
       )}
-    </div>
+    </>
   );
 }

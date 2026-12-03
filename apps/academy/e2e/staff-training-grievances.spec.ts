@@ -19,7 +19,7 @@ test('HR records training for CPD, and a teacher raises a grievance HR resolves'
 
   await signInAs(page, hr.email);
   await page.goto('/staff/training');
-  await page.getByLabel('Program').fill('Child safeguarding');
+  await page.getByLabel('Program name').fill('Child safeguarding');
   await page.getByLabel('Hours').fill('6');
   await page.locator('label', { hasText: teacher.fullName }).click();
   await page.getByRole('button', { name: 'Save' }).click();

@@ -22,7 +22,8 @@ test('a new appraisal cycle reuses the review criteria of an earlier one', async
   await page.getByLabel('Copy criteria from').selectOption(last);
   await page.getByRole('button', { name: 'Copy', exact: true }).click();
   await expect(page.getByText('Copied 2 criteria. Save to keep them.')).toBeVisible();
-  await expect(page.getByLabel('Competencies and weights')).toHaveValue('Teaching quality | 60\nPunctuality | 40');
+  await expect(page.locator('input[name="competencies"]')).toHaveValue('Teaching quality | 60\nPunctuality | 40');
+  await expect(page.getByLabel('Competency 1', { exact: true })).toHaveValue('Teaching quality');
   await page.getByTestId('save-competencies').click();
   await expect.poll(async () => (await db.from('appraisal_competency').select('name').eq('cycle_id', next)).data?.length).toBe(2);
 });

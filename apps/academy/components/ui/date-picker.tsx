@@ -67,7 +67,7 @@ export function DatePicker({
   defaultValue,
   onChange,
   onBlur,
-  placeholder = 'Select date (YYYY-MM-DD)',
+  placeholder = 'Pick a date',
   min,
   max,
   disabled = false,

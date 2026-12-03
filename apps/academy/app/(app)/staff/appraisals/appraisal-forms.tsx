@@ -29,6 +29,63 @@ function useSuccess(state: AppraisalState, then?: (s: AppraisalState) => void) {
 
 const DEFAULT_COMPETENCIES = 'Subject knowledge | 25\nLesson planning | 20\nClassroom management | 20\nAssessment and feedback | 15\nProfessionalism | 10\nCommunication | 10';
 
+type Row = { name: string; weight: string };
+
+function toRows(text: string): Row[] {
+  const rows = text
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .map((l) => {
+      const m = /^(.+?)\s*[|,:]\s*([\d.]+)\s*%?$/.exec(l);
+      return m ? { name: m[1]!.trim(), weight: m[2]! } : { name: l, weight: '' };
+    });
+  return rows.length ? rows : [{ name: '', weight: '' }];
+}
+
+/** One row per thing being rated, with its share of the total; sent to the server in the "name | weight" form it parses. */
+function CompetencyRows({ initialText }: { initialText: string }) {
+  const [rows, setRows] = useState<Row[]>(() => toRows(initialText));
+  const text = rows
+    .filter((r) => r.name.trim() || r.weight)
+    .map((r) => `${r.name.trim()} | ${r.weight}`)
+    .join('\n');
+  const patch = (i: number, p: Partial<Row>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...p } : r)));
+  const total = rows.reduce((n, r) => n + (Number(r.weight) || 0), 0);
+  return (
+    <div className="space-y-2">
+      <input type="hidden" name="competencies" value={text} />
+      <div className="divide-y rounded-md border">
+        <div className="grid grid-cols-[1fr_7rem_2.5rem] gap-2 px-3 py-2 text-xs text-muted-foreground">
+          <span>What is rated</span>
+          <span className="text-right">Share of score</span>
+          <span />
+        </div>
+        {rows.map((r, i) => (
+          <div key={i} className="grid grid-cols-[1fr_7rem_2.5rem] items-center gap-2 px-3 py-2">
+            <Input aria-label={`Competency ${i + 1}`} value={r.name} placeholder="e.g. Lesson planning" onChange={(e) => patch(i, { name: e.target.value })} />
+            <div className="relative">
+              <Input aria-label={`Weight ${i + 1}`} type="number" min={0} max={100} value={r.weight} onChange={(e) => patch(i, { weight: e.target.value })} className="pr-7 text-right" />
+              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>
+            </div>
+            <Button type="button" variant="ghost" size="sm" aria-label={`Remove competency ${i + 1}`} disabled={rows.length === 1} onClick={() => setRows(rows.filter((_, j) => j !== i))}>
+              ✕
+            </Button>
+          </div>
+        ))}
+        <div className="grid grid-cols-[1fr_7rem_2.5rem] items-center gap-2 px-3 py-2 text-sm">
+          <Button type="button" variant="ghost" size="sm" className="justify-self-start" onClick={() => setRows([...rows, { name: '', weight: '' }])}>
+            + Add another
+          </Button>
+          <span className={`text-right font-semibold tabular-nums ${Math.abs(total - 100) < 0.005 ? 'text-success' : 'text-warning'}`}>{total}%</span>
+          <span />
+        </div>
+      </div>
+      <WeightsHint text={text} />
+    </div>
+  );
+}
+
 function WeightsHint({ text }: { text: string }) {
   const parsed = useMemo(() => parseCompetencies(text), [text]);
   return (
@@ -41,20 +98,19 @@ function WeightsHint({ text }: { text: string }) {
 export function CreateCycleForm({ sessions }: { sessions: { id: string; name: string }[] }) {
   const router = useRouter();
   const [state, action, pending] = useActionState(createCycle, initial);
-  const [text, setText] = useState(DEFAULT_COMPETENCIES);
   useSuccess(state, (s) => {
     if (s.id) router.push(`/staff/appraisals/cycles/${s.id}`);
   });
   return (
-    <form action={action} className="space-y-3" data-testid="create-cycle-form">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <div className="space-y-1 lg:col-span-2">
+    <form action={action} className="space-y-5" data-testid="create-cycle-form">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-1.5">
           <Label htmlFor="cycleName">Name</Label>
-          <Input id="cycleName" name="name" required placeholder="2026 annual appraisal" />
+          <Input id="cycleName" name="name" required placeholder="e.g. 2026 annual appraisal" />
         </div>
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <Label htmlFor="sessionId">Session</Label>
-          <select id="sessionId" name="sessionId" required className="h-9 w-full rounded-md border bg-background px-2 text-sm">
+          <select id="sessionId" name="sessionId" required className="h-10 w-full rounded-md border bg-background px-2 text-sm">
             {sessions.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
@@ -62,27 +118,27 @@ export function CreateCycleForm({ sessions }: { sessions: { id: string; name: st
             ))}
           </select>
         </div>
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <Label htmlFor="opensOn">Opens</Label>
           <DatePicker id="opensOn" name="opensOn" required />
         </div>
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <Label htmlFor="closesOn">Closes</Label>
           <DatePicker id="closesOn" name="closesOn" required />
         </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="minServiceDays">Minimum days in the job</Label>
+          <Input id="minServiceDays" name="minServiceDays" type="number" min={0} defaultValue={90} required />
+          <p className="text-xs text-muted-foreground">Newer staff are left out of this cycle.</p>
+        </div>
       </div>
-      <div className="space-y-1 sm:w-64">
-        <Label htmlFor="minServiceDays">Minimum service at close (days)</Label>
-        <Input id="minServiceDays" name="minServiceDays" type="number" min={0} defaultValue={90} required />
-      </div>
-      <div className="space-y-1">
-        <Label htmlFor="competencies">Competencies and weights (one per line: name | weight)</Label>
-        <textarea id="competencies" name="competencies" rows={6} value={text} onChange={(e) => setText(e.target.value)} className="w-full rounded-md border bg-background px-3 py-2 font-mono text-sm" />
-        <WeightsHint text={text} />
+      <div className="space-y-1.5">
+        <Label>What each person is rated on</Label>
+        <CompetencyRows initialText={DEFAULT_COMPETENCIES} />
       </div>
       {state.error && <p role="alert" className="text-sm text-destructive" data-testid="cycle-error">{state.error}</p>}
       <Button type="submit" disabled={pending} data-testid="create-cycle">
-        Create cycle (draft)
+        Create cycle
       </Button>
     </form>
   );
@@ -90,16 +146,14 @@ export function CreateCycleForm({ sessions }: { sessions: { id: string; name: st
 
 export function CompetenciesForm({ cycleId, initialText }: { cycleId: string; initialText: string }) {
   const [state, action, pending] = useActionState(saveCompetencies, initial);
-  const [text, setText] = useState(initialText);
   useSuccess(state);
   return (
-    <form action={action} className="space-y-2">
+    <form action={action} className="space-y-3">
       <input type="hidden" name="cycleId" value={cycleId} />
-      <textarea name="competencies" aria-label="Competencies and weights" rows={7} value={text} onChange={(e) => setText(e.target.value)} className="w-full rounded-md border bg-background px-3 py-2 font-mono text-sm" />
-      <WeightsHint text={text} />
+      <CompetencyRows initialText={initialText} />
       {state.error && <p role="alert" className="text-sm text-destructive">{state.error}</p>}
       <Button type="submit" variant="outline" disabled={pending} data-testid="save-competencies">
-        Save competencies
+        Save
       </Button>
     </form>
   );
