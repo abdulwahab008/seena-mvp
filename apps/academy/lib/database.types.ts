@@ -37280,6 +37280,7 @@ export type Database = {
           expires_at: string
           id: string
           invited_by: string | null
+          staff_id: string | null
           tenant_id: string
           token: string
         }
@@ -37293,6 +37294,7 @@ export type Database = {
           expires_at?: string
           id?: string
           invited_by?: string | null
+          staff_id?: string | null
           tenant_id: string
           token?: string
         }
@@ -37306,6 +37308,7 @@ export type Database = {
           expires_at?: string
           id?: string
           invited_by?: string | null
+          staff_id?: string | null
           tenant_id?: string
           token?: string
         }
@@ -50663,6 +50666,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      invite_staff_login: {
+        Args: { p_email: string; p_role: Database['public']['Enums']['app_role']; p_staff_id: string }
+        Returns: string
+      }
       invite_user: {
         Args: {
           p_campus_ids?: string[]
@@ -53150,6 +53157,10 @@ export type Database = {
       assign_support_ticket: {
         Args: { p_assignee: string | null; p_ticket_id: string }
         Returns: undefined
+      }
+      set_section_subject_teacher: {
+        Args: { p_section_id: string; p_staff_id: string | null; p_subject_id: string }
+        Returns: Json
       }
       set_campus_board_name: {
         Args: {

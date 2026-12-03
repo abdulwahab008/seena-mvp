@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CorrectionForm, IssueForm, ReinstateForm } from './discipline-forms';
 import { InitiateExitForm } from '../exits/exit-forms';
+import { GiveLoginForm } from '../give-login-form';
 import { ActionForm } from '@/components/action-form';
 import { ActionButton } from '@/components/spec-form';
 import { CONTRACT_TYPE_LABEL } from '@/lib/validation';
@@ -99,6 +100,11 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
     : [{ data: null }, { data: null }];
   const taken = new Set((linkedStaff ?? []).map((r) => r.user_id).filter((u) => u !== staff.user_id));
   const linkedUser = (users ?? []).find((u) => u.user_id === staff.user_id);
+  const canInvite = ['owner', 'principal', 'super_admin'].includes(actor?.role ?? '');
+  const { data: invite } =
+    canInvite && !staff.user_id
+      ? await supabase.from('tenant_invitation').select('id, email, app_role').eq('staff_id', staff.id).is('accepted_at', null).order('created_at', { ascending: false }).limit(1).maybeSingle()
+      : { data: null };
   const { data: photo } = staff.photo_path ? await supabase.storage.from('staff-photos').createSignedUrl(staff.photo_path, 3600) : { data: null };
   const designation = one(staff.designation)?.name_en;
   const department = one(staff.department)?.name_en;
@@ -139,34 +145,49 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
         </CardContent>
       </Card>
 
-      {canLink && (
+      {(canLink || canInvite) && (
         <Card data-testid="login-card">
           <CardHeader>
             <CardTitle className="text-base">Login</CardTitle>
           </CardHeader>
-          <CardContent className="grid gap-4 text-sm md:grid-cols-2">
-            <p data-testid="linked-login">
-              {staff.user_id ? `Signs in as ${linkedUser?.full_name ?? 'a user'}${linkedUser ? ` (${linkedUser.app_role.replaceAll('_', ' ')})` : ''}.` : 'Not linked to a login, so this person cannot see their own leave, payslips or timetable.'}
-            </p>
-            <ActionForm
-              testId="link-login-form"
-              submitLabel="Save"
-              action={linkStaffLogin.bind(null, staff.id)}
-              resetOnSuccess={false}
-              fields={[
-                {
-                  name: 'userId',
-                  label: 'Login',
-                  type: 'select',
-                  required: true,
-                  defaultValue: staff.user_id ?? undefined,
-                  options: [
-                    ...(staff.user_id ? [{ value: 'none', label: 'No login (unlink)' }] : []),
-                    ...(users ?? []).filter((u) => !taken.has(u.user_id)).map((u) => ({ value: u.user_id, label: `${u.full_name} (${u.app_role.replaceAll('_', ' ')})` })),
-                  ],
-                },
-              ]}
-            />
+          <CardContent className="grid gap-6 text-sm md:grid-cols-2">
+            {staff.user_id ? (
+              <p data-testid="linked-login">
+                Signs in as {linkedUser?.full_name ?? 'a user'}
+                {linkedUser ? ` (${linkedUser.app_role.replaceAll('_', ' ')})` : ''}.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                <p data-testid="linked-login" className="text-muted-foreground">
+                  No login yet, so this person cannot be given periods or subjects, and cannot see their own leave, payslips or timetable.
+                </p>
+                {canInvite && <GiveLoginForm staffId={staff.id} pending={invite ? { id: invite.id, email: invite.email } : null} />}
+              </div>
+            )}
+            {canLink && (
+              <div className="space-y-2">
+                <p className="text-muted-foreground">{staff.user_id ? 'Change or remove the login' : 'Or link a login they already have'}</p>
+                <ActionForm
+                  testId="link-login-form"
+                  submitLabel="Save"
+                  action={linkStaffLogin.bind(null, staff.id)}
+                  resetOnSuccess={false}
+                  fields={[
+                    {
+                      name: 'userId',
+                      label: 'Login',
+                      type: 'select',
+                      required: true,
+                      defaultValue: staff.user_id ?? undefined,
+                      options: [
+                        ...(staff.user_id ? [{ value: 'none', label: 'No login (unlink)' }] : []),
+                        ...(users ?? []).filter((u) => !taken.has(u.user_id)).map((u) => ({ value: u.user_id, label: `${u.full_name} (${u.app_role.replaceAll('_', ' ')})` })),
+                      ],
+                    },
+                  ]}
+                />
+              </div>
+            )}
           </CardContent>
         </Card>
       )}
