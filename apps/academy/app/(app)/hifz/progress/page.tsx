@@ -6,6 +6,7 @@ import { formatDatePk, todayPk } from '@/lib/dates';
 import { PrintButton } from '@/components/print-button';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { DatePicker } from '@/components/ui/date-picker';
 
 export const dynamic = 'force-dynamic';
 
@@ -66,8 +67,8 @@ export default async function HifzProgressPage({ searchParams }: { searchParams:
             </option>
           ))}
         </select>
-        <input type="date" name="from" defaultValue={from} aria-label="From" className={select} />
-        <input type="date" name="to" defaultValue={to} aria-label="To" className={select} />
+        <DatePicker name="from" defaultValue={from} aria-label="From" className="w-44" />
+        <DatePicker name="to" defaultValue={to} aria-label="To" className="w-44" />
         <input name="q" defaultValue={f.q ?? ''} placeholder="Student name" aria-label="Student name" className="h-9 min-w-40 flex-1 rounded-md border bg-background px-3" />
         <Button type="submit" size="sm">
           Search

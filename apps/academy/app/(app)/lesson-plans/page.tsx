@@ -2,6 +2,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PlanForm, StatusButtons, type TopicGroup } from './plan-forms';
+import { DatePicker } from '@/components/ui/date-picker';
 
 type SearchParams = { week?: string; assignment?: string; teacher?: string };
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
@@ -67,7 +68,7 @@ export default async function LessonPlansPage({ searchParams }: { searchParams: 
       <form method="get" className="flex flex-wrap items-end gap-3 text-sm">
         <label className="space-y-1">
           <span className="block text-muted-foreground">Week of</span>
-          <input type="date" name="week" defaultValue={week} className="h-9 rounded-md border bg-background px-2" />
+          <DatePicker name="week" defaultValue={week} className="w-44" />
         </label>
         {assignments.length > 0 && (
           <label className="space-y-1">

@@ -2,6 +2,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { formatDatePk, todayPk } from '@/lib/dates';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { DatePicker } from '@/components/ui/date-picker';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,7 +43,7 @@ export default async function WithdrawalRegisterPage({ searchParams }: { searchP
         ].map((f) => (
           <label key={f.name} className="space-y-1">
             <span className="block text-muted-foreground">{f.label}</span>
-            <input name={f.name} type="date" defaultValue={f.value} className="h-9 rounded-md border bg-background px-2" />
+            <DatePicker name={f.name} defaultValue={f.value} className="w-44" />
           </label>
         ))}
         <button type="submit" className="h-9 rounded-md border px-3">

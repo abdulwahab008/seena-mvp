@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { invigilationExclusionSchema, type InvigilationExclusionInput } from '@/lib/validation';
@@ -11,6 +11,7 @@ import { addDuty, addExclusion, notifyRoster, removeDuty, removeExclusion, runAs
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { DatePicker } from '@/components/ui/date-picker';
 
 export type StaffOption = { userId: string; name: string };
 
@@ -179,7 +180,7 @@ export function ExclusionForm({ examTermId, staff }: { examTermId: string; staff
       </div>
       <div className="space-y-1">
         <Label htmlFor="exDate">Unavailable on</Label>
-        <Input id="exDate" type="date" {...form.register('date')} />
+        <Controller control={form.control} name="date" render={({ field }) => <DatePicker id="exDate" value={field.value ?? ''} onChange={field.onChange} onBlur={field.onBlur} />} />
       </div>
       <div className="space-y-1">
         <Label htmlFor="exReason">Reason</Label>

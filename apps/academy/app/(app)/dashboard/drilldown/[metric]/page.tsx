@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ExportDrilldownButton } from '../export-button';
 import { formatDateTimePk } from '@/lib/dates';
+import { DatePicker } from '@/components/ui/date-picker';
 
 // FR-S04: the rows behind a dashboard number. Reads the live drill-down views
 // (security_invoker, so the base tables' RLS bounds what comes back).
@@ -128,7 +129,7 @@ export default async function DrilldownPage({ params, searchParams }: { params: 
               {campusId && <input type="hidden" name="campus" value={campusId} />}
               <label className="flex items-center gap-2">
                 <span className="text-muted-foreground">{slug === 'absentees' ? 'Day' : 'Month containing'}</span>
-                <input type="date" name="day" defaultValue={day} className="h-9 rounded-md border bg-background px-2" />
+                <DatePicker name="day" defaultValue={day} className="w-44" />
               </label>
               <button type="submit" className="h-9 rounded-md border px-3">
                 Show

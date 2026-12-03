@@ -1,7 +1,7 @@
 'use client';
 
 import { useTransition } from 'react';
-import { useForm, type FieldValues, type Path, type UseFormRegister } from 'react-hook-form';
+import { useForm, Controller, type FieldValues, type Path, type UseFormRegister } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
@@ -11,14 +11,15 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { DatePicker } from '@/components/ui/date-picker';
 import { addDonation, addDonor, addSponsorship, applySponsorships, endSponsorship } from './actions';
 import { donationSchema, donorSchema, sponsorshipSchema, type DonationInput, type DonorInput, type SponsorshipInput } from './schema';
 
 const SELECT = 'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm';
 type Option = { id: string; label: string };
 
-function Field<T extends FieldValues>({ id, label, name, register, error, type, options }: {
-  id: string; label: string; name: Path<T>; register: UseFormRegister<T>; error?: string; type?: string; options?: Option[];
+function Field<T extends FieldValues>({ id, label, name, register, error, options }: {
+  id: string; label: string; name: Path<T>; register: UseFormRegister<T>; error?: string; options?: Option[];
 }) {
   return (
     <div className="space-y-1">
@@ -32,7 +33,7 @@ function Field<T extends FieldValues>({ id, label, name, register, error, type, 
           ))}
         </select>
       ) : (
-        <Input id={id} type={type} {...register(name)} />
+        <Input id={id} {...register(name)} />
       )}
       {error && <p className="text-sm text-destructive">{error}</p>}
     </div>
@@ -97,7 +98,11 @@ export function DonationForm({ donors }: { donors: Option[] }) {
         <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-2" noValidate>
           <Field id="do-donor" label="Donor" name="donorId" register={form.register} error={e.donorId?.message} options={[{ id: '', label: 'Choose…' }, ...donors]} />
           <Field id="do-amount" label="Amount (PKR)" name="amount" register={form.register} error={e.amount?.message} />
-          <Field id="do-date" label="Received on" name="receivedOn" type="date" register={form.register} error={e.receivedOn?.message} />
+          <div className="space-y-1">
+            <Label htmlFor="do-date">Received on</Label>
+            <Controller control={form.control} name="receivedOn" render={({ field }) => <DatePicker id="do-date" value={field.value ?? ''} onChange={field.onChange} onBlur={field.onBlur} />} />
+            {e.receivedOn?.message && <p className="text-sm text-destructive">{e.receivedOn.message}</p>}
+          </div>
           <Field id="do-mode" label="Mode" name="mode" register={form.register} options={MODES} />
           <Field id="do-purpose" label="Purpose" name="purpose" register={form.register} options={PURPOSES} />
           <Field id="do-ref" label="Reference" name="reference" register={form.register} />

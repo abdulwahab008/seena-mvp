@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { exportRequestSchema, type ExportRequestInput } from '@/lib/validation';
@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { DatePicker } from '@/components/ui/date-picker';
 
 export type DatasetOption = { key: 'students' | 'fee_collection' | 'fee_defaulters'; label: string };
 
@@ -50,11 +51,11 @@ export function ExportForm({ datasets }: { datasets: DatasetOption[] }) {
         <>
           <div className="space-y-2">
             <Label htmlFor="from">From</Label>
-            <Input id="from" type="date" {...form.register('from')} />
+            <Controller control={form.control} name="from" render={({ field }) => <DatePicker id="from" value={field.value ?? ''} onChange={field.onChange} onBlur={field.onBlur} />} />
           </div>
           <div className="space-y-2">
             <Label htmlFor="to">To</Label>
-            <Input id="to" type="date" {...form.register('to')} />
+            <Controller control={form.control} name="to" render={({ field }) => <DatePicker id="to" value={field.value ?? ''} onChange={field.onChange} onBlur={field.onBlur} />} />
           </div>
         </>
       )}

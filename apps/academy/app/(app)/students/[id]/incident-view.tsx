@@ -1,7 +1,7 @@
 'use client';
 
 import { useTransition } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { DatePicker } from '@/components/ui/date-picker';
 
 export type IncidentRow = {
   id: string;
@@ -48,7 +49,7 @@ const SELECT = 'flex h-10 w-full rounded-md border border-input bg-background px
 
 export function IncidentView({ studentId, incidents }: { studentId: string; incidents: IncidentRow[] }) {
   const [pending, startTransition] = useTransition();
-  const { register, handleSubmit, reset, formState: { errors } } = useForm<Values>({
+  const { register, control, handleSubmit, reset, formState: { errors } } = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: { occurredOn: todayPk(), category: 'behaviour', severity: 'minor', parentInformed: false },
   });
@@ -87,7 +88,7 @@ export function IncidentView({ studentId, incidents }: { studentId: string; inci
         <form onSubmit={onSubmit} className="mt-3 grid gap-3 sm:grid-cols-3" noValidate>
           <div className="space-y-1">
             <Label htmlFor="inc-date">Date</Label>
-            <Input id="inc-date" type="date" max={todayPk()} {...register('occurredOn')} />
+            <Controller control={control} name="occurredOn" render={({ field }) => <DatePicker id="inc-date" max={todayPk()} value={field.value ?? ''} onChange={field.onChange} onBlur={field.onBlur} />} />
           </div>
           <div className="space-y-1">
             <Label htmlFor="inc-category">Type</Label>

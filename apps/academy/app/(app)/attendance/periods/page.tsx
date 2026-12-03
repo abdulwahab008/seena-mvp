@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { PeriodForm } from './period-form';
+import { DatePicker } from '@/components/ui/date-picker';
 
 type SearchParams = { date?: string; slot?: string };
 const STATUS = ['present', 'absent', 'late', 'half_day', 'excused'] as const;
@@ -36,7 +37,7 @@ export default async function PeriodAttendancePage({ searchParams }: { searchPar
       <form method="get" className="flex flex-wrap items-end gap-3 text-sm">
         <label className="space-y-1">
           <span className="block text-muted-foreground">Date</span>
-          <input type="date" name="date" defaultValue={date} className="h-9 rounded-md border bg-background px-2" />
+          <DatePicker name="date" defaultValue={date} className="w-44" />
         </label>
         <button type="submit" className="h-9 rounded-md border px-3">
           Show my periods

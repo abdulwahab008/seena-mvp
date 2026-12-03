@@ -8,6 +8,9 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Button } from '@/components/ui/button';
+import Link from 'next/link';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { ProgramForm } from './program-form';
 
 export const dynamic = 'force-dynamic';
@@ -33,21 +36,30 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <PageHeader title="Staff training" description="Record workshops and courses, who attended, and each person's CPD hours for the year." />
+      <PageHeader title="Staff training" description="Record workshops and courses and who attended. Each person's training hours for the year add up automatically." />
       <div className="grid gap-6 lg:grid-cols-[1fr_24rem]">
         <div className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">CPD hours in {year}</CardTitle>
+              <div className="flex items-center justify-between gap-2">
+                <CardTitle className="text-base">Training hours in {year}</CardTitle>
+                <span className="flex items-center gap-1">
+                  <Button asChild variant="outline" size="sm" aria-label="Previous year">
+                    <Link href={`/staff/training?year=${year - 1}`}>
+                      <ChevronLeft className="h-4 w-4" />
+                    </Link>
+                  </Button>
+                  {year < thisYear + 1 && (
+                    <Button asChild variant="outline" size="sm" aria-label="Next year">
+                      <Link href={`/staff/training?year=${year + 1}`}>
+                        <ChevronRight className="h-4 w-4" />
+                      </Link>
+                    </Button>
+                  )}
+                </span>
+              </div>
             </CardHeader>
             <CardContent>
-              <form method="get" className="mb-3 flex items-center gap-2 text-sm">
-                <label htmlFor="cpd-year">Year</label>
-                <input id="cpd-year" name="year" type="number" defaultValue={year} className="h-9 w-24 rounded-md border bg-background px-2" />
-                <button type="submit" className="h-9 rounded-md border px-3">
-                  Show
-                </button>
-              </form>
               {(cpd ?? []).length === 0 ? (
                 <p className="text-sm text-muted-foreground">No active staff on this campus.</p>
               ) : (
@@ -56,8 +68,8 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
                     <TableRow>
                       <TableHead>Staff</TableHead>
                       <TableHead className="text-right">Hours</TableHead>
-                      <TableHead className="text-right">Programs</TableHead>
-                      <TableHead>Mandatory</TableHead>
+                      <TableHead className="text-right">Sessions</TableHead>
+                      <TableHead>Required training</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -66,7 +78,7 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
                         <TableCell>{c.full_name}</TableCell>
                         <TableCell className="text-right">{Number(c.hours)}</TableCell>
                         <TableCell className="text-right">{c.programs}</TableCell>
-                        <TableCell>{c.mandatory_missed > 0 ? <Badge variant="warning">{c.mandatory_missed} missed</Badge> : <Badge variant="success">Up to date</Badge>}</TableCell>
+                        <TableCell>{c.mandatory_missed > 0 ? <Badge variant="warning">Missed {c.mandatory_missed}</Badge> : <Badge variant="success">Up to date</Badge>}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -76,21 +88,36 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
           </Card>
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Programs</CardTitle>
+              <CardTitle className="text-base">Sessions held</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-2 text-sm">
-              {(programs ?? []).length === 0 && <p className="text-muted-foreground">None recorded yet.</p>}
-              {(programs ?? []).map((p) => (
-                <div key={p.id} className="flex flex-wrap justify-between gap-2 border-b pb-2">
-                  <span>
-                    <span className="font-medium">{p.title}</span>
-                    {p.provider ? ` · ${p.provider}` : ''} {p.is_mandatory && <Badge variant="outline">mandatory</Badge>}
-                  </span>
-                  <span className="text-muted-foreground">
-                    {formatDatePk(p.held_on)} · {Number(p.hours)} h · {(p.training_attendance ?? []).length} attended
-                  </span>
-                </div>
-              ))}
+            <CardContent>
+              {(programs ?? []).length === 0 ? (
+                <p className="text-sm text-muted-foreground">None recorded yet. Use the form to add the first one.</p>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Session</TableHead>
+                      <TableHead>Date</TableHead>
+                      <TableHead className="text-right">Hours</TableHead>
+                      <TableHead className="text-right">Attended</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {(programs ?? []).map((p) => (
+                      <TableRow key={p.id}>
+                        <TableCell>
+                          <span className="font-medium">{p.title}</span> {p.is_mandatory && <Badge variant="outline">Required</Badge>}
+                          {p.provider && <span className="block text-xs text-muted-foreground">{p.provider}</span>}
+                        </TableCell>
+                        <TableCell className="text-muted-foreground">{formatDatePk(p.held_on)}</TableCell>
+                        <TableCell className="text-right tabular-nums">{Number(p.hours)}</TableCell>
+                        <TableCell className="text-right tabular-nums">{(p.training_attendance ?? []).length}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
             </CardContent>
           </Card>
         </div>

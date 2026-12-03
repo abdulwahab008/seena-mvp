@@ -11,6 +11,7 @@ test('HR posts an opening, scores the interview, makes an offer, hires, and sees
   await page.getByRole('button', { name: 'Post opening' }).click();
   await expect(page.getByRole('link', { name: /Maths Teacher/ })).toBeVisible();
 
+  await page.getByRole('button', { name: 'New applicant' }).click();
   await page.getByLabel('Candidate name').fill('Ayesha Khan');
   await page.getByLabel('Qualification').fill('MSc Mathematics');
   await page.getByRole('button', { name: 'Add applicant' }).click();

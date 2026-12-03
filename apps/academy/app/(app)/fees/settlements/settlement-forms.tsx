@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { disburseSettlementSchema, proposeSettlementSchema, type DisburseSettlementInput, type ProposeSettlementInput } from '@/lib/validation';
@@ -10,6 +10,7 @@ import { decideSettlement, disburseSettlement, previewSettlement, proposeSettlem
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { DatePicker } from '@/components/ui/date-picker';
 
 const pkr = (paisa: number) => `PKR ${(paisa / 100).toLocaleString('en-PK')}`;
 const selectClass = 'h-10 w-full rounded-md border bg-background px-3 text-sm';
@@ -49,7 +50,7 @@ export function ProposeForm() {
       </div>
       <div className="space-y-2">
         <Label htmlFor="leavingDate">Leaving date</Label>
-        <Input id="leavingDate" type="date" {...form.register('leavingDate')} />
+        <Controller control={form.control} name="leavingDate" render={({ field }) => <DatePicker id="leavingDate" value={field.value ?? ''} onChange={field.onChange} onBlur={field.onBlur} />} />
         {form.formState.errors.leavingDate && <p className="text-sm text-destructive">{form.formState.errors.leavingDate.message}</p>}
       </div>
       <div className="space-y-2">

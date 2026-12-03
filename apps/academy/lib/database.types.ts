@@ -50483,6 +50483,16 @@ export type Database = {
           substitution_status: Database['public']['Enums']['substitution_status']
         }[]
       }
+      get_my_teaching_week: {
+        Args: { p_iso_week: string }
+        Returns: {
+          contracted_periods: number | null
+          delivered_periods: number
+          not_delivered_periods: number
+          substituted_periods: number
+          timetabled_periods: number
+        }[]
+      }
       get_teacher_workload: {
         Args: { p_campus: string; p_iso_week: string }
         Returns: {
@@ -53137,6 +53147,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      assign_support_ticket: {
+        Args: { p_assignee: string | null; p_ticket_id: string }
+        Returns: undefined
+      }
       set_campus_board_name: {
         Args: {
           p_board: Database['public']['Enums']['board']
@@ -53144,6 +53158,10 @@ export type Database = {
           p_board_name: string
           p_campus_id: string
         }
+        Returns: undefined
+      }
+      set_remark_approval: {
+        Args: { p_campus_id: string; p_required: boolean }
         Returns: undefined
       }
       set_campus_feature_flag: {

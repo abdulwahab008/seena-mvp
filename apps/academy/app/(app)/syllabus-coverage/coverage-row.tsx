@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { saveCoverage } from './actions';
 import { Button } from '@/components/ui/button';
+import { DatePicker } from '@/components/ui/date-picker';
 
 export type CoverageUnit = {
   unitId: string;
@@ -60,10 +61,10 @@ export function CoverageRow({ sectionId, subjectId, unit }: { sectionId: string;
         </select>
       </td>
       <td className="pr-2">
-        <input type="date" aria-label={`Started on for ${unit.title}`} value={startedOn} disabled={status === 'not_started'} onChange={(e) => setStartedOn(e.target.value)} className="h-9 rounded-md border bg-background px-2" />
+        <DatePicker aria-label={`Started on for ${unit.title}`} value={startedOn} disabled={status === 'not_started'} onChange={setStartedOn} className="w-44" />
       </td>
       <td className="pr-2">
-        <input type="date" aria-label={`Completed on for ${unit.title}`} value={completedOn} disabled={status !== 'completed'} onChange={(e) => setCompletedOn(e.target.value)} className="h-9 rounded-md border bg-background px-2" />
+        <DatePicker aria-label={`Completed on for ${unit.title}`} value={completedOn} disabled={status !== 'completed'} onChange={setCompletedOn} className="w-44" />
       </td>
       <td className="pr-2">
         <input type="number" min={0} aria-label={`Periods used for ${unit.title}`} value={periods} onChange={(e) => setPeriods(e.target.value)} className="h-9 w-20 rounded-md border bg-background px-2" />

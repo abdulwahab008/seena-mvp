@@ -22,6 +22,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { todayPk } from '@/lib/dates';
+import { DatePicker } from '@/components/ui/date-picker';
 
 interface Props {
   initialStructures: EmployeeSalaryStructureRow[];
@@ -246,23 +247,12 @@ export function StructuresDesk({ initialStructures, staffList, payScales }: Prop
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <Label htmlFor="start_date">Effective Start Date *</Label>
-              <Input
-                id="start_date"
-                name="start_date"
-                type="date"
-                defaultValue={todayPk()}
-                required
-              />
+              <DatePicker id="start_date" name="start_date" defaultValue={todayPk()} required />
             </div>
 
             <div className="space-y-1.5">
               <Label htmlFor="end_date">Effective End Date</Label>
-              <Input
-                id="end_date"
-                name="end_date"
-                type="date"
-                placeholder="Leave blank for open-ended"
-              />
+              <DatePicker id="end_date" name="end_date" placeholder="Leave blank for open-ended" />
             </div>
           </div>
 

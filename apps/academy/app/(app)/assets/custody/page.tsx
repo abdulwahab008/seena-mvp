@@ -5,6 +5,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { ActionForm } from '@/components/action-form';
 import { acknowledgeCustodyAction, issueCustodyAction, returnCustodyAction } from './actions';
 import { ClearanceChecker, RequestOtpButton } from './custody-widgets';
+import { DatePicker } from '@/components/ui/date-picker';
 
 type SearchParams = { asof?: string };
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
@@ -126,7 +127,7 @@ export default async function CustodyPage({ searchParams }: { searchParams: Prom
           <form method="get" className="flex items-end gap-2">
             <label className="space-y-1">
               <span className="block text-muted-foreground">As at</span>
-              <input type="date" name="asof" defaultValue={asOf} className="h-9 rounded-md border bg-background px-2" />
+              <DatePicker name="asof" defaultValue={asOf} className="w-44" />
             </label>
             <button type="submit" className="h-9 rounded-md border px-3" data-testid="asof-show">
               Show

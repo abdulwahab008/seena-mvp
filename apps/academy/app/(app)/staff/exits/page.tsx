@@ -3,6 +3,9 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { getCurrentActor, one } from '@/lib/hr/current-role';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { PageHeader } from '@/components/ui/page-header';
+import { formatDatePk } from '@/lib/dates';
+import { StartExitButton } from './exit-forms';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,17 +25,22 @@ export default async function StaffExitsPage() {
     const items = (e.items ?? []) as Item[];
     return { ...e, staff: one(e.staff), items, outstanding: items.filter((i) => i.is_mandatory && !i.cleared_at && !i.waived_at) };
   });
+  const canStart = ['super_admin', 'owner', 'hr_manager'].includes(actor?.role ?? '');
+  const leaving = new Set((exits ?? []).filter((e) => e.status !== 'completed').map((e) => one(e.staff)?.employee_code));
+  const { data: staff } = canStart ? await supabase.from('staff').select('id, full_name, employee_code').neq('employment_status', 'exited').order('full_name') : { data: [] };
   const mine = rows.filter((e) => e.status !== 'completed').flatMap((e) => e.outstanding.filter((i) => i.owner_role === actor?.role).map((i) => ({ exit: e, item: i })));
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Staff exits</h1>
-        <p className="text-sm text-muted-foreground">
-          An exit completes only when every department has signed off (or HR has recorded a waiver with a reason). Completing it revokes the person&apos;s access immediately; their record is kept.
-          Start an exit from the person&apos;s profile.
-        </p>
-      </div>
+      <PageHeader
+        title="Staff exits"
+        description="When someone leaves: each department signs off its part of the checklist, HR prepares the final settlement, then completes the exit. Their login stops working at once; their record is kept."
+        actions={
+          canStart ? (
+            <StartExitButton staff={(staff ?? []).filter((s) => !leaving.has(s.employee_code)).map((s) => ({ id: s.id, name: `${s.full_name} (${s.employee_code})` }))} />
+          ) : undefined
+        }
+      />
 
       {mine.length > 0 && (
         <Card data-testid="my-clearance">
@@ -67,7 +75,7 @@ export default async function StaffExitsPage() {
                   {e.staff?.full_name}
                 </Link>{' '}
                 <span className="text-xs text-muted-foreground">
-                  {e.exit_type.replace('_', ' ')} · last day {e.last_working_date}
+                  {e.exit_type.replace('_', ' ')} · last day {formatDatePk(e.last_working_date)}
                   {e.notice_shortfall_days > 0 ? ` · notice short by ${e.notice_shortfall_days} day(s)` : ''}
                 </span>
               </span>

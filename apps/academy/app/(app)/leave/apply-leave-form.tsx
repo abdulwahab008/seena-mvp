@@ -4,7 +4,8 @@ import { useState, useEffect, useTransition } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { applyLeave, getStaffLeaveBalances } from './actions';
+import { applyLeave, getStaffLeaveBalances, initializeStandardLeavePolicies } from './actions';
+import { useRouter } from 'next/navigation';
 import { applyLeaveSchema, type ApplyLeaveInput } from '@/lib/validation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -44,6 +45,15 @@ export function ApplyLeaveForm({
 }) {
   const [pending, startTransition] = useTransition();
   const [fetchingStaff, startStaffTransition] = useTransition();
+  const [creatingTypes, startCreatingTypes] = useTransition();
+  const router = useRouter();
+  const addStandardTypes = () =>
+    startCreatingTypes(async () => {
+      const r = await initializeStandardLeavePolicies();
+      if (r.error) return void toast.error(r.error);
+      toast.success('Standard leave types are ready: Casual, Sick and Unpaid.');
+      router.refresh();
+    });
 
   // Selected staff ID: default to current staffId or first staff member in staffList
   const [selectedStaffId, setSelectedStaffId] = useState<string>(
@@ -196,10 +206,14 @@ export function ApplyLeaveForm({
         </div>
         <div className="flex flex-wrap gap-2">
           {activeLeaveTypes.length === 0 ? (
-            <p className="text-xs text-muted-foreground italic">
-              No leave types yet.{' '}
-              {isApprover ? 'Add them under the Policies & Quotas tab, e.g. Casual and Sick leave.' : 'Ask the principal or HR to set them up.'}
-            </p>
+            <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+              <span>No leave types yet. {isApprover ? 'Create Casual, Sick and Unpaid leave in one click, or add your own under Policies & Quotas.' : 'Ask the principal or HR to set them up.'}</span>
+              {isApprover && (
+                <Button type="button" size="sm" disabled={creatingTypes} onClick={addStandardTypes} data-testid="add-standard-leave-types">
+                  {creatingTypes ? 'Adding…' : 'Add standard leave types'}
+                </Button>
+              )}
+            </div>
           ) : (
             activeLeaveTypes.map((t) => (
               <span

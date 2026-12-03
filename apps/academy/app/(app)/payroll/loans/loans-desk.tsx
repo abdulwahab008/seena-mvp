@@ -24,6 +24,7 @@ import {
   ArrowDownCircle,
 } from 'lucide-react';
 import { todayPk } from '@/lib/dates';
+import { DatePicker } from '@/components/ui/date-picker';
 
 interface Props {
   initialLoans: StaffLoanSummaryRow[];
@@ -304,25 +305,13 @@ export function LoansDesk({ initialLoans, staffList }: Props) {
 
             <div className="space-y-1.5">
               <Label htmlFor="disbursed_at">Disbursement Date</Label>
-              <Input
-                id="disbursed_at"
-                name="disbursed_at"
-                type="date"
-                defaultValue={todayPk()}
-                required
-              />
+              <DatePicker id="disbursed_at" name="disbursed_at" defaultValue={todayPk()} required />
             </div>
           </div>
 
           <div className="space-y-1.5">
             <Label htmlFor="repayment_start_month">Recovery Start Month</Label>
-            <Input
-              id="repayment_start_month"
-              name="repayment_start_month"
-              type="date"
-              defaultValue={new Date().toISOString().slice(0, 7) + '-01'}
-              required
-            />
+            <DatePicker id="repayment_start_month" name="repayment_start_month" defaultValue={new Date().toISOString().slice(0, 7) + '-01'} required />
           </div>
 
           <div className="space-y-1.5">

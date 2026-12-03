@@ -1,136 +1,92 @@
 import { supabaseServer } from '@/lib/supabase/server';
-import { requireSession } from '@/lib/auth/require-session';
-import { RemarksDesk } from './remarks-desk';
+import { getCurrentActor, one } from '@/lib/hr/current-role';
+import { PageHeader } from '@/components/ui/page-header';
+import { RemarksDesk, type Note, type StudentOption } from './remarks-desk';
 
-export const metadata = {
-  title: 'Teacher Remarks & Moderation | Classora',
-};
+export const metadata = { title: 'Notes for parents | Classora' };
+export const dynamic = 'force-dynamic';
+
+const LEADERS = ['super_admin', 'owner', 'principal', 'vice_principal'];
+const APPROVERS = ['super_admin', 'owner', 'principal'];
 
 export default async function StaffRemarksPage() {
-  const user = await requireSession();
+  const actor = await getCurrentActor();
   const supabase = await supabaseServer();
-  const client = supabase as any;
+  const role = actor?.role ?? '';
+  const isLeader = LEADERS.includes(role);
 
-  // 1. Fetch current user role from app_user
-  const { data: appUser } = await client
-    .from('app_user')
-    .select('app_role, full_name')
-    .eq('user_id', user.id)
-    .maybeSingle();
-
-  const currentUserId = user.id;
-  const userRole = appUser?.app_role || 'class_teacher';
-
-  // 2. Fetch accessible students
-  const { data: studentsData } = await client
-    .from('student')
-    .select('id, name_en, name_ur, gr_number')
-    .eq('status', 'active')
-    .order('name_en', { ascending: true })
-    .limit(100);
-
-  // 3. Fetch remarks and versions directly (resilient to PostgREST relationship caching)
-  const { data: remarksData } = await client
-    .from('student_remark')
-    .select(`
-      id,
-      student_id,
-      author_id,
-      status,
-      current_version_id,
-      created_at,
-      student:student_id (name_en, gr_number)
-    `)
-    .order('created_at', { ascending: false });
-
-  const { data: allVersions } = await client
-    .from('student_remark_version')
-    .select('*')
-    .order('version_number', { ascending: true });
-
-  const { data: authors } = await client
-    .from('app_user')
-    .select('user_id, full_name');
-
-  const authorMap = new Map<string, string>((authors || []).map((a: any) => [a.user_id, a.full_name]));
-  const studentMap = new Map<string, any>((studentsData || []).map((s: any) => [s.id, s]));
-  const remarkMap = new Map<string, any>((remarksData || []).map((r: any) => [r.id, r]));
-
-  const versionsByRemark = new Map<string, any[]>();
-  for (const v of allVersions || []) {
-    const list = versionsByRemark.get(v.remark_id) || [];
-    list.push(v);
-    versionsByRemark.set(v.remark_id, list);
+  // Leaders write about any student; a teacher only about students in the sections they teach.
+  let students: StudentOption[] = [];
+  if (isLeader) {
+    const { data } = await supabase.from('student').select('id, name_en, gr_number').eq('status', 'active').order('name_en');
+    students = (data ?? []).map((s) => ({ id: s.id, name: s.name_en, gr: s.gr_number }));
+  } else if (actor) {
+    const [{ data: ct }, { data: st }] = await Promise.all([
+      supabase.from('section_class_teacher').select('section_id').eq('staff_id', actor.userId).is('effective_to', null),
+      supabase.from('section_subject_teacher').select('section_id').eq('staff_id', actor.userId).is('effective_to', null),
+    ]);
+    const sectionIds = [...new Set([...(ct ?? []), ...(st ?? [])].map((r) => r.section_id))];
+    if (sectionIds.length) {
+      const { data } = await supabase
+        .from('enrolment')
+        .select('student:student_id(id, name_en, gr_number), class_section:section_id(name, class_level(name_en))')
+        .in('section_id', sectionIds)
+        .eq('status', 'active');
+      students = (data ?? [])
+        .flatMap((e): StudentOption[] => {
+          const s = one(e.student);
+          const sec = one(e.class_section);
+          return s ? [{ id: s.id, name: s.name_en, gr: s.gr_number, cls: sec ? `${one(sec.class_level)?.name_en ?? ''} ${sec.name}`.trim() : undefined }] : [];
+        })
+        .sort((a, b) => a.name.localeCompare(b.name));
+    }
   }
 
-  const remarks = (remarksData || []).map((r: any) => ({
-    id: r.id,
-    student_id: r.student_id,
-    student_name: r.student?.name_en || 'Unknown Student',
-    student_gr: r.student?.gr_number || '',
-    author_id: r.author_id,
-    author_name: authorMap.get(r.author_id) || 'Staff Member',
-    status: r.status,
-    current_version_id: r.current_version_id,
-    created_at: r.created_at,
-    versions: versionsByRemark.get(r.id) || [],
-  }));
+  const [{ data: remarks }, { data: versions }, { data: authors }, { data: campuses }, { data: policies }] = await Promise.all([
+    supabase.from('student_remark').select('id, author_id, status, current_version_id, campus_id, student:student_id(name_en, gr_number)').order('created_at', { ascending: false }).limit(300),
+    supabase.from('student_remark_version').select('id, remark_id, version_number, body, language, status, rejection_reason, created_at').order('version_number', { ascending: false }),
+    supabase.from('app_user').select('user_id, full_name'),
+    supabase.from('campus').select('id, name').eq('status', 'active').order('name'),
+    supabase.from('campus_portal_policy').select('campus_id, require_remark_approval'),
+  ]);
 
-  // 4. Resolve pending versions awaiting moderation
-  const pendingVersions = (allVersions || [])
-    .filter((v: any) => v.status === 'pending')
-    .map((p: any) => {
-      const remark = remarkMap.get(p.remark_id);
-      const student = remark ? studentMap.get(remark.student_id) : null;
-      return {
-        version_id: p.id,
-        remark_id: p.remark_id,
-        student_name: student?.name_en || remark?.student?.name_en || 'Student',
-        student_gr: student?.gr_number || remark?.student?.gr_number || '',
-        author_name: remark ? authorMap.get(remark.author_id) || 'Teacher' : 'Teacher',
-        version_number: p.version_number,
-        body: p.body,
-        language: p.language,
-        created_at: p.created_at,
-      };
-    });
+  const authorName = new Map((authors ?? []).map((a) => [a.user_id, a.full_name]));
+  const latest = new Map<string, NonNullable<typeof versions>[number]>();
+  for (const v of versions ?? []) if (!latest.has(v.remark_id)) latest.set(v.remark_id, v);
 
-  // 5. Fetch campus policies
-  const { data: campusesData } = await client
-    .from('campus')
-    .select('id, name')
-    .eq('status', 'active')
-    .order('name');
+  const notes: Note[] = (remarks ?? []).flatMap((r) => {
+    const v = latest.get(r.id);
+    if (!v) return [];
+    const student = one(r.student);
+    return [
+      {
+        remarkId: r.id,
+        versionId: v.id,
+        student: student?.name_en ?? 'Student',
+        gr: student?.gr_number ?? '',
+        author: authorName.get(r.author_id) ?? 'Staff member',
+        mine: r.author_id === actor?.userId,
+        body: v.body,
+        language: v.language === 'ur' ? 'ur' : 'en',
+        status: v.status === 'approved' || v.status === 'rejected' ? v.status : 'pending',
+        reason: v.rejection_reason,
+        written: v.created_at,
+        // An edit waiting for approval leaves the earlier approved text in front of parents.
+        parentsSeeEarlier: v.status !== 'approved' && r.current_version_id !== null && r.current_version_id !== v.id,
+      },
+    ];
+  });
 
-  const { data: policiesData } = await client
-    .from('campus_portal_policy')
-    .select('*');
-
-  const policyMap = new Map((policiesData || []).map((p: any) => [p.campus_id, p.require_remark_approval]));
-
-  const policies = (campusesData || []).map((c: any) => ({
-    campus_id: c.id,
-    campus_name: c.name,
-    require_remark_approval: policyMap.has(c.id) ? policyMap.get(c.id) : true,
-  }));
+  const policyOf = new Map((policies ?? []).map((p) => [p.campus_id, p.require_remark_approval]));
+  const settings = (campuses ?? []).map((c) => ({ campusId: c.id, campus: c.name, approvalRequired: policyOf.get(c.id) ?? true }));
 
   return (
-    <div className="p-6 space-y-6 max-w-6xl mx-auto">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Student Remarks & Moderation</h1>
-        <p className="text-sm text-muted-foreground">
-          Author, moderate, and manage official guardian notes with immutable PECA-compliant versioning.
-        </p>
-      </div>
-
-      <RemarksDesk
-        students={studentsData || []}
-        remarks={remarks}
-        pendingVersions={pendingVersions}
-        policies={policies}
-        currentUserId={currentUserId}
-        userRole={userRole}
+    <>
+      <PageHeader
+        title="Notes for parents"
+        description="Short notes about a student that parents read in the parent app, for example progress, behaviour or something to work on at home."
       />
-    </div>
+      <RemarksDesk students={students} notes={notes} settings={settings} canApprove={APPROVERS.includes(role)} />
+    </>
   );
 }

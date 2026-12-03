@@ -155,7 +155,7 @@ export function LeaveDashboard({
       if (res.error) {
         toast.error(res.error);
       } else {
-        toast.success('Standard school leave policies synchronized successfully.');
+        toast.success('Standard leave types are ready: Casual, Sick and Unpaid.');
       }
     });
   };
@@ -266,7 +266,7 @@ export function LeaveDashboard({
                 className="gap-1.5 text-xs h-9"
               >
                 <RotateCcw className={cn('h-3.5 w-3.5', syncing && 'animate-spin')} />
-                {syncing ? 'Syncing…' : 'Reset Standard Quotas'}
+                {syncing ? 'Adding…' : 'Add standard leave types'}
               </Button>
             </div>
           ) : undefined
@@ -566,7 +566,7 @@ export function LeaveDashboard({
                       className="text-xs h-8 gap-1.5"
                     >
                       <RotateCcw className={cn('h-3.5 w-3.5', syncing && 'animate-spin')} />
-                      {syncing ? 'Syncing…' : 'Reset Standard Quotas'}
+                      {syncing ? 'Adding…' : 'Add standard leave types'}
                     </Button>
                   </div>
                 )}

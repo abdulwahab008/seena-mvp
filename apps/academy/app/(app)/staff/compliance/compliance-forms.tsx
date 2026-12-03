@@ -7,6 +7,7 @@ import { addComplianceDocument, renewDocument, runExpiryCheck, type ActionState 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { DatePicker } from '@/components/ui/date-picker';
 
 const initial: ActionState = { error: null };
 
@@ -44,7 +45,7 @@ export function AddDocumentForm({ staff, types }: { staff: { id: string; name: s
       </div>
       <div className="space-y-1">
         <Label htmlFor="expiresOn">Expires on</Label>
-        <Input id="expiresOn" name="expiresOn" type="date" required />
+        <DatePicker id="expiresOn" name="expiresOn" required />
       </div>
       <div className="space-y-1">
         <Label htmlFor="document">Scan (optional)</Label>
@@ -76,7 +77,7 @@ export function RenewForm({ documentId }: { documentId: string }) {
   return (
     <form action={action} className="flex items-center gap-2">
       <input type="hidden" name="documentId" value={documentId} />
-      <Input name="expiresOn" type="date" required aria-label="New expiry date" className="h-8 w-40" />
+      <DatePicker name="expiresOn" required aria-label="New expiry date" className="w-40" />
       <Button type="submit" size="sm" variant="outline" disabled={pending} data-testid="renew-document">
         Renew
       </Button>

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Modal } from '@/components/ui/modal';
+import { DatePicker } from '@/components/ui/date-picker';
 
 export type EditableStudent = {
   id: string;
@@ -92,7 +93,7 @@ export function EditStudentControl({ student, options }: { student: EditableStud
             </div>
             <div className="space-y-1">
               <Label htmlFor="edit-dob">Date of birth</Label>
-              <Input id="edit-dob" name="dob" type="date" defaultValue={student.dob} />
+              <DatePicker id="edit-dob" name="dob" defaultValue={student.dob} />
             </div>
             <div className="space-y-1">
               <Label htmlFor="edit-gender">Gender</Label>

@@ -5,26 +5,30 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { issueDisciplinaryAction, reinstateStaff, supersedeDisciplinaryRecord, type DisciplineState } from './discipline-actions';
 import { Button } from '@/components/ui/button';
+import { Modal } from '@/components/ui/modal';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { DatePicker } from '@/components/ui/date-picker';
 
 const initial: DisciplineState = { error: null };
 const selectCls = 'h-9 w-full rounded-md border bg-background px-2 text-sm';
 
-function useSuccess(state: DisciplineState) {
+function useSuccess(state: DisciplineState, then?: () => void) {
   const router = useRouter();
   useEffect(() => {
     if (state.message) {
       toast.success(state.message);
       router.refresh();
+      then?.();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, router]);
 }
 
-export function IssueForm({ staffId, canTerminate }: { staffId: string; canTerminate: boolean }) {
+export function IssueForm({ staffId, canTerminate, onDone }: { staffId: string; canTerminate: boolean; onDone?: () => void }) {
   const [state, action, pending] = useActionState(issueDisciplinaryAction, initial);
   const [type, setType] = useState('warning');
-  useSuccess(state);
+  useSuccess(state, onDone);
   return (
     <form action={action} className="space-y-3" data-testid="issue-disciplinary-form">
       <input type="hidden" name="staffId" value={staffId} />
@@ -49,11 +53,11 @@ export function IssueForm({ staffId, canTerminate }: { staffId: string; canTermi
           <>
             <div className="space-y-1">
               <Label htmlFor="suspendFrom">Suspended from</Label>
-              <Input id="suspendFrom" name="suspendFrom" type="date" />
+              <DatePicker id="suspendFrom" name="suspendFrom" />
             </div>
             <div className="space-y-1">
               <Label htmlFor="suspendTo">Suspended until</Label>
-              <Input id="suspendTo" name="suspendTo" type="date" />
+              <DatePicker id="suspendTo" name="suspendTo" />
             </div>
           </>
         )}
@@ -104,8 +108,8 @@ export function CorrectionForm({ staffId, recordId, isShowCause, isSuspension }:
       </div>
       {isSuspension && (
         <div className="grid gap-2 sm:grid-cols-2">
-          <Input name="suspendFrom" type="date" aria-label="New suspension start" />
-          <Input name="suspendTo" type="date" aria-label="New suspension end" />
+          <DatePicker name="suspendFrom" aria-label="New suspension start" />
+          <DatePicker name="suspendTo" aria-label="New suspension end" />
         </div>
       )}
       {state.error && <p role="alert" className="text-sm text-destructive">{state.error}</p>}
@@ -134,5 +138,38 @@ export function ReinstateForm({ staffId, recordId }: { staffId: string; recordId
       </Button>
       {state.error && <span role="alert" className="text-xs text-destructive">{state.error}</span>}
     </form>
+  );
+}
+
+/** Starts a disciplinary matter from the worklist: pick the person, then the same form as on their profile. */
+export function NewDisciplinaryButton({ staff, canTerminate }: { staff: { id: string; name: string }[]; canTerminate: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [staffId, setStaffId] = useState('');
+  const close = () => {
+    setOpen(false);
+    setStaffId('');
+  };
+  return (
+    <>
+      <Button onClick={() => setOpen(true)} data-testid="new-disciplinary">
+        New disciplinary action
+      </Button>
+      <Modal open={open} onClose={close} title="New disciplinary action" size="lg">
+        <div className="space-y-4">
+          <div className="space-y-1">
+            <Label htmlFor="disc-staff">Staff member</Label>
+            <select id="disc-staff" value={staffId} onChange={(e) => setStaffId(e.target.value)} className={selectCls}>
+              <option value="">Choose who this is about…</option>
+              {staff.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          {staffId && <IssueForm key={staffId} staffId={staffId} canTerminate={canTerminate} onDone={close} />}
+        </div>
+      </Modal>
+    </>
   );
 }

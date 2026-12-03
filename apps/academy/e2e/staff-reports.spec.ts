@@ -8,7 +8,8 @@ test('the staff reports hub opens a strength report that counts active staff', a
   await signInAs(page, owner.email);
 
   await page.goto('/staff/reports');
-  await page.getByTestId('report-row').filter({ hasText: 'Staff strength report' }).getByRole('link', { name: 'View' }).click();
+  await expect(page.getByTestId('staff-kpis')).toContainText('2');
+  await page.getByTestId('report-row').filter({ hasText: 'Staff strength' }).click();
   await expect(page.getByRole('heading', { name: 'Staff strength report' })).toBeVisible();
   const total = page.getByTestId('strength-row').locator('td').nth(4);
   await expect(page.getByTestId('strength-row')).toHaveCount(1);

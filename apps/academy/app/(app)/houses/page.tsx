@@ -2,6 +2,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AutoAssignPanel, DeleteHouseButton, HouseForm, MoveForm, PointsForm } from './house-forms';
 import { pickActiveCampus, pickSessionForCampus } from '@/lib/campus-context';
+import { DatePicker } from '@/components/ui/date-picker';
 
 type SearchParams = { from?: string; to?: string };
 const isoDate = /^\d{4}-\d{2}-\d{2}$/;
@@ -53,11 +54,11 @@ export default async function HousesPage({ searchParams }: { searchParams: Promi
           <form method="get" className="flex flex-wrap items-end gap-3">
             <label className="space-y-1">
               <span className="block text-muted-foreground">From</span>
-              <input type="date" name="from" defaultValue={from} className="h-9 rounded-md border bg-background px-2" />
+              <DatePicker name="from" defaultValue={from} className="w-44" />
             </label>
             <label className="space-y-1">
               <span className="block text-muted-foreground">To</span>
-              <input type="date" name="to" defaultValue={to} className="h-9 rounded-md border bg-background px-2" />
+              <DatePicker name="to" defaultValue={to} className="w-44" />
             </label>
             <button type="submit" className="h-9 rounded-md border px-3">
               Show

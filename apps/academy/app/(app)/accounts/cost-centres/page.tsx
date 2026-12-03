@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { CostCenterActiveButton, CostCenterForm } from './forms';
+import { DatePicker } from '@/components/ui/date-picker';
 
 export const dynamic = 'force-dynamic';
 
@@ -86,11 +87,11 @@ export default async function CostCentresPage({ searchParams }: { searchParams: 
           <form method="get" className="flex flex-wrap items-end gap-2 text-sm">
             <label className="space-y-1">
               <span className="block text-muted-foreground">From</span>
-              <input name="from" type="date" defaultValue={from} className="h-9 rounded-md border bg-background px-2" />
+              <DatePicker name="from" defaultValue={from} className="w-44" />
             </label>
             <label className="space-y-1">
               <span className="block text-muted-foreground">To</span>
-              <input name="to" type="date" defaultValue={to} className="h-9 rounded-md border bg-background px-2" />
+              <DatePicker name="to" defaultValue={to} className="w-44" />
             </label>
             <button type="submit" className="h-9 rounded-md border px-3">
               Show

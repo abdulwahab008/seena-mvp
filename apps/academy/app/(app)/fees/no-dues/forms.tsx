@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import {
@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useConfirm } from '@/components/use-confirm';
+import { DatePicker } from '@/components/ui/date-picker';
 
 const selectClass = 'h-10 w-full rounded-md border bg-background px-3 text-sm';
 type Result = { error: string | null };
@@ -75,7 +76,7 @@ export function RecordDepositForm() {
       </div>
       <div className="space-y-1">
         <Label htmlFor="depDate">Received on</Label>
-        <Input id="depDate" type="date" {...form.register('receivedOn')} />
+        <Controller control={form.control} name="receivedOn" render={({ field }) => <DatePicker id="depDate" value={field.value ?? ''} onChange={field.onChange} onBlur={field.onBlur} />} />
         {form.formState.errors.receivedOn && <p className="text-xs text-destructive">{form.formState.errors.receivedOn.message}</p>}
       </div>
       <div className="space-y-1">

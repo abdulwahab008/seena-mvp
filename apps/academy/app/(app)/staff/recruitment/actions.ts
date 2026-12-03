@@ -21,13 +21,17 @@ const openingSchema = z.object({
   positions: z.coerce.number().int().min(1).max(100),
   salaryRange: z.string().trim().max(100).optional(),
   description: z.string().trim().max(4000).optional(),
-  closesOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((v) => v >= todayPk(), 'The closing date cannot be in the past').optional().or(z.literal('')),
+  closesOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal('')),
+  openingId: z.string().uuid().optional(),
+  status: z.enum(['open', 'on_hold', 'closed']).optional(),
 });
 
 export async function saveOpening(input: unknown): Promise<{ error: string | null; id?: string }> {
   const p = openingSchema.safeParse(input);
   if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.' };
   const v = p.data;
+  // An existing opening may keep a closing date that has since passed.
+  if (!v.openingId && v.closesOn && v.closesOn < todayPk()) return { error: 'The closing date cannot be in the past' };
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('save_job_opening', {
     p_campus_id: v.campusId,
@@ -37,6 +41,8 @@ export async function saveOpening(input: unknown): Promise<{ error: string | nul
     p_salary_range: v.salaryRange ?? null,
     p_description: v.description ?? null,
     p_closes_on: v.closesOn || null,
+    p_status: v.status ?? 'open',
+    p_opening_id: v.openingId,
   });
   if (error) return { error: message(error.message) };
   revalidatePath('/staff/recruitment');

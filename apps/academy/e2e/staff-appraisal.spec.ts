@@ -21,14 +21,14 @@ test('a weighted appraisal is hidden until released, scores 80.00, and a dispute
   await page.getByLabel('Opens').fill(addDays(today(), -30));
   await page.getByLabel('Closes').fill(today());
   // weights add up to 99: the cycle can be saved as a draft but not published
-  await page.getByLabel(/Competencies and weights/).fill('Subject knowledge | 25\nLesson planning | 20\nClassroom management | 20\nAssessment and feedback | 15\nProfessionalism | 10\nCommunication | 9');
+  await page.getByLabel('Weight 6', { exact: true }).fill('9');
   await expect(page.getByTestId('weights-hint')).toContainText('not 100');
   await page.getByTestId('create-cycle').click();
   await expect(page.getByTestId('cycle-status')).toHaveText('draft');
   await page.getByTestId('publish-cycle').click();
   await expect(page.getByTestId('publish-error')).toContainText('exactly 100');
 
-  await page.getByLabel('Competencies and weights').fill('Subject knowledge | 25\nLesson planning | 20\nClassroom management | 20\nAssessment and feedback | 15\nProfessionalism | 10\nCommunication | 10');
+  await page.getByLabel('Weight 6', { exact: true }).fill('10');
   await page.getByTestId('save-competencies').click();
   await page.getByTestId('publish-cycle').click();
   await expect(page.getByTestId('cycle-status')).toHaveText('published');

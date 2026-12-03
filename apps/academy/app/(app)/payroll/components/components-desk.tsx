@@ -24,6 +24,7 @@ import {
   Percent,
 } from 'lucide-react';
 import { todayPk } from '@/lib/dates';
+import { DatePicker } from '@/components/ui/date-picker';
 
 interface Props {
   initialComponents: SalaryComponentRow[];
@@ -423,13 +424,7 @@ export function ComponentsDesk({ initialComponents }: Props) {
 
           <div className="space-y-1.5 pt-2">
             <Label htmlFor="effective_from">Effective From Date</Label>
-            <Input
-              id="effective_from"
-              name="effective_from"
-              type="date"
-              defaultValue={selectedComp?.effective_from || todayPk()}
-              required
-            />
+            <DatePicker id="effective_from" name="effective_from" defaultValue={selectedComp?.effective_from || todayPk()} required />
           </div>
 
           <div className="flex justify-end gap-2 pt-4 border-t border-slate-200 dark:border-slate-800">

@@ -26,7 +26,7 @@ test.describe('Universal DatePicker Functionality & UI Consistency Across Module
     await expect(reportTo).toBeVisible();
 
     // Click calendar toggle icon on report-from
-    const fromCalendarBtn = reportFrom.locator('..').getByRole('button', { name: 'Toggle calendar date picker' });
+    const fromCalendarBtn = reportFrom.locator('..').getByRole('button', { name: 'Open picker' });
     await fromCalendarBtn.click();
 
     // Verify calendar popover is open
@@ -65,7 +65,7 @@ test.describe('Universal DatePicker Functionality & UI Consistency Across Module
     expect(exportToVal).toMatch(/^\d{4}-\d{2}-15$/);
 
     // Test clear button
-    const clearBtn = exportTo.locator('..').getByRole('button', { name: 'Clear date' });
+    const clearBtn = exportTo.locator('..').getByRole('button', { name: 'Clear field' });
     await expect(clearBtn).toBeVisible();
     await clearBtn.click();
     await expect(exportTo).toHaveValue('');
@@ -81,7 +81,7 @@ test.describe('Universal DatePicker Functionality & UI Consistency Across Module
     await expect(registerDate).toHaveValue(todayStr);
 
     // Open calendar popover and verify month/year jump selects
-    const regCalendarBtn = registerDate.locator('..').getByRole('button', { name: 'Toggle calendar date picker' });
+    const regCalendarBtn = registerDate.locator('..').getByRole('button', { name: 'Open picker' });
     await regCalendarBtn.click();
     const regPopover = page.getByTestId('register-date-popover');
     await expect(regPopover).toBeVisible();

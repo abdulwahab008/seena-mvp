@@ -29,6 +29,7 @@ import {
 } from './actions';
 import { todayPk, formatTimePk } from '@/lib/dates';
 import { useConfirm } from '@/components/use-confirm';
+import { DatePicker } from '@/components/ui/date-picker';
 
 interface Props {
   initialData: TriggerRulesData;
@@ -549,12 +550,7 @@ export function TriggerRulesDesk({ initialData }: Props) {
                 Evaluates all unpaid and part-paid fee challans against configured offsets (e.g. D+1, D+7, D+15). Paid challans are automatically excluded.
               </p>
               <div className="flex items-center gap-3">
-                <input
-                  type="date"
-                  value={simRunDate}
-                  onChange={(e) => setSimRunDate(e.target.value)}
-                  className="rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-mono text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                />
+                <DatePicker value={simRunDate} onChange={setSimRunDate} className="w-44" />
                 <button
                   type="button"
                   onClick={handleRunEvaluation}

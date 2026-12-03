@@ -1,7 +1,7 @@
 'use client';
 
 import { useTransition } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { todayPk } from '@/lib/dates';
@@ -11,11 +11,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { saveVaccination } from './actions';
 import { vaccinationSchema, type VaccinationInput } from './schema';
+import { DatePicker } from '@/components/ui/date-picker';
 
 export function VaccinationForm() {
   const [pending, startTransition] = useTransition();
   const blank: VaccinationInput = { grNumber: '', vaccine: '', doseNo: '1', dueOn: '', givenOn: '', notes: '' };
-  const { register, handleSubmit, reset, formState: { errors } } = useForm<VaccinationInput>({ resolver: zodResolver(vaccinationSchema), defaultValues: blank });
+  const { register, control, handleSubmit, reset, formState: { errors } } = useForm<VaccinationInput>({ resolver: zodResolver(vaccinationSchema), defaultValues: blank });
   const onSubmit = handleSubmit((v) =>
     startTransition(async () => {
       const r = await saveVaccination(v);
@@ -48,12 +49,12 @@ export function VaccinationForm() {
           </div>
           <div className="space-y-1">
             <Label htmlFor="vx-due">Due on</Label>
-            <Input id="vx-due" type="date" {...register('dueOn')} />
+            <Controller control={control} name="dueOn" render={({ field }) => <DatePicker id="vx-due" value={field.value ?? ''} onChange={field.onChange} onBlur={field.onBlur} />} />
             {errors.dueOn && <p className="text-sm text-destructive">{errors.dueOn.message}</p>}
           </div>
           <div className="space-y-1">
             <Label htmlFor="vx-given">Given on</Label>
-            <Input id="vx-given" type="date" max={todayPk()} {...register('givenOn')} />
+            <Controller control={control} name="givenOn" render={({ field }) => <DatePicker id="vx-given" max={todayPk()} value={field.value ?? ''} onChange={field.onChange} onBlur={field.onBlur} />} />
           </div>
           <div className="space-y-1">
             <Label htmlFor="vx-notes">Notes</Label>

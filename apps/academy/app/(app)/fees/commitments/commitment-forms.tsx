@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Modal } from '@/components/ui/modal';
 import { todayPk } from '@/lib/dates';
 import { addFeeCommitment, setFeeCommitmentStatus, writeOffBadDebt } from './actions';
+import { DatePicker } from '@/components/ui/date-picker';
 
 const promiseSchema = z.object({
   promisedDate: z.string().min(1, 'Choose a date'),
@@ -31,6 +32,7 @@ export function PromiseButton({
   const [pending, startTransition] = useTransition();
   const {
     register,
+    control,
     handleSubmit,
     formState: { errors },
   } = useForm<z.input<typeof promiseSchema>, unknown, z.output<typeof promiseSchema>>({
@@ -61,12 +63,7 @@ export function PromiseButton({
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
               <Label htmlFor={`pd-${enrolmentId}`}>Will pay on</Label>
-              <Input
-                id={`pd-${enrolmentId}`}
-                type="date"
-                min={todayPk()}
-                {...register('promisedDate')}
-              />
+              <Controller control={control} name="promisedDate" render={({ field }) => <DatePicker id={`pd-${enrolmentId}`} min={todayPk()} value={field.value ?? ''} onChange={field.onChange} onBlur={field.onBlur} />} />
               {errors.promisedDate && (
                 <p className="text-sm text-destructive">{errors.promisedDate.message}</p>
               )}

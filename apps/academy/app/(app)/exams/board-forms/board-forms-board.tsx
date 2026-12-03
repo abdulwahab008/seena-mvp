@@ -15,6 +15,7 @@ import { formatPkr } from '@/lib/challan/html';
 import { BOARD_CODES, CANDIDATE_CATEGORIES, REGISTRATION_ELECTIONS } from '@/lib/validation';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { DatePicker } from '@/components/ui/date-picker';
 
 type ScheduleRow = { id: string; label: string; perCandidate: string; perPaper: string; window: string };
 type RegistrationRow = { id: string; name: string; gr: string; board: string; year: number; category: string; roll: string | null; computed: string; collected: string; status: string };
@@ -122,7 +123,7 @@ export function BoardFormsBoard({ campusId, sessionId, schedule, registrations }
           </label>
           <label className="space-y-1">
             <span className="block text-muted-foreground">Effective from</span>
-            <input type="date" className={input} value={fee.effectiveFrom} data-testid="fee-effective" onChange={(e) => setFee({ ...fee, effectiveFrom: e.target.value })} />
+            <DatePicker value={fee.effectiveFrom} data-testid="fee-effective" onChange={(v) => setFee({ ...fee, effectiveFrom: v })} className="w-44" />
           </label>
           <Button
             disabled={busy}
@@ -211,7 +212,7 @@ export function BoardFormsBoard({ campusId, sessionId, schedule, registrations }
           </label>
           <label className="space-y-1">
             <span className="block text-muted-foreground">Exam session date</span>
-            <input type="date" className={input} value={reg.sessionDate} data-testid="reg-date" onChange={(e) => setReg({ ...reg, sessionDate: e.target.value })} />
+            <DatePicker value={reg.sessionDate} data-testid="reg-date" onChange={(v) => setReg({ ...reg, sessionDate: v })} className="w-44" />
           </label>
           <label className="space-y-1">
             <span className="block text-muted-foreground">Category</span>

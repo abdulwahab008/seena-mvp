@@ -1,73 +1,142 @@
 import Link from 'next/link';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor } from '@/lib/hr/current-role';
+import { getCurrentActor, one } from '@/lib/hr/current-role';
+import { formatDatePk } from '@/lib/dates';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { PageHeader } from '@/components/ui/page-header';
+import { NewDisciplinaryButton } from '../[staffId]/discipline-forms';
 
 export const dynamic = 'force-dynamic';
 
+const TYPE: Record<string, string> = {
+  warning: 'Warning',
+  show_cause: 'Show-cause notice',
+  inquiry: 'Inquiry',
+  suspension: 'Suspension',
+  termination: 'Termination',
+  reinstatement: 'Reinstated',
+};
+
 export default async function DisciplineWorklistPage() {
   const actor = await getCurrentActor();
-  if (actor?.role !== 'hr_manager' && actor?.role !== 'owner') {
+  const isHr = actor?.role === 'hr_manager' || actor?.role === 'owner';
+  const isPrincipal = actor?.role === 'principal';
+  if (!isHr && !isPrincipal) {
     return (
-      <div className="space-y-2">
-        <h1 className="text-2xl font-semibold">Disciplinary worklist</h1>
-        <p className="text-sm text-muted-foreground">The disciplinary record is restricted to HR and the Owner.</p>
-      </div>
+      <>
+        <PageHeader title="Disciplinary" />
+        <p className="text-sm text-muted-foreground">Disciplinary matters are handled by the principal, HR and the owner.</p>
+      </>
     );
   }
   const supabase = await supabaseServer();
-  const { data: overdue } = await supabase.rpc('list_overdue_showcause');
-  const { data: suspensions } = await supabase.from('staff_suspension').select('id, staff_id, from_date, to_date, disciplinary_id, staff:staff_id(full_name)').order('from_date', { ascending: false }).limit(50);
-  const { data: superseding } = await supabase.from('staff_disciplinary').select('supersedes_id').not('supersedes_id', 'is', null);
-  const closed = new Set((superseding ?? []).map((s) => s.supersedes_id));
-  const inForce = (suspensions ?? []).filter((s) => !closed.has(s.disciplinary_id));
+  const [{ data: staff }, { data: records }, overdueRes, { data: suspensions }] = await Promise.all([
+    supabase.from('staff').select('id, full_name, employee_code').eq('employment_status', 'active').order('full_name'),
+    // HR and the owner read every entry; a principal reads the ones they issued.
+    supabase.from('staff_disciplinary').select('id, staff_id, action_type, issued_on, response_due_on, outcome, supersedes_id, staff:staff_id(full_name)').order('issued_on', { ascending: false }).limit(100),
+    isHr ? supabase.rpc('list_overdue_showcause') : Promise.resolve({ data: [] }),
+    isHr ? supabase.from('staff_suspension').select('id, staff_id, from_date, to_date, disciplinary_id, staff:staff_id(full_name)').order('from_date', { ascending: false }).limit(50) : Promise.resolve({ data: [] }),
+  ]);
+  const superseded = new Set((records ?? []).map((r) => r.supersedes_id).filter(Boolean));
+  const open = (records ?? []).filter((r) => !superseded.has(r.id) && r.action_type !== 'reinstatement');
+  const overdue = overdueRes.data ?? [];
+  const inForce = (suspensions ?? []).filter((s) => !superseded.has(s.disciplinary_id));
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Disciplinary worklist</h1>
-        <p className="text-sm text-muted-foreground">
-          A show-cause notice is overdue from the day its response deadline is reached. Entries are permanent; corrections are added as new entries.
-        </p>
+    <>
+      <PageHeader
+        title="Disciplinary"
+        description="Warnings, show-cause notices, inquiries and suspensions. Entries are permanent: to conclude a matter, open it and record the reply and outcome."
+        actions={<NewDisciplinaryButton staff={(staff ?? []).map((s) => ({ id: s.id, name: `${s.full_name} (${s.employee_code})` }))} canTerminate={isHr} />}
+      />
+
+      <ol className="mb-6 grid gap-2 text-sm sm:grid-cols-3">
+        {['Record the matter: warning, show-cause, inquiry or suspension', 'The person replies by the due date; record their reply', 'Record the outcome, or reinstate after a suspension'].map((t, i) => (
+          <li key={t} className="rounded-lg border bg-card p-3">
+            <span className="mb-1 flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">{i + 1}</span>
+            {t}
+          </li>
+        ))}
+      </ol>
+
+      <div className="space-y-6">
+        {isHr && (
+          <section className="rounded-lg border bg-card">
+            <h2 className="border-b px-5 py-3 font-semibold">Replies overdue</h2>
+            {overdue.length === 0 ? (
+              <p className="px-5 py-5 text-sm text-muted-foreground" data-testid="overdue-list">
+                No show-cause notice is waiting for a reply.
+              </p>
+            ) : (
+              <ul className="divide-y" data-testid="overdue-list">
+                {overdue.map((o) => (
+                  <li key={o.disciplinary_id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 text-sm" data-testid="overdue-row">
+                    <span>
+                      <Link href={`/staff/${o.staff_id}`} className="font-medium hover:underline">
+                        {o.staff_name}
+                      </Link>{' '}
+                      <span className="text-xs text-muted-foreground">
+                        {o.employee_code} · reply was due {formatDatePk(o.response_due_on)}
+                      </span>
+                    </span>
+                    <Badge variant="destructive">{o.days_overdue === 0 ? 'Due today' : `${o.days_overdue} days late`}</Badge>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+
+        {isHr && inForce.length > 0 && (
+          <section className="rounded-lg border bg-card">
+            <h2 className="border-b px-5 py-3 font-semibold">Suspended now</h2>
+            <ul className="divide-y">
+              {inForce.map((s) => (
+                <li key={s.id} className="px-5 py-3 text-sm">
+                  <Link href={`/staff/${s.staff_id}`} className="font-medium hover:underline">
+                    {one(s.staff)?.full_name}
+                  </Link>{' '}
+                  <span className="text-muted-foreground">
+                    {formatDatePk(s.from_date)} – {formatDatePk(s.to_date)}. Their periods appear under Substitutions.
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <section className="rounded-lg border bg-card">
+          <h2 className="border-b px-5 py-3 font-semibold">{isHr ? 'Open matters' : 'Matters you raised'}</h2>
+          {open.length === 0 ? (
+            <p className="px-5 py-5 text-sm text-muted-foreground">Nothing recorded.</p>
+          ) : (
+            <table className="w-full text-sm" data-testid="disciplinary-matters">
+              <thead className="text-left text-xs text-muted-foreground">
+                <tr className="border-b">
+                  <th className="px-5 py-2 font-medium">Staff</th>
+                  <th className="px-3 py-2 font-medium">Matter</th>
+                  <th className="px-3 py-2 font-medium">Raised</th>
+                  <th className="px-5 py-2 font-medium">Outcome</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {open.map((r) => (
+                  <tr key={r.id}>
+                    <td className="px-5 py-2.5">
+                      <Link href={`/staff/${r.staff_id}`} className="font-medium hover:underline">
+                        {one(r.staff)?.full_name ?? 'Staff member'}
+                      </Link>
+                    </td>
+                    <td className="px-3 py-2.5">{TYPE[r.action_type] ?? r.action_type}</td>
+                    <td className="px-3 py-2.5 text-muted-foreground">{formatDatePk(r.issued_on)}</td>
+                    <td className="px-5 py-2.5 text-muted-foreground">{r.outcome ?? (r.response_due_on ? `Reply due ${formatDatePk(r.response_due_on)}` : 'Open')}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
       </div>
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Overdue show-cause notices</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2 text-sm" data-testid="overdue-list">
-          {(overdue ?? []).length === 0 && <p className="text-muted-foreground">No show-cause notice is waiting for a response.</p>}
-          {(overdue ?? []).map((o) => (
-            <div key={o.disciplinary_id} className="flex flex-wrap items-center justify-between gap-2 border-b pb-2" data-testid="overdue-row">
-              <span>
-                <Link href={`/staff/${o.staff_id}`} className="font-medium underline">
-                  {o.staff_name}
-                </Link>{' '}
-                <span className="text-xs text-muted-foreground">({o.employee_code}) · issued {o.issued_on} · due {o.response_due_on}</span>
-              </span>
-              <Badge variant="destructive">{o.days_overdue === 0 ? 'due today' : `${o.days_overdue} day(s) overdue`}</Badge>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Suspensions</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2 text-sm">
-          {inForce.length === 0 && <p className="text-muted-foreground">No suspension is recorded.</p>}
-          {inForce.map((s) => (
-            <div key={s.id} className="border-b pb-2">
-              <Link href={`/staff/${s.staff_id}`} className="font-medium underline">
-                {(Array.isArray(s.staff) ? s.staff[0] : s.staff)?.full_name}
-              </Link>{' '}
-              <span className="text-xs text-muted-foreground">
-                {s.from_date} to {s.to_date}: read-only; their periods appear in the Substitutions feed
-              </span>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
-    </div>
+    </>
   );
 }

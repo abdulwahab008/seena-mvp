@@ -9,6 +9,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AccountForm, BackfillButton, CloseYearForm, HeadAccountSelect, OpeningBalancesForm, ReverseButton, SetupChartButton, VoucherForm } from './ledger-forms';
+import { DatePicker } from '@/components/ui/date-picker';
 
 export const dynamic = 'force-dynamic';
 
@@ -171,7 +172,7 @@ async function TrialTab({ asOf }: { asOf: string }) {
         <input type="hidden" name="tab" value="trial" />
         <label className="space-y-1">
           <span className="block text-muted-foreground">As of</span>
-          <input name="asOf" type="date" defaultValue={asOf} className="h-9 rounded-md border bg-background px-2" />
+          <DatePicker name="asOf" defaultValue={asOf} className="w-44" />
         </label>
         <button type="submit" className="h-9 rounded-md border px-3">
           Show
@@ -224,7 +225,7 @@ function DateForm({ tab, fields }: { tab: string; fields: { name: string; label:
       {fields.map((f) => (
         <label key={f.name} className="space-y-1">
           <span className="block text-muted-foreground">{f.label}</span>
-          <input name={f.name} type="date" defaultValue={f.value} className="h-9 rounded-md border bg-background px-2" />
+          <DatePicker name={f.name} defaultValue={f.value} className="w-44" />
         </label>
       ))}
       <button type="submit" className="h-9 rounded-md border px-3">

@@ -1,9 +1,10 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { getCurrentActor, isHrWriter, todayKarachi } from '@/lib/hr/current-role';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { PageHeader } from '@/components/ui/page-header';
+import { cn } from '@/lib/utils';
 import { AttendanceRuleForm, ClockOffsetForm, MapCodeForm, RegisterDeviceForm } from './biometric-forms';
-import { formatDateTimePk } from '@/lib/dates';
+import { formatDatePk, formatDateTimePk } from '@/lib/dates';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,101 +36,174 @@ export default async function BiometricPage({ searchParams }: { searchParams: Pr
   const staffOptions = (staff ?? []).map((s) => ({ id: s.id, name: `${s.full_name} (${s.employee_code})` }));
   const staffName = new Map((staff ?? []).map((s) => [s.id, s.full_name]));
 
+  const deviceIds = new Set(deviceList.map((d) => d.id));
+  const campusMaps = (maps ?? []).filter((m) => deviceIds.has(m.device_id));
+  const serialOf = new Map(deviceList.map((d) => [d.id, d.serial]));
+  const exceptionRows = exceptions.data ?? [];
+  const unmatchedRows = unmatched.data ?? [];
+  const startTime = (rule?.start_time ?? '08:00:00').slice(0, 5);
+  const grace = rule?.late_grace_minutes ?? 10;
+
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Biometric attendance</h1>
-        <p className="text-sm text-muted-foreground">
-          Punches pushed by the campus fingerprint device become staff attendance automatically. Retried or late batches never create duplicates; unknown codes wait below until you map them.
-        </p>
+    <>
+      <PageHeader
+        title="Biometric attendance"
+        description="Fingerprint machines record when staff arrive and leave, and each scan becomes that day's attendance. Set it up once below, then check the problems list."
+      />
+
+      <div className="mb-6 grid gap-3 sm:grid-cols-3">
+        <Stat label="Machines" value={String(deviceList.length)} hint={deviceList.length === 0 ? 'None added yet' : 'Sending to this campus'} />
+        <Stat label="Staff matched" value={`${new Set(campusMaps.map((m) => m.staff_id)).size} of ${(staff ?? []).length}`} hint="Have a number on a machine" />
+        <Stat label="Problems, last 14 days" value={String(exceptionRows.length + unmatchedRows.length)} hint="Missing scans and unknown numbers" tone={exceptionRows.length + unmatchedRows.length > 0 ? 'warning' : undefined} />
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Start time and grace period — {campus.name}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {canWrite ? (
-            <AttendanceRuleForm campusId={campus.id} startTime={(rule?.start_time ?? '08:00:00').slice(0, 5)} graceMinutes={rule?.late_grace_minutes ?? 10} />
-          ) : (
-            <p className="text-sm">
-              Staff are on time until {(rule?.start_time ?? '08:00:00').slice(0, 5)} plus {rule?.late_grace_minutes ?? 10} minutes.
+      <div className="space-y-6">
+        <section className="rounded-lg border bg-card">
+          <h2 className="border-b px-5 py-3 font-semibold">Problems to review</h2>
+          {exceptionRows.length === 0 ? (
+            <p className="px-5 py-6 text-center text-sm text-muted-foreground" data-testid="exception-list">
+              Nothing to review in the last 14 days.
             </p>
+          ) : (
+            <table className="w-full text-sm" data-testid="exception-list">
+              <thead className="text-left text-xs text-muted-foreground">
+                <tr className="border-b">
+                  <th className="px-5 py-2 font-medium">Date</th>
+                  <th className="px-3 py-2 font-medium">Staff</th>
+                  <th className="px-3 py-2 font-medium">Arrival</th>
+                  <th className="px-5 py-2 font-medium">Problem</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {exceptionRows.map((x) => (
+                  <tr key={`${x.staff_id}-${x.att_date}`} data-testid="exception-row">
+                    <td className="px-5 py-2.5 tabular-nums">{formatDatePk(x.att_date)}</td>
+                    <td className="px-3 py-2.5">
+                      {x.full_name ?? staffName.get(x.staff_id)} <span className="text-xs text-muted-foreground">{x.employee_code}</span>
+                    </td>
+                    <td className="px-3 py-2.5">
+                      <Badge variant={x.status === 'late' ? 'warning' : 'success'}>{x.status === 'late' ? 'Late' : 'On time'}</Badge>
+                    </td>
+                    <td className="px-5 py-2.5">{x.anomaly === 'missing_out_punch' ? 'No sign-out punch' : x.anomaly}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           )}
-        </CardContent>
-      </Card>
+        </section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Devices</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4 text-sm">
-          {(devices ?? []).length === 0 && <p className="text-muted-foreground">No device registered for this campus.</p>}
-          {(devices ?? []).map((d) => (
-            <div key={d.id} className="flex flex-wrap items-center justify-between gap-2 border-b pb-3" data-testid="device-row">
-              <div>
-                <p className="font-medium">
-                  {d.device_serial} {d.label ? <span className="text-muted-foreground">· {d.label}</span> : null}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {d.last_seen_at ? `Last batch ${formatDateTimePk(d.last_seen_at)}` : 'No batch received yet'} ·{' '}
-                  {(maps ?? []).filter((m) => m.device_id === d.id).length} staff mapped
-                </p>
-              </div>
-              {canWrite ? <ClockOffsetForm deviceId={d.id} current={d.clock_offset_seconds} /> : <Badge variant="outline">clock offset {d.clock_offset_seconds}s</Badge>}
+        {unmatchedRows.length > 0 && (
+          <section className="rounded-lg border border-warning/40 bg-card" data-testid="unmatched-list">
+            <div className="border-b px-5 py-3">
+              <h2 className="font-semibold">Unknown fingerprint numbers</h2>
+              <p className="text-sm text-muted-foreground">These numbers scanned on a machine but are not matched to anyone yet. Match them and their scans are added to attendance.</p>
             </div>
-          ))}
-          {canWrite && <RegisterDeviceForm campusId={campus.id} />}
-        </CardContent>
-      </Card>
+            <div className="divide-y">
+              {unmatchedRows.map((u) => (
+                <div key={`${u.device_id}-${u.staff_device_code}`} className="space-y-3 px-5 py-4 text-sm" data-testid="unmatched-row">
+                  <p>
+                    Number <strong>{u.staff_device_code}</strong> on {u.device_serial} scanned {Number(u.punches)} {Number(u.punches) === 1 ? 'time' : 'times'}, last on{' '}
+                    {formatDateTimePk(u.last_punch)}
+                  </p>
+                  {canWrite && <MapCodeForm devices={deviceList} staff={staffOptions} defaultDeviceId={u.device_id} defaultCode={u.staff_device_code} />}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Unmatched punches</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3 text-sm" data-testid="unmatched-list">
-          {(unmatched.data ?? []).length === 0 && <p className="text-muted-foreground">Every punch received so far belongs to a mapped staff member.</p>}
-          {(unmatched.data ?? []).map((u) => (
-            <div key={`${u.device_id}-${u.staff_device_code}`} className="space-y-2 border-b pb-3" data-testid="unmatched-row">
-              <p>
-                Code <strong>{u.staff_device_code}</strong> on {u.device_serial}: {Number(u.punches)} punch(es), last {formatDateTimePk(u.last_punch)}
+        <h2 className="pt-2 text-lg font-semibold">Set up</h2>
+        <div className="grid gap-6 lg:grid-cols-2">
+          <section className="space-y-3 rounded-lg border bg-card p-5">
+            <div>
+              <h3 className="font-semibold">1. Working hours</h3>
+              <p className="text-sm text-muted-foreground">Staff who scan in after the start time plus the grace period are marked late.</p>
+            </div>
+            {canWrite ? (
+              <AttendanceRuleForm campusId={campus.id} startTime={startTime} graceMinutes={grace} />
+            ) : (
+              <p className="text-sm">
+                Staff are on time until {startTime} plus {grace} minutes.
               </p>
-              {canWrite && <MapCodeForm devices={deviceList} staff={staffOptions} defaultDeviceId={u.device_id} defaultCode={u.staff_device_code} />}
-            </div>
-          ))}
-        </CardContent>
-      </Card>
+            )}
+          </section>
 
-      {canWrite && deviceList.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Map a device code to a staff member</CardTitle>
-          </CardHeader>
-          <CardContent>
+          <section className="space-y-3 rounded-lg border bg-card p-5">
+            <div>
+              <h3 className="font-semibold">2. Fingerprint machines</h3>
+              <p className="text-sm text-muted-foreground">Add each machine by the serial number printed on it.</p>
+            </div>
+            {deviceList.length > 0 && (
+              <ul className="divide-y rounded-md border">
+                {(devices ?? []).map((d) => (
+                  <li key={d.id} className="space-y-1 px-3 py-2.5 text-sm" data-testid="device-row">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-medium">
+                        {d.label || d.device_serial} {d.label && <span className="font-normal text-muted-foreground">· {d.device_serial}</span>}
+                      </span>
+                      <Badge variant={d.last_seen_at ? 'success' : 'outline'}>{d.last_seen_at ? 'Connected' : 'Waiting for first scan'}</Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {d.last_seen_at ? `Last scans received ${formatDateTimePk(d.last_seen_at)}` : 'No scans received yet'} · {(maps ?? []).filter((m) => m.device_id === d.id).length}{' '}
+                      staff matched
+                    </p>
+                    {canWrite && (
+                      <details className="text-xs">
+                        <summary className="cursor-pointer text-muted-foreground">Machine clock is wrong?</summary>
+                        <div className="pt-2">
+                          <p className="mb-2 text-muted-foreground">Enter how many seconds the machine&apos;s clock is ahead (positive) or behind (negative).</p>
+                          <ClockOffsetForm deviceId={d.id} current={d.clock_offset_seconds} />
+                        </div>
+                      </details>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {canWrite && <RegisterDeviceForm campusId={campus.id} />}
+          </section>
+        </div>
+
+        {canWrite && deviceList.length > 0 && (
+          <section className="space-y-4 rounded-lg border bg-card p-5">
+            <div>
+              <h3 className="font-semibold">3. Match staff to their number on the machine</h3>
+              <p className="text-sm text-muted-foreground">Each staff member is enrolled on the machine under a number. Enter that number here once.</p>
+            </div>
             <MapCodeForm devices={deviceList} staff={staffOptions} />
-          </CardContent>
-        </Card>
-      )}
+            {campusMaps.length > 0 && (
+              <table className="w-full text-sm">
+                <thead className="text-left text-xs text-muted-foreground">
+                  <tr className="border-b">
+                    <th className="py-2 font-medium">Staff</th>
+                    <th className="py-2 font-medium">Machine</th>
+                    <th className="py-2 text-right font-medium">Number</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {campusMaps.map((m) => (
+                    <tr key={`${m.device_id}-${m.staff_device_code}`}>
+                      <td className="py-2">{staffName.get(m.staff_id) ?? 'Former staff'}</td>
+                      <td className="py-2 text-muted-foreground">{serialOf.get(m.device_id)}</td>
+                      <td className="py-2 text-right tabular-nums">{m.staff_device_code}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </section>
+        )}
+      </div>
+    </>
+  );
+}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Attendance exceptions (last 14 days)</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2 text-sm" data-testid="exception-list">
-          {(exceptions.data ?? []).length === 0 && <p className="text-muted-foreground">No exceptions to review.</p>}
-          {(exceptions.data ?? []).map((x) => (
-            <div key={`${x.staff_id}-${x.att_date}`} className="flex flex-wrap items-center justify-between gap-2 border-b pb-2" data-testid="exception-row">
-              <span>
-                {x.att_date} · {x.full_name ?? staffName.get(x.staff_id)} <span className="text-xs text-muted-foreground">({x.employee_code})</span>
-              </span>
-              <span className="flex items-center gap-2">
-                <Badge variant={x.status === 'late' ? 'warning' : 'success'}>{x.status}</Badge>
-                <Badge variant="warning">{x.anomaly === 'missing_out_punch' ? 'No sign-out punch' : x.anomaly}</Badge>
-              </span>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
+function Stat({ label, value, hint, tone }: { label: string; value: string; hint: string; tone?: 'warning' }) {
+  return (
+    <div className={cn('rounded-lg border bg-card p-4', tone === 'warning' && 'border-warning/40')}>
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className={cn('text-2xl font-semibold tabular-nums', tone === 'warning' && 'text-warning')}>{value}</p>
+      <p className="text-xs text-muted-foreground">{hint}</p>
     </div>
   );
 }

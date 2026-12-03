@@ -8,6 +8,7 @@ import { PrintButton } from '@/components/print-button';
 import { Button } from '@/components/ui/button';
 import { Stat } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { DatePicker } from '@/components/ui/date-picker';
 
 export const dynamic = 'force-dynamic';
 
@@ -56,11 +57,11 @@ export default async function FeeClassReportPage({ searchParams }: { searchParam
       <form method="get" className="flex flex-wrap items-end gap-2 text-sm print:hidden">
         <label className="space-y-1">
           <span className="block text-muted-foreground">From</span>
-          <input type="date" name="from" defaultValue={from} className="h-9 rounded-md border bg-background px-2" />
+          <DatePicker name="from" defaultValue={from} className="w-44" />
         </label>
         <label className="space-y-1">
           <span className="block text-muted-foreground">To</span>
-          <input type="date" name="to" defaultValue={to} max={today} className="h-9 rounded-md border bg-background px-2" />
+          <DatePicker name="to" defaultValue={to} max={today} className="w-44" />
         </label>
         <Button type="submit" size="sm" variant="outline">
           Show

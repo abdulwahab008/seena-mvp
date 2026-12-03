@@ -48,7 +48,15 @@ export async function TeacherDashboard({ userId }: { userId: string }) {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Dashboard" description="Your classes and what is due." />
+      <PageHeader
+        title="Dashboard"
+        description="Your classes and what is due."
+        actions={
+          <Button asChild variant="outline">
+            <Link href="/my-work">My attendance, periods and appraisal</Link>
+          </Button>
+        }
+      />
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Stat

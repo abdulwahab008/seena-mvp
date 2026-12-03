@@ -7,6 +7,8 @@ import { clearItem, completeExit, initiateExit, waiveItem, type ExitState } from
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { DatePicker } from '@/components/ui/date-picker';
+import { Modal } from '@/components/ui/modal';
 
 const initial: ExitState = { error: null };
 
@@ -42,11 +44,11 @@ export function InitiateExitForm({ staffId }: { staffId: string }) {
         </div>
         <div className="space-y-1">
           <Label htmlFor="noticeDate">Notice given on</Label>
-          <Input id="noticeDate" name="noticeDate" type="date" />
+          <DatePicker id="noticeDate" name="noticeDate" />
         </div>
         <div className="space-y-1">
           <Label htmlFor="lastWorkingDate">Last working date</Label>
-          <Input id="lastWorkingDate" name="lastWorkingDate" type="date" required />
+          <DatePicker id="lastWorkingDate" name="lastWorkingDate" required />
         </div>
       </div>
       <div className="space-y-1">
@@ -110,5 +112,34 @@ export function CompleteExitForm({ exitId }: { exitId: string }) {
       </Button>
       {state.error && <p role="alert" className="text-sm text-destructive" data-testid="complete-error">{state.error}</p>}
     </form>
+  );
+}
+
+/** Starts an exit from the Exits page: pick the person, then the same form as on their profile. */
+export function StartExitButton({ staff }: { staff: { id: string; name: string }[] }) {
+  const [open, setOpen] = useState(false);
+  const [staffId, setStaffId] = useState('');
+  return (
+    <>
+      <Button onClick={() => setOpen(true)} data-testid="open-start-exit">
+        Start an exit
+      </Button>
+      <Modal open={open} onClose={() => setOpen(false)} title="Start an exit" description="A clearance checklist is created for each department once you start." size="lg">
+        <div className="space-y-4">
+          <div className="space-y-1">
+            <Label htmlFor="exit-staff">Who is leaving?</Label>
+            <select id="exit-staff" value={staffId} onChange={(e) => setStaffId(e.target.value)} className="h-10 w-full rounded-md border bg-background px-2 text-sm">
+              <option value="">Choose a staff member…</option>
+              {staff.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          {staffId && <InitiateExitForm key={staffId} staffId={staffId} />}
+        </div>
+      </Modal>
+    </>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
@@ -11,13 +11,14 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { createClassTest } from './actions';
 import { classTestSchema } from './schemas';
+import { DatePicker } from '@/components/ui/date-picker';
 
 const SELECT = 'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm';
 
 export function NewTestForm({ sections, subjects, today }: { sections: { id: string; label: string }[]; subjects: { id: string; name_en: string }[]; today: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const { register, handleSubmit, formState: { errors } } = useForm<z.input<typeof classTestSchema>>({
+  const { register, control, handleSubmit, formState: { errors } } = useForm<z.input<typeof classTestSchema>>({
     resolver: zodResolver(classTestSchema),
     defaultValues: { sectionId: '', subjectId: '', title: '', testDate: today, totalMarks: 25 },
   });
@@ -62,7 +63,7 @@ export function NewTestForm({ sections, subjects, today }: { sections: { id: str
       </div>
       <div className="space-y-1">
         <Label htmlFor="ct-date">Date</Label>
-        <Input id="ct-date" type="date" {...register('testDate')} />
+        <Controller control={control} name="testDate" render={({ field }) => <DatePicker id="ct-date" value={field.value ?? ''} onChange={field.onChange} onBlur={field.onBlur} />} />
       </div>
       <div className="space-y-1">
         <Label htmlFor="ct-total">Total marks</Label>

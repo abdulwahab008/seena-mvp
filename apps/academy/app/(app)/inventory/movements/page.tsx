@@ -6,6 +6,7 @@ import { PrintButton } from '@/components/print-button';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { DatePicker } from '@/components/ui/date-picker';
 
 export const dynamic = 'force-dynamic';
 
@@ -73,8 +74,8 @@ export default async function StockMovementsPage({ searchParams }: { searchParam
             </option>
           ))}
         </select>
-        <input type="date" name="from" defaultValue={from} aria-label="From" className={select} />
-        <input type="date" name="to" defaultValue={to} aria-label="To" className={select} />
+        <DatePicker name="from" defaultValue={from} aria-label="From" className="w-44" />
+        <DatePicker name="to" defaultValue={to} aria-label="To" className="w-44" />
         <Button type="submit" size="sm">
           Show
         </Button>
