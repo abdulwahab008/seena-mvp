@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
-import { AddApplicantButton, ApplicantBoard, NewOpeningButton, OpeningForm } from './recruitment-forms';
+import { AddApplicantButton, ApplicantBoard, NewOpeningButton, OpeningActions, OpeningForm } from './recruitment-forms';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,7 +27,7 @@ export default async function RecruitmentPage({ searchParams }: { searchParams: 
 
   const { data: openings } = await supabase
     .from('job_opening')
-    .select('id, title, positions, status, closes_on, salary_range, job_application(stage)')
+    .select('id, title, positions, status, closes_on, salary_range, description, job_application(stage)')
     .eq('campus_id', campus.id)
     .order('created_at', { ascending: false });
   const selected = (openings ?? []).find((o) => o.id === job) ?? (openings ?? [])[0];
@@ -74,7 +74,7 @@ export default async function RecruitmentPage({ searchParams }: { searchParams: 
                   >
                     <span className="flex items-center justify-between gap-2">
                       <span className="truncate font-medium">{o.title}</span>
-                      <Badge variant={o.status === 'open' ? 'success' : 'outline'}>{STATUS[o.status] ?? o.status}</Badge>
+                      <Badge variant={o.status === 'open' ? 'success' : o.status === 'on_hold' ? 'warning' : 'outline'}>{STATUS[o.status] ?? o.status}</Badge>
                     </span>
                     <span className="mt-0.5 block text-xs text-muted-foreground">
                       {inProgress} in progress · {hired} of {o.positions} hired
@@ -97,13 +97,27 @@ export default async function RecruitmentPage({ searchParams }: { searchParams: 
                     {selected.closes_on ? ` · closes ${formatDatePk(selected.closes_on)}` : ''}
                   </p>
                 </div>
-                {selected.status !== 'closed' && <AddApplicantButton jobOpeningId={selected.id} />}
+                <div className="flex flex-wrap items-center gap-2">
+                  <OpeningActions
+                    campusId={campus.id}
+                    opening={{
+                      id: selected.id,
+                      title: selected.title,
+                      positions: selected.positions,
+                      salaryRange: selected.salary_range ?? '',
+                      closesOn: selected.closes_on ?? '',
+                      description: selected.description ?? '',
+                      status: selected.status,
+                    }}
+                  />
+                  {selected.status !== 'closed' && <AddApplicantButton jobOpeningId={selected.id} />}
+                </div>
               </div>
               <dl className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-5">
                 {PIPELINE.map(([key, label]) => (
-                  <div key={key} className="rounded-md bg-muted/40 px-3 py-2">
+                  <div key={key} className={cn('rounded-md border px-3 py-2', count(key) > 0 ? 'border-primary/30 bg-primary/5' : 'bg-muted')}>
                     <dt className="text-xs text-muted-foreground">{label}</dt>
-                    <dd className="text-lg font-semibold tabular-nums">{count(key)}</dd>
+                    <dd className={cn('text-lg font-semibold tabular-nums', count(key) > 0 ? 'text-primary' : 'text-muted-foreground')}>{count(key)}</dd>
                   </div>
                 ))}
               </dl>
@@ -113,7 +127,7 @@ export default async function RecruitmentPage({ searchParams }: { searchParams: 
                 id: a.id,
                 name: a.candidate_name,
                 contact: [a.phone, a.email].filter(Boolean).join(' · '),
-                profile: [a.qualification, a.experience_yrs != null ? `${a.experience_yrs} yrs` : null, a.source].filter(Boolean).join(' · '),
+                profile: [a.qualification, a.experience_yrs ? `${a.experience_yrs} yrs` : null, a.source].filter(Boolean).join(' · '),
                 stage: a.stage,
                 interviewAt: a.interview_at,
                 score: scoreSummary(a.interview_score ?? []),

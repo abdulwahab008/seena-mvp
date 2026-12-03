@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useId, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -25,48 +25,54 @@ const openingSchema = z.object({
   description: z.string().max(4000),
 });
 
-export function OpeningForm({ campusId, onDone }: { campusId: string; onDone?: () => void }) {
+export type OpeningValues = { id: string; title: string; positions: number; salaryRange: string; closesOn: string; description: string; status: string };
+
+export function OpeningForm({ campusId, opening, onDone }: { campusId: string; opening?: OpeningValues; onDone?: () => void }) {
   const router = useRouter();
+  const uid = useId();
   const [pending, startTransition] = useTransition();
-  const blank = { title: '', positions: '1', salaryRange: '', closesOn: '', description: '' };
+  const blank = opening
+    ? { title: opening.title, positions: String(opening.positions), salaryRange: opening.salaryRange, closesOn: opening.closesOn, description: opening.description }
+    : { title: '', positions: '1', salaryRange: '', closesOn: '', description: '' };
   const { register, control, handleSubmit, reset, formState: { errors } } = useForm<z.infer<typeof openingSchema>>({ resolver: zodResolver(openingSchema), defaultValues: blank });
   const onSubmit = handleSubmit((v) =>
     startTransition(async () => {
-      const r = await saveOpening({ ...v, campusId });
+      const r = await saveOpening({ ...v, campusId, openingId: opening?.id, status: opening?.status });
       if (r.error) return void toast.error(r.error);
-      toast.success('Opening posted.');
-      reset(blank);
+      toast.success(opening ? 'Opening updated.' : 'Opening posted.');
       onDone?.();
+      if (opening) return void router.refresh();
+      reset(blank);
       router.push(`/staff/recruitment?job=${r.id}`);
     }),
   );
   return (
     <form onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2" noValidate>
       <div className="space-y-1.5 sm:col-span-2">
-        <Label htmlFor="job-title">Job title</Label>
-        <Input id="job-title" placeholder="e.g. Maths Teacher" {...register('title')} />
+        <Label htmlFor={`${uid}job-title`}>Job title</Label>
+        <Input id={`${uid}job-title`} placeholder="e.g. Maths Teacher" {...register('title')} />
         {errors.title && <p className="text-sm text-destructive">{errors.title.message}</p>}
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="job-positions">Number of posts</Label>
-        <Input id="job-positions" type="number" min={1} {...register('positions')} />
+        <Label htmlFor={`${uid}job-positions`}>Number of posts</Label>
+        <Input id={`${uid}job-positions`} type="number" min={1} {...register('positions')} />
         {errors.positions && <p className="text-sm text-destructive">{errors.positions.message}</p>}
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="job-closes">Applications close on (optional)</Label>
-        <Controller control={control} name="closesOn" render={({ field }) => <DatePicker id="job-closes" placeholder="Pick a date" value={field.value ?? ''} onChange={field.onChange} onBlur={field.onBlur} />} />
+        <Label htmlFor={`${uid}job-closes`}>Applications close on (optional)</Label>
+        <Controller control={control} name="closesOn" render={({ field }) => <DatePicker id={`${uid}job-closes`} placeholder="Pick a date" value={field.value ?? ''} onChange={field.onChange} onBlur={field.onBlur} />} />
       </div>
       <div className="space-y-1.5 sm:col-span-2">
-        <Label htmlFor="job-salary">Salary range (optional)</Label>
-        <Input id="job-salary" placeholder="e.g. PKR 60,000 – 80,000" {...register('salaryRange')} />
+        <Label htmlFor={`${uid}job-salary`}>Salary range (optional)</Label>
+        <Input id={`${uid}job-salary`} placeholder="e.g. PKR 60,000 – 80,000" {...register('salaryRange')} />
       </div>
       <div className="space-y-1.5 sm:col-span-2">
-        <Label htmlFor="job-description">Requirements (optional)</Label>
-        <Textarea id="job-description" rows={4} placeholder="Qualification, experience, subjects…" {...register('description')} />
+        <Label htmlFor={`${uid}job-description`}>Requirements (optional)</Label>
+        <Textarea id={`${uid}job-description`} rows={4} placeholder="Qualification, experience, subjects…" {...register('description')} />
       </div>
       <div className="sm:col-span-2">
         <Button type="submit" disabled={pending}>
-          {pending ? 'Posting…' : 'Post opening'}
+          {pending ? 'Saving…' : opening ? 'Save changes' : 'Post opening'}
         </Button>
       </div>
     </form>
@@ -82,6 +88,49 @@ export function NewOpeningButton({ campusId }: { campusId: string }) {
         <OpeningForm campusId={campusId} onDone={() => setOpen(false)} />
       </Modal>
     </>
+  );
+}
+
+const OPENING_STATUS: [string, string][] = [
+  ['open', 'Open'],
+  ['on_hold', 'On hold'],
+  ['closed', 'Closed'],
+];
+
+export function OpeningActions({ campusId, opening }: { campusId: string; opening: OpeningValues }) {
+  const router = useRouter();
+  const [editing, setEditing] = useState(false);
+  const [pending, startTransition] = useTransition();
+  const setStatus = (status: string) =>
+    startTransition(async () => {
+      const r = await saveOpening({ ...opening, positions: String(opening.positions), campusId, openingId: opening.id, status });
+      if (r.error) return void toast.error(r.error);
+      toast.success(status === 'closed' ? 'Opening closed.' : status === 'on_hold' ? 'Opening put on hold.' : 'Opening reopened.');
+      router.refresh();
+    });
+  return (
+    <div className="flex items-center gap-2">
+      <select
+        aria-label="Opening status"
+        className="h-10 rounded-md border bg-background px-2 text-sm"
+        value={opening.status}
+        disabled={pending}
+        onChange={(e) => setStatus(e.target.value)}
+        data-testid="opening-status"
+      >
+        {OPENING_STATUS.map(([v, l]) => (
+          <option key={v} value={v}>
+            {l}
+          </option>
+        ))}
+      </select>
+      <Button variant="outline" onClick={() => setEditing(true)}>
+        Edit
+      </Button>
+      <Modal open={editing} onClose={() => setEditing(false)} title="Edit job opening" size="lg">
+        <OpeningForm campusId={campusId} opening={opening} onDone={() => setEditing(false)} />
+      </Modal>
+    </div>
   );
 }
 

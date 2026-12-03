@@ -73,8 +73,8 @@ test('dynamic leave policy quota customization and recalculation', async ({ page
 
 
   // 8. Test resetting back to standard policies
-  await page.getByRole('button', { name: 'Reset Standard Quotas' }).first().click();
-  await expect(page.getByText('Standard school leave policies synchronized successfully.')).toBeVisible();
+  await page.getByRole('button', { name: 'Add standard leave types' }).first().click();
+  await expect(page.getByText('Standard leave types are ready: Casual, Sick and Unpaid.')).toBeVisible();
   await page.reload();
   await page.waitForLoadState('networkidle');
 });

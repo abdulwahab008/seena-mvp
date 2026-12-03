@@ -1,8 +1,16 @@
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 
+// A number box bound to numeric state snaps an emptied box back to "0", and the next keystroke then
+// reads "030"; React leaves "030" on screen because it equals 30. Dropping the leading zero as the
+// user types keeps every such box showing what was meant.
+export function stripLeadingZeros(e: React.ChangeEvent<HTMLInputElement>) {
+  const v = e.target.value;
+  if (/^-?0\d/.test(v)) e.target.value = v.replace(/^(-?)0+(?=\d)/, '$1');
+}
+
 export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
-  ({ className, type, ...props }, ref) => (
+  ({ className, type, onChange, ...props }, ref) => (
     <input
       type={type}
       className={cn(
@@ -10,6 +18,14 @@ export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttribute
         className,
       )}
       ref={ref}
+      onChange={
+        type === 'number' && onChange
+          ? (e) => {
+              stripLeadingZeros(e);
+              onChange(e);
+            }
+          : onChange
+      }
       {...props}
     />
   ),
