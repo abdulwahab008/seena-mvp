@@ -4,6 +4,8 @@ import { type LeaveType, type StaffOption } from './apply-leave-form';
 import { type ApplicationRow } from './application-list';
 import { type PendingRow } from './approval-queue';
 import { todayPk } from '@/lib/dates';
+import { PageHeader } from '@/components/ui/page-header';
+import { EmptyState } from '@/components/ui/empty-state';
 
 const APPROVER_ROLES = ['super_admin', 'owner', 'principal', 'hr_manager'];
 
@@ -31,6 +33,19 @@ export default async function LeavePage() {
   ]);
 
   const isApprover = !!appUser && APPROVER_ROLES.includes(appUser.app_role);
+
+  // Without a staff record there is nothing of their own to apply for, and the fallback below would show a colleague's balances.
+  if (!staff && !isApprover) {
+    return (
+      <>
+        <PageHeader title="Leave" description="Apply for leave and see your balances." />
+        <EmptyState
+          title="Your login isn't connected to a staff record yet"
+          description="Ask HR or the principal to link your login to your staff record under Staff. You can apply for leave as soon as it is linked."
+        />
+      </>
+    );
+  }
 
   // Fetch active staff list for selection
   let staffList: StaffOption[] = [];
