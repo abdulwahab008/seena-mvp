@@ -406,9 +406,10 @@ export function validateStudentImportRows(
     const phoneRaw = get('father_phone');
     const fatherPhone = phoneRaw === '' ? null : toPkMobile(phoneRaw);
     if (phoneRaw !== '' && !fatherPhone) {
-      errors.push({ column: 'father_phone', code: 'PHONE_INVALID', severity: 'error', message: `'${phoneRaw}' is not a Pakistani mobile number - e.g. 0300 1234567.` });
+      // Old registers are full of placeholders like "123"; the student still imports, without the number.
+      errors.push({ column: 'father_phone', code: 'PHONE_INVALID', severity: 'warning', message: `'${phoneRaw}' is not a Pakistani mobile number, so it is left out. Add the right number later, e.g. 0300 1234567.` });
     }
-    if (cnicRaw === '' && phoneRaw === '') {
+    if (cnicRaw === '' && !fatherPhone) {
       errors.push({
         column: 'father_cnic',
         code: 'FATHER_CONTACT_MISSING',
