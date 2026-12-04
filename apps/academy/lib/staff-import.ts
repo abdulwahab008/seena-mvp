@@ -2,7 +2,7 @@ import { toCsv } from '@/lib/csv';
 import { z } from 'zod';
 import { STAFF_ROLE_OPTIONS, type StaffRole } from '@/lib/staff-roles';
 
-export const STAFF_IMPORT_COLUMNS = ['Name', 'Gender', 'CNIC', 'Date of birth', 'Date of joining', 'Mobile', 'Role', 'Department', 'Contract type', 'Email'] as const;
+export const STAFF_IMPORT_COLUMNS = ['Name', 'Gender', 'CNIC', 'Date of birth', 'Date of joining', 'Mobile', 'Role', 'Department', 'Contract type', 'Email', 'Basic salary'] as const;
 export const MAX_STAFF_IMPORT_ROWS = 500;
 
 export type StaffImportRow = {
@@ -15,12 +15,15 @@ export type StaffImportRow = {
     dob: string;
     doj: string;
     mobile: string;
-    role: StaffRole;
+    role: StaffRole | null;
     departmentId: string;
     contractType: 'permanent' | 'contractual' | 'visiting';
     email: string;
+    salaryPaisa: number | null;
   } | null;
   errors: string[];
+  /** Worth a look, but not a reason to skip the row: two people can share a name or a phone. */
+  warnings: string[];
 };
 
 // A whole-school import never hands out super admin; that stays a deliberate, single choice.
@@ -51,18 +54,19 @@ export const staffImportValuesSchema = z.object({
   dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   doj: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   mobile: z.string().trim().min(10).max(25),
-  role: z.enum(IMPORT_ROLES.map((o) => o.value) as [StaffRole, ...StaffRole[]]),
+  role: z.enum(IMPORT_ROLES.map((o) => o.value) as [StaffRole, ...StaffRole[]]).nullable(),
   departmentId: z.string().uuid().or(z.literal('')),
   contractType: z.enum(['permanent', 'contractual', 'visiting']),
   email: z.string().trim().toLowerCase().email().or(z.literal('')),
+  salaryPaisa: z.number().int().positive().max(100_000_000_00).nullable(),
 });
 
 export function buildStaffImportTemplateCsv() {
   return toCsv(
     [...STAFF_IMPORT_COLUMNS],
     [
-      ['Ayesha Khan', 'Female', '35202-1234567-8', '15/03/1992', '01/04/2024', '0300-1234567', 'Teacher', '', 'Permanent', 'ayesha@gmail.com'],
-      ['Bilal Ahmed', 'Male', '35202-7654321-9', '02/11/1988', '01/04/2024', '0301-7654321', 'Accountant', '', 'Permanent', ''],
+      ['Ayesha Khan', 'Female', '35202-1234567-8', '15/03/1992', '01/04/2024', '0300-1234567', 'Teacher', '', 'Permanent', 'ayesha@gmail.com', '45000'],
+      ['Bilal Ahmed', 'Male', '35202-7654321-9', '02/11/1988', '01/04/2024', '0301-7654321', 'Accountant', '', 'Permanent', '', '38000'],
     ],
   );
 }
@@ -102,6 +106,8 @@ export function validateStaffRows(
 ): StaffImportRow[] {
   const seenCnic = new Map<string, number>();
   const seenEmail = new Map<string, number>();
+  const seenMobile = new Map<string, number>();
+  const seenPerson = new Map<string, number>();
   const cell = (row: string[], col: string) => (index[col] === undefined ? '' : (row[index[col]!] ?? '').trim());
   const latestDob = `${Number(today.slice(0, 4)) - 16}${today.slice(4)}`;
 
@@ -110,6 +116,7 @@ export function validateStaffRows(
     .filter(({ row }) => row.some((c) => c.trim() !== ''))
     .map(({ row, rowNo }) => {
       const errors: string[] = [];
+      const warnings: string[] = [];
       const fullName = cell(row, 'Name');
       if (fullName.length < 2) errors.push('Name is missing.');
 
@@ -131,11 +138,18 @@ export function validateStaffRows(
       else if (dob && doj <= dob) errors.push('Date of joining is before the date of birth.');
 
       const mobile = cell(row, 'Mobile');
-      if (mobile.replace(/\D/g, '').length < 10) errors.push('Mobile should be like 0300-1234567.');
+      const mobileKey = mobile.replace(/\D/g, '').slice(-10);
+      if (mobileKey.length < 10) errors.push('Mobile should be like 0300-1234567.');
+      else if (seenMobile.has(mobileKey)) warnings.push(`Same mobile as row ${seenMobile.get(mobileKey)}.`);
+      else seenMobile.set(mobileKey, rowNo);
+
+      const personKey = `${norm(fullName)}|${dob}`;
+      if (fullName && dob && seenPerson.has(personKey)) warnings.push(`Same name and date of birth as row ${seenPerson.get(personKey)}. Is this the same person?`);
+      else if (fullName && dob) seenPerson.set(personKey, rowNo);
 
       const r = norm(cell(row, 'Role'));
-      const role = ROLE_WORDS[r] ?? IMPORT_ROLES.find((o) => norm(o.label) === r || o.value === r.replace(/ /g, '_'))?.value;
-      if (!role) errors.push(`Role "${cell(row, 'Role') || '(empty)'}" is not one the app knows, e.g. Teacher, Class Teacher, Accountant.`);
+      const role = r ? (ROLE_WORDS[r] ?? IMPORT_ROLES.find((o) => norm(o.label) === r || o.value === r.replace(/ /g, '_'))?.value) : null;
+      if (r && !role) errors.push(`Role "${cell(row, 'Role') || '(empty)'}" is not one the app knows, e.g. Teacher, Class Teacher, Accountant.`);
 
       const dep = norm(cell(row, 'Department'));
       const department = dep ? departments.find((d) => norm(d.name_en) === dep || norm(d.code) === dep) : undefined;
@@ -149,15 +163,34 @@ export function validateStaffRows(
       if (email && !z.string().email().safeParse(email).success) errors.push('Email does not look right. Leave it empty to give a username instead.');
       else if (email && seenEmail.has(email)) errors.push(`Same email as row ${seenEmail.get(email)}.`);
       else if (email) seenEmail.set(email, rowNo);
+      if (email && !r) errors.push('Give a role to send an invitation, or leave Email empty.');
+      if (!r) warnings.push('Role not set. They are added; choose their role later to give them a login.');
+
+      const salaryRaw = cell(row, 'Basic salary').replace(/rs\.?|pkr|,|\s/gi, '');
+      const salary = salaryRaw ? Number(salaryRaw) : null;
+      if (salary !== null && !(salary > 0 && salary < 100_000_000)) errors.push('Basic salary should be a monthly amount in rupees, like 45000.');
 
       return {
         rowNo,
         name: fullName,
         errors,
+        warnings,
         values:
           errors.length === 0
-            ? { fullName, gender: gender!, cnic, dob: dob!, doj: doj!, mobile, role: role!, departmentId: department?.id ?? '', contractType: contractType!, email }
+            ? { fullName, gender: gender!, cnic, dob: dob!, doj: doj!, mobile, role: role ?? null, departmentId: department?.id ?? '', contractType: contractType!, email, salaryPaisa: salary === null ? null : Math.round(salary * 100) }
             : null,
       };
     });
+}
+
+/** Marks rows whose CNIC is already on staff (skipped) or whose mobile is (a warning), as the server reported. */
+export function markExistingStaff(rows: StaffImportRow[], existing: { cnics: string[]; mobiles: string[] }): StaffImportRow[] {
+  const cnics = new Set(existing.cnics);
+  const mobiles = new Set(existing.mobiles);
+  return rows.map((r) => {
+    if (!r.values) return r;
+    if (cnics.has(r.values.cnic)) return { ...r, values: null, errors: [...r.errors, 'Already on staff (same CNIC).'] };
+    if (mobiles.has(r.values.mobile)) return { ...r, warnings: [...r.warnings, 'This mobile is already on a staff record.'] };
+    return r;
+  });
 }

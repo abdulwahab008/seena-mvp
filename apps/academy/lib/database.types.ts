@@ -51112,6 +51112,10 @@ export type Database = {
           tenant_name: string
         }[]
       }
+      staff_import_conflicts: {
+        Args: { p_cnics: string[]; p_mobiles: string[] }
+        Returns: Json
+      }
       create_staff_login: {
         Args: { p_staff_id: string; p_user_id: string; p_username: string }
         Returns: undefined
@@ -52178,7 +52182,7 @@ export type Database = {
           p_id_document_type?: Database['public']['Enums']['id_document_type']
           p_mobile?: string
           p_passport_no?: string
-          p_role?: Database['public']['Enums']['app_role']
+          p_role?: Database['public']['Enums']['app_role'] | null
         }
         Returns: Json
       }

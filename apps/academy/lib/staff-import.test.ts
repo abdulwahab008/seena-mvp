@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { mapStaffHeader, toIsoDate, validateStaffRows, STAFF_IMPORT_COLUMNS } from './staff-import';
+import { mapStaffHeader, markExistingStaff, toIsoDate, validateStaffRows, STAFF_IMPORT_COLUMNS } from './staff-import';
 
 describe('staff import', () => {
   it('reads day-first and ISO dates, and refuses impossible ones', () => {
@@ -36,6 +36,7 @@ describe('staff import', () => {
       departmentId: 'dep-1',
       contractType: 'permanent',
       email: 'ayesha@gmail.com',
+      salaryPaisa: null,
     });
     expect(rows[1]!.values).toBeNull();
     expect(rows[1]!.errors).toEqual([
@@ -49,6 +50,32 @@ describe('staff import', () => {
       'Contract type should be Permanent, Contract or Visiting.',
       'Email does not look right. Leave it empty to give a username instead.',
     ]);
+  });
+
+  it('takes a missing role and a salary, and flags people who look repeated', () => {
+    const header = mapStaffHeader([...STAFF_IMPORT_COLUMNS]);
+    if (!header.ok) throw new Error(header.message);
+    const rows = validateStaffRows(
+      [
+        ['Samreen', 'Female', '35201-1234567-1', '19/03/1992', '05/04/2024', '0300-1234575', '', '', 'Permanent', '', 'Rs 45,000'],
+        ['Samreen', 'F', '35201-1234567-2', '19/03/1992', '05/04/2024', '+92 300 1234575', 'Teacher', '', '', '', '38000'],
+        ['Talat', 'F', '35201-1234567-3', '17/03/1992', '03/04/2024', '0300-1234573', '', '', '', 'talat@gmail.com', 'lots'],
+      ],
+      header.index,
+      [],
+      '2026-12-04',
+    );
+    expect(rows[0]!.values).toMatchObject({ role: null, salaryPaisa: 4_500_000 });
+    expect(rows[0]!.warnings).toEqual(['Role not set. They are added; choose their role later to give them a login.']);
+    expect(rows[1]!.values).toMatchObject({ role: 'subject_teacher', salaryPaisa: 3_800_000 });
+    expect(rows[1]!.warnings).toEqual(['Same mobile as row 2.', 'Same name and date of birth as row 2. Is this the same person?']);
+    expect(rows[2]!.values).toBeNull();
+    expect(rows[2]!.errors).toEqual(['Give a role to send an invitation, or leave Email empty.', 'Basic salary should be a monthly amount in rupees, like 45000.']);
+
+    const marked = markExistingStaff(rows, { cnics: ['35201-1234567-1'], mobiles: ['+92 300 1234575'] });
+    expect(marked[0]!.values).toBeNull();
+    expect(marked[0]!.errors).toContain('Already on staff (same CNIC).');
+    expect(marked[1]!.warnings).toContain('This mobile is already on a staff record.');
   });
 
   it('names the columns a file is missing', () => {

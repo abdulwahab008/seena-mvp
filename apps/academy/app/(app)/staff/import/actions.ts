@@ -6,7 +6,8 @@ import { parseCsv } from '@/lib/student-import';
 import { todayPk } from '@/lib/dates';
 import { deliverInvitation } from '@/lib/staff-invite';
 import { createStaffLoginFor, type LoginSlip } from '@/lib/staff-login';
-import { MAX_STAFF_IMPORT_ROWS, mapStaffHeader, staffImportValuesSchema, validateStaffRows, type StaffImportRow } from '@/lib/staff-import';
+import { getCurrentActor } from '@/lib/hr/current-role';
+import { MAX_STAFF_IMPORT_ROWS, markExistingStaff, mapStaffHeader, staffImportValuesSchema, validateStaffRows, type StaffImportRow } from '@/lib/staff-import';
 
 const MAX_FILE_SIZE = 2 * 1024 * 1024;
 
@@ -25,9 +26,11 @@ export async function checkStaffImport(formData: FormData): Promise<{ error: str
 
   const supabase = await supabaseServer();
   const { data: departments } = await supabase.from('department').select('id, code, name_en');
-  // Staff CNICs are not readable here (they are private to HR), so a CNIC already on staff is
-  // caught when the row is saved, and reported in the import result.
-  return { error: null, rows: validateStaffRows(matrix.slice(1), header.index, departments ?? [], todayPk()) };
+  const rows = validateStaffRows(matrix.slice(1), header.index, departments ?? [], todayPk());
+  const ready = rows.flatMap((r) => (r.values ? [r.values] : []));
+  const { data: existing, error } = await supabase.rpc('staff_import_conflicts', { p_cnics: ready.map((v) => v.cnic), p_mobiles: ready.map((v) => v.mobile) });
+  if (error) return { error: error.message.includes('FORBIDDEN') ? 'You do not have permission to register staff.' : 'Could not check the file. Try again.' };
+  return { error: null, rows: markExistingStaff(rows, existing as { cnics: string[]; mobiles: string[] }) };
 }
 
 export type ImportedInvite = { name: string; email: string; link: string; emailed: boolean };
@@ -37,6 +40,8 @@ export type ImportResult = {
   failed?: { rowNo: number; name: string; error: string }[];
   slips?: LoginSlip[];
   invites?: ImportedInvite[];
+  /** Added, but something is left for later: no role yet, or the salary not saved. */
+  notes?: { rowNo: number; name: string; note: string }[];
 };
 
 /**
@@ -54,6 +59,8 @@ export async function importStaff(campusId: string, rows: StaffImportRow[], give
   const failed: { rowNo: number; name: string; error: string }[] = [];
   const slips: LoginSlip[] = [];
   const invites: ImportedInvite[] = [];
+  const notes: { rowNo: number; name: string; note: string }[] = [];
+  const actor = await getCurrentActor();
   for (const { rowNo, name, values } of ready) {
     const checked = staffImportValuesSchema.safeParse(values);
     if (!checked.success) {
@@ -77,7 +84,14 @@ export async function importStaff(campusId: string, rows: StaffImportRow[], give
     if (!error) {
       created++;
       const staffId = (data as { staff_id: string }).staff_id;
-      if (v.email) {
+      if (v.salaryPaisa && actor) {
+        const { error: salaryError } = await supabase
+          .from('employee_salary_structure')
+          .insert({ tenant_id: actor.tenantId, campus_id: campusId, staff_id: staffId, validity: `[${v.doj},)`, basic_paisa: v.salaryPaisa, created_by: actor.userId });
+        if (salaryError) notes.push({ rowNo, name, note: salaryError.message.includes('row-level security') ? 'Salary not saved: only the owner or HR manager can set salaries.' : 'Salary not saved. Add it under Payroll.' });
+      }
+      if (!v.role) notes.push({ rowNo, name, note: 'Role not set. Choose it on their profile or the Teachers page, then give them a login.' });
+      else if (v.email) {
         // Not register_staff_member's own p_email: that links any existing account with the address.
         const { data: invitationId, error: inviteError } = await supabase.rpc('invite_staff_login', { p_staff_id: staffId, p_email: v.email, p_role: v.role });
         if (inviteError) failed.push({ rowNo, name, error: 'Added, but the login invitation could not be sent. Send it from their profile.' });
@@ -90,11 +104,11 @@ export async function importStaff(campusId: string, rows: StaffImportRow[], give
         if (r.slip) slips.push(r.slip);
         else failed.push({ rowNo, name, error: `Added, but no login: ${r.error}` });
       }
-    } else if (error.message.includes('FORBIDDEN')) return { error: 'You do not have permission to register staff.', created, failed, slips, invites };
+    } else if (error.message.includes('FORBIDDEN')) return { error: 'You do not have permission to register staff.', created, failed, slips, invites, notes };
     else failed.push({ rowNo, name, error: error.message.includes('CNIC_CONFLICT') ? 'Already on staff (same CNIC).' : 'Could not be saved. Try this row again.' });
   }
   revalidatePath('/staff');
   revalidatePath('/staff/directory');
   revalidatePath('/academic-setup/timetable-teachers');
-  return { error: null, created, failed, slips, invites };
+  return { error: null, created, failed, slips, invites, notes };
 }
