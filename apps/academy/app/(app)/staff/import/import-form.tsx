@@ -17,7 +17,7 @@ import { Label } from '@/components/ui/label';
 
 const schema = z.object({ file: z.custom<FileList>((v) => v instanceof FileList && v.length === 1, 'Choose a CSV file.') });
 
-type Result = Required<Pick<ImportResult, 'created' | 'failed' | 'slips' | 'invites'>>;
+type Result = Required<Pick<ImportResult, 'created' | 'failed' | 'slips' | 'invites' | 'notes'>>;
 
 function downloadProblems(rows: { rowNo: number; name: string; problem: string }[]) {
   const csv = toCsv(['Row in your file', 'Name', 'What to fix'], rows.map((r) => [r.rowNo, r.name, r.problem]));
@@ -55,12 +55,13 @@ export function StaffImportForm({ campusId, campusName }: { campusId: string; ca
 
   const ready = (rows ?? []).filter((r) => r.values);
   const problems = (rows ?? []).filter((r) => !r.values);
+  const toCheck = ready.filter((r) => r.warnings.length > 0);
 
   const onImport = () =>
     startTransition(async () => {
       const r = await importStaff(campusId, ready, giveLogins);
       if (r.error) return void toast.error(r.error);
-      setResult({ created: r.created ?? 0, failed: r.failed ?? [], slips: r.slips ?? [], invites: r.invites ?? [] });
+      setResult({ created: r.created ?? 0, failed: r.failed ?? [], slips: r.slips ?? [], invites: r.invites ?? [], notes: r.notes ?? [] });
       setRows(null);
       toast.success(`Added ${r.created} staff to ${campusName}.`);
       router.refresh();
@@ -89,6 +90,12 @@ export function StaffImportForm({ campusId, campusName }: { campusId: string; ca
                 <span className="font-medium text-destructive">{problems.length}</span> need fixing (they will be skipped)
               </>
             )}
+            {toCheck.length > 0 && (
+              <>
+                {' · '}
+                <span className="font-medium text-amber-700">{toCheck.length}</span> to look at
+              </>
+            )}
           </p>
           <div className="max-h-[28rem] overflow-y-auto rounded-md border">
             <table className="w-full text-sm">
@@ -106,11 +113,20 @@ export function StaffImportForm({ campusId, campusName }: { campusId: string; ca
                   <tr key={r.rowNo} data-testid={`staff-row-${r.rowNo}`}>
                     <td className="px-3 py-2 tabular-nums text-muted-foreground">{r.rowNo}</td>
                     <td className="px-3 py-2">{r.name || '—'}</td>
-                    <td className="px-3 py-2 text-muted-foreground">{r.values ? roleLabel(r.values.role) : ''}</td>
-                    <td className="px-3 py-2 text-muted-foreground">{r.values ? (r.values.email ? 'Email invitation' : giveLogins ? 'Username' : 'None yet') : ''}</td>
+                    <td className="px-3 py-2 text-muted-foreground">{r.values ? (r.values.role ? roleLabel(r.values.role) : 'Not set') : ''}</td>
+                    <td className="px-3 py-2 text-muted-foreground">{r.values ? (!r.values.role ? 'After the role is set' : r.values.email ? 'Email invitation' : giveLogins ? 'Username' : 'None yet') : ''}</td>
                     <td className="px-3 py-2">
                       {r.values ? (
-                        <span className="text-emerald-700">Ready</span>
+                        <>
+                          <span className="text-emerald-700">Ready</span>
+                          {r.warnings.length > 0 && (
+                            <ul className="space-y-0.5 text-amber-700" data-testid="row-warnings">
+                              {r.warnings.map((w) => (
+                                <li key={w}>{w}</li>
+                              ))}
+                            </ul>
+                          )}
+                        </>
                       ) : (
                         <ul className="space-y-0.5 text-destructive">
                           {r.errors.map((e) => (
@@ -154,6 +170,15 @@ export function StaffImportForm({ campusId, campusName }: { campusId: string; ca
             </a>{' '}
             with their employee codes.
           </p>
+          {result.notes.length > 0 && (
+            <ul className="space-y-0.5 border-t pt-3 text-sm text-amber-700" data-testid="import-notes">
+              {result.notes.map((n) => (
+                <li key={`${n.rowNo}-${n.note}`}>
+                  Row {n.rowNo} ({n.name}): {n.note}
+                </li>
+              ))}
+            </ul>
+          )}
           {result.slips.length > 0 && (
             <div className="space-y-2 border-t pt-3" data-testid="import-slips">
               <div className="flex flex-wrap items-center justify-between gap-2">
