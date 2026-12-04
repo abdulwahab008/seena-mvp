@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { requireSession } from '@/lib/auth/require-session';
 import { isNoSchoolRedirect, portalRedirectFor } from '@/lib/auth/portal-access';
 import { supabaseServer } from '@/lib/supabase/server';
+import { schoolBrand } from '@/lib/school-brand';
 import { getLang } from '@/lib/i18n/server';
 import { dirFor, t, type MessageKey } from '@/lib/i18n/messages';
 import { LanguageToggle } from '@/components/language-toggle';
@@ -65,11 +66,18 @@ export default async function PortalLayout({ children }: { children: React.React
   }
 
   const lang = await getLang();
+  const brand = await schoolBrand();
 
   return (
     <div className="mx-auto max-w-2xl p-4 sm:p-6" dir={dirFor(lang)} lang={lang}>
       <div className="mb-2 flex items-center justify-between gap-2">
-        <h1 className="text-lg font-semibold">{t(lang, 'portal.title')}</h1>
+        <div className="flex min-w-0 items-center gap-2" data-testid="portal-school">
+          {brand?.logoUrl && <img src={brand.logoUrl} alt="" className="h-10 w-10 shrink-0 object-contain" data-testid="school-logo" />}
+          <div className="min-w-0">
+            {brand && <p className="truncate text-sm font-medium">{lang === 'ur' && brand.nameUr ? brand.nameUr : brand.name}</p>}
+            <h1 className="text-lg font-semibold leading-tight">{t(lang, 'portal.title')}</h1>
+          </div>
+        </div>
         <div className="flex items-center gap-2">
           <LanguageToggle lang={lang} />
           <form action="/api/auth/sign-out" method="POST">

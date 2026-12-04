@@ -2,6 +2,8 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { PageHeader } from '@/components/ui/page-header';
 import { BrandingSlots, ThemeForm, type AssetRow } from './branding-list';
 import { AddressForm } from './address-form';
+import { SchoolNameForm } from './school-name-form';
+import { getCurrentActor } from '@/lib/hr/current-role';
 
 export default async function BrandingPage() {
   const supabase = await supabaseServer();
@@ -15,7 +17,7 @@ export default async function BrandingPage() {
       .order('asset_type'),
     supabase.from('tenant_theme').select('primary_hex, secondary_hex').maybeSingle(),
     supabase.from('campus_branding').select('campus_id, address_en, address_ur'),
-    supabase.from('tenant').select('legal_name').maybeSingle(),
+    supabase.from('tenant').select('name, name_ur, legal_name').maybeSingle(),
   ]);
 
   const rows: AssetRow[] = await Promise.all(
@@ -28,10 +30,19 @@ export default async function BrandingPage() {
   const logo = rows.find((r) => r.assetType === 'logo' && !r.campusId) ?? rows.find((r) => r.assetType === 'logo');
   const address = addresses?.find((a) => a.campus_id === firstCampus?.id)?.address_en;
   const schoolName = tenant?.legal_name ?? firstCampus?.name ?? 'Your school';
+  const actor = await getCurrentActor();
 
   return (
     <div className="max-w-5xl space-y-6">
-      <PageHeader title="School branding" description="Your logo, name and address appear at the top of every report card, receipt, challan and certificate you print." />
+      <PageHeader title="School branding" description="Your logo, name and address appear at the top of every report card, receipt, challan and certificate you print, and the logo and name at the top of the app and the parent and student portals." />
+
+      <section className="space-y-3 rounded-lg border bg-card p-5">
+        <div>
+          <h2 className="font-semibold">School name</h2>
+          <p className="text-sm text-muted-foreground">Shown at the top of the app, the parent and student portals and your sign-in page, and printed on every paper.</p>
+        </div>
+        <SchoolNameForm name={tenant?.name ?? ''} nameUr={tenant?.name_ur ?? ''} canEdit={['owner', 'super_admin'].includes(actor?.role ?? '')} />
+      </section>
 
       <section className="space-y-3 rounded-lg border bg-card p-5">
         <h2 className="font-semibold">How the top of a printed page looks</h2>

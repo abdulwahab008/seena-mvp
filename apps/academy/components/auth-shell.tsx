@@ -17,6 +17,7 @@ export function AuthShell({
   footer,
   aside,
   wide = false,
+  school,
 }: {
   title: string;
   description?: string;
@@ -24,12 +25,14 @@ export function AuthShell({
   footer?: React.ReactNode;
   aside?: React.ReactNode;
   wide?: boolean;
+  /** On a school's own sign-in link, its logo and name stand in for the product's. */
+  school?: { name: string; logoUrl: string | null } | null;
 }) {
   const card = (
     <div className={cn('w-full space-y-4', wide ? 'max-w-xl' : 'max-w-sm')}>
       <Link href="/" className={cn('flex items-center justify-center gap-2 text-foreground', aside && 'lg:hidden')}>
-        <BrandMark className="h-8 w-8" />
-        <span className="text-lg font-semibold tracking-tight">{BRAND_NAME}</span>
+        {school?.logoUrl ? <img src={school.logoUrl} alt="" className="h-12 w-12 object-contain" data-testid="school-logo" /> : <BrandMark className="h-8 w-8" />}
+        <span className="text-lg font-semibold tracking-tight">{school?.name ?? BRAND_NAME}</span>
       </Link>
       <Card>
         <CardHeader>
@@ -49,8 +52,12 @@ export function AuthShell({
     <div className="grid min-h-screen bg-muted/40 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <aside className="hidden flex-col justify-between bg-primary p-10 text-primary-foreground lg:flex">
         <Link href="/" className="flex items-center gap-2">
-          <BrandMark className="h-9 w-9" plain />
-          <span className="text-xl font-semibold tracking-tight">{BRAND_NAME}</span>
+          {school?.logoUrl ? (
+            <img src={school.logoUrl} alt="" className="h-12 w-12 rounded-md bg-white object-contain p-1" data-testid="school-logo" />
+          ) : (
+            <BrandMark className="h-9 w-9" plain />
+          )}
+          <span className="text-xl font-semibold tracking-tight">{school?.name ?? BRAND_NAME}</span>
         </Link>
         {aside}
         <p className="text-sm opacity-70">School management for Pakistan: fees, exams, attendance, staff and parents in one place.</p>

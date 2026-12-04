@@ -126,6 +126,7 @@ export function AppHeader({
   email,
   role,
   schoolName,
+  schoolLogoUrl = null,
   features,
   /** FR-A16: the impersonation banner is fixed to the top, so the header sticks below it. */
   impersonating = false,
@@ -136,6 +137,7 @@ export function AppHeader({
   email: string;
   role: string;
   schoolName: string;
+  schoolLogoUrl?: string | null;
   features?: FeatureSet;
   impersonating?: boolean;
   campuses?: CampusOption[];
@@ -227,6 +229,7 @@ export function AppHeader({
             </Button>
             <SidebarContent
               schoolName={schoolName}
+              schoolLogoUrl={schoolLogoUrl}
               features={features}
               role={role}
               onNavigate={() => setDrawer(false)}

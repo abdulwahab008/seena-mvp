@@ -3,7 +3,7 @@ import { KeyRound, Smartphone, UserRound, Users } from 'lucide-react';
 import { AuthShell } from '@/components/auth-shell';
 import { Alert } from '@/components/ui/alert';
 import { safeRedirectTo } from '@/lib/auth/redirect';
-import { supabaseServer } from '@/lib/supabase/server';
+import { schoolBrandBySlug } from '@/lib/school-brand';
 import { LoginForm } from './login-form';
 
 export const dynamic = 'force-dynamic';
@@ -27,11 +27,12 @@ export default async function LoginPage({
   // moments after they type their password.
   const redirectTo = safeRedirectTo(params.redirectTo);
   const schoolCode = params.school && /^[a-z0-9-]{3,50}$/i.test(params.school) ? params.school.toLowerCase() : null;
-  const { data: school } = schoolCode ? await (await supabaseServer()).rpc('fn_public_school_info', { p_tenant_slug: schoolCode }) : { data: null };
-  const schoolName = (school as { tenant_name?: string } | null)?.tenant_name ?? null;
+  const school = schoolCode ? await schoolBrandBySlug(schoolCode) : null;
+  const schoolName = school?.name ?? null;
 
   return (
     <AuthShell
+      school={school}
       title={schoolName ? `Sign in to ${schoolName}` : 'Sign in'}
       description={schoolName ? 'Welcome back.' : 'Welcome back to Classora.'}
       aside={

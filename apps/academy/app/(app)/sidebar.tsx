@@ -110,6 +110,7 @@ function SectionGroup({
 
 export function SidebarContent({
   schoolName,
+  schoolLogoUrl = null,
   features,
   role,
   onNavigate,
@@ -117,6 +118,7 @@ export function SidebarContent({
   reserveCloseSpace = false,
 }: {
   schoolName: string;
+  schoolLogoUrl?: string | null;
   /**
    * FR-A17: the tenant's resolved flag set. Filtering happens here rather
    * than in the server layout because NavSection carries a React component
@@ -154,7 +156,11 @@ export function SidebarContent({
           reserveCloseSpace && 'pr-14',
         )}
       >
-        <BrandMark className="h-8 w-8 rounded-md" />
+        {schoolLogoUrl ? (
+          <img src={schoolLogoUrl} alt="" className="h-9 w-9 shrink-0 rounded-md bg-white object-contain p-0.5" data-testid="school-logo" />
+        ) : (
+          <BrandMark className="h-8 w-8 rounded-md" />
+        )}
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold leading-tight text-white">{schoolName}</p>
           <p className="text-xs leading-tight text-sidebar-muted">Classora</p>
@@ -216,12 +222,14 @@ export function SidebarContent({
 /** Fixed rail on desktop; the mobile drawer renders the same content in a sheet. */
 export function Sidebar({
   schoolName,
+  schoolLogoUrl = null,
   features,
   role,
   /** FR-A16: the impersonation banner owns the top 2.75rem of the viewport. */
   impersonating = false,
 }: {
   schoolName: string;
+  schoolLogoUrl?: string | null;
   features?: FeatureSet;
   role?: string;
   impersonating?: boolean;
@@ -229,7 +237,7 @@ export function Sidebar({
   return (
     <aside className="hidden w-64 shrink-0 border-r border-sidebar-border lg:block print:hidden">
       <div className={cn('fixed bottom-0 left-0 w-64', impersonating ? 'top-11' : 'top-0')}>
-        <SidebarContent schoolName={schoolName} features={features} role={role} />
+        <SidebarContent schoolName={schoolName} schoolLogoUrl={schoolLogoUrl} features={features} role={role} />
       </div>
     </aside>
   );
