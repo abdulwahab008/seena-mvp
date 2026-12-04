@@ -8,6 +8,7 @@ import { logFeatureResolveFailure, resolveFeatureSet } from '@/lib/features';
 import { isImpersonationSessionEnded, parseImpersonationClaim } from '@/lib/impersonation';
 import { EmptyState } from '@/components/ui/empty-state';
 import { AppHeader } from './app-header';
+import { schoolBrand } from '@/lib/school-brand';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { ImpersonationBanner } from './impersonation-banner';
 import { ImpersonationEnded } from './impersonation-ended';
@@ -115,10 +116,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     );
   }
 
-  const { data: tenant } = await supabase.from('tenant').select('name').limit(1).single();
+  const brand = await schoolBrand();
   const { data: campusRows } = await supabase.from('campus').select('id, name').eq('status', 'active').order('code');
   const activeCampus = await pickActiveCampus(campusRows);
-  const schoolName = tenant?.name ?? 'Your school';
+  const schoolName = brand?.name ?? 'Your school';
+  const schoolLogoUrl = brand?.logoUrl ?? null;
 
   // FR-A17: the resolved flag set travels with the session bootstrap, and a
   // failed resolve falls back to the last-known-good set rather than blacking
@@ -132,12 +134,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className={cn('flex min-h-screen bg-background', imp && 'pt-11')}>
       {banner}
-      <Sidebar schoolName={schoolName} features={features} role={appUser.app_role} impersonating={!!imp} />
+      <Sidebar schoolName={schoolName} schoolLogoUrl={schoolLogoUrl} features={features} role={appUser.app_role} impersonating={!!imp} />
       <div className="flex min-w-0 flex-1 flex-col">
         <AppHeader
           email={user.email ?? 'Signed in'}
           role={appUser.app_role}
           schoolName={schoolName}
+          schoolLogoUrl={schoolLogoUrl}
           features={features}
           impersonating={!!imp}
           campuses={campusRows ?? []}

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { requireSession } from '@/lib/auth/require-session';
 import { supabaseServer } from '@/lib/supabase/server';
+import { schoolBrand } from '@/lib/school-brand';
 import { ForcePasswordChange } from './force-password-change';
 import { Button } from '@/components/ui/button';
 import { Calendar, BookOpen, Clock, Award, LogOut, GraduationCap, ListChecks, Video } from 'lucide-react';
@@ -52,15 +53,22 @@ export default async function StudentPortalLayout({
     return <ForcePasswordChange studentName={student?.name_en} />;
   }
 
+  const brand = await schoolBrand();
+
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <GraduationCap className="h-6 w-6" />
-            </div>
+            {brand?.logoUrl ? (
+              <img src={brand.logoUrl} alt="" className="h-10 w-10 object-contain" data-testid="school-logo" />
+            ) : (
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <GraduationCap className="h-6 w-6" />
+              </div>
+            )}
             <div>
+              {brand && <p className="mb-1 text-xs font-medium text-muted-foreground" data-testid="student-portal-school">{brand.name}</p>}
               <h1 className="text-base font-semibold leading-none">Student Portal</h1>
               <p className="mt-1 text-xs text-muted-foreground">
                 {student?.name_en} · GR: {student?.gr_number}

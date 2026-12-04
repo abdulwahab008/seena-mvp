@@ -124,7 +124,8 @@ export const NAV_SECTIONS: NavSection[] = [
           { href: '/onboarding/move', label: 'Move your school', roles: SCHOOL_ADMIN },
           { href: '/campuses', label: 'Campuses', roles: SCHOOL_ADMIN },
           { href: '/sessions', label: 'Academic Sessions', roles: SCHOOL_ADMIN },
-          { href: '/branding', label: 'Branding', roles: SCHOOL_ADMIN },
+          // The school's name, logo, signature and stamp are the owner's to set.
+          { href: '/branding', label: 'Branding', roles: ['super_admin', 'owner'] },
           { href: '/users', label: 'User Accounts', roles: SCHOOL_ADMIN },
         ],
       },
