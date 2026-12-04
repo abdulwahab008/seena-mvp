@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { OnboardingView, type StepRow, type PresetOption } from './onboarding-view';
 import { STEP_META } from './step-meta';
@@ -32,6 +33,13 @@ export default async function OnboardingPage() {
         <p className="text-sm text-muted-foreground">
           A resumable 7-step checklist from an empty tenant to your first enrolled student. Nothing here blocks
           you from using the rest of the app.
+        </p>
+        <p className="mt-1 text-sm">
+          Moving from another system?{' '}
+          <Link href="/onboarding/move" className="font-medium underline">
+            Bring your staff, students and fee balances over in three uploads
+          </Link>
+          .
         </p>
       </div>
       {activeCampus && <SetupReadiness campusId={activeCampus.id} />}

@@ -121,6 +121,7 @@ export const NAV_SECTIONS: NavSection[] = [
         // The pages a new school fills in first, as tabs behind one always-visible link.
         tabs: [
           { href: '/onboarding', label: 'Checklist', roles: SCHOOL_ADMIN },
+          { href: '/onboarding/move', label: 'Move your school', roles: SCHOOL_ADMIN },
           { href: '/campuses', label: 'Campuses', roles: SCHOOL_ADMIN },
           { href: '/sessions', label: 'Academic Sessions', roles: SCHOOL_ADMIN },
           { href: '/branding', label: 'Branding', roles: SCHOOL_ADMIN },
