@@ -51112,6 +51112,10 @@ export type Database = {
           tenant_name: string
         }[]
       }
+      import_opening_balances: {
+        Args: { p_as_of: string; p_campus_id: string; p_commit?: boolean; p_rows: Json; p_session_id: string }
+        Returns: Json
+      }
       student_import_conflicts: {
         Args: { p_bform_digits: string[]; p_gr_numbers: string[]; p_people: string[] }
         Returns: Json

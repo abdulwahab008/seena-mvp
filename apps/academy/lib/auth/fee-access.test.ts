@@ -86,3 +86,10 @@ describe('canSeeConcessionAwards', () => {
     for (const role of ['class_teacher', 'librarian', 'vice_principal', 'parent']) expect(canSeeConcessionAwards(role)).toBe(false);
   });
 });
+
+describe('previous dues page', () => {
+  it('opens only for the people who collect fees', () => {
+    expect(['super_admin', 'owner', 'accountant'].every((r) => canOpenFeesPath(r, '/fees/opening-balances'))).toBe(true);
+    expect(['principal', 'admissions_officer', 'class_teacher'].some((r) => canOpenFeesPath(r, '/fees/opening-balances/template'))).toBe(false);
+  });
+});
