@@ -23,7 +23,7 @@ import {
   MessageSquare,
   type LucideIcon,
 } from 'lucide-react';
-import { FEE_STAFF_ROLES, FRONT_DESK_ROLES } from '@/lib/auth/fee-access';
+import { FEE_COLLECTOR_ROLES, FEE_STAFF_ROLES, FRONT_DESK_ROLES } from '@/lib/auth/fee-access';
 
 export type NavTab = { href: string; label: string; roles?: readonly string[]; feature?: string };
 
@@ -407,6 +407,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { href: '/fees/installments', label: 'Installments', roles: FEE_STAFF_ROLES },
       { href: '/fees/student-fees', label: 'Student Fees', roles: FEE_STAFF_ROLES },
       { href: '/fees/challans', label: 'Challans', roles: FEE_STAFF_ROLES },
+      { href: '/fees/opening-balances', label: 'Previous Dues', roles: [...FEE_COLLECTOR_ROLES] },
       { href: '/fees/counter', label: 'Cash Counter', roles: [...FEE_STAFF_ROLES, ...FRONT_DESK_ROLES] },
       { href: '/fees/reminders', label: 'Reminders', roles: FEE_STAFF_ROLES },
       { href: '/fees/defaulters', label: 'Defaulters', roles: FEE_STAFF_ROLES },

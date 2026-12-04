@@ -22,7 +22,7 @@ export default async function StaffImportPage() {
     <div className="max-w-4xl space-y-6">
       <PageHeader
         title="Import staff"
-        description="Add many staff at once from a spreadsheet. This creates their staff records; it does not create logins or send any messages."
+        description="Add many staff at once from a spreadsheet, with their logins: an email invitation for those with an email, a username slip for the rest."
       />
       <ol className="space-y-2 rounded-lg border bg-card p-5 text-sm">
         <li>
@@ -33,7 +33,7 @@ export default async function StaffImportPage() {
         </li>
         <li>
           <span className="font-medium">2. Put one staff member on each row.</span> Dates can be written 15/03/1992. Role can be Teacher, Class
-          Teacher, Principal, Accountant and so on. Department and Contract type can be left empty.
+          Teacher, Principal, Accountant and so on. Department, Contract type, Email and Basic salary (monthly, in rupees) can be left empty.
         </li>
         <li>
           <span className="font-medium">3. Save it as CSV</span> (Excel: File → Save As → CSV) and upload it below. You will see every row before
@@ -46,9 +46,9 @@ export default async function StaffImportPage() {
         <p className="text-sm text-muted-foreground">No active campus found.</p>
       )}
       <p className="text-sm text-muted-foreground">
-        To give imported staff a login, use{' '}
-        <Link href="/users" className="font-medium text-foreground underline">
-          Setup → User Accounts
+        Anyone imported without a role or a login can be given one later from their profile, or from{' '}
+        <Link href="/academic-setup/timetable-teachers" className="font-medium text-foreground underline">
+          Teachers
         </Link>
         .
       </p>

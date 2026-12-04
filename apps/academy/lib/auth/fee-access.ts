@@ -27,6 +27,9 @@ export const ADMISSIONS_FEE_PATHS = ['/fees/concessions', '/fees/sibling-discoun
 export const FRONT_DESK_ROLES = ['admissions_officer', 'receptionist'] as const;
 export const COUNTER_PATH = '/fees/counter';
 
+/** Bringing over what students owed in the old system posts charges, so it is for the people who collect fees. */
+export const OPENING_BALANCES_PATH = '/fees/opening-balances';
+
 /** Where a session without access lands when it wanders into a fees URL. */
 export const FEES_DENIED_HOME = '/dashboard';
 
@@ -45,8 +48,9 @@ export function canSeeConcessionAwards(role: unknown): boolean {
 
 /** Whether `role` may open `pathname`, a path under /fees (a query string is ignored). */
 export function canOpenFeesPath(role: unknown, pathname: string): boolean {
-  if (hasFeeAccess(role)) return true;
   const path = pathname.split('?')[0] ?? '';
+  if (path === OPENING_BALANCES_PATH || path.startsWith(`${OPENING_BALANCES_PATH}/`)) return canCollectFees(role);
+  if (hasFeeAccess(role)) return true;
   if (typeof role === 'string' && (FRONT_DESK_ROLES as readonly string[]).includes(role) && path === COUNTER_PATH) return true;
   if (role !== 'admissions_officer') return false;
   return ADMISSIONS_FEE_PATHS.some((allowed) => path === allowed || path.startsWith(`${allowed}/`));
