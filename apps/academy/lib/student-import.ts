@@ -15,6 +15,8 @@
 // The database is the gate; these are what make the dry-run report useful
 // before anything reaches it.
 
+import { toIsoDate } from './staff-import';
+
 // Required columns must be in the file and filled on every row; optional ones may be left out entirely.
 export const REQUIRED_IMPORT_COLUMNS = ['name_en', 'father_name_en', 'dob', 'gender', 'class'] as const;
 export const OPTIONAL_IMPORT_COLUMNS = [
@@ -61,6 +63,8 @@ export type NormalisedStudentRow = {
   gender: string | null;
   class_level_id: string | null;
   section_id: string | null;
+  /** A section the file names that does not exist yet; commit_import_batch() makes it first. */
+  new_section: string | null;
   father_cnic: string | null;
   father_phone: string | null;
   b_form_no: string | null;
@@ -198,6 +202,28 @@ function key(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
+const NUMBER_WORDS: Record<string, string> = {
+  one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9', ten: '10', eleven: '11', twelve: '12',
+  i: '1', ii: '2', iii: '3', iv: '4', v: '5', vi: '6', vii: '7', viii: '8', ix: '9', x: '10', xi: '11', xii: '12',
+};
+
+/** "Class 5", "class-V", "Grade five", "5th" and "5" all become "5"; other names are just lower-cased. */
+export function classKey(value: string): string {
+  const k = key(value)
+    .replace(/[^a-z0-9 ]/g, ' ')
+    .replace(/\b(class|grade|std|standard|level)\b/g, ' ')
+    .replace(/\b(\d+)(st|nd|rd|th)\b/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return NUMBER_WORDS[k] ?? k;
+}
+
+/** "section b" and "b" become "B"; longer names keep their own spelling. */
+function sectionName(value: string): string {
+  const v = value.trim().replace(/^section\s+/i, '').trim();
+  return v.length <= 2 ? v.toUpperCase() : v;
+}
+
 /**
  * Renders the configured classes for an error message, collapsing runs of
  * three or more consecutive numeric codes: `NUR, KG, 1..12`.
@@ -262,8 +288,7 @@ export function validateStudentImportRows(
   const classChoices = formatClassChoices(classes);
   const classByKey = new Map<string, ClassOption>();
   for (const c of classes) {
-    classByKey.set(key(c.code), c);
-    classByKey.set(key(c.name_en), c);
+    for (const k of [key(c.code), key(c.name_en), classKey(c.code), classKey(c.name_en)]) if (!classByKey.has(k)) classByKey.set(k, c);
   }
 
   const latestDob = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
@@ -288,13 +313,14 @@ export function validateStudentImportRows(
     if (dobRaw === '') {
       errors.push({ column: 'dob', code: 'REQUIRED', severity: 'error', message: 'Date of birth is required.' });
     } else {
-      const parsed = parseIsoDate(dobRaw);
+      const iso = toIsoDate(dobRaw);
+      const parsed = iso ? parseIsoDate(iso) : null;
       if (!parsed) {
         errors.push({
           column: 'dob',
           code: 'INVALID_DATE',
           severity: 'error',
-          message: `'${dobRaw}' is not a valid date - use the format YYYY-MM-DD, e.g. 2016-04-12.`,
+          message: `'${dobRaw}' is not a valid date - write it like 12/04/2016 or 2016-04-12.`,
         });
       } else if (parsed.getTime() > latestDob) {
         errors.push({ column: 'dob', code: 'DOB_OUT_OF_RANGE', severity: 'error', message: 'Date of birth is in the future.' });
@@ -306,7 +332,7 @@ export function validateStudentImportRows(
           message: `Date of birth implies an age over ${MAX_AGE_YEARS}.`,
         });
       } else {
-        dob = dobRaw;
+        dob = iso;
       }
     }
 
@@ -338,7 +364,7 @@ export function validateStudentImportRows(
         message: `Class is required - expected one of ${classChoices}`,
       });
     } else {
-      const match = classByKey.get(key(classRaw));
+      const match = classByKey.get(key(classRaw)) ?? classByKey.get(classKey(classRaw));
       if (!match) {
         errors.push({
           column: 'class',
@@ -351,18 +377,19 @@ export function validateStudentImportRows(
 
     const sectionRaw = get('section');
     let sectionId: string | null = null;
-    if (sectionRaw !== '' && classLevelId) {
-      const ofClass = (sections ?? []).filter((s) => s.class_level_id === classLevelId);
-      const match = ofClass.find((s) => key(s.name) === key(sectionRaw));
+    let newSection: string | null = null;
+    if (classLevelId && sections) {
+      const ofClass = sections.filter((s) => s.class_level_id === classLevelId);
+      const wanted = sectionRaw === '' ? (ofClass.length ? null : 'A') : sectionName(sectionRaw);
+      const match = wanted === null ? undefined : ofClass.find((s) => key(s.name) === key(wanted));
       if (match) sectionId = match.id;
-      else {
+      else if (wanted !== null) {
+        newSection = wanted;
         errors.push({
           column: 'section',
-          code: 'UNKNOWN_SECTION',
-          severity: 'error',
-          message: ofClass.length
-            ? `Unknown section '${sectionRaw}' for class '${classRaw}' - expected one of ${ofClass.map((s) => s.name).join(', ')}, or leave it blank to place the student automatically.`
-            : `Class '${classRaw}' has no sections in this session - add them under Classes & Sections first.`,
+          code: 'SECTION_WILL_BE_CREATED',
+          severity: 'warning',
+          message: `Section ${wanted} of ${classRaw} does not exist yet; it is made when you import.`,
         });
       }
     }
@@ -425,6 +452,7 @@ export function validateStudentImportRows(
       gender,
       class_level_id: classLevelId,
       section_id: sectionId,
+      new_section: newSection,
       father_cnic: fatherCnic,
       father_phone: fatherPhone,
       b_form_no: bForm,
@@ -438,6 +466,7 @@ export function validateStudentImportRows(
 
   markDuplicates(validated, 'gr_number', 'GR number');
   markDuplicates(validated, 'b_form_no', 'B-Form number');
+  markSamePerson(validated);
   if (sections) markFullSections(validated, sections);
 
   for (const row of validated) row.severity = severityOf(row.errors);
@@ -454,7 +483,7 @@ function markFullSections(rows: ValidatedImportRow[], sections: SectionOption[])
   const free = new Map(sections.map((s) => [s.id, s.seats_free!]));
   for (const row of rows) {
     const { class_level_id: classId, section_id: sectionId } = row.normalised;
-    if (!classId || row.errors.some((e) => e.severity === 'error')) continue;
+    if (!classId || row.normalised.new_section || row.errors.some((e) => e.severity === 'error')) continue;
     const candidates = sections.filter((s) => (sectionId ? s.id === sectionId : s.class_level_id === classId));
     const best = candidates.reduce<SectionOption | null>((b, s) => (free.get(s.id)! > (b ? free.get(b.id)! : 0) ? s : b), null);
     if (best) {
@@ -501,6 +530,45 @@ function markDuplicates(rows: ValidatedImportRow[], column: 'gr_number' | 'b_for
       });
     }
   }
+}
+
+/** lower(name)|lower(father name)|date of birth: how student_import_conflicts() spots a student already enrolled. */
+export function personKey(n: NormalisedStudentRow): string | null {
+  return n.name_en && n.father_name_en && n.dob ? `${key(n.name_en)}|${key(n.father_name_en)}|${n.dob}` : null;
+}
+
+/** Two rows with the same name, father and date of birth are probably one child typed twice. A warning: twins exist. */
+function markSamePerson(rows: ValidatedImportRow[]): void {
+  const first = new Map<string, number>();
+  for (const row of rows) {
+    const k = personKey(row.normalised);
+    if (!k) continue;
+    const seen = first.get(k);
+    if (seen === undefined) first.set(k, row.rowNo);
+    else
+      row.errors.push({ column: 'name_en', code: 'POSSIBLE_DUPLICATE', severity: 'warning', message: `Same name, father and date of birth as row ${seen}. Is this the same student?` });
+  }
+}
+
+export type StudentConflicts = { gr_numbers: string[]; bform_digits: string[]; people: string[] };
+
+/** Marks rows matching students already in the school, as student_import_conflicts() reported them. */
+export function markExistingStudents(rows: ValidatedImportRow[], existing: StudentConflicts): ValidatedImportRow[] {
+  const gr = new Set(existing.gr_numbers);
+  const bform = new Set(existing.bform_digits);
+  const people = new Set(existing.people);
+  for (const row of rows) {
+    const n = row.normalised;
+    if (n.gr_number && gr.has(n.gr_number))
+      row.errors.push({ column: 'gr_number', code: 'GR_NUMBER_IN_USE', severity: 'error', message: `GR number '${n.gr_number}' already belongs to a student of this school.` });
+    if (n.b_form_no && bform.has(n.b_form_no.replace(/\D/g, '')))
+      row.errors.push({ column: 'b_form_no', code: 'ALREADY_A_STUDENT', severity: 'error', message: `A student with B-Form '${n.b_form_no}' is already in the school.` });
+    const p = personKey(n);
+    if (p && people.has(p))
+      row.errors.push({ column: 'name_en', code: 'POSSIBLE_DUPLICATE', severity: 'warning', message: 'A student with the same name, father and date of birth is already in the school.' });
+    row.severity = severityOf(row.errors);
+  }
+  return rows;
 }
 
 // ── staging payload ──────────────────────────────────────────────────────

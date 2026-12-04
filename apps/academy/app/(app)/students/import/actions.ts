@@ -12,7 +12,10 @@ import {
   toStagePayload,
   validateImportHeader,
   validateStudentImportRows,
+  markExistingStudents,
+  personKey,
   type ClassOption,
+  type StudentConflicts,
   type FailureReportRow,
   type ImportIssue,
 } from '@/lib/student-import';
@@ -64,7 +67,14 @@ export async function validateStudentImport(_prev: ValidateImportState, formData
       return { ...s, seats_free: capacity - (count ?? 0) };
     }),
   );
-  const validated = validateStudentImportRows(rows, (classes ?? []) as ClassOption[], new Date(), sections);
+  const checked = validateStudentImportRows(rows, (classes ?? []) as ClassOption[], new Date(), sections);
+  const { data: existing, error: conflictError } = await supabase.rpc('student_import_conflicts', {
+    p_gr_numbers: checked.flatMap((r) => (r.normalised.gr_number ? [r.normalised.gr_number] : [])),
+    p_bform_digits: checked.flatMap((r) => (r.normalised.b_form_no ? [r.normalised.b_form_no.replace(/\D/g, '')] : [])),
+    p_people: checked.flatMap((r) => personKey(r.normalised) ?? []),
+  });
+  if (conflictError) return { error: conflictError.message.includes('FORBIDDEN') ? 'You do not have permission to import students at this campus.' : 'Could not check the file. Try again.', batchId: null };
+  const validated = markExistingStudents(checked, existing as StudentConflicts);
 
   const { data: batch, error: batchError } = await supabase.rpc('create_import_batch', {
     p_campus_id: campusId,
@@ -154,6 +164,7 @@ export async function commitStudentImport(batchId: string): Promise<CommitImport
     if (error.message.includes('IMPORT_BATCH_UNDONE')) return { ...empty, error: 'This import was undone. Upload the file again to retry.' };
     if (error.message.includes('NOT_VALIDATED')) return { ...empty, error: 'Validate this file before importing it.' };
     if (error.message.includes('NO_IMPORTABLE_ROWS')) return { ...empty, error: 'Every row in this file is blocked — there is nothing to import.' };
+    if (error.message.includes('SECTION_CREATE_FORBIDDEN')) return { ...empty, error: 'This file needs new sections. Ask the owner or principal to import it, or add the sections under Classes & Sections first.' };
     if (error.message.includes('FORBIDDEN')) return { ...empty, error: 'You do not have permission to import students at this campus.' };
     return { ...empty, error: 'The import could not be started.' };
   }

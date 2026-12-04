@@ -8,14 +8,15 @@ const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 const HEADER = 'gr_number,name_en,name_ur,father_name_en,father_name_ur,dob,gender,class,b_form_no,religion,nationality,blood_group,section,father_cnic';
 
 // Three importable rows — one of them carrying the school's own historical
-// GR number 8450 and a chosen section — and one blocked by an unknown class.
+// GR number 8450 and a chosen section, one naming a section the school does
+// not have yet — and one blocked by an unknown class.
 // Ayesha and Bilal share a father's CNIC, written two ways.
 const REGISTER_CSV = [
   HEADER,
   ',Ayesha Khan,,Imran Khan,,2016-04-12,female,1,42101-0000001-1,,PK,,,35202-1111111-1',
-  ',Bilal Ahmed,,Imran Khan,,2016-05-12,male,1,42101-0000002-1,,PK,,,3520211111111',
+  ',Bilal Ahmed,,Imran Khan,,2016-05-12,male,1,42101-0000002-1,,PK,,section c,3520211111111',
   '8450,Hassan Ali,,Imran Khan,,2016-07-12,male,1,42101-0000003-1,,PK,,B,35202-2222222-2',
-  ',Sana Malik,,Imran Khan,,2016-06-12,female,Class One,42101-0000004-1,,PK,,,',
+  ',Sana Malik,,Imran Khan,,2016-06-12,female,Playgroup,42101-0000004-1,,PK,,,',
   '',
 ].join('\n');
 
@@ -105,6 +106,7 @@ test('an owner commits a validated register atomically, keeps the school GR numb
   await expect(page.getByTestId('import-report-ready')).toHaveText('3');
   await expect(page.getByTestId('import-report-blocked')).toHaveText('1');
   await expect(page.getByTestId('import-commit-state')).toHaveText('validated');
+  await expect(page.getByTestId('import-new-sections')).toContainText('Class 1 C (1 student)');
 
   const batchId = new URL(page.url()).searchParams.get('batch')!;
 
@@ -141,6 +143,8 @@ test('an owner commits a validated register atomically, keeps the school GR numb
     .eq('student.gr_number', '8450')
     .single();
   expect(hassan!.class_section).toMatchObject({ name: 'B' });
+  const { data: bilal } = await admin.from('enrolment').select('class_section!inner(name, capacity), student!inner(name_en)').eq('tenant_id', tenantId).eq('student.name_en', 'Bilal Ahmed').single();
+  expect(bilal!.class_section).toMatchObject({ name: 'C', capacity: 40 });
   const { data: fathers } = await admin.from('student_guardian').select('guardian_id, is_primary').eq('tenant_id', tenantId).eq('relationship', 'father');
   expect(fathers).toHaveLength(3);
   expect(new Set(fathers!.map((f) => f.guardian_id)).size).toBe(2);

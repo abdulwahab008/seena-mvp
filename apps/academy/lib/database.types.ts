@@ -51112,6 +51112,10 @@ export type Database = {
           tenant_name: string
         }[]
       }
+      student_import_conflicts: {
+        Args: { p_bform_digits: string[]; p_gr_numbers: string[]; p_people: string[] }
+        Returns: Json
+      }
       staff_import_conflicts: {
         Args: { p_cnics: string[]; p_mobiles: string[] }
         Returns: Json

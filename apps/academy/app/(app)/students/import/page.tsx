@@ -83,6 +83,7 @@ export default async function StudentImportPage({ searchParams }: { searchParams
   let issues: ReportIssue[] = [];
   let shownRows = 0;
   let reportUrl: string | null = null;
+  let newSections: { label: string; students: number }[] = [];
 
   if (batch) {
     const { data: rows } = await supabase
@@ -94,6 +95,24 @@ export default async function StudentImportPage({ searchParams }: { searchParams
       .limit(REPORT_LIMIT);
     issues = toIssues(rows ?? []);
     shownRows = (rows ?? []).length;
+
+    if (batch.commit_state === 'validated') {
+      const [{ data: planned }, { data: levels }] = await Promise.all([
+        supabase.from('import_row').select('normalised').eq('batch_id', batch.id!).neq('severity', 'error').not('normalised->>new_section', 'is', null),
+        supabase.from('class_level').select('id, name_en, ordinal'),
+      ]);
+      const level = new Map((levels ?? []).map((l) => [l.id, l]));
+      const count = new Map<string, { label: string; students: number; ordinal: number }>();
+      for (const { normalised } of planned ?? []) {
+        const n = normalised as { class_level_id?: string; new_section?: string };
+        const cl = level.get(n.class_level_id ?? '');
+        const k = `${n.class_level_id}|${n.new_section}`;
+        const entry = count.get(k) ?? { label: `${cl?.name_en ?? 'Class'} ${n.new_section}`, students: 0, ordinal: cl?.ordinal ?? 0 };
+        entry.students += 1;
+        count.set(k, entry);
+      }
+      newSections = [...count.values()].sort((a, b) => a.ordinal - b.ordinal || a.label.localeCompare(b.label));
+    }
 
     if (batch.error_report_path) {
       const { data: signed } = await supabase.storage
@@ -126,6 +145,14 @@ export default async function StudentImportPage({ searchParams }: { searchParams
             <span data-testid="import-report-warnings">{batch.warning_rows}</span> with warnings, out of{' '}
             {batch.total_rows} row{batch.total_rows === 1 ? '' : 's'}.
           </p>
+
+          {newSections.length > 0 && (
+            <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900" data-testid="import-new-sections">
+              <p className="font-medium">These sections do not exist yet and are made when you import:</p>
+              <p className="mt-1">{newSections.map((n) => `${n.label} (${n.students} student${n.students === 1 ? '' : 's'})`).join(', ')}</p>
+              <p className="mt-1 text-xs">Each starts with 40 seats, or more if more students go into it. Change the seats later under Classes &amp; Sections.</p>
+            </div>
+          )}
 
           <div className="space-y-3 rounded-lg border p-4" data-testid="import-commit-panel">
             <p className="text-sm" data-testid="import-commit-state">
