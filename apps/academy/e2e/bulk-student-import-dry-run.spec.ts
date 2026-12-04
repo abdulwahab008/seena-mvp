@@ -13,7 +13,7 @@ const REGISTER_CSV = [
   HEADER,
   ',Ayesha Khan,,Imran Khan,,2016-04-12,female,1,42101-0000001-1,,PK,,0300 1234567',
   ',Bilal Ahmed,,Imran Khan,,2016-05-12,male,2,,,PK,,0300 1234567',
-  ',Sana Malik,,Imran Khan,,2016-06-12,female,Class One,42101-0000002-1,,PK,,0300 1234567',
+  ',Sana Malik,,Imran Khan,,2016-06-12,female,Playgroup,42101-0000002-1,,PK,,0300 1234567',
   'PAPER-7,Hassan Ali,,Imran Khan,,2016-07-12,male,3,42101-0000003-1,,PK,,0300 1234567',
   'PAPER-7,Zoya Ali,,Imran Khan,,2016-08-12,female,4,42101-0000004-1,,PK,,0300 1234567',
   '',
@@ -104,7 +104,7 @@ test('a principal validates a register as a dry run and sees every blocked row w
 
   // AC: every blocked row is reported with its row number, its column and
   // a message.
-  await expect(page.getByTestId('import-issue-4-class')).toContainText("Unknown class 'Class One' - expected one of NUR, KG, 1..12");
+  await expect(page.getByTestId('import-issue-4-class')).toContainText("Unknown class 'Playgroup' - expected one of NUR, KG, 1..12");
 
   // AC: BOTH occurrences of the duplicated GR number are blocked.
   await expect(page.getByTestId('import-issue-5-gr_number')).toContainText('appears more than once in this file (rows 5, 6)');

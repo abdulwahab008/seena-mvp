@@ -15,6 +15,8 @@ import {
   type SectionOption,
   type FailureReportRow,
   type ValidatedImportRow,
+  markExistingStudents,
+  personKey,
 } from './student-import';
 
 // The same 14 classes public.seed_default_class_levels() gives every new
@@ -48,20 +50,21 @@ function validate(csv: string): ValidatedImportRow[] {
 
 // A well-formed row: no GR (allocated at commit), valid class, valid
 // B-Form. Used as the baseline every scenario below deviates from. The
-// B-Form is unique per generated row so that only the tests that ask for
-// a duplicate get one.
+// B-Form and the name are unique per generated row so that only the tests
+// that ask for a duplicate get one.
 let bFormSeq = 0;
 function goodRow(overrides: Partial<Record<string, string>> = {}): string {
+  const n = (bFormSeq += 1);
   const base: Record<string, string> = {
     gr_number: '',
-    name_en: 'Ayesha Khan',
+    name_en: `Ayesha Khan ${n}`,
     name_ur: '',
     father_name_en: 'Imran Khan',
     father_name_ur: '',
     dob: '2016-04-12',
     gender: 'female',
     class: '1',
-    b_form_no: `42101-${String((bFormSeq += 1)).padStart(7, '0')}-1`,
+    b_form_no: `42101-${String(n).padStart(7, '0')}-1`,
     religion: '',
     nationality: 'PK',
     blood_group: '',
@@ -153,20 +156,27 @@ describe('validateStudentImportRows', () => {
   // AC: class names that do not match configured classes block every
   // affected row, with the offending value and the allowed set.
   it('blocks a row whose class is not configured, naming the value and the choices', () => {
-    const [row] = validate(fileOf(goodRow({ class: 'Class One' })));
+    const [row] = validate(fileOf(goodRow({ class: 'Playgroup' })));
     expect(row!.severity).toBe('error');
     expect(row!.errors).toContainEqual({
       column: 'class',
       code: 'UNKNOWN_CLASS',
       severity: 'error',
-      message: "Unknown class 'Class One' - expected one of NUR, KG, 1..12",
+      message: "Unknown class 'Playgroup' - expected one of NUR, KG, 1..12",
     });
   });
 
   it('accepts a class given by code or by name, case- and space-insensitively', () => {
     const rows = validate(fileOf(goodRow({ class: 'nursery' }), goodRow({ class: ' KG ' }), goodRow({ class: 'Class 7' })));
-    expect(rows.map((r) => r.severity)).toEqual(['ok', 'ok', 'ok']);
+    // These classes have no sections yet, so each gets a Section A made for it: a warning, not a block.
+    expect(rows.map((r) => r.severity)).toEqual(['warning', 'warning', 'warning']);
+    expect(rows.map((r) => r.normalised.new_section)).toEqual(['A', 'A', 'A']);
     expect(rows.map((r) => r.normalised.class_level_id)).toEqual(['c-nur', 'c-kg', 'c-7']);
+  });
+
+  it('understands a class written the way schools write it', () => {
+    const rows = validate(fileOf(...['Class One', 'class-V', 'Grade five', '5th', 'VIII', 'Std 10'].map((c) => goodRow({ class: c }))));
+    expect(rows.map((r) => r.normalised.class_level_id)).toEqual(['c-1', 'c-5', 'c-5', 'c-5', 'c-8', 'c-10']);
   });
 
   // AC: BOTH occurrences of an in-file duplicate GR number are blocked.
@@ -245,13 +255,26 @@ describe('validateStudentImportRows', () => {
     if (!result.ok) expect(result.message).toContain('Optional: gr_number, section');
   });
 
-  it("places a student in the named section of their class, and blocks a section the class doesn't have", () => {
-    const rows = validate(fileOf(goodRow({ section: 'b' }), goodRow({ section: 'C' }), goodRow({ class: '2', section: 'B' }), goodRow()));
-    expect(rows.map((r) => r.normalised.section_id)).toEqual(['s-1b', null, null, null]);
-    expect(rows[1]!.errors[0]).toMatchObject({ column: 'section', code: 'UNKNOWN_SECTION' });
-    expect(rows[1]!.errors[0]!.message).toContain('A, B');
-    expect(rows[2]!.errors[0]).toMatchObject({ column: 'section', code: 'UNKNOWN_SECTION' });
-    expect(rows[3]!.severity).toBe('ok');
+  it("places a student in the named section of their class, and marks a section the class doesn't have yet for making", () => {
+    const rows = validate(
+      fileOf(goodRow({ section: 'b' }), goodRow({ section: 'section c' }), goodRow({ class: '2', section: 'B' }), goodRow(), goodRow({ class: '3' }), goodRow({ class: '3', section: 'Blue' })),
+    );
+    expect(rows.map((r) => r.normalised.section_id)).toEqual(['s-1b', null, null, null, null, null]);
+    expect(rows.map((r) => r.normalised.new_section)).toEqual([null, 'C', 'B', null, 'A', 'Blue']);
+    expect(rows[1]!.errors[0]).toMatchObject({ column: 'section', code: 'SECTION_WILL_BE_CREATED', severity: 'warning' });
+    expect(rows.map((r) => r.severity)).toEqual(['ok', 'warning', 'warning', 'ok', 'warning', 'warning']);
+  });
+
+  it('warns about the same child twice, in the file or already in the school', () => {
+    const twin = { name_en: 'Ali Raza', father_name_en: 'Raza Khan', dob: '12/04/2016' };
+    const rows = validate(fileOf(goodRow({ ...twin, gr_number: 'G-1' }), goodRow({ ...twin, dob: '2016-04-12' }), goodRow({ gr_number: 'G-9' })));
+    expect(rows[1]!.errors[0]).toMatchObject({ code: 'POSSIBLE_DUPLICATE', severity: 'warning' });
+    expect(personKey(rows[0]!.normalised)).toBe('ali raza|raza khan|2016-04-12');
+    markExistingStudents(rows, { gr_numbers: ['G-9'], bform_digits: [rows[1]!.normalised.b_form_no!.replace(/\D/g, '')], people: ['ali raza|raza khan|2016-04-12'] });
+    expect(rows[0]!.severity).toBe('warning');
+    expect(rows[1]!.errors.map((e) => e.code)).toEqual(['POSSIBLE_DUPLICATE', 'ALREADY_A_STUDENT', 'POSSIBLE_DUPLICATE']);
+    expect(rows[2]!.errors.map((e) => e.code)).toEqual(['GR_NUMBER_IN_USE']);
+    expect(rows.map((r) => r.severity)).toEqual(['warning', 'error', 'error']);
   });
 
   it('blocks the rows that would not fit in a full section, the way commit places them', () => {
@@ -287,7 +310,7 @@ describe('validateStudentImportRows', () => {
   it('blocks an unparseable date and a date outside the 25-year window', () => {
     const rows = validate(
       fileOf(
-        goodRow({ dob: '12/04/2016' }),
+        goodRow({ dob: '12-Apr-2016' }),
         goodRow({ dob: '2016-02-31' }),
         goodRow({ dob: '2027-01-01' }),
         goodRow({ dob: '1990-01-01' }),
@@ -319,7 +342,7 @@ describe('validateStudentImportRows', () => {
   it('counts a large file the way the batch summary does', () => {
     const lines: string[] = [];
     for (let i = 0; i < 4882; i++) lines.push(goodRow({ gr_number: `OK-${i}` }));
-    for (let i = 0; i < 118; i++) lines.push(goodRow({ gr_number: `BAD-${i}`, class: 'Class One' }));
+    for (let i = 0; i < 118; i++) lines.push(goodRow({ gr_number: `BAD-${i}`, class: 'Playgroup' }));
     const rows = validate(fileOf(...lines));
 
     expect(rows).toHaveLength(5000);
@@ -337,7 +360,7 @@ describe('validateStudentImportRows', () => {
   });
 
   it('never yields a student row - a dry run only ever produces a report', () => {
-    const rows = validate(fileOf(goodRow(), goodRow({ class: 'Class One' })));
+    const rows = validate(fileOf(goodRow(), goodRow({ class: 'Playgroup' })));
     // The staged payload is inert data: raw cells, normalised cells and
     // issues. Nothing here is an insert, an id, or a GR allocation.
     expect(Object.keys(toStagePayload(rows)[0]!).sort()).toEqual(['errors', 'normalised', 'raw', 'row_no']);
