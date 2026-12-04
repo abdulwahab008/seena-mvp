@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
 import { PageHeader } from '@/components/ui/page-header';
 import { BrandingSlots, ThemeForm, type AssetRow } from './branding-list';
@@ -6,6 +7,8 @@ import { SchoolNameForm } from './school-name-form';
 import { getCurrentActor } from '@/lib/hr/current-role';
 
 export default async function BrandingPage() {
+  const actor = await getCurrentActor();
+  if (!actor || !['owner', 'super_admin'].includes(actor.role)) redirect('/dashboard');
   const supabase = await supabaseServer();
 
   const [{ data: campuses }, { data: assets }, { data: theme }, { data: addresses }, { data: tenant }] = await Promise.all([
@@ -30,7 +33,6 @@ export default async function BrandingPage() {
   const logo = rows.find((r) => r.assetType === 'logo' && !r.campusId) ?? rows.find((r) => r.assetType === 'logo');
   const address = addresses?.find((a) => a.campus_id === firstCampus?.id)?.address_en;
   const schoolName = tenant?.legal_name ?? firstCampus?.name ?? 'Your school';
-  const actor = await getCurrentActor();
 
   return (
     <div className="max-w-5xl space-y-6">
@@ -41,7 +43,7 @@ export default async function BrandingPage() {
           <h2 className="font-semibold">School name</h2>
           <p className="text-sm text-muted-foreground">Shown at the top of the app, the parent and student portals and your sign-in page, and printed on every paper.</p>
         </div>
-        <SchoolNameForm name={tenant?.name ?? ''} nameUr={tenant?.name_ur ?? ''} canEdit={['owner', 'super_admin'].includes(actor?.role ?? '')} />
+        <SchoolNameForm name={tenant?.name ?? ''} nameUr={tenant?.name_ur ?? ''} />
       </section>
 
       <section className="space-y-3 rounded-lg border bg-card p-5">

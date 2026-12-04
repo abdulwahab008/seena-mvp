@@ -17,7 +17,7 @@ const schema = z.object({
 });
 type Values = z.infer<typeof schema>;
 
-export function SchoolNameForm({ name, nameUr, canEdit }: { name: string; nameUr: string; canEdit: boolean }) {
+export function SchoolNameForm({ name, nameUr }: { name: string; nameUr: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const {
@@ -40,22 +40,18 @@ export function SchoolNameForm({ name, nameUr, canEdit }: { name: string; nameUr
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1">
           <Label htmlFor="school-name">School name</Label>
-          <Input id="school-name" disabled={!canEdit} {...register('name')} />
+          <Input id="school-name" {...register('name')} />
           {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
         </div>
         <div className="space-y-1">
           <Label htmlFor="school-name-ur">School name in Urdu (optional)</Label>
-          <Input id="school-name-ur" dir="rtl" disabled={!canEdit} {...register('nameUr')} />
+          <Input id="school-name-ur" dir="rtl" {...register('nameUr')} />
           {errors.nameUr && <p className="text-xs text-destructive">{errors.nameUr.message}</p>}
         </div>
       </div>
-      {canEdit ? (
-        <Button type="submit" size="sm" disabled={pending || !isDirty} data-testid="save-school-name">
-          {pending ? 'Saving…' : 'Save name'}
-        </Button>
-      ) : (
-        <p className="text-xs text-muted-foreground">Only the owner can change the school name.</p>
-      )}
+      <Button type="submit" size="sm" disabled={pending || !isDirty} data-testid="save-school-name">
+        {pending ? 'Saving…' : 'Save name'}
+      </Button>
     </form>
   );
 }

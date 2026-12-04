@@ -19,6 +19,11 @@ test('the owner names the school and uploads its logo, and both show in the app,
   const { data: parent } = await db.auth.admin.createUser({ email: parentEmail, password: PASSWORD, email_confirm: true });
   await db.from('guardian').insert({ tenant_id: tenantId as string, name_en: 'Parent', auth_user_id: parent.user!.id });
   const name = `Seena Academy Sohawa ${runId}`;
+  const principalEmail = `principal-${runId}@brandname-e2e.test`;
+  const { data: principal } = await db.auth.admin.createUser({ email: principalEmail, password: PASSWORD, email_confirm: true });
+  await db.from('app_user').insert({ user_id: principal.user!.id, tenant_id: tenantId as string, app_role: 'principal', full_name: 'Principal' });
+  const { data: campus } = await db.from('campus').select('id').eq('tenant_id', tenantId as string).limit(1).single();
+  await db.from('user_campus').insert({ user_id: principal.user!.id, tenant_id: tenantId as string, campus_id: campus!.id });
 
   const signIn = async (email: string, path = '/login') => {
     await page.goto(path);
@@ -54,4 +59,14 @@ test('the owner names the school and uploads its logo, and both show in the app,
   await expect(page).toHaveURL(/\/portal\//);
   await expect(page.getByTestId('portal-school')).toContainText(name);
   await expect(page.getByTestId('portal-school').getByTestId('school-logo')).toBeVisible();
+
+  // Branding is the owner's: a principal has no Branding tab and is sent away from the page.
+  await page.context().clearCookies();
+  await signIn(principalEmail);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.locator('aside')).toContainText(name);
+  await page.goto('/branding');
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.goto('/onboarding');
+  await expect(page.getByRole('link', { name: 'Branding', exact: true })).toHaveCount(0);
 });
