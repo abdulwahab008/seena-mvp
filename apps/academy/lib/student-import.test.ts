@@ -290,7 +290,7 @@ describe('validateStudentImportRows', () => {
     expect(rows.map((r) => r.errors.find((e) => e.code === 'SECTION_FULL')?.column ?? 'ok')).toEqual(['ok', 'section', 'ok', 'class', 'class']);
   });
 
-  it("normalises the father's CNIC and phone and blocks malformed ones", () => {
+  it("normalises the father's CNIC and phone, blocks a malformed CNIC and leaves out a malformed phone", () => {
     const rows = validate(
       fileOf(
         goodRow({ father_cnic: '3520212345671', father_phone: '+92 300 1234567' }),
@@ -298,7 +298,14 @@ describe('validateStudentImportRows', () => {
       ),
     );
     expect(rows[0]!.normalised).toMatchObject({ father_cnic: '35202-1234567-1', father_phone: '+923001234567' });
-    expect(rows[1]!.errors.map((e) => e.code)).toEqual(['CNIC_INVALID', 'PHONE_INVALID']);
+    expect(rows[1]!.errors.map((e) => `${e.code}:${e.severity}`)).toEqual(['CNIC_INVALID:error', 'PHONE_INVALID:warning']);
+  });
+
+  it('imports a student whose phone is a placeholder like 123, without the number', () => {
+    const [row] = validate(fileOf(goodRow({ father_phone: '123' })));
+    expect(row!.severity).toBe('warning');
+    expect(row!.normalised.father_phone).toBeNull();
+    expect(row!.errors.map((e) => e.code)).toEqual(['PHONE_INVALID', 'FATHER_CONTACT_MISSING']);
   });
 
   it("warns, without blocking, when neither the father's CNIC nor phone is given", () => {
