@@ -29,7 +29,7 @@ test('the owner gives a staff member a username login from their profile, then r
   await expect.poll(async () => (await db.from('staff').select('user_id').eq('id', staff!.id).single()).data?.user_id).not.toBeNull();
 
   await page.reload();
-  await expect(card.getByTestId('linked-login')).toContainText(`with username ${username}`);
+  await expect(card.getByTestId('linked-login')).toContainText(`${username}@staff-username-`);
   await card.getByTestId('reset-password').click();
   await card.getByRole('button', { name: 'Yes, reset' }).click();
   await expect(card.getByTestId('slip-password')).not.toHaveText(first);

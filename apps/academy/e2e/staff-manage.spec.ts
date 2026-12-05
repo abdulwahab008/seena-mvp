@@ -24,7 +24,7 @@ test('the owner edits a staff member, changes roles and a username, suspends a l
   };
 
   await signInAs(page, owner.email);
-  await page.goto('/staff/directory');
+  await page.goto('/staff');
 
   // Edit details.
   await menu(`Sana ${runId}`, 'Edit details');

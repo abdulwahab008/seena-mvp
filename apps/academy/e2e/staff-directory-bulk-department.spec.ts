@@ -16,7 +16,7 @@ test('the owner sees each person’s role in the directory and moves several sta
   if (e2) throw new Error(e2.message);
 
   await signInAs(page, owner.email);
-  await page.goto('/staff/directory');
+  await page.goto('/staff');
   await expect(page.getByTestId(`staff-designation-Rabia ${runId}`)).toHaveText('Accountant');
   await expect(page.getByTestId(`staff-designation-Sadia ${runId}`)).toHaveText('Receptionist');
   await expect(page.getByTestId(`staff-designation-Tariq ${runId}`)).toHaveText('Role not set');

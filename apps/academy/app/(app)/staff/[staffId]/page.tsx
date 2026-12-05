@@ -11,6 +11,7 @@ import { GiveLoginForm } from '../give-login-form';
 import { ResetStaffPassword } from '../login-slip';
 import { StaffActionsMenu } from '../staff-manage';
 import { staffUsername } from '@/lib/auth/staff-username';
+import { roleLabel } from '@/lib/staff-roles';
 import { ActionForm } from '@/components/action-form';
 import { ActionButton } from '@/components/spec-form';
 import { CONTRACT_TYPE_LABEL } from '@/lib/validation';
@@ -108,8 +109,7 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
     canInvite && !staff.user_id
       ? await supabase.from('tenant_invitation').select('id, email, app_role').eq('staff_id', staff.id).is('accepted_at', null).order('created_at', { ascending: false }).limit(1).maybeSingle()
       : { data: null };
-  const { data: school } = canInvite && !staff.user_id ? await supabase.from('tenant').select('slug').limit(1).maybeSingle() : { data: null };
-  const { data: login } = canInvite && staff.user_id ? await supabase.from('app_user').select('username').eq('user_id', staff.user_id).maybeSingle() : { data: null };
+  const { data: school } = canInvite ? await supabase.from('tenant').select('slug').limit(1).maybeSingle() : { data: null };
   const canManage = ['super_admin', 'owner', 'principal', 'hr_manager'].includes(actor?.role ?? '');
   const [{ data: account }, { data: departmentList }, { data: designationList }] = canManage
     ? await Promise.all([
@@ -123,54 +123,74 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
   const department = one(staff.department)?.name_en;
   const complianceStatus = compliance?.compliance_status ?? null;
 
+  const contractName: Record<string, string> = { permanent: 'Permanent', contractual: 'Contract', contract: 'Contract', visiting: 'Visiting', probation: 'Probation', part_time: 'Part-time' };
+  const roleName = staff.login_role ? roleLabel(staff.login_role) : account?.app_role ? roleLabel(account.app_role) : null;
+  const signInName = account?.username ? `${account.username}${school?.slug ? `@${school.slug}` : ''}` : null;
+  const item = (label: string, value: React.ReactNode) => (
+    <div>
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 font-medium">{value}</dd>
+    </div>
+  );
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="mx-auto max-w-5xl space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-5">
         <div className="flex items-center gap-4">
           <PhotoUpload kind="staff" id={staff.id} name={staff.full_name} url={photo?.signedUrl ?? null} canEdit={canHr} />
-          <div>
-          <h1 className="text-2xl font-semibold" data-testid="staff-name">
-            {staff.full_name}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {staff.employee_code} · {designation ?? 'No designation'} · {department ?? 'No department'}
-          </p>
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-xl font-semibold" data-testid="staff-name">
+                {staff.full_name}
+              </h1>
+              <Badge variant={staff.employment_status === 'active' ? 'success' : 'outline'}>{staff.employment_status.replace('_', ' ')}</Badge>
+            </div>
+            {staff.full_name_ur && (
+              <p lang="ur" className="text-sm text-muted-foreground">
+                {staff.full_name_ur}
+              </p>
+            )}
+            <p className="text-sm text-muted-foreground">{[roleName ?? 'Role not set', department, staff.employee_code].filter(Boolean).join(' · ')}</p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Badge variant={staff.employment_status === 'active' ? 'success' : 'outline'}>{staff.employment_status.replace('_', ' ')}</Badge>
-          {canManage && (
-            <StaffActionsMenu
-              label="Manage"
-              actorRole={actor?.role ?? ''}
-              departments={departmentList ?? []}
-              designations={designationList ?? []}
-              staff={{
-                id: staff.id,
-                name: staff.full_name,
-                role: staff.login_role ?? account?.app_role ?? null,
-                login: staff.user_id ? { username: account?.username ?? null, active: account?.status === 'active' } : null,
-              }}
-            />
-          )}
-        </div>
+        {canManage && (
+          <StaffActionsMenu
+            label="Manage"
+            actorRole={actor?.role ?? ''}
+            departments={departmentList ?? []}
+            designations={designationList ?? []}
+            staff={{
+              id: staff.id,
+              name: staff.full_name,
+              role: staff.login_role ?? account?.app_role ?? null,
+              login: staff.user_id ? { username: account?.username ?? null, active: account?.status === 'active' } : null,
+            }}
+          />
+        )}
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Employment</CardTitle>
+          <CardTitle className="text-base">Details</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-2 text-sm sm:grid-cols-3">
-          <p>
-            <span className="text-muted-foreground">Joined</span> {staff.doj}
-          </p>
-          <p>
-            <span className="text-muted-foreground">Contract</span> {staff.contract_type}
-          </p>
-          <p>
-            <span className="text-muted-foreground">Document compliance</span>{' '}
-            {complianceStatus ? <Link href="/staff/compliance" className="underline">{complianceStatus.replace('_', '-')}</Link> : 'not available'}
-          </p>
+        <CardContent>
+          <dl className="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-3" data-testid="staff-details">
+            {item('Role', roleName ?? <span className="rounded bg-amber-50 px-1.5 py-0.5 text-xs font-normal text-amber-800">Role not set</span>)}
+            {item('Designation', designation ?? '—')}
+            {item('Department', department ?? '—')}
+            {item('Joined', staff.doj ? formatDatePk(staff.doj) : '—')}
+            {item('Contract', contractName[staff.contract_type] ?? staff.contract_type)}
+            {item(
+              'Documents',
+              complianceStatus ? (
+                <Link href="/staff/compliance" className="underline underline-offset-2">
+                  {complianceStatus.replace('_', ' ')}
+                </Link>
+              ) : (
+                '—'
+              ),
+            )}
+          </dl>
         </CardContent>
       </Card>
 
@@ -179,32 +199,37 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
           <CardHeader>
             <CardTitle className="text-base">Login</CardTitle>
           </CardHeader>
-          <CardContent className="grid gap-6 text-sm md:grid-cols-2">
+          <CardContent className="max-w-2xl space-y-4 text-sm">
             {staff.user_id ? (
-              <div className="space-y-3">
-                <p data-testid="linked-login">
-                  Signs in as {linkedUser?.full_name ?? 'a user'}
-                  {linkedUser ? ` (${linkedUser.app_role.replaceAll('_', ' ')})` : ''}
-                  {login?.username ? (
-                    <>
-                      {' '}with username <span className="font-mono">{login.username}</span>
-                    </>
-                  ) : null}
-                  .
-                </p>
-                {login?.username && <ResetStaffPassword staffId={staff.id} />}
-              </div>
+              <>
+                <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-3" data-testid="linked-login">
+                  {item('Signs in as', signInName ? <span className="font-mono">{signInName}</span> : (linkedUser?.full_name ?? 'Their email'))}
+                  {item('Role', roleName ?? '—')}
+                  {item('Status', account ? (account.status === 'active' ? 'Can sign in' : 'Suspended') : '—')}
+                </dl>
+                {account?.username && <ResetStaffPassword staffId={staff.id} />}
+                {canManage && <p className="text-muted-foreground">Change the username or suspend the login from Manage.</p>}
+              </>
             ) : (
-              <div className="space-y-3">
+              <>
                 <p data-testid="linked-login" className="text-muted-foreground">
-                  No login yet, so this person cannot be given periods or subjects, and cannot see their own leave, payslips or timetable.
+                  No login yet. Without one they cannot be given periods or subjects, or see their own leave, payslips and timetable.
                 </p>
-                {canInvite && <GiveLoginForm staffId={staff.id} suggestedUsername={staffUsername(staff.full_name)} schoolCode={school?.slug ?? null} defaultRole={staff.login_role} pending={invite ? { id: invite.id, email: invite.email } : null} />}
-              </div>
+                {canInvite && (
+                  <GiveLoginForm
+                    staffId={staff.id}
+                    suggestedUsername={staffUsername(staff.full_name)}
+                    schoolCode={school?.slug ?? null}
+                    defaultRole={staff.login_role}
+                    pending={invite ? { id: invite.id, email: invite.email } : null}
+                  />
+                )}
+              </>
             )}
             {canLink && (
-              <div className="space-y-2">
-                <p className="text-muted-foreground">{staff.user_id ? 'Change or remove the login' : 'Or link a login they already have'}</p>
+              <details className="rounded-md border px-4 py-3">
+                <summary className="cursor-pointer text-sm font-medium">{staff.user_id ? 'Link a different login, or unlink' : 'Already has a login? Link it'}</summary>
+                <div className="pt-3">
                 <ActionForm
                   testId="link-login-form"
                   submitLabel="Save"
@@ -224,7 +249,8 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
                     },
                   ]}
                 />
-              </div>
+                </div>
+              </details>
             )}
           </CardContent>
         </Card>

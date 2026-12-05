@@ -408,7 +408,7 @@ function DeleteDialog({ staff, onClose }: { staff: ManagedStaff; onClose: () => 
       if (r.error) return void toast.error(r.error, { duration: 10000 });
       toast.success(`${staff.name} is deleted.`);
       onClose();
-      router.push('/staff/directory');
+      router.push('/staff');
       router.refresh();
     });
   return (

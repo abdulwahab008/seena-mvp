@@ -46,9 +46,9 @@ test.describe('Teacher Departments End-to-End Flow', () => {
     await expect(page.getByTestId(`department-card-${uniqueCode}`)).toBeVisible({ timeout: 10000 });
 
     // 5. Navigate to Staff Directory
-    await page.goto('/staff/directory');
+    await page.goto('/staff');
     await page.waitForLoadState('networkidle');
-    await expect(page.locator('h1')).toContainText('Staff Directory');
+    await expect(page.locator('h1')).toContainText('All Staff');
 
     // 6. Search for Prof. Zafar Iqbal
     await page.getByTestId('staff-directory-query').fill('Zafar');

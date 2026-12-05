@@ -39,7 +39,7 @@ test('owner invites a teacher, who accepts and reaches the dashboard', async ({ 
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
-  await page.goto('/staff');
+  await page.goto('/staff/invitations');
   await page.waitForLoadState('networkidle');
   await page.getByLabel('Email').fill(teacherEmail);
   await page.getByTestId('invite-role-trigger').click();
