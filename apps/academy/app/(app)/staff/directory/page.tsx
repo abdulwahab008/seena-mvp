@@ -4,6 +4,7 @@ import { AddStaffModal } from '../add-staff-modal';
 import type { StaffDirectoryRow } from './actions';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { getCurrentActor } from '@/lib/hr/current-role';
+import { withLoginRoles } from '@/lib/staff-directory';
 
 // Who register_staff_member() allows.
 const STAFF_REGISTRAR_ROLES = ['super_admin', 'owner', 'principal', 'hr_manager'];
@@ -41,7 +42,7 @@ export default async function StaffDirectoryPage() {
         )}
       </div>
       <StaffDirectorySearch
-        initialResults={(data as StaffDirectoryRow[]) ?? []}
+        initialResults={await withLoginRoles((data as Omit<StaffDirectoryRow, 'role'>[]) ?? [])}
         departments={departments ?? []}
       />
     </div>

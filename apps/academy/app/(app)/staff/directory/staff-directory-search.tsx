@@ -7,7 +7,8 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { Building2, Filter, Pencil } from 'lucide-react';
-import { searchStaffDirectory, type StaffDirectoryRow } from './actions';
+import { assignDepartmentToStaff, searchStaffDirectory, type StaffDirectoryRow } from './actions';
+import { roleLabel } from '@/lib/staff-roles';
 import { searchStaffSchema, type SearchStaffInput } from '@/lib/validation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -34,6 +35,8 @@ export function StaffDirectorySearch({
   const [selectedDeptFilter, setSelectedDeptFilter] = useState<string>('all');
   const [reassignModalStaff, setReassignModalStaff] = useState<StaffDirectoryRow | null>(null);
   const [reassignDeptId, setReassignDeptId] = useState<string>('');
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkDeptId, setBulkDeptId] = useState<string>('');
 
   // 1. Synchronize when Server Component updates initialResults
   useEffect(() => {
@@ -99,6 +102,19 @@ export function StaffDirectorySearch({
     });
   };
 
+  const assignBulk = () =>
+    startTransition(async () => {
+      const departmentId = bulkDeptId === 'none' ? null : bulkDeptId;
+      const r = await assignDepartmentToStaff({ staffIds: [...selected], departmentId });
+      if (r.error) return void toast.error(r.error);
+      const name = departments.find((d) => d.id === departmentId)?.name_en ?? null;
+      setResults((prev) => prev.map((row) => (selected.has(row.staff_id) ? { ...row, department: name } : row)));
+      toast.success(`${r.done} ${r.done === 1 ? 'person' : 'people'} ${name ? `moved to ${name}` : 'taken out of their department'}.`);
+      setSelected(new Set());
+      setBulkDeptId('');
+      router.refresh();
+    });
+
   const filteredResults =
     selectedDeptFilter === 'all'
       ? results
@@ -149,14 +165,50 @@ export function StaffDirectorySearch({
         </Button>
       </form>
 
+      {selected.size > 0 && (
+        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm" data-testid="bulk-dept-bar">
+          <span className="font-medium">{selected.size} selected</span>
+          <select
+            aria-label="Department for the selected staff"
+            value={bulkDeptId}
+            onChange={(e) => setBulkDeptId(e.target.value)}
+            className="rounded-md border bg-background px-3 py-2 text-sm"
+            data-testid="bulk-dept-select"
+          >
+            <option value="">Choose a department</option>
+            <option value="none">No department</option>
+            {departments.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.code} — {d.name_en}
+              </option>
+            ))}
+          </select>
+          <Button type="button" size="sm" disabled={pending || !bulkDeptId} onClick={assignBulk} data-testid="bulk-dept-assign">
+            {pending ? 'Saving…' : 'Assign department'}
+          </Button>
+          <Button type="button" size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
+            Clear
+          </Button>
+        </div>
+      )}
+
       {/* Results Table */}
       <div className="rounded-lg border bg-card overflow-x-auto shadow-sm">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b text-left text-muted-foreground bg-muted/40">
+              <th className="w-10 p-3">
+                <input
+                  type="checkbox"
+                  aria-label="Select everyone shown"
+                  checked={filteredResults.length > 0 && filteredResults.every((r) => selected.has(r.staff_id))}
+                  onChange={(e) => setSelected(e.target.checked ? new Set(filteredResults.map((r) => r.staff_id)) : new Set())}
+                  data-testid="select-all-staff"
+                />
+              </th>
               <th className="p-3">Faculty / Staff Name</th>
               <th className="p-3">Employee Code</th>
-              <th className="p-3">Designation</th>
+              <th className="p-3">Designation / Role</th>
               <th className="p-3">Academic Department</th>
               <th className="p-3">Status</th>
               <th className="p-3">Mobile Contact</th>
@@ -171,6 +223,21 @@ export function StaffDirectorySearch({
                 data-testid={`staff-directory-row-${r.full_name}`}
                 className="border-b last:border-0 hover:bg-muted/20 transition-colors"
               >
+                <td className="p-3">
+                  <input
+                    type="checkbox"
+                    aria-label={`Select ${r.full_name}`}
+                    checked={selected.has(r.staff_id)}
+                    onChange={(e) =>
+                      setSelected((prev) => {
+                        const next = new Set(prev);
+                        if (e.target.checked) next.add(r.staff_id);
+                        else next.delete(r.staff_id);
+                        return next;
+                      })
+                    }
+                  />
+                </td>
                 <td className="p-3 font-medium">
                   <Link href={`/staff/${r.staff_id}`} className="hover:underline" data-testid={`staff-profile-link-${r.full_name}`}>
                     {r.full_name}
@@ -185,7 +252,9 @@ export function StaffDirectorySearch({
                   )}
                 </td>
                 <td className="p-3 font-mono text-xs">{r.employee_code}</td>
-                <td className="p-3">{r.designation ?? '—'}</td>
+                <td className="p-3" data-testid={`staff-designation-${r.full_name}`}>
+                  {r.designation ?? (r.role ? <span className="text-muted-foreground">{roleLabel(r.role)}</span> : '—')}
+                </td>
                 <td className="p-3" data-testid={`staff-dept-${r.full_name}`}>
                   {r.department ? (
                     <span className="inline-flex items-center gap-1.5 rounded-md bg-indigo-50 dark:bg-indigo-950/50 px-2.5 py-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
@@ -233,7 +302,7 @@ export function StaffDirectorySearch({
             ))}
             {filteredResults.length === 0 && (
               <tr>
-                <td className="p-4 text-center text-muted-foreground" colSpan={8}>
+                <td className="p-4 text-center text-muted-foreground" colSpan={9}>
                   No staff found.
                 </td>
               </tr>

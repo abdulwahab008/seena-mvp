@@ -47475,7 +47475,7 @@ export type Database = {
       }
       assign_invigilation: { Args: { p_datesheet_id: string }; Returns: Json }
       assign_staff_department: {
-        Args: { p_department_id?: string; p_staff_id: string }
+        Args: { p_department_id?: string | null; p_staff_id: string }
         Returns: Json
       }
       assign_subject_teacher: {
