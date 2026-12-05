@@ -8,7 +8,7 @@ export default async function CompetencyPage() {
   const supabase = await supabaseServer();
 
   const [{ data: staff }, { data: subjects }, { data: classLevels }, { data: competencies }] = await Promise.all([
-    supabase.from('staff').select('id, full_name, login_role, user_id').eq('employment_status', 'active').order('full_name'),
+    supabase.from('staff').select('id, full_name, login_role, user_id, also_teaches').eq('employment_status', 'active').order('full_name'),
     supabase.from('subject').select('id, name_en, is_active').order('name_en'),
     supabase.from('class_level').select('id, name_en, ordinal').eq('is_active', true).order('ordinal'),
     supabase.from('teacher_subject_competency').select('id, staff_id, subject_id, min_class_ordinal, max_class_ordinal, source'),
@@ -20,7 +20,7 @@ export default async function CompetencyPage() {
   const roleOf = (s: { login_role: string | null; user_id: string | null }) => s.login_role ?? (s.user_id ? loginRole.get(s.user_id) : undefined) ?? null;
   const teachers = (staff ?? []).filter((s) => {
     const role = roleOf(s);
-    return !role || TEACHING_ROLES.includes(role);
+    return !role || TEACHING_ROLES.includes(role) || s.also_teaches;
   });
 
   return (
@@ -30,7 +30,7 @@ export default async function CompetencyPage() {
         <p className="text-sm text-muted-foreground">
           Which subjects and class levels each teacher can teach, so allocation and substitution suggestions propose people
           who can actually take the class. Only teaching staff are listed: subject and class teachers, heads of department,
-          the vice principal and the principal.
+          the vice principal, the principal, and anyone marked &quot;Also teaches&quot; on their profile.
         </p>
       </div>
       <CompetencyRegistry

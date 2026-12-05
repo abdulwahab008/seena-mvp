@@ -265,6 +265,7 @@ export function StaffDirectorySearch({
                 </td>
                 <td className="px-3 py-3" data-testid={`staff-designation-${r.full_name}`}>
                   {r.designation ?? (r.role ? roleLabel(r.role) : <span className="rounded bg-amber-50 px-1.5 py-0.5 text-xs text-amber-800">Role not set</span>)}
+                  {r.alsoTeaches && <span className="ml-1.5 text-xs text-muted-foreground">· also teaches</span>}
                 </td>
                 <td className="px-3 py-3" data-testid={`staff-dept-${r.full_name}`}>
                   {r.department ?? <span className="text-muted-foreground">—</span>}

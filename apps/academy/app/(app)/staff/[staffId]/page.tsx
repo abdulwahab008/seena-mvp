@@ -53,7 +53,7 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
 
   const { data: staff } = await supabase
     .from('staff')
-    .select('id, user_id, login_role, employee_code, full_name, full_name_ur, employment_status, contract_type, doj, photo_path, designation:designation_id(name_en), department:department_id(name_en)')
+    .select('id, user_id, login_role, also_teaches, employee_code, full_name, full_name_ur, employment_status, contract_type, doj, photo_path, designation:designation_id(name_en), department:department_id(name_en)')
     .eq('id', staffId)
     .maybeSingle();
   if (!staff) notFound();
@@ -180,7 +180,13 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
         </CardHeader>
         <CardContent>
           <dl className="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-3" data-testid="staff-details">
-            {item('Role', roleName ?? <span className="rounded bg-amber-50 px-1.5 py-0.5 text-xs font-normal text-amber-800">Role not set</span>)}
+            {item(
+              'Role',
+              <>
+                {roleName ?? <span className="rounded bg-amber-50 px-1.5 py-0.5 text-xs font-normal text-amber-800">Role not set</span>}
+                {staff.also_teaches && <span className="ml-1.5 text-xs font-normal text-muted-foreground">· also teaches</span>}
+              </>,
+            )}
             {item('Designation', designation ?? '—')}
             {item('Department', department ?? '—')}
             {item('Joined', staff.doj ? formatDatePk(staff.doj) : '—')}

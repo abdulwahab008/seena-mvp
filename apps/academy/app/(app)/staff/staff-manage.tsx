@@ -269,6 +269,13 @@ function EditDetailsDialog({ staff, departments, designations, onClose }: { staf
             {field('address', 'Address')}
             {field('emergencyContact', 'Emergency contact')}
           </div>
+          <label className="flex items-start gap-2 rounded-md border px-3 py-2.5 text-sm">
+            <input type="checkbox" className="mt-0.5" {...register('alsoTeaches')} data-testid="also-teaches" />
+            <span>
+              <span className="font-medium">Also teaches</span>
+              <span className="block text-muted-foreground">They keep their role and access, and also appear in the teacher lists: competency, the Teachers page and substitutes.</span>
+            </span>
+          </label>
           <div className="flex justify-end gap-2 border-t pt-3">
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel

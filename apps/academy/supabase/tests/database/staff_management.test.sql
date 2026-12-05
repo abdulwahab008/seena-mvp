@@ -1,6 +1,6 @@
 -- Editing a staff member, changing their role and username, and deleting a record added by mistake.
 begin;
-select plan(13);
+select plan(14);
 
 select public.provision_tenant('test-staff-manage', 'Staff Manage Co', 'owner@staffmanage.test');
 select id as tenant_id from public.tenant where slug = 'test-staff-manage' \gset
@@ -41,6 +41,11 @@ reset role;
 
 select is((select full_name || '|' || contract_type || '|' || department_id::text from public.staff where id = :'sana'), 'Sana Malik|visiting|' || :'dept_id', 'the details are saved');
 select is((select mobile from public.staff_private_contact where staff_id = :'sana'), '0300-1112223', 'with the mobile');
+set local role authenticated;
+select set_config('request.jwt.claims', json_build_object('tenant_id', :'tenant_id', 'app_role', 'owner', 'campus_ids', json_build_array(:'campus_id'), 'sub', :'owner_id')::text, true);
+select public.update_staff_details(:'hina'::uuid, 'Hina', null, 'female', null, null, 'permanent', null, null, null, null, null, null, true);
+reset role;
+select is((select also_teaches from public.staff where id = :'hina'), true, 'someone in a non-teaching role can be marked as also teaching');
 select is((select count(*)::int from public.staff where id = :'bilal'), 0, 'the mistaken record is gone');
 select is((select count(*)::int from public.app_user where user_id = :'bilal_uid'), 0, 'and its login with it');
 

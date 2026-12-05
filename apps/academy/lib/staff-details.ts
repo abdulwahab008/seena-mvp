@@ -17,5 +17,7 @@ export const staffDetailsSchema = z.object({
   altMobile: optional(25),
   address: optional(300),
   emergencyContact: optional(200),
+  /** Their role is not a teaching one, but they take classes: they appear in the teacher lists. */
+  alsoTeaches: z.boolean(),
 });
 export type StaffDetails = z.infer<typeof staffDetailsSchema>;

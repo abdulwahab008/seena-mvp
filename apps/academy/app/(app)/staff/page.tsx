@@ -50,7 +50,7 @@ export default async function StaffPage() {
         )}
       </div>
       <StaffDirectorySearch
-        initialResults={await withLoginRoles((data as Omit<StaffDirectoryRow, 'role' | 'login'>[]) ?? [])}
+        initialResults={await withLoginRoles((data as Omit<StaffDirectoryRow, 'role' | 'login' | 'alsoTeaches'>[]) ?? [])}
         departments={departments ?? []}
         designations={designations ?? []}
         actorRole={actor?.role ?? ''}

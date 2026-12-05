@@ -43,6 +43,17 @@ test('the owner edits a staff member, changes roles and a username, suspends a l
   await page.getByTestId('save-staff-role').click();
   await expect(page.getByTestId(`staff-designation-Sana Malik ${runId}`)).toHaveText('Class Teacher');
 
+  // An accountant who also takes classes: they keep their role and appear on the Teachers page.
+  await menu(`Bilal ${runId}`, 'Edit details');
+  await page.getByTestId('also-teaches').check();
+  await page.getByTestId('save-staff-details').click();
+  await expect(page.getByText(`Saved Bilal ${runId}'s details.`)).toBeVisible();
+  await expect(page.getByTestId(`staff-designation-Bilal ${runId}`)).toContainText('Accountant');
+  await expect(page.getByTestId(`staff-designation-Bilal ${runId}`)).toContainText('also teaches');
+  await page.goto('/academic-setup/timetable-teachers');
+  await expect(page.getByTestId('teacher-chips')).toContainText('Bilal');
+  await page.goto('/staff');
+
   // Change username, then suspend the login.
   await menu(`Bilal ${runId}`, 'Login and password');
   await page.getByLabel('Username').fill('bilal.ahmed');

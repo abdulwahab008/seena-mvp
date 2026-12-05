@@ -30,7 +30,7 @@ export async function getStaffDetails(id: string): Promise<{ error: string | nul
   if (!staffId.safeParse(id).success) return { error: 'Staff member not found.' };
   const supabase = await supabaseServer();
   const [{ data: s }, { data: identity }, { data: contact }] = await Promise.all([
-    supabase.from('staff').select('full_name, full_name_ur, gender, doj, contract_type, designation_id, department_id').eq('id', id).maybeSingle(),
+    supabase.from('staff').select('full_name, full_name_ur, gender, doj, contract_type, designation_id, department_id, also_teaches').eq('id', id).maybeSingle(),
     supabase.rpc('staff_identity', { p_staff_id: id }),
     supabase.from('staff_private_contact').select('mobile, alt_mobile, address, emergency_contact').eq('staff_id', id).maybeSingle(),
   ]);
@@ -50,6 +50,7 @@ export async function getStaffDetails(id: string): Promise<{ error: string | nul
       altMobile: contact?.alt_mobile ?? '',
       address: contact?.address ?? '',
       emergencyContact: contact?.emergency_contact ?? '',
+      alsoTeaches: s.also_teaches,
     },
   };
 }
@@ -73,6 +74,7 @@ export async function updateStaffDetails(id: string, input: unknown): Promise<Re
     p_alt_mobile: v.altMobile || null,
     p_address: v.address || null,
     p_emergency_contact: v.emergencyContact || null,
+    p_also_teaches: v.alsoTeaches,
   });
   if (error) return { error: message(error.message, 'Could not save the details. Try again.') };
   refresh(id);

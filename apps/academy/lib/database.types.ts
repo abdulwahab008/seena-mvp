@@ -32591,6 +32591,7 @@ export type Database = {
           id: string
           id_document_type: Database['public']['Enums']['id_document_type']
           login_role: Database['public']['Enums']['app_role'] | null
+          also_teaches: boolean
           name_ur_roman: string | null
           passport_no: string | null
           reports_to_staff_id: string | null
@@ -32617,6 +32618,7 @@ export type Database = {
           id?: string
           id_document_type?: Database['public']['Enums']['id_document_type']
           login_role?: Database['public']['Enums']['app_role'] | null
+          also_teaches?: boolean
           name_ur_roman?: never
           passport_no?: string | null
           reports_to_staff_id?: string | null
@@ -32643,6 +32645,7 @@ export type Database = {
           id?: string
           id_document_type?: Database['public']['Enums']['id_document_type']
           login_role?: Database['public']['Enums']['app_role'] | null
+          also_teaches?: boolean
           name_ur_roman?: never
           passport_no?: string | null
           reports_to_staff_id?: string | null
@@ -51147,6 +51150,7 @@ export type Database = {
           p_alt_mobile: string | null
           p_address: string | null
           p_emergency_contact: string | null
+          p_also_teaches?: boolean
         }
         Returns: undefined
       }

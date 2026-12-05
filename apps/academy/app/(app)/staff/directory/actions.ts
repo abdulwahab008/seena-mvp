@@ -23,6 +23,7 @@ export type StaffDirectoryRow = {
   role: string | null;
   /** Null when they have no login yet. */
   login: { username: string | null; active: boolean } | null;
+  alsoTeaches: boolean;
 };
 
 export type SearchStaffState = { error: string | null; results: StaffDirectoryRow[] | null };
@@ -46,7 +47,7 @@ export async function searchStaffDirectory(_prev: SearchStaffState, formData: Fo
     return { error: 'Could not search the staff directory.', results: null };
   }
 
-  return { error: null, results: await withLoginRoles((data as Omit<StaffDirectoryRow, 'role' | 'login'>[]) ?? []) };
+  return { error: null, results: await withLoginRoles((data as Omit<StaffDirectoryRow, 'role' | 'login' | 'alsoTeaches'>[]) ?? []) };
 }
 
 const bulkSchema = z.object({ staffIds: z.array(z.string().uuid()).min(1, 'Select at least one person.').max(500), departmentId: z.string().uuid().nullable() });

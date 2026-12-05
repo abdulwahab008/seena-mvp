@@ -29,10 +29,16 @@ export default async function TimetableTeachersPage() {
     campusId ? supabase.from('class_subject').select('class_level_id, subject_id, session_id').eq('campus_id', campusId) : Promise.resolve({ data: [] as never[] }),
     supabase.from('section_subject_teacher').select('section_id, subject_id, staff_id').eq('role', 'primary').is('effective_to', null),
     canEdit
-      ? supabase.from('staff').select('id, full_name, employee_code, login_role').is('user_id', null).eq('employment_status', 'active').order('full_name')
+      ? supabase.from('staff').select('id, full_name, employee_code, login_role, also_teaches').is('user_id', null).eq('employment_status', 'active').order('full_name')
       : Promise.resolve({ data: [] as never[] }),
     canEdit ? supabase.from('tenant_invitation').select('id, email, staff_id').not('staff_id', 'is', null).is('accepted_at', null) : Promise.resolve({ data: [] as never[] }),
   ]);
+
+  // Staff in a non-teaching role who also take classes ("Also teaches" on their profile).
+  const { data: alsoTeach } = await supabase.from('staff').select('user_id').eq('also_teaches', true).eq('employment_status', 'active').not('user_id', 'is', null);
+  const extraIds = (alsoTeach ?? []).flatMap((s) => (s.user_id && !(teachers ?? []).some((t) => t.user_id === s.user_id) ? [s.user_id] : []));
+  const { data: extra } = extraIds.length ? await supabase.from('app_user').select('user_id, full_name, app_role').in('user_id', extraIds).eq('status', 'active') : { data: [] };
+  const allTeachers = [...(teachers ?? []), ...(extra ?? [])].sort((a, b) => a.full_name.localeCompare(b.full_name));
 
   const subjectsOf = new Map<string, string[]>();
   for (const c of classSubjects ?? []) {
@@ -56,7 +62,7 @@ export default async function TimetableTeachersPage() {
   const inviteOf = new Map((invites ?? []).map((i) => [i.staff_id, i]));
   // Teachers, and anyone whose role was never recorded so the owner can say; accountants and other
   // non-teaching staff are invited from their own profile.
-  const teachingNoLogin = (noLogin ?? []).filter((s) => !s.login_role || (TEACHING_ROLES as readonly string[]).includes(s.login_role));
+  const teachingNoLogin = (noLogin ?? []).filter((s) => !s.login_role || s.also_teaches || (TEACHING_ROLES as readonly string[]).includes(s.login_role));
 
   return (
     <div className="max-w-4xl space-y-6">
@@ -74,14 +80,14 @@ export default async function TimetableTeachersPage() {
 
       <section className="space-y-3 rounded-lg border bg-card p-5">
         <div>
-          <h2 className="font-semibold">Teachers ({(teachers ?? []).length})</h2>
+          <h2 className="font-semibold">Teachers ({allTeachers.length})</h2>
           <p className="text-sm text-muted-foreground">Staff who have signed in with a teaching role. Only they can be given subjects and periods.</p>
         </div>
-        {(teachers ?? []).length === 0 ? (
+        {allTeachers.length === 0 ? (
           <p className="text-sm text-muted-foreground">Nobody yet. Give your teachers a login below; they appear here once they accept it.</p>
         ) : (
           <ul className="flex flex-wrap gap-2" data-testid="teacher-chips">
-            {(teachers ?? []).map((t) => (
+            {allTeachers.map((t) => (
               <li key={t.user_id} className="rounded-full border bg-background px-3 py-1 text-sm">
                 {t.full_name}
               </li>
@@ -129,7 +135,7 @@ export default async function TimetableTeachersPage() {
         <SectionTeachersGrid
           sections={sectionRows.map(({ ordinal: _ordinal, ...s }) => s)}
           subjects={(subjects ?? []).map((s) => ({ id: s.id, label: s.name_en }))}
-          teachers={(teachers ?? []).map((t) => ({ id: t.user_id, label: t.full_name }))}
+          teachers={allTeachers.map((t) => ({ id: t.user_id, label: t.full_name }))}
           current={current}
           canEdit={canEdit}
         />
