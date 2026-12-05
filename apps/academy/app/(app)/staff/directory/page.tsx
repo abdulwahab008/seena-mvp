@@ -20,6 +20,7 @@ export default async function StaffDirectoryPage() {
     supabase.from('subject').select('id, name_en, code').order('name_en'),
     supabase.from('department').select('id, name_en, code').order('code'),
   ]);
+  const { data: designations } = await supabase.from('designation').select('id, name_en').order('name_en');
 
   const firstCampus = (await pickActiveCampus(campuses));
 
@@ -42,8 +43,10 @@ export default async function StaffDirectoryPage() {
         )}
       </div>
       <StaffDirectorySearch
-        initialResults={await withLoginRoles((data as Omit<StaffDirectoryRow, 'role'>[]) ?? [])}
+        initialResults={await withLoginRoles((data as Omit<StaffDirectoryRow, 'role' | 'login'>[]) ?? [])}
         departments={departments ?? []}
+        designations={designations ?? []}
+        actorRole={actor?.role ?? ''}
       />
     </div>
   );

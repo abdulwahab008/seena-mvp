@@ -9,6 +9,7 @@ import { CorrectionForm, IssueForm, ReinstateForm } from './discipline-forms';
 import { InitiateExitForm } from '../exits/exit-forms';
 import { GiveLoginForm } from '../give-login-form';
 import { ResetStaffPassword } from '../login-slip';
+import { StaffActionsMenu } from '../staff-manage';
 import { staffUsername } from '@/lib/auth/staff-username';
 import { ActionForm } from '@/components/action-form';
 import { ActionButton } from '@/components/spec-form';
@@ -109,6 +110,14 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
       : { data: null };
   const { data: school } = canInvite && !staff.user_id ? await supabase.from('tenant').select('slug').limit(1).maybeSingle() : { data: null };
   const { data: login } = canInvite && staff.user_id ? await supabase.from('app_user').select('username').eq('user_id', staff.user_id).maybeSingle() : { data: null };
+  const canManage = ['super_admin', 'owner', 'principal', 'hr_manager'].includes(actor?.role ?? '');
+  const [{ data: account }, { data: departmentList }, { data: designationList }] = canManage
+    ? await Promise.all([
+        staff.user_id ? supabase.from('app_user').select('username, status, app_role').eq('user_id', staff.user_id).maybeSingle() : Promise.resolve({ data: null }),
+        supabase.from('department').select('id, name_en').order('name_en'),
+        supabase.from('designation').select('id, name_en').order('name_en'),
+      ])
+    : [{ data: null }, { data: null }, { data: null }];
   const { data: photo } = staff.photo_path ? await supabase.storage.from('staff-photos').createSignedUrl(staff.photo_path, 3600) : { data: null };
   const designation = one(staff.designation)?.name_en;
   const department = one(staff.department)?.name_en;
@@ -128,7 +137,23 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
           </p>
           </div>
         </div>
-        <Badge variant={staff.employment_status === 'active' ? 'success' : 'outline'}>{staff.employment_status.replace('_', ' ')}</Badge>
+        <div className="flex items-center gap-2">
+          <Badge variant={staff.employment_status === 'active' ? 'success' : 'outline'}>{staff.employment_status.replace('_', ' ')}</Badge>
+          {canManage && (
+            <StaffActionsMenu
+              label="Manage"
+              actorRole={actor?.role ?? ''}
+              departments={departmentList ?? []}
+              designations={designationList ?? []}
+              staff={{
+                id: staff.id,
+                name: staff.full_name,
+                role: staff.login_role ?? account?.app_role ?? null,
+                login: staff.user_id ? { username: account?.username ?? null, active: account?.status === 'active' } : null,
+              }}
+            />
+          )}
+        </div>
       </div>
 
       <Card>
@@ -292,7 +317,7 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
       )}
 
       {canHr && staff.employment_status !== 'exited' && (
-        <Card data-testid="exit-card">
+        <Card data-testid="exit-card" id="leaving" className="scroll-mt-20">
           <CardHeader>
             <CardTitle className="text-base">Leaving the school</CardTitle>
           </CardHeader>

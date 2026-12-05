@@ -58,10 +58,9 @@ test.describe('Teacher Departments End-to-End Flow', () => {
     const zafarRow = page.getByTestId('staff-directory-row-Prof. Zafar Iqbal');
     await expect(zafarRow).toBeVisible();
 
-    // 7. Change department via quick inline modal to Mathematics
-    const editDeptBtn = page.getByTestId('edit-dept-btn-SA-MAIN-0002');
-    await expect(editDeptBtn).toBeVisible();
-    await editDeptBtn.click();
+    // 7. Change department from the row's actions menu to Mathematics
+    await zafarRow.getByTestId('staff-actions-Prof. Zafar Iqbal').click();
+    await page.getByRole('menuitem', { name: 'Change department' }).click();
 
     // Select Mathematics department
     const reassignSelect = page.getByTestId('reassign-dept-select');

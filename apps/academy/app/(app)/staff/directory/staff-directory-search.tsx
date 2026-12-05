@@ -6,7 +6,8 @@ import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { Pencil, Search, X } from 'lucide-react';
+import { Search, X } from 'lucide-react';
+import { StaffActionsMenu, type Option } from '../staff-manage';
 import { assignDepartmentToStaff, searchStaffDirectory, setRoleForStaff, type StaffDirectoryRow } from './actions';
 import { roleLabel, STAFF_ROLE_OPTIONS } from '@/lib/staff-roles';
 import { searchStaffSchema, type SearchStaffInput } from '@/lib/validation';
@@ -25,9 +26,13 @@ export interface DepartmentFilterItem {
 export function StaffDirectorySearch({
   initialResults,
   departments = [],
+  designations = [],
+  actorRole = '',
 }: {
   initialResults: StaffDirectoryRow[];
   departments?: DepartmentFilterItem[];
+  designations?: Option[];
+  actorRole?: string;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -271,20 +276,17 @@ export function StaffDirectorySearch({
                   {r.identity_document_number ?? '—'}
                 </td>
                 <td className="px-2 py-3 text-right">
-                  <button
-                    type="button"
-                    onClick={() => {
+                  <StaffActionsMenu
+                    staff={{ id: r.staff_id, name: r.full_name, role: r.role, login: r.login }}
+                    actorRole={actorRole}
+                    departments={departments}
+                    designations={designations}
+                    onChangeDepartment={() => {
                       setReassignModalStaff(r);
                       const currentDept = departments.find((d) => d.name_en === r.department);
                       setReassignDeptId(currentDept ? currentDept.id : 'none');
                     }}
-                    className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-                    title="Change department"
-                    aria-label={`Change department of ${r.full_name}`}
-                    data-testid={`edit-dept-btn-${r.employee_code}`}
-                  >
-                    <Pencil className="h-4 w-4" />
-                  </button>
+                  />
                 </td>
               </tr>
             ))}

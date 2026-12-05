@@ -51128,6 +51128,40 @@ export type Database = {
         Args: { p_bform_digits: string[]; p_gr_numbers: string[]; p_people: string[] }
         Returns: Json
       }
+      staff_identity: {
+        Args: { p_staff_id: string }
+        Returns: { staff_id: string; id_document_type: Database['public']['Enums']['id_document_type']; cnic: string | null; passport_no: string | null; dob: string | null }[]
+      }
+      update_staff_details: {
+        Args: {
+          p_staff_id: string
+          p_full_name: string
+          p_full_name_ur: string | null
+          p_gender: Database['public']['Enums']['gender']
+          p_dob: string | null
+          p_doj: string | null
+          p_contract_type: string
+          p_designation_id: string | null
+          p_department_id: string | null
+          p_mobile: string | null
+          p_alt_mobile: string | null
+          p_address: string | null
+          p_emergency_contact: string | null
+        }
+        Returns: undefined
+      }
+      set_staff_role: {
+        Args: { p_staff_id: string; p_role: Database['public']['Enums']['app_role'] }
+        Returns: undefined
+      }
+      set_staff_username: {
+        Args: { p_staff_id: string; p_username: string }
+        Returns: Json
+      }
+      delete_staff_added_by_mistake: {
+        Args: { p_staff_id: string }
+        Returns: Json
+      }
       staff_import_conflicts: {
         Args: { p_cnics: string[]; p_mobiles: string[] }
         Returns: Json

@@ -21,6 +21,8 @@ export type StaffDirectoryRow = {
   identity_document_number: string | null;
   /** The role their login has or will have; shown where no designation is set. */
   role: string | null;
+  /** Null when they have no login yet. */
+  login: { username: string | null; active: boolean } | null;
 };
 
 export type SearchStaffState = { error: string | null; results: StaffDirectoryRow[] | null };
@@ -44,7 +46,7 @@ export async function searchStaffDirectory(_prev: SearchStaffState, formData: Fo
     return { error: 'Could not search the staff directory.', results: null };
   }
 
-  return { error: null, results: await withLoginRoles((data as Omit<StaffDirectoryRow, 'role'>[]) ?? []) };
+  return { error: null, results: await withLoginRoles((data as Omit<StaffDirectoryRow, 'role' | 'login'>[]) ?? []) };
 }
 
 const bulkSchema = z.object({ staffIds: z.array(z.string().uuid()).min(1, 'Select at least one person.').max(500), departmentId: z.string().uuid().nullable() });
