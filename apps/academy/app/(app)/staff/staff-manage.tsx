@@ -209,81 +209,95 @@ function EditDetailsDialog({ staff, departments, designations, onClose }: { staf
     </div>
   );
 
+  const select = (name: 'gender' | 'contractType' | 'designationId' | 'departmentId', labelText: string, options: { value: string; label: string }[]) => (
+    <div className="space-y-1">
+      <Label htmlFor={`sd-${name}`}>{labelText}</Label>
+      <select id={`sd-${name}`} className={SELECT} {...register(name)}>
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+  const date = (name: 'dob' | 'doj', labelText: string) => (
+    <div className="space-y-1">
+      <Label htmlFor={`sd-${name}`}>{labelText}</Label>
+      <Controller control={control} name={name} render={({ field: f }) => <DatePicker id={`sd-${name}`} value={f.value} onChange={f.onChange} onBlur={f.onBlur} />} />
+    </div>
+  );
+  const section = (title: string, children: React.ReactNode) => (
+    <section className="space-y-2">
+      <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{title}</h3>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{children}</div>
+    </section>
+  );
+
   return (
-    <Modal open onClose={onClose} title={`Edit ${staff.name}`} description="The CNIC stays as registered." size="lg">
-      {!loaded ? (
-        <p className="py-6 text-center text-sm text-muted-foreground">Loading…</p>
-      ) : (
-        <form onSubmit={onSubmit} className="space-y-4" noValidate data-testid="staff-details-form">
-          <div className="grid gap-3 sm:grid-cols-2">
-            {field('fullName', 'Name')}
-            {field('fullNameUr', 'Name in Urdu', { dir: 'rtl' })}
-            <div className="space-y-1">
-              <Label htmlFor="sd-gender">Gender</Label>
-              <select id="sd-gender" className={SELECT} {...register('gender')}>
-                <option value="female">Female</option>
-                <option value="male">Male</option>
-                <option value="other">Other</option>
-              </select>
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="sd-contract">Contract</Label>
-              <select id="sd-contract" className={SELECT} {...register('contractType')}>
-                <option value="permanent">Permanent</option>
-                <option value="contractual">Contract</option>
-                <option value="visiting">Visiting</option>
-              </select>
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="sd-dob">Date of birth</Label>
-              <Controller control={control} name="dob" render={({ field: f }) => <DatePicker id="sd-dob" value={f.value} onChange={f.onChange} onBlur={f.onBlur} />} />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="sd-doj">Date of joining</Label>
-              <Controller control={control} name="doj" render={({ field: f }) => <DatePicker id="sd-doj" value={f.value} onChange={f.onChange} onBlur={f.onBlur} />} />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="sd-designation">Designation</Label>
-              <select id="sd-designation" className={SELECT} {...register('designationId')}>
-                <option value="">None</option>
-                {designations.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name_en}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="sd-department">Department</Label>
-              <select id="sd-department" className={SELECT} {...register('departmentId')}>
-                <option value="">None</option>
-                {departments.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name_en}
-                  </option>
-                ))}
-              </select>
-            </div>
-            {field('mobile', 'Mobile', { inputMode: 'tel' })}
-            {field('altMobile', 'Second mobile', { inputMode: 'tel' })}
-            {field('address', 'Address')}
-            {field('emergencyContact', 'Emergency contact')}
-          </div>
-          <label className="flex items-start gap-2 rounded-md border px-3 py-2.5 text-sm">
-            <input type="checkbox" className="mt-0.5" {...register('alsoTeaches')} data-testid="also-teaches" />
-            <span>
-              <span className="font-medium">Also teaches</span>
-              <span className="block text-muted-foreground">They keep their role and access, and also appear in the teacher lists: competency, the Teachers page and substitutes.</span>
-            </span>
-          </label>
-          <div className="flex justify-end gap-2 border-t pt-3">
+    <Modal
+      open
+      onClose={onClose}
+      title={`Edit ${staff.name}`}
+      description="The CNIC stays as registered."
+      size="xl"
+      footer={
+        loaded && (
+          <>
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit" disabled={pending} data-testid="save-staff-details">
+            <Button type="submit" form="staff-details-form" disabled={pending} data-testid="save-staff-details">
               {pending ? 'Saving…' : 'Save'}
             </Button>
-          </div>
+          </>
+        )
+      }
+    >
+      {!loaded ? (
+        <p className="py-6 text-center text-sm text-muted-foreground">Loading…</p>
+      ) : (
+        <form id="staff-details-form" onSubmit={onSubmit} className="space-y-5" noValidate data-testid="staff-details-form">
+          {section(
+            'Personal',
+            <>
+              {field('fullName', 'Name')}
+              {field('fullNameUr', 'Name in Urdu', { dir: 'rtl' })}
+              {select('gender', 'Gender', [
+                { value: 'female', label: 'Female' },
+                { value: 'male', label: 'Male' },
+                { value: 'other', label: 'Other' },
+              ])}
+              {date('dob', 'Date of birth')}
+            </>,
+          )}
+          {section(
+            'Work',
+            <>
+              {select('contractType', 'Contract', [
+                { value: 'permanent', label: 'Permanent' },
+                { value: 'contractual', label: 'Contract' },
+                { value: 'visiting', label: 'Visiting' },
+              ])}
+              {date('doj', 'Date of joining')}
+              {select('designationId', 'Designation', [{ value: '', label: 'None' }, ...designations.map((d) => ({ value: d.id, label: d.name_en }))])}
+              {select('departmentId', 'Department', [{ value: '', label: 'None' }, ...departments.map((d) => ({ value: d.id, label: d.name_en }))])}
+              <label className="flex items-center gap-2 text-sm sm:col-span-2 lg:col-span-4">
+                <input type="checkbox" {...register('alsoTeaches')} data-testid="also-teaches" />
+                <span className="font-medium">Also teaches</span>
+                <span className="text-muted-foreground">— keeps their role, and appears in the teacher lists</span>
+              </label>
+            </>,
+          )}
+          {section(
+            'Contact',
+            <>
+              {field('mobile', 'Mobile', { inputMode: 'tel' })}
+              {field('altMobile', 'Second mobile', { inputMode: 'tel' })}
+              {field('address', 'Address')}
+              {field('emergencyContact', 'Emergency contact')}
+            </>,
+          )}
         </form>
       )}
     </Modal>
