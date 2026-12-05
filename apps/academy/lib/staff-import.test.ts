@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { mapStaffHeader, markExistingStaff, toIsoDate, validateStaffRows, STAFF_IMPORT_COLUMNS } from './staff-import';
+import { buildStaffImportTemplateCsv, mapStaffHeader, markExistingStaff, toIsoDate, validateStaffRows, STAFF_IMPORT_COLUMNS } from './staff-import';
 
 describe('staff import', () => {
   it('reads day-first and ISO dates, and refuses impossible ones', () => {
@@ -16,8 +16,8 @@ describe('staff import', () => {
     if (!header.ok) return;
     const rows = validateStaffRows(
       [
-        ['Ayesha Khan', 'F', '3520212345678', '15/03/1992', '01/04/2024', '0300-1234567', 'Teacher', 'sci', '', ' Ayesha@Gmail.com '],
-        ['Bilal', 'Boy', '35202-1234567-8', '01/01/2020', '01/01/2019', '123', 'Techer', 'Sports', 'Weekly', 'not-an-email'],
+        ['Ayesha Khan', 'F', '3520211112222', '15/03/1992', '01/04/2024', '0300-1234567', 'Teacher', 'sci', '', ' Ayesha@Gmail.com '],
+        ['Bilal', 'Boy', '35202-1111222-2', '01/01/2020', '01/01/2019', '123', 'Techer', 'Sports', 'Weekly', 'not-an-email'],
         ['', '', '', '', '', '', '', '', ''],
       ],
       header.index,
@@ -28,7 +28,7 @@ describe('staff import', () => {
     expect(rows[0]!.values).toEqual({
       fullName: 'Ayesha Khan',
       gender: 'female',
-      cnic: '35202-1234567-8',
+      cnic: '35202-1111222-2',
       dob: '1992-03-15',
       doj: '2024-04-01',
       mobile: '0300-1234567',
@@ -45,7 +45,7 @@ describe('staff import', () => {
       'Date of birth makes them younger than 16.',
       'Date of joining is before the date of birth.',
       'Mobile should be like 0300-1234567.',
-      'Role "Techer" is not one the app knows, e.g. Teacher, Class Teacher, Accountant.',
+      'Role "Techer" is not one the app knows. Use one from the guide above, e.g. Teacher, Class Teacher, Accountant, or leave it empty.',
       'Department "Sports" does not exist yet. Add it under Staff → Departments, or leave it empty.',
       'Contract type should be Permanent, Contract or Visiting.',
       'Email does not look right. Leave it empty to give a username instead.',
@@ -76,6 +76,23 @@ describe('staff import', () => {
     expect(marked[0]!.values).toBeNull();
     expect(marked[0]!.errors).toContain('Already on staff (same CNIC).');
     expect(marked[1]!.warnings).toContain('This mobile is already on a staff record.');
+  });
+
+  it('reads roles the way schools write them, and refuses the template example rows', () => {
+    const header = mapStaffHeader([...STAFF_IMPORT_COLUMNS]);
+    if (!header.ok) throw new Error(header.message);
+    const roles = ['Exams Controller', 'exam-controller', 'Vice-Principal', 'VP', 'Head Teacher', 'Admission Officer', 'H.R. Manager', 'Class Teachers', 'Nurses'];
+    const rows = validateStaffRows(
+      roles.map((r, i) => [`Person ${i}`, 'F', `35202-50000${String(i).padStart(2, '0')}-1`, '15/03/1990', '01/04/2024', `0300-12345${String(i).padStart(2, '0')}`, r]),
+      header.index,
+      [],
+      '2026-12-05',
+    );
+    expect(rows.map((r) => r.values?.role)).toEqual(['exam_controller', 'exam_controller', 'vice_principal', 'vice_principal', 'principal', 'admissions_officer', 'hr_manager', 'class_teacher', 'nurse']);
+
+    const template = buildStaffImportTemplateCsv().trim().split('\n').slice(1).map((l) => l.split(','));
+    const examples = validateStaffRows(template, header.index, [], '2026-12-05');
+    expect(examples.every((r) => r.values === null && r.errors.some((e) => e.startsWith("This is the template's example CNIC")))).toBe(true);
   });
 
   it('names the columns a file is missing', () => {

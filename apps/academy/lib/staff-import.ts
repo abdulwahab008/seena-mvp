@@ -44,7 +44,45 @@ const ROLE_WORDS: Record<string, StaffRole> = {
   librarian: 'librarian',
   'transport manager': 'transport_manager',
   nurse: 'nurse',
+  // How schools also write them.
+  vp: 'vice_principal',
+  'deputy principal': 'vice_principal',
+  'head teacher': 'principal',
+  headmaster: 'principal',
+  headmistress: 'principal',
+  'head of dept': 'head_of_department',
+  'examination controller': 'exam_controller',
+  'controller of examination': 'exam_controller',
+  hr: 'hr_manager',
+  'hr officer': 'hr_manager',
+  'human resource manager': 'hr_manager',
+  'front desk': 'receptionist',
+  account: 'accountant',
+  'account officer': 'accountant',
+  'transport incharge': 'transport_manager',
+  'transport in charge': 'transport_manager',
+  'library incharge': 'librarian',
 };
+
+/** "Exams Controller", "exam-controller" and "Exam Controller" read the same: no punctuation, no plural s. */
+function roleKey(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/\./g, '')
+    .replace(/[-_/]/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w))
+    .join(' ');
+}
+
+const ROLE_LOOKUP = new Map<string, StaffRole>([
+  ...IMPORT_ROLES.flatMap((o) => [[roleKey(o.label), o.value] as const, [roleKey(o.value), o.value] as const]),
+  ...Object.entries(ROLE_WORDS).map(([k, v]) => [roleKey(k), v] as const),
+]);
+
+// The template's own example rows. A file that still has them would add two people who do not exist.
+const EXAMPLE_CNICS = new Set(['35202-1234567-8', '35202-7654321-9']);
 
 /** The server checks rows again, since they come back from the browser between preview and import. */
 export const staffImportValuesSchema = z.object({
@@ -127,6 +165,7 @@ export function validateStaffRows(
       const digits = cell(row, 'CNIC').replace(/\D/g, '');
       const cnic = digits.length === 13 ? `${digits.slice(0, 5)}-${digits.slice(5, 12)}-${digits.slice(12)}` : '';
       if (!cnic) errors.push('CNIC should have 13 digits, like 35202-1234567-8.');
+      else if (EXAMPLE_CNICS.has(cnic)) errors.push("This is the template's example CNIC. Delete the row if it is the example, or put this person's real CNIC.");
       else if (seenCnic.has(cnic)) errors.push(`Same CNIC as row ${seenCnic.get(cnic)}.`);
       else seenCnic.set(cnic, rowNo);
 
@@ -148,8 +187,8 @@ export function validateStaffRows(
       else if (fullName && dob) seenPerson.set(personKey, rowNo);
 
       const r = norm(cell(row, 'Role'));
-      const role = r ? (ROLE_WORDS[r] ?? IMPORT_ROLES.find((o) => norm(o.label) === r || o.value === r.replace(/ /g, '_'))?.value) : null;
-      if (r && !role) errors.push(`Role "${cell(row, 'Role') || '(empty)'}" is not one the app knows, e.g. Teacher, Class Teacher, Accountant.`);
+      const role = r ? ROLE_LOOKUP.get(roleKey(r)) : null;
+      if (r && !role) errors.push(`Role "${cell(row, 'Role')}" is not one the app knows. Use one from the guide above, e.g. Teacher, Class Teacher, Accountant, or leave it empty.`);
 
       const dep = norm(cell(row, 'Department'));
       const department = dep ? departments.find((d) => norm(d.name_en) === dep || norm(d.code) === dep) : undefined;
