@@ -49,8 +49,13 @@ export async function signIn(_prev: SignInState, formData: FormData): Promise<Si
     } else if (/^[a-z0-9-]{3,50}$/.test(school)) {
       const { data: resolvedEmail } = await supabaseServiceRole().rpc('resolve_username_login', { p_username: targetEmail, p_school_code: school });
       targetEmail = typeof resolvedEmail === 'string' && resolvedEmail ? resolvedEmail : expandUsernameLogin(`${targetEmail}@${school}`);
+    } else {
+      // The plain sign-in page: a staff username used by exactly one school.
+      const { data: resolvedEmail } = await supabaseServiceRole().rpc('resolve_username_anywhere', { p_username: targetEmail });
+      if (typeof resolvedEmail === 'string' && resolvedEmail) targetEmail = resolvedEmail;
     }
   }
+  const unresolvedUsername = !targetEmail.includes('@');
 
   const { data: locked } = await supabase.rpc('is_login_locked', { p_identifier: targetEmail });
   if (locked) {
@@ -68,6 +73,9 @@ export async function signIn(_prev: SignInState, formData: FormData): Promise<Si
   if (error) {
     if (error.code === 'email_not_confirmed') {
       return { error: 'Your email is not confirmed yet. Open the confirmation email we sent you, or ask your school to send the invitation again.', ok: false };
+    }
+    if (unresolvedUsername) {
+      return { error: "That sign-in did not match. If your school gave you a username, open your school's sign-in link, or type it as username@school-code.", ok: false };
     }
     return { error: 'That sign-in did not match. Check your email, username or GR number and your password.', ok: false };
   }

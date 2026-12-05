@@ -3,7 +3,7 @@
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
-import { STAFF_ROLES } from '@/lib/staff-roles';
+import { STAFF_ROLES, roleLabel } from '@/lib/staff-roles';
 import { deliverInvitation, type InviteDelivery } from '@/lib/staff-invite';
 import { siteUrl } from '@/lib/auth/recovery';
 import { todayPk } from '@/lib/dates';
@@ -257,10 +257,10 @@ export async function resetStaffPassword(staffId: string): Promise<{ error: stri
   const supabase = await supabaseServer();
   const { data: staff } = await supabase.from('staff').select('full_name, user_id').eq('id', staffId).maybeSingle();
   if (!staff?.user_id) return { error: 'This person has no login yet.' };
-  const { data: user } = await supabase.from('app_user').select('username').eq('user_id', staff.user_id).maybeSingle();
+  const { data: user } = await supabase.from('app_user').select('username, app_role').eq('user_id', staff.user_id).maybeSingle();
   if (!user?.username) return { error: 'They sign in with their email, so they can use "Forgot password" on the sign-in page.' };
   const password = tempPassword();
   const r = await resetAccountPassword(staff.user_id, password);
   if (r.error) return { error: r.error };
-  return { error: null, slip: { name: staff.full_name, username: user.username, password, signInUrl: await schoolSignInUrl() } };
+  return { error: null, slip: { name: staff.full_name, role: roleLabel(user.app_role), username: user.username, password, signInUrl: await schoolSignInUrl() } };
 }

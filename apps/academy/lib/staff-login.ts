@@ -2,9 +2,10 @@ import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import { siteUrl } from '@/lib/auth/recovery';
 import { tempPassword } from '@/lib/auth/temp-password';
 import { staffUsername } from '@/lib/auth/staff-username';
+import { roleLabel } from '@/lib/staff-roles';
 
 /** What goes on a printed login slip. The password is shown once and stored nowhere readable. */
-export type LoginSlip = { name: string; username: string; password: string; signInUrl: string };
+export type LoginSlip = { name: string; role: string; username: string; password: string; signInUrl: string };
 
 type Result = { error: string; slip?: undefined } | { error: null; slip: LoginSlip };
 
@@ -73,6 +74,7 @@ export async function createStaffLoginFor(staffId: string, username?: string): P
       error: null,
       slip: {
         name: staff.full_name,
+        role: roleLabel(staff.login_role),
         username: candidate,
         password,
         signInUrl: await schoolSignInUrl(),

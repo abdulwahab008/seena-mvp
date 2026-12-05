@@ -51116,6 +51116,10 @@ export type Database = {
         Args: { p_as_of: string; p_campus_id: string; p_commit?: boolean; p_rows: Json; p_session_id: string }
         Returns: Json
       }
+      resolve_username_anywhere: {
+        Args: { p_username: string }
+        Returns: string
+      }
       set_school_name: {
         Args: { p_name: string; p_name_ur?: string | null }
         Returns: undefined
