@@ -31,17 +31,22 @@ type CompetencyRow = {
 export function CompetencyRegistry({
   staff,
   subjects,
+  staffNames = staff,
+  subjectNames = subjects,
   classLevels,
   competencies,
 }: {
   staff: StaffOption[];
   subjects: SubjectOption[];
+  /** Everyone and every subject, so a row for someone no longer offered (or a retired subject) still shows a name. */
+  staffNames?: StaffOption[];
+  subjectNames?: SubjectOption[];
   classLevels: ClassLevelOption[];
   competencies: CompetencyRow[];
 }) {
   const [pending, startTransition] = useTransition();
-  const staffName = (id: string) => staff.find((s) => s.id === id)?.full_name ?? id;
-  const subjectName = (id: string) => subjects.find((s) => s.id === id)?.name_en ?? id;
+  const staffName = (id: string) => staffNames.find((s) => s.id === id)?.full_name ?? 'Former staff member';
+  const subjectName = (id: string) => subjectNames.find((s) => s.id === id)?.name_en ?? 'Removed subject';
   const classLabel = (ordinal: number) => classLevels.find((c) => c.ordinal === ordinal)?.name_en ?? `ordinal ${ordinal}`;
 
   const {
