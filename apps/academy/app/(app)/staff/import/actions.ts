@@ -10,6 +10,7 @@ import { getCurrentActor } from '@/lib/hr/current-role';
 import { MAX_STAFF_IMPORT_ROWS, markExistingStaff, mapStaffHeader, staffImportValuesSchema, validateStaffRows, type StaffImportRow } from '@/lib/staff-import';
 
 const MAX_FILE_SIZE = 2 * 1024 * 1024;
+const DEFAULT_NOTICE_DAYS = 30;
 
 /** Reads the file and checks every row. Saves nothing. */
 export async function checkStaffImport(formData: FormData): Promise<{ error: string | null; rows?: StaffImportRow[] }> {
@@ -89,6 +90,17 @@ export async function importStaff(campusId: string, rows: StaffImportRow[], give
           .from('employee_salary_structure')
           .insert({ tenant_id: actor.tenantId, campus_id: campusId, staff_id: staffId, validity: `[${v.doj},)`, basic_paisa: v.salaryPaisa, created_by: actor.userId });
         if (salaryError) notes.push({ rowNo, name, note: salaryError.message.includes('row-level security') ? 'Salary not saved: only the owner or HR manager can set salaries.' : 'Salary not saved. Add it under Payroll.' });
+        else {
+          // The contract card on their profile, which the final settlement and security deposit read.
+          const { error: contractError } = await supabase.rpc('create_staff_contract', {
+            p_staff_id: staffId,
+            p_contract_type: v.contractType === 'contractual' ? 'contract' : v.contractType,
+            p_start_date: v.doj,
+            p_gross_salary: v.salaryPaisa / 100,
+            p_notice_period_days: DEFAULT_NOTICE_DAYS,
+          });
+          if (contractError) notes.push({ rowNo, name, note: 'Salary saved, but the contract was not. Add it on their profile.' });
+        }
       }
       if (!v.role) notes.push({ rowNo, name, note: 'Role not set. Choose it on their profile or the Teachers page, then give them a login.' });
       else if (v.email) {

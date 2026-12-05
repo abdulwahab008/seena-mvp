@@ -10,7 +10,7 @@ test('HR records a probation contract, confirms it, then revises the salary with
 
   await page.goto(`/staff/${teacher.staffId}`);
   const card = page.getByTestId('contract-card');
-  await expect(card).toContainText('No contract on file');
+  await expect(card).toContainText('No contract saved yet');
   const form = page.getByTestId('contract-form');
   await form.getByLabel('Type').selectOption('probation');
   await form.getByLabel('Starts on').fill('2026-01-01');

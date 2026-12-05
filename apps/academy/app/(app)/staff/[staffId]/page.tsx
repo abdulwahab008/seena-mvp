@@ -123,6 +123,11 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
   const department = one(staff.department)?.name_en;
   const complianceStatus = compliance?.compliance_status ?? null;
 
+  // What the staff import or registration already knows, so the first contract is one click.
+  const { data: payroll } = canHr && (contracts ?? []).length === 0
+    ? await supabase.from('employee_salary_structure').select('basic_paisa').eq('staff_id', staff.id).order('created_at', { ascending: false }).limit(1).maybeSingle()
+    : { data: null };
+  const knownContractType = staff.contract_type === 'contractual' ? 'contract' : staff.contract_type in CONTRACT_TYPE_LABEL ? staff.contract_type : undefined;
   const contractName: Record<string, string> = { permanent: 'Permanent', contractual: 'Contract', contract: 'Contract', visiting: 'Visiting', probation: 'Probation', part_time: 'Part-time' };
   const roleName = staff.login_role ? roleLabel(staff.login_role) : account?.app_role ? roleLabel(account.app_role) : null;
   const signInName = account?.username ? `${account.username}${school?.slug ? `@${school.slug}` : ''}` : null;
@@ -170,7 +175,7 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
       </div>
 
       <Card>
-        <CardHeader>
+        <CardHeader className="pb-3">
           <CardTitle className="text-base">Details</CardTitle>
         </CardHeader>
         <CardContent>
@@ -196,7 +201,7 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
 
       {(canLink || canInvite) && (
         <Card data-testid="login-card">
-          <CardHeader>
+          <CardHeader className="pb-3">
             <CardTitle className="text-base">Login</CardTitle>
           </CardHeader>
           <CardContent className="max-w-2xl space-y-4 text-sm">
@@ -258,12 +263,16 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
 
       {canHr && (
         <Card data-testid="contract-card">
-          <CardHeader>
+          <CardHeader className="pb-3">
             <CardTitle className="text-base">Contract and salary</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
             {(contracts ?? []).length === 0 ? (
-              <p className="text-muted-foreground">No contract on file. Add one so the final settlement and security deposit know this person&apos;s salary.</p>
+              <p className="text-muted-foreground">
+                {payroll
+                  ? 'No contract saved yet. The form is filled in from what you imported: check it and save.'
+                  : 'No contract saved yet. Add one so the final settlement and security deposit know their salary.'}
+              </p>
             ) : (
               <table className="w-full">
                 <thead className="text-left text-muted-foreground">
@@ -298,17 +307,31 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
                 </tbody>
               </table>
             )}
-            <div className="max-w-xl">
-              <h3 className="mb-2 font-medium">{(contracts ?? []).length === 0 ? 'Add the contract' : 'New contract or salary revision'}</h3>
+            <div>
+              {(contracts ?? []).length > 0 && <h3 className="mb-2 font-medium">New contract or salary revision</h3>}
               <ActionForm
                 testId="contract-form"
                 submitLabel="Save contract"
+                columns={4}
                 action={addStaffContract.bind(null, staffId)}
                 fields={[
-                  { name: 'contractType', label: 'Type', type: 'select', required: true, options: Object.entries(CONTRACT_TYPE_LABEL).map(([value, label]) => ({ value, label })) },
-                  { name: 'startDate', label: 'Starts on', type: 'date', required: true, defaultValue: todayPk() },
-                  { name: 'grossSalaryPkr', label: 'Gross salary per month (PKR)', type: 'number', required: true },
-                  { name: 'noticeDays', label: 'Notice period (days)', type: 'number' },
+                  {
+                    name: 'contractType',
+                    label: 'Type',
+                    type: 'select',
+                    required: true,
+                    defaultValue: (contracts ?? []).length === 0 ? knownContractType : undefined,
+                    options: Object.entries(CONTRACT_TYPE_LABEL).map(([value, label]) => ({ value, label })),
+                  },
+                  { name: 'startDate', label: 'Starts on', type: 'date', required: true, defaultValue: (contracts ?? []).length === 0 && staff.doj ? staff.doj : todayPk() },
+                  {
+                    name: 'grossSalaryPkr',
+                    label: 'Gross salary per month (PKR)',
+                    type: 'number',
+                    required: true,
+                    defaultValue: payroll ? String(Number(payroll.basic_paisa) / 100) : undefined,
+                  },
+                  { name: 'noticeDays', label: 'Notice period (days)', type: 'number', defaultValue: '30' },
                   { name: 'periodsPerWeek', label: 'Periods per week (teachers)', type: 'number' },
                 ]}
               />
@@ -319,7 +342,7 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
 
       {canBank && (
         <Card data-testid="bank-card">
-          <CardHeader>
+          <CardHeader className="pb-3">
             <CardTitle className="text-base">Salary bank account</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
@@ -344,7 +367,7 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
 
       {canHr && staff.employment_status !== 'exited' && (
         <Card data-testid="exit-card" id="leaving" className="scroll-mt-20">
-          <CardHeader>
+          <CardHeader className="pb-3">
             <CardTitle className="text-base">Leaving the school</CardTitle>
           </CardHeader>
           <CardContent>
@@ -364,7 +387,7 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
 
       {canIssue && (
         <Card>
-          <CardHeader>
+          <CardHeader className="pb-3">
             <CardTitle className="text-base">Raise a disciplinary matter</CardTitle>
           </CardHeader>
           <CardContent>
@@ -375,7 +398,7 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
 
       {showDiscipline && (
         <Card data-testid="disciplinary-section">
-          <CardHeader>
+          <CardHeader className="pb-3">
             <CardTitle className="text-base">Disciplinary record</CardTitle>
             <p className="text-xs text-muted-foreground">Visible to HR, the Owner and the person who issued each entry. Entries cannot be edited or deleted.</p>
           </CardHeader>

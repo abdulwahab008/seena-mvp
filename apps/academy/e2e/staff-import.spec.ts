@@ -54,6 +54,13 @@ test('an owner imports staff from a spreadsheet: bad rows are skipped, good rows
   const { data: ayesha } = await db.from('staff').select('id').eq('tenant_id', tenantId).eq('full_name', `Ayesha ${runId}`).single();
   const { data: salary } = await db.from('employee_salary_structure').select('basic_paisa, validity').eq('staff_id', ayesha!.id).single();
   expect(salary).toMatchObject({ basic_paisa: 4_500_000, validity: '[2024-04-01,)' });
+  // The salary also becomes her contract, which her profile shows.
+  await page.goto(`/staff/${ayesha!.id}`);
+  const contract = page.getByTestId('contract-row');
+  await expect(contract).toContainText('Permanent');
+  await expect(contract).toContainText('45,000');
+  await expect(contract).toContainText('30 days');
+  await page.goto('/staff/import');
 
   // The same file again: the check already knows these people are on staff, before anything is saved.
   await page.getByTestId('staff-file').setInputFiles({ name: 'staff.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
