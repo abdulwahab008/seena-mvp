@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { withLoginRoles } from '@/lib/staff-directory';
+import { STAFF_ROLES } from '@/lib/staff-roles';
 
 export type StaffDirectoryRow = {
   staff_id: string;
@@ -65,4 +66,30 @@ export async function assignDepartmentToStaff(input: unknown): Promise<{ error: 
   revalidatePath('/staff/directory');
   revalidatePath('/staff/departments');
   return { error: null, done };
+}
+
+const roleSchema = z.object({ staffIds: z.array(z.string().uuid()).min(1, 'Select at least one person.').max(500), role: z.enum(STAFF_ROLES) });
+
+/**
+ * Sets the role of every selected staff member who has no login yet (set_staff_login_role()). Someone who
+ * already signs in keeps the role their login has; change it under Setup → User Accounts.
+ */
+export async function setRoleForStaff(input: unknown): Promise<{ error: string | null; done?: number; skipped?: number }> {
+  const p = roleSchema.safeParse(input);
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the selection.' };
+  const supabase = await supabaseServer();
+  let done = 0;
+  let skipped = 0;
+  for (const staffId of p.data.staffIds) {
+    const { error } = await supabase.rpc('set_staff_login_role', { p_staff_id: staffId, p_role: p.data.role });
+    if (!error) done++;
+    else if (error.message.includes('STAFF_NOT_FOUND')) skipped++;
+    else {
+      revalidatePath('/staff/directory');
+      return { error: error.message.includes('FORBIDDEN') ? 'Only HR, the principal or the owner can set roles.' : `Saved ${done}; the rest could not be changed. Try again.`, done, skipped };
+    }
+  }
+  revalidatePath('/staff/directory');
+  revalidatePath('/academic-setup/timetable-teachers');
+  return { error: null, done, skipped };
 }

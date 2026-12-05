@@ -7,8 +7,8 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { Building2, Filter, Pencil } from 'lucide-react';
-import { assignDepartmentToStaff, searchStaffDirectory, type StaffDirectoryRow } from './actions';
-import { roleLabel } from '@/lib/staff-roles';
+import { assignDepartmentToStaff, searchStaffDirectory, setRoleForStaff, type StaffDirectoryRow } from './actions';
+import { roleLabel, STAFF_ROLE_OPTIONS } from '@/lib/staff-roles';
 import { searchStaffSchema, type SearchStaffInput } from '@/lib/validation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -37,6 +37,7 @@ export function StaffDirectorySearch({
   const [reassignDeptId, setReassignDeptId] = useState<string>('');
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkDeptId, setBulkDeptId] = useState<string>('');
+  const [bulkRole, setBulkRole] = useState<string>('');
 
   // 1. Synchronize when Server Component updates initialResults
   useEffect(() => {
@@ -115,6 +116,21 @@ export function StaffDirectorySearch({
       router.refresh();
     });
 
+  const assignRole = () =>
+    startTransition(async () => {
+      const r = await setRoleForStaff({ staffIds: [...selected], role: bulkRole });
+      if (r.error) return void toast.error(r.error);
+      const changed = new Set([...selected]);
+      setResults((prev) => prev.map((row) => (changed.has(row.staff_id) && (r.skipped ?? 0) === 0 ? { ...row, role: bulkRole } : row)));
+      toast.success(
+        `${r.done} ${r.done === 1 ? 'person is' : 'people are'} now ${roleLabel(bulkRole)}.` +
+          (r.skipped ? ` ${r.skipped} already ${r.skipped === 1 ? 'has a login' : 'have logins'}; change their role under Setup → User Accounts.` : ''),
+      );
+      setSelected(new Set());
+      setBulkRole('');
+      router.refresh();
+    });
+
   const filteredResults =
     selectedDeptFilter === 'all'
       ? results
@@ -186,6 +202,24 @@ export function StaffDirectorySearch({
           <Button type="button" size="sm" disabled={pending || !bulkDeptId} onClick={assignBulk} data-testid="bulk-dept-assign">
             {pending ? 'Saving…' : 'Assign department'}
           </Button>
+          <span className="text-muted-foreground">or</span>
+          <select
+            aria-label="Role for the selected staff"
+            value={bulkRole}
+            onChange={(e) => setBulkRole(e.target.value)}
+            className="rounded-md border bg-background px-3 py-2 text-sm"
+            data-testid="bulk-role-select"
+          >
+            <option value="">Choose a role</option>
+            {STAFF_ROLE_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+          <Button type="button" size="sm" disabled={pending || !bulkRole} onClick={assignRole} data-testid="bulk-role-assign">
+            Set role
+          </Button>
           <Button type="button" size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
             Clear
           </Button>
@@ -253,7 +287,12 @@ export function StaffDirectorySearch({
                 </td>
                 <td className="p-3 font-mono text-xs">{r.employee_code}</td>
                 <td className="p-3" data-testid={`staff-designation-${r.full_name}`}>
-                  {r.designation ?? (r.role ? <span className="text-muted-foreground">{roleLabel(r.role)}</span> : '—')}
+                  {r.designation ??
+                    (r.role ? (
+                      <span className="text-muted-foreground">{roleLabel(r.role)}</span>
+                    ) : (
+                      <span className="rounded bg-amber-50 px-1.5 py-0.5 text-xs text-amber-800">Role not set</span>
+                    ))}
                 </td>
                 <td className="p-3" data-testid={`staff-dept-${r.full_name}`}>
                   {r.department ? (

@@ -19,7 +19,7 @@ test('the owner sees each person’s role in the directory and moves several sta
   await page.goto('/staff/directory');
   await expect(page.getByTestId(`staff-designation-Rabia ${runId}`)).toHaveText('Accountant');
   await expect(page.getByTestId(`staff-designation-Sadia ${runId}`)).toHaveText('Receptionist');
-  await expect(page.getByTestId(`staff-designation-Tariq ${runId}`)).toHaveText('—');
+  await expect(page.getByTestId(`staff-designation-Tariq ${runId}`)).toHaveText('Role not set');
 
   await page.getByLabel(`Select Rabia ${runId}`).check();
   await page.getByLabel(`Select Sadia ${runId}`).check();
@@ -34,4 +34,12 @@ test('the owner sees each person’s role in the directory and moves several sta
     .toBe(2);
   const { data: tariq } = await db.from('staff').select('department_id').eq('tenant_id', tenantId).eq('full_name', `Tariq ${runId}`).single();
   expect(tariq!.department_id).toBeNull();
+
+  // Tariq's role was never recorded: set it from the same bar.
+  await page.getByLabel(`Select Tariq ${runId}`).check();
+  await page.getByTestId('bulk-role-select').selectOption('class_teacher');
+  await page.getByTestId('bulk-role-assign').click();
+  await expect(page.getByText('1 person is now Class Teacher.')).toBeVisible();
+  await expect(page.getByTestId(`staff-designation-Tariq ${runId}`)).toHaveText('Class Teacher');
+  await expect.poll(async () => (await db.from('staff').select('login_role').eq('tenant_id', tenantId).eq('full_name', `Tariq ${runId}`).single()).data?.login_role).toBe('class_teacher');
 });
