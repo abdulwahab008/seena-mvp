@@ -146,6 +146,17 @@
   dialog[open] {
     animation: dialog-in 180ms cubic-bezier(0.22, 1, 0.36, 1);
   }
+
+  /* With the sidebar showing (lg, the w-64 rail), a dialog sits in the middle of the page area beside it, not over it. */
+  @media (min-width: 1024px) {
+    .app-shell .app-modal {
+      translate: 8rem 0;
+      width: calc(100vw - 16rem - 3rem);
+    }
+    .app-shell .app-overlay {
+      padding-left: calc(16rem + 1rem);
+    }
+  }
 }
 
 @keyframes dialog-in {

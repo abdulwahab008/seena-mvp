@@ -459,7 +459,7 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
 
       {/* Compose Circular Modal */}
       {isComposeOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div className="app-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-lg bg-card p-6 shadow-xl border">
             <h2 className="text-xl font-bold text-foreground mb-4">Compose New Circular</h2>
 
@@ -662,7 +662,7 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
 
       {/* Read Receipts & Stats Modal (FR-M13) */}
       {selectedStatsCircular && (
-        <div id="circular-stats-modal" className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div id="circular-stats-modal" className="app-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-lg bg-card p-6 shadow-xl border">
             <div className="flex items-center justify-between pb-3 border-b mb-4">
               <h2 className="text-xl font-bold text-foreground">
