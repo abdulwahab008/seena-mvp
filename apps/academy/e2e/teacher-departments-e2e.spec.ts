@@ -79,13 +79,13 @@ test.describe('Teacher Departments End-to-End Flow', () => {
     // 8. Test Department Filter in Staff Directory
     const deptFilter = page.getByTestId('staff-department-filter');
     await expect(deptFilter).toBeVisible();
-    await deptFilter.selectOption({ label: 'MATH — Mathematics' });
+    await deptFilter.selectOption({ label: 'Mathematics' });
 
     // Prof. Zafar Iqbal must be visible under Mathematics
     await expect(page.getByTestId('staff-directory-row-Prof. Zafar Iqbal')).toBeVisible();
 
     // Filter by Sciences — Zafar Iqbal should not be visible
-    await deptFilter.selectOption({ label: 'SCI — Sciences' });
+    await deptFilter.selectOption({ label: 'Sciences' });
     await expect(page.getByTestId('staff-directory-row-Prof. Zafar Iqbal')).not.toBeVisible();
 
     // Reset filter to All Departments
