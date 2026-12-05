@@ -7,7 +7,7 @@ import { STAFF_ROLES, roleLabel } from '@/lib/staff-roles';
 import { deliverInvitation, type InviteDelivery } from '@/lib/staff-invite';
 import { siteUrl } from '@/lib/auth/recovery';
 import { todayPk } from '@/lib/dates';
-import { createStaffLoginFor, schoolSignInUrl, type LoginSlip } from '@/lib/staff-login';
+import { createStaffLoginFor, loginName, schoolSignIn, type LoginSlip } from '@/lib/staff-login';
 import { tempPassword } from '@/lib/auth/temp-password';
 import { resetAccountPassword } from '../users/actions';
 
@@ -262,5 +262,6 @@ export async function resetStaffPassword(staffId: string): Promise<{ error: stri
   const password = tempPassword();
   const r = await resetAccountPassword(staff.user_id, password);
   if (r.error) return { error: r.error };
-  return { error: null, slip: { name: staff.full_name, role: roleLabel(user.app_role), username: user.username, password, signInUrl: await schoolSignInUrl() } };
+  const signIn = await schoolSignIn();
+  return { error: null, slip: { name: staff.full_name, role: roleLabel(user.app_role), username: loginName(user.username, signIn.code), password, signInUrl: signIn.url } };
 }

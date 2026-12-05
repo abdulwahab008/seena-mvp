@@ -45,7 +45,7 @@ test('an owner imports staff from a spreadsheet: bad rows are skipped, good rows
   await expect(slip).toContainText(`Bilal ${runId}`);
   const username = (await slip.getByTestId('slip-username').textContent())!.trim();
   const password = (await slip.getByTestId('slip-password').textContent())!.trim();
-  expect(username).toMatch(/^bilal\d{3,}$/);
+  expect(username).toMatch(/^bilal\d?@staff-import-[a-z0-9]+$/);
   const signInUrl = new URL((await slip.textContent())!.match(/Sign in at (\S+?login\?school=[a-z0-9-]+)/)![1]!);
 
   const { data } = await db.from('staff').select('full_name, employee_code, contract_type').eq('tenant_id', tenantId).like('full_name', `%${runId}`);

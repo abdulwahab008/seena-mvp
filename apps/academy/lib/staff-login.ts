@@ -5,6 +5,7 @@ import { staffUsername } from '@/lib/auth/staff-username';
 import { roleLabel } from '@/lib/staff-roles';
 
 /** What goes on a printed login slip. The password is shown once and stored nowhere readable. */
+/** `username` is the full sign-in name, ali@seena001, which works on any sign-in page. */
 export type LoginSlip = { name: string; role: string; username: string; password: string; signInUrl: string };
 
 type Result = { error: string; slip?: undefined } | { error: null; slip: LoginSlip };
@@ -18,11 +19,14 @@ function message(m: string): string {
   return 'Could not create the login. Try again.';
 }
 
-export async function schoolSignInUrl(): Promise<string> {
+export async function schoolSignIn(): Promise<{ url: string; code: string | null }> {
   const supabase = await supabaseServer();
   const { data } = await supabase.from('tenant').select('slug').limit(1).maybeSingle();
-  return data?.slug ? `${siteUrl()}/login?school=${data.slug}` : `${siteUrl()}/login`;
+  return data?.slug ? { url: `${siteUrl()}/login?school=${data.slug}`, code: data.slug } : { url: `${siteUrl()}/login`, code: null };
 }
+
+/** bilal + seena001 → bilal@seena001, the sign-in name that needs no school link. */
+export const loginName = (username: string, code: string | null) => (code ? `${username}@${code}` : username);
 
 /**
  * Creates a username login with a temporary password for a staff record, using the role saved on it.
@@ -34,8 +38,11 @@ export async function createStaffLoginFor(staffId: string, username?: string): P
   if (!staff) return { error: 'Staff member not found.' };
   if (!staff.login_role) return { error: 'Choose their role first.' };
 
-  const base = (username ?? staffUsername(staff.full_name, staff.employee_code)).trim().toLowerCase();
-  const candidates = username ? [base] : [base, ...[2, 3, 4, 5].map((n) => `${base}-${n}`)];
+  const suggested = staffUsername(staff.full_name);
+  const base = (username ?? suggested).trim().toLowerCase();
+  // The suggested name is only a starting point: a second Bilal becomes bilal2. A name typed by hand is used as it is.
+  const auto = base === suggested;
+  const candidates = auto ? [base, ...[2, 3, 4, 5, 6, 7, 8, 9].map((n) => `${base}${n}`)] : [base];
   const admin = supabaseServiceRole();
   const password = tempPassword();
 
@@ -45,7 +52,7 @@ export async function createStaffLoginFor(staffId: string, username?: string): P
       p_role: staff.login_role,
       p_campus_ids: [staff.campus_id],
     });
-    if (checkError?.message.includes('USERNAME_TAKEN') && !username) continue;
+    if (checkError?.message.includes('USERNAME_TAKEN') && auto) continue;
     if (checkError || !hiddenEmail) return { error: message(checkError?.message ?? '') };
 
     const { data: created, error: createError } = await admin.auth.admin.createUser({
@@ -55,7 +62,7 @@ export async function createStaffLoginFor(staffId: string, username?: string): P
       app_metadata: { must_change_password: true },
     });
     // A username once used by someone who has since been removed still holds its hidden address.
-    if (createError?.code === 'email_exists' && !username) continue;
+    if (createError?.code === 'email_exists' && auto) continue;
     if (createError || !created.user)
       return {
         error: createError?.code === 'email_exists' ? message('USERNAME_TAKEN') : message(''),
@@ -70,14 +77,15 @@ export async function createStaffLoginFor(staffId: string, username?: string): P
       await admin.auth.admin.deleteUser(created.user.id);
       return { error: message(linkError.message) };
     }
+    const signIn = await schoolSignIn();
     return {
       error: null,
       slip: {
         name: staff.full_name,
         role: roleLabel(staff.login_role),
-        username: candidate,
+        username: loginName(candidate, signIn.code),
         password,
-        signInUrl: await schoolSignInUrl(),
+        signInUrl: signIn.url,
       },
     };
   }

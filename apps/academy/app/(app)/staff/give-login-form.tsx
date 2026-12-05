@@ -43,12 +43,15 @@ const MODE = 'rounded-md px-3 py-1 text-sm';
 export function GiveLoginForm({
   staffId,
   suggestedUsername,
+  schoolCode = null,
   defaultRole,
   pending: pendingInvite,
   compact = false,
 }: {
   staffId: string;
   suggestedUsername: string;
+  /** Shown after the username: together they are the sign-in name, bilal@seena001. */
+  schoolCode?: string | null;
   defaultRole?: string | null;
   pending?: PendingInvite | null;
   compact?: boolean;
@@ -137,7 +140,10 @@ export function GiveLoginForm({
         {mode === 'username' ? (
           <div className="min-w-48 flex-1 space-y-1">
             <Label htmlFor={`gl-username-${staffId}`}>Username</Label>
-            <Input id={`gl-username-${staffId}`} autoComplete="off" {...register('username')} />
+            <div className="flex items-center gap-1">
+              <Input id={`gl-username-${staffId}`} autoComplete="off" {...register('username')} />
+              {schoolCode && <span className="whitespace-nowrap text-sm text-muted-foreground">@{schoolCode}</span>}
+            </div>
             {errors.username && <p className="text-xs text-destructive">{errors.username.message}</p>}
           </div>
         ) : (

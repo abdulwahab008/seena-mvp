@@ -107,6 +107,7 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
     canInvite && !staff.user_id
       ? await supabase.from('tenant_invitation').select('id, email, app_role').eq('staff_id', staff.id).is('accepted_at', null).order('created_at', { ascending: false }).limit(1).maybeSingle()
       : { data: null };
+  const { data: school } = canInvite && !staff.user_id ? await supabase.from('tenant').select('slug').limit(1).maybeSingle() : { data: null };
   const { data: login } = canInvite && staff.user_id ? await supabase.from('app_user').select('username').eq('user_id', staff.user_id).maybeSingle() : { data: null };
   const { data: photo } = staff.photo_path ? await supabase.storage.from('staff-photos').createSignedUrl(staff.photo_path, 3600) : { data: null };
   const designation = one(staff.designation)?.name_en;
@@ -173,7 +174,7 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
                 <p data-testid="linked-login" className="text-muted-foreground">
                   No login yet, so this person cannot be given periods or subjects, and cannot see their own leave, payslips or timetable.
                 </p>
-                {canInvite && <GiveLoginForm staffId={staff.id} suggestedUsername={staffUsername(staff.full_name, staff.employee_code)} defaultRole={staff.login_role} pending={invite ? { id: invite.id, email: invite.email } : null} />}
+                {canInvite && <GiveLoginForm staffId={staff.id} suggestedUsername={staffUsername(staff.full_name)} schoolCode={school?.slug ?? null} defaultRole={staff.login_role} pending={invite ? { id: invite.id, email: invite.email } : null} />}
               </div>
             )}
             {canLink && (

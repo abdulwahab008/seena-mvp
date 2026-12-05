@@ -14,14 +14,15 @@ test('the owner gives a staff member a username login from their profile, then r
   await page.goto(`/staff/${staff!.id}`);
   const card = page.getByTestId('login-card');
   await expect(card.getByRole('radio', { name: 'Username and password' })).toHaveAttribute('aria-checked', 'true');
-  await expect(card.getByLabel('Username')).toHaveValue('abdul042');
+  await expect(card.getByLabel('Username')).toHaveValue('abdul');
+  await expect(card).toContainText('@staff-username-');
   // A username no other test school has, so the plain sign-in page can find it below.
   const username = `abdul-${Date.now().toString(36)}`;
   await card.getByLabel('Username').fill(username);
   await card.getByRole('button', { name: 'Create login' }).click();
 
   const slip = card.getByTestId('login-slip');
-  await expect(slip.getByTestId('slip-username')).toHaveText(username);
+  await expect(slip.getByTestId('slip-username')).toHaveText(new RegExp(`^${username}@staff-username-[a-z0-9]+$`));
   await expect(slip.getByTestId('slip-role')).toContainText('Accountant');
   const first = (await slip.getByTestId('slip-password').textContent())!.trim();
   await expect(slip.getByRole('link', { name: 'Share on WhatsApp' })).toHaveAttribute('href', new RegExp(`wa\\.me.*${username}`));

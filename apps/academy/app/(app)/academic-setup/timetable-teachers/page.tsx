@@ -18,6 +18,7 @@ export default async function TimetableTeachersPage() {
   const supabase = await supabaseServer();
   const { data: campuses } = await supabase.from('campus').select('id').eq('status', 'active').order('code');
   const campusId = (await pickActiveCampus(campuses))?.id;
+  const { data: school } = await supabase.from('tenant').select('slug').limit(1).maybeSingle();
 
   const [{ data: teachers }, { data: subjects }, { data: sections }, { data: classSubjects }, { data: allocations }, { data: noLogin }, { data: invites }] = await Promise.all([
     supabase.from('app_user').select('user_id, full_name, app_role').in('app_role', TEACHING_ROLES).eq('status', 'active').order('full_name'),
@@ -110,7 +111,7 @@ export default async function TimetableTeachersPage() {
                     <span className="text-xs text-muted-foreground">{s.employee_code}</span>
                     {!s.login_role && <span className="ml-2 rounded bg-warning-muted px-1.5 py-0.5 text-xs text-warning">Role not set</span>}
                   </p>
-                  <GiveLoginForm staffId={s.id} suggestedUsername={staffUsername(s.full_name, s.employee_code)} compact defaultRole={s.login_role} pending={invite ? { id: invite.id, email: invite.email } : null} />
+                  <GiveLoginForm staffId={s.id} suggestedUsername={staffUsername(s.full_name)} schoolCode={school?.slug ?? null} compact defaultRole={s.login_role} pending={invite ? { id: invite.id, email: invite.email } : null} />
                 </li>
               );
             })}
