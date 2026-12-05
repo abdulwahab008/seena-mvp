@@ -27,7 +27,7 @@ export type StaffImportRow = {
 };
 
 // A whole-school import never hands out super admin; that stays a deliberate, single choice.
-const IMPORT_ROLES = STAFF_ROLE_OPTIONS.filter((o) => o.value !== 'super_admin');
+export const IMPORT_ROLES = STAFF_ROLE_OPTIONS.filter((o) => o.value !== 'super_admin');
 const ROLE_WORDS: Record<string, StaffRole> = {
   teacher: 'subject_teacher',
   'subject teacher': 'subject_teacher',

@@ -10,6 +10,11 @@ test('an owner imports staff from a spreadsheet: bad rows are skipped, good rows
   await page.goto('/staff');
   await page.getByTestId('import-staff-link').click();
   await expect(page).toHaveURL(/\/staff\/import$/);
+  const guide = page.getByTestId('staff-import-guide');
+  await expect(guide).toContainText('Permanent, Contract or Visiting. Empty means Permanent.');
+  await expect(guide).toContainText('Subject Teacher, Class Teacher');
+  await expect(guide.getByRole('row', { name: /^CNIC/ })).toContainText('Required');
+  await expect(guide.getByRole('row', { name: /^Role/ })).toContainText('Optional');
   const template = await page.request.get('/staff/import/template');
   expect(await template.text()).toContain('Name,Gender,CNIC,Date of birth,Date of joining,Mobile,Role,Department,Contract type,Email,Basic salary');
 
