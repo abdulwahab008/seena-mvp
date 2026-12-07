@@ -32,7 +32,8 @@ export function ClaimForm() {
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
       <div className="space-y-2">
         <Label htmlFor="schoolCode">School code</Label>
-        <Input id="schoolCode" autoCapitalize="none" autoComplete="off" {...form.register('schoolCode')} />
+        <Input id="schoolCode" autoCapitalize="none" autoComplete="off" aria-describedby="schoolCode-hint" {...form.register('schoolCode')} />
+        <p id="schoolCode-hint" className="text-xs text-muted-foreground">A short code for your school, such as seena001. Ask the school office if you do not have it.</p>
         {form.formState.errors.schoolCode && <p className="text-sm text-destructive">{form.formState.errors.schoolCode.message}</p>}
       </div>
       <div className="space-y-2">

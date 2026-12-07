@@ -1,5 +1,7 @@
 import Link from 'next/link';
+import { ListChecks } from 'lucide-react';
 import { supabaseServer } from '@/lib/supabase/server';
+import { EmptyState } from '@/components/ui/empty-state';
 import { formatDateTimePk } from '@/lib/dates';
 import { Badge } from '@/components/ui/badge';
 
@@ -10,8 +12,11 @@ export default async function StudentQuizzesPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">Quizzes</h1>
-      {(quizzes ?? []).length === 0 && <p className="text-sm text-muted-foreground">No quizzes yet.</p>}
+      <div>
+        <h1 className="text-xl font-bold tracking-tight">Quizzes</h1>
+        <p className="text-sm text-muted-foreground">Online quizzes from your teachers, with the time each one closes.</p>
+      </div>
+      {(quizzes ?? []).length === 0 && <EmptyState icon={ListChecks} title="No quizzes yet." description="They appear here as soon as a teacher adds one." />}
       <ul className="space-y-2">
         {(quizzes ?? []).map((q) => {
           const open = now >= Date.parse(q.opens_at) && now <= Date.parse(q.closes_at);

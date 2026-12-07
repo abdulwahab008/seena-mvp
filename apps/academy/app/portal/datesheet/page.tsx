@@ -1,3 +1,4 @@
+import { NoChild } from '../no-child';
 import Link from 'next/link';
 import { supabaseServer } from '@/lib/supabase/server';
 
@@ -71,12 +72,12 @@ export default async function PortalDatesheetPage({ searchParams }: { searchPara
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-semibold">Datesheet</h2>
+        <h2 className="text-xl font-semibold tracking-tight">Datesheet</h2>
         <p className="text-sm text-muted-foreground">When each of your child&apos;s papers is held.</p>
       </div>
 
       {children.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No enrolled child found on this account.</p>
+        <NoChild />
       ) : (
         <>
           {children.length > 1 && (

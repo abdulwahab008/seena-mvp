@@ -1,20 +1,19 @@
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import Link from 'next/link';
+import { AuthShell } from '@/components/auth-shell';
 import { ClaimForm } from './claim-form';
 
 export default function GuardianClaimPage() {
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
-      <Card className="w-full max-w-sm" data-testid="guardian-claim-card">
-        <CardHeader>
-          <CardTitle>Activate your parent account</CardTitle>
-          <CardDescription>
-            Use your child&apos;s GR number and the last 6 digits of your CNIC. We&apos;ll send a code to the phone number the school has on file.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ClaimForm />
-        </CardContent>
-      </Card>
-    </div>
+    <AuthShell
+      title="Activate your parent account"
+      description="Use your child's GR number and the last 6 digits of your CNIC. We'll send a code to the phone number the school has on file."
+      footer={
+        <Link href="/login" className="font-medium text-foreground underline">
+          Back to sign in
+        </Link>
+      }
+    >
+      <ClaimForm />
+    </AuthShell>
   );
 }

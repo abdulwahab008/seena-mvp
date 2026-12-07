@@ -1,3 +1,4 @@
+import { NoChild } from '../no-child';
 import Link from 'next/link';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -203,14 +204,12 @@ export default async function PortalFeesPage({
   return (
     <div className="space-y-6" data-testid="portal-fees-page">
       <div>
-        <h2 className="text-2xl font-semibold tracking-tight">{t(lang, 'fees.title')}</h2>
+        <h2 className="text-xl font-semibold tracking-tight">{t(lang, 'fees.title')}</h2>
         <p className="text-sm text-muted-foreground">View fee challans, outstanding balance and payment options.</p>
       </div>
 
       {children.length === 0 ? (
-        <p className="text-sm text-muted-foreground" data-testid="portal-fees-empty">
-          No enrolled child found on this account.
-        </p>
+        <NoChild testId="portal-fees-empty" />
       ) : (
         <>
           {/* Multi-child switcher */}

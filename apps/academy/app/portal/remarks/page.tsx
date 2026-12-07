@@ -19,7 +19,7 @@ export default async function PortalRemarksPage() {
   return (
     <div className="space-y-6 w-full max-w-full">
       <div className="border-b pb-4 flex flex-col gap-1">
-        <h2 className="text-xl font-bold tracking-tight text-foreground">Teacher Remarks</h2>
+        <h2 className="text-xl font-semibold tracking-tight">Teacher remarks</h2>
         <p className="text-sm text-muted-foreground">
           Official academic and behavioral remarks from class teachers approved by school administration.
         </p>

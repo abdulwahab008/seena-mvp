@@ -22,7 +22,7 @@ export default async function PortalCalendarPage() {
     <div className="space-y-6">
       <div className="border-b pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold tracking-tight text-foreground">Campus Events & Holidays Calendar</h2>
+          <h2 className="text-xl font-semibold tracking-tight">Events and holidays</h2>
           <p className="text-sm text-muted-foreground">
             Official holidays, exam schedules, and parent-teacher meetings for your enrolled children.
           </p>

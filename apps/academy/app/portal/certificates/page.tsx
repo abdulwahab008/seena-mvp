@@ -25,7 +25,7 @@ export default async function PortalCertificatesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold tracking-tight">{t(lang, 'cert.title')}</h2>
+        <h2 className="text-xl font-semibold tracking-tight">{t(lang, 'cert.title')}</h2>
         <p className="text-sm text-muted-foreground">{t(lang, 'cert.intro')}</p>
       </div>
 

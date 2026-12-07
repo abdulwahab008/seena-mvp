@@ -58,6 +58,12 @@ export default async function LoginPage({
             Got an invitation? Open the link in your message to get started.
           </p>
           <p>
+            Parent without a link?{' '}
+            <Link href="/guardian/claim" className="font-medium text-foreground underline">
+              Activate your parent account
+            </Link>
+          </p>
+          <p>
             New school?{' '}
             <Link href="/register-school" className="font-medium text-foreground underline">
               Register your school

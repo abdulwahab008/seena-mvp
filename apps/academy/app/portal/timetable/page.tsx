@@ -1,3 +1,4 @@
+import { NoChild } from '../no-child';
 import Link from 'next/link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { WEEKDAY_LABELS } from '@/lib/validation';
@@ -63,12 +64,12 @@ export default async function PortalTimetablePage({ searchParams }: { searchPara
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-semibold">Timetable</h2>
+        <h2 className="text-xl font-semibold tracking-tight">Timetable</h2>
         <p className="text-sm text-muted-foreground">Your child&apos;s published weekly timetable.</p>
       </div>
 
       {children.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No enrolled child found on this account.</p>
+        <NoChild />
       ) : (
         <>
           {children.length > 1 && (

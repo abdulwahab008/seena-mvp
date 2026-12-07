@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { requireSession } from '@/lib/auth/require-session';
 import { isNoSchoolRedirect, portalRedirectFor } from '@/lib/auth/portal-access';
@@ -9,6 +8,7 @@ import { dirFor, t, type MessageKey } from '@/lib/i18n/messages';
 import { LanguageToggle } from '@/components/language-toggle';
 import { Button } from '@/components/ui/button';
 import { LogOut } from 'lucide-react';
+import { PortalNav } from './portal-nav';
 
 const PORTAL_LINKS: { href: string; key: MessageKey }[] = [
   { href: '/portal/attendance', key: 'nav.attendance' },
@@ -74,7 +74,7 @@ export default async function PortalLayout({ children }: { children: React.React
         <div className="flex min-w-0 items-center gap-2" data-testid="portal-school">
           {brand?.logoUrl && <img src={brand.logoUrl} alt="" className="h-10 w-10 shrink-0 object-contain" data-testid="school-logo" />}
           <div className="min-w-0">
-            {brand && <p className="truncate text-sm font-medium">{lang === 'ur' && brand.nameUr ? brand.nameUr : brand.name}</p>}
+            {brand && <p className="text-sm font-medium leading-snug">{lang === 'ur' && brand.nameUr ? brand.nameUr : brand.name}</p>}
             <h1 className="text-lg font-semibold leading-tight">{t(lang, 'portal.title')}</h1>
           </div>
         </div>
@@ -83,18 +83,12 @@ export default async function PortalLayout({ children }: { children: React.React
           <form action="/api/auth/sign-out" method="POST">
             <Button variant="ghost" size="sm" type="submit" className="gap-2 text-muted-foreground hover:text-foreground">
               <LogOut className="h-4 w-4" />
-              {t(lang, 'portal.signOut')}
+              <span className="sr-only sm:not-sr-only">{t(lang, 'portal.signOut')}</span>
             </Button>
           </form>
         </div>
       </div>
-      <nav className="mb-6 flex flex-wrap gap-x-4 gap-y-2 text-sm">
-        {PORTAL_LINKS.map((l) => (
-          <Link key={l.href} href={l.href} className="text-muted-foreground hover:text-foreground">
-            {t(lang, l.key)}
-          </Link>
-        ))}
-      </nav>
+      <PortalNav links={PORTAL_LINKS.map((l) => ({ href: l.href, label: t(lang, l.key) }))} />
       {children}
     </div>
   );

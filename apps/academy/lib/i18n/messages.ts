@@ -152,7 +152,7 @@ export const en = {
   'ptm.booked': 'Booked',
   'ptm.noSlots': 'No slots have been published for this child yet.',
   'nav.certificates': 'Certificates',
-  'cert.title': 'Bonafide certificate',
+  'cert.title': 'Bonafide certificate (proof your child studies here)',
   'cert.intro': 'Request a certificate that your child is a student of this school, for a passport, bank or embassy. The school office will approve it and send you a link on WhatsApp.',
   'cert.child': 'Child',
   'cert.purpose': 'What is it for?',

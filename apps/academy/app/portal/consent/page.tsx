@@ -1,3 +1,4 @@
+import { NoChild } from '../no-child';
 import { supabaseServer } from '@/lib/supabase/server';
 import { PortalConsentForm, type PortalPurpose } from './portal-consent-form';
 import { todayPk } from '@/lib/dates';
@@ -64,18 +65,16 @@ export default async function PortalConsentPage({ searchParams }: { searchParams
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-semibold">Consent</h2>
+        <h2 className="text-xl font-semibold tracking-tight">Consent</h2>
         <p className="text-sm text-muted-foreground">
-          What you have agreed to for your child. Changing an answer here takes effect immediately: a withdrawn
-          photograph consent removes your child from the next marketing gallery, and a withdrawn messaging consent stops the next
-          broadcast to your number.
+          What you have agreed to for your child. A change takes effect straight away: if you say no to photos, the school stops
+          using your child&apos;s pictures in its posts and brochures; if you say no to messages, the school stops sending you
+          group messages.
         </p>
       </div>
 
       {children.length === 0 || !guardianRow ? (
-        <p className="text-sm text-muted-foreground" data-testid="portal-consent-empty">
-          No enrolled child found on this account.
-        </p>
+        <NoChild testId="portal-consent-empty" />
       ) : (
         <PortalConsentForm
           childOptions={children.map((c) => ({ id: c.id, name: c.name_en }))}

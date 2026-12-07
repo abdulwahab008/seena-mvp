@@ -1,3 +1,4 @@
+import { NoChild } from '../no-child';
 import Link from 'next/link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { HomeworkRealtimeRefresher } from './homework-realtime-refresher';
@@ -58,12 +59,12 @@ export default async function PortalHomeworkPage({ searchParams }: { searchParam
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-semibold">Homework</h2>
+        <h2 className="text-xl font-semibold tracking-tight">Homework</h2>
         <p className="text-sm text-muted-foreground">Pending assignments for your child, due date first.</p>
       </div>
 
       {children.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No enrolled child found on this account.</p>
+        <NoChild />
       ) : (
         <>
           {children.length > 1 && (

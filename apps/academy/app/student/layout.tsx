@@ -58,7 +58,7 @@ export default async function StudentPortalLayout({
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-4 sm:px-6">
           <div className="flex items-center gap-3">
             {brand?.logoUrl ? (
               <img src={brand.logoUrl} alt="" className="h-10 w-10 object-contain" data-testid="school-logo" />
@@ -71,7 +71,7 @@ export default async function StudentPortalLayout({
               {brand && <p className="mb-1 text-xs font-medium text-muted-foreground" data-testid="student-portal-school">{brand.name}</p>}
               <h1 className="text-base font-semibold leading-none">Student Portal</h1>
               <p className="mt-1 text-xs text-muted-foreground">
-                {student?.name_en} · GR: {student?.gr_number}
+                <span>{student?.name_en}</span> · <span className="whitespace-nowrap">GR {student?.gr_number}</span>
               </p>
             </div>
           </div>
@@ -79,13 +79,13 @@ export default async function StudentPortalLayout({
           <form action="/api/auth/sign-out" method="POST">
             <Button variant="ghost" size="sm" type="submit" className="gap-2 text-muted-foreground hover:text-foreground">
               <LogOut className="h-4 w-4" />
-              Sign Out
+              <span className="sr-only sm:not-sr-only">Sign out</span>
             </Button>
           </form>
         </div>
 
-        <div className="mx-auto max-w-5xl px-6">
-          <nav className="flex gap-6 text-sm">
+        <div className="mx-auto max-w-5xl px-4 sm:px-6">
+          <nav className="-mx-4 flex gap-6 overflow-x-auto whitespace-nowrap px-4 text-sm sm:mx-0 sm:px-0">
             {STUDENT_NAV_LINKS.map((link) => {
               const Icon = link.icon;
               return (
@@ -103,7 +103,7 @@ export default async function StudentPortalLayout({
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl p-6">
+      <main className="mx-auto max-w-5xl p-4 sm:p-6">
         {children}
       </main>
     </div>

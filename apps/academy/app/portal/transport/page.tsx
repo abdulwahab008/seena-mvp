@@ -57,7 +57,7 @@ export default async function PortalTransportPage() {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-xl font-semibold">{t(lang, 'transport.title')}</h2>
+      <h2 className="text-xl font-semibold tracking-tight">{t(lang, 'transport.title')}</h2>
       <PositionPanel initial={(live ?? []) as { vehicle_id: string; lat: number; lng: number; speed_kmh: number | null; pinged_at: string }[]} lang={lang} />
       {rows.length === 0 && <p className="text-sm text-muted-foreground">{t(lang, 'transport.none')}</p>}
       {rows.map((a) => {

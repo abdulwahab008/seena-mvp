@@ -130,5 +130,5 @@ test('an owner sends a print invite and the guardian activates their portal acco
   // Re-visiting the same (now-consumed) link must not activate a second time.
   await page.goto(activationPath);
   await page.waitForLoadState('networkidle');
-  await expect(page.getByText('Invite not valid')).toBeVisible();
+  await expect(page.getByText('Invitation not valid')).toBeVisible();
 });

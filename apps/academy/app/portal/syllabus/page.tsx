@@ -36,7 +36,7 @@ export default async function PortalSyllabusPage({ searchParams }: { searchParam
 
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-semibold">{t(lang, 'syllabus.title')}</h2>
+      <h2 className="text-xl font-semibold tracking-tight">{t(lang, 'syllabus.title')}</h2>
 
       {children.length > 1 && (
         <div className="flex flex-wrap gap-2" data-testid="syllabus-child-selector">

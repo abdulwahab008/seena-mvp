@@ -12,7 +12,7 @@ export default async function PortalDownloadsPage() {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-semibold">{t(lang, 'downloads.title')}</h2>
+      <h2 className="text-xl font-semibold tracking-tight">{t(lang, 'downloads.title')}</h2>
       {(items ?? []).length === 0 ? (
         <p className="text-sm text-muted-foreground">{t(lang, 'downloads.empty')}</p>
       ) : (
