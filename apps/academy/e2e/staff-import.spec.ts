@@ -10,6 +10,11 @@ test('an owner imports staff from a spreadsheet: bad rows are skipped, good rows
   await page.goto('/staff');
   await page.getByTestId('import-staff-link').click();
   await expect(page).toHaveURL(/\/staff\/import$/);
+  const guide = page.getByTestId('staff-import-guide');
+  await expect(guide).toContainText('Permanent, Contract or Visiting. Empty means Permanent.');
+  await expect(guide).toContainText('Subject Teacher, Class Teacher');
+  await expect(guide.getByRole('row', { name: /^CNIC/ })).toContainText('Required');
+  await expect(guide.getByRole('row', { name: /^Role/ })).toContainText('Optional');
   const template = await page.request.get('/staff/import/template');
   expect(await template.text()).toContain('Name,Gender,CNIC,Date of birth,Date of joining,Mobile,Role,Department,Contract type,Email,Basic salary');
 
@@ -40,7 +45,7 @@ test('an owner imports staff from a spreadsheet: bad rows are skipped, good rows
   await expect(slip).toContainText(`Bilal ${runId}`);
   const username = (await slip.getByTestId('slip-username').textContent())!.trim();
   const password = (await slip.getByTestId('slip-password').textContent())!.trim();
-  expect(username).toMatch(/^bilal\d{3,}$/);
+  expect(username).toMatch(/^bilal\d?@staff-import-[a-z0-9]+$/);
   const signInUrl = new URL((await slip.textContent())!.match(/Sign in at (\S+?login\?school=[a-z0-9-]+)/)![1]!);
 
   const { data } = await db.from('staff').select('full_name, employee_code, contract_type').eq('tenant_id', tenantId).like('full_name', `%${runId}`);
@@ -49,6 +54,13 @@ test('an owner imports staff from a spreadsheet: bad rows are skipped, good rows
   const { data: ayesha } = await db.from('staff').select('id').eq('tenant_id', tenantId).eq('full_name', `Ayesha ${runId}`).single();
   const { data: salary } = await db.from('employee_salary_structure').select('basic_paisa, validity').eq('staff_id', ayesha!.id).single();
   expect(salary).toMatchObject({ basic_paisa: 4_500_000, validity: '[2024-04-01,)' });
+  // The salary also becomes her contract, which her profile shows.
+  await page.goto(`/staff/${ayesha!.id}`);
+  const contract = page.getByTestId('contract-row');
+  await expect(contract).toContainText('Permanent');
+  await expect(contract).toContainText('45,000');
+  await expect(contract).toContainText('30 days');
+  await page.goto('/staff/import');
 
   // The same file again: the check already knows these people are on staff, before anything is saved.
   await page.getByTestId('staff-file').setInputFiles({ name: 'staff.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });

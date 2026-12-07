@@ -9,7 +9,9 @@ import { CorrectionForm, IssueForm, ReinstateForm } from './discipline-forms';
 import { InitiateExitForm } from '../exits/exit-forms';
 import { GiveLoginForm } from '../give-login-form';
 import { ResetStaffPassword } from '../login-slip';
+import { StaffActionsMenu } from '../staff-manage';
 import { staffUsername } from '@/lib/auth/staff-username';
+import { roleLabel } from '@/lib/staff-roles';
 import { ActionForm } from '@/components/action-form';
 import { ActionButton } from '@/components/spec-form';
 import { CONTRACT_TYPE_LABEL } from '@/lib/validation';
@@ -51,7 +53,7 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
 
   const { data: staff } = await supabase
     .from('staff')
-    .select('id, user_id, login_role, employee_code, full_name, full_name_ur, employment_status, contract_type, doj, photo_path, designation:designation_id(name_en), department:department_id(name_en)')
+    .select('id, user_id, login_role, also_teaches, employee_code, full_name, full_name_ur, employment_status, contract_type, doj, photo_path, designation:designation_id(name_en), department:department_id(name_en)')
     .eq('id', staffId)
     .maybeSingle();
   if (!staff) notFound();
@@ -107,78 +109,138 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
     canInvite && !staff.user_id
       ? await supabase.from('tenant_invitation').select('id, email, app_role').eq('staff_id', staff.id).is('accepted_at', null).order('created_at', { ascending: false }).limit(1).maybeSingle()
       : { data: null };
-  const { data: login } = canInvite && staff.user_id ? await supabase.from('app_user').select('username').eq('user_id', staff.user_id).maybeSingle() : { data: null };
+  const { data: school } = canInvite ? await supabase.from('tenant').select('slug').limit(1).maybeSingle() : { data: null };
+  const canManage = ['super_admin', 'owner', 'principal', 'hr_manager'].includes(actor?.role ?? '');
+  const [{ data: account }, { data: departmentList }, { data: designationList }] = canManage
+    ? await Promise.all([
+        staff.user_id ? supabase.from('app_user').select('username, status, app_role').eq('user_id', staff.user_id).maybeSingle() : Promise.resolve({ data: null }),
+        supabase.from('department').select('id, name_en').order('name_en'),
+        supabase.from('designation').select('id, name_en').order('name_en'),
+      ])
+    : [{ data: null }, { data: null }, { data: null }];
   const { data: photo } = staff.photo_path ? await supabase.storage.from('staff-photos').createSignedUrl(staff.photo_path, 3600) : { data: null };
   const designation = one(staff.designation)?.name_en;
   const department = one(staff.department)?.name_en;
   const complianceStatus = compliance?.compliance_status ?? null;
 
+  // What the staff import or registration already knows, so the first contract is one click.
+  const { data: payroll } = canHr && (contracts ?? []).length === 0
+    ? await supabase.from('employee_salary_structure').select('basic_paisa').eq('staff_id', staff.id).order('created_at', { ascending: false }).limit(1).maybeSingle()
+    : { data: null };
+  const knownContractType = staff.contract_type === 'contractual' ? 'contract' : staff.contract_type in CONTRACT_TYPE_LABEL ? staff.contract_type : undefined;
+  const contractName: Record<string, string> = { permanent: 'Permanent', contractual: 'Contract', contract: 'Contract', visiting: 'Visiting', probation: 'Probation', part_time: 'Part-time' };
+  const roleName = staff.login_role ? roleLabel(staff.login_role) : account?.app_role ? roleLabel(account.app_role) : null;
+  const signInName = account?.username ? `${account.username}${school?.slug ? `@${school.slug}` : ''}` : null;
+  const item = (label: string, value: React.ReactNode) => (
+    <div>
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 font-medium">{value}</dd>
+    </div>
+  );
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="mx-auto max-w-5xl space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-5">
         <div className="flex items-center gap-4">
           <PhotoUpload kind="staff" id={staff.id} name={staff.full_name} url={photo?.signedUrl ?? null} canEdit={canHr} />
-          <div>
-          <h1 className="text-2xl font-semibold" data-testid="staff-name">
-            {staff.full_name}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {staff.employee_code} · {designation ?? 'No designation'} · {department ?? 'No department'}
-          </p>
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-xl font-semibold" data-testid="staff-name">
+                {staff.full_name}
+              </h1>
+              <Badge variant={staff.employment_status === 'active' ? 'success' : 'outline'}>{staff.employment_status.replace('_', ' ')}</Badge>
+            </div>
+            {staff.full_name_ur && (
+              <p lang="ur" className="text-sm text-muted-foreground">
+                {staff.full_name_ur}
+              </p>
+            )}
+            <p className="text-sm text-muted-foreground">{[roleName ?? 'Role not set', department, staff.employee_code].filter(Boolean).join(' · ')}</p>
           </div>
         </div>
-        <Badge variant={staff.employment_status === 'active' ? 'success' : 'outline'}>{staff.employment_status.replace('_', ' ')}</Badge>
+        {canManage && (
+          <StaffActionsMenu
+            label="Manage"
+            actorRole={actor?.role ?? ''}
+            departments={departmentList ?? []}
+            designations={designationList ?? []}
+            staff={{
+              id: staff.id,
+              name: staff.full_name,
+              role: staff.login_role ?? account?.app_role ?? null,
+              login: staff.user_id ? { username: account?.username ?? null, active: account?.status === 'active' } : null,
+            }}
+          />
+        )}
       </div>
 
       <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Employment</CardTitle>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">Details</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-2 text-sm sm:grid-cols-3">
-          <p>
-            <span className="text-muted-foreground">Joined</span> {staff.doj}
-          </p>
-          <p>
-            <span className="text-muted-foreground">Contract</span> {staff.contract_type}
-          </p>
-          <p>
-            <span className="text-muted-foreground">Document compliance</span>{' '}
-            {complianceStatus ? <Link href="/staff/compliance" className="underline">{complianceStatus.replace('_', '-')}</Link> : 'not available'}
-          </p>
+        <CardContent>
+          <dl className="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-3" data-testid="staff-details">
+            {item(
+              'Role',
+              <>
+                {roleName ?? <span className="rounded bg-amber-50 px-1.5 py-0.5 text-xs font-normal text-amber-800">Role not set</span>}
+                {staff.also_teaches && <span className="ml-1.5 text-xs font-normal text-muted-foreground">· also teaches</span>}
+              </>,
+            )}
+            {item('Designation', designation ?? '—')}
+            {item('Department', department ?? '—')}
+            {item('Joined', staff.doj ? formatDatePk(staff.doj) : '—')}
+            {item('Contract', contractName[staff.contract_type] ?? staff.contract_type)}
+            {item(
+              'Documents',
+              complianceStatus ? (
+                <Link href="/staff/compliance" className="underline underline-offset-2">
+                  {complianceStatus.replace('_', ' ')}
+                </Link>
+              ) : (
+                '—'
+              ),
+            )}
+          </dl>
         </CardContent>
       </Card>
 
       {(canLink || canInvite) && (
         <Card data-testid="login-card">
-          <CardHeader>
+          <CardHeader className="pb-3">
             <CardTitle className="text-base">Login</CardTitle>
           </CardHeader>
-          <CardContent className="grid gap-6 text-sm md:grid-cols-2">
+          <CardContent className="max-w-2xl space-y-4 text-sm">
             {staff.user_id ? (
-              <div className="space-y-3">
-                <p data-testid="linked-login">
-                  Signs in as {linkedUser?.full_name ?? 'a user'}
-                  {linkedUser ? ` (${linkedUser.app_role.replaceAll('_', ' ')})` : ''}
-                  {login?.username ? (
-                    <>
-                      {' '}with username <span className="font-mono">{login.username}</span>
-                    </>
-                  ) : null}
-                  .
-                </p>
-                {login?.username && <ResetStaffPassword staffId={staff.id} />}
-              </div>
+              <>
+                <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-3" data-testid="linked-login">
+                  {item('Signs in as', signInName ? <span className="font-mono">{signInName}</span> : (linkedUser?.full_name ?? 'Their email'))}
+                  {item('Role', roleName ?? '—')}
+                  {item('Status', account ? (account.status === 'active' ? 'Can sign in' : 'Suspended') : '—')}
+                </dl>
+                {account?.username && <ResetStaffPassword staffId={staff.id} />}
+                {canManage && <p className="text-muted-foreground">Change the username or suspend the login from Manage.</p>}
+              </>
             ) : (
-              <div className="space-y-3">
+              <>
                 <p data-testid="linked-login" className="text-muted-foreground">
-                  No login yet, so this person cannot be given periods or subjects, and cannot see their own leave, payslips or timetable.
+                  No login yet. Without one they cannot be given periods or subjects, or see their own leave, payslips and timetable.
                 </p>
-                {canInvite && <GiveLoginForm staffId={staff.id} suggestedUsername={staffUsername(staff.full_name, staff.employee_code)} defaultRole={staff.login_role} pending={invite ? { id: invite.id, email: invite.email } : null} />}
-              </div>
+                {canInvite && (
+                  <GiveLoginForm
+                    staffId={staff.id}
+                    suggestedUsername={staffUsername(staff.full_name)}
+                    schoolCode={school?.slug ?? null}
+                    defaultRole={staff.login_role}
+                    pending={invite ? { id: invite.id, email: invite.email } : null}
+                  />
+                )}
+              </>
             )}
             {canLink && (
-              <div className="space-y-2">
-                <p className="text-muted-foreground">{staff.user_id ? 'Change or remove the login' : 'Or link a login they already have'}</p>
+              <details className="rounded-md border px-4 py-3">
+                <summary className="cursor-pointer text-sm font-medium">{staff.user_id ? 'Link a different login, or unlink' : 'Already has a login? Link it'}</summary>
+                <div className="pt-3">
                 <ActionForm
                   testId="link-login-form"
                   submitLabel="Save"
@@ -198,7 +260,8 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
                     },
                   ]}
                 />
-              </div>
+                </div>
+              </details>
             )}
           </CardContent>
         </Card>
@@ -206,12 +269,16 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
 
       {canHr && (
         <Card data-testid="contract-card">
-          <CardHeader>
+          <CardHeader className="pb-3">
             <CardTitle className="text-base">Contract and salary</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
             {(contracts ?? []).length === 0 ? (
-              <p className="text-muted-foreground">No contract on file. Add one so the final settlement and security deposit know this person&apos;s salary.</p>
+              <p className="text-muted-foreground">
+                {payroll
+                  ? 'No contract saved yet. The form is filled in from what you imported: check it and save.'
+                  : 'No contract saved yet. Add one so the final settlement and security deposit know their salary.'}
+              </p>
             ) : (
               <table className="w-full">
                 <thead className="text-left text-muted-foreground">
@@ -246,17 +313,31 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
                 </tbody>
               </table>
             )}
-            <div className="max-w-xl">
-              <h3 className="mb-2 font-medium">{(contracts ?? []).length === 0 ? 'Add the contract' : 'New contract or salary revision'}</h3>
+            <div>
+              {(contracts ?? []).length > 0 && <h3 className="mb-2 font-medium">New contract or salary revision</h3>}
               <ActionForm
                 testId="contract-form"
                 submitLabel="Save contract"
+                columns={4}
                 action={addStaffContract.bind(null, staffId)}
                 fields={[
-                  { name: 'contractType', label: 'Type', type: 'select', required: true, options: Object.entries(CONTRACT_TYPE_LABEL).map(([value, label]) => ({ value, label })) },
-                  { name: 'startDate', label: 'Starts on', type: 'date', required: true, defaultValue: todayPk() },
-                  { name: 'grossSalaryPkr', label: 'Gross salary per month (PKR)', type: 'number', required: true },
-                  { name: 'noticeDays', label: 'Notice period (days)', type: 'number' },
+                  {
+                    name: 'contractType',
+                    label: 'Type',
+                    type: 'select',
+                    required: true,
+                    defaultValue: (contracts ?? []).length === 0 ? knownContractType : undefined,
+                    options: Object.entries(CONTRACT_TYPE_LABEL).map(([value, label]) => ({ value, label })),
+                  },
+                  { name: 'startDate', label: 'Starts on', type: 'date', required: true, defaultValue: (contracts ?? []).length === 0 && staff.doj ? staff.doj : todayPk() },
+                  {
+                    name: 'grossSalaryPkr',
+                    label: 'Gross salary per month (PKR)',
+                    type: 'number',
+                    required: true,
+                    defaultValue: payroll ? String(Number(payroll.basic_paisa) / 100) : undefined,
+                  },
+                  { name: 'noticeDays', label: 'Notice period (days)', type: 'number', defaultValue: '30' },
                   { name: 'periodsPerWeek', label: 'Periods per week (teachers)', type: 'number' },
                 ]}
               />
@@ -267,7 +348,7 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
 
       {canBank && (
         <Card data-testid="bank-card">
-          <CardHeader>
+          <CardHeader className="pb-3">
             <CardTitle className="text-base">Salary bank account</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
@@ -291,8 +372,8 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
       )}
 
       {canHr && staff.employment_status !== 'exited' && (
-        <Card data-testid="exit-card">
-          <CardHeader>
+        <Card data-testid="exit-card" id="leaving" className="scroll-mt-20">
+          <CardHeader className="pb-3">
             <CardTitle className="text-base">Leaving the school</CardTitle>
           </CardHeader>
           <CardContent>
@@ -312,7 +393,7 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
 
       {canIssue && (
         <Card>
-          <CardHeader>
+          <CardHeader className="pb-3">
             <CardTitle className="text-base">Raise a disciplinary matter</CardTitle>
           </CardHeader>
           <CardContent>
@@ -323,7 +404,7 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
 
       {showDiscipline && (
         <Card data-testid="disciplinary-section">
-          <CardHeader>
+          <CardHeader className="pb-3">
             <CardTitle className="text-base">Disciplinary record</CardTitle>
             <p className="text-xs text-muted-foreground">Visible to HR, the Owner and the person who issued each entry. Entries cannot be edited or deleted.</p>
           </CardHeader>

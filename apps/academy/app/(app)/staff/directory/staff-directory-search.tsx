@@ -6,8 +6,10 @@ import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { Building2, Filter, Pencil } from 'lucide-react';
-import { searchStaffDirectory, type StaffDirectoryRow } from './actions';
+import { Search, X } from 'lucide-react';
+import { StaffActionsMenu, type Option } from '../staff-manage';
+import { assignDepartmentToStaff, searchStaffDirectory, setRoleForStaff, type StaffDirectoryRow } from './actions';
+import { roleLabel, STAFF_ROLE_OPTIONS } from '@/lib/staff-roles';
 import { searchStaffSchema, type SearchStaffInput } from '@/lib/validation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -24,9 +26,13 @@ export interface DepartmentFilterItem {
 export function StaffDirectorySearch({
   initialResults,
   departments = [],
+  designations = [],
+  actorRole = '',
 }: {
   initialResults: StaffDirectoryRow[];
   departments?: DepartmentFilterItem[];
+  designations?: Option[];
+  actorRole?: string;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -34,6 +40,9 @@ export function StaffDirectorySearch({
   const [selectedDeptFilter, setSelectedDeptFilter] = useState<string>('all');
   const [reassignModalStaff, setReassignModalStaff] = useState<StaffDirectoryRow | null>(null);
   const [reassignDeptId, setReassignDeptId] = useState<string>('');
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkDeptId, setBulkDeptId] = useState<string>('');
+  const [bulkRole, setBulkRole] = useState<string>('');
 
   // 1. Synchronize when Server Component updates initialResults
   useEffect(() => {
@@ -99,6 +108,34 @@ export function StaffDirectorySearch({
     });
   };
 
+  const assignBulk = () =>
+    startTransition(async () => {
+      const departmentId = bulkDeptId === 'none' ? null : bulkDeptId;
+      const r = await assignDepartmentToStaff({ staffIds: [...selected], departmentId });
+      if (r.error) return void toast.error(r.error);
+      const name = departments.find((d) => d.id === departmentId)?.name_en ?? null;
+      setResults((prev) => prev.map((row) => (selected.has(row.staff_id) ? { ...row, department: name } : row)));
+      toast.success(`${r.done} ${r.done === 1 ? 'person' : 'people'} ${name ? `moved to ${name}` : 'taken out of their department'}.`);
+      setSelected(new Set());
+      setBulkDeptId('');
+      router.refresh();
+    });
+
+  const assignRole = () =>
+    startTransition(async () => {
+      const r = await setRoleForStaff({ staffIds: [...selected], role: bulkRole });
+      if (r.error) return void toast.error(r.error);
+      const changed = new Set([...selected]);
+      setResults((prev) => prev.map((row) => (changed.has(row.staff_id) && (r.skipped ?? 0) === 0 ? { ...row, role: bulkRole } : row)));
+      toast.success(
+        `${r.done} ${r.done === 1 ? 'person is' : 'people are'} now ${roleLabel(bulkRole)}.` +
+          (r.skipped ? ` ${r.skipped} already ${r.skipped === 1 ? 'has a login' : 'have logins'}; change their role under Setup → User Accounts.` : ''),
+      );
+      setSelected(new Set());
+      setBulkRole('');
+      router.refresh();
+    });
+
   const filteredResults =
     selectedDeptFilter === 'all'
       ? results
@@ -106,134 +143,157 @@ export function StaffDirectorySearch({
       ? results.filter((r) => !r.department)
       : results.filter((r) => r.department === selectedDeptFilter);
 
+  const allShownSelected = filteredResults.length > 0 && filteredResults.every((r) => selected.has(r.staff_id));
+  const toggle = (id: string, on: boolean) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  const SELECT = 'h-9 rounded-md border bg-background px-2.5 text-sm';
+
   return (
-    <div className="space-y-4">
-      {/* Search & Filters */}
-      <form onSubmit={onSearch} className="flex flex-wrap items-end gap-3 rounded-lg border p-4 bg-card" noValidate>
-        <div className="flex-1 min-w-[220px] space-y-1">
-          <Label htmlFor="q">Search Directory</Label>
-          <Input id="q" data-testid="staff-directory-query" placeholder="Name or employee code" {...register('q')} />
+    <div className="space-y-3">
+      <form onSubmit={onSearch} className="flex flex-wrap items-center gap-2" noValidate>
+        <div className="relative min-w-[240px] flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input id="q" aria-label="Search staff" className="pl-9" data-testid="staff-directory-query" placeholder="Search by name or employee code" {...register('q')} />
         </div>
-
-        {/* Department Filter */}
         {departments.length > 0 && (
-          <div className="min-w-[200px] space-y-1">
-            <Label htmlFor="dept-filter" className="flex items-center gap-1.5">
-              <Filter className="h-3.5 w-3.5 text-muted-foreground" />
-              Filter by Department
-            </Label>
-            <select
-              id="dept-filter"
-              value={selectedDeptFilter}
-              onChange={(e) => setSelectedDeptFilter(e.target.value)}
-              className="w-full rounded-md border bg-background px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-primary"
-              data-testid="staff-department-filter"
-            >
-              <option value="all">All Departments ({results.length})</option>
-              <option value="unassigned">Unassigned Department</option>
-              {departments.map((dept) => (
-                <option key={dept.id} value={dept.name_en}>
-                  {dept.code} — {dept.name_en}
-                </option>
-              ))}
-            </select>
-          </div>
+          <select
+            aria-label="Department"
+            value={selectedDeptFilter}
+            onChange={(e) => setSelectedDeptFilter(e.target.value)}
+            className="h-10 rounded-md border bg-background px-3 text-sm"
+            data-testid="staff-department-filter"
+          >
+            <option value="all">All departments</option>
+            <option value="unassigned">No department</option>
+            {departments.map((dept) => (
+              <option key={dept.id} value={dept.name_en}>
+                {dept.name_en}
+              </option>
+            ))}
+          </select>
         )}
-
-        <label className="flex items-center gap-2 pb-2 text-sm">
+        <label className="flex h-10 items-center gap-2 px-1 text-sm text-muted-foreground">
           <input type="checkbox" data-testid="staff-directory-include-former" {...register('includeFormer')} />
-          Include former staff
+          Former staff
         </label>
-        <Button type="submit" disabled={pending} data-testid="staff-directory-search-button">
+        <Button type="submit" variant="outline" disabled={pending} data-testid="staff-directory-search-button">
           {pending ? 'Searching…' : 'Search'}
         </Button>
       </form>
 
-      {/* Results Table */}
-      <div className="rounded-lg border bg-card overflow-x-auto shadow-sm">
+      {selected.size > 0 && (
+        <div className="sticky top-2 z-10 flex flex-wrap items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm shadow-md" data-testid="bulk-dept-bar">
+          <span className="font-medium">{selected.size} selected</span>
+          <span className="mx-1 h-5 w-px bg-border" aria-hidden />
+          <select aria-label="Department for the selected staff" value={bulkDeptId} onChange={(e) => setBulkDeptId(e.target.value)} className={SELECT} data-testid="bulk-dept-select">
+            <option value="">Department…</option>
+            <option value="none">No department</option>
+            {departments.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name_en}
+              </option>
+            ))}
+          </select>
+          <Button type="button" size="sm" variant="secondary" disabled={pending || !bulkDeptId} onClick={assignBulk} data-testid="bulk-dept-assign">
+            Apply
+          </Button>
+          <span className="mx-1 h-5 w-px bg-border" aria-hidden />
+          <select aria-label="Role for the selected staff" value={bulkRole} onChange={(e) => setBulkRole(e.target.value)} className={SELECT} data-testid="bulk-role-select">
+            <option value="">Role…</option>
+            {STAFF_ROLE_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+          <Button type="button" size="sm" variant="secondary" disabled={pending || !bulkRole} onClick={assignRole} data-testid="bulk-role-assign">
+            Apply
+          </Button>
+          <button type="button" onClick={() => setSelected(new Set())} className="ml-auto rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Clear selection">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
+      <div className="overflow-x-auto rounded-lg border bg-card">
         <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b text-left text-muted-foreground bg-muted/40">
-              <th className="p-3">Faculty / Staff Name</th>
-              <th className="p-3">Employee Code</th>
-              <th className="p-3">Designation</th>
-              <th className="p-3">Academic Department</th>
-              <th className="p-3">Status</th>
-              <th className="p-3">Mobile Contact</th>
-              <th className="p-3">CNIC / ID</th>
-              <th className="p-3 text-right">Actions</th>
+          <thead className="border-b bg-muted/30 text-left text-xs font-medium text-muted-foreground">
+            <tr>
+              <th className="w-10 px-4 py-2.5">
+                <input
+                  type="checkbox"
+                  aria-label="Select everyone shown"
+                  checked={allShownSelected}
+                  onChange={(e) => setSelected(e.target.checked ? new Set(filteredResults.map((r) => r.staff_id)) : new Set())}
+                  data-testid="select-all-staff"
+                />
+              </th>
+              <th className="px-3 py-2.5 font-medium">Name</th>
+              <th className="px-3 py-2.5 font-medium">Role</th>
+              <th className="px-3 py-2.5 font-medium">Department</th>
+              <th className="px-3 py-2.5 font-medium">Mobile</th>
+              <th className="px-3 py-2.5 font-medium">CNIC</th>
+              <th className="w-10 px-2 py-2.5">
+                <span className="sr-only">Actions</span>
+              </th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y">
             {filteredResults.map((r) => (
-              <tr
-                key={r.staff_id}
-                data-testid={`staff-directory-row-${r.full_name}`}
-                className="border-b last:border-0 hover:bg-muted/20 transition-colors"
-              >
-                <td className="p-3 font-medium">
-                  <Link href={`/staff/${r.staff_id}`} className="hover:underline" data-testid={`staff-profile-link-${r.full_name}`}>
+              <tr key={r.staff_id} data-testid={`staff-directory-row-${r.full_name}`} className={selected.has(r.staff_id) ? 'bg-primary/5' : 'hover:bg-muted/30'}>
+                <td className="px-4 py-3">
+                  <input type="checkbox" aria-label={`Select ${r.full_name}`} checked={selected.has(r.staff_id)} onChange={(e) => toggle(r.staff_id, e.target.checked)} />
+                </td>
+                <td className="px-3 py-3">
+                  <Link href={`/staff/${r.staff_id}`} className="font-medium hover:underline" data-testid={`staff-profile-link-${r.full_name}`}>
                     {r.full_name}
                   </Link>
                   {r.is_former && (
-                    <span
-                      className="ml-2 rounded-full border px-2 py-0.5 text-xs text-muted-foreground"
-                      data-testid={`staff-directory-former-${r.full_name}`}
-                    >
+                    <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground" data-testid={`staff-directory-former-${r.full_name}`}>
                       former
                     </span>
                   )}
-                </td>
-                <td className="p-3 font-mono text-xs">{r.employee_code}</td>
-                <td className="p-3">{r.designation ?? '—'}</td>
-                <td className="p-3" data-testid={`staff-dept-${r.full_name}`}>
-                  {r.department ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-md bg-indigo-50 dark:bg-indigo-950/50 px-2.5 py-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
-                      <Building2 className="h-3 w-3" />
-                      {r.department}
-                    </span>
-                  ) : (
-                    <span className="text-xs text-muted-foreground italic">Unassigned</span>
+                  {!r.is_former && r.employment_status !== 'active' && (
+                    <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">{r.employment_status.replace('_', ' ')}</span>
                   )}
+                  <div className="font-mono text-xs text-muted-foreground">{r.employee_code}</div>
                 </td>
-                <td className="p-3">
-                  <span
-                    className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
-                      r.employment_status === 'active'
-                        ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
-                        : 'bg-muted text-muted-foreground'
-                    }`}
-                  >
-                    {r.employment_status}
-                  </span>
+                <td className="px-3 py-3" data-testid={`staff-designation-${r.full_name}`}>
+                  {r.designation ?? (r.role ? roleLabel(r.role) : <span className="rounded bg-amber-50 px-1.5 py-0.5 text-xs text-amber-800">Role not set</span>)}
+                  {r.alsoTeaches && <span className="ml-1.5 text-xs text-muted-foreground">· also teaches</span>}
                 </td>
-                <td className="p-3 font-mono text-xs" data-testid={`staff-directory-mobile-${r.full_name}`}>
+                <td className="px-3 py-3" data-testid={`staff-dept-${r.full_name}`}>
+                  {r.department ?? <span className="text-muted-foreground">—</span>}
+                </td>
+                <td className="whitespace-nowrap px-3 py-3 font-mono text-xs text-muted-foreground" data-testid={`staff-directory-mobile-${r.full_name}`}>
                   {r.mobile ?? '—'}
                 </td>
-                <td className="p-3 font-mono text-xs" data-testid={`staff-directory-idnum-${r.full_name}`}>
+                <td className="whitespace-nowrap px-3 py-3 font-mono text-xs text-muted-foreground" data-testid={`staff-directory-idnum-${r.full_name}`}>
                   {r.identity_document_number ?? '—'}
                 </td>
-                <td className="p-3 text-right">
-                  <button
-                    type="button"
-                    onClick={() => {
+                <td className="px-2 py-3 text-right">
+                  <StaffActionsMenu
+                    staff={{ id: r.staff_id, name: r.full_name, role: r.role, login: r.login }}
+                    actorRole={actorRole}
+                    departments={departments}
+                    designations={designations}
+                    onChangeDepartment={() => {
                       setReassignModalStaff(r);
                       const currentDept = departments.find((d) => d.name_en === r.department);
                       setReassignDeptId(currentDept ? currentDept.id : 'none');
                     }}
-                    className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-primary hover:bg-primary/10 transition-colors"
-                    title="Change Department"
-                    data-testid={`edit-dept-btn-${r.employee_code}`}
-                  >
-                    <Pencil className="h-3 w-3" />
-                    Dept
-                  </button>
+                  />
                 </td>
               </tr>
             ))}
             {filteredResults.length === 0 && (
               <tr>
-                <td className="p-4 text-center text-muted-foreground" colSpan={8}>
+                <td className="p-6 text-center text-muted-foreground" colSpan={7}>
                   No staff found.
                 </td>
               </tr>
@@ -241,6 +301,11 @@ export function StaffDirectorySearch({
           </tbody>
         </table>
       </div>
+      {filteredResults.length > 0 && (
+        <p className="text-xs text-muted-foreground">
+          {filteredResults.length} {filteredResults.length === 1 ? 'person' : 'people'}
+        </p>
+      )}
 
       {/* Quick Reassign Department In-App Modal */}
       <Modal

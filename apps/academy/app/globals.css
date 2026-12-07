@@ -146,6 +146,35 @@
   dialog[open] {
     animation: dialog-in 180ms cubic-bezier(0.22, 1, 0.36, 1);
   }
+
+  /* With the sidebar showing (lg, the w-64 rail), a dialog sits in the middle of the page area beside it, not over it. */
+  @media (min-width: 1024px) {
+    .app-shell .app-modal {
+      translate: 8rem 0;
+      width: calc(100vw - 16rem - 3rem);
+    }
+    .app-shell .app-overlay {
+      padding-left: calc(16rem + 1rem);
+    }
+  }
+
+  /* A long form in a dialog keeps its Save row in view: the row holding the submit button sticks to the
+     bottom of the scrolling body (which has px-5 py-4). */
+  .app-modal-body form > :last-child:has(button[type='submit']):not(button) {
+    position: sticky;
+    bottom: -1rem;
+    z-index: 1;
+    margin: 0 -1.25rem -1rem;
+    padding: 0.75rem 1.25rem;
+    border-top: 1px solid hsl(var(--border));
+    background: hsl(var(--card));
+  }
+  .app-modal-body form > button[type='submit']:last-child {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    box-shadow: 0 0 0 0.75rem hsl(var(--card));
+  }
 }
 
 @keyframes dialog-in {

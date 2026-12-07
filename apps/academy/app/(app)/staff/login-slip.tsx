@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import type { LoginSlip } from '@/lib/staff-login';
 
 export function slipText(s: LoginSlip) {
-  return `Assalam o Alaikum ${s.name}! Your login for our school's Classora account:\nSign in at: ${s.signInUrl}\nUsername: ${s.username}\nTemporary password: ${s.password}\nYou will choose your own password after signing in.`;
+  return `Assalam o Alaikum ${s.name}! Your login for our school's Classora account (${s.role}):\nSign in at: ${s.signInUrl}\nUsername: ${s.username}\nTemporary password: ${s.password}\nYou will choose your own password after signing in.`;
 }
 
 const escape = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -19,7 +19,7 @@ export function printSlips(slips: LoginSlip[]) {
   const body = slips
     .map(
       (s) =>
-        `<div class="slip"><b>${escape(s.name)}</b><br>Sign in at ${escape(s.signInUrl)}<br>Username: <code>${escape(s.username)}</code><br>Temporary password: <code>${escape(s.password)}</code><br><small>You will choose your own password after signing in.</small></div>`,
+        `<div class="slip"><b>${escape(s.name)}</b> · ${escape(s.role)}<br>Sign in at ${escape(s.signInUrl)}<br>Username: <code>${escape(s.username)}</code><br>Temporary password: <code>${escape(s.password)}</code><br><small>You will choose your own password after signing in.</small></div>`,
     )
     .join('');
   w.document.write(
@@ -41,7 +41,9 @@ export function LoginSlipCard({ slip, actions = true }: { slip: LoginSlip; actio
   };
   return (
     <div className="break-inside-avoid space-y-1 rounded-md border border-dashed bg-background p-3 text-sm" data-testid="login-slip">
-      <p className="font-medium">{slip.name}</p>
+      <p className="font-medium">
+        {slip.name} <span className="font-normal text-muted-foreground" data-testid="slip-role">· {slip.role}</span>
+      </p>
       <p className="break-all text-xs text-muted-foreground">Sign in at {slip.signInUrl}</p>
       <p>
         Username:{' '}

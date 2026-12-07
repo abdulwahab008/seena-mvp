@@ -281,7 +281,7 @@ function CreateHeadModal({
   const roots = allHeads.filter((h) => h.level < 5 && !h.is_leaf === false || h.level < 5);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+    <div className="app-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/40">
       <div className="bg-background rounded-lg shadow-xl p-6 w-full max-w-md space-y-4">
         <h2 className="text-lg font-semibold">New Expense Head</h2>
         <form ref={formRef} action={action} className="space-y-4">
@@ -381,7 +381,7 @@ function EditHeadModal({
   }, [state, router, onClose]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+    <div className="app-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/40">
       <div className="bg-background rounded-lg shadow-xl p-6 w-full max-w-md space-y-4">
         <h2 className="text-lg font-semibold">Edit: {head.code}</h2>
         <form action={action} className="space-y-4">
@@ -471,7 +471,7 @@ function BudgetModal({
   const existingRupees = head.budget_paisa != null ? (head.budget_paisa / 100).toFixed(0) : '';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+    <div className="app-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/40">
       <div className="bg-background rounded-lg shadow-xl p-6 w-full max-w-sm space-y-4">
         <h2 className="text-lg font-semibold">Set Monthly Budget</h2>
         <p className="text-sm text-muted-foreground">

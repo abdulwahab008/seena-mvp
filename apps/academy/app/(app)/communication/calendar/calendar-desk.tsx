@@ -455,7 +455,7 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
 
       {/* New Event Modal */}
       {isNewEventOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div className="app-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="relative w-full max-w-lg rounded-lg bg-card p-6 shadow-xl border">
             <h2 className="text-xl font-bold text-foreground mb-4">Create Campus Event</h2>
             <div className="space-y-4">
@@ -568,7 +568,7 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
 
       {/* Campus Override Modal (AC 2) */}
       {selectedEventForOverride && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div className="app-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="relative w-full max-w-lg rounded-lg bg-card p-6 shadow-xl border">
             <h2 className="text-xl font-bold text-foreground mb-4">
               Override Event for Campus (AC 2)
@@ -671,7 +671,7 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
 
       {/* iCal Feed Modal (AC 3) */}
       {isIcsModalOpen && (
-        <div id="ics-feed-modal" className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div id="ics-feed-modal" className="app-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="relative w-full max-w-lg rounded-lg bg-card p-6 shadow-xl border">
             <h2 className="text-xl font-bold text-foreground mb-2">Guardian iCalendar Feed (.ics)</h2>
             <p className="text-xs text-muted-foreground mb-4">
@@ -751,7 +751,7 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
 
       {/* Recompute Result Alert (AC 4) */}
       {recomputeResult && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div className="app-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="relative w-full max-w-md rounded-lg bg-card p-6 shadow-xl border space-y-4">
             <h3 className="text-lg font-bold text-foreground">Retroactive Impact Audit (AC 4)</h3>
             <p className="text-xs text-muted-foreground">

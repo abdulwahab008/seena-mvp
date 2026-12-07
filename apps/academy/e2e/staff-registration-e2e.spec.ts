@@ -13,9 +13,9 @@ test.describe('Comprehensive Staff & Teacher Registration Flow', () => {
     await expect(page).toHaveURL(/\/dashboard$/);
 
     // 2. Navigate to Staff Directory
-    await page.goto('/staff/directory');
+    await page.goto('/staff');
     await page.waitForLoadState('networkidle');
-    await expect(page.locator('h1')).toContainText('Staff Directory');
+    await expect(page.locator('h1')).toContainText('All Staff');
 
     // 3. Open Registration Modal
     const openModalBtn = page.getByTestId('open-add-staff-modal');

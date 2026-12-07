@@ -34,6 +34,7 @@ export function ActionForm({
   testId,
   successMessage = 'Saved.',
   resetOnSuccess = true,
+  columns = 2,
 }: {
   fields: FieldDef[];
   submitLabel: string;
@@ -41,6 +42,8 @@ export function ActionForm({
   testId: string;
   successMessage?: string;
   resetOnSuccess?: boolean;
+  /** Fields per row on wide screens. */
+  columns?: 2 | 3 | 4;
 }) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
@@ -67,7 +70,7 @@ export function ActionForm({
 
   return (
     <form ref={formRef} onSubmit={onSubmit} className="space-y-3" noValidate data-testid={testId}>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className={`grid gap-3 sm:grid-cols-2 ${columns === 4 ? 'lg:grid-cols-4' : columns === 3 ? 'lg:grid-cols-3' : ''}`}>
         {fields.map((f) => {
           const id = `${testId}-${f.name}`;
           if (f.type === 'hidden') return <input key={f.name} type="hidden" name={f.name} defaultValue={f.defaultValue} />;

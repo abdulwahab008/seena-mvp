@@ -46,9 +46,9 @@ test.describe('Teacher Departments End-to-End Flow', () => {
     await expect(page.getByTestId(`department-card-${uniqueCode}`)).toBeVisible({ timeout: 10000 });
 
     // 5. Navigate to Staff Directory
-    await page.goto('/staff/directory');
+    await page.goto('/staff');
     await page.waitForLoadState('networkidle');
-    await expect(page.locator('h1')).toContainText('Staff Directory');
+    await expect(page.locator('h1')).toContainText('All Staff');
 
     // 6. Search for Prof. Zafar Iqbal
     await page.getByTestId('staff-directory-query').fill('Zafar');
@@ -58,10 +58,9 @@ test.describe('Teacher Departments End-to-End Flow', () => {
     const zafarRow = page.getByTestId('staff-directory-row-Prof. Zafar Iqbal');
     await expect(zafarRow).toBeVisible();
 
-    // 7. Change department via quick inline modal to Mathematics
-    const editDeptBtn = page.getByTestId('edit-dept-btn-SA-MAIN-0002');
-    await expect(editDeptBtn).toBeVisible();
-    await editDeptBtn.click();
+    // 7. Change department from the row's actions menu to Mathematics
+    await zafarRow.getByTestId('staff-actions-Prof. Zafar Iqbal').click();
+    await page.getByRole('menuitem', { name: 'Change department' }).click();
 
     // Select Mathematics department
     const reassignSelect = page.getByTestId('reassign-dept-select');
@@ -79,13 +78,13 @@ test.describe('Teacher Departments End-to-End Flow', () => {
     // 8. Test Department Filter in Staff Directory
     const deptFilter = page.getByTestId('staff-department-filter');
     await expect(deptFilter).toBeVisible();
-    await deptFilter.selectOption({ label: 'MATH — Mathematics' });
+    await deptFilter.selectOption({ label: 'Mathematics' });
 
     // Prof. Zafar Iqbal must be visible under Mathematics
     await expect(page.getByTestId('staff-directory-row-Prof. Zafar Iqbal')).toBeVisible();
 
     // Filter by Sciences — Zafar Iqbal should not be visible
-    await deptFilter.selectOption({ label: 'SCI — Sciences' });
+    await deptFilter.selectOption({ label: 'Sciences' });
     await expect(page.getByTestId('staff-directory-row-Prof. Zafar Iqbal')).not.toBeVisible();
 
     // Reset filter to All Departments

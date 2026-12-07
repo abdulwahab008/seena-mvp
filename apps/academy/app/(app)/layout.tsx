@@ -132,7 +132,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (stale) logFeatureResolveFailure(appUser.tenant_id, featureError);
 
   return (
-    <div className={cn('flex min-h-screen bg-background', imp && 'pt-11')}>
+    <div className={cn('app-shell flex min-h-screen bg-background', imp && 'pt-11')}>
       {banner}
       <Sidebar schoolName={schoolName} schoolLogoUrl={schoolLogoUrl} features={features} role={appUser.app_role} impersonating={!!imp} />
       <div className="flex min-w-0 flex-1 flex-col">

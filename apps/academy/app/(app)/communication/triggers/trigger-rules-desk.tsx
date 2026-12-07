@@ -587,7 +587,7 @@ export function TriggerRulesDesk({ initialData }: Props) {
 
       {/* ─── MODAL: Create Trigger Rule Modal ────────────────────────────── */}
       {isCreateOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+        <div className="app-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
           <div
             role="dialog"
             aria-modal="true"

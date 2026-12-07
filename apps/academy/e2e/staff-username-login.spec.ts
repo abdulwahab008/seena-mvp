@@ -14,18 +14,33 @@ test('the owner gives a staff member a username login from their profile, then r
   await page.goto(`/staff/${staff!.id}`);
   const card = page.getByTestId('login-card');
   await expect(card.getByRole('radio', { name: 'Username and password' })).toHaveAttribute('aria-checked', 'true');
-  await expect(card.getByLabel('Username')).toHaveValue('abdul042');
+  await expect(card.getByLabel('Username')).toHaveValue('abdul');
+  await expect(card).toContainText('@staff-username-');
+  // A username no other test school has, so the plain sign-in page can find it below.
+  const username = `abdul-${Date.now().toString(36)}`;
+  await card.getByLabel('Username').fill(username);
   await card.getByRole('button', { name: 'Create login' }).click();
 
   const slip = card.getByTestId('login-slip');
-  await expect(slip.getByTestId('slip-username')).toHaveText('abdul042');
+  await expect(slip.getByTestId('slip-username')).toHaveText(new RegExp(`^${username}@staff-username-[a-z0-9]+$`));
+  await expect(slip.getByTestId('slip-role')).toContainText('Accountant');
   const first = (await slip.getByTestId('slip-password').textContent())!.trim();
-  await expect(slip.getByRole('link', { name: 'Share on WhatsApp' })).toHaveAttribute('href', /wa\.me.*abdul042/);
+  await expect(slip.getByRole('link', { name: 'Share on WhatsApp' })).toHaveAttribute('href', new RegExp(`wa\\.me.*${username}`));
   await expect.poll(async () => (await db.from('staff').select('user_id').eq('id', staff!.id).single()).data?.user_id).not.toBeNull();
 
   await page.reload();
-  await expect(card.getByTestId('linked-login')).toContainText('with username abdul042');
+  await expect(card.getByTestId('linked-login')).toContainText(`${username}@staff-username-`);
   await card.getByTestId('reset-password').click();
   await card.getByRole('button', { name: 'Yes, reset' }).click();
   await expect(card.getByTestId('slip-password')).not.toHaveText(first);
+  const password = (await card.getByTestId('slip-password').textContent())!.trim();
+
+  // The plain sign-in page, with only the username: it finds the school itself.
+  await page.context().clearCookies();
+  await page.goto('/login');
+  await page.waitForLoadState('networkidle');
+  await page.getByLabel('Email, username or GR number').fill(username.toUpperCase());
+  await page.getByLabel('Password').fill(password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/\/change-password/);
 });

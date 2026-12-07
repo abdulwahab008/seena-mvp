@@ -820,7 +820,7 @@ export function ScheduledDesk({ initialData }: Props) {
 
       {/* ─── MODAL 1: Schedule Campaign Modal ────────────────────────────── */}
       {isScheduleOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+        <div className="app-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
           <div
             role="dialog"
             aria-modal="true"
@@ -1017,7 +1017,7 @@ export function ScheduledDesk({ initialData }: Props) {
 
       {/* ─── MODAL 2: Seasonal Override Modal (AC 4) ────────────────────── */}
       {isOverrideOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+        <div className="app-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
           <div
             role="dialog"
             aria-modal="true"
@@ -1119,7 +1119,7 @@ export function ScheduledDesk({ initialData }: Props) {
 
       {/* ─── MODAL 3: Policy Settings Modal ─────────────────────────────── */}
       {isPolicyOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+        <div className="app-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
           <div
             role="dialog"
             aria-modal="true"

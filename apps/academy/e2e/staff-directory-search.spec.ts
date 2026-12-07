@@ -95,7 +95,7 @@ test('a teacher searching the staff directory never sees a colleague\'s mobile n
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
-  await page.goto('/staff/directory');
+  await page.goto('/staff');
   await page.waitForLoadState('networkidle');
 
   await page.getByTestId('staff-directory-query').fill('Ahmed');
@@ -124,7 +124,7 @@ test('a teacher searching the staff directory never sees a colleague\'s mobile n
   await hrPage.getByRole('button', { name: 'Sign in' }).click();
   await expect(hrPage).toHaveURL(/\/dashboard$/);
 
-  await hrPage.goto('/staff/directory');
+  await hrPage.goto('/staff');
   await hrPage.waitForLoadState('networkidle');
   await hrPage.getByTestId('staff-directory-query').fill('Ahmed');
   await hrPage.getByTestId('staff-directory-search-button').click();

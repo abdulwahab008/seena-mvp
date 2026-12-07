@@ -165,8 +165,8 @@ export function StaffImportForm({ campusId, campusName }: { campusId: string; ca
         <div className="space-y-2 rounded-lg border bg-card p-5" data-testid="staff-import-result">
           <p className="text-sm">
             Added <span className="font-medium">{result.created}</span> staff. They are on the{' '}
-            <a href="/staff/directory" className="font-medium underline">
-              staff directory
+            <a href="/staff" className="font-medium underline">
+              staff list
             </a>{' '}
             with their employee codes.
           </p>
