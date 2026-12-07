@@ -57,20 +57,24 @@ export function AuditDesk({ campusId }: { campusId: string }) {
 
   return (
     <div className="space-y-4">
-      <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-[1fr_12rem]" noValidate>
-        <div className="space-y-1">
-          <Label htmlFor="audit-scanned">Scanned barcodes</Label>
-          <Textarea id="audit-scanned" rows={8} className="font-mono" {...register('scanned')} />
-          {errors.scanned && <p className="text-sm text-destructive">{errors.scanned.message}</p>}
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="audit-shelf">Only this shelf (optional)</Label>
-          <Input id="audit-shelf" {...register('shelf')} />
-          <Button type="submit" disabled={pending} className="mt-3 w-full">
-            Compare with register
-          </Button>
-        </div>
-      </form>
+      <Card>
+        <CardContent className="pt-6">
+          <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-[1fr_12rem]" noValidate>
+            <div className="space-y-1">
+              <Label htmlFor="audit-scanned">Scanned barcodes</Label>
+              <Textarea id="audit-scanned" rows={8} className="font-mono" {...register('scanned')} />
+              {errors.scanned && <p className="text-sm text-destructive">{errors.scanned.message}</p>}
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="audit-shelf">Only this shelf (optional)</Label>
+              <Input id="audit-shelf" {...register('shelf')} />
+              <Button type="submit" disabled={pending} className="mt-3 w-full">
+                Compare with register
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
       {result && (
         <>
           <p className="text-sm" data-testid="audit-summary">

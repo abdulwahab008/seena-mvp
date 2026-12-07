@@ -134,7 +134,7 @@ export function AuditExportView({ campuses, jobs: initialJobs }: { campuses: Cam
         </div>
 
         <div className="space-y-1">
-          <Label>Entities</Label>
+          <Label>Records to include</Label>
           <div className="flex flex-wrap gap-3">
             {AUDIT_EXPORT_ENTITIES.map((entity) => (
               <label key={entity} className="flex items-center gap-2 text-sm" data-testid={`export-entity-${entity}`}>
@@ -169,7 +169,7 @@ export function AuditExportView({ campuses, jobs: initialJobs }: { campuses: Cam
               <CardContent className="flex items-center justify-between gap-4 p-4 text-sm">
                 <div>
                   <p className="font-medium">
-                    {job.from_date} → {job.to_date} · {job.table_names.join(', ')}
+                    {job.from_date} → {job.to_date} · {job.table_names.map((t) => t.replace(/_/g, ' ')).join(', ')}
                     {campusName(job.campus_id) ? ` · ${campusName(job.campus_id)}` : ' · All campuses'}
                   </p>
                   <p className="text-xs text-muted-foreground">

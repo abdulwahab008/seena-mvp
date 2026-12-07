@@ -37,7 +37,7 @@ import {
 } from './actions';
 import { formatDateTimePk, formatTimePk } from '@/lib/dates';
 
-export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppComplianceData }) {
+export function WhatsAppComplianceDesk({ initialData, testTools = false }: { initialData: WhatsAppComplianceData; testTools?: boolean }) {
   const router = useRouter();
   const [data, setData] = React.useState<WhatsAppComplianceData>(initialData);
   const [activeTab, setActiveTab] = React.useState<'windows' | 'templates' | 'alerts' | 'simulator'>('windows');
@@ -226,6 +226,7 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
         </div>
 
         <div className="flex flex-wrap gap-2">
+          {testTools && (
           <Button
             variant="outline"
             size="sm"
@@ -235,6 +236,7 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
             <PhoneIncoming className="h-4 w-4 text-emerald-600" />
             Simulate Inbound Message
           </Button>
+          )}
           <Button
             variant="outline"
             size="sm"
@@ -321,7 +323,7 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
       </div>
 
       {/* Tabs Navigation */}
-      <div className="flex border-b space-x-4">
+      <div className="flex space-x-4 overflow-x-auto whitespace-nowrap border-b">
         <button
           onClick={() => setActiveTab('windows')}
           className={`pb-3 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${
@@ -358,6 +360,7 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
             <span className="h-2 w-2 rounded-full bg-rose-500" />
           )}
         </button>
+        {testTools && (
         <button
           onClick={() => setActiveTab('simulator')}
           className={`pb-3 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${
@@ -369,6 +372,7 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
           <Send className="h-4 w-4" />
           Dispatch & Fallback Simulator
         </button>
+        )}
       </div>
 
       {/* TAB 1: 24-HOUR SESSION WINDOWS */}
@@ -409,6 +413,8 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
                         <div className="flex flex-col items-center justify-center gap-2">
                           <Clock className="h-8 w-8 text-muted-foreground/50" />
                           <p>No WhatsApp session windows found.</p>
+                          {testTools && (
+                            <>
                           <p className="text-xs">Simulate an incoming message to open the 24h customer service window.</p>
                           <Button
                             size="sm"
@@ -418,6 +424,8 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
                           >
                             Simulate Inbound Message
                           </Button>
+                            </>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -604,6 +612,7 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
                     <span className="text-muted-foreground">
                       Last synced: {formatTimePk(tmpl.last_synced_at)}
                     </span>
+                    {testTools && (
                     <Button
                       variant="outline"
                       size="sm"
@@ -618,6 +627,7 @@ export function WhatsAppComplianceDesk({ initialData }: { initialData: WhatsAppC
                       <RefreshCw className="h-3 w-3" />
                       Simulate Meta Status Sync
                     </Button>
+                    )}
                   </div>
                 </Card>
               );

@@ -26,10 +26,10 @@ export function TaskForm({ staff }: { staff: { id: string; name: string }[] }) {
     }),
   );
   return (
-    <form onSubmit={onSubmit} className="grid gap-2 sm:grid-cols-[1fr_12rem_10rem_auto] sm:items-end" noValidate>
-      <div className="space-y-1">
+    <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end" noValidate>
+      <div className="space-y-1 sm:col-span-3">
         <Label htmlFor="tk-title">Task</Label>
-        <Input id="tk-title" {...register('title')} />
+        <Input id="tk-title" placeholder="e.g. Call the bus driver about Monday" {...register('title')} />
         {errors.title && <p className="text-sm text-destructive">{errors.title.message}</p>}
       </div>
       <div className="space-y-1">
@@ -86,7 +86,7 @@ export function ContactForm() {
     }),
   );
   return (
-    <form onSubmit={onSubmit} className="grid gap-2 sm:grid-cols-3" noValidate>
+    <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-2" noValidate>
       <div className="space-y-1">
         <Label htmlFor="ct-name">Name</Label>
         <Input id="ct-name" {...register('name')} />
@@ -108,11 +108,11 @@ export function ContactForm() {
       </div>
       <div className="space-y-1">
         <Label htmlFor="ct-phone">Phone</Label>
-        <Input id="ct-phone" {...register('phone')} />
+        <Input id="ct-phone" inputMode="tel" placeholder="0300-1234567" {...register('phone')} />
       </div>
       <div className="space-y-1">
         <Label htmlFor="ct-email">Email</Label>
-        <Input id="ct-email" {...register('email')} />
+        <Input id="ct-email" type="email" {...register('email')} />
       </div>
       <div className="flex items-end">
         <Button type="submit" disabled={pending}>

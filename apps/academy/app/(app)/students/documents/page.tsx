@@ -62,7 +62,7 @@ export default async function StudentDocumentsPage({ searchParams }: { searchPar
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-semibold">Issued documents</h2>
-          <form method="get" className="flex gap-2 text-sm">
+          <form method="get" className="flex flex-wrap gap-2 text-sm">
             <select name="type" defaultValue={type ?? ''} aria-label="Document type" className="h-9 rounded-md border bg-background px-2">
               <option value="">All types</option>
               {Object.entries(TYPE_LABEL).map(([k, label]) => (

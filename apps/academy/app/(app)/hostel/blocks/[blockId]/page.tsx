@@ -1,3 +1,4 @@
+import { humanize } from '@/lib/utils';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
@@ -27,7 +28,7 @@ export default async function BlockPage({ params }: { params: Promise<{ blockId:
   const bedsByRoom = new Map<string, Bed[]>();
   for (const b of (beds ?? []) as Bed[]) bedsByRoom.set(b.room_id, [...(bedsByRoom.get(b.room_id) ?? []), b]);
   const canManage = HOSTEL_STAFF.includes(role);
-  const types = ['single', 'double', 'triple', 'quad', 'dorm'].map((r) => ({ value: r, label: r }));
+  const types = ['single', 'double', 'triple', 'quad', 'dorm'].map((r) => ({ value: r, label: r === 'dorm' ? 'Dormitory' : humanize(r) }));
 
   return (
     <div className="space-y-6">

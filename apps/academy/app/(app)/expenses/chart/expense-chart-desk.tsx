@@ -1,5 +1,6 @@
 'use client';
 
+import { pkr } from '@/lib/rpc-action';
 import {
   useActionState,
   useEffect,
@@ -41,11 +42,7 @@ const INITIAL: ActionState = { error: null };
 
 function formatPKR(paisa: number | null): string {
   if (paisa === null || paisa === undefined) return '—';
-  return new Intl.NumberFormat('en-PK', {
-    style: 'currency',
-    currency: 'PKR',
-    maximumFractionDigits: 0,
-  }).format(paisa / 100);
+  return pkr(paisa);
 }
 
 function buildTree(rows: ExpenseHeadRow[]): TreeNode[] {

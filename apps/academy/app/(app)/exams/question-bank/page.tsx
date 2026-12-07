@@ -31,7 +31,7 @@ export default async function QuestionBankPage({ searchParams }: { searchParams:
     return (
       <div>
         {header}
-        <EmptyState title="No subjects to add questions to" description="You can add questions for the subjects you are assigned to teach this session. Ask the principal to assign your subjects." />
+        <EmptyState title="No subjects to add questions to" description="Questions are added by the teachers assigned to each subject this session. Assign subjects to teachers under Academic setup, then they can add questions here." />
       </div>
     );
   }

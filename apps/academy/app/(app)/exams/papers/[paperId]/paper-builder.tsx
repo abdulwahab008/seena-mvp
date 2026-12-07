@@ -103,10 +103,10 @@ export function PaperFilesPanel({ paperId, setCode }: { paperId: string; setCode
         >
           Render Set {setCode} paper and key
         </Button>
-        <Button variant="ghost" disabled={pending} onClick={() => fetchFile('paper')} data-testid="download-paper">
+        <Button variant="outline" disabled={pending} onClick={() => fetchFile('paper')} data-testid="download-paper">
           Download Set {setCode} paper
         </Button>
-        <Button variant="ghost" disabled={pending} onClick={() => fetchFile('key')} data-testid="download-key">
+        <Button variant="outline" disabled={pending} onClick={() => fetchFile('key')} data-testid="download-key">
           Download Set {setCode} answer key
         </Button>
       </div>
@@ -127,7 +127,7 @@ export function PublishPaperPanel({ paperId, flagged, mode }: { paperId: string;
     <div className="space-y-3">
       {flagged > 0 && (
         <p className="text-sm text-amber-800 dark:text-amber-300" data-testid="publish-flag-note">
-          {flagged} question{flagged === 1 ? ' was' : 's were'} used by this class within the cooldown.{' '}
+          {flagged} question{flagged === 1 ? ' was' : 's were'} already used with this class in recent terms.{' '}
           {mode === 'block' ? 'Replace them, or record a reason to publish anyway.' : 'You can still publish; a reason is optional.'}
         </p>
       )}

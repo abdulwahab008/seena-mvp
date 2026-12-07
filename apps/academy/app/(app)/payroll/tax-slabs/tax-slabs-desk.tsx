@@ -1,5 +1,6 @@
 'use client';
 
+import { pkr } from '@/lib/rpc-action';
 import { useState } from 'react';
 import { TaxSlabRow } from '../actions';
 import { Button } from '@/components/ui/button';
@@ -24,11 +25,7 @@ export function TaxSlabsDesk({ initialSlabs }: Props) {
   const [simSalary, setSimSalary] = useState<number>(100000);
 
   const formatPkr = (paisa: number) => {
-    return new Intl.NumberFormat('en-PK', {
-      style: 'currency',
-      currency: 'PKR',
-      maximumFractionDigits: 0,
-    }).format(paisa / 100);
+    return pkr(paisa);
   };
 
   // Client-side tax calculation using the loaded slabs
@@ -150,28 +147,28 @@ export function TaxSlabsDesk({ initialSlabs }: Props) {
             <div>
               <div className="text-xs text-slate-500 font-medium">Annual Taxable</div>
               <div className="text-lg font-bold text-slate-900 dark:text-slate-100 mt-0.5">
-                {new Intl.NumberFormat('en-PK', { style: 'currency', currency: 'PKR', maximumFractionDigits: 0 }).format(simResult.annualGross)}
+                {pkr(Math.round(simResult.annualGross) * 100)}
               </div>
             </div>
 
             <div>
               <div className="text-xs text-rose-500 font-medium">Annual Tax</div>
               <div className="text-lg font-bold text-rose-600 dark:text-rose-400 mt-0.5">
-                {new Intl.NumberFormat('en-PK', { style: 'currency', currency: 'PKR', maximumFractionDigits: 0 }).format(simResult.annualTax)}
+                {pkr(Math.round(simResult.annualTax) * 100)}
               </div>
             </div>
 
             <div>
               <div className="text-xs text-rose-500 font-medium">Monthly Withholding</div>
               <div className="text-lg font-bold text-rose-600 dark:text-rose-400 mt-0.5">
-                {new Intl.NumberFormat('en-PK', { style: 'currency', currency: 'PKR', maximumFractionDigits: 0 }).format(simResult.monthlyTax)}
+                {pkr(Math.round(simResult.monthlyTax) * 100)}
               </div>
             </div>
 
             <div>
               <div className="text-xs text-emerald-600 font-medium">Net Take-Home</div>
               <div className="text-lg font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
-                {new Intl.NumberFormat('en-PK', { style: 'currency', currency: 'PKR', maximumFractionDigits: 0 }).format(simResult.monthlyNet)}
+                {pkr(Math.round(simResult.monthlyNet) * 100)}
               </div>
             </div>
           </div>

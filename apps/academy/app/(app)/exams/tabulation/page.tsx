@@ -91,7 +91,7 @@ export default async function TabulationPage({ searchParams }: { searchParams: P
         ))}
       </nav>
       <h2 className="font-medium">
-        {VIEWS.find((v) => v.id === view)!.label} · {sectionLabel} · {termLabel}
+        {[VIEWS.find((v) => v.id === view)!.label, sectionLabel, termLabel].filter(Boolean).join(' · ')}
       </h2>
 
       {rows.length === 0 ? (

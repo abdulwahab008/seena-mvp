@@ -53,7 +53,7 @@ export default async function SavedReportPage({ params, searchParams }: { params
       {result?.success && (
         <>
           <p className="text-sm text-muted-foreground" data-testid="run-summary">
-            Showing {result.data.rows.length} of {result.data.total_rows} rows (page {result.data.page}){result.data.elapsed_ms !== undefined ? ` · ${Math.round(result.data.elapsed_ms)} ms` : ''}
+            Showing {result.data.rows.length} of {result.data.total_rows} rows (page {result.data.page})
           </p>
           {result.data.notice && (
             <p role="status" className="rounded-md border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900" data-testid="run-notice">

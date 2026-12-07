@@ -144,12 +144,12 @@ export function UserList({ accounts, roles, currentUserId }: { accounts: Account
                 <TableCell className="text-right">
                   {!self && (
                     <div className="flex justify-end gap-1">
-                      <Button variant="ghost" size="sm" onClick={() => setResetting(a)}>Reset password</Button>
+                      <Button variant="outline" size="sm" onClick={() => setResetting(a)}>Reset password</Button>
                       {a.kind === 'staff' && (
-                        <Button variant="ghost" size="sm" onClick={() => setChangingRole(a)}>Change role</Button>
+                        <Button variant="outline" size="sm" onClick={() => setChangingRole(a)}>Change role</Button>
                       )}
                       {a.kind !== 'parent' && (
-                        <Button variant="ghost" size="sm" disabled={pending} onClick={() => toggle(a)}>
+                        <Button variant="outline" size="sm" disabled={pending} onClick={() => toggle(a)}>
                           {a.active ? 'Turn off' : 'Turn on'}
                         </Button>
                       )}

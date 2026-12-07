@@ -6,6 +6,7 @@ import { Plus, Users } from 'lucide-react';
 import { createRole, deleteRole, reassignHolders, updateRole, type RoleActionState } from './actions';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
@@ -96,11 +97,16 @@ export function RolesView({
 
   return (
     <div className="space-y-6" data-testid="roles-view">
-      <div className="flex justify-end">
-        <Button onClick={() => setEditing({ role: null })} data-testid="new-role">
-          <Plus className="mr-2 h-4 w-4" /> New role
-        </Button>
-      </div>
+      <PageHeader
+        className="mb-0"
+        title="Roles"
+        description="A custom role is a named bundle of permissions layered on top of a person's built-in role. It can narrow what they may do — it can never grant more than their built-in role, or more than you hold yourself."
+        actions={
+          <Button onClick={() => setEditing({ role: null })} data-testid="new-role">
+            <Plus className="mr-2 h-4 w-4" /> New role
+          </Button>
+        }
+      />
 
       {roles.length === 0 ? (
         <EmptyState

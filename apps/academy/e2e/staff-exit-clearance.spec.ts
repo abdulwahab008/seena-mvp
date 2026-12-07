@@ -58,7 +58,7 @@ test('an exit is blocked until every department signs off, then access is revoke
 
   await page.goto(exitUrl);
   await page.getByTestId('complete-exit').click();
-  await expect(page.getByTestId('exit-status')).toHaveText('completed');
+  await expect(page.getByTestId('exit-status')).toHaveText('Completed');
   const { data: user } = await db.from('app_user').select('status').eq('user_id', teacher.userId).single();
   expect(user!.status).toBe('terminated');
   const { data: staffRow } = await db.from('staff').select('employment_status').eq('id', teacher.staffId!).single();

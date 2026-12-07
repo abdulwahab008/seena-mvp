@@ -1,3 +1,4 @@
+import { humanize } from '@/lib/utils';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
@@ -44,7 +45,7 @@ export default async function RequisitionPage({ params }: { params: Promise<{ id
           <CardTitle className="flex items-center justify-between text-base">
             <span>Approval route</span>
             <Badge data-testid="req-status" variant={req.status === 'approved' || req.status === 'converted' ? 'success' : 'outline'}>
-              {req.status}
+              {humanize(req.status)}
             </Badge>
           </CardTitle>
         </CardHeader>

@@ -288,7 +288,7 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
 
       {/* Filter & Search Bar */}
       <div className="flex flex-col sm:flex-row gap-4 items-center justify-between">
-        <div className="flex gap-2 items-center">
+        <div className="flex flex-wrap gap-2 items-center">
           <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Status:</span>
           {['all', 'published', 'draft', 'unpublished', 'archived'].map((status) => (
             <button

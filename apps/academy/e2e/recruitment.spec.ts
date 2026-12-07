@@ -51,6 +51,7 @@ test('HR posts an opening, scores the interview, makes an offer, hires, and sees
 
   await page.goto('/staff/hr-dashboard');
   await expect(page.getByTestId('hr-kpi-headcount')).toHaveText('1');
+  await page.getByText('Record a CNIC expiry date').click();
   await page.getByLabel('Employee code').fill('T-101');
   await page.getByLabel('CNIC expires on').fill(new Date(Date.now() + 20 * 86400000).toISOString().slice(0, 10));
   await page.getByRole('button', { name: 'Save' }).click();

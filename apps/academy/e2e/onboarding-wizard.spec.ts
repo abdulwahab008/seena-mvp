@@ -45,7 +45,7 @@ test('a fresh tenant starts the onboarding checklist at 0/7 with every step pend
 
   await page.getByRole('link', { name: 'Setup', exact: true }).click();
   await expect(page).toHaveURL(/\/onboarding$/);
-  await expect(page.getByTestId('onboarding-progress')).toHaveText('0/7 complete');
+  await expect(page.getByTestId('onboarding-progress')).toHaveText('First-day checklist: 0 of 7 steps done');
 
   for (const key of ['campus_details', 'branding', 'academic_session', 'class_structure', 'fee_heads', 'staff_invitations', 'first_student']) {
     await expect(page.getByTestId(`onboarding-status-${key}`)).toHaveText('Not started');
@@ -68,7 +68,7 @@ test('an owner applies a class preset, marks a step done and skips another, and 
   await page.getByTestId('onboarding-apply-preset').click();
   await expect(page.getByText('Class structure applied.')).toBeVisible();
   await expect(page.getByTestId('onboarding-status-class_structure')).toHaveText('Done');
-  await expect(page.getByTestId('onboarding-progress')).toHaveText('1/7 complete');
+  await expect(page.getByTestId('onboarding-progress')).toHaveText('First-day checklist: 1 of 7 steps done');
 
   // AC: steps 1-3 done, closing and resuming (here: a full reload) opens
   // exactly where they left off — steps 1-3 shown complete.
@@ -82,11 +82,11 @@ test('an owner applies a class preset, marks a step done and skips another, and 
   await expect(page.getByText('Skipped.')).toBeVisible();
   await expect(page.getByTestId('onboarding-status-fee_heads')).toHaveText('Skipped');
 
-  await expect(page.getByTestId('onboarding-progress')).toHaveText('3/7 complete');
+  await expect(page.getByTestId('onboarding-progress')).toHaveText('First-day checklist: 3 of 7 steps done');
 
   await page.reload();
   await page.waitForLoadState('networkidle');
-  await expect(page.getByTestId('onboarding-progress')).toHaveText('3/7 complete');
+  await expect(page.getByTestId('onboarding-progress')).toHaveText('First-day checklist: 3 of 7 steps done');
   await expect(page.getByTestId('onboarding-status-campus_details')).toHaveText('Done');
   await expect(page.getByTestId('onboarding-status-class_structure')).toHaveText('Done');
   await expect(page.getByTestId('onboarding-status-fee_heads')).toHaveText('Skipped');

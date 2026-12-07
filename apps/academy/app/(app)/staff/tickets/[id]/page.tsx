@@ -101,7 +101,7 @@ export default async function StaffTicketDetailPage({
               )}
             </div>
 
-            <div className="text-xs text-muted-foreground flex items-center gap-1 font-mono">
+            <div className="text-xs text-muted-foreground flex items-center gap-1">
               <Clock className="h-3.5 w-3.5" />
               First reply due {formatDateTimePk(ticket.sla_due_at)}
             </div>

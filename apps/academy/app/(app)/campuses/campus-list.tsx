@@ -103,7 +103,7 @@ export function CampusList({ campuses }: { campuses: CampusRow[] }) {
                     </Button>
                   )}
                   {c.status === 'active' && confirming !== c.id && (
-                    <Button variant="ghost" size="sm" disabled={pending} onClick={() => setConfirming(c.id)}>
+                    <Button variant="outline" size="sm" disabled={pending} onClick={() => setConfirming(c.id)}>
                       Archive
                     </Button>
                   )}

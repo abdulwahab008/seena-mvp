@@ -31,7 +31,7 @@ test('dynamic leave policy quota customization and recalculation', async ({ page
   await page.waitForLoadState('networkidle');
 
   // 3. Switch to Policies tab
-  const policiesTab = page.getByRole('button', { name: /Policies & Quotas/i });
+  const policiesTab = page.getByRole('button', { name: /Leave types & quotas/i });
   await policiesTab.click();
   await page.waitForTimeout(300);
 
@@ -56,7 +56,7 @@ test('dynamic leave policy quota customization and recalculation', async ({ page
   await expect(page.getByText(/School Annual Paid Leave Quota: 20 Days per Year/i)).toBeVisible();
 
   // 6. Add a custom leave policy: STUDY (5 days, Fully Paid)
-  await page.getByRole('button', { name: 'Add Leave Policy' }).first().click();
+  await page.getByRole('button', { name: 'Add leave type' }).first().click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await expect(page.getByText('Add Custom Leave Category')).toBeVisible();
 

@@ -69,12 +69,12 @@ test.describe('FR-M09: Delivery Receipt Ingestion & Monotonic State Machine', ()
     await expect(page.getByText(/Receipt processed/i)).toBeVisible({ timeout: 10000 });
 
     // Open Dead-Letter Queue tab and verify record exists
-    await page.getByRole('button', { name: /Dead-Letter Queue/i }).click();
+    await page.getByRole('button', { name: /Not delivered/i }).click();
     await expect(page.getByRole('cell', { name: deadLetterRef, exact: true })).toBeVisible();
     await expect(page.getByText('attempt_not_found').first()).toBeVisible();
 
     // 5. Test AC 4: Trigger Stale Sweeper
-    await page.getByRole('button', { name: 'Run Stale Sweeper (24h)' }).click();
+    await page.getByRole('button', { name: 'Mark messages stuck for 24 hours as failed' }).click();
     await expect(page.getByText(/Stale sweeper completed/i)).toBeVisible({ timeout: 10000 });
 
     // 6. Verify Recent Receipts Log tab

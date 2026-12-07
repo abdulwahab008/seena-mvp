@@ -13,7 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Badge } from '@/components/ui/badge';
-import { Users, AlertCircle } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 
 export type LeaveType = {
   id: string;
@@ -174,12 +174,9 @@ export function ApplyLeaveForm({
       </div>
 
       {isApprover && staffList.length > 0 && (
-        <div className="space-y-1.5 p-3 rounded-lg bg-muted/40 border">
-          <div className="flex items-center justify-between">
-            <Label htmlFor="staff-select" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-              <Users className="h-3.5 w-3.5 text-primary" />
-              Staff Member (Administrative Application)
-            </Label>
+        <div className="max-w-md space-y-1.5">
+          <div className="flex items-center gap-2">
+            <Label htmlFor="staff-select">Applying for</Label>
             {selectedStaffId === staffId && (
               <Badge variant="primary" className="text-[10px] py-0">Self</Badge>
             )}
@@ -202,7 +199,7 @@ export function ApplyLeaveForm({
       {/* Balance chips */}
       <div className="space-y-1.5">
         <div className="text-xs font-medium text-muted-foreground">
-          {fetchingStaff ? 'Updating balances…' : 'Available Entitlement Balances:'}
+          {fetchingStaff ? 'Updating balances…' : 'Balances'}
         </div>
         <div className="flex flex-wrap gap-2">
           {activeLeaveTypes.length === 0 ? (

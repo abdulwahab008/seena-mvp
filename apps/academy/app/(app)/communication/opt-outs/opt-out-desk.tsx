@@ -44,7 +44,8 @@ export function OptOutDesk({
   inbounds: initialInbounds,
   audits: initialAudits,
   role,
-}: OptOutDeskProps) {
+  testTools = false,
+}: OptOutDeskProps & { testTools?: boolean }) {
   const router = useRouter();
   const [optOutList, setOptOutList] = useState(initialOptOuts);
   const [inboundList, setInboundList] = useState(initialInbounds);
@@ -174,6 +175,8 @@ export function OptOutDesk({
         </div>
       </div>
 
+      {testTools && (
+        <>
       {/* Inbound Simulator Form (Harness for AC 1 & AC 2) */}
       <form onSubmit={handleSimulateInbound} className="p-4 border rounded-lg bg-muted/40 space-y-3">
         <div className="text-xs font-semibold text-foreground uppercase tracking-wider">
@@ -215,6 +218,8 @@ export function OptOutDesk({
           </div>
         </div>
       </form>
+        </>
+      )}
 
       {/* Tabs */}
       <div className="border-b border-border flex items-center gap-4">

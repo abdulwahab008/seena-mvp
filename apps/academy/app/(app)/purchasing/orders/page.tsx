@@ -1,7 +1,10 @@
+import Link from 'next/link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Button } from '@/components/ui/button';
 import { pkr } from '@/lib/rpc-action';
 import { ReceiptForm } from '../purchasing-forms';
 
@@ -21,7 +24,17 @@ export default async function OrdersPage() {
         title="Purchase orders and goods receipts"
         description="Receive what actually arrived. A short delivery keeps the order open and shows the shortfall; stock is posted for the quantity received, not the quantity ordered."
       />
-      {(orders.data ?? []).length === 0 && <p className="text-sm text-muted-foreground">No purchase orders yet. Approved requisitions are converted on their own page.</p>}
+      {(orders.data ?? []).length === 0 && (
+        <EmptyState
+          title="No purchase orders yet"
+          description="An order is made when an approved requisition is converted."
+          action={
+            <Button asChild variant="outline">
+              <Link href="/purchasing">Go to Requisitions</Link>
+            </Button>
+          }
+        />
+      )}
       {(orders.data ?? []).map((o) => {
         const poLines = (lines.data ?? []).filter((l) => l.po_id === o.id);
         const campusStores = (stores.data ?? []).filter((s) => s.campus_id === o.campus_id).map((s) => ({ value: s.id, label: `${one(s.campus)?.name ?? ''} · ${s.name}` }));

@@ -1,3 +1,4 @@
+import { humanize } from '@/lib/utils';
 import Link from 'next/link';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
@@ -47,14 +48,14 @@ export default async function GatePassPage({ params }: { params: Promise<{ passI
         <PrintButton label="Print pass" />
       </div>
       <div className="space-y-4 rounded-lg border p-5">
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-col-reverse items-start justify-between gap-4 sm:flex-row">
           <div className="space-y-1">
             <p className="text-xs uppercase tracking-wide text-muted-foreground">Hostel gate pass</p>
-            <p className="text-2xl font-semibold" data-testid="pass-serial">
+            <p className="text-xl font-semibold sm:text-2xl" data-testid="pass-serial">
               {pass.serial}
             </p>
             <Badge variant={pass.status === 'overdue' ? 'destructive' : pass.status === 'returned' ? 'success' : 'primary'} data-testid="pass-status">
-              {pass.status}
+              {humanize(pass.status)}
             </Badge>
           </div>
           <div

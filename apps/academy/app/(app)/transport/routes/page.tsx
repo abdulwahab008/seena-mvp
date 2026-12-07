@@ -104,10 +104,13 @@ export default async function TransportRoutesPage({ searchParams }: { searchPara
             </tbody>
           </table>
           {canManage && (
-            <>
-              <p className="text-muted-foreground">
-                To revise a fare, save the same slab code with the new amount and the date it takes effect. Every student on the slab is re-priced from that month; nothing is edited per student.
-              </p>
+            <section className="space-y-3 border-t pt-4">
+              <div className="space-y-1">
+                <h3 className="font-medium">Add or revise a slab</h3>
+                <p className="text-muted-foreground">
+                  To revise a fare, save the same slab code with the new amount and the date it takes effect. Every student on the slab is re-priced from that month; nothing is edited per student.
+                </p>
+              </div>
               <SpecForm
                 testId="slab-form"
                 submitLabel="Save slab"
@@ -120,7 +123,7 @@ export default async function TransportRoutesPage({ searchParams }: { searchPara
                   { name: 'effectiveFrom', label: 'Effective from', type: 'date', required: true },
                 ]}
               />
-            </>
+            </section>
           )}
         </CardContent>
       </Card>

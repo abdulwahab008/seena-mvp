@@ -70,7 +70,7 @@ export default async function PaperDetailPage({ params }: { params: Promise<{ pa
         >
           {flags.size > 0
             ? `${flags.size} question${flags.size === 1 ? '' : 's'} flagged: this class saw ${flags.size === 1 ? 'it' : 'them'} within the last ${settings?.question_cooldown_terms ?? 4} terms.`
-            : 'No question in this draft was used by this class within the cooldown.'}
+            : `None of these questions was used with this class in the last ${settings?.question_cooldown_terms ?? 4} terms.`}
         </div>
       )}
 
@@ -115,14 +115,16 @@ export default async function PaperDetailPage({ params }: { params: Promise<{ pa
                       </p>
                     )}
                     {options.length > 0 && (
-                      <ul className="list-disc pl-6 text-muted-foreground">
+                      <ol className="space-y-0.5 pl-6 text-muted-foreground">
                         {options.map((o, i) => (
-                          <li key={i}>{o}</li>
+                          <li key={i}>
+                            <span className="font-medium text-foreground">{String.fromCharCode(65 + i)}.</span> {o}
+                          </li>
                         ))}
-                      </ul>
+                      </ol>
                     )}
                     <p className="text-xs text-muted-foreground">
-                      {[q.chapter, q.topic_tag, q.slo_code, pages.length > 0 ? `pp. ${pages.join(', ')}` : null, q.answer ? `answer: ${q.answer}` : null].filter(Boolean).join(' · ')}
+                      {[q.chapter, q.topic_tag, q.slo_code, pages.length > 0 ? `pp. ${pages.join(', ')}` : null, q.answer ? `Answer: ${q.answer}` : null].filter(Boolean).join(' · ')}
                     </p>
                     {flag && scope.canWrite && paper.status === 'draft' && <ReplaceQuestionForm paperId={paper.id} itemId={q.id} />}
                   </div>

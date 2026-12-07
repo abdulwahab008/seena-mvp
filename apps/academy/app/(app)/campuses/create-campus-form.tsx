@@ -35,7 +35,7 @@ export function CreateCampusForm() {
   });
 
   return (
-    <form onSubmit={onSubmit} className="grid grid-cols-[1fr_2fr_2fr_auto] items-end gap-2" noValidate>
+    <form onSubmit={onSubmit} className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[1fr_2fr_2fr_auto]" noValidate>
       <div className="space-y-1">
         <Label htmlFor="code">Code</Label>
         <Input id="code" placeholder="DHA" {...register('code')} />

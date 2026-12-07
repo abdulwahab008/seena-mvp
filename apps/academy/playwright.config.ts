@@ -29,6 +29,8 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
     command: `pnpm exec next start --port ${PORT}`,
+    // Shows the simulators the tests drive; real schools never see them (lib/test-tools.ts).
+    env: { ACADEMY_TEST_TOOLS: '1' },
     url: `http://127.0.0.1:${PORT}`,
     // Refusing to bind a busy port fails loudly unless REUSE_EXISTING_SERVER is explicitly set
     reuseExistingServer: process.env.REUSE_EXISTING_SERVER === 'true',

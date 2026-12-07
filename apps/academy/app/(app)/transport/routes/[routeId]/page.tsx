@@ -1,3 +1,4 @@
+import { humanize } from '@/lib/utils';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
@@ -38,7 +39,7 @@ export default async function RouteDetailPage({ params }: { params: Promise<{ ro
             {route.code} · {route.name}
           </h1>
           <p className="text-sm text-muted-foreground">
-            <Badge variant="outline">{route.shift}</Badge> {rows.length} stops. Move a stop to a new position and every sequence number renumbers in one step.
+            <Badge variant="outline">{humanize(route.shift)}</Badge> {rows.length} stops. Move a stop to a new position and every sequence number renumbers in one step.
           </p>
         </div>
         <span className="flex gap-2 text-sm">
@@ -55,8 +56,8 @@ export default async function RouteDetailPage({ params }: { params: Promise<{ ro
         <CardHeader>
           <CardTitle className="text-base">Stops in order</CardTitle>
         </CardHeader>
-        <CardContent>
-          <table className="w-full text-sm" data-testid="stop-list">
+        <CardContent className="overflow-x-auto">
+          <table className="w-full min-w-[720px] text-sm [&_td]:px-2 [&_td]:align-middle [&_th]:px-2" data-testid="stop-list">
             <thead>
               <tr className="text-left text-muted-foreground">
                 <th className="py-1">#</th>

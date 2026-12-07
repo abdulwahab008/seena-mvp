@@ -1,5 +1,6 @@
 'use client';
 
+import { pkr } from '@/lib/rpc-action';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -57,11 +58,7 @@ export function RunDetailDesk({ run, lines }: Props) {
   }
 
   const formatPkr = (paisa: number) => {
-    return new Intl.NumberFormat('en-PK', {
-      style: 'currency',
-      currency: 'PKR',
-      maximumFractionDigits: 0,
-    }).format(paisa / 100);
+    return pkr(paisa);
   };
 
   const handleLock = async () => {
@@ -145,8 +142,8 @@ export function RunDetailDesk({ run, lines }: Props) {
             </Button>
           </Link>
           <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
                 {new Date(run.period_month).toLocaleDateString('en-PK', {
                   month: 'long',
                   year: 'numeric',
@@ -169,8 +166,8 @@ export function RunDetailDesk({ run, lines }: Props) {
                 <Badge variant="default">Draft</Badge>
               )}
             </div>
-            <p className="text-xs text-slate-500 font-mono mt-0.5">
-              Campus: {run.campus_name} &bull; Generated: {formatDateTimePk(run.generated_at)}
+            <p className="mt-1 text-sm text-muted-foreground">
+              {run.campus_name} · generated {formatDateTimePk(run.generated_at)}
             </p>
           </div>
         </div>
@@ -266,7 +263,7 @@ export function RunDetailDesk({ run, lines }: Props) {
       {/* Employee Lines Table */}
       <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+          <table className="w-full min-w-[880px] text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-800/50 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 <th className="py-3.5 px-4">Staff Member</th>

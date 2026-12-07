@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { readMarkEntryOptions } from '@/lib/exams/mark-query';
 import { MARK_APPROVER_ROLES } from '@/lib/validation';
@@ -71,7 +72,7 @@ export default async function MarkApprovalsPage({ searchParams }: { searchParams
       <div className="space-y-6">
         <h1 className="text-2xl font-semibold">Mark approval</h1>
         <p className="text-sm text-muted-foreground" data-testid="mark-approvals-no-term">
-          No activated exam term found for this campus and session.
+          No exam term is active for this campus and session yet. <Link href="/exams/terms" className="font-medium text-foreground underline">Set up and activate one under Exam Terms</Link>.
         </p>
       </div>
     );

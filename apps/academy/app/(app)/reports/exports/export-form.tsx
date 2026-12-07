@@ -36,7 +36,7 @@ export function ExportForm({ datasets }: { datasets: DatasetOption[] }) {
   });
 
   return (
-    <form onSubmit={submit('xlsx')} className="grid gap-4 sm:grid-cols-2" noValidate>
+    <form onSubmit={submit('xlsx')} className="grid gap-4 sm:grid-cols-3" noValidate>
       <div className="space-y-2">
         <Label htmlFor="datasetKey">Export</Label>
         <select id="datasetKey" className="h-10 w-full rounded-md border bg-background px-3 text-sm" {...form.register('datasetKey')}>
@@ -59,16 +59,16 @@ export function ExportForm({ datasets }: { datasets: DatasetOption[] }) {
           </div>
         </>
       )}
-      <div className="space-y-2 sm:col-span-2">
+      <div className="space-y-2 sm:col-span-3">
         <Label htmlFor="reason">Reason (required, 20+ characters, when the export contains personal data)</Label>
         <Textarea id="reason" rows={2} {...form.register('reason')} />
       </div>
       {serverError && (
-        <p role="alert" className="text-sm text-destructive sm:col-span-2">
+        <p role="alert" className="text-sm text-destructive sm:col-span-3">
           {serverError}
         </p>
       )}
-      <div className="sm:col-span-2">
+      <div className="sm:col-span-3">
         <Button type="submit" disabled={pending || datasets.length === 0}>
           {pending ? 'Queuing…' : 'Request Excel export'}
         </Button>{' '}
