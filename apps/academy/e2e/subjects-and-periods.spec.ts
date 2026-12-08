@@ -86,15 +86,27 @@ test('an elective group counts once in the week totals, by its subject with the 
   // Students take Biology (3 a week) or Computer (2 a week), side by side: 3 periods of the week.
   await map(await subject('BIO', 'Biology'), 3, 1);
   await map(await subject('CMP', 'Computer'), 2, 1);
+  // Six periods a day, Monday to Saturday: a 36-period week.
+  const { data: bell } = await db
+    .from('bell_template')
+    .insert({ tenant_id: tenantId, campus_id: campusId, shift: 'MORNING', code: 'STD', name: 'Standard', is_default: true })
+    .select('id')
+    .single();
+  await db.from('bell_period').insert(
+    [1, 2, 3, 4, 5, 6].map((n) => ({
+      bell_template_id: bell!.id, segment_ordinal: n, period_no: n, kind: 'TEACHING',
+      start_time: `${String(7 + n).padStart(2, '0')}:00`, end_time: `${String(7 + n).padStart(2, '0')}:40`,
+    })),
+  );
 
   await signInAs(page, owner.email);
   await page.goto('/academic-setup/curriculum');
   const row = page.getByTestId('periods-table').getByRole('row').filter({ has: page.getByRole('cell', { name: 'Class 9', exact: true }) });
-  await expect(row.getByTestId('week-total')).toHaveText(/^8\s*incl\. 3 elective$/);
+  await expect(row.getByTestId('week-total')).toHaveText(/^8 \/ 36\s*incl\. 3 elective$/);
 
-  // The same 8 under More options.
+  // The same 8 of the real 36 under More options.
   await page.getByText('More options: electives').click();
   await page.getByTestId('curriculum-class-trigger').click();
   await page.getByRole('option', { name: 'Class 9', exact: true }).click();
-  await expect(page.getByTestId('curriculum-total')).toHaveText(/Total weekly periods: 8 \//);
+  await expect(page.getByTestId('curriculum-total')).toHaveText('Total weekly periods: 8 / 36');
 });

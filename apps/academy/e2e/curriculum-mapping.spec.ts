@@ -62,7 +62,7 @@ test('an owner maps a subject onto class 9 and sees the weekly-period total upda
   await expect(row).toBeVisible();
   await expect(row).toContainText('6');
   await expect(row).toContainText('Compulsory');
-  await expect(page.getByTestId('curriculum-total')).toHaveText('Total weekly periods: 6 / 40');
+  await expect(page.getByTestId('curriculum-total')).toHaveText('Total weekly periods: 6'); // no school timings yet, so no week to compare with
 });
 
 test('submitting with no subject chosen shows a field error instead of silently doing nothing', async ({ page }) => {
