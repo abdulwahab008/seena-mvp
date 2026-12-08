@@ -29,8 +29,15 @@ test('an owner adds common subjects and sets every class’s weekly periods from
 
   await table.getByTestId('fill-typical').click();
   await expect(table.getByRole('row').nth(1).getByRole('cell').last()).toHaveText('48 / 48');
+  // Each stage gets its own subjects: Drawing until Class 5, Physics in Class 9, nothing guessed for Class 11.
+  const cell = (cls: string, subject: string) => table.getByRole('spinbutton', { name: `${cls} ${subject} periods a week`, exact: true });
+  await expect(cell('Class 5', 'Drawing')).not.toHaveValue('');
+  await expect(cell('Class 7', 'Drawing')).toHaveValue('');
+  await expect(cell('Class 9', 'Physics')).not.toHaveValue('');
+  await expect(cell('Class 7', 'Physics')).toHaveValue('');
+  await expect(table.getByRole('row').filter({ hasText: 'Class 11' }).getByRole('cell').last()).toHaveText('0 / 48');
   const firstEnglish = table.getByRole('spinbutton', { name: /English periods a week/ }).first();
-  await expect(firstEnglish).toHaveValue('9');
+  await expect(firstEnglish).not.toHaveValue('');
   await firstEnglish.fill('7');
   await table.getByTestId('save-periods').click();
   await expect(page.getByText('Subjects and periods saved.')).toBeVisible();

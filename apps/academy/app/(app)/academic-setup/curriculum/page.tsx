@@ -34,7 +34,7 @@ export default async function CurriculumPage() {
   const sessionId = sessions?.[0]?.id;
 
   const [{ data: classLevels }, { data: subjects }, { data: mappings }, { data: weeklyLoad }, { data: templates }, { data: rules }, { data: sections }] = await Promise.all([
-    supabase.from('class_level').select('id, code, name_en, ordinal').eq('is_active', true).order('ordinal'),
+    supabase.from('class_level').select('id, code, name_en, ordinal, board_stage').eq('is_active', true).order('ordinal'),
     supabase.from('subject').select('id, code, name_en').eq('is_active', true).order('name_en'),
     campusId && sessionId
       ? supabase

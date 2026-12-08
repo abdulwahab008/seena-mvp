@@ -9,22 +9,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { spreadPeriods } from '@/lib/weekly-periods';
+import { missingSubjects, subjectTemplate, templateName } from '@/lib/subject-templates';
 
-type ClassLevel = { id: string; name_en: string };
+type ClassLevel = { id: string; code: string; name_en: string; board_stage: string | null };
 type Subject = { id: string; name_en: string };
 type Mapping = { id: string; class_level_id: string; subject_id: string; weekly_periods: number };
-
-// How a typical Pakistani school weighs its subjects; scaled to each class's own week from the bell timings.
-const COMMON_SUBJECTS: Record<string, number> = {
-  English: 6,
-  Urdu: 6,
-  Mathematics: 6,
-  'General Science': 5,
-  Islamiyat: 3,
-  'Social Studies': 3,
-  Computer: 2,
-  'Nazra Quran': 3,
-};
 
 const key = (classLevelId: string, subjectId: string) => `${classLevelId}:${subjectId}`;
 
@@ -59,15 +48,17 @@ export function PeriodsTable({
   const totalOf = (c: string) => subjects.reduce((sum, s) => sum + valueOf(c, s.id), 0);
   const hasBellTimings = classLevels.some((c) => weeklyPeriods[c.id]);
 
-  // Shares out the periods a class still has free this week among its empty common subjects.
+  // Shares out the periods a class still has free this week among the empty subjects its stage usually studies.
   const fillTypical = () =>
     setDraft((d) => {
       const next = new Map(d);
       for (const c of classLevels) {
         const week = weeklyPeriods[c.id];
-        if (!week) continue;
-        const empty = subjects.filter((s) => COMMON_SUBJECTS[s.name_en] && !valueOf(c.id, s.id));
-        const parts = spreadPeriods(empty.map((s) => COMMON_SUBJECTS[s.name_en]!), week - totalOf(c.id));
+        const template = subjectTemplate(c);
+        if (!week || !template) continue;
+        const weightOf = (s: Subject) => template[templateName(s.name_en) ?? ''] ?? 0;
+        const empty = subjects.filter((s) => weightOf(s) && !valueOf(c.id, s.id));
+        const parts = spreadPeriods(empty.map(weightOf), week - totalOf(c.id));
         empty.forEach((s, i) => parts[i] && next.set(key(c.id, s.id), Math.min(12, parts[i])));
       }
       return next;
@@ -95,7 +86,7 @@ export function PeriodsTable({
       router.refresh();
     });
 
-  const missingCommon = Object.keys(COMMON_SUBJECTS).filter((n) => !subjects.some((s) => s.name_en.toLowerCase() === n.toLowerCase()));
+  const missingCommon = missingSubjects(classLevels, subjects.map((s) => s.name_en));
 
   return (
     <div className="space-y-4 rounded-lg border bg-card p-4" data-testid="periods-table">
@@ -123,7 +114,7 @@ export function PeriodsTable({
             Add common subjects ({missingCommon.length})
           </Button>
         )}
-        {subjects.some((s) => COMMON_SUBJECTS[s.name_en]) &&
+        {subjects.some((s) => templateName(s.name_en)) &&
           (hasBellTimings ? (
             <Button type="button" variant="ghost" disabled={pending} onClick={fillTypical} data-testid="fill-typical">
               Fill typical periods
@@ -134,6 +125,11 @@ export function PeriodsTable({
             </p>
           ))}
       </div>
+
+      <p className="text-xs text-muted-foreground">
+        Typical subjects follow each class&apos;s stage: Drawing up to Class 5, General Knowledge until Class 3, Science and Social Studies from Class 4,
+        and Physics, Chemistry and Biology in Classes 9 and 10. Leave a box empty if a class doesn&apos;t study that subject.
+      </p>
 
       {subjects.length === 0 ? (
         <p className="text-sm text-muted-foreground">No subjects yet. Add the common ones with one click, or type your own above.</p>
