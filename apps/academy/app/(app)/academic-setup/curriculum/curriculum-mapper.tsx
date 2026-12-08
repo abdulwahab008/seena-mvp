@@ -34,7 +34,6 @@ import {
   GraduationCap,
 } from 'lucide-react';
 
-const WEEKLY_SLOT_LIMIT = 40;
 
 type ClassLevel = { id: string; code: string; name_en: string; ordinal: number };
 type Subject = { id: string; code: string; name_en: string };
@@ -55,6 +54,7 @@ export function CurriculumMapper({
   subjects,
   mappings,
   weeklyLoad,
+  weeklyPeriods,
 }: {
   campusId: string;
   sessionId: string;
@@ -62,6 +62,7 @@ export function CurriculumMapper({
   subjects: Subject[];
   mappings: Mapping[];
   weeklyLoad: WeeklyLoad[];
+  weeklyPeriods: Record<string, number | null>;
 }) {
   const [pending, startTransition] = useTransition();
   const [classLevelId, setClassLevelId] = useState(classLevels[0]?.id ?? '');
@@ -79,6 +80,7 @@ export function CurriculumMapper({
     [mappings, classLevelId]
   );
   const total = weeklyLoad.find((w) => w.class_level_id === classLevelId)?.total_weekly_periods ?? 0;
+  const week = weeklyPeriods[classLevelId] ?? null;
   const compulsoryCount = rows.filter((r) => r.is_compulsory).length;
   const electiveCount = rows.filter((r) => !r.is_compulsory).length;
 
@@ -307,13 +309,13 @@ export function CurriculumMapper({
           <div
             data-testid="curriculum-total"
             className={`text-xs font-semibold px-3.5 py-1.5 rounded-xl border flex items-center gap-2 ${
-              total > WEEKLY_SLOT_LIMIT
+              week !== null && total > week
                 ? 'bg-destructive/10 text-destructive border-destructive/30'
                 : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25'
             }`}
           >
             <Clock className="w-3.5 h-3.5" />
-            <span>Total weekly periods: {total} / {WEEKLY_SLOT_LIMIT}</span>
+            <span>Total weekly periods: {week !== null ? `${total} / ${week}` : total}</span>
           </div>
         </div>
 

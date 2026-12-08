@@ -123,6 +123,7 @@ export default async function CurriculumPage() {
                 subjects={subjects ?? []}
                 mappings={mappings ?? []}
                 weeklyLoad={weeklyLoad ?? []}
+                weeklyPeriods={weeklyPeriods}
               />
             </div>
           </details>
