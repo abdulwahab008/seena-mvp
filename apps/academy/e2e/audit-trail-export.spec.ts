@@ -80,7 +80,7 @@ test('an owner requests an audit trail export, generates it, and gets a download
   // AC1: the export lists in "Recent exports", newest first.
   const jobCard = page.getByTestId(/^export-job-/).first();
   await expect(jobCard).toBeVisible();
-  await expect(jobCard).toContainText('app_user');
+  await expect(jobCard).toContainText('app user');
   await expect(jobCard).toContainText('Completed');
   await expect(jobCard.getByRole('link', { name: 'Download' })).toBeVisible();
 });

@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -23,6 +24,9 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
   const r = data as unknown as Receipt;
   return (
     <div className="mx-auto max-w-xl space-y-4">
+      <Link href="/inventory/sales" className="text-sm text-muted-foreground hover:underline print:hidden">
+        ← All counter sales
+      </Link>
       <Card data-testid="receipt">
         <CardHeader>
           <CardTitle className="flex items-center justify-between text-base">
@@ -38,22 +42,22 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
               {r.student.name} · GR {r.student.gr_number}
             </p>
             <p className="text-muted-foreground">
-              Class {r.student.class ?? '—'} · {formatDateTimePk(r.sold_at)} · {r.settlement === 'cash' ? 'Cash' : 'Charged to fee'}
+              {r.student.class ? (/^class\b/i.test(r.student.class) ? r.student.class : `Class ${r.student.class}`) : 'No class'} · {formatDateTimePk(r.sold_at)} · {r.settlement === 'cash' ? 'Cash' : 'Charged to fee'}
             </p>
           </div>
           <table className="w-full">
             <tbody>
               {r.lines.map((l) => (
                 <tr key={l.item_id} className="border-t">
-                  <td className="py-1">
+                  <td className="py-2 pr-3">
                     {l.name}
                     {l.size ? ` (${l.size})` : ''}
                     {l.from_package ? ' · from admission package' : ''}
                   </td>
-                  <td className="text-right">
+                  <td className="whitespace-nowrap px-3 py-2 text-right text-muted-foreground">
                     {Number(l.qty)} × {pkr(l.unit_price_paisa)}
                   </td>
-                  <td className="text-right">{pkr(l.amount_paisa)}</td>
+                  <td className="whitespace-nowrap py-2 pl-3 text-right">{pkr(l.amount_paisa)}</td>
                 </tr>
               ))}
             </tbody>

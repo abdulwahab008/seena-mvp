@@ -1,3 +1,4 @@
+import { ASSET_CATEGORIES, assetCategoryLabel } from '@/lib/asset-category';
 import Link from 'next/link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
@@ -84,7 +85,7 @@ export default async function AssetsPage() {
                 { name: 'campusId', label: 'Campus', type: 'select', required: true, defaultValue: (await pickActiveCampus(campuses))?.id, options: (campuses ?? []).map((c) => ({ value: c.id, label: c.name })) },
                 { name: 'tagNo', label: 'Tag number' },
                 { name: 'name', label: 'Name' },
-                { name: 'category', label: 'Category', type: 'select', required: true, options: ['furniture', 'it', 'lab', 'vehicle', 'building', 'other'].map((c) => ({ value: c, label: c })) },
+                { name: 'category', label: 'Category', type: 'select', required: true, options: ASSET_CATEGORIES.map((c) => ({ value: c, label: assetCategoryLabel(c) })) },
                 { name: 'purchasedOn', label: 'Purchased on', type: 'date' },
                 { name: 'costPkr', label: 'Capitalised cost (PKR)', type: 'number' },
                 { name: 'lifeMonths', label: 'Useful life (months)', type: 'number' },

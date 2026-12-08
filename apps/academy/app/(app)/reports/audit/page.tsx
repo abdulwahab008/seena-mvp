@@ -20,6 +20,10 @@ export default async function ReportAuditPage({ searchParams }: { searchParams: 
     supabase.from('report_audit_alert').select('id, user_id, report_keys, pii_report_count, created_at').order('created_at', { ascending: false }).limit(20),
   ]);
 
+  const ids = [...new Set([...(rows ?? []), ...(alerts ?? [])].map((r) => r.user_id))];
+  const { data: people } = ids.length ? await supabase.from('app_user').select('user_id, full_name').in('user_id', ids) : { data: [] };
+  const nameOf = (id: string) => people?.find((p) => p.user_id === id)?.full_name ?? 'Former user';
+
   const exportHref = `/api/reports/audit/export?${new URLSearchParams(Object.entries(sp).filter(([, v]) => Boolean(v)) as [string, string][]).toString()}`;
 
   return (
@@ -37,7 +41,7 @@ export default async function ReportAuditPage({ searchParams }: { searchParams: 
           <CardContent className="space-y-1 text-sm" data-testid="pii-alerts">
             {(alerts ?? []).map((a) => (
               <p key={a.id}>
-                User {a.user_id} exported {a.pii_report_count} reports ({a.report_keys.join(', ')}) — {formatDateTimePk(a.created_at)}
+                {nameOf(a.user_id)} exported {a.pii_report_count} reports ({a.report_keys.join(', ')}) — {formatDateTimePk(a.created_at)}
               </p>
             ))}
           </CardContent>
@@ -89,7 +93,7 @@ export default async function ReportAuditPage({ searchParams }: { searchParams: 
               {(rows ?? []).map((r) => (
                 <tr key={r.id} className="border-t" data-testid="audit-row">
                   <td className="p-2">{formatDateTimePk(r.executed_at)}</td>
-                  <td className="p-2 font-mono text-xs">{r.user_id.slice(0, 8)}</td>
+                  <td className="p-2">{nameOf(r.user_id)}</td>
                   <td className="p-2">{r.report_key}</td>
                   <td className="p-2">{r.row_count}</td>
                   <td className="p-2">{r.destination}</td>

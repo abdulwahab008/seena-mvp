@@ -45,7 +45,7 @@ export default async function PortalHostelPage() {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-xl font-semibold">{t(lang, 'hostel.title')}</h2>
+      <h2 className="text-xl font-semibold tracking-tight">{t(lang, 'hostel.title')}</h2>
 
       <Card>
         <CardHeader>

@@ -47,7 +47,8 @@ export function ReceiptsDesk({
   receipts: initialReceipts,
   deadLetters: initialDeadLetters,
   role,
-}: ReceiptsDeskProps) {
+  testTools = false,
+}: ReceiptsDeskProps & { testTools?: boolean }) {
   const [activeTab, setActiveTab] = useState<'stats' | 'receipts' | 'dead_letters'>('stats');
   const [isSweeping, setIsSweeping] = useState(false);
   const [isSimulating, setIsSimulating] = useState(false);
@@ -117,7 +118,7 @@ export function ReceiptsDesk({
             Delivery Receipt Ingestion & Analytics
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Asynchronous DLR ingestion, monotonic state transitions, dead-letter audit & 24h stale sweeper.
+            Delivery reports from the SMS and WhatsApp providers, and the messages that could not be delivered.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -126,7 +127,7 @@ export function ReceiptsDesk({
             disabled={isSweeping}
             className="inline-flex items-center justify-center rounded-md bg-amber-600 hover:bg-amber-700 text-white text-xs font-medium px-3 py-2 shadow-sm transition-colors disabled:opacity-50"
           >
-            {isSweeping ? 'Sweeping...' : 'Run Stale Sweeper (24h)'}
+            {isSweeping ? 'Checking…' : 'Mark messages stuck for 24 hours as failed'}
           </button>
         </div>
       </div>
@@ -202,10 +203,12 @@ export function ReceiptsDesk({
               : 'border-transparent text-muted-foreground hover:text-foreground'
           }`}
         >
-          Dead-Letter Queue ({initialDeadLetters.length})
+          Not delivered ({initialDeadLetters.length})
         </button>
       </div>
 
+      {testTools && (
+        <>
       {/* Quick Test Ingestion Bar */}
       <form onSubmit={handleSimulateReceipt} className="p-4 border rounded-lg bg-muted/40 space-y-3">
         <div className="text-xs font-semibold text-foreground uppercase tracking-wider">
@@ -260,6 +263,8 @@ export function ReceiptsDesk({
           </div>
         </div>
       </form>
+        </>
+      )}
 
       {/* Tab 1: Stats Table */}
       {activeTab === 'stats' && (

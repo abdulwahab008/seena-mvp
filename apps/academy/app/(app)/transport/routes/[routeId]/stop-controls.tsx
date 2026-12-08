@@ -8,7 +8,7 @@ import { moveStop, removeStop } from '../actions';
 export function StopControls({ routeId, stopId, seq, count }: { routeId: string; stopId: string; seq: number; count: number }) {
   const [target, setTarget] = useState(String(seq));
   return (
-    <span className="flex flex-wrap items-center gap-1">
+    <span className="flex items-center gap-1 whitespace-nowrap">
       {seq > 1 && <ActionButton label="Up" testId={`stop-up-${seq}`} action={() => moveStop(routeId, stopId, seq - 1)} />}
       {seq < count && <ActionButton label="Down" testId={`stop-down-${seq}`} action={() => moveStop(routeId, stopId, seq + 1)} />}
       <input

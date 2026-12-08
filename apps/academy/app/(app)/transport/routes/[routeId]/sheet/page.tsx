@@ -1,3 +1,4 @@
+import { humanize } from '@/lib/utils';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
 import { loose, pkr } from '@/lib/transport/rpc';
@@ -34,7 +35,7 @@ export default async function RouteSheetPage({ params }: { params: Promise<{ rou
         <h2 className="text-2xl font-semibold">
           {route.code} · {route.name}
         </h2>
-        <p className="text-sm">Shift: {route.shift}</p>
+        <p className="text-sm">Shift: {humanize(route.shift)}</p>
         {crew && (
           <p className="text-sm" data-testid="sheet-crew">
             Vehicle {crew.vehicle_reg_no} · Driver {crew.driver_name} {crew.driver_phone ?? ''} · CNIC {crew.driver_cnic ?? '-'}
@@ -43,7 +44,7 @@ export default async function RouteSheetPage({ params }: { params: Promise<{ rou
           </p>
         )}
       </header>
-      <table className="w-full border-collapse text-sm">
+      <table className="w-full border-collapse text-sm [&_td]:px-2 [&_td]:py-1 [&_th]:px-2 [&_th]:py-1">
         <thead>
           <tr className="border-b text-left">
             <th className="py-1">#</th>

@@ -101,7 +101,7 @@ export function OnboardingView({
   return (
     <div className="space-y-4">
       <p className="text-sm font-medium" data-testid="onboarding-progress">
-        {stepsResolved}/{steps.length} complete
+        First-day checklist: {stepsResolved} of {steps.length} steps done
       </p>
       {complete && (
         <Card className="border-green-600">

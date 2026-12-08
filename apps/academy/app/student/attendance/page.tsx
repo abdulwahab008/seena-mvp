@@ -47,7 +47,7 @@ export default async function StudentAttendancePage() {
   const days = records ?? [];
   const presentCount = days.filter((d) => d.status === 'present' || d.status === 'excused').length;
   const totalCount = days.length;
-  const attendanceRate = totalCount > 0 ? Math.round((presentCount / totalCount) * 100) : 100;
+  const attendanceRate = totalCount > 0 ? Math.round((presentCount / totalCount) * 100) : null;
 
   return (
     <div className="space-y-6">
@@ -64,7 +64,7 @@ export default async function StudentAttendancePage() {
             <CardTitle className="text-xs font-medium text-muted-foreground">Attendance Rate</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{attendanceRate}%</div>
+            <div className="text-2xl font-bold">{attendanceRate === null ? "—" : `${attendanceRate}%`}</div>
             <p className="text-xs text-muted-foreground mt-1">Based on recent {totalCount} school days</p>
           </CardContent>
         </Card>

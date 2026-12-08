@@ -273,7 +273,7 @@ export function ImpersonationView({
         <CardHeader>
           <CardTitle>Impersonation log</CardTitle>
           <CardDescription>
-            AC6 — every session that has ever been opened against this school: who acted as whom, from when to when, how it ended,
+            Every session that has ever been opened against this school: who acted as whom, from when to when, how it ended,
             and what it touched. Blocked counts the money and results changes that were refused.
           </CardDescription>
         </CardHeader>

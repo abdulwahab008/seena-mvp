@@ -36,7 +36,7 @@ export function MenuEditor({ campusId, weekStart, initial, published }: { campus
   return (
     <div className="space-y-3" data-testid="menu-editor">
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="w-full min-w-[720px] text-sm">
           <thead>
             <tr className="text-left text-muted-foreground">
               <th className="py-1">Day</th>

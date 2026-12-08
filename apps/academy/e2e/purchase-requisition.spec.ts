@@ -70,7 +70,7 @@ test('requisition approval chain, purchase order and a short goods receipt', asy
   // the Director approves, converts to a PO, and receives 92 of 100
   await page.goto(reqUrl);
   await page.getByTestId('req-approve').click();
-  await expect(page.getByTestId('req-status')).toHaveText('approved');
+  await expect(page.getByTestId('req-status')).toHaveText('Approved');
   await page.getByTestId('po-form').getByLabel('Vendor').selectOption({ label: 'Chair Traders' });
   // the PO is created by a server action: wait for that request to finish before navigating away, or the navigation cancels it
   const poSaved = page.waitForResponse((r) => r.request().method() === 'POST');

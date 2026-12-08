@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { readExamSubjectSetup } from '@/lib/exams/subject-query';
 import { SubjectSetup } from './subject-setup';
@@ -66,7 +67,7 @@ export default async function ExamSubjectsPage({ searchParams }: { searchParams:
       <div className="space-y-6">
         <h1 className="text-2xl font-semibold">Exam subjects</h1>
         <p className="text-sm text-muted-foreground" data-testid="exam-subjects-no-term">
-          No activated exam term found for this campus and session. Define and activate a term set first.
+          No exam term is active for this campus and session yet. <Link href="/exams/terms" className="font-medium text-foreground underline">Set up and activate one under Exam Terms</Link>.
         </p>
       </div>
     );

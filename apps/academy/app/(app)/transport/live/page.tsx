@@ -26,11 +26,11 @@ export default async function LiveTrackingPage() {
       <div>
         <h1 className="text-2xl font-semibold">Live bus tracking</h1>
         <p className="text-sm text-muted-foreground">
-          A landing place for GPS pings so tracking can be switched on without reworking transport. Parents see only the bus on their child&apos;s route.
+          Where each school bus is, from the GPS trackers fitted to them. Parents see only the bus on their child&apos;s route.
         </p>
         <p className="mt-2 text-sm" data-testid="gps-flag">
           Status: <Badge variant={enabled ? 'success' : 'outline'}>{enabled ? 'on' : 'off'}</Badge>
-          {!enabled && <span className="ms-2 text-muted-foreground">While off, the ingest endpoint answers 404 and stores nothing. Ask your platform administrator to enable the transport_gps feature.</span>}
+          {!enabled && <span className="ms-2 text-muted-foreground">Live tracking is not switched on for your school. Ask Classora support to turn it on.</span>}
         </p>
       </div>
 
@@ -112,9 +112,13 @@ export default async function LiveTrackingPage() {
             <CardTitle className="text-base">Device keys</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
-            <p className="text-muted-foreground">
-              Trackers or the vendor&apos;s cloud post batches of up to 100 pings to <code>/api/webhooks/transport/gps</code> with the key below in the <code>x-device-key</code> header (or an HMAC <code>x-signature</code> with <code>?tenant_id=</code>). Pings may arrive out of order; repeats are ignored.
-            </p>
+            <p className="text-muted-foreground">Create a key for each tracker and give it to whoever installs the trackers.</p>
+            <details className="text-muted-foreground">
+              <summary className="cursor-pointer">Technical details for your tracker supplier</summary>
+              <p className="mt-2">
+                Trackers or the vendor&apos;s cloud post batches of up to 100 pings to <code>/api/webhooks/transport/gps</code> with the key below in the <code>x-device-key</code> header (or an HMAC <code>x-signature</code> with <code>?tenant_id=</code>). Pings may arrive out of order; repeats are ignored.
+              </p>
+            </details>
             <KeyForm />
           </CardContent>
         </Card>

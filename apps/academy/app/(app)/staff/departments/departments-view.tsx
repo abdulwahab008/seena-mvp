@@ -383,7 +383,7 @@ export function DepartmentsView({
             data-testid="add-department-button"
           >
             <Plus className="h-4 w-4" />
-            + New Department
+            New department
           </Button>
         </div>
       </div>
@@ -394,7 +394,7 @@ export function DepartmentsView({
           {searchQuery.trim() ? (
             <>No departments found matching &ldquo;{searchQuery}&rdquo;.</>
           ) : (
-            <>No departments yet. Use &ldquo;+ New Department&rdquo; to add your first, e.g. Science or Administration.</>
+            <>No departments yet. Use &ldquo;New department&rdquo; to add your first, e.g. Science or Administration.</>
           )}
         </div>
       ) : viewMode === 'grid' ? (

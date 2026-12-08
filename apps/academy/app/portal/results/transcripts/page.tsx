@@ -17,7 +17,7 @@ export default async function PortalTranscriptsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-semibold">Transcripts</h2>
+        <h2 className="text-xl font-semibold tracking-tight">Transcripts</h2>
         <p className="text-sm text-muted-foreground">
           Transcripts the school has issued for your child.{' '}
           <Link href="/portal/results" className="underline">

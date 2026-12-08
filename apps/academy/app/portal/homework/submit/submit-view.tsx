@@ -12,7 +12,15 @@ type SearchParams = { homework?: string; enrolment?: string };
 // Shared with the student portal, which reaches the same RPCs as the student themselves.
 export async function SubmitHomeworkView({ sp, backHref }: { sp: SearchParams; backHref: string }) {
   const ids = z.object({ homework: z.string().uuid(), enrolment: z.string().uuid() }).safeParse(sp);
-  if (!ids.success) return <p className="text-sm text-muted-foreground">Open this page from a homework assignment.</p>;
+  if (!ids.success)
+    return (
+      <div className="space-y-3 rounded-lg border border-dashed p-6 text-center text-sm">
+        <p className="text-muted-foreground">Choose a homework assignment first, then submit your work from there.</p>
+        <Link href={backHref} className="font-medium underline">
+          Go to Homework
+        </Link>
+      </div>
+    );
 
   const supabase = await supabaseServer();
   const [{ data: hw }, { data: submission }] = await Promise.all([

@@ -51,7 +51,7 @@ export default async function PortalCircularsPage() {
   return (
     <div className="space-y-6">
       <div className="border-b pb-4">
-        <h2 className="text-xl font-bold tracking-tight text-foreground">Official School Circulars</h2>
+        <h2 className="text-xl font-semibold tracking-tight">Circulars</h2>
         <p className="text-sm text-muted-foreground">
           View official school notices, announcements, and attached documents for your enrolled children.
         </p>

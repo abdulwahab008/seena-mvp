@@ -1,3 +1,4 @@
+import { NoChild } from '../no-child';
 import Link from 'next/link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -158,14 +159,12 @@ export default async function PortalAttendancePage({
   return (
     <div className="space-y-6" data-testid="portal-attendance-page">
       <div>
-        <h2 className="text-2xl font-semibold tracking-tight">Attendance</h2>
+        <h2 className="text-xl font-semibold tracking-tight">Attendance</h2>
         <p className="text-sm text-muted-foreground">Child attendance history and session percentage.</p>
       </div>
 
       {children.length === 0 ? (
-        <p className="text-sm text-muted-foreground" data-testid="portal-attendance-empty">
-          No enrolled child found on this account.
-        </p>
+        <NoChild testId="portal-attendance-empty" />
       ) : (
         <>
           {/* Multi-child switcher */}

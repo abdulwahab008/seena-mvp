@@ -7,6 +7,8 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ContactForm, DoneButton, TaskForm } from './office-forms';
 import { CATEGORY_LABEL, type ContactInput } from './schema';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,9 +38,9 @@ export default async function OfficePage({ searchParams }: { searchParams: Promi
           <CardContent className="space-y-4">
             <TaskForm staff={(staff ?? []).map((s) => ({ id: s.user_id, name: s.full_name }))} />
             {(tasks ?? []).length === 0 ? (
-              <p className="text-sm text-muted-foreground">Nothing to do.</p>
+              <p className="border-t pt-4 text-sm text-muted-foreground">Nothing to do.</p>
             ) : (
-              <ul className="space-y-2">
+              <ul className="space-y-2 border-t pt-4">
                 {(tasks ?? []).map((t) => (
                   <li key={t.id} className="flex items-center justify-between gap-2 rounded-md border p-2 text-sm" data-testid="team-task">
                     <span>
@@ -61,11 +63,11 @@ export default async function OfficePage({ searchParams }: { searchParams: Promi
           </CardHeader>
           <CardContent className="space-y-4">
             <ContactForm />
-            <form method="get" className="flex gap-2 text-sm">
-              <input name="q" defaultValue={q} placeholder="Search name or organisation" aria-label="Search contacts" className="h-9 flex-1 rounded-md border bg-background px-2" />
-              <button type="submit" className="h-9 rounded-md border px-3">
+            <form method="get" className="flex gap-2 border-t pt-4">
+              <Input name="q" defaultValue={q} placeholder="Search name or organisation" aria-label="Search contacts" className="flex-1" />
+              <Button type="submit" variant="outline">
                 Search
-              </button>
+              </Button>
             </form>
             {(contactRows ?? []).length === 0 ? (
               <p className="text-sm text-muted-foreground">{q ? 'No contact matches.' : 'No contacts yet.'}</p>

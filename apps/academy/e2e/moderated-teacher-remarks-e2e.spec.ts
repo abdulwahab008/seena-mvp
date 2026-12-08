@@ -182,7 +182,7 @@ test.describe('FR-N08: Moderated Teacher Remarks & Guardian Portal', () => {
 
     // ── STEP 2: Verify Remark is ABSENT from Guardian Portal before approval (AC 1) ──
     await signInAs(parentEmail, '/portal/remarks');
-    await expect(page.getByRole('heading', { name: 'Teacher Remarks' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Teacher remarks' })).toBeVisible();
     await expect(page.getByText('No teacher remarks have been published for your child yet.')).toBeVisible();
     await expect(page.getByText(remarkBody1)).not.toBeVisible();
 

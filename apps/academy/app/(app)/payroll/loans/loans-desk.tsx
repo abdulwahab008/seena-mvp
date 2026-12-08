@@ -1,5 +1,6 @@
 'use client';
 
+import { pkr } from '@/lib/rpc-action';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -44,11 +45,7 @@ export function LoansDesk({ initialLoans, staffList }: Props) {
   const totalOutstandingPaisa = loans.reduce((acc, l) => acc + Number(l.outstanding_paisa || 0), 0);
 
   const formatPkr = (paisa: number) => {
-    return new Intl.NumberFormat('en-PK', {
-      style: 'currency',
-      currency: 'PKR',
-      maximumFractionDigits: 0,
-    }).format(paisa / 100);
+    return pkr(paisa);
   };
 
   const handleCreateSubmit = (e: React.FormEvent<HTMLFormElement>) => {

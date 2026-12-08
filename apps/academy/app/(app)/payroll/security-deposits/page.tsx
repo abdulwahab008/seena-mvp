@@ -1,3 +1,4 @@
+import { pkr } from '@/lib/rpc-action';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
 import { getCurrentActor, one } from '@/lib/hr/current-role';
@@ -12,8 +13,6 @@ import { DepositForm } from './deposit-form';
 export const dynamic = 'force-dynamic';
 
 const ROLES = ['super_admin', 'owner', 'principal', 'hr_manager', 'accountant'];
-const pkr = (paisa: number) => new Intl.NumberFormat('en-PK', { style: 'currency', currency: 'PKR', maximumFractionDigits: 0 }).format(paisa / 100);
-
 export default async function SecurityDepositsPage() {
   const actor = await getCurrentActor();
   if (!actor || !ROLES.includes(actor.role)) notFound();

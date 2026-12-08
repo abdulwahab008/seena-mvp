@@ -91,8 +91,8 @@ export function RequisitionForm({
       </div>
       <div className="space-y-2">
         {lines.map((l, i) => (
-          <div key={i} className="grid grid-cols-12 gap-2" data-testid="req-line">
-            <select aria-label={`Item ${i + 1}`} value={l.itemId} onChange={(e) => patch(i, { itemId: e.target.value, description: l.description || items.find((it) => it.value === e.target.value)?.name || '' })} className={`${control} col-span-3`}>
+          <div key={i} className="grid grid-cols-2 items-center gap-2 sm:grid-cols-[minmax(8rem,1fr)_minmax(9rem,1.4fr)_5rem_7rem_auto]" data-testid="req-line">
+            <select aria-label={`Item ${i + 1}`} value={l.itemId} onChange={(e) => patch(i, { itemId: e.target.value, description: l.description || items.find((it) => it.value === e.target.value)?.name || '' })} className={`${control} col-span-2 sm:col-span-1`}>
               <option value="">Not in stock list</option>
               {items.map((it) => (
                 <option key={it.value} value={it.value}>
@@ -100,10 +100,10 @@ export function RequisitionForm({
                 </option>
               ))}
             </select>
-            <input aria-label={`Description ${i + 1}`} placeholder="Description" value={l.description} onChange={(e) => patch(i, { description: e.target.value })} className={`${control} col-span-4`} />
-            <input aria-label={`Quantity ${i + 1}`} type="number" min={0} step="any" value={l.qty} onChange={(e) => patch(i, { qty: e.target.value })} className={`${control} col-span-2`} />
-            <input aria-label={`Unit cost ${i + 1} (PKR)`} type="number" min={0} step="any" placeholder="PKR each" value={l.estUnitCostPkr} onChange={(e) => patch(i, { estUnitCostPkr: e.target.value })} className={`${control} col-span-2`} />
-            <Button type="button" variant="ghost" size="sm" className="col-span-1" disabled={lines.length === 1} onClick={() => setLines(lines.filter((_, idx) => idx !== i))}>
+            <input aria-label={`Description ${i + 1}`} placeholder="Description" value={l.description} onChange={(e) => patch(i, { description: e.target.value })} className={`${control} col-span-2 sm:col-span-1`} />
+            <input aria-label={`Quantity ${i + 1}`} type="number" min={0} step="any" value={l.qty} onChange={(e) => patch(i, { qty: e.target.value })} placeholder="Qty" className={control} />
+            <input aria-label={`Unit cost ${i + 1} (PKR)`} type="number" min={0} step="any" placeholder="PKR each" value={l.estUnitCostPkr} onChange={(e) => patch(i, { estUnitCostPkr: e.target.value })} className={control} />
+            <Button type="button" variant="ghost" size="sm" disabled={lines.length === 1} onClick={() => setLines(lines.filter((_, idx) => idx !== i))}>
               Remove
             </Button>
           </div>
@@ -206,13 +206,13 @@ export function ThresholdForm({ initial }: { initial: { uptoPkr: string; role: s
   return (
     <div className="space-y-3" data-testid="threshold-form">
       {tiers.map((t, i) => (
-        <div key={i} className="grid grid-cols-12 items-end gap-2">
-          <div className="col-span-3 text-sm text-muted-foreground">Tier {i + 1}</div>
-          <div className="col-span-4 space-y-1">
+        <div key={i} className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[4rem_1fr_1fr_auto]">
+          <div className="col-span-2 pb-2 text-sm text-muted-foreground sm:col-span-1">Tier {i + 1}</div>
+          <div className="space-y-1">
             <Label htmlFor={`tier-limit-${i}`}>Up to (PKR)</Label>
             <input id={`tier-limit-${i}`} type="number" min={0} placeholder={i === tiers.length - 1 ? 'No limit' : ''} value={t.uptoPkr} onChange={(e) => patch(i, { uptoPkr: e.target.value })} className={control} />
           </div>
-          <div className="col-span-4 space-y-1">
+          <div className="space-y-1">
             <Label htmlFor={`tier-role-${i}`}>Approver</Label>
             <select id={`tier-role-${i}`} value={t.role} onChange={(e) => patch(i, { role: e.target.value })} className={control}>
               {ROLES.map((r) => (
@@ -222,7 +222,7 @@ export function ThresholdForm({ initial }: { initial: { uptoPkr: string; role: s
               ))}
             </select>
           </div>
-          <Button type="button" variant="ghost" size="sm" className="col-span-1" disabled={tiers.length === 1} onClick={() => setTiers(tiers.filter((_, idx) => idx !== i))}>
+          <Button type="button" variant="ghost" size="sm" disabled={tiers.length === 1} onClick={() => setTiers(tiers.filter((_, idx) => idx !== i))}>
             Remove
           </Button>
         </div>

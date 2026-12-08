@@ -1,3 +1,5 @@
+import Link from 'next/link';
+import { AuthShell } from '@/components/auth-shell';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { supabaseServer } from '@/lib/supabase/server';
 import { ActivateForm } from './activate-form';
@@ -9,27 +11,33 @@ export default async function GuardianActivatePage({ params }: { params: Promise
 
   if (!data || !data.valid || !data.phone_e164) {
     return (
-      <div className="flex min-h-screen items-center justify-center p-4">
-        <Card className="w-full max-w-sm">
-          <CardHeader>
-            <CardTitle>Invite not valid</CardTitle>
-            <CardDescription>This activation link has expired, was already used, or does not exist. Ask the school to send a new one.</CardDescription>
-          </CardHeader>
-        </Card>
-      </div>
+      <AuthShell
+        title="Invitation not valid"
+        description="This activation link has expired, was already used, or does not exist. Ask the school to send a new one."
+        footer={
+          <Link href="/login" className="font-medium text-foreground underline">
+            Back to sign in
+          </Link>
+        }
+      >
+        {null}
+      </AuthShell>
     );
   }
 
   if (data.locked) {
     return (
-      <div className="flex min-h-screen items-center justify-center p-4">
-        <Card className="w-full max-w-sm">
-          <CardHeader>
-            <CardTitle>Too many attempts</CardTitle>
-            <CardDescription>This invite is temporarily locked after too many wrong codes. Try again in 30 minutes.</CardDescription>
-          </CardHeader>
-        </Card>
-      </div>
+      <AuthShell
+        title="Too many attempts"
+        description="This invite is temporarily locked after too many wrong codes. Try again in 30 minutes."
+        footer={
+          <Link href="/login" className="font-medium text-foreground underline">
+            Back to sign in
+          </Link>
+        }
+      >
+        {null}
+      </AuthShell>
     );
   }
 

@@ -233,7 +233,7 @@ export function LeaveDashboard({
       : []),
     {
       id: 'policies',
-      label: `Policies & Quotas (${dynamicPaidQuota}d Paid)`,
+      label: 'Leave types & quotas',
       icon: ShieldCheck,
     },
   ];
@@ -242,33 +242,21 @@ export function LeaveDashboard({
     <div className="space-y-6">
       {/* Page Header */}
       <PageHeader
-        title="Staff Leave & Policy Management"
-        description="Comprehensive portal for leave requests, balance tracking, dynamic quota management, and school policy enforcement."
+        title="Leave"
+        description={isApprover ? 'Approve requests, apply for leave for yourself or a colleague, and set up leave types.' : 'Apply for leave and see your balances.'}
         actions={
           isApprover ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                size="sm"
-                onClick={() => {
-                  setSelectedPolicyForEdit(null);
-                  setPolicyModalOpen(true);
-                }}
-                className="gap-1.5 text-xs h-9"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Add Leave Policy
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleSyncPolicies}
-                disabled={syncing}
-                className="gap-1.5 text-xs h-9"
-              >
-                <RotateCcw className={cn('h-3.5 w-3.5', syncing && 'animate-spin')} />
-                {syncing ? 'Adding…' : 'Add standard leave types'}
-              </Button>
-            </div>
+            <Button
+              size="sm"
+              onClick={() => {
+                setSelectedPolicyForEdit(null);
+                setPolicyModalOpen(true);
+              }}
+              className="gap-1.5"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add leave type
+            </Button>
           ) : undefined
         }
       />
@@ -556,7 +544,7 @@ export function LeaveDashboard({
                       className="text-xs h-8 gap-1.5"
                     >
                       <Plus className="h-3.5 w-3.5" />
-                      Add Leave Policy
+                      Add leave type
                     </Button>
                     <Button
                       variant="outline"

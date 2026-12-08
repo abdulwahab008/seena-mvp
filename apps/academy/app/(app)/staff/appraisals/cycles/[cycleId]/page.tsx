@@ -147,7 +147,7 @@ export default async function AppraisalCyclePage({ params, searchParams }: { par
             </div>
             {report.excluded_count > 0 && (
               <p className="text-muted-foreground" data-testid="report-excluded">
-                Not in this cycle (under {report.min_service_days} days of service at {report.closes_on}): {report.excluded.map((e) => `${e.name} (${e.service_days} days)`).join(', ')}. They are left out of every figure above.
+                Not in this cycle (under {report.min_service_days} days of service at {formatDatePk(report.closes_on)}): {report.excluded.map((e) => `${e.name} (${e.service_days} days)`).join(', ')}. They are left out of every figure above.
               </p>
             )}
           </CardContent>

@@ -52,7 +52,7 @@ export default async function PacketsPage({ searchParams }: { searchParams: Prom
       <div className="space-y-6">
         <h1 className="text-2xl font-semibold">Report card packets</h1>
         <p className="text-sm text-muted-foreground" data-testid="packets-no-term">
-          No activated exam term found for this campus and session.
+          No exam term is active for this campus and session yet. <Link href="/exams/terms" className="font-medium text-foreground underline">Set up and activate one under Exam Terms</Link>.
         </p>
       </div>
     );

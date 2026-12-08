@@ -1,3 +1,4 @@
+import { humanize } from '@/lib/utils';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
@@ -38,8 +39,8 @@ export default async function StaffExitPage({ params }: { params: Promise<{ exit
             Exit: {staff?.full_name}
           </h1>
           <p className="text-sm text-muted-foreground">
-            {staff?.employee_code} · {exit.exit_type.replace('_', ' ')} · last working date {exit.last_working_date}
-            {exit.notice_date ? ` · notice given ${exit.notice_date}` : ''}
+            {staff?.employee_code} · {humanize(exit.exit_type)} · last working date {formatDatePk(exit.last_working_date)}
+            {exit.notice_date ? ` · notice given ${formatDatePk(exit.notice_date)}` : ''}
           </p>
           <p className="text-sm">
             <Link href={`/staff/${exit.staff_id}`} className="underline">
@@ -48,7 +49,7 @@ export default async function StaffExitPage({ params }: { params: Promise<{ exit
           </p>
         </div>
         <Badge variant={open ? 'warning' : 'success'} data-testid="exit-status">
-          {exit.status}
+          {humanize(exit.status)}
         </Badge>
       </div>
 
@@ -63,6 +64,7 @@ export default async function StaffExitPage({ params }: { params: Promise<{ exit
           <CardTitle className="text-base">Clearance checklist</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3 text-sm" data-testid="clearance-list">
+          {(items ?? []).length === 0 && <p className="text-muted-foreground">No clearance steps for this exit.</p>}
           {(items ?? []).map((i) => {
             const done = !!i.cleared_at;
             const waived = !!i.waived_at;

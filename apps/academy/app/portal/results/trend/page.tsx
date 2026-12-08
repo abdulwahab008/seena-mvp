@@ -1,3 +1,4 @@
+import { NoChild } from '../../no-child';
 import Link from 'next/link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { groupTrend } from '@/lib/exams/trend';
@@ -49,7 +50,7 @@ export default async function PortalTrendPage({ searchParams }: { searchParams: 
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-semibold">Subject progress</h2>
+        <h2 className="text-xl font-semibold tracking-tight">Subject progress</h2>
         <p className="text-sm text-muted-foreground">
           Each subject across the terms so far, beside the section average.{' '}
           <Link href="/portal/results" className="underline">
@@ -59,7 +60,7 @@ export default async function PortalTrendPage({ searchParams }: { searchParams: 
       </div>
 
       {children.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No enrolled child found on this account.</p>
+        <NoChild />
       ) : (
         <>
           {children.length > 1 && (

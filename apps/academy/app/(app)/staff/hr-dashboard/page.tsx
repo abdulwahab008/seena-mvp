@@ -83,7 +83,12 @@ export default async function HrDashboardPage() {
               </p>
             ))
           )}
-          <CnicExpiryForm />
+          <details className="rounded-md border p-3">
+            <summary className="cursor-pointer text-sm font-medium">Record a CNIC expiry date</summary>
+            <div className="pt-3">
+              <CnicExpiryForm />
+            </div>
+          </details>
         </section>
       </div>
     </>

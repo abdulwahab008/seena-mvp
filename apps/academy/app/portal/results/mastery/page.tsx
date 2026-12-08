@@ -1,3 +1,4 @@
+import { NoChild } from '../../no-child';
 import Link from 'next/link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { summaryLine, uncapturedMessage, type MasterySheet } from '@/lib/exams/mastery';
@@ -24,7 +25,7 @@ export default async function PortalMasteryPage({ searchParams }: { searchParams
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-semibold">Chapter mastery</h2>
+        <h2 className="text-xl font-semibold tracking-tight">Chapter mastery</h2>
         <p className="text-sm text-muted-foreground">
           How your child is doing chapter by chapter, from the per-question marks of their papers.{' '}
           <Link href="/portal/results" className="underline">
@@ -46,7 +47,7 @@ export default async function PortalMasteryPage({ searchParams }: { searchParams
         </div>
       )}
       {!sheet ? (
-        <p className="text-sm text-muted-foreground">No enrolled child found on this account.</p>
+        <NoChild />
       ) : (
         <div className="space-y-3" data-testid="portal-mastery">
           {sheet.has_breakdown && <p className="text-sm font-medium" data-testid="portal-mastery-summary">{summaryLine(sheet.topics)}</p>}

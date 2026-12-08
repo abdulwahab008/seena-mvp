@@ -24,7 +24,7 @@ export default async function OwnerDashboardPage() {
         <p className="text-sm text-muted-foreground">Fees billed and collected, money still owed, staff cost and attendance for each campus this month. Updated every night.</p>
       </div>
 
-      {fresh?.is_stale && (
+      {fresh?.is_stale && rows.length > 0 && (
         <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" data-testid="stale-banner">
           This data is more than 26 hours old — the last nightly refresh did not complete.
           {fresh.last_failure_at ? ` Last failure: ${formatDateTimePk(fresh.last_failure_at)}.` : ''}
@@ -32,7 +32,7 @@ export default async function OwnerDashboardPage() {
       )}
 
       {rows.length === 0 ? (
-        <EmptyState title="No campus data yet" description="Figures appear after the first nightly refresh, or if your account has no campuses assigned." />
+        <EmptyState title="No campus data yet" description="These figures are worked out every night, so a new school sees them from tomorrow. Live numbers for today are on the Dashboard and Fee collection pages." />
       ) : (
         <div className="overflow-x-auto rounded-md border" data-testid="owner-kpi-table">
           <table className="w-full min-w-[960px] text-sm">

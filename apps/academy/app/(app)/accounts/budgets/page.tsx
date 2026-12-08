@@ -97,7 +97,7 @@ export default async function BudgetsPage({ searchParams }: { searchParams: Prom
         </form>
 
         {lines.size === 0 ? (
-          <EmptyState icon={PiggyBank} title="No budgets or postings for this period" description={canWrite ? 'Set a budget below to compare it with the ledger.' : undefined} />
+          <EmptyState icon={PiggyBank} title="No budgets or postings for this period" description={!canWrite ? undefined : (accounts ?? []).length > 0 ? 'Set a budget below to compare it with the ledger.' : 'Add your accounts under Accounts first; then you can set a budget for each one here.'} />
         ) : (
           <Table>
             <TableHeader>

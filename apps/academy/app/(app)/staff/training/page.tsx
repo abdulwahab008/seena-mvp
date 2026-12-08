@@ -37,11 +37,11 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
   return (
     <>
       <PageHeader title="Staff training" description="Record workshops and courses and who attended. Each person's training hours for the year add up automatically." />
-      <div className="grid gap-6 lg:grid-cols-[1fr_24rem]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_24rem]">
         <div className="space-y-4">
           <Card>
             <CardHeader>
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <CardTitle className="text-base">Training hours in {year}</CardTitle>
                 <span className="flex items-center gap-1">
                   <Button asChild variant="outline" size="sm" aria-label="Previous year">

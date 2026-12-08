@@ -1,5 +1,6 @@
 'use client';
 
+import { pkr } from '@/lib/rpc-action';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -115,11 +116,7 @@ export function RunsDesk({ initialRuns, campuses, selectedCampusId }: Props) {
   };
 
   const formatPkr = (paisa: number) => {
-    return new Intl.NumberFormat('en-PK', {
-      style: 'currency',
-      currency: 'PKR',
-      maximumFractionDigits: 0,
-    }).format(paisa / 100);
+    return pkr(paisa);
   };
 
   const getStatusBadge = (status: string, approved: boolean) => {

@@ -131,7 +131,8 @@ export default async function CollectionDashboardPage({ searchParams }: { search
           <CardTitle className="text-base">12-month trend</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2 text-sm" data-testid="collection-trend">
-          {trend.map((t) => (
+          {trend.every((t) => Number(t.billed_paisa) === 0) && <p className="text-muted-foreground">Nothing has been billed in the last 12 months.</p>}
+          {trend.some((t) => Number(t.billed_paisa) > 0) && trend.map((t) => (
             <div key={t.billing_period} className="grid grid-cols-[5rem_1fr_9rem] items-center gap-3" data-testid="trend-point">
               <span className="text-muted-foreground">{t.billing_period.slice(0, 7)}</span>
               <div className="h-3 w-full rounded bg-muted">

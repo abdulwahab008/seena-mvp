@@ -1,3 +1,4 @@
+import { NoChild } from '../no-child';
 import Link from 'next/link';
 import { supabaseServer } from '@/lib/supabase/server';
 
@@ -79,7 +80,7 @@ export default async function PortalResultsPage({ searchParams }: { searchParams
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-semibold">Results</h2>
+        <h2 className="text-xl font-semibold tracking-tight">Results</h2>
         <p className="text-sm text-muted-foreground">
           Your child&apos;s result for the term.{' '}
           <Link href="/portal/results/trend" className="underline" data-testid="results-trend-link">
@@ -97,7 +98,7 @@ export default async function PortalResultsPage({ searchParams }: { searchParams
       </div>
 
       {children.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No enrolled child found on this account.</p>
+        <NoChild />
       ) : (
         <>
           {children.length > 1 && (

@@ -55,7 +55,7 @@ export default async function MarkEntryPage({ searchParams }: { searchParams: Pr
       <div className="space-y-6">
         <h1 className="text-2xl font-semibold">Mark entry</h1>
         <p className="text-sm text-muted-foreground" data-testid="mark-entry-no-term">
-          No activated exam term found for this campus and session. The exam office defines and activates a term set
+          No exam term is active for this campus and session yet. <Link href="/exams/terms" className="font-medium text-foreground underline">Set up and activate one under Exam Terms</Link>. The exam office defines and activates a term set
           first.
         </p>
       </div>

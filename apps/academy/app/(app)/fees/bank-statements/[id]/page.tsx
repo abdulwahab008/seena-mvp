@@ -1,6 +1,9 @@
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import Link from 'next/link';
+import { Button } from '@/components/ui/button';
+import { PageHeader, Stat } from '@/components/ui/page-header';
+import { humanize } from '@/lib/utils';
 import { ReconDesk, type ExceptionRow } from './recon-desk';
 
 export default async function BankImportPage({ params }: { params: Promise<{ id: string }> }) {
@@ -32,22 +35,22 @@ export default async function BankImportPage({ params }: { params: Promise<{ id:
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Reconcile bank statement</h1>
-        <p className="text-sm text-muted-foreground">Exact matches post automatically; everything else waits here for a person.</p>
+      <PageHeader
+        title="Reconcile bank statement"
+        description={`Exact matches post automatically; everything else waits here for a person. Status: ${humanize(summary.status ?? 'parsed').toLowerCase()}.`}
+        actions={
+          <Button asChild variant="outline" size="sm">
+            <Link href="/fees/bank-statements">All statements</Link>
+          </Button>
+        }
+      />
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5" data-testid="recon-summary">
+        <Stat label="Rows" value={summary.row_count} />
+        <Stat label="Read" value={summary.parsed_count} />
+        <Stat label="Unreadable" value={summary.failed_count} tone={Number(summary.failed_count) > 0 ? 'warning' : 'default'} />
+        <Stat label="Matched" value={summary.matched_count} tone="success" />
+        <Stat label="Unresolved" value={summary.unresolved_count} tone={Number(summary.unresolved_count) > 0 ? 'warning' : 'default'} />
       </div>
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Status: {summary.status}</CardTitle>
-        </CardHeader>
-        <CardContent className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-5" data-testid="recon-summary">
-          <div>Rows: {summary.row_count}</div>
-          <div>Parsed: {summary.parsed_count}</div>
-          <div>Unreadable: {summary.failed_count}</div>
-          <div>Matched: {summary.matched_count}</div>
-          <div>Unresolved: {summary.unresolved_count}</div>
-        </CardContent>
-      </Card>
       <ReconDesk importId={id} status={summary.status ?? 'parsed'} unresolved={Number(summary.unresolved_count ?? 0)} exceptions={exceptions} />
     </div>
   );

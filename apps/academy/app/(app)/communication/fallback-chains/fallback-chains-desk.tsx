@@ -43,7 +43,8 @@ export function FallbackChainsDesk({
   initialChains,
   initialOptOuts,
   initialEscalations,
-}: Props) {
+  testTools = false,
+}: Props & { testTools?: boolean }) {
   const [chains, setChains] = useState<CommChannelChainRow[]>(initialChains);
   const [optOuts, setOptOuts] = useState<CommOptOutRow[]>(initialOptOuts);
   const [escalations, setEscalations] = useState<FallbackMessageReportRow[]>(initialEscalations);
@@ -202,7 +203,7 @@ export function FallbackChainsDesk({
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             size="sm"
             variant="outline"
@@ -248,7 +249,7 @@ export function FallbackChainsDesk({
       )}
 
       {/* Tabs */}
-      <div className="flex border-b border-border gap-2">
+      <div className="flex gap-2 overflow-x-auto whitespace-nowrap border-b border-border">
         <button
           onClick={() => setActiveTab('chains')}
           className={`pb-2.5 px-3 text-xs font-semibold border-b-2 transition-all flex items-center gap-1.5 ${
@@ -279,6 +280,7 @@ export function FallbackChainsDesk({
         >
           <ShieldAlert className="w-3.5 h-3.5" /> Opt-Out Suppression ({optOuts.length})
         </button>
+        {testTools && (
         <button
           onClick={() => setActiveTab('simulator')}
           className={`pb-2.5 px-3 text-xs font-semibold border-b-2 transition-all flex items-center gap-1.5 ${
@@ -289,6 +291,7 @@ export function FallbackChainsDesk({
         >
           <Play className="w-3.5 h-3.5" /> Webhook & Receipt Simulator
         </button>
+        )}
       </div>
 
       {/* TAB 1: FALLBACK CHAINS */}

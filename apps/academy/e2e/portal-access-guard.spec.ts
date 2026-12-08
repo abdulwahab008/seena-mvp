@@ -86,7 +86,7 @@ test('only a guardian can open the parent portal; staff and students are sent ho
 
   // The two portal pages that used to be checked from a staff session, now from the guardian's.
   await page.goto('/portal/circulars');
-  await expect(page.locator('h2')).toContainText('Official School Circulars');
+  await expect(page.locator('h2')).toContainText('Circulars');
   await page.goto('/portal/calendar');
-  await expect(page.locator('h2')).toContainText('Campus Events & Holidays Calendar');
+  await expect(page.locator('h2')).toContainText('Events and holidays');
 });

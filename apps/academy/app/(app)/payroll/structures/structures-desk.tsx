@@ -1,5 +1,6 @@
 'use client';
 
+import { pkr } from '@/lib/rpc-action';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -60,11 +61,7 @@ export function StructuresDesk({ initialStructures, staffList, payScales }: Prop
   };
 
   const formatPkr = (paisa: number) => {
-    return new Intl.NumberFormat('en-PK', {
-      style: 'currency',
-      currency: 'PKR',
-      maximumFractionDigits: 0,
-    }).format(paisa / 100);
+    return pkr(paisa);
   };
 
   return (

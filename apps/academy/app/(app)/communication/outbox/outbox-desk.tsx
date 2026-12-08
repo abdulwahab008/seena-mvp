@@ -178,7 +178,7 @@ export function OutboxDesk({
             Auditable multi-channel message queue with concurrent batch locking and aggregator timeout protection.
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <select
             value={selectedCampusId || ''}
             onChange={(e) => handleCampusChange(e.target.value)}

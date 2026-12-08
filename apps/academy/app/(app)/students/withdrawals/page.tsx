@@ -28,7 +28,7 @@ export default async function WithdrawalRegisterPage({ searchParams }: { searchP
     supabase.from('enrolment').select('id', { count: 'exact', head: true }).eq('status', 'active').is('deleted_at', null),
   ]);
   const left = (withdrawn ?? []).length;
-  const retention = (active ?? 0) + left > 0 ? ((active ?? 0) * 100) / ((active ?? 0) + left) : 100;
+  const retention = (active ?? 0) + left > 0 ? ((active ?? 0) * 100) / ((active ?? 0) + left) : null;
 
   return (
     <div className="space-y-6">
@@ -54,7 +54,7 @@ export default async function WithdrawalRegisterPage({ searchParams }: { searchP
         {[
           { label: 'Admissions', value: String(admitted ?? 0), id: 'admitted' },
           { label: 'Withdrawals', value: String(left), id: 'withdrawn' },
-          { label: 'Retention', value: `${retention.toFixed(1)}%`, id: 'retention' },
+          { label: 'Retention', value: retention === null ? '—' : `${retention.toFixed(1)}%`, id: 'retention' },
         ].map((k) => (
           <Card key={k.id}>
             <CardHeader className="pb-1">

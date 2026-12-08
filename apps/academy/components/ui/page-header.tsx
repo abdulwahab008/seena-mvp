@@ -57,7 +57,7 @@ export function Stat({
   }[tone];
 
   return (
-    <div className={cn('rounded-lg border bg-card p-4 shadow-xs sm:p-5', className)}>
+    <div data-stat className={cn('rounded-lg border bg-card p-4 shadow-xs sm:p-5', className)}>
       <div className="flex items-start justify-between gap-3">
         <p className="text-sm font-medium text-muted-foreground">{label}</p>
         {Icon ? <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden /> : null}

@@ -51,13 +51,13 @@ test('an accountant imports a bank statement once, reconciles it, and resolves a
   await page.reload();
   await page.getByTestId('bank-import-row').first().getByRole('link').click();
   await page.getByTestId('reconcile-run').click();
-  await expect(page.getByTestId('recon-summary')).toContainText('Matched: 2');
-  await expect(page.getByTestId('recon-summary')).toContainText('Unresolved: 1');
+  await expect(page.getByTestId('recon-summary')).toContainText(/Matched\s*2/);
+  await expect(page.getByTestId('recon-summary')).toContainText(/Unresolved\s*1/);
 
   await page.getByTestId('exception-card').getByPlaceholder('Note (required)').fill('Parent paid the pre-due amount late');
   await page.getByTestId('exception-post').click();
   await expect(page.getByText('Payment posted.')).toBeVisible();
-  await expect(page.getByTestId('recon-summary')).toContainText('Unresolved: 0');
+  await expect(page.getByTestId('recon-summary')).toContainText(/Unresolved\s*0/);
 
   await page.getByTestId('close-import').click();
   await expect(page.getByText('Import closed.')).toBeVisible();

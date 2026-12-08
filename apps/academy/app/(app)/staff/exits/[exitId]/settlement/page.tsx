@@ -1,3 +1,5 @@
+import { humanize } from '@/lib/utils';
+import { formatDatePk } from '@/lib/dates';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
@@ -53,7 +55,7 @@ export default async function SettlementPage({ params }: { params: Promise<{ exi
             Final settlement: {staff?.full_name}
           </h1>
           <p className="text-sm text-muted-foreground">
-            {staff?.employee_code} · {exit.exit_type.replace('_', ' ')} · last working date {exit.last_working_date}
+            {staff?.employee_code} · {humanize(exit.exit_type)} · last working date {formatDatePk(exit.last_working_date)}
             {exit.notice_shortfall_days > 0 ? ` · notice short by ${exit.notice_shortfall_days} day(s)` : ''}
           </p>
           <p className="text-sm">

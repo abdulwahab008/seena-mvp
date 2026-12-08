@@ -1,3 +1,5 @@
+import { assetCategoryLabel } from '@/lib/asset-category';
+import { formatDatePk } from '@/lib/dates';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
@@ -20,7 +22,7 @@ export default async function AssetLedgerPage({ params }: { params: Promise<{ id
 
   return (
     <div className="space-y-6">
-      <PageHeader title={`${asset.tag_no} · ${asset.name}`} description={`${asset.category} · purchased ${asset.purchased_on} · ${asset.method === 'SL' ? `straight line over ${asset.useful_life_months} months` : `reducing balance at ${asset.rate}% a year`}`} />
+      <PageHeader title={`${asset.tag_no} · ${asset.name}`} description={`${asset.category ? assetCategoryLabel(asset.category) : 'Uncategorised'} · purchased ${asset.purchased_on ? formatDatePk(asset.purchased_on) : 'date not recorded'} · ${asset.method === 'SL' ? `straight line over ${asset.useful_life_months} months` : `reducing balance at ${asset.rate}% a year`}`} />
 
       <Card>
         <CardHeader>

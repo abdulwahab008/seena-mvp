@@ -58,10 +58,6 @@ export default async function RolesPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Roles"
-        description="A custom role is a named bundle of permissions layered on top of a person's built-in role. It can narrow what they may do — it can never grant more than their built-in role, or more than you hold yourself."
-      />
       <RolesView
         permissions={(permissions ?? []) as PermissionOption[]}
         grantable={grantableCodes}

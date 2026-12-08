@@ -112,32 +112,32 @@ function IdentityForm({ campuses }: { campuses: CampusOption[] }) {
           <Label htmlFor="signing-designation">Designation</Label>
           <Input id="signing-designation" name="designation" className="h-9 w-44" placeholder="Principal" data-testid="signing-designation" />
         </div>
-        <div className="space-y-1">
+        <div className="flex flex-col gap-1">
           <Label htmlFor="signing-valid-from">Valid from</Label>
           <DatePicker id="signing-valid-from" name="validFrom" className="w-40" data-testid="signing-valid-from" />
         </div>
       </div>
 
       <div className="flex flex-wrap items-end gap-4">
-        <div className="space-y-1">
+        <div className="flex flex-col gap-1">
           <Label htmlFor="signing-signature-file">Signature image</Label>
           <input
             id="signing-signature-file"
             name="signature"
             type="file"
             accept="image/jpeg,image/png"
-            className="h-9 text-xs"
+            className="text-xs"
             data-testid="signing-signature-input"
           />
         </div>
-        <div className="space-y-1">
+        <div className="flex flex-col gap-1">
           <Label htmlFor="signing-stamp-file">School stamp (optional)</Label>
           <input
             id="signing-stamp-file"
             name="stamp"
             type="file"
             accept="image/jpeg,image/png"
-            className="h-9 text-xs"
+            className="text-xs"
             data-testid="signing-stamp-input"
           />
         </div>

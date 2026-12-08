@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
 import { getCurrentActor, one } from '@/lib/hr/current-role';
@@ -5,6 +6,7 @@ import { loadStatutoryReport } from '@/lib/payroll/statutory-load';
 import { formatPkr } from '@/lib/challan/html';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
+import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 export const dynamic = 'force-dynamic';
@@ -29,7 +31,15 @@ export default async function StatutoryPage({ searchParams }: { searchParams: Pr
         description="Income tax withheld, EOBI, provident fund and every other deduction or employer contribution in a payroll run, per staff member. Use it for the monthly EOBI and tax returns."
       />
       {!run || !report ? (
-        <EmptyState title="No payroll runs yet" description="Run payroll first." />
+        <EmptyState
+          title="No payroll runs yet"
+          description="This report fills in after the first payroll run."
+          action={
+            <Button asChild variant="outline">
+              <Link href="/payroll/runs">Go to Payroll runs</Link>
+            </Button>
+          }
+        />
       ) : (
         <div className="space-y-4">
           <form method="get" className="flex flex-wrap items-end gap-2 text-sm">

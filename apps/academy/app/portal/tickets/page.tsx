@@ -39,7 +39,7 @@ export default async function PortalTicketsPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-xl font-bold tracking-tight">Support & Complaints Desk</h2>
+          <h2 className="text-xl font-semibold tracking-tight">Support and complaints</h2>
           <p className="text-sm text-muted-foreground">
             Track inquiries, transport complaints, and official school office communication.
           </p>

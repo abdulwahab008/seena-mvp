@@ -98,11 +98,11 @@ export default async function FinanceRulesPage() {
       </Card>
 
       <div className="grid gap-6 md:grid-cols-3">
-        <Card>
+        <Card className="flex flex-col">
           <CardHeader>
             <CardTitle className="text-base">Leaving refunds</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3 text-sm">
+          <CardContent className="flex flex-1 flex-col gap-3 text-sm [&>form]:mt-auto">
             <p data-testid="settlement-threshold">A fee settlement refunding more than {pkr(threshold)} needs the owner&apos;s approval.</p>
             <ActionForm
               testId="settlement-threshold-form"
@@ -112,11 +112,11 @@ export default async function FinanceRulesPage() {
             />
           </CardContent>
         </Card>
-        <Card>
+        <Card className="flex flex-col">
           <CardHeader>
             <CardTitle className="text-base">Transfer certificates</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3 text-sm">
+          <CardContent className="flex flex-1 flex-col gap-3 text-sm [&>form]:mt-auto">
             <p data-testid="tc-rule">
               {noDues?.tc_requires_clearance ? 'A TC is issued only after no-dues clearance.' : 'A TC can be issued without no-dues clearance.'}
             </p>
@@ -140,11 +140,11 @@ export default async function FinanceRulesPage() {
             />
           </CardContent>
         </Card>
-        <Card>
+        <Card className="flex flex-col">
           <CardHeader>
             <CardTitle className="text-base">Shop returns</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3 text-sm">
+          <CardContent className="flex flex-1 flex-col gap-3 text-sm [&>form]:mt-auto">
             <p data-testid="return-window">Items can be returned within {inv?.return_window_days ?? 7} days of sale.</p>
             <ActionForm
               testId="return-window-form"
