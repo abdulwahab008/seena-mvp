@@ -3,7 +3,7 @@ import { CreateVersionForm } from './create-version-form';
 import { TimetableGrid, type SlotRow } from './timetable-grid';
 import { AutofillControls } from './autofill-controls';
 import { pickActiveCampus } from '@/lib/campus-context';
-import { schoolDays } from '@/lib/school-days';
+import { lessonDays } from '@/lib/school-days';
 import { ActionForm } from '@/components/action-form';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
@@ -204,7 +204,7 @@ export default async function TimetablePage({
               roomWarnings={roomWarnings ?? []}
               isDraft={selectedVersion?.status === 'DRAFT'}
               periodTimes={periodTimes}
-              days={schoolDays(campus?.working_days)}
+              days={lessonDays(campus?.working_days)}
             />
           )}
           {versions && versions.length > 0 && (

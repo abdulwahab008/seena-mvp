@@ -1,6 +1,6 @@
 -- Auto-fill places periods only where each day's own timing has them, on the campus's own school days.
 begin;
-select plan(4);
+select plan(6);
 
 select public.provision_tenant('test-tt-realweek', 'Real Week Co', 'owner@ttrealweek.test') as tenant_id \gset
 select id as campus_id from public.campus where tenant_id = :'tenant_id' \gset
@@ -43,6 +43,15 @@ select set_config('request.jwt.claims', json_build_object('tenant_id', :'tenant_
 select is(public.autofill_section_timetable(:'version_id', :'sec_a') -> 'placed', '18'::jsonb, 'a five-day school gets four days of four and a Friday of two');
 reset role;
 select is((select count(*)::int from public.timetable_slot where section_id = :'sec_a' and weekday = 6), 0, 'nothing on Saturday when the school is closed');
+
+-- A Sunday–Thursday school: Sunday lessons are stored as weekday 0.
+delete from public.timetable_slot where section_id = :'sec_a';
+update public.campus set working_days = '{7,1,2,3,4}' where id = :'campus_id';
+set local role authenticated;
+select set_config('request.jwt.claims', json_build_object('tenant_id', :'tenant_id', 'app_role', 'owner', 'campus_ids', json_build_array(:'campus_id'), 'sub', :'owner_uid')::text, true);
+select is(public.autofill_section_timetable(:'version_id', :'sec_a') -> 'placed', '20'::jsonb, 'a Sunday–Thursday school gets five days of four');
+reset role;
+select is((select count(*)::int from public.timetable_slot where section_id = :'sec_a' and weekday = 0), 4, 'Sunday gets its lessons');
 
 select * from finish();
 rollback;
