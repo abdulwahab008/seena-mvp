@@ -20,11 +20,9 @@ test('an owner makes Saturday a day off, and periods a week and free periods fol
   expect(campus?.working_days).toEqual([1, 2, 3, 4, 5]);
 
   // Eight periods a day over five days.
+  await db.from('subject').insert({ tenant_id, code: 'ENG', name_en: 'English' });
   await page.goto('/academic-setup/curriculum');
-  await page.getByTestId('add-common-subjects').click();
-  await expect(page.getByText(/Common subjects added/)).toBeVisible();
-  await page.getByTestId('fill-typical').click();
-  await expect(page.getByTestId('periods-table').getByRole('row').nth(1).getByRole('cell').last()).toHaveText('40 / 40');
+  await expect(page.getByTestId('periods-table').getByRole('row').nth(1).getByRole('cell').last()).toHaveText('0 / 40');
 
   await page.goto('/academic-setup/free-periods');
   const dayOptions = page.locator('select[name="day"] option');

@@ -8809,10 +8809,83 @@ export type Database = {
           },
         ]
       }
+      curriculum_stage: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          tenant_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "curriculum_stage_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      curriculum_stage_subject: {
+        Row: {
+          stage_id: string
+          subject_id: string
+          tenant_id: string
+          weekly_periods: number
+        }
+        Insert: {
+          stage_id: string
+          subject_id: string
+          tenant_id: string
+          weekly_periods: number
+        }
+        Update: {
+          stage_id?: string
+          subject_id?: string
+          tenant_id?: string
+          weekly_periods?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "curriculum_stage_subject_stage_id_fkey"
+            columns: ["stage_id"]
+            isOneToOne: false
+            referencedRelation: "curriculum_stage"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "curriculum_stage_subject_subject_id_fkey"
+            columns: ["subject_id"]
+            isOneToOne: false
+            referencedRelation: "subject"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "curriculum_stage_subject_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       class_level: {
         Row: {
           board_stage: string | null
           code: string
+          curriculum_stage_id: string | null
           created_at: string
           id: string
           is_active: boolean
@@ -8824,6 +8897,7 @@ export type Database = {
         Insert: {
           board_stage?: string | null
           code: string
+          curriculum_stage_id?: string | null
           created_at?: string
           id?: string
           is_active?: boolean
@@ -8835,6 +8909,7 @@ export type Database = {
         Update: {
           board_stage?: string | null
           code?: string
+          curriculum_stage_id?: string | null
           created_at?: string
           id?: string
           is_active?: boolean
@@ -53176,6 +53251,19 @@ export type Database = {
       }
       set_campus_working_days: {
         Args: { p_campus_id: string; p_days: number[] }
+        Returns: undefined
+      }
+      delete_curriculum_stage: { Args: { p_id: string }; Returns: undefined }
+      save_curriculum_stage: {
+        Args: { p_id?: string; p_name: string }
+        Returns: string
+      }
+      set_class_level_stage: {
+        Args: { p_class_level_id: string; p_stage_id?: string }
+        Returns: undefined
+      }
+      set_curriculum_stage_subjects: {
+        Args: { p_items: Json; p_stage_id: string }
         Returns: undefined
       }
       set_attendance_status_weight: {
