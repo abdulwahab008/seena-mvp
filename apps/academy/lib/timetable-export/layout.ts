@@ -1,10 +1,10 @@
-import { dayName, schoolDays } from '@/lib/school-days';
+import { dayName, lessonDays } from '@/lib/school-days';
 
 export type ExportLayout = 'section' | 'teacher' | 'master';
 
 /** The campus's school days, plus any day that still has lessons on it. */
 export const exportDays = (payload: ExportPayload) =>
-  schoolDays([...schoolDays(payload.campus.working_days), ...payload.slots.map((s) => s.weekday)]);
+  lessonDays(payload.campus.working_days, payload.slots.map((s) => s.weekday));
 
 export type PayloadSlot = {
   section_id: string;

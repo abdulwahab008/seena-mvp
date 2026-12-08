@@ -15,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { DatePicker } from '@/components/ui/date-picker';
 import { cn } from '@/lib/utils';
 import { todayPk } from '@/lib/dates';
-import { dayName, schoolDays } from '@/lib/school-days';
+import { dayName, lessonDays } from '@/lib/school-days';
 
 type Weekday = { value: number; label: string };
 
@@ -552,7 +552,7 @@ export function TimetableGrid({
 }) {
   const [cell, setCell] = useState<SelectedCell | null>(null);
   // Lessons already on a day the school has since dropped stay visible, so they can be moved.
-  const weekdays = schoolDays([...days, ...slots.map((s) => s.weekday)]).map((value) => ({ value, label: dayName(value) }));
+  const weekdays = lessonDays(days, slots.map((s) => s.weekday)).map((value) => ({ value, label: dayName(value) }));
   const basePeriods = periodTimes.length > 0 ? periodTimes.map((p) => p.periodNo) : Array.from({ length: 8 }, (_, i) => i + 1);
   const periods = Array.from(new Set([...basePeriods, ...slots.map((s) => s.period_no)])).sort((a, b) => a - b);
   const timeOf = (periodNo: number) => periodTimes.find((p) => p.periodNo === periodNo);

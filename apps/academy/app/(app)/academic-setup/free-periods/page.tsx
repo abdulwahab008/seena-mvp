@@ -3,7 +3,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { getCurrentActor, one } from '@/lib/hr/current-role';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { freeAt } from '@/lib/timetable-free';
-import { dayName, schoolDays } from '@/lib/school-days';
+import { dayName, lessonDays } from '@/lib/school-days';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -22,7 +22,7 @@ export default async function FreePeriodsPage({ searchParams }: { searchParams: 
   const { data: campuses } = await supabase.from('campus').select('id, name, working_days').eq('status', 'active').order('code');
   const campus = await pickActiveCampus(campuses);
   if (!campus) return <EmptyState title="No campus selected" description="Choose a campus from the switcher at the top." />;
-  const days = schoolDays(campus.working_days);
+  const days = lessonDays(campus.working_days);
   const day = days.includes(Number(sp.day)) ? Number(sp.day) : days[0]!;
 
   const [{ data: busy }, { data: staffLinks }, { data: rooms }] = await Promise.all([
