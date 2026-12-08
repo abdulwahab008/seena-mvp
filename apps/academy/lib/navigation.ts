@@ -506,6 +506,7 @@ export const NAV_SECTIONS: NavSection[] = [
         tabs: [
           { href: '/staff', label: 'All Staff' },
           { href: '/staff/import', label: 'Import Staff', roles: SCHOOL_ADMIN_HR },
+          { href: '/staff/logins', label: 'Logins', roles: SCHOOL_ADMIN },
           { href: '/staff/invitations', label: 'Invitations', roles: HR_ROLES },
         ],
       },

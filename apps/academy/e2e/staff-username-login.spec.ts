@@ -14,7 +14,7 @@ test('the owner gives a staff member a username login from their profile, then r
   await page.goto(`/staff/${staff!.id}`);
   const card = page.getByTestId('login-card');
   await expect(card.getByRole('radio', { name: 'Username and password' })).toHaveAttribute('aria-checked', 'true');
-  await expect(card.getByLabel('Username')).toHaveValue('abdul');
+  await expect(card.getByLabel('Username')).toHaveValue('abdulwahab');
   await expect(card).toContainText('@staff-username-');
   // A username no other test school has, so the plain sign-in page can find it below.
   const username = `abdul-${Date.now().toString(36)}`;

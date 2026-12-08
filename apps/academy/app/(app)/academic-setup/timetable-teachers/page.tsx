@@ -3,8 +3,6 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { getCurrentActor, one } from '@/lib/hr/current-role';
 import { PageHeader } from '@/components/ui/page-header';
-import { GiveLoginForm } from '../../staff/give-login-form';
-import { staffUsername } from '@/lib/auth/staff-username';
 import { SectionTeachersGrid, type Current, type Section } from './teachers-desk';
 
 export const dynamic = 'force-dynamic';
@@ -18,9 +16,8 @@ export default async function TimetableTeachersPage() {
   const supabase = await supabaseServer();
   const { data: campuses } = await supabase.from('campus').select('id').eq('status', 'active').order('code');
   const campusId = (await pickActiveCampus(campuses))?.id;
-  const { data: school } = await supabase.from('tenant').select('slug').limit(1).maybeSingle();
 
-  const [{ data: teachers }, { data: subjects }, { data: sections }, { data: classSubjects }, { data: allocations }, { data: noLogin }, { data: invites }] = await Promise.all([
+  const [{ data: teachers }, { data: subjects }, { data: sections }, { data: classSubjects }, { data: allocations }, { data: noLogin }] = await Promise.all([
     supabase.from('app_user').select('user_id, full_name, app_role').in('app_role', TEACHING_ROLES).eq('status', 'active').order('full_name'),
     supabase.from('subject').select('id, name_en').eq('is_active', true).order('name_en'),
     campusId
@@ -29,9 +26,8 @@ export default async function TimetableTeachersPage() {
     campusId ? supabase.from('class_subject').select('class_level_id, subject_id, session_id').eq('campus_id', campusId) : Promise.resolve({ data: [] as never[] }),
     supabase.from('section_subject_teacher').select('section_id, subject_id, staff_id').eq('role', 'primary').is('effective_to', null),
     canEdit
-      ? supabase.from('staff').select('id, full_name, employee_code, login_role, also_teaches').is('user_id', null).eq('employment_status', 'active').order('full_name')
+      ? supabase.from('staff').select('id, login_role, also_teaches').is('user_id', null).eq('employment_status', 'active').order('full_name')
       : Promise.resolve({ data: [] as never[] }),
-    canEdit ? supabase.from('tenant_invitation').select('id, email, staff_id').not('staff_id', 'is', null).is('accepted_at', null) : Promise.resolve({ data: [] as never[] }),
   ]);
 
   // Staff in a non-teaching role who also take classes ("Also teaches" on their profile).
@@ -59,9 +55,7 @@ export default async function TimetableTeachersPage() {
     .sort((a, b) => a.ordinal - b.ordinal || a.label.localeCompare(b.label));
   const current: Current = {};
   for (const a of allocations ?? []) if (a.staff_id) current[`${a.section_id}|${a.subject_id}`] = a.staff_id;
-  const inviteOf = new Map((invites ?? []).map((i) => [i.staff_id, i]));
-  // Teachers, and anyone whose role was never recorded so the owner can say; accountants and other
-  // non-teaching staff are invited from their own profile.
+  // Teachers, and anyone whose role was never recorded; accountants and other non-teaching staff aren't counted.
   const teachingNoLogin = (noLogin ?? []).filter((s) => !s.login_role || s.also_teaches || (TEACHING_ROLES as readonly string[]).includes(s.login_role));
 
   return (
@@ -84,7 +78,7 @@ export default async function TimetableTeachersPage() {
           <p className="text-sm text-muted-foreground">Staff who have signed in with a teaching role. Only they can be given subjects and periods.</p>
         </div>
         {allTeachers.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nobody yet. Give your teachers a login below; they appear here once they accept it.</p>
+          <p className="text-sm text-muted-foreground">Nobody yet. Teachers appear here once they have a login.</p>
         ) : (
           <ul className="flex flex-wrap gap-2" data-testid="teacher-chips">
             {allTeachers.map((t) => (
@@ -97,32 +91,12 @@ export default async function TimetableTeachersPage() {
       </section>
 
       {canEdit && teachingNoLogin.length > 0 && (
-        <section className="rounded-lg border border-amber-300 bg-card" data-testid="staff-without-login">
-          <div className="border-b px-5 py-3">
-            <h2 className="font-semibold">Teachers without a login ({teachingNoLogin.length})</h2>
-            <p className="text-sm text-muted-foreground">
-              Send each teacher a login invitation. When they accept, they appear above and can be given subjects. Staff whose role is not set are listed too; pick
-              their role before sending. Non-teaching staff are invited from their profile under Staff.
-            </p>
-          </div>
-          <ul className="divide-y">
-            {teachingNoLogin.map((s) => {
-              const invite = inviteOf.get(s.id);
-              return (
-                <li key={s.id} className="space-y-2 px-5 py-4" data-testid="no-login-row">
-                  <p className="text-sm">
-                    <Link href={`/staff/${s.id}`} className="font-medium hover:underline">
-                      {s.full_name}
-                    </Link>{' '}
-                    <span className="text-xs text-muted-foreground">{s.employee_code}</span>
-                    {!s.login_role && <span className="ml-2 rounded bg-warning-muted px-1.5 py-0.5 text-xs text-warning">Role not set</span>}
-                  </p>
-                  <GiveLoginForm staffId={s.id} suggestedUsername={staffUsername(s.full_name)} schoolCode={school?.slug ?? null} compact defaultRole={s.login_role} pending={invite ? { id: invite.id, email: invite.email } : null} />
-                </li>
-              );
-            })}
-          </ul>
-        </section>
+        <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" data-testid="teachers-without-login">
+          {teachingNoLogin.length === 1 ? '1 teacher has' : `${teachingNoLogin.length} teachers have`} no login yet, so they can&apos;t be given subjects.{' '}
+          <Link href="/staff/logins" className="font-medium underline">
+            Give them logins
+          </Link>
+        </p>
       )}
 
       <section className="space-y-4 rounded-lg border bg-card p-5">
