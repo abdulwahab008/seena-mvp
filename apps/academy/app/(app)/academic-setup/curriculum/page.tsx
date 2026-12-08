@@ -1,6 +1,7 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { CurriculumMapper } from './curriculum-mapper';
 import { PeriodsTable } from './periods-table';
+import { StagesPanel, type Stage } from './stages-panel';
 import { PageHeader } from '@/components/ui/page-header';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { weeklyTeachingPeriods } from '@/lib/weekly-periods';
@@ -33,8 +34,8 @@ export default async function CurriculumPage() {
     : { data: null };
   const sessionId = sessions?.[0]?.id;
 
-  const [{ data: classLevels }, { data: subjects }, { data: mappings }, { data: weeklyLoad }, { data: templates }, { data: rules }, { data: sections }] = await Promise.all([
-    supabase.from('class_level').select('id, code, name_en, ordinal, board_stage').eq('is_active', true).order('ordinal'),
+  const [{ data: classLevels }, { data: subjects }, { data: mappings }, { data: weeklyLoad }, { data: templates }, { data: rules }, { data: sections }, { data: stageRows }, { data: stageSubjects }] = await Promise.all([
+    supabase.from('class_level').select('id, code, name_en, ordinal, curriculum_stage_id').eq('is_active', true).order('ordinal'),
     supabase.from('subject').select('id, code, name_en').eq('is_active', true).order('name_en'),
     campusId && sessionId
       ? supabase
@@ -65,7 +66,23 @@ export default async function CurriculumPage() {
     campusId
       ? supabase.from('class_section').select('class_level_id, shift').eq('campus_id', campusId).eq('is_active', true)
       : Promise.resolve({ data: [] as never[] }),
+    supabase.from('curriculum_stage').select('id, name, created_at').order('created_at'),
+    supabase.from('curriculum_stage_subject').select('stage_id, subject_id, weekly_periods'),
   ]);
+
+  // Stages in the order of their youngest class; empty ones last.
+  const firstOrdinal = (stageId: string) => Math.min(...(classLevels ?? []).filter((c) => c.curriculum_stage_id === stageId).map((c) => c.ordinal), Infinity);
+  const nameOfSubject = new Map((subjects ?? []).map((s) => [s.id, s.name_en]));
+  const stages: Stage[] = (stageRows ?? [])
+    .map((st) => ({
+      id: st.id,
+      name: st.name,
+      subjects: (stageSubjects ?? [])
+        .filter((x) => x.stage_id === st.id && nameOfSubject.has(x.subject_id))
+        .map((x) => ({ subjectId: x.subject_id, weeklyPeriods: x.weekly_periods }))
+        .sort((a, b) => nameOfSubject.get(a.subjectId)!.localeCompare(nameOfSubject.get(b.subjectId)!)),
+    }))
+    .sort((a, b) => firstOrdinal(a.id) - firstOrdinal(b.id));
 
   // How many teaching periods each class has in a week, from the campus's bell timings.
   const days = schoolDays(campus?.working_days);
@@ -81,6 +98,11 @@ export default async function CurriculumPage() {
         <p className="text-sm text-muted-foreground">No active campus or session found.</p>
       ) : (
         <>
+          <StagesPanel
+            stages={stages}
+            classes={(classLevels ?? []).map((c) => ({ id: c.id, name_en: c.name_en, stageId: c.curriculum_stage_id }))}
+            subjects={subjects ?? []}
+          />
           <PeriodsTable
             campusId={campusId}
             sessionId={sessionId}
@@ -88,6 +110,7 @@ export default async function CurriculumPage() {
             subjects={subjects ?? []}
             mappings={(mappings ?? []).filter((m) => m.elective_bucket === null && m.stream_id === null)}
             weeklyPeriods={weeklyPeriods}
+            stages={stages}
           />
           <details className="rounded-lg border bg-card p-4">
             <summary className="cursor-pointer select-none text-sm font-medium">More options: electives, streams, copying between classes</summary>

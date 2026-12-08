@@ -18,19 +18,3 @@ export function weeklyTeachingPeriods(shift: string, days: number[], templates: 
   }
   return known ? total : null;
 }
-
-// Splits `total` periods across subjects in proportion to their weights; the rounding leftovers go
-// to the largest remainders so the parts always add up to `total`.
-export function spreadPeriods(weights: number[], total: number): number[] {
-  const sum = weights.reduce((a, b) => a + b, 0);
-  if (sum === 0 || total <= 0) return weights.map(() => 0);
-  const exact = weights.map((w) => (w * total) / sum);
-  const parts = exact.map(Math.floor);
-  let left = total - parts.reduce((a, b) => a + b, 0);
-  const order = exact.map((e, i) => [e - Math.floor(e), i] as const).sort((a, b) => b[0] - a[0]);
-  for (const [, i] of order) {
-    if (left-- <= 0) break;
-    parts[i]! += 1;
-  }
-  return parts;
-}

@@ -3582,3 +3582,18 @@ export const retentionPolicySchema = z.object({
   years: z.number({ message: 'Enter the number of years' }).int('Whole years only').min(1, 'At least 1 year').max(50, 'At most 50 years'),
 });
 export type RetentionPolicyInput = z.infer<typeof retentionPolicySchema>;
+
+export const stageNameSchema = z.object({ name: z.string().trim().min(1, 'Give the stage a name.').max(60, 'Use at most 60 characters.') });
+export type StageNameInput = z.infer<typeof stageNameSchema>;
+
+export const stageSubjectsSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        subjectId: z.string().uuid(),
+        weeklyPeriods: z.number({ invalid_type_error: 'Enter a number' }).int().min(1, 'At least 1').max(12, 'At most 12'),
+      }),
+    )
+    .refine((items) => new Set(items.map((i) => i.subjectId)).size === items.length, 'A subject is listed twice.'),
+});
+export type StageSubjectsInput = z.infer<typeof stageSubjectsSchema>;

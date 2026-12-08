@@ -1,17 +1,15 @@
 'use client';
 
 import { useMemo, useState, useTransition } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { addSubjects, saveWeeklyPeriods } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
-import { spreadPeriods } from '@/lib/weekly-periods';
-import { missingSubjects, subjectTemplate, templateName } from '@/lib/subject-templates';
+import type { Stage } from './stages-panel';
 
-type ClassLevel = { id: string; code: string; name_en: string; board_stage: string | null };
+type ClassLevel = { id: string; name_en: string; curriculum_stage_id: string | null };
 type Subject = { id: string; name_en: string };
 type Mapping = { id: string; class_level_id: string; subject_id: string; weekly_periods: number };
 
@@ -24,6 +22,7 @@ export function PeriodsTable({
   subjects,
   mappings,
   weeklyPeriods,
+  stages,
 }: {
   campusId: string;
   sessionId: string;
@@ -31,6 +30,7 @@ export function PeriodsTable({
   subjects: Subject[];
   mappings: Mapping[];
   weeklyPeriods: Record<string, number | null>;
+  stages: Stage[];
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -46,20 +46,19 @@ export function PeriodsTable({
   const changed = Array.from(draft.entries()).filter(([k, v]) => (saved.get(k)?.weekly_periods ?? 0) !== v);
 
   const totalOf = (c: string) => subjects.reduce((sum, s) => sum + valueOf(c, s.id), 0);
-  const hasBellTimings = classLevels.some((c) => weeklyPeriods[c.id]);
+  const [replace, setReplace] = useState(false);
+  const staged = classLevels.filter((c) => stages.some((st) => st.id === c.curriculum_stage_id && st.subjects.length));
 
-  // Shares out the periods a class still has free this week among the empty subjects its stage usually studies.
-  const fillTypical = () =>
+  // Copies each class's stage list into its boxes: only the empty ones, or all of them when replacing.
+  const fillFromStages = () =>
     setDraft((d) => {
       const next = new Map(d);
-      for (const c of classLevels) {
-        const week = weeklyPeriods[c.id];
-        const template = subjectTemplate(c);
-        if (!week || !template) continue;
-        const weightOf = (s: Subject) => template[templateName(s.name_en) ?? ''] ?? 0;
-        const empty = subjects.filter((s) => weightOf(s) && !valueOf(c.id, s.id));
-        const parts = spreadPeriods(empty.map(weightOf), week - totalOf(c.id));
-        empty.forEach((s, i) => parts[i] && next.set(key(c.id, s.id), Math.min(12, parts[i])));
+      for (const c of staged) {
+        const stage = stages.find((st) => st.id === c.curriculum_stage_id)!;
+        for (const item of stage.subjects) {
+          if (!subjects.some((s) => s.id === item.subjectId)) continue;
+          if (replace || !valueOf(c.id, item.subjectId)) next.set(key(c.id, item.subjectId), item.weeklyPeriods);
+        }
       }
       return next;
     });
@@ -69,7 +68,7 @@ export function PeriodsTable({
       const r = await addSubjects(names);
       if (r.error) return void toast.error(r.error);
       setNewSubject('');
-      toast.success(names.length === 1 ? `${names[0]} added.` : 'Common subjects added. Press “Fill typical periods”, or type your own numbers.');
+      toast.success(`${names[0]} added.`);
       router.refresh();
     });
 
@@ -85,8 +84,6 @@ export function PeriodsTable({
       setDraft(new Map());
       router.refresh();
     });
-
-  const missingCommon = missingSubjects(classLevels, subjects.map((s) => s.name_en));
 
   return (
     <div className="space-y-4 rounded-lg border bg-card p-4" data-testid="periods-table">
@@ -109,30 +106,21 @@ export function PeriodsTable({
             Add subject
           </Button>
         </form>
-        {missingCommon.length > 0 && (
-          <Button type="button" variant="outline" disabled={pending} onClick={() => add(missingCommon)} title={missingCommon.join(', ')} data-testid="add-common-subjects">
-            Add common subjects ({missingCommon.length})
-          </Button>
-        )}
-        {subjects.some((s) => templateName(s.name_en)) &&
-          (hasBellTimings ? (
-            <Button type="button" variant="ghost" disabled={pending} onClick={fillTypical} data-testid="fill-typical">
-              Fill typical periods
+        {staged.length > 0 && (
+          <div className="flex items-center gap-3">
+            <Button type="button" variant="outline" disabled={pending} onClick={fillFromStages} data-testid="fill-from-stages">
+              Fill from stages
             </Button>
-          ) : (
-            <p className="text-xs text-muted-foreground">
-              Set your <Link href="/academic-setup/bell-templates" className="underline">school timings</Link> first to fill periods automatically.
-            </p>
-          ))}
+            <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} />
+              Replace numbers already there
+            </label>
+          </div>
+        )}
       </div>
 
-      <p className="text-xs text-muted-foreground">
-        Typical subjects follow each class&apos;s stage: Drawing up to Class 5, General Knowledge until Class 3, Science and Social Studies from Class 4,
-        and Physics, Chemistry and Biology in Classes 9 and 10. Leave a box empty if a class doesn&apos;t study that subject.
-      </p>
-
       {subjects.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No subjects yet. Add the common ones with one click, or type your own above.</p>
+        <p className="text-sm text-muted-foreground">No subjects yet. Start your stages from the national scheme above, or add your own subjects.</p>
       ) : (
         <div className="overflow-x-auto rounded-md border">
           <table className="w-full text-sm">

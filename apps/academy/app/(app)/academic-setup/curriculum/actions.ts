@@ -4,6 +4,8 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { saveSubject } from '../subjects/actions';
+import { NATIONAL_STAGES, nationalStageOf, subjectKey } from '@/lib/subject-templates';
+import { stageNameSchema, stageSubjectsSchema, type StageSubjectsInput } from '@/lib/validation';
 
 export type UpsertClassSubjectState = { error: string | null };
 
@@ -241,6 +243,88 @@ export async function addSubjects(names: string[]): Promise<{ error: string | nu
     if (haveName.has(name.toLowerCase())) continue;
     const r = await saveSubject({ code: codeFor(name, taken), name_en: name, subject_type: 'CORE', is_examinable: true });
     if (r.error) return r;
+  }
+  revalidatePath('/academic-setup/curriculum');
+  return { error: null };
+}
+
+function stageError(message: string): string {
+  if (message.includes('STAGE_NAME_TAKEN')) return 'You already have a stage with this name.';
+  if (message.includes('NAME_INVALID')) return 'Give the stage a name of up to 60 characters.';
+  if (message.includes('STAGE_NOT_FOUND')) return 'That stage no longer exists. Refresh the page.';
+  if (message.includes('CLASS_NOT_FOUND')) return 'That class no longer exists. Refresh the page.';
+  if (message.includes('SUBJECT_NOT_FOUND')) return 'One of these subjects no longer exists. Refresh the page.';
+  if (message.includes('SUBJECT_REPEATED')) return 'A subject is listed twice.';
+  if (message.includes('PERIODS_INVALID')) return 'Periods a week must be between 1 and 12.';
+  if (message.includes('FORBIDDEN')) return 'Only the owner or principal can change stages.';
+  return 'Could not save. Try again.';
+}
+
+const done = (error: { message: string } | null) => {
+  if (error) return { error: stageError(error.message) };
+  revalidatePath('/academic-setup/curriculum');
+  return { error: null };
+};
+
+export async function saveStage(id: string | null, name: string): Promise<{ error: string | null }> {
+  const parsed = stageNameSchema.safeParse({ name });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid name.' };
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc('save_curriculum_stage', { p_id: id ?? undefined, p_name: parsed.data.name });
+  return done(error);
+}
+
+export async function deleteStage(id: string): Promise<{ error: string | null }> {
+  const supabase = await supabaseServer();
+  return done((await supabase.rpc('delete_curriculum_stage', { p_id: id })).error);
+}
+
+export async function setClassStage(classLevelId: string, stageId: string | null): Promise<{ error: string | null }> {
+  const supabase = await supabaseServer();
+  return done((await supabase.rpc('set_class_level_stage', { p_class_level_id: classLevelId, p_stage_id: stageId ?? undefined })).error);
+}
+
+export async function setStageSubjects(stageId: string, input: StageSubjectsInput): Promise<{ error: string | null }> {
+  const parsed = stageSubjectsSchema.safeParse(input);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  const supabase = await supabaseServer();
+  const items = parsed.data.items.map((i) => ({ subject_id: i.subjectId, weekly_periods: i.weeklyPeriods }));
+  return done((await supabase.rpc('set_curriculum_stage_subjects', { p_stage_id: stageId, p_items: items })).error);
+}
+
+// Creates the national scheme's stages for the classes the school has, reusing its own subjects where the
+// names match and adding the rest. Not one transaction: a failure part-way leaves stages the school can edit.
+export async function startFromNationalScheme(): Promise<{ error: string | null }> {
+  const supabase = await supabaseServer();
+  const { data: existing } = await supabase.from('curriculum_stage').select('id').limit(1);
+  if (existing?.length) return { error: 'You already have stages. Edit them below.' };
+  const { data: classes } = await supabase.from('class_level').select('id, code, name_en, board_stage').eq('is_active', true);
+  const used = NATIONAL_STAGES.map((stage) => ({ stage, classes: (classes ?? []).filter((c) => nationalStageOf(c) === stage) })).filter((x) => x.classes.length);
+  if (!used.length) return { error: 'None of your classes match the national scheme. Add your own stage instead.' };
+
+  const { data: before } = await supabase.from('subject').select('name_en').eq('is_active', true);
+  const have = new Set((before ?? []).map((s) => subjectKey(s.name_en)));
+  const missing = [...new Set(used.flatMap((x) => Object.keys(x.stage.subjects)))].filter((n) => !have.has(subjectKey(n)));
+  if (missing.length) {
+    const added = await addSubjects(missing);
+    if (added.error) return added;
+  }
+  const { data: subjects } = await supabase.from('subject').select('id, name_en').eq('is_active', true);
+  const idOf = new Map((subjects ?? []).map((s) => [subjectKey(s.name_en), s.id]));
+
+  for (const { stage, classes: stageClasses } of used) {
+    const { data: stageId, error } = await supabase.rpc('save_curriculum_stage', { p_id: undefined, p_name: stage.name });
+    if (error || !stageId) return { error: stageError(error?.message ?? '') };
+    for (const c of stageClasses) {
+      const r = await supabase.rpc('set_class_level_stage', { p_class_level_id: c.id, p_stage_id: stageId });
+      if (r.error) return { error: stageError(r.error.message) };
+    }
+    const items = Object.entries(stage.subjects).flatMap(([name, weekly_periods]) => {
+      const subject_id = idOf.get(subjectKey(name));
+      return subject_id ? [{ subject_id, weekly_periods }] : [];
+    });
+    const r = await supabase.rpc('set_curriculum_stage_subjects', { p_stage_id: stageId, p_items: items });
+    if (r.error) return { error: stageError(r.error.message) };
   }
   revalidatePath('/academic-setup/curriculum');
   return { error: null };
