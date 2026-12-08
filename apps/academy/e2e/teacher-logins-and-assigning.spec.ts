@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { seedHrTenant, signInAs } from './support/hr-seed';
 
-test('the owner invites a teacher who has no login, and gives a class its subject teachers in one go', async ({ page }) => {
+test('the owner sends a teacher with no login to Staff for one, and gives a class its subject teachers in one go', async ({ page }) => {
   const { db, tenantId, campusId, mkUser, owner, runId } = await seedHrTenant('teach-assign');
   const sana = await mkUser('sana', 'subject_teacher', { staff: {} });
   const bilal = await mkUser('bilal', 'subject_teacher', { staff: {} });
@@ -37,8 +37,14 @@ test('the owner invites a teacher who has no login, and gives a class its subjec
   await page.goto('/academic-setup/timetable-teachers');
   await expect(page.getByTestId('teacher-chips')).toContainText('sana user');
 
-  // The teacher with no login can be invited from here; her role was never recorded, so it must be picked.
-  await expect(page.getByTestId('staff-without-login')).not.toContainText('Accounts Person');
+  // Teachers without a login are counted here (not the accountant), and given logins under Staff.
+  const notice = page.getByTestId('teachers-without-login');
+  await expect(notice).toContainText('1 teacher has no login yet');
+  await notice.getByRole('link', { name: 'Give them logins' }).click();
+  await expect(page).toHaveURL(/\/staff\/logins$/);
+  await expect(page.getByTestId('no-login-row').filter({ hasText: 'Accounts Person' })).toContainText('Accountant');
+
+  // Her role was never recorded, so it must be picked.
   const row = page.getByTestId('no-login-row').filter({ hasText: 'Ayesha Khan' });
   await expect(row).toContainText('Role not set');
   await row.getByRole('radio', { name: 'Email invitation' }).click();
@@ -51,6 +57,7 @@ test('the owner invites a teacher who has no login, and gives a class its subjec
   await expect(row.getByTestId('share-whatsapp')).toHaveAttribute('href', /^https:\/\/wa\.me\/\?text=.*accept-invite/);
   const inviteLink = (await row.getByTestId('invite-link').textContent())!.trim();
 
+  await page.goto('/academic-setup/timetable-teachers');
   // Class 5 A: Maths to Sana, Urdu to Bilal, copied to Class 5 B.
   await page.getByTestId('grid-section').selectOption(a!.id);
   await page.getByLabel('Teacher for Maths').selectOption(sana.userId);
