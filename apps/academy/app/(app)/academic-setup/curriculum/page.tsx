@@ -4,7 +4,7 @@ import { PeriodsTable } from './periods-table';
 import { StagesPanel, type Stage } from './stages-panel';
 import { PageHeader } from '@/components/ui/page-header';
 import { pickActiveCampus } from '@/lib/campus-context';
-import { weeklyTeachingPeriods } from '@/lib/weekly-periods';
+import { electivePeriodsByClass, weeklyTeachingPeriods } from '@/lib/weekly-periods';
 import { schoolDays } from '@/lib/school-days';
 
 export default async function CurriculumPage() {
@@ -109,6 +109,7 @@ export default async function CurriculumPage() {
             classLevels={classLevels ?? []}
             subjects={subjects ?? []}
             mappings={(mappings ?? []).filter((m) => m.elective_bucket === null && m.stream_id === null)}
+            electivePeriods={electivePeriodsByClass((mappings ?? []).filter((m) => m.stream_id === null))}
             weeklyPeriods={weeklyPeriods}
             stages={stages}
           />

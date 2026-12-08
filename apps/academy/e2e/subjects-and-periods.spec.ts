@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { seedHrTenant, signInAs } from './support/hr-seed';
+import { seedHrTenant, signInAs, userClient } from './support/hr-seed';
 
 test('an owner starts stages from the national scheme, makes them their own, and fills every class from them', async ({ page }) => {
   const { owner } = await seedHrTenant('subjects-periods');
@@ -69,4 +69,26 @@ test('an owner starts stages from the national scheme, makes them their own, and
   await expect(page.getByText('Senior School deleted.')).toBeVisible();
   await expect(panel.getByTestId('stage-card')).toHaveCount(6);
   await expect(cell('Class 11', 'English')).toHaveValue('5');
+});
+
+test('an elective group counts once in the week total, by its subject with the most periods', async ({ page }) => {
+  const { db, tenantId, campusId, owner } = await seedHrTenant('elective-total');
+  const { data: session } = await db.from('academic_session').select('id').eq('tenant_id', tenantId).single();
+  const { data: class9 } = await db.from('class_level').select('id').eq('tenant_id', tenantId).eq('code', '9').single();
+  const me = await userClient(owner.email);
+  const subject = async (code: string, name: string) => (await me.rpc('create_subject', { p_code: code, p_name_en: name })).data as string;
+  const map = (subjectId: string, periods: number, bucket?: number) =>
+    me.rpc('upsert_class_subject', {
+      p_campus_id: campusId, p_session_id: session!.id, p_class_level_id: class9!.id, p_subject_id: subjectId, p_weekly_periods: periods,
+      ...(bucket ? { p_is_compulsory: false, p_elective_bucket: bucket, p_choose_n: 1 } : {}),
+    });
+  await map(await subject('ENG', 'English'), 5);
+  // Students take Biology (3 a week) or Computer (2 a week), side by side: 3 periods of the week.
+  await map(await subject('BIO', 'Biology'), 3, 1);
+  await map(await subject('CMP', 'Computer'), 2, 1);
+
+  await signInAs(page, owner.email);
+  await page.goto('/academic-setup/curriculum');
+  const row = page.getByTestId('periods-table').getByRole('row').filter({ has: page.getByRole('cell', { name: 'Class 9', exact: true }) });
+  await expect(row.getByTestId('week-total')).toHaveText(/^8\s*incl\. 3 elective$/);
 });

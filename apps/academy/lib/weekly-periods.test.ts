@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { weeklyTeachingPeriods } from './weekly-periods';
+import { electivePeriodsByClass, weeklyTeachingPeriods } from './weekly-periods';
 
 const day = (n: number) => Array.from({ length: n }, () => ({ kind: 'TEACHING' })).concat({ kind: 'BREAK' });
 
@@ -13,5 +13,19 @@ describe('weeklyTeachingPeriods', () => {
     expect(weeklyTeachingPeriods('MORNING', [1, 2, 3, 4, 5, 6], templates, rules)).toBe(8 * 5 + 5);
     expect(weeklyTeachingPeriods('MORNING', [1, 2, 3, 4, 5], templates, rules)).toBe(8 * 4 + 5);
     expect(weeklyTeachingPeriods('AFTERNOON', [1, 2, 3, 4, 5, 6], templates, rules)).toBeNull();
+  });
+});
+
+describe('electivePeriodsByClass', () => {
+  it('counts each elective group once, by its subject with the most periods', () => {
+    expect(
+      electivePeriodsByClass([
+        { class_level_id: 'c9', elective_bucket: 1, weekly_periods: 3 },
+        { class_level_id: 'c9', elective_bucket: 1, weekly_periods: 2 },
+        { class_level_id: 'c9', elective_bucket: 2, weekly_periods: 4 },
+        { class_level_id: 'c9', elective_bucket: null, weekly_periods: 6 },
+        { class_level_id: 'c10', elective_bucket: 1, weekly_periods: 5 },
+      ]),
+    ).toEqual({ c9: 7, c10: 5 });
   });
 });
