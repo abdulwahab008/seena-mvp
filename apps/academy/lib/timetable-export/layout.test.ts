@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  SCHOOL_WEEKDAYS,
+  exportDays,
   buildMasterPages,
   buildSectionSheets,
   buildTeacherSheets,
@@ -89,7 +89,7 @@ describe('buildSectionSheets', () => {
     expect(sheets).toHaveLength(2);
     expect(sheets.map((s) => s.title)).toEqual(['Class 1 A', 'Class 1 B']);
     expect(sheets[0]!.rows).toHaveLength(2);
-    expect(sheets[0]!.rows[0]!.cells).toHaveLength(SCHOOL_WEEKDAYS.length);
+    expect(sheets[0]!.rows[0]!.cells).toHaveLength(exportDays(payload()).length);
   });
 
   it('places a slot in its own weekday/period cell and leaves the rest free', () => {
@@ -155,6 +155,12 @@ describe('buildMasterPages', () => {
     expect(pages[0]!.periodNumbers).toEqual([1, 2]);
     expect(pages[0]!.rows[0]!.cells[0]?.subject_code).toBe('PHY');
     expect(pages[1]!.rows[0]!.cells[0]).toBeNull();
+  });
+
+  it('prints only the campus school days on a five-day week', () => {
+    const p = payload({}, 'master');
+    p.campus.working_days = [1, 2, 3, 4, 5];
+    expect(buildMasterPages(p).map((x) => x.title)).toEqual(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']);
   });
 });
 

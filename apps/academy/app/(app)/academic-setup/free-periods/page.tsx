@@ -3,26 +3,27 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { getCurrentActor, one } from '@/lib/hr/current-role';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { freeAt } from '@/lib/timetable-free';
+import { dayName, schoolDays } from '@/lib/school-days';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 export const dynamic = 'force-dynamic';
 
-const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const TEACHING_ROLES = ['principal', 'vice_principal', 'head_of_department', 'class_teacher', 'subject_teacher'];
 
 export default async function FreePeriodsPage({ searchParams }: { searchParams: Promise<{ day?: string; period?: string }> }) {
   const actor = await getCurrentActor();
   if (!actor || ['parent', 'student'].includes(actor.role)) notFound();
   const sp = await searchParams;
-  const day = Math.min(Math.max(Number(sp.day) || 1, 1), 6);
   const period = Math.min(Math.max(Number(sp.period) || 1, 1), 15);
 
   const supabase = await supabaseServer();
-  const { data: campuses } = await supabase.from('campus').select('id, name').eq('status', 'active').order('code');
+  const { data: campuses } = await supabase.from('campus').select('id, name, working_days').eq('status', 'active').order('code');
   const campus = await pickActiveCampus(campuses);
   if (!campus) return <EmptyState title="No campus selected" description="Choose a campus from the switcher at the top." />;
+  const days = schoolDays(campus.working_days);
+  const day = days.includes(Number(sp.day)) ? Number(sp.day) : days[0]!;
 
   const [{ data: busy }, { data: staffLinks }, { data: rooms }] = await Promise.all([
     supabase
@@ -50,9 +51,9 @@ export default async function FreePeriodsPage({ searchParams }: { searchParams: 
         <label className="space-y-1">
           <span className="block text-muted-foreground">Day</span>
           <select name="day" defaultValue={day} className="h-9 rounded-md border bg-background px-2">
-            {WEEKDAYS.map((d, i) => (
-              <option key={d} value={i + 1}>
-                {d}
+            {days.map((d) => (
+              <option key={d} value={d}>
+                {dayName(d)}
               </option>
             ))}
           </select>

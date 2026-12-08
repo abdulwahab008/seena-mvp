@@ -6,6 +6,8 @@ import { SHIFT_LABELS } from './labels';
 import { BellCalendarRules, type CalendarRuleRow } from './bell-calendar-rules';
 import { RamadanOverrides, type DateRangeRuleRow } from './ramadan-overrides';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { schoolDays } from '@/lib/school-days';
+import { SchoolDaysForm } from './school-days-form';
 
 const SHIFTS = ['MORNING', 'AFTERNOON'] as const;
 
@@ -16,12 +18,13 @@ export default async function BellTemplatesPage() {
     data: { user },
   } = await supabase.auth.getUser();
   const [{ data: campuses }, { data: appUser }] = await Promise.all([
-    supabase.from('campus').select('id').eq('status', 'active').order('code'),
+    supabase.from('campus').select('id, working_days').eq('status', 'active').order('code'),
     supabase.from('app_user').select('app_role').eq('user_id', user!.id).single(),
   ]);
   // Mirrors replace_bell_template()'s roles.
   const canEdit = ['super_admin', 'owner', 'principal'].includes(appUser?.app_role ?? '');
-  const campusId = (await pickActiveCampus(campuses))?.id;
+  const campus = await pickActiveCampus(campuses);
+  const campusId = campus?.id;
 
   const { data: templates } = campusId
     ? await supabase
@@ -66,6 +69,7 @@ export default async function BellTemplatesPage() {
         title="School timings"
         description="When each period and break starts and ends. The timetable and attendance use these times."
       />
+      {campusId && <SchoolDaysForm campusId={campusId} days={schoolDays(campus?.working_days)} canEdit={canEdit} />}
       {!campusId ? (
         <p className="text-sm text-muted-foreground">No active campus found.</p>
       ) : rows.length === 0 ? (

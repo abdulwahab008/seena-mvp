@@ -4,6 +4,7 @@ import { PeriodsTable } from './periods-table';
 import { PageHeader } from '@/components/ui/page-header';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { weeklyTeachingPeriods } from '@/lib/weekly-periods';
+import { schoolDays } from '@/lib/school-days';
 
 export default async function CurriculumPage() {
   const supabase = await supabaseServer();
@@ -18,8 +19,9 @@ export default async function CurriculumPage() {
   // most recently — a genuinely wrong session for a multi-campus tenant,
   // not just a UX nicety. Tied to campus_id (or the shared campus_id IS
   // NULL sessions) and is_current, matching the fees pages' own pattern.
-  const { data: campuses } = await supabase.from('campus').select('id').eq('status', 'active').order('code');
-  const campusId = (await pickActiveCampus(campuses))?.id;
+  const { data: campuses } = await supabase.from('campus').select('id, working_days').eq('status', 'active').order('code');
+  const campus = await pickActiveCampus(campuses);
+  const campusId = campus?.id;
   const { data: sessions } = campusId
     ? await supabase
         .from('academic_session')
@@ -66,9 +68,10 @@ export default async function CurriculumPage() {
   ]);
 
   // How many teaching periods each class has in a week, from the campus's bell timings.
+  const days = schoolDays(campus?.working_days);
   const shiftOf = new Map((sections ?? []).map((s) => [s.class_level_id, s.shift]));
   const weeklyPeriods = Object.fromEntries(
-    (classLevels ?? []).map((c) => [c.id, weeklyTeachingPeriods(shiftOf.get(c.id) ?? 'MORNING', templates ?? [], rules ?? [])]),
+    (classLevels ?? []).map((c) => [c.id, weeklyTeachingPeriods(shiftOf.get(c.id) ?? 'MORNING', days, templates ?? [], rules ?? [])]),
   );
 
   return (

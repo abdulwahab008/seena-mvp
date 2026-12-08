@@ -70,6 +70,8 @@ export async function triggerTimetableExport(_prev: TimetableExportState, formDa
   const { data: payloadJson, error: payloadError } = await supabase.rpc('timetable_export_payload', { p_job_id: jobId });
   if (payloadError || !payloadJson) return fail(payloadError?.message ?? 'payload unavailable', 'Could not read the timetable.');
   const payload = payloadJson as unknown as ExportPayload;
+  const { data: campus } = await supabase.from('campus').select('working_days').eq('id', payload.campus.id).maybeSingle();
+  payload.campus.working_days = campus?.working_days ?? null;
 
   const font = resolveNastaliqFont();
   const coverage = font

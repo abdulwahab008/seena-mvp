@@ -6,6 +6,7 @@ import {
   createBellCalendarRuleSchema,
   createDateRangeBellRuleSchema,
   updateBellRuleDatesSchema,
+  setWorkingDaysSchema,
 } from '@/lib/validation';
 import { supabaseServer } from '@/lib/supabase/server';
 
@@ -29,6 +30,7 @@ function mapError(message: string): string {
   if (message.includes('BELL_RULE_DATE_ORDER_INVALID')) return 'End date must not precede the start date.';
   if (message.includes('BELL_RULE_NOT_DATE_RANGED')) return 'This rule has no date range to correct.';
   if (message.includes('BELL_RULE_NOT_FOUND')) return 'Rule not found.';
+  if (message.includes('WORKING_DAYS_INVALID')) return 'Pick at least one school day.';
   if (message.includes('CAMPUS_NOT_FOUND')) return 'Campus not found.';
   if (message.includes('FORBIDDEN')) return 'You do not have permission to do that.';
   return 'Something went wrong.';
@@ -167,5 +169,15 @@ export async function replaceBellTemplate(id: string, input: { name: string; seg
   if (error) return { error: mapError(error.message) };
   revalidatePath('/academic-setup/bell-templates');
   revalidatePath('/academic-setup/timetable');
+  return { error: null };
+}
+
+export async function setWorkingDays(campusId: string, days: number[]): Promise<ActionState> {
+  const parsed = setWorkingDaysSchema.safeParse({ days });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc('set_campus_working_days', { p_campus_id: campusId, p_days: parsed.data.days });
+  if (error) return { error: mapError(error.message) };
+  revalidatePath('/academic-setup', 'layout');
   return { error: null };
 }

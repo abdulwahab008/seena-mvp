@@ -1,8 +1,6 @@
 import { supabaseServer } from '@/lib/supabase/server';
-import { WEEKDAY_LABELS } from '@/lib/validation';
+import { dayName, weekDays } from '@/lib/school-days';
 import { Clock } from 'lucide-react';
-
-const SCHOOL_WEEKDAYS = [1, 2, 3, 4, 5, 6]; // Monday–Saturday
 
 export default async function StudentTimetablePage() {
   const supabase = await supabaseServer();
@@ -41,6 +39,8 @@ export default async function StudentTimetablePage() {
     room_code: string | null;
   }>;
 
+  const { data: campuses } = await supabase.from('campus').select('working_days').eq('status', 'active');
+  const days = weekDays(campuses ?? [], slots);
   const periods = Array.from(new Set(slots.map((s) => s.period_no))).sort((a, b) => a - b);
   const byPeriodAndDay = new Map<string, (typeof slots)[number]>();
   for (const s of slots) {
@@ -70,9 +70,9 @@ export default async function StudentTimetablePage() {
             <thead>
               <tr className="border-b bg-muted/50 text-left">
                 <th className="p-3 font-semibold text-muted-foreground">Period</th>
-                {SCHOOL_WEEKDAYS.map((w) => (
+                {days.map((w) => (
                   <th key={w} className="p-3 font-semibold text-muted-foreground min-w-[120px]">
-                    {WEEKDAY_LABELS[w] ?? `Day ${w}`}
+                    {dayName(w)}
                   </th>
                 ))}
               </tr>
@@ -81,7 +81,7 @@ export default async function StudentTimetablePage() {
               {periods.map((p) => (
                 <tr key={p} className="border-b last:border-b-0 hover:bg-muted/20">
                   <td className="p-3 font-medium text-muted-foreground">Period {p}</td>
-                  {SCHOOL_WEEKDAYS.map((w) => {
+                  {days.map((w) => {
                     const slot = byPeriodAndDay.get(`${p}:${w}`);
                     if (!slot) {
                       return (

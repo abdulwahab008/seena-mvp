@@ -15,15 +15,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { DatePicker } from '@/components/ui/date-picker';
 import { cn } from '@/lib/utils';
 import { todayPk } from '@/lib/dates';
+import { dayName, schoolDays } from '@/lib/school-days';
 
-const WEEKDAYS = [
-  { value: 1, label: 'Monday' },
-  { value: 2, label: 'Tuesday' },
-  { value: 3, label: 'Wednesday' },
-  { value: 4, label: 'Thursday' },
-  { value: 5, label: 'Friday' },
-  { value: 6, label: 'Saturday' },
-];
+type Weekday = { value: number; label: string };
+
 const NONE = '__none__';
 
 type Version = {
@@ -118,7 +113,9 @@ function WriteSlotForm({
   slots,
   periodNos = [],
   cell,
+  weekdays,
 }: {
+  weekdays: Weekday[];
   versionId: string;
   sectionId: string;
   subjects: Subject[];
@@ -144,7 +141,7 @@ function WriteSlotForm({
     formState: { errors },
   } = useForm<UpsertTimetableSlotInput>({
     resolver: zodResolver(upsertTimetableSlotSchema),
-    defaultValues: { weekday: 1, periodNo: 1, subjectId: '', staffId: undefined, roomId: undefined },
+    defaultValues: { weekday: weekdays[0]?.value ?? 1, periodNo: 1, subjectId: '', staffId: undefined, roomId: undefined },
   });
 
   const formRef = useRef<HTMLFormElement>(null);
@@ -243,7 +240,7 @@ function WriteSlotForm({
   return (
     <form ref={formRef} onSubmit={onSubmit} className="grid grid-cols-2 gap-3 rounded-lg border bg-card p-4 md:grid-cols-5" data-testid="write-slot-form" noValidate>
       <p className="col-span-full text-sm font-medium">
-        {WEEKDAYS.find((w) => w.value === Number(weekday))?.label}, period {periodNo}
+        {dayName(Number(weekday))}, period {periodNo}
         <span className="ml-2 font-normal text-muted-foreground">Click any period in the grid above to change it here.</span>
       </p>
       <div className="space-y-1">
@@ -257,7 +254,7 @@ function WriteSlotForm({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {WEEKDAYS.map((w) => (
+                {weekdays.map((w) => (
                   <SelectItem key={w.value} value={String(w.value)}>
                     {w.label}
                   </SelectItem>
@@ -537,7 +534,9 @@ export function TimetableGrid({
   roomWarnings,
   isDraft,
   periodTimes = [],
+  days,
 }: {
+  days: number[];
   toolbar?: React.ReactNode;
   versions: Version[];
   selectedVersionId: string;
@@ -552,6 +551,8 @@ export function TimetableGrid({
   periodTimes?: { periodNo: number; start: string; end: string }[];
 }) {
   const [cell, setCell] = useState<SelectedCell | null>(null);
+  // Lessons already on a day the school has since dropped stay visible, so they can be moved.
+  const weekdays = schoolDays([...days, ...slots.map((s) => s.weekday)]).map((value) => ({ value, label: dayName(value) }));
   const basePeriods = periodTimes.length > 0 ? periodTimes.map((p) => p.periodNo) : Array.from({ length: 8 }, (_, i) => i + 1);
   const periods = Array.from(new Set([...basePeriods, ...slots.map((s) => s.period_no)])).sort((a, b) => a - b);
   const timeOf = (periodNo: number) => periodTimes.find((p) => p.periodNo === periodNo);
@@ -595,7 +596,7 @@ export function TimetableGrid({
             <thead>
               <tr className="border-b bg-muted/50">
                 <th className="p-2 text-left font-medium">Period</th>
-                {WEEKDAYS.map((w) => (
+                {weekdays.map((w) => (
                   <th key={w.value} className="p-2 text-left font-medium">
                     {w.label}
                   </th>
@@ -613,7 +614,7 @@ export function TimetableGrid({
                       </span>
                     )}
                   </td>
-                  {WEEKDAYS.map((w) => {
+                  {weekdays.map((w) => {
                     const cellSlots = slotsAt(w.value, periodNo);
                     const selected = cell?.weekday === w.value && cell.periodNo === periodNo;
                     return (
@@ -672,6 +673,7 @@ export function TimetableGrid({
           slots={slots}
           periodNos={periodTimes.map((p) => p.periodNo)}
           cell={cell}
+          weekdays={weekdays}
         />
       )}
       {isDraft && <PublishVersionForm versionId={selectedVersionId} />}

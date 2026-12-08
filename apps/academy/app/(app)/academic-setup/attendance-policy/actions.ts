@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { setAttendancePolicySchema, setAttendanceStatusWeightSchema } from '@/lib/validation';
 import { supabaseServer } from '@/lib/supabase/server';
+import { schoolDays } from '@/lib/school-days';
 
 export type ActionState = { error: string | null };
 
@@ -19,11 +20,12 @@ export async function setAttendancePolicy(_prev: ActionState, formData: FormData
     halfDayCutoffTime: formData.get('halfDayCutoffTime') || undefined,
     lockWindowHours: formData.get('lockWindowHours'),
     minAttendancePct: formData.get('minAttendancePct') || undefined,
-    saturdayWorking: formData.get('saturdayWorking') === 'true',
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
 
   const supabase = await supabaseServer();
+  // Saturday follows the campus's school days, set on School timings.
+  const { data: campus } = await supabase.from('campus').select('working_days').eq('id', parsed.data.campusId).maybeSingle();
   const { error } = await supabase.rpc('set_attendance_policy', {
     p_campus_id: parsed.data.campusId,
     p_session_id: parsed.data.sessionId,
@@ -33,7 +35,7 @@ export async function setAttendancePolicy(_prev: ActionState, formData: FormData
     p_half_day_cutoff_time: parsed.data.halfDayCutoffTime || undefined,
     p_lock_window_hours: parsed.data.lockWindowHours,
     p_min_attendance_pct: parsed.data.minAttendancePct,
-    p_saturday_working: parsed.data.saturdayWorking,
+    p_saturday_working: schoolDays(campus?.working_days).includes(6),
   });
   if (error) {
     if (error.message.includes('FORBIDDEN')) return { error: 'You do not have permission to configure the attendance policy.' };
