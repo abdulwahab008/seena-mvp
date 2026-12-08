@@ -53174,6 +53174,10 @@ export type Database = {
         }
         Returns: string
       }
+      set_campus_working_days: {
+        Args: { p_campus_id: string; p_days: number[] }
+        Returns: undefined
+      }
       set_attendance_status_weight: {
         Args: {
           p_campus_id: string

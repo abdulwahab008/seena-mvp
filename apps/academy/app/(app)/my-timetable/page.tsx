@@ -1,9 +1,7 @@
 import Link from 'next/link';
 import { supabaseServer } from '@/lib/supabase/server';
-import { WEEKDAY_LABELS } from '@/lib/validation';
+import { dayName, weekDays } from '@/lib/school-days';
 import { todayPk } from '@/lib/dates';
-
-const SCHOOL_WEEKDAYS = [1, 2, 3, 4, 5, 6]; // Monday–Saturday; Sunday is the weekly off day.
 
 function mondayOf(dateStr: string): string {
   const d = new Date(`${dateStr}T00:00:00Z`);
@@ -51,6 +49,8 @@ export default async function MyTimetablePage({ searchParams }: { searchParams: 
   const rows = (error ? [] : (data ?? [])) as Row[];
 
   const regular = rows.filter((r) => !r.is_substitution);
+  const { data: campuses } = await supabase.from('campus').select('working_days').eq('status', 'active');
+  const days = weekDays(campuses ?? [], regular);
   const substitutions = rows.filter((r) => r.is_substitution);
   const periods = Array.from(new Set(rows.map((r) => r.period_no))).sort((a, b) => a - b);
   const cellAt = (weekday: number, periodNo: number) => regular.find((r) => r.weekday === weekday && r.period_no === periodNo);
@@ -98,9 +98,9 @@ export default async function MyTimetablePage({ searchParams }: { searchParams: 
             <thead>
               <tr className="border-b bg-muted/50">
                 <th className="p-2 text-left font-medium">Period</th>
-                {SCHOOL_WEEKDAYS.map((w) => (
+                {days.map((w) => (
                   <th key={w} className="p-2 text-left font-medium">
-                    {WEEKDAY_LABELS[w]}
+                    {dayName(w)}
                   </th>
                 ))}
               </tr>
@@ -109,7 +109,7 @@ export default async function MyTimetablePage({ searchParams }: { searchParams: 
               {periods.map((periodNo) => (
                 <tr key={periodNo} className="border-b last:border-0">
                   <td className="p-2 font-medium text-muted-foreground">{periodNo}</td>
-                  {SCHOOL_WEEKDAYS.map((w) => {
+                  {days.map((w) => {
                     const cell = cellAt(w, periodNo);
                     return (
                       <td key={w} data-testid={`my-timetable-cell-${w}-${periodNo}`} className="p-2 align-top">

@@ -45,7 +45,6 @@ export default async function AttendancePolicyPage() {
                   lateThresholdMinutes: (policy as Record<string, unknown>).late_threshold_minutes as number,
                   lockWindowHours: (policy as Record<string, unknown>).lock_window_hours as number,
                   mode: (policy as Record<string, unknown>).mode as string,
-                  saturdayWorking: (policy as Record<string, unknown>).saturday_working as boolean,
                 }
               : null
           }

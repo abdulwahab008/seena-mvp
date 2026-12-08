@@ -1,9 +1,10 @@
-import { WEEKDAY_LABELS } from '@/lib/validation';
+import { dayName, schoolDays } from '@/lib/school-days';
 
 export type ExportLayout = 'section' | 'teacher' | 'master';
 
-/** Monday–Saturday; Sunday is the weekly off day (same as /my-timetable). */
-export const SCHOOL_WEEKDAYS = [1, 2, 3, 4, 5, 6] as const;
+/** The campus's school days, plus any day that still has lessons on it. */
+export const exportDays = (payload: ExportPayload) =>
+  schoolDays([...schoolDays(payload.campus.working_days), ...payload.slots.map((s) => s.weekday)]);
 
 export type PayloadSlot = {
   section_id: string;
@@ -34,7 +35,7 @@ export type PayloadTeacher = { id: string; name: string | null };
 export type ExportPayload = {
   job: { id: string; layout: ExportLayout; scope_staff_id: string | null; scope_section_ids: string[] | null };
   tenant: { name: string; name_ur: string | null };
-  campus: { id: string; code: string; name: string; name_ur: string | null };
+  campus: { id: string; code: string; name: string; name_ur: string | null; working_days?: number[] | null };
   session: { id: string; name: string };
   version: {
     id: string;
@@ -70,7 +71,7 @@ export type MasterPage = {
 };
 
 export function weekdayLabel(weekday: number): string {
-  return WEEKDAY_LABELS[weekday] ?? `Day ${weekday}`;
+  return dayName(weekday);
 }
 
 export function sectionLabel(section: PayloadSection): string {
@@ -106,7 +107,7 @@ export function buildSectionSheets(payload: ExportPayload): Sheet[] {
     subtitle: section.medium === 'URDU' ? 'Urdu medium' : 'English medium',
     rows: periods.map((period) => ({
       period,
-      cells: SCHOOL_WEEKDAYS.map(
+      cells: exportDays(payload).map(
         (weekday) =>
           payload.slots.find((s) => s.section_id === section.id && s.weekday === weekday && s.period_no === period.period_no) ?? null,
       ),
@@ -123,7 +124,7 @@ export function buildTeacherSheets(payload: ExportPayload): Sheet[] {
     subtitle: 'Teaching schedule',
     rows: periods.map((period) => ({
       period,
-      cells: SCHOOL_WEEKDAYS.map(
+      cells: exportDays(payload).map(
         (weekday) =>
           payload.slots.find((s) => s.staff_id === teacher.id && s.weekday === weekday && s.period_no === period.period_no) ?? null,
       ),
@@ -133,7 +134,7 @@ export function buildTeacherSheets(payload: ExportPayload): Sheet[] {
 
 export function buildMasterPages(payload: ExportPayload): MasterPage[] {
   const periodNumbers = resolvePeriods(payload).map((p) => p.period_no);
-  return SCHOOL_WEEKDAYS.map((weekday) => ({
+  return exportDays(payload).map((weekday) => ({
     key: `master-${weekday}`,
     weekday,
     title: weekdayLabel(weekday),
@@ -152,7 +153,7 @@ export function buildMasterPages(payload: ExportPayload): MasterPage[] {
 export function pageCountFor(payload: ExportPayload): number {
   if (payload.job.layout === 'section') return payload.sections.length;
   if (payload.job.layout === 'teacher') return payload.teachers.length;
-  return SCHOOL_WEEKDAYS.length;
+  return exportDays(payload).length;
 }
 
 /** A3 landscape is 420mm × 297mm; 10mm margins and ~34mm of header. */

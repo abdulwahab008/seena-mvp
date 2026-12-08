@@ -1,7 +1,7 @@
 import { NASTALIQ_FONT_FAMILY, nastaliqFontFaceCss, type ResolvedFont } from '@/lib/pdf/font';
 import type { PrintDocument } from '@/lib/pdf/render';
 import {
-  SCHOOL_WEEKDAYS,
+  exportDays,
   buildMasterPages,
   buildSectionSheets,
   buildTeacherSheets,
@@ -83,7 +83,7 @@ function sheetHtml(payload: ExportPayload, sheet: Sheet, logoDataUri: string | n
   return `<section class="sheet">
 ${headerHtml(payload, logoDataUri, sheet.title, sheet.subtitle)}
 <table class="grid">
-  <thead><tr><th class="period">Period</th>${SCHOOL_WEEKDAYS.map((w) => `<th>${esc(weekdayLabel(w))}</th>`).join('')}</tr></thead>
+  <thead><tr><th class="period">Period</th>${exportDays(payload).map((w) => `<th>${esc(weekdayLabel(w))}</th>`).join('')}</tr></thead>
   <tbody>${rows}</tbody>
 </table>
 </section>`;

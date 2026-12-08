@@ -3,6 +3,7 @@ import { CreateVersionForm } from './create-version-form';
 import { TimetableGrid, type SlotRow } from './timetable-grid';
 import { AutofillControls } from './autofill-controls';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { schoolDays } from '@/lib/school-days';
 import { ActionForm } from '@/components/action-form';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
@@ -20,10 +21,11 @@ export default async function TimetablePage({
 
   const { data: campuses } = await supabase
     .from('campus')
-    .select('id')
+    .select('id, working_days')
     .eq('status', 'active')
     .order('code');
-  const campusId = (await pickActiveCampus(campuses))?.id;
+  const campus = await pickActiveCampus(campuses);
+  const campusId = campus?.id;
 
   const { data: sessions } = campusId
     ? await supabase.from('academic_session').select('id').or(`campus_id.eq.${campusId},campus_id.is.null`).eq('is_current', true).order('campus_id', { nullsFirst: false }).limit(1)
@@ -202,6 +204,7 @@ export default async function TimetablePage({
               roomWarnings={roomWarnings ?? []}
               isDraft={selectedVersion?.status === 'DRAFT'}
               periodTimes={periodTimes}
+              days={schoolDays(campus?.working_days)}
             />
           )}
           {versions && versions.length > 0 && (

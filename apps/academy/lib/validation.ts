@@ -1054,7 +1054,6 @@ export const setAttendancePolicySchema = z.object({
   halfDayCutoffTime: z.string().regex(TIME_REGEX, 'Use HH:MM, e.g. 12:30').optional().or(z.literal('')),
   lockWindowHours: z.coerce.number().int().positive('Must be at least 1 hour'),
   minAttendancePct: z.coerce.number().min(0).max(100).optional(),
-  saturdayWorking: z.boolean().default(false),
 });
 export type SetAttendancePolicyInput = z.infer<typeof setAttendancePolicySchema>;
 
@@ -1198,6 +1197,11 @@ export type CreateBellTemplateInput = z.infer<typeof createBellTemplateSchema>;
 // Ramadan-override, scope) — weekday is required here even though the DB
 // function itself allows a date-range-only rule instead.
 export const WEEKDAY_LABELS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
+
+export const setWorkingDaysSchema = z.object({
+  days: z.array(z.number().int().min(1).max(7)).min(1, 'Pick at least one day.'),
+});
+export type SetWorkingDaysInput = z.infer<typeof setWorkingDaysSchema>;
 
 export const createBellCalendarRuleSchema = z.object({
   shift: z.enum(BELL_SHIFTS),

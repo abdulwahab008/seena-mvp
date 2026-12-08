@@ -1,9 +1,7 @@
 import { NoChild } from '../no-child';
 import Link from 'next/link';
 import { supabaseServer } from '@/lib/supabase/server';
-import { WEEKDAY_LABELS } from '@/lib/validation';
-
-const SCHOOL_WEEKDAYS = [1, 2, 3, 4, 5, 6]; // Monday–Saturday; Sunday is the weekly off day.
+import { dayName, weekDays } from '@/lib/school-days';
 
 type SlotRow = {
   slot_id: string;
@@ -58,6 +56,8 @@ export default async function PortalTimetablePage({ searchParams }: { searchPara
     : { data: [] as never[] };
 
   const slots = (rows ?? []) as unknown as SlotRow[];
+  const { data: campuses } = await supabase.from('campus').select('working_days').eq('status', 'active');
+  const days = weekDays(campuses ?? [], slots);
   const periods = Array.from(new Set(slots.map((s) => s.period_no))).sort((a, b) => a - b);
   const slotAt = (weekday: number, periodNo: number) => slots.find((s) => s.weekday === weekday && s.period_no === periodNo);
 
@@ -99,9 +99,9 @@ export default async function PortalTimetablePage({ searchParams }: { searchPara
                 <thead>
                   <tr className="border-b bg-muted/50">
                     <th className="p-2 text-left font-medium">Period</th>
-                    {SCHOOL_WEEKDAYS.map((w) => (
+                    {days.map((w) => (
                       <th key={w} className="p-2 text-left font-medium">
-                        {WEEKDAY_LABELS[w]}
+                        {dayName(w)}
                       </th>
                     ))}
                   </tr>
@@ -110,7 +110,7 @@ export default async function PortalTimetablePage({ searchParams }: { searchPara
                   {periods.map((periodNo) => (
                     <tr key={periodNo} className="border-b last:border-0">
                       <td className="p-2 font-medium text-muted-foreground">{periodNo}</td>
-                      {SCHOOL_WEEKDAYS.map((w) => {
+                      {days.map((w) => {
                         const slot = slotAt(w, periodNo);
                         return (
                           <td key={w} data-testid={`portal-grid-cell-${w}-${periodNo}`} className="p-2 align-top">
