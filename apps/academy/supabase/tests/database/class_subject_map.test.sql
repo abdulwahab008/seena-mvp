@@ -71,22 +71,20 @@ select throws_ok(
   'a non-compulsory subject with no elective_bucket is rejected'
 );
 
--- ── weekly period load, alternates counted once ────────────────────────
+-- ── weekly period load, alternates and elective groups counted once ────
 
 -- Rows so far: Physics 6, English 5 (both compulsory), CS 6 / Biology 6 /
--- Chemistry 6 (bucket 1 — the view sums every mapped row regardless of
--- bucket, since bucket exclusivity is a *choose_n at enrolment* concern,
--- not a *scheduled periods* one: a school still needs a teacher and a slot
--- for every option it offers). Naive sum so far: 6+5+6+6+6 = 29.
+-- Chemistry 6 (bucket 1). A bucket's subjects run side by side in the same
+-- periods, so the class's week holds the bucket once: 6 + 5 + 6 = 17.
 select public.upsert_class_subject(p_campus_id => :'campus_id', p_session_id => :'session_id', p_class_level_id => :'class9_id', p_subject_id => :'islamiyat_id', p_weekly_periods => 3::smallint);
 select public.upsert_class_subject(p_campus_id => :'campus_id', p_session_id => :'session_id', p_class_level_id => :'class9_id', p_subject_id => :'ethics_id', p_weekly_periods => 3::smallint);
--- +3 (Islamiyat) +3 (Ethics) naively = 35, but the two are alternates and
--- collapse to one group, so only one 3 counts: 29 + 3 = 32.
+-- +3 (Islamiyat) +3 (Ethics), but the two are alternates and collapse to
+-- one group, so only one 3 counts: 17 + 3 = 20.
 select is(
   (select total_weekly_periods from public.v_class_weekly_period_load
     where class_level_id = :'class9_id' and stream_id is null),
-  32,
-  'Islamiyat and its alternate Ethics count once (3), not twice (6), toward the weekly total'
+  20,
+  'an elective bucket counts once (6, not 18), and Islamiyat with its alternate Ethics once (3, not 6)'
 );
 
 -- ── copy_class_subject_map ──────────────────────────────────────────────

@@ -71,7 +71,7 @@ test('an owner starts stages from the national scheme, makes them their own, and
   await expect(cell('Class 11', 'English')).toHaveValue('5');
 });
 
-test('an elective group counts once in the week total, by its subject with the most periods', async ({ page }) => {
+test('an elective group counts once in the week totals, by its subject with the most periods', async ({ page }) => {
   const { db, tenantId, campusId, owner } = await seedHrTenant('elective-total');
   const { data: session } = await db.from('academic_session').select('id').eq('tenant_id', tenantId).single();
   const { data: class9 } = await db.from('class_level').select('id').eq('tenant_id', tenantId).eq('code', '9').single();
@@ -91,4 +91,10 @@ test('an elective group counts once in the week total, by its subject with the m
   await page.goto('/academic-setup/curriculum');
   const row = page.getByTestId('periods-table').getByRole('row').filter({ has: page.getByRole('cell', { name: 'Class 9', exact: true }) });
   await expect(row.getByTestId('week-total')).toHaveText(/^8\s*incl\. 3 elective$/);
+
+  // The same 8 under More options.
+  await page.getByText('More options: electives').click();
+  await page.getByTestId('curriculum-class-trigger').click();
+  await page.getByRole('option', { name: 'Class 9', exact: true }).click();
+  await expect(page.getByTestId('curriculum-total')).toHaveText(/Total weekly periods: 8 \//);
 });
