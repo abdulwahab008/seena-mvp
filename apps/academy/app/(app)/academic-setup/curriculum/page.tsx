@@ -3,6 +3,7 @@ import { CurriculumMapper } from './curriculum-mapper';
 import { PeriodsTable } from './periods-table';
 import { PageHeader } from '@/components/ui/page-header';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { weeklyTeachingPeriods } from '@/lib/weekly-periods';
 
 export default async function CurriculumPage() {
   const supabase = await supabaseServer();
@@ -30,7 +31,7 @@ export default async function CurriculumPage() {
     : { data: null };
   const sessionId = sessions?.[0]?.id;
 
-  const [{ data: classLevels }, { data: subjects }, { data: mappings }, { data: weeklyLoad }] = await Promise.all([
+  const [{ data: classLevels }, { data: subjects }, { data: mappings }, { data: weeklyLoad }, { data: templates }, { data: rules }, { data: sections }] = await Promise.all([
     supabase.from('class_level').select('id, code, name_en, ordinal').eq('is_active', true).order('ordinal'),
     supabase.from('subject').select('id, code, name_en').eq('is_active', true).order('name_en'),
     campusId && sessionId
@@ -48,7 +49,27 @@ export default async function CurriculumPage() {
           .eq('session_id', sessionId)
           .is('stream_id', null)
       : Promise.resolve({ data: [] as never[] }),
+    campusId
+      ? supabase.from('bell_template').select('id, shift, is_default, bell_period(kind)').eq('campus_id', campusId)
+      : Promise.resolve({ data: [] as never[] }),
+    campusId
+      ? supabase
+          .from('bell_calendar_rule')
+          .select('shift, weekday, precedence, bell_template_id')
+          .eq('campus_id', campusId)
+          .not('weekday', 'is', null)
+          .is('date_from', null)
+      : Promise.resolve({ data: [] as never[] }),
+    campusId
+      ? supabase.from('class_section').select('class_level_id, shift').eq('campus_id', campusId).eq('is_active', true)
+      : Promise.resolve({ data: [] as never[] }),
   ]);
+
+  // How many teaching periods each class has in a week, from the campus's bell timings.
+  const shiftOf = new Map((sections ?? []).map((s) => [s.class_level_id, s.shift]));
+  const weeklyPeriods = Object.fromEntries(
+    (classLevels ?? []).map((c) => [c.id, weeklyTeachingPeriods(shiftOf.get(c.id) ?? 'MORNING', templates ?? [], rules ?? [])]),
+  );
 
   return (
     <div className="space-y-6">
@@ -63,6 +84,7 @@ export default async function CurriculumPage() {
             classLevels={classLevels ?? []}
             subjects={subjects ?? []}
             mappings={(mappings ?? []).filter((m) => m.elective_bucket === null && m.stream_id === null)}
+            weeklyPeriods={weeklyPeriods}
           />
           <details className="rounded-lg border bg-card p-4">
             <summary className="cursor-pointer select-none text-sm font-medium">More options: electives, streams, copying between classes</summary>

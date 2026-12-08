@@ -1,18 +1,20 @@
 'use client';
 
 import { useMemo, useState, useTransition } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { addSubjects, saveWeeklyPeriods } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { spreadPeriods } from '@/lib/weekly-periods';
 
 type ClassLevel = { id: string; name_en: string };
 type Subject = { id: string; name_en: string };
 type Mapping = { id: string; class_level_id: string; subject_id: string; weekly_periods: number };
 
-// Typical weekly periods in a Pakistani school; only a starting point the owner can change.
+// How a typical Pakistani school weighs its subjects; scaled to each class's own week from the bell timings.
 const COMMON_SUBJECTS: Record<string, number> = {
   English: 6,
   Urdu: 6,
@@ -32,12 +34,14 @@ export function PeriodsTable({
   classLevels,
   subjects,
   mappings,
+  weeklyPeriods,
 }: {
   campusId: string;
   sessionId: string;
   classLevels: ClassLevel[];
   subjects: Subject[];
   mappings: Mapping[];
+  weeklyPeriods: Record<string, number | null>;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -52,14 +56,19 @@ export function PeriodsTable({
   };
   const changed = Array.from(draft.entries()).filter(([k, v]) => (saved.get(k)?.weekly_periods ?? 0) !== v);
 
-  // Pre-fills the typical periods for any listed subject a class has none of yet.
-  const fillTypical = (subjectList: Subject[]) =>
+  const totalOf = (c: string) => subjects.reduce((sum, s) => sum + valueOf(c, s.id), 0);
+  const hasBellTimings = classLevels.some((c) => weeklyPeriods[c.id]);
+
+  // Shares out the periods a class still has free this week among its empty common subjects.
+  const fillTypical = () =>
     setDraft((d) => {
       const next = new Map(d);
-      for (const s of subjectList) {
-        const typical = COMMON_SUBJECTS[s.name_en];
-        if (!typical) continue;
-        for (const c of classLevels) if (!valueOf(c.id, s.id)) next.set(key(c.id, s.id), typical);
+      for (const c of classLevels) {
+        const week = weeklyPeriods[c.id];
+        if (!week) continue;
+        const empty = subjects.filter((s) => COMMON_SUBJECTS[s.name_en] && !valueOf(c.id, s.id));
+        const parts = spreadPeriods(empty.map((s) => COMMON_SUBJECTS[s.name_en]!), week - totalOf(c.id));
+        empty.forEach((s, i) => parts[i] && next.set(key(c.id, s.id), Math.min(12, parts[i])));
       }
       return next;
     });
@@ -114,11 +123,16 @@ export function PeriodsTable({
             Add common subjects ({missingCommon.length})
           </Button>
         )}
-        {subjects.some((s) => COMMON_SUBJECTS[s.name_en]) && (
-          <Button type="button" variant="ghost" disabled={pending} onClick={() => fillTypical(subjects)} data-testid="fill-typical">
-            Fill typical periods
-          </Button>
-        )}
+        {subjects.some((s) => COMMON_SUBJECTS[s.name_en]) &&
+          (hasBellTimings ? (
+            <Button type="button" variant="ghost" disabled={pending} onClick={fillTypical} data-testid="fill-typical">
+              Fill typical periods
+            </Button>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              Set your <Link href="/academic-setup/bell-templates" className="underline">school timings</Link> first to fill periods automatically.
+            </p>
+          ))}
       </div>
 
       {subjects.length === 0 ? (
@@ -139,7 +153,8 @@ export function PeriodsTable({
             </thead>
             <tbody>
               {classLevels.map((c) => {
-                const total = subjects.reduce((sum, s) => sum + valueOf(c.id, s.id), 0);
+                const total = totalOf(c.id);
+                const week = weeklyPeriods[c.id];
                 return (
                   <tr key={c.id} className="border-b last:border-0">
                     <td className="sticky left-0 bg-card p-2 font-medium">{c.name_en}</td>
@@ -162,7 +177,12 @@ export function PeriodsTable({
                         </td>
                       );
                     })}
-                    <td className="p-2 text-center tabular-nums text-muted-foreground">{total}</td>
+                    <td
+                      className={cn('whitespace-nowrap p-2 text-center tabular-nums', week && total > week ? 'font-medium text-destructive' : 'text-muted-foreground')}
+                      title={week && total > week ? `More than the ${week} periods in this class's week` : undefined}
+                    >
+                      {week ? `${total} / ${week}` : total}
+                    </td>
                   </tr>
                 );
               })}
