@@ -21,6 +21,7 @@ export function PeriodsTable({
   classLevels,
   subjects,
   mappings,
+  electivePeriods,
   weeklyPeriods,
   stages,
 }: {
@@ -29,6 +30,7 @@ export function PeriodsTable({
   classLevels: ClassLevel[];
   subjects: Subject[];
   mappings: Mapping[];
+  electivePeriods: Record<string, number>;
   weeklyPeriods: Record<string, number | null>;
   stages: Stage[];
 }) {
@@ -45,7 +47,7 @@ export function PeriodsTable({
   };
   const changed = Array.from(draft.entries()).filter(([k, v]) => (saved.get(k)?.weekly_periods ?? 0) !== v);
 
-  const totalOf = (c: string) => subjects.reduce((sum, s) => sum + valueOf(c, s.id), 0);
+  const totalOf = (c: string) => subjects.reduce((sum, s) => sum + valueOf(c, s.id), 0) + (electivePeriods[c] ?? 0);
   const [replace, setReplace] = useState(false);
   const staged = classLevels.filter((c) => stages.some((st) => st.id === c.curriculum_stage_id && st.subjects.length));
 
@@ -139,6 +141,7 @@ export function PeriodsTable({
               {classLevels.map((c) => {
                 const total = totalOf(c.id);
                 const week = weeklyPeriods[c.id];
+                const electives = electivePeriods[c.id] ?? 0;
                 return (
                   <tr key={c.id} className="border-b last:border-0">
                     <td className="sticky left-0 bg-card p-2 font-medium">{c.name_en}</td>
@@ -162,10 +165,12 @@ export function PeriodsTable({
                       );
                     })}
                     <td
+                      data-testid="week-total"
                       className={cn('whitespace-nowrap p-2 text-center tabular-nums', week && total > week ? 'font-medium text-destructive' : 'text-muted-foreground')}
                       title={week && total > week ? `More than the ${week} periods in this class's week` : undefined}
                     >
                       {week ? `${total} / ${week}` : total}
+                      {electives > 0 && <span className="block text-xs text-muted-foreground">incl. {electives} elective</span>}
                     </td>
                   </tr>
                 );
