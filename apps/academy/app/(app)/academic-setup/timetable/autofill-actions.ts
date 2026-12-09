@@ -56,3 +56,10 @@ export async function clearTimetable(versionId: string, sectionId: string | null
   revalidatePath('/academic-setup/timetable');
   return { error: null, cleared: data as number };
 }
+
+/** Section ids in the order "Fill all" should take them: classes whose teachers are busiest first. */
+export async function fillOrder(versionId: string): Promise<string[]> {
+  const supabase = await supabaseServer();
+  const { data } = await supabase.rpc('autofill_section_order', { p_version_id: versionId });
+  return (data ?? []).map((r) => r.section_id);
+}
