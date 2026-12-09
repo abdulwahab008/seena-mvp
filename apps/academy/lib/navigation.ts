@@ -810,3 +810,20 @@ export function isPageHiddenFromRole(pathname: string, role: string | undefined)
   }
   return false;
 }
+
+export type NavState = { setupFinished: boolean; hasStaffRecord: boolean };
+
+/**
+ * Setup leads the menu until the school first finishes it, then moves to the bottom for good. My Work is
+ * a staff member's own page, so it is left out for a login with no staff record (an owner, usually).
+ */
+export function arrangeNav(sections: NavSection[], state: NavState | undefined): NavSection[] {
+  if (!state) return sections;
+  const setup = sections.find((s) => s.id === 'setup');
+  const rest = sections
+    .filter((s) => s.id !== 'setup')
+    .map((s) => (state.hasStaffRecord ? s : { ...s, items: s.items.filter((i) => i.href !== '/my-work') }))
+    .filter((s) => s.items.length > 0);
+  if (!setup) return rest;
+  return state.setupFinished ? [...rest, setup] : [setup, ...rest];
+}

@@ -26,11 +26,10 @@ export default async function FeeStructurePage() {
           <p className="text-sm text-muted-foreground">Per-class fee lines for the current session, draft until published.</p>
         </div>
         <p className="text-sm text-muted-foreground">
-          Set up your fee heads before building a fee structure.{' '}
-          <Link href="/onboarding" className="text-primary underline">
-            Finish the fee heads step
-          </Link>{' '}
-          in your setup checklist first.
+          First add what you charge for, like tuition and admission.{' '}
+          <Link href="/fees/heads" className="text-primary underline">
+            Add fee types
+          </Link>
         </p>
       </div>
     );

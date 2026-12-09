@@ -128,13 +128,18 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // gated module is enforced by its own RLS policy and write trigger.
   const { count: unreadCount } = await supabase.from('user_notification').select('id', { count: 'exact', head: true }).is('read_at', null);
   const { data: resolved, error: featureError } = await supabase.rpc('resolved_features');
+  const [{ data: setup }, { data: myStaff }] = await Promise.all([
+    supabase.from('tenant').select('setup_finished_at').maybeSingle(),
+    supabase.from('staff').select('id').eq('user_id', user.id).maybeSingle(),
+  ]);
+  const navState = { setupFinished: !!setup?.setup_finished_at, hasStaffRecord: !!myStaff };
   const { features, stale } = resolveFeatureSet(appUser.tenant_id, resolved, featureError);
   if (stale) logFeatureResolveFailure(appUser.tenant_id, featureError);
 
   return (
     <div className={cn('app-shell flex min-h-screen bg-background', imp && 'pt-11')}>
       {banner}
-      <Sidebar schoolName={schoolName} schoolLogoUrl={schoolLogoUrl} features={features} role={appUser.app_role} impersonating={!!imp} />
+      <Sidebar schoolName={schoolName} schoolLogoUrl={schoolLogoUrl} features={features} role={appUser.app_role} navState={navState} impersonating={!!imp} />
       <div className="flex min-w-0 flex-1 flex-col">
         <AppHeader
           email={user.email ?? 'Signed in'}
@@ -146,6 +151,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           campuses={campusRows ?? []}
           activeCampusId={activeCampus?.id ?? null}
           unreadCount={unreadCount ?? 0}
+          navState={navState}
         />
         <main className="mx-auto w-full max-w-[90rem] flex-1 px-4 py-6 sm:px-6 lg:px-8">
           <SectionTabs role={appUser.app_role} features={features} />

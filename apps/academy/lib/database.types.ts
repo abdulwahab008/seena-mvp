@@ -37109,6 +37109,7 @@ export type Database = {
       }
       tenant: {
         Row: {
+          setup_finished_at: string | null
           country_code: string
           created_at: string
           currency: string
@@ -37124,6 +37125,7 @@ export type Database = {
           timezone: string
         }
         Insert: {
+          setup_finished_at?: string | null
           country_code?: string
           created_at?: string
           currency?: string
@@ -37139,6 +37141,7 @@ export type Database = {
           timezone?: string
         }
         Update: {
+          setup_finished_at?: string | null
           country_code?: string
           created_at?: string
           currency?: string
@@ -47243,6 +47246,7 @@ export type Database = {
         Args: { p_department_id: string; p_staff_id: string }
         Returns: undefined
       }
+      finish_school_setup: { Args: never; Returns: undefined }
       add_holiday: {
         Args: { p_campus_id?: string; p_holiday_date: string; p_name: string }
         Returns: string

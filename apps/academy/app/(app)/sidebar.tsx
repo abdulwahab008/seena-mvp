@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { ChevronDown, Search } from 'lucide-react';
 import { BrandMark } from '@/components/brand';
 import { cn } from '@/lib/utils';
-import { NAV_SECTIONS, findActiveItem, navSectionsForRole, type NavSection } from '@/lib/navigation';
+import { NAV_SECTIONS, arrangeNav, findActiveItem, navSectionsForRole, type NavSection, type NavState } from '@/lib/navigation';
 
 type ActiveItem = ReturnType<typeof findActiveItem>;
 import { visibleNavSections, type FeatureSet } from '@/lib/features';
@@ -113,6 +113,7 @@ export function SidebarContent({
   schoolLogoUrl = null,
   features,
   role,
+  navState,
   onNavigate,
   /** Leaves room for the drawer's close button so it never sits on the name. */
   reserveCloseSpace = false,
@@ -130,11 +131,12 @@ export function SidebarContent({
    * only; each page and the data behind it are gated by its own guard and by row-level security.
    */
   role?: string;
+  navState?: NavState;
   onNavigate?: () => void;
   reserveCloseSpace?: boolean;
 }) {
   const pathname = usePathname();
-  const forRole = navSectionsForRole(NAV_SECTIONS, role);
+  const forRole = arrangeNav(navSectionsForRole(NAV_SECTIONS, role), navState);
   const sections = features ? visibleNavSections(forRole, features) : forRole;
   const [query, setQuery] = React.useState('');
   const q = query.trim().toLowerCase();
@@ -225,6 +227,7 @@ export function Sidebar({
   schoolLogoUrl = null,
   features,
   role,
+  navState,
   /** FR-A16: the impersonation banner owns the top 2.75rem of the viewport. */
   impersonating = false,
 }: {
@@ -232,12 +235,13 @@ export function Sidebar({
   schoolLogoUrl?: string | null;
   features?: FeatureSet;
   role?: string;
+  navState?: NavState;
   impersonating?: boolean;
 }) {
   return (
     <aside className="hidden w-64 shrink-0 border-r border-sidebar-border lg:block print:hidden">
       <div className={cn('fixed bottom-0 left-0 w-64', impersonating ? 'top-11' : 'top-0')}>
-        <SidebarContent schoolName={schoolName} schoolLogoUrl={schoolLogoUrl} features={features} role={role} />
+        <SidebarContent schoolName={schoolName} schoolLogoUrl={schoolLogoUrl} features={features} role={role} navState={navState} />
       </div>
     </aside>
   );
