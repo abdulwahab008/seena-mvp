@@ -115,7 +115,7 @@ test('an owner sees a named clash naming the section and time when double-bookin
   await page.getByRole('option', { name: 'Monday', exact: true }).click();
   await page.getByTestId('slot-period-input').fill('2');
   await page.getByTestId('save-slot-button').click();
-  await expect(page.getByText('Slot saved.')).toBeVisible();
+  await expect(page.getByText('Period saved.')).toBeVisible();
 
   // AC: assigning the same teacher to section B at the same clock time is
   // rejected, naming section A and the clash time — not just a generic

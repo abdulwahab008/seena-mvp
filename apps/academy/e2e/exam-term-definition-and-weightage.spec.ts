@@ -60,9 +60,9 @@ type TermInput = { code: string; name: string; position: number; weight: string;
 async function submitTerm(page: import('@playwright/test').Page, opts: TermInput) {
   await page.getByLabel('Code').fill(opts.code);
   await page.getByLabel('Term name').fill(opts.name);
-  await page.getByLabel('Position').fill(String(opts.position));
-  await page.getByLabel('Weightage %').fill(opts.weight);
-  const counting = page.getByLabel('Counts toward annual');
+  await page.getByLabel('Order').fill(String(opts.position));
+  await page.getByLabel('Weight %').fill(opts.weight);
+  const counting = page.getByLabel('Counts in final result');
   if (opts.counting === false) await counting.uncheck();
   else await counting.check();
   await page.getByTestId('save-exam-term').click();
@@ -120,7 +120,7 @@ test('an Exam Controller is refused an incomplete term set, fixes it, activates,
   // AC1: all four terms — the 0% Pre-Board included — are now selectable in
   // mark entry.
   for (const code of ['T1', 'MID', 'FIN', 'PB']) {
-    await expect(page.getByTestId(`exam-term-status-${code}`)).toHaveText('Active — selectable in mark entry');
+    await expect(page.getByTestId(`exam-term-status-${code}`)).toHaveText('Active — teachers can enter marks');
   }
   await expect(page.getByTestId('exam-term-weight-PB')).toHaveText('0.00%');
 
@@ -128,16 +128,16 @@ test('an Exam Controller is refused an incomplete term set, fixes it, activates,
   // carries a real 10% weight, and the 100% total does not move.
   await addTerm(page, { code: 'WK', name: 'Weekly Tests', position: 5, weight: '10', counting: false });
   await expect(page.getByTestId('exam-term-counting-total')).toHaveText('100.00%');
-  await expect(page.getByTestId('exam-term-row-WK')).toContainText('No — excluded from the 100% total');
+  await expect(page.getByTestId('exam-term-row-WK')).toContainText('No — not in the 100% total');
   await page.getByTestId('activate-terms').click();
   await expect(page.getByText('1 term(s) activated.')).toBeVisible();
-  await expect(page.getByTestId('exam-term-status-WK')).toHaveText('Active — selectable in mark entry');
+  await expect(page.getByTestId('exam-term-status-WK')).toHaveText('Active — teachers can enter marks');
 
   // AC3: marks get approved against the Final Term. FR-I16 will call
   // lock_exam_term() itself; until it exists this control stands in for it.
   await page.getByTestId('exam-term-lock-FIN').click();
   await expect(page.getByText('Term locked.')).toBeVisible();
-  await expect(page.getByTestId('exam-term-status-FIN')).toHaveText('Locked by approved marks');
+  await expect(page.getByTestId('exam-term-status-FIN')).toHaveText('Locked — marks approved');
 
   // AC3: re-weighting it is now BLOCKED, and the message says where to go.
   await submitTerm(page, { code: 'FIN', name: 'Final Term', position: 3, weight: '55', counting: true });

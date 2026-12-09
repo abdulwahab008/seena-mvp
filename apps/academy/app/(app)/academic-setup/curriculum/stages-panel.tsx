@@ -121,7 +121,7 @@ function StageSubjectsForm({ stage, subjects }: { stage: Stage; subjects: Subjec
     <form onSubmit={onSubmit} className="space-y-2" noValidate>
       {fields.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          No subjects yet. Add the ones this stage studies.
+          No subjects yet. Choose them from &ldquo;Add a subject&rdquo; below.
         </p>
       ) : (
         <ul className="flex flex-wrap gap-2">
@@ -144,7 +144,7 @@ function StageSubjectsForm({ stage, subjects }: { stage: Stage; subjects: Subjec
               />
               <select
                 aria-label={`Who takes ${nameOf(f.subjectId)} in ${stage.name}`}
-                title="Everyone, or one of an elective group whose subjects run side by side"
+                title="Everyone, or one elective group. Subjects in a group are taught at the same time."
                 className="h-7 rounded border bg-background px-1 text-xs"
                 {...register(`items.${i}.electiveBucket`, { setValueAs: (v) => (v === '' || v === null ? null : Number(v)) })}
               >
@@ -249,7 +249,7 @@ function StageCard({
                   !(await ask({
                     title: `Delete ${stage.name}?`,
                     description:
-                      'Its classes keep their subjects and periods; they just no longer belong to a stage.',
+                      'Its classes keep their subjects and periods. They just leave this stage.',
                     confirmLabel: 'Delete stage',
                     destructive: true,
                   }))
@@ -327,13 +327,13 @@ export function StagesPanel({
       <div>
         <h2 className="font-semibold">Stages</h2>
         <p className="text-sm text-muted-foreground">
-          Group your classes into stages and list the subjects each stage studies, then press
-          &ldquo;Fill from stages&rdquo; in the table below. The names, classes, subjects and
-          periods are all yours to change. Rename or add subjects on the{' '}
+          A stage is a group of classes that study the same subjects, like Classes 1–3. Give each
+          stage its subjects, then click &ldquo;Fill from stages&rdquo; below. You can change
+          anything. To rename or add subjects, use the{' '}
           <Link href="/academic-setup/subjects" className="underline">
             Subjects
           </Link>{' '}
-          page or with &ldquo;Add subject&rdquo; below.
+          page or &ldquo;Add subject&rdquo; below.
         </p>
       </div>
       {stages.length === 0 && (

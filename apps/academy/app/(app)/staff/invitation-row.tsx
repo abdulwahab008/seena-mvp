@@ -50,21 +50,21 @@ export function InvitationRow({ id, email, role, expires }: { id: string; email:
                     const r = await revokeInvitation(id);
                     if (r.error) toast.error(r.error);
                     else {
-                      toast.success(`Invitation for ${email} revoked.`);
+                      toast.success(`Invite for ${email} cancelled.`);
                       router.refresh();
                     }
                   })
                 }
               >
-                Confirm revoke
+                Yes, cancel invite
               </Button>
               <Button type="button" size="sm" variant="ghost" onClick={() => setConfirmRevoke(false)}>
-                Keep
+                Keep it
               </Button>
             </>
           ) : (
             <Button type="button" size="sm" variant="ghost" disabled={pending} onClick={() => setConfirmRevoke(true)}>
-              Revoke
+              Cancel invite
             </Button>
           )}
         </div>

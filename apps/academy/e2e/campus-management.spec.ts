@@ -57,7 +57,7 @@ test('owner logs in and manages campuses (FR-A01 seed + FR-A02 create/archive)',
   // test is about /campuses, so navigate there.
   await expect(page).toHaveURL(/\/dashboard$/);
   await page.goto('/campuses');
-  await expect(page.getByRole('heading', { name: 'Campuses' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Branches' })).toBeVisible();
 
   // The seeded MAIN campus from provision_tenant should already be listed.
   await expect(page.getByText('MAIN')).toBeVisible();
@@ -66,7 +66,7 @@ test('owner logs in and manages campuses (FR-A01 seed + FR-A02 create/archive)',
   await page.getByLabel('Code').fill('DHA');
   await page.getByLabel('Name').fill('DHA Campus');
   await page.getByLabel('City').fill('Lahore');
-  await page.getByRole('button', { name: 'Add campus' }).click();
+  await page.getByRole('button', { name: 'Add branch' }).click();
 
   await expect(page.getByTestId('campus-card-DHA')).toBeVisible();
   await expect(page.getByTestId('campus-card-DHA')).toContainText('DHA Campus');
@@ -74,7 +74,7 @@ test('owner logs in and manages campuses (FR-A01 seed + FR-A02 create/archive)',
   // Duplicate code is rejected with the exact error the DB function raises.
   await page.getByLabel('Code').fill('dha');
   await page.getByLabel('Name').fill('Duplicate Attempt');
-  await page.getByRole('button', { name: 'Add campus' }).click();
+  await page.getByRole('button', { name: 'Add branch' }).click();
   await expect(page.getByText('Campus code "dha" is already in use.')).toBeVisible();
 
   // Archive the campus we just created. The card stays visible (schools want

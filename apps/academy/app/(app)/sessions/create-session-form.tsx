@@ -30,7 +30,7 @@ export function CreateSessionForm({ campusId, campusName }: { campusId: string; 
       const result = await createSession(campusId, { error: null }, fd);
       if (result.error) toast.error(result.error);
       else {
-        toast.success(`Session "${values.name}" created.`);
+        toast.success(`School year ${values.name} added.`);
         reset();
       }
     });
@@ -39,7 +39,7 @@ export function CreateSessionForm({ campusId, campusName }: { campusId: string; 
   return (
     <div className="space-y-2">
     <p className="text-sm text-muted-foreground" data-testid="session-campus">
-      New sessions are added to <span className="font-medium text-foreground">{campusName}</span>. Switch campus in the header to add one elsewhere.
+      New school years go to <span className="font-medium text-foreground">{campusName}</span>. To add one for another branch, change the branch at the top.
     </p>
     <form onSubmit={onSubmit} className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]" noValidate>
       <div className="space-y-1">
@@ -86,7 +86,7 @@ export function CreateSessionForm({ campusId, campusName }: { campusId: string; 
         {errors.endsOn && <p className="text-xs text-destructive">{errors.endsOn.message}</p>}
       </div>
       <Button type="submit" disabled={pending}>
-        {pending ? 'Adding…' : 'Add session'}
+        {pending ? 'Adding…' : 'Add school year'}
       </Button>
     </form>
     </div>

@@ -94,7 +94,7 @@ export function FamilyCounterView() {
                   <TableHead>Child</TableHead>
                   <TableHead>GR</TableHead>
                   <TableHead>Class</TableHead>
-                  <TableHead>Oldest due</TableHead>
+                  <TableHead>Oldest due date</TableHead>
                   <TableHead className="text-right">Owes</TableHead>
                 </TableRow>
               </TableHeader>
@@ -137,7 +137,7 @@ export function FamilyCounterView() {
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor="family-ref">Reference (optional)</Label>
+                  <Label htmlFor="family-ref">Cheque or slip no. (optional)</Label>
                   <Input id="family-ref" {...pay.register('referenceNo')} />
                 </div>
                 <Button type="submit" disabled={pending}>

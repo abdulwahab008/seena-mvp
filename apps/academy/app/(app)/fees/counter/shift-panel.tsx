@@ -84,7 +84,7 @@ function OpenForm({ counters }: { counters: CounterOption[] }) {
         </select>
       </div>
       <div className="space-y-1">
-        <Label htmlFor="openFloat">Opening float (PKR)</Label>
+        <Label htmlFor="openFloat">Cash in drawer at start (PKR)</Label>
         <Input id="openFloat" type="number" min={0} className="w-40" {...form.register('openingFloatPkr', { valueAsNumber: true })} />
       </div>
       <Button type="submit" disabled={pending} data-testid="open-counter">
@@ -110,10 +110,10 @@ function CloseForm({ session }: { session: OpenSession }) {
   const expectedPaisa = session.openingFloatPaisa + session.cashTotalPaisa;
   const variancePaisa = declaredPaisa - expectedPaisa;
 
-  const onSubmit = form.handleSubmit((v) => run(() => closeCounterSession(v), 'Shift closed.'));
+  const onSubmit = form.handleSubmit((v) => run(() => closeCounterSession(v), 'Counter closed.'));
   return (
     <form onSubmit={onSubmit} className="space-y-3" noValidate data-testid="close-counter-form">
-      <p className="text-sm font-medium">Count the drawer</p>
+      <p className="text-sm font-medium">Count the cash in the drawer</p>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         {COUNTER_DENOMINATIONS.map((d) => (
           <div key={d} className="space-y-1">
@@ -124,7 +124,7 @@ function CloseForm({ session }: { session: OpenSession }) {
       </div>
       <dl className="grid gap-1 text-sm sm:grid-cols-3">
         <div>
-          <dt className="text-muted-foreground">System expects</dt>
+          <dt className="text-muted-foreground">Should be</dt>
           <dd data-testid="expected-total">{formatPkrCompact(expectedPaisa)}</dd>
         </div>
         <div>
@@ -132,14 +132,14 @@ function CloseForm({ session }: { session: OpenSession }) {
           <dd data-testid="declared-total">{formatPkrCompact(declaredPaisa)}</dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">Variance</dt>
+          <dt className="text-muted-foreground">Difference</dt>
           <dd data-testid="variance-total" className={variancePaisa === 0 ? '' : 'font-medium text-destructive'}>
             {formatPkrCompact(variancePaisa)}
           </dd>
         </div>
       </dl>
       <Button type="submit" disabled={pending} data-testid="close-counter">
-        Close shift
+        Close counter
       </Button>
       {error && (
         <p role="alert" className="text-sm text-destructive" data-testid="close-error">
@@ -153,7 +153,7 @@ function CloseForm({ session }: { session: OpenSession }) {
 function CountersignForm({ sessionId }: { sessionId: string }) {
   const { pending, error, run } = useRun();
   const form = useForm<CountersignCounterSessionInput>({ resolver: zodResolver(countersignCounterSessionSchema), defaultValues: { sessionId, remark: '' } });
-  const onSubmit = form.handleSubmit((v) => run(() => countersignCounterSession(v), 'Countersigned.'));
+  const onSubmit = form.handleSubmit((v) => run(() => countersignCounterSession(v), 'Approved.'));
   return (
     <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-2" noValidate>
       <div className="space-y-1">
@@ -161,7 +161,7 @@ function CountersignForm({ sessionId }: { sessionId: string }) {
         <Input id={`remark-${sessionId}`} className="w-72" {...form.register('remark')} />
       </div>
       <Button type="submit" variant="outline" disabled={pending} data-testid="countersign">
-        Countersign
+        Approve
       </Button>
       {(error || form.formState.errors.remark) && (
         <p role="alert" className="w-full text-sm text-destructive">
@@ -202,7 +202,7 @@ function CreateCounterForm({ campuses }: { campuses: { id: string; name: string 
         <Input id="ctrName" className="w-48" {...form.register('name')} />
       </div>
       <div className="space-y-1">
-        <Label htmlFor="ctrThreshold">Variance threshold (PKR)</Label>
+        <Label htmlFor="ctrThreshold">Allowed difference (PKR)</Label>
         <Input id="ctrThreshold" type="number" min={0} className="w-40" {...form.register('thresholdPkr', { valueAsNumber: true })} />
       </div>
       <Button type="submit" disabled={pending} data-testid="create-counter">
@@ -228,7 +228,7 @@ export function ShiftPanel({ counters, openSession, canManage = false }: { count
                 {openSession.counterName} is open
               </p>
               <p className="text-xs text-muted-foreground">
-                Float {formatPkrCompact(openSession.openingFloatPaisa)} · {openSession.receiptCount} cash receipts totalling {formatPkrCompact(openSession.cashTotalPaisa)}
+                Started with {formatPkrCompact(openSession.openingFloatPaisa)} · {openSession.receiptCount} cash receipts, total {formatPkrCompact(openSession.cashTotalPaisa)}
               </p>
             </div>
             <CloseForm session={openSession} />
@@ -240,7 +240,7 @@ export function ShiftPanel({ counters, openSession, canManage = false }: { count
             </p>
             {counters.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                No counter is set up for your campus yet. {canManage ? 'Add one under Counters below.' : 'Ask the Principal to add one.'}
+                No cash counter is set up yet. {canManage ? 'Add one under Cash counters below.' : 'Ask the Principal to add one.'}
               </p>
             ) : (
               <OpenForm counters={counters} />
@@ -265,14 +265,14 @@ export function ManagePanel({
     <Card data-testid="manage-panel">
       <CardContent className="space-y-6 pt-6">
         <div className="space-y-2">
-          <h2 className="text-base font-semibold">Counters</h2>
+          <h2 className="text-base font-semibold">Cash counters</h2>
           {counters.length > 0 ? (
             <ul className="divide-y rounded-md border text-sm" data-testid="counter-list">
               {counters.map((c) => (
                 <li key={c.id} className="flex flex-wrap justify-between gap-2 px-3 py-2">
                   <span className="font-medium">{c.name}</span>
                   <span className="text-muted-foreground">
-                    {c.campusName} · countersign above {formatPkrCompact(c.thresholdPaisa)}
+                    {c.campusName} · needs approval if off by more than {formatPkrCompact(c.thresholdPaisa)}
                   </span>
                 </li>
               ))}
@@ -297,11 +297,11 @@ export function ManagePanel({
                     <span className="text-muted-foreground">
                       {s.status === 'open'
                         ? 'Open'
-                        : `Expected ${formatPkrCompact(s.openingFloatPaisa + (s.systemTotalPaisa ?? 0))} · counted ${formatPkrCompact(s.declaredTotalPaisa ?? 0)} · variance ${formatPkrCompact(s.variancePaisa ?? 0)}`}
+                        : `Should be ${formatPkrCompact(s.openingFloatPaisa + (s.systemTotalPaisa ?? 0))} · counted ${formatPkrCompact(s.declaredTotalPaisa ?? 0)} · difference ${formatPkrCompact(s.variancePaisa ?? 0)}`}
                     </span>
                   </div>
                   {s.status === 'open' && !s.countersigned && !s.isOwnSession && <CountersignForm sessionId={s.id} />}
-                  {s.status === 'open' && s.countersigned && <p className="text-xs text-muted-foreground">Countersigned. The shift can now be closed.</p>}
+                  {s.status === 'open' && s.countersigned && <p className="text-xs text-muted-foreground">Approved. The counter can now be closed.</p>}
                 </li>
               ))}
             </ul>

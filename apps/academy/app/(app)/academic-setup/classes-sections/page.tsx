@@ -120,7 +120,7 @@ export default async function ClassesSectionsPage() {
       {currentSession && unplaced.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Students without a section this session ({unplaced.length})</CardTitle>
+            <CardTitle className="text-base">Students not in a section this year ({unplaced.length})</CardTitle>
           </CardHeader>
           <CardContent>
             <AutoPlace

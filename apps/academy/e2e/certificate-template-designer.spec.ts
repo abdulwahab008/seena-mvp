@@ -85,7 +85,7 @@ test('a principal authors, is refused, fixes, activates and previews a certifica
 
   await page.goto('/certificates/templates');
   await page.waitForLoadState('networkidle');
-  await expect(page.getByRole('heading', { name: 'Certificate templates' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Certificate layouts' })).toBeVisible();
   await expect(page.getByTestId('cert-template-empty')).toBeVisible();
 
   // ── author a TC for FBISE that names a field this system cannot merge ──

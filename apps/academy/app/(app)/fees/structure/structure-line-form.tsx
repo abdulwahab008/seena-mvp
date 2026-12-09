@@ -105,7 +105,7 @@ export function StructureLineForm({ structureId, classLevels, feeHeads }: { stru
       <CardHeader className="pb-3">
         <CardTitle className="text-base">Set a fee</CardTitle>
         <CardDescription>
-          Pick a class range, e.g. Class 1 to Class 5. Classes that already have this fee head get the new amount.
+          Pick classes, e.g. Class 1 to Class 5. Classes that already have this fee type get the new amount.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -113,7 +113,7 @@ export function StructureLineForm({ structureId, classLevels, feeHeads }: { stru
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="space-y-1">
               <Label htmlFor="classFromId">From class</Label>
-              {classSelect('classFromId', 'Select a class', 'structure-line-class-trigger')}
+              {classSelect('classFromId', 'Choose a class', 'structure-line-class-trigger')}
               {errors.classFromId && <p className="text-xs text-destructive">{errors.classFromId.message}</p>}
             </div>
             <div className="space-y-1">
@@ -135,14 +135,14 @@ export function StructureLineForm({ structureId, classLevels, feeHeads }: { stru
               {classSelect('classToId', 'Same class', 'structure-line-class-to-trigger')}
             </div>
             <div className="space-y-1">
-              <Label htmlFor="feeHeadId">Fee head</Label>
+              <Label htmlFor="feeHeadId">Fee type</Label>
               <Controller
                 control={control}
                 name="feeHeadId"
                 render={({ field }) => (
                   <Select value={field.value} onValueChange={field.onChange}>
                     <SelectTrigger id="feeHeadId" data-testid="structure-line-head-trigger">
-                      <SelectValue placeholder="Select a fee head" />
+                      <SelectValue placeholder="Choose a fee type" />
                     </SelectTrigger>
                     <SelectContent>
                       {feeHeads.map((h) => (
@@ -162,7 +162,7 @@ export function StructureLineForm({ structureId, classLevels, feeHeads }: { stru
               {errors.amountRupees && <p className="text-xs text-destructive">{errors.amountRupees.message}</p>}
             </div>
             <div className="space-y-1">
-              <Label htmlFor="frequency">Frequency</Label>
+              <Label htmlFor="frequency">How often</Label>
               <Controller
                 control={control}
                 name="frequency"
@@ -194,12 +194,12 @@ export function StructureLineForm({ structureId, classLevels, feeHeads }: { stru
             </div>
           </div>
           <div className="space-y-1">
-            <Label>Billing months</Label>
+            <Label>Months to charge</Label>
             <Controller control={control} name="months" render={({ field }) => <MonthPicker value={field.value} onChange={field.onChange} />} />
             {errors.months && <p className="text-xs text-destructive">{errors.months.message}</p>}
           </div>
           <Button type="submit" disabled={pending}>
-            {pending ? 'Saving…' : 'Add line'}
+            {pending ? 'Saving…' : 'Add fee'}
           </Button>
         </form>
       </CardContent>

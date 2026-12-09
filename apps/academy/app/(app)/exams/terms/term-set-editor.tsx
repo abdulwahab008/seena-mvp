@@ -31,8 +31,8 @@ type Props = {
 
 const STATUS_LABEL: Record<string, string> = {
   draft: 'Draft',
-  active: 'Active — selectable in mark entry',
-  locked: 'Locked by approved marks',
+  active: 'Active — teachers can enter marks',
+  locked: 'Locked — marks approved',
 };
 
 export function TermSetEditor({ campusId, sessionId, canWrite, terms }: Props) {
@@ -152,8 +152,8 @@ export function TermSetEditor({ campusId, sessionId, canWrite, terms }: Props) {
               <th className="p-3 font-medium">#</th>
               <th className="p-3 font-medium">Code</th>
               <th className="p-3 font-medium">Term</th>
-              <th className="p-3 font-medium">Weightage</th>
-              <th className="p-3 font-medium">Counts toward annual</th>
+              <th className="p-3 font-medium">Weight</th>
+              <th className="p-3 font-medium">Counts in final result</th>
               <th className="p-3 font-medium">Status</th>
               <th className="p-3 font-medium" />
             </tr>
@@ -162,7 +162,7 @@ export function TermSetEditor({ campusId, sessionId, canWrite, terms }: Props) {
             {terms.length === 0 && (
               <tr>
                 <td colSpan={7} className="p-4 text-muted-foreground" data-testid="exam-term-empty">
-                  No exam terms defined for this session yet.
+                  No exam terms yet. Add one with the form below.
                 </td>
               </tr>
             )}
@@ -177,7 +177,7 @@ export function TermSetEditor({ campusId, sessionId, canWrite, terms }: Props) {
                 <td className="p-3 tabular-nums" data-testid={`exam-term-weight-${t.code}`}>
                   {formatWeightPct(Number(t.weight_pct ?? 0))}%
                 </td>
-                <td className="p-3">{t.counts_toward_annual ? 'Yes' : 'No — excluded from the 100% total'}</td>
+                <td className="p-3">{t.counts_toward_annual ? 'Yes' : 'No — not in the 100% total'}</td>
                 <td className="p-3" data-testid={`exam-term-status-${t.code}`}>
                   {STATUS_LABEL[t.status] ?? t.status}
                 </td>
@@ -213,7 +213,7 @@ export function TermSetEditor({ campusId, sessionId, canWrite, terms }: Props) {
 
       <div className="flex flex-wrap items-center gap-4 rounded-lg border p-4">
         <div>
-          <p className="text-sm text-muted-foreground">Counting terms total</p>
+          <p className="text-sm text-muted-foreground">Total of counted terms</p>
           <p
             className={`text-2xl font-semibold tabular-nums ${totalIsValid ? '' : 'text-destructive'}`}
             data-testid="exam-term-counting-total"
@@ -222,12 +222,11 @@ export function TermSetEditor({ campusId, sessionId, canWrite, terms }: Props) {
           </p>
         </div>
         <p className="max-w-md text-xs text-muted-foreground">
-          Activation requires the counting terms to total exactly 100.00%. Terms flagged as not counting toward the annual
-          result are excluded from this figure but still appear on the report card.
+          Counted terms must add up to exactly 100% before you can activate. Other terms still show on the report card.
         </p>
         {canWrite && (
           <Button className="ml-auto" disabled={pending || !hasDraft} data-testid="activate-terms" onClick={onActivate}>
-            {pending ? 'Working…' : 'Activate term set'}
+            {pending ? 'Working…' : 'Activate exam terms'}
           </Button>
         )}
       </div>
@@ -249,18 +248,18 @@ export function TermSetEditor({ campusId, sessionId, canWrite, terms }: Props) {
             <Input id="nameUr" placeholder="پہلی سہ ماہی" {...register('nameUr')} />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="sequence">Position</Label>
+            <Label htmlFor="sequence">Order</Label>
             <Input id="sequence" type="number" min={1} max={40} {...register('sequence')} />
             {errors.sequence && <p className="text-xs text-destructive">{errors.sequence.message}</p>}
           </div>
           <div className="space-y-1">
-            <Label htmlFor="weightPct">Weightage %</Label>
+            <Label htmlFor="weightPct">Weight %</Label>
             <Input id="weightPct" type="number" step="0.01" min={0} max={100} {...register('weightPct')} />
             {errors.weightPct && <p className="text-xs text-destructive">{errors.weightPct.message}</p>}
           </div>
           <label className="flex items-center gap-2 self-end pb-2 text-sm">
             <input type="checkbox" {...register('countsTowardAnnual')} />
-            Counts toward annual
+            Counts in final result
           </label>
           {existingTerm && (
             <p className="col-span-full text-sm text-amber-700" data-testid="exam-term-will-update">
@@ -277,13 +276,13 @@ export function TermSetEditor({ campusId, sessionId, canWrite, terms }: Props) {
         open={Boolean(termToRemove)}
         onClose={() => setTermToRemove(null)}
         onConfirm={confirmDeleteTerm}
-        title="Remove Exam Term"
+        title="Remove exam term"
         description={
           termToRemove
-            ? `Are you sure you want to remove the draft exam term "${termToRemove.name}" (${termToRemove.code})? This action cannot be undone.`
+            ? `Remove the draft exam term "${termToRemove.name}" (${termToRemove.code})? You cannot undo this.`
             : undefined
         }
-        confirmLabel={pending ? 'Removing…' : 'Remove Term'}
+        confirmLabel={pending ? 'Removing…' : 'Remove term'}
         destructive
         pending={pending}
       />

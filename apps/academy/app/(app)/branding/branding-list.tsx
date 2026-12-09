@@ -47,7 +47,7 @@ function Slot({ type, asset, campusId }: { type: AssetType; asset: AssetRow | un
       try {
         size = await measureImage(file);
       } catch {
-        return void toast.error('Could not read this image — choose a different file.');
+        return void toast.error('Could not open this picture. Choose another file.');
       }
       const fd = new FormData();
       fd.set('file', file);
@@ -58,7 +58,7 @@ function Slot({ type, asset, campusId }: { type: AssetType; asset: AssetRow | un
       const r = await uploadBrandingAsset({ error: null }, fd);
       if (inputRef.current) inputRef.current.value = '';
       if (r.error) return void toast.error(r.error);
-      toast.success('Branding asset uploaded.');
+      toast.success('Picture uploaded.');
       router.refresh();
     });
 
@@ -140,7 +140,7 @@ export function ThemeForm({ primaryHex, secondaryHex }: { primaryHex: string | n
     startTransition(async () => {
       const result = await setTenantTheme({ error: null }, fd);
       if (result.error) toast.error(result.error);
-      else toast.success('Theme saved.');
+      else toast.success('Colours saved.');
     });
   };
 

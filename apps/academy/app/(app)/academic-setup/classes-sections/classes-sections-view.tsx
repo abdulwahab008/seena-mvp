@@ -141,7 +141,7 @@ export function ClassesSectionsView({
   const handleCreateSection = (e: React.FormEvent) => {
     e.preventDefault();
     if (!campus || !currentSession || !targetClassId || !newSectionName.trim()) {
-      toast.error(!currentSession ? 'Set a current session first, on the Sessions page.' : 'Type a section name.');
+      toast.error(!currentSession ? 'First mark a school year as current, on the School Years page.' : 'Type a section name.');
       return;
     }
 
@@ -159,7 +159,7 @@ export function ClassesSectionsView({
       if (result.error) {
         toast.error(result.error);
       } else {
-        toast.success(`Section ${newSectionName.trim().toUpperCase()} created.`);
+        toast.success(`Section ${newSectionName.trim().toUpperCase()} added.`);
         setAddModalOpen(false);
         router.refresh();
       }
@@ -243,7 +243,7 @@ export function ClassesSectionsView({
   const handleAssignTeacher = (e: React.FormEvent) => {
     e.preventDefault();
     if (!targetSection || !selectedStaffId) {
-      toast.error('Please select a teacher to assign.');
+      toast.error('Choose a teacher first.');
       return;
     }
 
@@ -258,9 +258,9 @@ export function ClassesSectionsView({
         toast.error(result.error);
       } else {
         if (result.warning === 'DUAL_CLASS_TEACHER') {
-          toast.warning('Teacher assigned. Note: This teacher is already in-charge of another section.');
+          toast.warning('Class teacher saved. This teacher already has another section.');
         } else {
-          toast.success('Class In-Charge Teacher assigned successfully!');
+          toast.success('Class teacher saved.');
         }
         setAssignModalOpen(false);
       }
@@ -271,12 +271,12 @@ export function ClassesSectionsView({
     <div className="space-y-6">
       <PageHeader
         title="Classes & Sections"
-        description={`Each class, its sections, seats and class teacher${campus ? ` · ${campus.name}` : ''}${currentSession ? ` · Session ${currentSession.name}` : ''}.`}
+        description={`Add your classes and sections, and choose each class teacher${campus ? ` · ${campus.name}` : ''}${currentSession ? ` · School year ${currentSession.name}` : ''}.`}
         actions={
           <>
             <Button variant="outline" onClick={() => setClassModalOpen(true)} className="gap-1.5" data-testid="create-class-btn">
               <Plus className="h-4 w-4" />
-              Add Class
+              Add class
             </Button>
             {campus && currentSession && (
               <Button variant="outline" onClick={() => setSameSectionsOpen(true)} className="gap-1.5" data-testid="same-sections-btn">
@@ -286,7 +286,7 @@ export function ClassesSectionsView({
             )}
             <Button onClick={() => handleOpenAddModal()} className="gap-1.5" data-testid="create-section-btn">
               <Plus className="h-4 w-4" />
-              Add Section
+              Add section
             </Button>
           </>
         }
@@ -323,7 +323,7 @@ export function ClassesSectionsView({
       <div className="space-y-4">
         {filteredClasses.length === 0 ? (
           <Card className="p-8 text-center text-muted-foreground">
-            No class levels found matching &ldquo;{search}&rdquo;.
+            No class matches &ldquo;{search}&rdquo;.
           </Card>
         ) : (
           filteredClasses.map((cl) => {
@@ -405,7 +405,7 @@ export function ClassesSectionsView({
                     data-testid={`add-section-to-${cl.code}`}
                   >
                     <Plus className="h-3 w-3" />
-                    <span>Add Section</span>
+                    <span>Add section</span>
                   </Button>
                   </div>
                 </div>
@@ -464,7 +464,7 @@ export function ClassesSectionsView({
                                 {teacherName ? (
                                   <span className="text-foreground">{teacherName}</span>
                                 ) : (
-                                  <span className="text-muted-foreground">Not assigned</span>
+                                  <span className="text-muted-foreground">None yet</span>
                                 )}
                               </td>
                               <td className="py-2.5 text-right whitespace-nowrap">
@@ -475,7 +475,7 @@ export function ClassesSectionsView({
                                   className="h-7 text-xs"
                                   data-testid={`assign-teacher-${sec.id}`}
                                 >
-                                  {teacherName ? 'Change teacher' : 'Assign teacher'}
+                                  {teacherName ? 'Change teacher' : 'Choose teacher'}
                                 </Button>
                                 <Button
                                   size="sm"
@@ -505,15 +505,15 @@ export function ClassesSectionsView({
       <Modal
         open={addModalOpen}
         onClose={() => setAddModalOpen(false)}
-        title="Add New Section"
-        description="Configure a new section and its student seat capacity."
+        title="Add section"
+        description="Choose the class, then name the section and set its seats."
       >
         <form onSubmit={handleCreateSection} className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="target-class">Class Level</Label>
+            <Label htmlFor="target-class">Class</Label>
             <Select value={targetClassId} onValueChange={setTargetClassId}>
               <SelectTrigger id="target-class">
-                <SelectValue placeholder="Select Class" />
+                <SelectValue placeholder="Choose class" />
               </SelectTrigger>
               <SelectContent>
                 {classLevels.map((cl) => (
@@ -527,7 +527,7 @@ export function ClassesSectionsView({
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor="sec-name">Section Name</Label>
+              <Label htmlFor="sec-name">Section name</Label>
               <Input
                 id="sec-name"
                 placeholder="e.g. B, C, Green"
@@ -540,7 +540,7 @@ export function ClassesSectionsView({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="sec-cap">Student Capacity</Label>
+              <Label htmlFor="sec-cap">Seats</Label>
               <Input
                 id="sec-cap"
                 type="number"
@@ -592,7 +592,7 @@ export function ClassesSectionsView({
               className="bg-indigo-600 hover:bg-indigo-700 text-white"
               data-testid="submit-create-section"
             >
-              {isCreating ? 'Creating Section…' : 'Create Section'}
+              {isCreating ? 'Adding…' : 'Add section'}
             </Button>
           </div>
         </form>
@@ -601,8 +601,8 @@ export function ClassesSectionsView({
       <Modal
         open={classModalOpen}
         onClose={() => setClassModalOpen(false)}
-        title="Add Class"
-        description="Add a class level your school teaches, such as Playgroup or Hifz."
+        title="Add class"
+        description="Add a class your school teaches, such as Playgroup or Hifz."
       >
         <form onSubmit={handleCreateClass} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
@@ -634,7 +634,7 @@ export function ClassesSectionsView({
               Cancel
             </Button>
             <Button type="submit" disabled={isCreatingClass} className="bg-indigo-600 hover:bg-indigo-700 text-white">
-              {isCreatingClass ? 'Adding…' : 'Add Class'}
+              {isCreatingClass ? 'Adding…' : 'Add class'}
             </Button>
           </div>
         </form>
@@ -651,7 +651,7 @@ export function ClassesSectionsView({
         />
       )}
 
-      <Modal open={renaming !== null} onClose={() => setRenaming(null)} title="Rename Class" description="The class code stays the same.">
+      <Modal open={renaming !== null} onClose={() => setRenaming(null)} title="Rename class" description="The class code stays the same.">
         <form onSubmit={handleRenameClass} className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="rename-class">Class name</Label>
@@ -678,7 +678,7 @@ export function ClassesSectionsView({
         open={dayEnd !== null}
         onClose={() => setDayEnd(null)}
         title={`When ${dayEnd?.name ?? ''} goes home`}
-        description={`For classes that leave early, like Pre-primary. They keep the school's bell times and stop after this period.${multiCampus && campus ? ` Applies to ${campus.name} only.` : ''}`}
+        description={`For classes that leave early, like Pre-primary. They follow the school timings and leave after this period.${multiCampus && campus ? ` Applies to ${campus.name} only.` : ''}`}
       >
         <form onSubmit={handleSaveDayEnd} className="space-y-4">
           <div className="space-y-1.5">
@@ -713,11 +713,11 @@ export function ClassesSectionsView({
         open={capacityEdit !== null}
         onClose={() => setCapacityEdit(null)}
         title={`Seats in Section ${capacityEdit?.name ?? ''}`}
-        description="It can't go below the students already enrolled."
+        description="It can't be less than the students already in it."
       >
         <form onSubmit={handleSaveCapacity} className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="section-capacity-edit">Seat capacity</Label>
+            <Label htmlFor="section-capacity-edit">Seats</Label>
             <Input
               id="section-capacity-edit"
               data-testid="input-edit-capacity"
@@ -744,17 +744,17 @@ export function ClassesSectionsView({
       <Modal
         open={assignModalOpen}
         onClose={() => setAssignModalOpen(false)}
-        title="Assign Class In-Charge Teacher"
+        title="Choose class teacher"
         description={
           targetSection
-            ? `Select the teacher responsible for ${targetSection.className} - Section ${targetSection.name} daily attendance and homeroom duties.`
-            : 'Assign teacher'
+            ? `This teacher takes daily attendance for ${targetSection.className} - Section ${targetSection.name}.`
+            : 'Choose class teacher'
         }
       >
         <CreateTeacherLogins count={teachersWithoutLogin} />
         <form onSubmit={handleAssignTeacher} className="mt-4 space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="teacher-select">Select Faculty Member</Label>
+            <Label htmlFor="teacher-select">Teacher</Label>
             <Select value={selectedStaffId} onValueChange={setSelectedStaffId}>
               <SelectTrigger id="teacher-select" data-testid="select-teacher-trigger">
                 <SelectValue placeholder="Choose a teacher" />
@@ -770,7 +770,7 @@ export function ClassesSectionsView({
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="effective-date">Effective From</Label>
+            <Label htmlFor="effective-date">Starting from</Label>
             <DatePicker
               id="effective-date"
               value={effectiveDate}
@@ -790,7 +790,7 @@ export function ClassesSectionsView({
               className="bg-indigo-600 hover:bg-indigo-700 text-white"
               data-testid="submit-assign-teacher"
             >
-              {isAssigning ? 'Assigning…' : 'Save Assignment'}
+              {isAssigning ? 'Saving…' : 'Save'}
             </Button>
           </div>
         </form>

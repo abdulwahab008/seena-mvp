@@ -78,7 +78,7 @@ export function SectionTeachersGrid({ sections, subjects, teachers, current, can
 
       {rows.length === 0 ? (
         <p className="rounded-md border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
-          This class has no subjects yet. Add them under Subjects &amp; Periods.
+          This class has no subjects yet. Add them in Subjects &amp; Periods.
         </p>
       ) : (
         <div className="divide-y rounded-md border" data-testid="section-teacher-grid">
@@ -201,7 +201,7 @@ export function BulkAssign({ sections, subjects, teachers }: { sections: Section
         </fieldset>
       )}
       <Button onClick={save} disabled={pending || !teacherId || targets.length === 0} data-testid="bulk-assign-save">
-        {pending ? 'Saving…' : targets.length ? `Assign to ${targets.length} sections` : 'Assign'}
+        {pending ? 'Saving…' : targets.length ? `Give to ${targets.length} sections` : 'Save'}
       </Button>
     </div>
   );

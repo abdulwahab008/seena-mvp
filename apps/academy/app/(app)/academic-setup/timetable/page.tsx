@@ -226,11 +226,11 @@ export default async function TimetablePage({
               </Link>
             </span>
           ))}{' '}
-          first. The timetable is filled from them.
+          first. The timetable is made from them.
         </p>
       )}
       {!campusId || !sessionId ? (
-        <p className="text-sm text-muted-foreground">No active campus or session found.</p>
+        <p className="text-sm text-muted-foreground">No campus or current school year found. Set them up first.</p>
       ) : (
         <>
           {!versions || versions.length === 0 ? (
@@ -238,7 +238,7 @@ export default async function TimetablePage({
               <CardHeader>
                 <CardTitle className="text-base">Start your timetable</CardTitle>
                 <p className="text-sm text-muted-foreground">
-                  This makes a draft that only you can see. Fill it, check it, and publish it when it is ready.
+                  This starts a draft only you can see. Fill it, check it, then publish it.
                 </p>
               </CardHeader>
               <CardContent>
@@ -295,15 +295,15 @@ export default async function TimetablePage({
             </details>
           )}
           <details className="rounded-lg border bg-card p-4">
-            <summary className="cursor-pointer select-none text-sm font-medium">Advanced: teacher workload warnings</summary>
+            <summary className="cursor-pointer select-none text-sm font-medium">Advanced: warn when a teacher has too many periods</summary>
             <div className="space-y-3 pt-4 text-sm">
               <p data-testid="timetable-rules">
-                A teacher is flagged above {maxPerDay} periods a day or {maxConsecutive} periods in a row{flagIsolated ? ', and for a single free period stuck between classes' : ''}.
+                You are warned when a teacher has more than {maxPerDay} periods a day or {maxConsecutive} in a row{flagIsolated ? ', or one free period between classes' : ''}.
               </p>
               {canSetRules && (
                 <ActionForm
                   testId="timetable-rules-form"
-                  submitLabel="Save rules"
+                  submitLabel="Save limits"
                   action={saveTimetableRules}
                   resetOnSuccess={false}
                   fields={[
@@ -312,7 +312,7 @@ export default async function TimetablePage({
                     { name: 'maxConsecutive', label: 'Most periods in a row', type: 'number', required: true, defaultValue: String(maxConsecutive) },
                     {
                       name: 'flagIsolated',
-                      label: 'Flag a single free period between classes',
+                      label: 'Warn about one free period between classes',
                       type: 'select',
                       required: true,
                       defaultValue: flagIsolated ? 'yes' : 'no',

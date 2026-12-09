@@ -36,7 +36,7 @@ export function CreateFeeHeadForm() {
       const result = await createFeeHead({ error: null }, fd);
       if (result.error) toast.error(result.error);
       else {
-        toast.success(`${values.nameEn} created.`);
+        toast.success(`${values.nameEn} added.`);
         reset({ isRefundable: false, defaultFrequency: 'monthly', code: '', nameEn: '', nameUr: '' });
       }
     });
@@ -60,7 +60,7 @@ export function CreateFeeHeadForm() {
         {errors.nameUr && <p className="text-xs text-destructive">{errors.nameUr.message}</p>}
       </div>
       <div className="space-y-1">
-        <Label htmlFor="defaultFrequency">Frequency</Label>
+        <Label htmlFor="defaultFrequency">How often</Label>
         <Controller
           control={control}
           name="defaultFrequency"
@@ -85,7 +85,7 @@ export function CreateFeeHeadForm() {
         Refundable (e.g. security deposit)
       </label>
       <Button type="submit" disabled={pending} className="col-span-full w-fit">
-        {pending ? 'Saving…' : 'Add fee head'}
+        {pending ? 'Saving…' : 'Add fee type'}
       </Button>
     </form>
   );

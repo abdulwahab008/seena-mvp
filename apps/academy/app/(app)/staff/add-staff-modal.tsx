@@ -117,23 +117,23 @@ export function AddStaffModal({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!fullName.trim()) {
-      toast.error('Full name is required.');
+      toast.error('Enter their full name.');
       return;
     }
     if (idDocType === 'cnic' && (!cnic || cnic.replace(/\D/g, '').length < 13)) {
-      toast.error('Valid 13-digit CNIC is required (e.g. 35201-1234567-1).');
+      toast.error('Enter a 13-digit CNIC, e.g. 35201-1234567-1.');
       return;
     }
     if (idDocType === 'passport' && !passportNo.trim()) {
-      toast.error('Passport number is required.');
+      toast.error('Enter their passport number.');
       return;
     }
     if (!dob) {
-      toast.error('Date of birth is required.');
+      toast.error('Enter their date of birth.');
       return;
     }
     if (!mobile.trim() || mobile.replace(/\D/g, '').length < 10) {
-      toast.error('Valid mobile number is required (e.g. 0300-1234567).');
+      toast.error('Enter a valid mobile number, e.g. 0300-1234567.');
       return;
     }
 
@@ -161,7 +161,7 @@ export function AddStaffModal({
       if (result.error) {
         toast.error(result.error);
       } else {
-        toast.success(`Staff member registered! Employee Code: ${result.data?.employee_code}`);
+        toast.success(`Staff added. Employee code: ${result.data?.employee_code}`);
         setCreatedStaff(result.data ?? null);
         setDelivery(result.delivery && email ? { email, delivery: result.delivery } : null);
         router.refresh();
@@ -201,7 +201,7 @@ export function AddStaffModal({
           className="gap-2 bg-indigo-600 hover:bg-indigo-700 text-white"
         >
           <UserPlus className="h-4 w-4" />
-          <span>Register Staff Member</span>
+          <span>Add staff</span>
         </Button>
       )}
 
@@ -215,13 +215,13 @@ export function AddStaffModal({
             router.refresh();
           }
         }}
-        title={createdStaff ? 'Staff Member Registered' : 'Register New Staff Member'}
+        title={createdStaff ? 'Staff added' : 'Add a staff member'}
         description={
           createdStaff
-            ? 'Official employee profile has been created successfully.'
+            ? 'Their staff record is saved.'
             : campusName
-            ? `Register staff member or faculty for ${campusName}.`
-            : 'Register a new staff member or teacher.'
+            ? `Fill in their details to add them to ${campusName}.`
+            : 'Fill in their details to add them.'
         }
         size="lg"
       >
@@ -243,8 +243,8 @@ export function AddStaffModal({
               </div>
               <p className="text-sm text-muted-foreground">
                 {departmentId && departmentId !== 'none'
-                  ? 'The staff profile is active in the directory and linked to their department.'
-                  : 'The staff profile is active in the directory. Assign a department from the Departments page when ready.'}
+                  ? 'They are now in your staff list and their department.'
+                  : 'They are now in your staff list. Add them to a department on the Departments page.'}
               </p>
             </div>
             {delivery && <InviteLinkPanel email={delivery.email} delivery={delivery.delivery} />}
@@ -259,7 +259,7 @@ export function AddStaffModal({
                   router.refresh();
                 }}
               >
-                Register Another Staff
+                Add another
               </Button>
               <Button
                 onClick={() => {
@@ -277,7 +277,7 @@ export function AddStaffModal({
             {/* 1. Personal & Identity */}
             <div className="space-y-4">
               <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground pb-1 border-b">
-                1. Personal & Identity Details
+                1. Personal details
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -294,7 +294,7 @@ export function AddStaffModal({
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="staff-full-name-ur">Alternative / Certificate Name (Optional)</Label>
+                  <Label htmlFor="staff-full-name-ur">Other name, e.g. on certificates (optional)</Label>
                   <Input
                     id="staff-full-name-ur"
                     data-testid="staff-full-name-ur"
@@ -334,7 +334,7 @@ export function AddStaffModal({
                       onChange={(e) => setIdDocType(e.target.value as any)}
                       className="flex h-10 w-full appearance-none items-center justify-between rounded-md border border-input bg-background px-3 py-2 pr-8 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
                     >
-                      <option value="cnic">National CNIC</option>
+                      <option value="cnic">CNIC</option>
                       <option value="passport">Passport</option>
                     </select>
                     <ChevronDown className="pointer-events-none absolute right-3 top-3 h-4 w-4 opacity-50" />
@@ -377,7 +377,7 @@ export function AddStaffModal({
                     data-testid="staff-dob"
                     value={dob}
                     onChange={setDob}
-                    placeholder="Select date of birth"
+                    placeholder="Choose date of birth"
                     required
                   />
                 </div>
@@ -389,7 +389,7 @@ export function AddStaffModal({
                     data-testid="staff-doj"
                     value={doj}
                     onChange={setDoj}
-                    placeholder="Select date of joining"
+                    placeholder="Choose date of joining"
                     required
                   />
                 </div>
@@ -399,12 +399,12 @@ export function AddStaffModal({
             {/* 2. Role & Department */}
             <div className="space-y-4">
               <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground pb-1 border-b">
-                2. Role & Department Appointment
+                2. Role and department
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="staff-role">School Role *</Label>
+                  <Label htmlFor="staff-role">Role *</Label>
                   <div className="relative">
                     <select
                       id="staff-role"
@@ -434,7 +434,7 @@ export function AddStaffModal({
                       className="flex h-10 w-full appearance-none items-center justify-between rounded-md border border-input bg-background px-3 py-2 pr-8 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
                     >
                       <option value="permanent">Permanent</option>
-                      <option value="contractual">Contractual</option>
+                      <option value="contractual">Contract</option>
                       <option value="visiting">Visiting / Part-time</option>
                     </select>
                     <ChevronDown className="pointer-events-none absolute right-3 top-3 h-4 w-4 opacity-50" />
@@ -443,7 +443,7 @@ export function AddStaffModal({
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="staff-department">Academic Department</Label>
+                <Label htmlFor="staff-department">Department</Label>
                 <div className="relative">
                   <select
                     id="staff-department"
@@ -452,8 +452,8 @@ export function AddStaffModal({
                     onChange={(e) => setDepartmentId(e.target.value)}
                     className="flex h-10 w-full appearance-none items-center justify-between rounded-md border border-input bg-background px-3 py-2 pr-8 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
                   >
-                    <option value="">-- Select Academic Department --</option>
-                    <option value="none">-- General Administration / None --</option>
+                    <option value="">-- Choose a department --</option>
+                    <option value="none">-- None (office staff) --</option>
                     {departments.map((dept) => (
                       <option key={dept.id} value={dept.id}>
                         {dept.code} — {dept.name_en}
@@ -467,7 +467,7 @@ export function AddStaffModal({
               {/* Teachable Subjects (Visible for Teaching Roles) */}
               {role.includes('teacher') && subjects.length > 0 && (
                 <div className="space-y-2 pt-1">
-                  <Label className="text-xs">Teachable Subject Specialties</Label>
+                  <Label className="text-xs">Subjects they can teach</Label>
                   <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto p-2 rounded-lg border bg-muted/20">
                     {subjects.map((sub) => {
                       const isSelected = selectedSubjectIds.includes(sub.id);
@@ -496,7 +496,7 @@ export function AddStaffModal({
             {/* 3. Contact Details */}
             <div className="space-y-4">
               <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground pb-1 border-b">
-                3. Contact & Address
+                3. Contact and address
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -514,7 +514,7 @@ export function AddStaffModal({
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="staff-alt-mobile">Alternative Phone (Optional)</Label>
+                  <Label htmlFor="staff-alt-mobile">Second phone (optional)</Label>
                   <Input
                     id="staff-alt-mobile"
                     placeholder="e.g. 042-35891234"
@@ -526,7 +526,7 @@ export function AddStaffModal({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="staff-address">Residential Address (Optional)</Label>
+                  <Label htmlFor="staff-address">Home address (optional)</Label>
                   <Input
                     id="staff-address"
                     placeholder="House / Street, Area, City"
@@ -536,7 +536,7 @@ export function AddStaffModal({
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="staff-emergency">Emergency Contact (Optional)</Label>
+                  <Label htmlFor="staff-emergency">Emergency contact (optional)</Label>
                   <Input
                     id="staff-emergency"
                     placeholder="e.g. Brother: 0321-9876543"
@@ -550,11 +550,11 @@ export function AddStaffModal({
             {/* 4. Portal Account */}
             <div className="space-y-3">
               <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground pb-1 border-b">
-                4. Portal Account (Optional)
+                4. Login (optional)
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="staff-email">Staff Portal Account (Optional)</Label>
+                <Label htmlFor="staff-email">Email for their login (optional)</Label>
                 <Input
                   id="staff-email"
                   data-testid="staff-email"
@@ -564,7 +564,7 @@ export function AddStaffModal({
                   onChange={(e) => setEmail(e.target.value)}
                 />
                 <p className="text-[11px] text-muted-foreground">
-                  If provided, they get a sign-in invitation. You will see the join link to share after saving.
+                  If you add an email, they get a login invite. After saving, you can share the link.
                 </p>
               </div>
             </div>
@@ -580,7 +580,7 @@ export function AddStaffModal({
                 data-testid="submit-staff-registration"
                 className="bg-indigo-600 hover:bg-indigo-700 text-white"
               >
-                {pending ? 'Registering Staff…' : 'Register Staff Member'}
+                {pending ? 'Saving…' : 'Add staff'}
               </Button>
             </div>
           </form>

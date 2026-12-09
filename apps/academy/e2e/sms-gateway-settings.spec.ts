@@ -12,9 +12,9 @@ test('an owner connects an SMS gateway and the API key is never shown back', asy
 
   await page.goto('/communication/sms-gateway');
   await page.getByLabel('Send URL').fill('https://api.example-sms.pk/send');
-  await page.getByLabel('Sender mask').fill('SEENA');
+  await page.getByLabel('Sender name (mask)').fill('SEENA');
   await page.getByLabel('API key', { exact: true }).fill('super-secret-key');
-  await page.getByRole('button', { name: 'Save gateway' }).click();
+  await page.getByRole('button', { name: 'Save SMS settings' }).click();
   await expect(page.getByText('connected')).toBeVisible();
 
   await page.reload();

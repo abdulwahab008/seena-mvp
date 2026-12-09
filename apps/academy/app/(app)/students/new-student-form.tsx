@@ -60,7 +60,7 @@ export function NewStudentForm({ campuses }: { campuses: Campus[] }) {
           render={({ field }) => (
             <Select value={field.value} onValueChange={field.onChange}>
               <SelectTrigger id="campusId" data-testid="student-campus-trigger">
-                <SelectValue placeholder="Select a campus" />
+                <SelectValue placeholder="Choose a campus" />
               </SelectTrigger>
               <SelectContent>
                 {campuses.map((c) => (
@@ -94,7 +94,7 @@ export function NewStudentForm({ campuses }: { campuses: Campus[] }) {
               id="dob"
               value={field.value}
               onChange={field.onChange}
-              placeholder="Select date of birth"
+              placeholder="Choose date of birth"
               data-testid="student-dob-picker"
             />
           )}
@@ -109,7 +109,7 @@ export function NewStudentForm({ campuses }: { campuses: Campus[] }) {
           render={({ field }) => (
             <Select value={field.value} onValueChange={field.onChange}>
               <SelectTrigger id="gender" data-testid="student-gender-trigger">
-                <SelectValue placeholder="Select" />
+                <SelectValue placeholder="Choose" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="male">Male</SelectItem>

@@ -51,18 +51,17 @@ export default async function GradingSchemesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Grading schemes</h1>
+        <h1 className="text-2xl font-semibold">Grades</h1>
         <p className="text-sm text-muted-foreground">
-          A grade scale is defined per board and must cover 0.00% to 100.00% with no gap and no overlap. Once a
-          scheme is activated its bands are frozen for everyone: changing one would re-grade every result already
-          computed against it, so a change is a new effective-dated version instead.
+          Set which marks get which grade, from 0% to 100% with no gaps. Once active, grades are locked. To change
+          them, start a new version.
         </p>
       </div>
 
       {!canEdit && (
         <p className="text-sm text-muted-foreground" data-testid="grading-forbidden">
-          Only an Exam Controller, Principal, Owner or Super Admin can configure a grade scale. These are the scales
-          your school grades on.
+          Only an Exam Controller, Principal, Owner or Super Admin can set up grades. These are the grades your
+          school uses.
         </p>
       )}
 

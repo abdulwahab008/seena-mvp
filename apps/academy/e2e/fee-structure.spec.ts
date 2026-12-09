@@ -64,8 +64,8 @@ test('an owner drafts a fee structure line and publishing is blocked by mandator
 
   await page.goto('/fees/structure');
   await page.waitForLoadState('networkidle');
-  await page.getByRole('button', { name: 'Create draft structure' }).click();
-  await expect(page.getByText('Draft structure created.')).toBeVisible();
+  await page.getByRole('button', { name: 'Start setting fees' }).click();
+  await expect(page.getByText('Draft fees created.')).toBeVisible();
   await expect(page.getByTestId('structure-status')).toHaveText('draft');
 
   // Add a TUITION line for Class 1 only — the default seed covers 14
@@ -76,8 +76,8 @@ test('an owner drafts a fee structure line and publishing is blocked by mandator
   await page.getByTestId('structure-line-head-trigger').click();
   await page.getByRole('option', { name: /Tuition Fee/ }).click();
   await page.getByLabel('Amount (PKR)').fill('5000');
-  await page.getByRole('button', { name: 'Add line' }).click();
-  await expect(page.getByText('Line added.')).toBeVisible();
+  await page.getByRole('button', { name: 'Add fee' }).click();
+  await expect(page.getByText('Fee added.')).toBeVisible();
   await expect(page.getByTestId('structure-line-row-Class 1-Tuition Fee-all')).toContainText('PKR 5,000');
 
   // Every other active class is still missing its mandatory TUITION line.
@@ -100,8 +100,8 @@ test('an owner sets a fee for a class range, then edits and deletes a draft line
 
   await page.goto('/fees/structure');
   await page.waitForLoadState('networkidle');
-  await page.getByRole('button', { name: 'Create draft structure' }).click();
-  await expect(page.getByText('Draft structure created.')).toBeVisible();
+  await page.getByRole('button', { name: 'Start setting fees' }).click();
+  await expect(page.getByText('Draft fees created.')).toBeVisible();
 
   await page.getByTestId('structure-line-class-trigger').click();
   await page.getByRole('option', { name: 'Class 1', exact: true }).click();
@@ -110,8 +110,8 @@ test('an owner sets a fee for a class range, then edits and deletes a draft line
   await page.getByTestId('structure-line-head-trigger').click();
   await page.getByRole('option', { name: /Tuition Fee/ }).click();
   await page.getByLabel('Amount (PKR)').fill('3000');
-  await page.getByRole('button', { name: 'Add line' }).click();
-  await expect(page.getByText('Added 3 lines.')).toBeVisible();
+  await page.getByRole('button', { name: 'Add fee' }).click();
+  await expect(page.getByText('Added 3 fees.')).toBeVisible();
   for (const c of ['Class 1', 'Class 2', 'Class 3']) {
     await expect(page.getByTestId(`structure-line-row-${c}-Tuition Fee-all`)).toContainText('PKR 3,000');
   }
@@ -122,8 +122,8 @@ test('an owner sets a fee for a class range, then edits and deletes a draft line
   await page.getByTestId('structure-line-head-trigger').click();
   await page.getByRole('option', { name: /Tuition Fee/ }).click();
   await page.getByLabel('Amount (PKR)').fill('5000');
-  await page.getByRole('button', { name: 'Add line' }).click();
-  await expect(page.getByText('Line updated.')).toBeVisible();
+  await page.getByRole('button', { name: 'Add fee' }).click();
+  await expect(page.getByText('Fee updated.')).toBeVisible();
   await expect(page.getByTestId('structure-line-row-Class 3-Tuition Fee-all')).toContainText('PKR 5,000');
 
   const class2 = page.getByTestId('structure-line-row-Class 2-Tuition Fee-all');
@@ -131,7 +131,7 @@ test('an owner sets a fee for a class range, then edits and deletes a draft line
   await page.getByRole('combobox', { name: 'Frequency' }).last().click();
   await page.getByRole('option', { name: 'one time' }).click();
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByText('Line updated.')).toBeVisible();
+  await expect(page.getByText('Fee updated.')).toBeVisible();
   await expect(class2).toContainText(/one time/i);
 
   await class2.getByRole('button', { name: 'Delete Tuition Fee for Class 2' }).click();

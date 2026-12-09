@@ -47,7 +47,7 @@ export function CreateTeacherLogins({ count }: { count: number }) {
         open={confirming}
         onClose={() => setConfirming(false)}
         title={`Create logins for ${count} ${count === 1 ? 'teacher' : 'teachers'}?`}
-        description="Each gets a username and a temporary password on a slip, shown once. Anyone without a role becomes a Subject Teacher."
+        description="Each gets a slip with a username and temporary password, shown once. Anyone with no role becomes a Subject Teacher."
       >
         <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={() => setConfirming(false)}>
@@ -61,7 +61,7 @@ export function CreateTeacherLogins({ count }: { count: number }) {
       {slips.length > 0 && (
         <div className="space-y-2 rounded-md border bg-card p-3 text-sm" data-testid="teacher-login-slips">
           <div className="flex items-center justify-between gap-2">
-            <p className="font-medium">Login slips ({slips.length}). The passwords are shown only now, so print or share them before leaving.</p>
+            <p className="font-medium">Login slips ({slips.length}). Print or share them now. The passwords show only once.</p>
             <Button size="sm" variant="outline" onClick={() => printSlips(slips)}>
               Print all slips
             </Button>

@@ -30,13 +30,13 @@ test('an owner places unsectioned students, sets teacher load rules, adds a pack
   await expect(page.getByTestId('auto-place')).toHaveCount(0);
 
   await page.goto('/academic-setup/timetable');
-  await page.getByText('Advanced: teacher workload warnings').click();
+  await page.getByText('Advanced: warn when a teacher has too many periods').click();
   const rules = page.getByTestId('timetable-rules-form');
   await rules.getByLabel('Most periods a day').fill('6');
   await rules.getByLabel('Most periods in a row').fill('3');
-  await rules.getByLabel('Flag a single free period').selectOption('no');
+  await rules.getByLabel('Warn about one free period').selectOption('no');
   await page.getByTestId('timetable-rules-form-submit').click();
-  await expect(page.getByTestId('timetable-rules')).toHaveText('A teacher is flagged above 6 periods a day or 3 periods in a row.');
+  await expect(page.getByTestId('timetable-rules')).toHaveText('You are warned when a teacher has more than 6 periods a day or 3 in a row.');
 
   const { data: kid } = await db.from('student').select('gr_number').eq('tenant_id', tenant).eq('name_en', 'Unplaced One').single();
   await page.goto(`/inventory/sales?gr=${kid!.gr_number}`);

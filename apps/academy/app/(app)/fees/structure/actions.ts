@@ -74,10 +74,10 @@ export async function addStructureLine(_prev: ActionState, formData: FormData): 
 
   revalidatePath('/fees/structure');
   const { added, updated } = data as { added: number; updated: number };
-  if (added === 1 && updated === 0) return { error: null, note: 'Line added.' };
-  if (added === 0 && updated === 1) return { error: null, note: 'Line updated.' };
+  if (added === 1 && updated === 0) return { error: null, note: 'Fee added.' };
+  if (added === 0 && updated === 1) return { error: null, note: 'Fee updated.' };
   const parts = [added && `added ${added}`, updated && `updated ${updated}`].filter(Boolean).join(', ');
-  return { error: null, note: `${parts.charAt(0).toUpperCase()}${parts.slice(1)} lines.` };
+  return { error: null, note: `${parts.charAt(0).toUpperCase()}${parts.slice(1)} fees.` };
 }
 
 export async function publishStructure(structureId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {

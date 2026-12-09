@@ -16,8 +16,8 @@ export default async function SmsGatewayPage() {
   return (
     <>
       <PageHeader
-        title="SMS gateway"
-        description="Connect your SMS provider so attendance alerts, fee reminders and circulars actually go out. Your provider's API documentation lists the URL and parameter names. The API key is stored encrypted and never shown again."
+        title="SMS provider"
+        description="Connect your SMS company so attendance alerts, fee reminders and notices go out. Your SMS company gives you the URL, field names and API key. The key is kept secret and not shown again."
       />
       <GatewayForm
         hasKey={data?.has_key ?? false}

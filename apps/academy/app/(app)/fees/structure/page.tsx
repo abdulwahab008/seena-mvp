@@ -22,8 +22,8 @@ export default async function FeeStructurePage() {
     return (
       <div className="space-y-4">
         <div>
-          <h1 className="text-2xl font-semibold">Fee structure</h1>
-          <p className="text-sm text-muted-foreground">Per-class fee lines for the current session, draft until published.</p>
+          <h1 className="text-2xl font-semibold">Fees for each class</h1>
+          <p className="text-sm text-muted-foreground">Set how much each class pays this year, then click Publish.</p>
         </div>
         <p className="text-sm text-muted-foreground">
           First add what you charge for, like tuition and admission.{' '}
@@ -95,8 +95,8 @@ export default async function FeeStructurePage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Fee structure</h1>
-        <p className="text-sm text-muted-foreground">Per-class fee lines for the current session, draft until published.</p>
+        <h1 className="text-2xl font-semibold">Fees for each class</h1>
+        <p className="text-sm text-muted-foreground">Set how much each class pays this year, then click Publish.</p>
       </div>
       {campus && session ? (
         <StructureView
@@ -110,7 +110,7 @@ export default async function FeeStructurePage() {
           missing={missing}
         />
       ) : (
-        <p className="text-sm text-muted-foreground">No active campus or current session found.</p>
+        <p className="text-sm text-muted-foreground">No campus or current school year found. Set these up first.</p>
       )}
     </div>
   );

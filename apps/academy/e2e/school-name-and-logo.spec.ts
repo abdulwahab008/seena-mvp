@@ -41,7 +41,7 @@ test('the owner names the school and uploads its logo, and both show in the app,
   await page.getByTestId('save-school-name').click();
   await expect(page.getByText('School name saved.')).toBeVisible();
   await page.getByTestId('branding-file-input-logo').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: makeSolidPng(800, 600) });
-  await expect(page.getByText('Branding asset uploaded.')).toBeVisible();
+  await expect(page.getByText('Picture uploaded.')).toBeVisible();
   await expect(page.getByTestId('branding-header-preview')).toContainText(name);
 
   await page.goto('/dashboard');

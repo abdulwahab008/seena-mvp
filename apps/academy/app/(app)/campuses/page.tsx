@@ -14,8 +14,8 @@ export default async function CampusesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Campuses</h1>
-        <p className="text-sm text-muted-foreground">Add, list and archive your campuses.</p>
+        <h1 className="text-2xl font-semibold">Branches</h1>
+        <p className="text-sm text-muted-foreground">Add each branch of your school here.</p>
       </div>
       <CreateCampusForm />
       <CampusList campuses={campuses ?? []} />

@@ -185,7 +185,7 @@ export function RamadanOverrides({
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground">
         Use a different timing between two dates, for example during Ramadan. It goes back to normal on its own the day
-        after. Choose a weekday to use it only on that day, for example a shorter Ramadan Friday.
+        after. Choose a day to use it only on that day, for example a shorter Ramadan Friday.
       </p>
       <form
         onSubmit={onSubmit}
@@ -275,7 +275,7 @@ export function RamadanOverrides({
           {errors.dateTo && <p className="text-xs text-destructive">{errors.dateTo.message}</p>}
         </div>
         <div className="space-y-1">
-          <Label htmlFor="override-weekday">Weekday (optional)</Label>
+          <Label htmlFor="override-weekday">Day (optional)</Label>
           <Controller
             control={control}
             name="weekday"
@@ -288,7 +288,7 @@ export function RamadanOverrides({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ANY">Every day in range</SelectItem>
+                  <SelectItem value="ANY">Every day</SelectItem>
                   {WEEKDAY_LABELS.map((label, i) => (
                     <SelectItem key={label} value={String(i)}>
                       {label} only
@@ -310,7 +310,7 @@ export function RamadanOverrides({
 
       {rules.length === 0 ? (
         <p className="text-sm text-muted-foreground" data-testid="no-date-rules">
-          No date ranges set.
+          No date ranges yet. Add one above.
         </p>
       ) : (
         <div className="space-y-2">

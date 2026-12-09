@@ -100,7 +100,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold">Students</h1>
-        <p className="text-sm text-muted-foreground">Student profiles, each with a permanent GR number from admission.</p>
+        <p className="text-sm text-muted-foreground">Find a student or admit a new one. Each student gets a GR number that never changes.</p>
       </div>
       {actor && ADMITTING_ROLES.includes(actor.role) && <NewStudentForm campuses={admitCampuses} />}
 

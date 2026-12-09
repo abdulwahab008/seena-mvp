@@ -113,7 +113,7 @@ export function GradingSchemeBoard({ schemes, canEdit, defaultEffectiveFrom }: {
       toast.error(result.error);
       return;
     }
-    toast.success('Scheme saved as a draft. Activate it to start grading on it.');
+    toast.success('Grades saved as a draft. Click Activate to start using them.');
     setEditing(null);
     router.refresh();
   };
@@ -126,7 +126,7 @@ export function GradingSchemeBoard({ schemes, canEdit, defaultEffectiveFrom }: {
       toast.error(result.error);
       return;
     }
-    toast.success('Activated. Its bands are frozen from here.');
+    toast.success('Activated. These grades are now locked.');
     router.refresh();
   };
 
@@ -141,7 +141,7 @@ export function GradingSchemeBoard({ schemes, canEdit, defaultEffectiveFrom }: {
       toast.error(result.error);
       return;
     }
-    toast.success('A new draft version was created. Results already computed keep the old one.');
+    toast.success('New draft version created. Past results keep the old grades.');
     router.refresh();
   };
 
@@ -149,7 +149,7 @@ export function GradingSchemeBoard({ schemes, canEdit, defaultEffectiveFrom }: {
     <div className="space-y-6" data-testid="grading-board">
       {canEdit && !editing && (
         <Button data-testid="grading-new-scheme" onClick={openNew}>
-          New grading scheme
+          Add grades
         </Button>
       )}
 
@@ -183,7 +183,7 @@ export function GradingSchemeBoard({ schemes, canEdit, defaultEffectiveFrom }: {
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="grading-effective-from">Effective from</Label>
+              <Label htmlFor="grading-effective-from">Starts on</Label>
               <DatePicker
                 id="grading-effective-from"
                 data-testid="grading-effective-from"
@@ -196,14 +196,14 @@ export function GradingSchemeBoard({ schemes, canEdit, defaultEffectiveFrom }: {
               data-testid="grading-preset-fbise"
               onClick={() => setBands(FBISE_PRESET_BANDS.map((b) => ({ ...b })))}
             >
-              Load published FBISE scale
+              Use FBISE grades
             </Button>
           </div>
 
           <div className="space-y-2">
             {bands.length === 0 && (
               <p className="text-sm text-muted-foreground">
-                No bands yet. Load the FBISE preset or add them one at a time.
+                No grades yet. Click Use FBISE grades or Add grade.
               </p>
             )}
             {bands.map((band, i) => (
@@ -284,7 +284,7 @@ export function GradingSchemeBoard({ schemes, canEdit, defaultEffectiveFrom }: {
               </div>
             ))}
             <Button variant="outline" data-testid="grading-band-add" onClick={() => setBands((prev) => [...prev, blankBand()])}>
-              Add band
+              Add grade
             </Button>
           </div>
 
@@ -294,7 +294,7 @@ export function GradingSchemeBoard({ schemes, canEdit, defaultEffectiveFrom }: {
             </p>
           ) : (
             <p className="text-sm text-muted-foreground" data-testid="grading-coverage-ok">
-              These bands cover 0.00% to 100.00% exactly once.
+              These grades cover 0% to 100% with no gaps.
             </p>
           )}
 
@@ -311,8 +311,7 @@ export function GradingSchemeBoard({ schemes, canEdit, defaultEffectiveFrom }: {
 
       {schemes.length === 0 && (
         <p className="text-sm text-muted-foreground" data-testid="grading-none">
-          No grade scale is configured yet. Results cannot be computed until one is — nothing is assumed on your
-          school&rsquo;s behalf.
+          No grades set up yet, so results cannot be made. Click Add grades to start.
         </p>
       )}
 
@@ -334,7 +333,7 @@ export function GradingSchemeBoard({ schemes, canEdit, defaultEffectiveFrom }: {
               {canEdit && scheme.status === 'draft' && (
                 <>
                   <Button variant="outline" data-testid={`grading-edit-${scheme.id}`} onClick={() => openDraft(scheme)}>
-                    Edit bands
+                    Edit grades
                   </Button>
                   <Button
                     disabled={busy === scheme.id || scheme.coverage_error !== null}
@@ -381,13 +380,12 @@ export function GradingSchemeBoard({ schemes, canEdit, defaultEffectiveFrom }: {
             {scheme.status === 'active' && (
               <div className="space-y-2 border-t pt-3">
                 <p className="text-sm text-muted-foreground" data-testid={`grading-frozen-${scheme.id}`}>
-                  These bands are frozen. Every result computed against them keeps this version even after a newer one
-                  takes effect.
+                  These grades are locked. Past results keep this version even after a newer one starts.
                 </p>
                 {canEdit && (
                   <div className="flex flex-wrap items-end gap-3">
                     <div className="space-y-1">
-                      <Label htmlFor={`grading-new-version-date-${scheme.id}`}>New version effective from</Label>
+                      <Label htmlFor={`grading-new-version-date-${scheme.id}`}>New version starts on</Label>
                       <DatePicker
                         id={`grading-new-version-date-${scheme.id}`}
                         data-testid={`grading-new-version-date-${scheme.id}`}

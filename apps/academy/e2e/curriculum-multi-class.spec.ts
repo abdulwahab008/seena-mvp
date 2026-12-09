@@ -44,10 +44,10 @@ test('curriculum mapping: single-class one-by-one mapping and bulk multi-class a
   // 3. Map a subject (English, 6 periods) to Class 1 AND simultaneously to Classes 2, 3, 4, 5
   await page.getByTestId('curriculum-subject-trigger').click();
   await page.getByRole('option', { name: 'English', exact: true }).click();
-  await page.getByLabel('Weekly Periods *').fill('6');
+  await page.getByLabel('Periods a week *').fill('6');
 
-  // Open "Also assign this subject to other classes"
-  const multiToggle = page.getByRole('button', { name: /Also assign this subject to other classes/i });
+  // Open "Also add this subject to other classes"
+  const multiToggle = page.getByRole('button', { name: /Also add this subject to other classes/i });
   await multiToggle.click();
 
   // Click Class 2, Class 3, Class 4, Class 5 buttons
@@ -55,9 +55,9 @@ test('curriculum mapping: single-class one-by-one mapping and bulk multi-class a
     await page.getByRole('button', { name: className, exact: true }).click();
   }
 
-  // Click "Map subject"
-  await page.getByRole('button', { name: 'Map subject' }).click();
-  await expect(page.getByText(/Assigned English to/i)).toBeVisible();
+  // Click "Add to class"
+  await page.getByRole('button', { name: 'Add to class' }).click();
+  await expect(page.getByText(/Added English to/i)).toBeVisible();
 
   // Verify English appears in Class 1 table
   const rowEnglish = page.getByTestId('curriculum-row-English');
@@ -66,23 +66,23 @@ test('curriculum mapping: single-class one-by-one mapping and bulk multi-class a
   // 4. Map Mathematics to Class 1 as a single subject
   await page.getByTestId('curriculum-subject-trigger').click();
   await page.getByRole('option', { name: 'Mathematics', exact: true }).click();
-  await page.getByLabel('Weekly Periods *').fill('6');
-  await page.getByRole('button', { name: 'Map subject' }).click();
+  await page.getByLabel('Periods a week *').fill('6');
+  await page.getByRole('button', { name: 'Add to class' }).click();
 
-  await expect(page.getByText('Mathematics mapped.')).toBeVisible();
+  await expect(page.getByText('Mathematics added.')).toBeVisible();
   await expect(page.getByTestId('curriculum-row-Mathematics')).toBeVisible();
 
-  // 5. Test "Copy Curriculum Across Classes..." modal
-  const copyBtn = page.getByRole('button', { name: /Copy Curriculum Across Classes/i });
+  // 5. Test "Copy subjects Across Classes..." modal
+  const copyBtn = page.getByRole('button', { name: /Copy subjects to other classes/i });
   await expect(copyBtn).toBeVisible();
   await copyBtn.click();
 
   // Verify modal is open
   await expect(page.getByRole('dialog')).toBeVisible();
-  await expect(page.getByText('Copy Curriculum from Class 1')).toBeVisible();
+  await expect(page.getByText('Copy subjects from Class 1')).toBeVisible();
   await page.waitForTimeout(250);
 
-  // Capture screenshot of Copy Curriculum Modal
+  // Capture screenshot of Copy subjects Modal
   await page.screenshot({
     path: testInfo.outputPath('curriculum_copy_modal.png'),
   });
@@ -94,7 +94,7 @@ test('curriculum mapping: single-class one-by-one mapping and bulk multi-class a
   await page.getByRole('button', { name: /Copy to \d+ Classes/i }).click();
 
   // Verify success toast
-  await expect(page.getByText(/Curriculum copied to/i)).toBeVisible();
+  await expect(page.getByText(/Subjects copied to/i)).toBeVisible();
 
   // 6. Switch to Class 5 and verify it has both English and Mathematics copied!
   await page.getByTestId('curriculum-class-trigger').click();

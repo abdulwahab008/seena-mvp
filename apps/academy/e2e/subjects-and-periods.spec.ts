@@ -119,7 +119,7 @@ test('an elective group counts once in the week totals, by its subject with the 
   await page.getByText('More options: electives').click();
   await page.getByTestId('curriculum-class-trigger').click();
   await page.getByRole('option', { name: 'Class 9', exact: true }).click();
-  await expect(page.getByTestId('curriculum-total')).toHaveText('Total weekly periods: 9 / 36');
+  await expect(page.getByTestId('curriculum-total')).toHaveText('Periods a week: 9 / 36');
 });
 
 test('a stage subject in an elective group fills into each class as an elective', async ({ page }) => {

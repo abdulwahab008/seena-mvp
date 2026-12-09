@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 const schema = z.object({
-  url: z.string().trim().min(1, 'Enter the gateway URL'),
+  url: z.string().trim().min(1, 'Enter the send URL from your SMS company'),
   method: z.enum(['GET', 'POST']),
   keyParam: z.string().min(1),
   senderParam: z.string().min(1),
@@ -21,7 +21,7 @@ const schema = z.object({
   textParam: z.string().min(1),
   successMatch: z.string(),
   numberFormat: z.enum(['intl', 'local']),
-  senderId: z.string().trim().min(1, 'Enter the sender mask'),
+  senderId: z.string().trim().min(1, 'Enter the sender name (mask)'),
   apiKey: z.string(),
 });
 type Values = z.infer<typeof schema>;
@@ -37,7 +37,7 @@ export function GatewayForm({ defaults, hasKey }: { defaults: Values; hasKey: bo
     startTransition(async () => {
       const r = await saveGateway(v);
       if (r.error) return void toast.error(r.error);
-      toast.success('SMS gateway saved.');
+      toast.success('SMS settings saved.');
       setSaved(true);
       setValue('apiKey', '');
     }),
@@ -55,7 +55,7 @@ export function GatewayForm({ defaults, hasKey }: { defaults: Values; hasKey: bo
     <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Gateway {saved && <Badge variant="success">connected</Badge>}</CardTitle>
+          <CardTitle className="text-base">SMS provider {saved && <Badge variant="success">connected</Badge>}</CardTitle>
         </CardHeader>
         <CardContent>
           <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-2" noValidate>
@@ -78,14 +78,14 @@ export function GatewayForm({ defaults, hasKey }: { defaults: Values; hasKey: bo
             {field('senderParam', 'Sender parameter name')}
             {field('toParam', 'Mobile number parameter name')}
             {field('textParam', 'Message parameter name')}
-            {field('senderId', 'Sender mask', 'The approved name your messages come from')}
-            {field('successMatch', 'Success reply contains (optional)', 'e.g. OK; leave blank to accept any 200 reply')}
+            {field('senderId', 'Sender name (mask)', 'The approved name your messages come from')}
+            {field('successMatch', 'Success reply contains (optional)', 'e.g. OK. Leave blank to accept any success reply.')}
             <div className="space-y-1 sm:col-span-2">
               <Label htmlFor="gw-apiKey">API key</Label>
               <Input id="gw-apiKey" type="password" autoComplete="off" placeholder={saved ? 'Saved. Enter a new key only to replace it.' : ''} {...register('apiKey')} />
             </div>
             <Button type="submit" disabled={pending} className="sm:w-fit">
-              Save gateway
+              Save SMS settings
             </Button>
           </form>
         </CardContent>
