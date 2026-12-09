@@ -40,7 +40,7 @@ test('the owner sends a teacher with no login to Staff for one, and gives a clas
   // Teachers without a login are counted here (not the accountant), and given logins under Staff.
   const notice = page.getByTestId('teachers-without-login');
   await expect(notice).toContainText('1 teacher has no login yet');
-  await notice.getByRole('link', { name: 'Give them logins' }).click();
+  await notice.getByRole('link', { name: 'Give them one by one' }).click();
   await expect(page).toHaveURL(/\/staff\/logins$/);
   await expect(page.getByTestId('no-login-row').filter({ hasText: 'Accounts Person' })).toContainText('Accountant');
 
@@ -85,4 +85,35 @@ test('the owner sends a teacher with no login to Staff for one, and gives a clas
   await page.context().clearCookies();
   await page.goto(new URL(inviteLink).pathname);
   await expect(page.getByLabel('Your full name')).toHaveValue('Ayesha Khan');
+});
+
+test('every teacher without a login gets one in a single click, with slips to print', async ({ page }) => {
+  const { db, tenantId, campusId, owner, runId } = await seedHrTenant('teach-bulk-login');
+  const { error } = await db.from('staff').insert([
+    { tenant_id: tenantId, campus_id: campusId, employee_code: `T1-${runId}`, cnic: '42101-1234567-1', gender: 'female', full_name: 'Ayesha Khan', doj: '2020-01-01' },
+    { tenant_id: tenantId, campus_id: campusId, employee_code: `T2-${runId}`, cnic: '42101-1234567-2', gender: 'male', full_name: 'Hamid Raza', doj: '2020-01-01', login_role: 'class_teacher' },
+    { tenant_id: tenantId, campus_id: campusId, employee_code: `AC-${runId}`, cnic: '42101-1234567-3', gender: 'male', full_name: 'Accounts Person', doj: '2020-01-01', login_role: 'accountant' },
+  ]);
+  if (error) throw new Error(error.message);
+
+  await signInAs(page, owner.email);
+  await page.goto('/academic-setup/timetable-teachers');
+  await page.getByTestId('create-teacher-logins').click();
+  await page.getByTestId('confirm-teacher-logins').click();
+  await expect(page.getByText('2 logins created.')).toBeVisible();
+  const slips = page.getByTestId('teacher-login-slips');
+  await expect(slips).toContainText('Ayesha Khan');
+  await expect(slips).toContainText('Hamid Raza');
+  await expect(slips).not.toContainText('Accounts Person');
+
+  const { data: staff } = await db.from('staff').select('full_name, user_id, login_role').eq('tenant_id', tenantId).in('full_name', ['Ayesha Khan', 'Hamid Raza', 'Accounts Person']).order('full_name');
+  expect(staff!.map((s) => [s.full_name, !!s.user_id, s.login_role])).toEqual([
+    ['Accounts Person', false, 'accountant'],
+    ['Ayesha Khan', true, 'subject_teacher'],
+    ['Hamid Raza', true, 'class_teacher'],
+  ]);
+  // They are now on the teacher list.
+  await page.reload();
+  await expect(page.getByTestId('teacher-chips')).toContainText('Ayesha Khan');
+  await expect(page.getByTestId('teachers-without-login')).toHaveCount(0);
 });

@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { BulkAssign, SectionTeachersGrid, TeacherDays, type Current, type Section } from './teachers-desk';
 import { lessonDays } from '@/lib/school-days';
 import { TEACHING_ROLES, teachingStaff } from '@/lib/teaching-staff';
+import { CreateTeacherLogins } from './create-logins';
 import { schoolDays } from '@/lib/school-days';
 import { cn } from '@/lib/utils';
 
@@ -117,14 +118,8 @@ export default async function TimetableTeachersPage() {
         )}
       </section>
 
-      {canEdit && teachingNoLogin.length > 0 && (
-        <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" data-testid="teachers-without-login">
-          {teachingNoLogin.length === 1 ? '1 teacher has' : `${teachingNoLogin.length} teachers have`} no login yet, so they can&apos;t be given subjects.{' '}
-          <Link href="/staff/logins" className="font-medium underline">
-            Give them logins
-          </Link>
-        </p>
-      )}
+      {/* Always mounted, so the slips stay on screen after the logins move everyone off the list. */}
+      {canEdit && <CreateTeacherLogins count={teachingNoLogin.length} />}
 
       {canEdit && allTeachers.length > 0 && sectionRows.length > 0 && (
         <details className="rounded-lg border bg-card p-5">
