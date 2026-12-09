@@ -48,6 +48,8 @@ export default async function MyTimetablePage({ searchParams }: { searchParams: 
   const { data, error } = await supabase.rpc('teacher_timetable', { p_staff_id: user!.id, p_week_start: monday });
   const rows = (error ? [] : (data ?? [])) as Row[];
 
+  const { data: holidayRows } = await supabase.rpc('holidays_between', { p_from: monday, p_to: addDays(monday, 6) });
+  const holidayOn = (w: number) => (holidayRows ?? []).find((h) => new Date(`${h.on_date}T00:00:00Z`).getUTCDay() === w)?.name;
   const regular = rows.filter((r) => !r.is_substitution);
   const { data: campuses } = await supabase.from('campus').select('working_days').eq('status', 'active');
   const days = weekDays(campuses ?? [], regular);
@@ -101,6 +103,7 @@ export default async function MyTimetablePage({ searchParams }: { searchParams: 
                 {days.map((w) => (
                   <th key={w} className="p-2 text-left font-medium">
                     {dayName(w)}
+                    {holidayOn(w) && <span className="block text-xs font-normal text-amber-700">Holiday: {holidayOn(w)}</span>}
                   </th>
                 ))}
               </tr>
@@ -138,7 +141,7 @@ export default async function MyTimetablePage({ searchParams }: { searchParams: 
                           </div>
                           ))
                         ) : (
-                          <span className="text-xs text-muted-foreground">Free</span>
+                          <span className="text-xs text-muted-foreground">{holidayOn(w) ? 'Holiday' : 'Free'}</span>
                         )}
                       </td>
                     );

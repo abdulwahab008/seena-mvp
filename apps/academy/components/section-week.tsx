@@ -11,15 +11,18 @@ export type WeekSlot = {
 
 export type WeekTime = { weekday: number; period_no: number | null; start_time: string | null; end_time: string | null };
 
+export type Week = { slots: WeekSlot[]; times: WeekTime[]; holidays: { weekday: number; name: string }[] };
+
 const hm = (t: string) => t.slice(0, 5);
 
 // One section's week: the section's own school days, each day's own times, every lesson in a cell
 // (an elective block has several), and a mark where a day has no such period.
-export function SectionWeek({ slots, times, cellTestId }: { slots: WeekSlot[]; times: WeekTime[]; cellTestId: string }) {
+export function SectionWeek({ week: { slots, times, holidays }, cellTestId }: { week: Week; cellTestId: string }) {
   const days = sortDays([...times.map((t) => t.weekday), ...slots.map((s) => s.weekday)]);
   const periods = Array.from(new Set([...times.flatMap((t) => (t.period_no === null ? [] : [t.period_no])), ...slots.map((s) => s.period_no)])).sort((a, b) => a - b);
   const timeOf = (w: number, p: number) => times.find((t) => t.weekday === w && t.period_no === p);
   const dayTimed = (w: number) => times.some((t) => t.weekday === w && t.period_no !== null);
+  const holidayOn = (w: number) => holidays.find((h) => h.weekday === w)?.name;
 
   return (
     <div className="overflow-x-auto rounded-lg border bg-card">
@@ -30,6 +33,7 @@ export function SectionWeek({ slots, times, cellTestId }: { slots: WeekSlot[]; t
             {days.map((w) => (
               <th key={w} className="min-w-[120px] p-2 text-left font-medium">
                 {dayName(w)}
+                {holidayOn(w) && <span className="block text-xs font-normal text-amber-700">Holiday: {holidayOn(w)}</span>}
               </th>
             ))}
           </tr>
@@ -49,7 +53,9 @@ export function SectionWeek({ slots, times, cellTestId }: { slots: WeekSlot[]; t
                         {hm(time.start_time)}–{hm(time.end_time)}
                       </p>
                     )}
-                    {here.length > 0 ? (
+                    {holidayOn(w) ? (
+                      <span className="text-xs text-amber-700">Holiday</span>
+                    ) : here.length > 0 ? (
                       <div className="space-y-1">
                         {here.map((s) => (
                           <div key={s.slot_id} className="space-y-0.5">

@@ -1,7 +1,8 @@
 import { NoChild } from '../no-child';
 import Link from 'next/link';
 import { supabaseServer } from '@/lib/supabase/server';
-import { SectionWeek, type WeekSlot } from '@/components/section-week';
+import { SectionWeek, type Week } from '@/components/section-week';
+import { todayPk } from '@/lib/dates';
 
 export default async function PortalTimetablePage({ searchParams }: { searchParams: Promise<{ section?: string }> }) {
   const { section: sectionParam } = await searchParams;
@@ -33,19 +34,9 @@ export default async function PortalTimetablePage({ searchParams }: { searchPara
 
   const selectedSectionId = sectionParam ?? children[0]?.sectionId;
 
-  // AC: only a Published timetable is ever visible to a parent —
-  // timetable_slot_parent_read enforces that; superseded history is
-  // filtered out here so a stale timetable never renders as current.
-  const { data: rows } = selectedSectionId
-    ? await supabase
-        .from('v_section_timetable')
-        .select('slot_id, weekday, period_no, subject_code, subject_name_en, subject_name_ur, teacher_name, room_code, version_status, version_validity')
-        .eq('section_id', selectedSectionId)
-        .eq('version_status', 'PUBLISHED')
-    : { data: [] as never[] };
-
-  const slots = (rows ?? []) as unknown as WeekSlot[];
-  const { data: times } = selectedSectionId ? await supabase.rpc('section_week_times', { p_section_id: selectedSectionId }) : { data: [] };
+  // This week as it runs: each day's lessons from the timetable in force that day, at that day's times.
+  const { data } = selectedSectionId ? await supabase.rpc('section_week', { p_section_id: selectedSectionId, p_week_start: todayPk() }) : { data: null };
+  const week = (data ?? { slots: [], times: [], holidays: [] }) as unknown as Week;
 
   return (
     <div className="space-y-6">
@@ -75,12 +66,12 @@ export default async function PortalTimetablePage({ searchParams }: { searchPara
             </div>
           )}
 
-          {slots.length === 0 ? (
+          {week.slots.length === 0 && week.holidays.length === 0 ? (
             <p className="text-sm text-muted-foreground" data-testid="timetable-empty">
               No published timetable yet for this section.
             </p>
           ) : (
-            <SectionWeek slots={slots} times={times ?? []} cellTestId="portal-grid-cell" />
+            <SectionWeek week={week} cellTestId="portal-grid-cell" />
           )}
         </>
       )}
