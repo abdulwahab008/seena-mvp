@@ -21,7 +21,11 @@ export type EditableStudent = {
   category_id: string | null;
   region_id: string | null;
   previous_school_id: string | null;
+  religion: string | null;
 };
+
+// Decides Islamiyat or Ethics: any religion other than Islam takes Ethics.
+const RELIGIONS = ['Islam', 'Christianity', 'Hinduism', 'Sikhism', 'Other'];
 
 type Option = { id: string; label: string };
 export type StudentLookupOptions = { category: Option[]; region: Option[]; school: Option[] };
@@ -65,6 +69,7 @@ export function EditStudentControl({ student, options }: { student: EditableStud
                 categoryId: student.category_id ?? '',
                 regionId: student.region_id ?? '',
                 previousSchoolId: student.previous_school_id ?? '',
+                religion: student.religion ?? '',
               };
               for (const [name, value] of Object.entries(original)) if (fd.get(name) === value) fd.delete(name);
               startTransition(async () => {
@@ -124,6 +129,23 @@ export function EditStudentControl({ student, options }: { student: EditableStud
                 defaultValue={student.b_form_no ?? ''}
                 placeholder="35202-1234567-1"
               />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="edit-religion">Religion</Label>
+              <select
+                id="edit-religion"
+                name="religion"
+                defaultValue={student.religion ?? ''}
+                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+              >
+                <option value="">Not recorded</option>
+                {[...RELIGIONS, ...(student.religion && !RELIGIONS.includes(student.religion) ? [student.religion] : [])].map((r) => (
+                  <option key={r} value={r}>
+                    {r}
+                  </option>
+                ))}
+              </select>
+              <p className="text-xs text-muted-foreground">Students of other religions study Ethics instead of Islamiyat.</p>
             </div>
             {lookups.map((l) => (
               <div key={l.name} className="space-y-1">

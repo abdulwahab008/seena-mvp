@@ -38,7 +38,7 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
   // a deleted student's record now.
   const { data: student } = await supabase
     .from('student')
-    .select('id, name_en, name_ur, gr_number, dob, gender, campus_id, status, father_name_en, b_form_no, category_id, region_id, previous_school_id, photo_path, no_readmission_flag')
+    .select('id, name_en, name_ur, gr_number, dob, gender, campus_id, status, father_name_en, b_form_no, category_id, region_id, previous_school_id, religion, photo_path, no_readmission_flag')
     .eq('id', id)
     .is('deleted_at', null)
     .maybeSingle();

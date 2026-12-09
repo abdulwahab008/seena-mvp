@@ -510,6 +510,10 @@ export async function updateStudentDetails(studentId: string, _prev: UpdateStude
     p_previous_school_id: field('previousSchoolId', current.previous_school_id) || null,
   });
   if (lookupError) return { error: 'The details were saved, but not the category, region or previous school.' };
+  if (formData.has('religion')) {
+    const { error: religionError } = await supabase.rpc('set_student_religion', { p_student_id: studentId, p_religion: String(formData.get('religion') ?? '') });
+    if (religionError) return { error: 'The details were saved, but not the religion.' };
+  }
   revalidatePath(`/students/${studentId}`);
   revalidatePath('/students');
   return { error: null };

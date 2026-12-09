@@ -50901,6 +50901,7 @@ export type Database = {
       save_student_lookup: { Args: { p_area?: string; p_id?: string; p_kind: string; p_name: string }; Returns: string }
       set_student_lookup_active: { Args: { p_id: string; p_is_active: boolean }; Returns: undefined }
       set_student_lookups: { Args: { p_category_id: string | null; p_previous_school_id: string | null; p_region_id: string | null; p_student_id: string }; Returns: undefined }
+      set_student_religion: { Args: { p_religion: string; p_student_id: string }; Returns: undefined }
       set_guardian_profession: { Args: { p_guardian_id: string; p_profession_id: string | null }; Returns: undefined }
       save_coaching_batch: { Args: { p_campus_id: string; p_id?: string; p_is_active?: boolean; p_monthly_fee_paisa: number; p_name: string; p_schedule: string; p_subject: string; p_teacher_staff_id: string | null }; Returns: string }
       enrol_coaching_student: { Args: { p_batch_id: string; p_starts_on?: string; p_student_id: string }; Returns: string }
