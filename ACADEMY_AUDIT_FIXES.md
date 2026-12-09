@@ -26,10 +26,10 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 | | Critical | High | Medium | Low | Total |
 | --- | --- | --- | --- | --- | --- |
 | Findings | 4 | 41 | 65 | 28 | 138 |
-| Fixed | 2 | 1 | 2 | 1 | 6 |
+| Fixed | 2 | 4 | 2 | 1 | 9 |
 | Partial | 0 | 0 | 0 | 0 | 0 |
 | Needs owner | 0 | 0 | 0 | 0 | 0 |
-| Open | 2 | 40 | 63 | 27 | 132 |
+| Open | 2 | 37 | 63 | 27 | 129 |
 
 ## Phase 0: stop-ship fixes
 
@@ -48,9 +48,9 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 
 | # | Id | Sev. | Finding | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 6 | SEC-04 (AUTH-04) | High | Any staff role can add unlimited SMS credit to the school wallet | Open |  |
-| 7 | SEC-05 (FIN-03) | High | An accountant alone can clear dues with no money, reason or approver; "adjustment" payments mark challans paid | Open |  |
-| 9 | FIN-02 | High | Payroll runs and lines are directly writable by accountant and HR manager, bypassing owner approval and lock | Open |  |
+| 6 | SEC-04 (AUTH-04) | High | Any staff role can add unlimited SMS credit to the school wallet | Fixed | Only the owner or super admin of the school can top up; other staff are refused and the form is hidden for them. If credit is to be sold by the platform, top-up should later move to the platform side. Migration `20270105020000`, test `audit_money_controls`. |
+| 7 | SEC-05 (FIN-03) | High | An accountant alone can clear dues with no money, reason or approver; "adjustment" payments mark challans paid | Fixed | Hand-written ledger entries: the accountant can only add charges; every credit, refund, concession or write-off needs the owner and a 15-character reason. "Adjustment" payments are owner-only with a reason and are gone from the counters. Same migration and test. |
+| 9 | FIN-02 | High | Payroll runs and lines are directly writable by accountant and HR manager, bypassing owner approval and lock | Fixed | Payroll run tables are written only by the payroll functions; loans and recoveries can be added but not edited or deleted. Same migration and test. |
 
 ### Step 0.3: Anonymous and self-service access
 

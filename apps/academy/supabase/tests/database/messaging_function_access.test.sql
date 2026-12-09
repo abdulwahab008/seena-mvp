@@ -5,7 +5,7 @@
 -- touched: claim another school's queued messages, top up or drain its wallet, forge delivery
 -- receipts, publish its circulars.
 begin;
-select plan(36);
+select plan(37);
 
 select public.provision_tenant('test-msg-access-a', 'Messaging Access A', 'owner@msgaccess-a.test');
 select public.provision_tenant('test-msg-access-b', 'Messaging Access B', 'owner@msgaccess-b.test');
@@ -89,8 +89,13 @@ set local role authenticated;
 select set_config('request.jwt.claims', json_build_object('role', 'authenticated', 'tenant_id', :'tenant_a', 'app_role', 'principal',
   'campus_ids', json_build_array(:'campus_a'))::text, true);
 
-select lives_ok(format($$ select public.top_up_comm_wallet(%L, 5000) $$, :'tenant_a'), 'staff can top up their own school''s wallet');
+select throws_ok(format($$ select public.top_up_comm_wallet(%L, 5000) $$, :'tenant_a'), 'FORBIDDEN', 'staff other than the owner cannot add credit to the school''s wallet');
+select set_config('request.jwt.claims', json_build_object('role', 'authenticated', 'tenant_id', :'tenant_a', 'app_role', 'owner',
+  'campus_ids', json_build_array(:'campus_a'))::text, true);
+select lives_ok(format($$ select public.top_up_comm_wallet(%L, 5000) $$, :'tenant_a'), 'the owner can top up their own school''s wallet');
 select throws_ok(format($$ select public.top_up_comm_wallet(%L, 5000) $$, :'tenant_b'), 'FORBIDDEN', 'but not another school''s');
+select set_config('request.jwt.claims', json_build_object('role', 'authenticated', 'tenant_id', :'tenant_a', 'app_role', 'principal',
+  'campus_ids', json_build_array(:'campus_a'))::text, true);
 select throws_ok(format($$ select public.resubscribe_recipient(%L, '03001110002', 'sms') $$, :'tenant_b'), 'FORBIDDEN', 'nor re-subscribe another school''s opted-out numbers');
 select throws_ok(format($$ select public.process_wa_inbound_message(%L, '03001110002', 'hello') $$, :'tenant_b'), 'FORBIDDEN', 'nor inject an inbound WhatsApp message into it');
 select throws_ok(format($$ select public.seed_default_comm_policy(%L) $$, :'tenant_b'), 'FORBIDDEN', 'nor change its messaging policy');

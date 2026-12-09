@@ -86,6 +86,8 @@ test('posting and reversing ledger entries keeps the balance correct throughout'
   await page.getByTestId('ledger-direction-trigger').click();
   await page.getByRole('option', { name: 'credit', exact: true }).click();
   await page.locator('#ledger-amount').fill('5000');
+  // An entry that lowers what the family owes is the owner's, and needs a reason.
+  await page.getByTestId('ledger-reason-input').fill('cheque received and banked by the owner');
   await page.getByRole('button', { name: 'Post entry' }).click();
   await expect(page.getByText('Entry posted.')).toBeVisible();
   await expect(page.getByTestId('ledger-balance')).toHaveText('Balance: PKR 0');

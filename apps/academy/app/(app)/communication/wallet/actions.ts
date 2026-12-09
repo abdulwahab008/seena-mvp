@@ -96,6 +96,7 @@ export async function topUpWalletAction(amountPkr: number, reference: string = '
   });
 
   if (error) {
+    if (error.message.includes('FORBIDDEN')) return { success: false, error: 'Only the school owner can add credit to the wallet.' };
     return { success: false, error: error.message };
   }
 

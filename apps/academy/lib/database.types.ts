@@ -51863,6 +51863,7 @@ export type Database = {
           p_enrolment_id: string
           p_entry_type: Database['public']['Enums']['fee_ledger_entry_type']
           p_fee_head_id?: string
+          p_reason?: string
           p_source_id?: string
           p_source_type?: string
           p_value_date?: string

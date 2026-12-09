@@ -154,9 +154,15 @@ select public.post_ledger_entry(:'enr_ayesha'::uuid,  'charge'::public.fee_ledge
 select public.post_ledger_entry(:'enr_chandni'::uuid, 'charge'::public.fee_ledger_entry_type, 1200000::bigint, 'debit'::public.fee_ledger_direction) as _l2 \gset
 -- Bilal and Danish are charged and pay in full, so they carry no balance.
 select public.post_ledger_entry(:'enr_bilal'::uuid,  'charge'::public.fee_ledger_entry_type,  1200000::bigint, 'debit'::public.fee_ledger_direction)  as _l3 \gset
-select public.post_ledger_entry(:'enr_bilal'::uuid,  'payment'::public.fee_ledger_entry_type, 1200000::bigint, 'credit'::public.fee_ledger_direction) as _l4 \gset
+-- A hand-written credit is the owner's, with a reason; the clerk's session resumes after it.
+select set_config('request.jwt.claims', json_build_object('tenant_id', :'tenant_id', 'app_role', 'owner', 'campus_ids', json_build_array(:'campus_a'))::text, true);
+select public.post_ledger_entry(:'enr_bilal'::uuid,  'payment'::public.fee_ledger_entry_type, 1200000::bigint, 'credit'::public.fee_ledger_direction, p_reason => 'fixture entry posted by the owner') as _l4 \gset
+select set_config('request.jwt.claims', json_build_object('tenant_id', :'tenant_id', 'app_role', 'accountant', 'campus_ids', json_build_array(:'campus_a'), 'sub', :'clerk_uid')::text, true);
 select public.post_ledger_entry(:'enr_danish'::uuid, 'charge'::public.fee_ledger_entry_type,  1200000::bigint, 'debit'::public.fee_ledger_direction)  as _l5 \gset
-select public.post_ledger_entry(:'enr_danish'::uuid, 'payment'::public.fee_ledger_entry_type, 1200000::bigint, 'credit'::public.fee_ledger_direction) as _l6 \gset
+-- A hand-written credit is the owner's, with a reason; the clerk's session resumes after it.
+select set_config('request.jwt.claims', json_build_object('tenant_id', :'tenant_id', 'app_role', 'owner', 'campus_ids', json_build_array(:'campus_a'))::text, true);
+select public.post_ledger_entry(:'enr_danish'::uuid, 'payment'::public.fee_ledger_entry_type, 1200000::bigint, 'credit'::public.fee_ledger_direction, p_reason => 'fixture entry posted by the owner') as _l6 \gset
+select set_config('request.jwt.claims', json_build_object('tenant_id', :'tenant_id', 'app_role', 'accountant', 'campus_ids', json_build_array(:'campus_a'), 'sub', :'clerk_uid')::text, true);
 
 select is(
   app.fn_withhold_threshold_paisa(:'campus_a'::uuid),
@@ -473,7 +479,10 @@ select is(
 -- Part payment down to exactly the threshold: 12,000 - 7,000 = 5,000, which
 -- is NOT above 5,000. The boundary is deliberately the one the FR words as
 -- "above the configured threshold".
-select public.post_ledger_entry(:'enr_ayesha'::uuid, 'payment'::public.fee_ledger_entry_type, 700000::bigint, 'credit'::public.fee_ledger_direction) as _pay \gset
+-- A hand-written credit is the owner's, with a reason; the clerk's session resumes after it.
+select set_config('request.jwt.claims', json_build_object('tenant_id', :'tenant_id', 'app_role', 'owner', 'campus_ids', json_build_array(:'campus_a'))::text, true);
+select public.post_ledger_entry(:'enr_ayesha'::uuid, 'payment'::public.fee_ledger_entry_type, 700000::bigint, 'credit'::public.fee_ledger_direction, p_reason => 'fixture entry posted by the owner') as _pay \gset
+select set_config('request.jwt.claims', json_build_object('tenant_id', :'tenant_id', 'app_role', 'accountant', 'campus_ids', json_build_array(:'campus_a'), 'sub', :'clerk_uid')::text, true);
 select public.fn_sync_fee_withholds(:'term_f'::uuid) as sync3 \gset
 
 select is(
@@ -530,7 +539,10 @@ select is(
   1,
   'a new charge takes the balance over the threshold and the sync withholds again'
 );
-select public.post_ledger_entry(:'enr_ayesha'::uuid, 'concession'::public.fee_ledger_entry_type, 800000::bigint, 'credit'::public.fee_ledger_direction) as _c2 \gset
+-- A hand-written credit is the owner's, with a reason; the clerk's session resumes after it.
+select set_config('request.jwt.claims', json_build_object('tenant_id', :'tenant_id', 'app_role', 'owner', 'campus_ids', json_build_array(:'campus_a'))::text, true);
+select public.post_ledger_entry(:'enr_ayesha'::uuid, 'concession'::public.fee_ledger_entry_type, 800000::bigint, 'credit'::public.fee_ledger_direction, p_reason => 'fixture entry posted by the owner') as _c2 \gset
+select set_config('request.jwt.claims', json_build_object('tenant_id', :'tenant_id', 'app_role', 'accountant', 'campus_ids', json_build_array(:'campus_a'), 'sub', :'clerk_uid')::text, true);
 select public.fn_sync_fee_withholds(:'term_f'::uuid) as sync5 \gset
 select is(
   (:'sync5'::jsonb ->> 'released')::int,

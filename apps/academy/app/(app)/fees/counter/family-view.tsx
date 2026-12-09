@@ -6,7 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
 import { collectFamilyPayment, lookupFamily, type FamilyChild } from './family-actions';
-import { FEE_PAYMENT_MODES } from '@/lib/validation';
+import { COUNTER_PAYMENT_MODES } from '@/lib/validation';
 import { formatPkr } from '@/lib/challan/html';
 import { formatDatePk } from '@/lib/dates';
 import { Button } from '@/components/ui/button';
@@ -18,7 +18,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 const searchSchema = z.object({ query: z.string().trim().min(1, 'Enter a family number, CNIC, mobile or GR number') });
 const paySchema = z.object({
   amountRupees: z.coerce.number().positive('Enter an amount'),
-  mode: z.enum(FEE_PAYMENT_MODES),
+  mode: z.enum(COUNTER_PAYMENT_MODES),
   referenceNo: z.string().trim().max(100).optional(),
 });
 type PayValues = z.infer<typeof paySchema>;
@@ -129,7 +129,7 @@ export function FamilyCounterView() {
                 <div className="space-y-1">
                   <Label htmlFor="family-mode">Paid by</Label>
                   <select id="family-mode" className={SELECT} {...pay.register('mode')}>
-                    {FEE_PAYMENT_MODES.map((m) => (
+                    {COUNTER_PAYMENT_MODES.map((m) => (
                       <option key={m} value={m}>
                         {MODE_LABEL[m] ?? m}
                       </option>

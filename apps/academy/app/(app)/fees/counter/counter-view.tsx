@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { lookupChallan, collectCashPayment, printReceipt, findReceipt, type PrintResult } from './actions';
-import { FEE_PAYMENT_MODES } from '@/lib/validation';
+import { COUNTER_PAYMENT_MODES } from '@/lib/validation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -219,7 +219,7 @@ export function CounterView() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {FEE_PAYMENT_MODES.map((m) => (
+                    {COUNTER_PAYMENT_MODES.map((m) => (
                       <SelectItem key={m} value={m}>
                         {m.replace(/_/g, ' ')}
                       </SelectItem>

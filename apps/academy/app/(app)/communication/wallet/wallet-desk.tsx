@@ -69,6 +69,8 @@ export function WalletDesk({
   const [notice, setNotice] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
   const [activeTab, setActiveTab] = useState<'rates' | 'transactions' | 'ledger' | 'monthly'>('rates');
+  // Mirrors top_up_comm_wallet(): only the owner (or the school's super admin) adds credit.
+  const canTopUp = role === 'owner' || role === 'super_admin';
 
   const balancePkr = (balancePaisa / 100).toLocaleString('en-PK', {
     minimumFractionDigits: 2,
@@ -178,7 +180,12 @@ export function WalletDesk({
             Deposit prepaid credit to prevent automated campaigns from hitting the credit guard.
           </p>
 
-          <form onSubmit={handleTopUp} className="mt-4 space-y-4">
+          {!canTopUp && (
+            <p className="mt-4 text-sm text-muted-foreground" data-testid="wallet-topup-owner-only">
+              Only the school owner can add credit to the wallet.
+            </p>
+          )}
+          <form onSubmit={handleTopUp} className={canTopUp ? 'mt-4 space-y-4' : 'hidden'}>
             <div className="flex flex-wrap gap-2">
               {[2000, 5000, 10000, 25000, 50000].map((amt) => (
                 <button

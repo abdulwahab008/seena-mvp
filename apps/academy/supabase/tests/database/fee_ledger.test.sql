@@ -48,8 +48,19 @@ select throws_ok(
 -- ── balance derives from a full scan of the ledger, matching the AC's numbers ──
 
 select public.post_ledger_entry(:'enrolment_id'::uuid, 'charge', 850000::bigint, 'debit', :'tuition_id'::uuid) as charge_id \gset
-select public.post_ledger_entry(:'enrolment_id'::uuid, 'concession', 100000::bigint, 'credit', :'tuition_id'::uuid) as concession_id \gset
-select public.post_ledger_entry(:'enrolment_id'::uuid, 'payment', 500000::bigint, 'credit') as payment_id \gset
+-- A hand-written entry that lowers what the family owes is the owner's, with a reason.
+select set_config(
+  'request.jwt.claims',
+  json_build_object('tenant_id', :'tenant_id', 'app_role', 'owner', 'campus_ids', json_build_array(:'campus_id'))::text,
+  true
+);
+select public.post_ledger_entry(:'enrolment_id'::uuid, 'concession', 100000::bigint, 'credit', :'tuition_id'::uuid, p_reason => 'merit concession agreed by the owner') as concession_id \gset
+select public.post_ledger_entry(:'enrolment_id'::uuid, 'payment', 500000::bigint, 'credit', p_reason => 'payment keyed in by the owner') as payment_id \gset
+select set_config(
+  'request.jwt.claims',
+  json_build_object('tenant_id', :'tenant_id', 'app_role', 'accountant', 'campus_ids', json_build_array(:'campus_id'))::text,
+  true
+);
 select is(
   public.student_balance(:'enrolment_id'::uuid),
   250000::bigint,

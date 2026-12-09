@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
-import { FEE_PAYMENT_MODES } from '@/lib/validation';
+import { COUNTER_PAYMENT_MODES } from '@/lib/validation';
 import type { Database } from '@/lib/database.types';
 
 export type FamilyChild = Database['public']['Functions']['family_fee_lookup']['Returns'][number];
@@ -21,7 +21,7 @@ export async function lookupFamily(query: string): Promise<{ error: string | nul
 const familyPaymentSchema = z.object({
   familyGroupId: z.string().uuid(),
   amountRupees: z.coerce.number().positive('Enter an amount'),
-  mode: z.enum(FEE_PAYMENT_MODES),
+  mode: z.enum(COUNTER_PAYMENT_MODES),
   referenceNo: z.string().trim().max(100).optional(),
   clientIdempotencyKey: z.string().min(1),
 });

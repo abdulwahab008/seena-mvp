@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { postLedgerEntry, reverseLedgerEntry } from '../actions';
-import { LEDGER_ENTRY_TYPES, LEDGER_DIRECTIONS } from '@/lib/validation';
+import { LEDGER_ENTRY_TYPES, LEDGER_DIRECTIONS, LEDGER_DESK_DEBIT_TYPES, ledgerEntryNeedsOwner } from '@/lib/validation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -19,27 +19,39 @@ export type LedgerEntryRow = {
   isReversed: boolean;
 };
 
-function PostEntryForm({ studentId, enrolmentId }: { studentId: string; enrolmentId: string }) {
+// canPostCredit mirrors post_ledger_entry(): the accountant adds charges (a debit of type charge,
+// late fee or adjustment); every entry that lowers what a family owes is the owner's, with a reason.
+function PostEntryForm({ studentId, enrolmentId, canPostCredit }: { studentId: string; enrolmentId: string; canPostCredit: boolean }) {
   const [pending, startTransition] = useTransition();
   const [entryType, setEntryType] = useState<string>('charge');
   const [direction, setDirection] = useState<string>('debit');
   const [amount, setAmount] = useState('');
+  const [reason, setReason] = useState('');
+  const entryTypes = canPostCredit ? LEDGER_ENTRY_TYPES : LEDGER_DESK_DEBIT_TYPES;
+  const directions = canPostCredit ? LEDGER_DIRECTIONS : (['debit'] as const);
+  const needsReason = ledgerEntryNeedsOwner(entryType, direction);
 
   const onSubmit = () => {
     if (!amount) {
       toast.error('Enter an amount.');
       return;
     }
+    if (needsReason && reason.trim().length < 15) {
+      toast.error('Write the reason for this entry (at least 15 characters).');
+      return;
+    }
     const fd = new FormData();
     fd.set('entryType', entryType);
     fd.set('direction', direction);
     fd.set('amountRupees', amount);
+    if (reason.trim()) fd.set('reason', reason.trim());
     startTransition(async () => {
       const result = await postLedgerEntry(studentId, enrolmentId, { error: null }, fd);
       if (result.error) toast.error(result.error);
       else {
         toast.success('Entry posted.');
         setAmount('');
+        setReason('');
       }
     });
   };
@@ -53,7 +65,7 @@ function PostEntryForm({ studentId, enrolmentId }: { studentId: string; enrolmen
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {LEDGER_ENTRY_TYPES.map((t) => (
+            {entryTypes.map((t) => (
               <SelectItem key={t} value={t}>
                 {t.replace(/_/g, ' ')}
               </SelectItem>
@@ -68,7 +80,7 @@ function PostEntryForm({ studentId, enrolmentId }: { studentId: string; enrolmen
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {LEDGER_DIRECTIONS.map((d) => (
+            {directions.map((d) => (
               <SelectItem key={d} value={d}>
                 {d}
               </SelectItem>
@@ -80,6 +92,19 @@ function PostEntryForm({ studentId, enrolmentId }: { studentId: string; enrolmen
         <Label htmlFor="ledger-amount">Amount (PKR)</Label>
         <Input id="ledger-amount" type="number" className="w-28" value={amount} onChange={(e) => setAmount(e.target.value)} />
       </div>
+      {needsReason && (
+        <div className="space-y-1">
+          <Label htmlFor="ledger-reason">Reason</Label>
+          <Input
+            id="ledger-reason"
+            className="w-64"
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder="Why this entry (15+ chars)"
+            data-testid="ledger-reason-input"
+          />
+        </div>
+      )}
       <Button type="button" disabled={pending} onClick={onSubmit}>
         {pending ? 'Posting…' : 'Post entry'}
       </Button>
@@ -131,6 +156,7 @@ export function LedgerView({
   balancePaisa,
   entries,
   canPost,
+  canPostCredit,
   canReverse,
 }: {
   studentId: string;
@@ -138,6 +164,7 @@ export function LedgerView({
   balancePaisa: number;
   entries: LedgerEntryRow[];
   canPost: boolean;
+  canPostCredit: boolean;
   canReverse: boolean;
 }) {
   return (
@@ -159,7 +186,7 @@ export function LedgerView({
             </div>
         ))
       )}
-      {canPost && <PostEntryForm studentId={studentId} enrolmentId={enrolmentId} />}
+      {canPost && <PostEntryForm studentId={studentId} enrolmentId={enrolmentId} canPostCredit={canPostCredit} />}
     </div>
   );
 }

@@ -320,6 +320,7 @@ export async function postLedgerEntry(studentId: string, enrolmentId: string, _p
     entryType: formData.get('entryType'),
     amountRupees: formData.get('amountRupees'),
     direction: formData.get('direction'),
+    reason: formData.get('reason') || undefined,
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
 
@@ -329,9 +330,12 @@ export async function postLedgerEntry(studentId: string, enrolmentId: string, _p
     p_entry_type: parsed.data.entryType,
     p_amount_paisa: Math.round(parsed.data.amountRupees * 100),
     p_direction: parsed.data.direction,
+    p_reason: parsed.data.reason,
   });
   if (error) {
-    if (error.message.includes('FORBIDDEN')) return { error: 'You do not have permission to post ledger entries.' };
+    // post_ledger_entry(): a debit charge is the accountant's; anything that lowers dues is the owner's, with a reason.
+    if (error.message.includes('FORBIDDEN')) return { error: 'Only the owner can post an entry that lowers what a family owes.' };
+    if (error.message.includes('REASON_TOO_SHORT')) return { error: 'Write the reason for this entry (at least 15 characters).' };
     return { error: 'Could not post the entry.' };
   }
 
@@ -384,7 +388,10 @@ export async function recordPayment(studentId: string, enrolmentId: string, _pre
     p_reference_no: parsed.data.referenceNo,
   });
   if (error) {
-    if (error.message.includes('FORBIDDEN')) return { error: 'You do not have permission to record payments.' };
+    if (error.message.includes('FORBIDDEN')) {
+      return { error: parsed.data.mode === 'adjustment' ? 'Only the owner can record an adjustment.' : 'You do not have permission to record payments.' };
+    }
+    if (error.message.includes('ADJUSTMENT_NEEDS_REASON')) return { error: 'Write the reason for the adjustment in the reference (at least 10 characters).' };
     if (error.message.includes('AMOUNT_MUST_BE_POSITIVE')) return { error: 'Enter a positive amount.' };
     return { error: 'Could not record the payment.' };
   }

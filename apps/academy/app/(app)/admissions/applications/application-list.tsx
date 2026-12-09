@@ -23,7 +23,7 @@ import {
   reinstateOffer,
   type MissingItem,
 } from './actions';
-import { OFFER_DECLINE_REASONS, DOC_STATUSES, DOCUMENT_TYPES, FEE_PAYMENT_MODES } from '@/lib/validation';
+import { OFFER_DECLINE_REASONS, DOC_STATUSES, DOCUMENT_TYPES, COUNTER_PAYMENT_MODES } from '@/lib/validation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -530,7 +530,7 @@ function DeclineControl({ offerId }: { offerId: string }) {
 function RecordPaymentForm({ offerId }: { offerId: string }) {
   const [pending, startTransition] = useTransition();
   const [amount, setAmount] = useState('');
-  const [mode, setMode] = useState<(typeof FEE_PAYMENT_MODES)[number]>('cash');
+  const [mode, setMode] = useState<(typeof COUNTER_PAYMENT_MODES)[number]>('cash');
   const [referenceNo, setReferenceNo] = useState('');
 
   const onSubmit = () => {
@@ -564,12 +564,12 @@ function RecordPaymentForm({ offerId }: { offerId: string }) {
           data-testid={`payment-amount-${offerId}`}
         />
       </div>
-      <Select value={mode} onValueChange={(v) => setMode(v as (typeof FEE_PAYMENT_MODES)[number])}>
+      <Select value={mode} onValueChange={(v) => setMode(v as (typeof COUNTER_PAYMENT_MODES)[number])}>
         <SelectTrigger className="h-8 w-32" data-testid={`payment-mode-trigger-${offerId}`}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {FEE_PAYMENT_MODES.map((m) => (
+          {COUNTER_PAYMENT_MODES.map((m) => (
             <SelectItem key={m} value={m}>
               {m.replace(/_/g, ' ')}
             </SelectItem>

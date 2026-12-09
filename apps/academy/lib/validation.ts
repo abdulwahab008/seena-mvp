@@ -406,11 +406,24 @@ export const LEDGER_DIRECTIONS = ['debit', 'credit'] as const;
 
 // Mirrors post_ledger_entry()'s own checks in
 // supabase/migrations/20260731100000_fee_ledger.sql.
-export const postLedgerEntrySchema = z.object({
-  entryType: z.enum(LEDGER_ENTRY_TYPES),
-  amountRupees: z.coerce.number().positive('Enter an amount'),
-  direction: z.enum(LEDGER_DIRECTIONS),
-});
+// A debit of one of these types only adds to what a family owes, so the accountant may post it
+// alone. Every other hand-written entry needs the owner and a written reason.
+export const LEDGER_DESK_DEBIT_TYPES = ['charge', 'late_fee', 'adjustment'] as const;
+export function ledgerEntryNeedsOwner(entryType: string, direction: string): boolean {
+  return !(direction === 'debit' && (LEDGER_DESK_DEBIT_TYPES as readonly string[]).includes(entryType));
+}
+
+export const postLedgerEntrySchema = z
+  .object({
+    entryType: z.enum(LEDGER_ENTRY_TYPES),
+    amountRupees: z.coerce.number().positive('Enter an amount'),
+    direction: z.enum(LEDGER_DIRECTIONS),
+    reason: z.string().trim().max(500).optional(),
+  })
+  .refine((v) => !ledgerEntryNeedsOwner(v.entryType, v.direction) || (v.reason?.length ?? 0) >= 15, {
+    message: 'Write the reason for this entry (at least 15 characters)',
+    path: ['reason'],
+  });
 export type PostLedgerEntryInput = z.infer<typeof postLedgerEntrySchema>;
 
 // Mirrors reverse_ledger_entry()'s REASON_TOO_SHORT check.
@@ -608,14 +621,22 @@ export type SetChallanTemplateInput = z.infer<typeof setChallanTemplateSchema>;
 
 
 export const FEE_PAYMENT_MODES = ['cash', 'bank_challan', 'online', 'cheque', 'adjustment'] as const;
+// What a counter can take. "adjustment" moves no money, so it is not a way to pay at a counter:
+// only the owner records one, with a reason, from the student's own page.
+export const COUNTER_PAYMENT_MODES = ['cash', 'bank_challan', 'online', 'cheque'] as const;
 
 // Mirrors record_payment()'s own checks in
 // supabase/migrations/20260731250000_payment_allocation_waterfall.sql.
-export const recordPaymentSchema = z.object({
-  amountRupees: z.coerce.number().positive('Enter an amount'),
-  mode: z.enum(FEE_PAYMENT_MODES),
-  referenceNo: z.string().max(100).optional(),
-});
+export const recordPaymentSchema = z
+  .object({
+    amountRupees: z.coerce.number().positive('Enter an amount'),
+    mode: z.enum(FEE_PAYMENT_MODES),
+    referenceNo: z.string().max(100).optional(),
+  })
+  .refine((v) => v.mode !== 'adjustment' || (v.referenceNo?.trim().length ?? 0) >= 10, {
+    message: 'Write the reason for the adjustment in the reference (at least 10 characters)',
+    path: ['referenceNo'],
+  });
 export type RecordPaymentInput = z.infer<typeof recordPaymentSchema>;
 
 // Mirrors lookup_challan_for_counter()'s own signature in
@@ -631,7 +652,7 @@ export type LookupChallanInput = z.infer<typeof lookupChallanSchema>;
 export const collectCashPaymentSchema = z.object({
   challanId: z.string().uuid(),
   amountRupees: z.coerce.number().positive('Enter an amount'),
-  mode: z.enum(FEE_PAYMENT_MODES),
+  mode: z.enum(COUNTER_PAYMENT_MODES),
   clientIdempotencyKey: z.string().min(1),
   referenceNo: z.string().max(100).optional(),
 });
@@ -951,7 +972,7 @@ export type PublicEnquiryInput = z.infer<typeof publicEnquirySchema>;
 export const recordAdmissionFeePaymentSchema = z.object({
   offerId: z.string().uuid(),
   amountRupees: z.coerce.number().positive('Enter an amount'),
-  mode: z.enum(FEE_PAYMENT_MODES),
+  mode: z.enum(COUNTER_PAYMENT_MODES),
   referenceNo: z.string().max(100).optional(),
 });
 export type RecordAdmissionFeePaymentInput = z.infer<typeof recordAdmissionFeePaymentSchema>;

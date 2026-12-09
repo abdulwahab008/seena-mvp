@@ -113,6 +113,8 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
     role === 'super_admin' || role === 'owner' || role === 'principal' || role === 'accountant' || role === 'admissions_officer';
   const canPostLedger = role === 'super_admin' || role === 'owner' || role === 'accountant';
   const canReverseLedger = role === 'super_admin' || role === 'owner';
+  // Mirrors post_ledger_entry() and the adjustment guard on fee_payment: entries that lower dues are the owner's.
+  const canLowerDues = role === 'super_admin' || role === 'owner';
   const canRecordPayment = role === 'super_admin' || role === 'owner' || role === 'accountant';
   // FR-A15: mirrors soft_delete()'s own FORBIDDEN role list — the roles who
   // can admit a student are the roles who can undo admitting one.
@@ -434,7 +436,7 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
 
       {enrolment && showFees && (
         <Section id="payments" title="Payments">
-          <PaymentView studentId={student.id} enrolmentId={enrolment.id} payments={payments} canRecord={canRecordPayment} />
+          <PaymentView studentId={student.id} enrolmentId={enrolment.id} payments={payments} canRecord={canRecordPayment} canAdjust={canLowerDues} />
         </Section>
       )}
 
@@ -446,6 +448,7 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
             balancePaisa={balancePaisa}
             entries={ledgerEntries}
             canPost={canPostLedger}
+            canPostCredit={canLowerDues}
             canReverse={canReverseLedger}
           />
         </Section>

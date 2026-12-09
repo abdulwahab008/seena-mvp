@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { recordPayment } from '../actions';
-import { FEE_PAYMENT_MODES } from '@/lib/validation';
+import { FEE_PAYMENT_MODES, COUNTER_PAYMENT_MODES } from '@/lib/validation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -19,15 +19,23 @@ export type PaymentRow = {
   allocations: PaymentAllocationRow[];
 };
 
-function RecordPaymentForm({ studentId, enrolmentId }: { studentId: string; enrolmentId: string }) {
+// canAdjust mirrors the guard on fee_payment: an "adjustment" moves no money, so only the owner
+// records one, and the reference must say why.
+function RecordPaymentForm({ studentId, enrolmentId, canAdjust }: { studentId: string; enrolmentId: string; canAdjust: boolean }) {
   const [pending, startTransition] = useTransition();
   const [amount, setAmount] = useState('');
   const [mode, setMode] = useState<string>('cash');
   const [referenceNo, setReferenceNo] = useState('');
+  const modes = canAdjust ? FEE_PAYMENT_MODES : COUNTER_PAYMENT_MODES;
+  const isAdjustment = mode === 'adjustment';
 
   const onSubmit = () => {
     if (!amount) {
       toast.error('Enter an amount.');
+      return;
+    }
+    if (isAdjustment && referenceNo.trim().length < 10) {
+      toast.error('Write the reason for the adjustment in the reference (at least 10 characters).');
       return;
     }
     const fd = new FormData();
@@ -65,7 +73,7 @@ function RecordPaymentForm({ studentId, enrolmentId }: { studentId: string; enro
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {FEE_PAYMENT_MODES.map((m) => (
+            {modes.map((m) => (
               <SelectItem key={m} value={m}>
                 {m.replace(/_/g, ' ')}
               </SelectItem>
@@ -74,13 +82,13 @@ function RecordPaymentForm({ studentId, enrolmentId }: { studentId: string; enro
         </Select>
       </div>
       <div className="space-y-1">
-        <Label htmlFor="payment-reference">Reference</Label>
+        <Label htmlFor="payment-reference">{isAdjustment ? 'Reason' : 'Reference'}</Label>
         <Input
           id="payment-reference"
-          className="w-36"
+          className={isAdjustment ? 'w-64' : 'w-36'}
           value={referenceNo}
           onChange={(e) => setReferenceNo(e.target.value)}
-          placeholder="optional"
+          placeholder={isAdjustment ? 'Why no money was taken (10+ chars)' : 'optional'}
         />
       </div>
       <Button type="button" disabled={pending} onClick={onSubmit} data-testid="record-payment-button">
@@ -95,11 +103,13 @@ export function PaymentView({
   enrolmentId,
   payments,
   canRecord,
+  canAdjust,
 }: {
   studentId: string;
   enrolmentId: string;
   payments: PaymentRow[];
   canRecord: boolean;
+  canAdjust: boolean;
 }) {
   return (
     <div className="space-y-2">
@@ -131,7 +141,7 @@ export function PaymentView({
           );
         })
       )}
-      {canRecord && <RecordPaymentForm studentId={studentId} enrolmentId={enrolmentId} />}
+      {canRecord && <RecordPaymentForm studentId={studentId} enrolmentId={enrolmentId} canAdjust={canAdjust} />}
     </div>
   );
 }
