@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { dayName, weekDays } from '@/lib/school-days';
 import { todayPk } from '@/lib/dates';
+import { cn } from '@/lib/utils';
 
 function mondayOf(dateStr: string): string {
   const d = new Date(`${dateStr}T00:00:00Z`);
@@ -53,16 +54,17 @@ export default async function MyTimetablePage({ searchParams }: { searchParams: 
   const regular = rows.filter((r) => !r.is_substitution);
   const { data: campuses } = await supabase.from('campus').select('working_days').eq('status', 'active');
   const days = weekDays(campuses ?? [], regular);
-  const substitutions = rows.filter((r) => r.is_substitution);
   const periods = Array.from(new Set(rows.map((r) => r.period_no))).sort((a, b) => a - b);
-  const cellsAt = (weekday: number, periodNo: number) => regular.filter((r) => r.weekday === weekday && r.period_no === periodNo);
+  // Covers sit in the grid with the teacher's own lessons, marked as covers.
+  const cellsAt = (weekday: number, periodNo: number) => rows.filter((r) => r.weekday === weekday && r.period_no === periodNo);
+  const todayWeekday = monday === mondayOf(today) ? new Date(`${today}T00:00:00Z`).getUTCDay() : null;
   const fmtTime = (t: string | null) => (t ? t.slice(0, 5) : '');
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold">My Timetable</h1>
-        <p className="text-sm text-muted-foreground">Your own published schedule for the week, across every section and campus you teach.</p>
+        <p className="text-sm text-muted-foreground">Your lessons for the week in every class and campus you teach, with any periods you are covering.</p>
       </div>
 
       <div className="flex items-center gap-3">
@@ -79,18 +81,7 @@ export default async function MyTimetablePage({ searchParams }: { searchParams: 
 
       {error && <p className="text-sm text-destructive">{error.message.includes('FORBIDDEN') ? 'You do not have permission to view this timetable.' : 'Could not load your timetable.'}</p>}
 
-      {substitutions.length > 0 && (
-        <div className="space-y-2" data-testid="my-timetable-substitutions">
-          <h2 className="text-sm font-semibold text-amber-900">Covering this week</h2>
-          {substitutions.map((s) => (
-            <div key={`${s.occurs_on}-${s.period_no}`} className="rounded-lg border border-amber-400 bg-amber-50 p-3 text-sm" data-testid={`substitution-${s.occurs_on}-${s.period_no}`}>
-              {s.occurs_on} · Period {s.period_no} · {s.subject_name_en} · {s.class_level_name} {s.section_name} ({s.campus_code}) — covering for {s.absent_teacher_name}
-            </div>
-          ))}
-        </div>
-      )}
-
-      {regular.length === 0 && substitutions.length === 0 && !error ? (
+      {rows.length === 0 && !error ? (
         <p className="text-sm text-muted-foreground" data-testid="my-timetable-empty">
           No published periods for this week.
         </p>
@@ -101,8 +92,9 @@ export default async function MyTimetablePage({ searchParams }: { searchParams: 
               <tr className="border-b bg-muted/50">
                 <th className="p-2 text-left font-medium">Period</th>
                 {days.map((w) => (
-                  <th key={w} className="p-2 text-left font-medium">
+                  <th key={w} className={cn('p-2 text-left font-medium', w === todayWeekday && 'bg-primary/10 text-primary')} data-today={w === todayWeekday || undefined}>
                     {dayName(w)}
+                    {w === todayWeekday && <span className="ml-1 text-xs font-normal">(today)</span>}
                     {holidayOn(w) && <span className="block text-xs font-normal text-amber-700">Holiday: {holidayOn(w)}</span>}
                   </th>
                 ))}
@@ -115,11 +107,16 @@ export default async function MyTimetablePage({ searchParams }: { searchParams: 
                   {days.map((w) => {
                     const cells = cellsAt(w, periodNo);
                     return (
-                      <td key={w} data-testid={`my-timetable-cell-${w}-${periodNo}`} className="p-2 align-top">
+                      <td key={w} data-testid={`my-timetable-cell-${w}-${periodNo}`} className={cn('p-2 align-top', w === todayWeekday && 'bg-primary/5')}>
                         {/* Two lessons at one period number can be at two campuses or shifts, at different times. */}
                         {cells.length > 0 ? (
                           cells.map((cell) => (
-                          <div key={`${cell.campus_code}-${cell.section_name}-${cell.subject_code}`} className="space-y-0.5">
+                          <div
+                            key={`${cell.campus_code}-${cell.section_name}-${cell.subject_code}-${cell.is_substitution}`}
+                            className={cn('space-y-0.5', cell.is_substitution && 'rounded border border-amber-400 bg-amber-50 p-1')}
+                            data-testid={cell.is_substitution ? `substitution-${cell.occurs_on}-${cell.period_no}` : undefined}
+                          >
+                            {cell.is_substitution && <p className="text-xs font-medium text-amber-900">Cover for {cell.absent_teacher_name}</p>}
                             {cell.start_time || cell.end_time ? (
                               <p className="text-xs text-muted-foreground">
                                 {fmtTime(cell.start_time)}–{fmtTime(cell.end_time)}

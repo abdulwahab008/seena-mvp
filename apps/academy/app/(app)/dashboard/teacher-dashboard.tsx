@@ -46,6 +46,14 @@ export async function TeacherDashboard({ userId }: { userId: string }) {
   const markedIds = new Set((marked ?? []).map((m) => m.section_id));
   const unmarked = (classTeacher ?? []).filter((r) => !markedIds.has(r.section_id));
 
+  const [{ data: week }, { data: holiday }] = await Promise.all([
+    supabase.rpc('teacher_timetable', { p_staff_id: userId, p_week_start: today }),
+    supabase.rpc('holidays_between', { p_from: today, p_to: today }),
+  ]);
+  const lessonsToday = (week ?? [])
+    .filter((l) => l.occurs_on === today && l.start_time)
+    .sort((a, b) => a.start_time.localeCompare(b.start_time));
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -69,6 +77,28 @@ export async function TeacherDashboard({ userId }: { userId: string }) {
         <Stat label="Subjects you teach" value={(subjects ?? []).length} hint="Section and subject pairs" icon={ClipboardList} />
         <Stat label="Homework due this week" value={(homework ?? []).length} hint="Set by you" icon={BookOpen} />
       </div>
+
+      <Card data-testid="teacher-today">
+        <CardHeader>
+          <CardTitle className="text-base">Today</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-1 text-sm">
+          {holiday?.[0] ? (
+            <p className="text-muted-foreground">Holiday: {holiday[0].name}</p>
+          ) : lessonsToday.length === 0 ? (
+            <p className="text-muted-foreground">No lessons today.</p>
+          ) : (
+            lessonsToday.map((l) => (
+              <p key={`${l.period_no}-${l.section_id}`} className={l.is_substitution ? 'text-amber-900' : undefined}>
+                <span className="tabular-nums text-muted-foreground">{l.start_time.slice(0, 5)}–{l.end_time.slice(0, 5)}</span> · {l.subject_name_en} · {l.class_level_name}{' '}
+                {l.section_name}
+                {l.room_code && ` · Room ${l.room_code}`}
+                {l.is_substitution && ` · cover for ${l.absent_teacher_name}`}
+              </p>
+            ))
+          )}
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>
