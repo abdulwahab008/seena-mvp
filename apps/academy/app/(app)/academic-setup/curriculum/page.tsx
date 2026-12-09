@@ -4,10 +4,13 @@ import { PeriodsTable } from './periods-table';
 import { StagesPanel, type Stage } from './stages-panel';
 import { PageHeader } from '@/components/ui/page-header';
 import { pickActiveCampus } from '@/lib/campus-context';
-import { weeklyTeachingPeriods } from '@/lib/weekly-periods';
+import { weekPeriods, weeklyTeachingPeriods } from '@/lib/weekly-periods';
+import Link from 'next/link';
+import { cn } from '@/lib/utils';
 import { schoolDays } from '@/lib/school-days';
 
-export default async function CurriculumPage() {
+export default async function CurriculumPage({ searchParams }: { searchParams: Promise<{ group?: string }> }) {
+  const { group: groupParam } = await searchParams;
   const supabase = await supabaseServer();
 
   // Picks the alphabetically-first active campus, same as every other
@@ -69,6 +72,15 @@ export default async function CurriculumPage() {
     supabase.from('curriculum_stage').select('id, name, created_at').order('created_at'),
     supabase.from('curriculum_stage_subject').select('stage_id, subject_id, weekly_periods, elective_bucket'),
   ]);
+  const { data: streams } = await supabase.from('stream').select('id, name_en, applies_from_ordinal').eq('is_active', true).order('name_en');
+  const group = (streams ?? []).find((s) => s.id === groupParam) ?? null;
+  // A group's own subjects come on top of the ones every group takes, so its week counts both.
+  const commonTotals = Object.fromEntries(
+    (classLevels ?? []).map((c) => [
+      c.id,
+      weekPeriods((mappings ?? []).filter((m) => m.stream_id === null && m.class_level_id === c.id).map((m) => ({ weeklyPeriods: m.weekly_periods, electiveBucket: m.elective_bucket }))),
+    ]),
+  );
 
   // Stages in the order of their youngest class; empty ones last.
   const firstOrdinal = (stageId: string) => Math.min(...(classLevels ?? []).filter((c) => c.curriculum_stage_id === stageId).map((c) => c.ordinal), Infinity);
@@ -107,14 +119,33 @@ export default async function CurriculumPage() {
             classes={(classLevels ?? []).map((c) => ({ id: c.id, name_en: c.name_en, stageId: c.curriculum_stage_id }))}
             subjects={subjects ?? []}
           />
+          {(streams ?? []).length > 0 && (
+            <nav className="flex flex-wrap items-center gap-2 text-sm" aria-label="Group" data-testid="group-picker">
+              <span className="text-muted-foreground">Subjects for:</span>
+              {[{ id: null, name_en: 'All students' }, ...(streams ?? [])].map((s) => (
+                <Link
+                  key={s.id ?? 'all'}
+                  href={s.id ? `?group=${s.id}` : '?'}
+                  aria-current={(group?.id ?? null) === s.id ? 'page' : undefined}
+                  className={cn('rounded-full border px-3 py-1', (group?.id ?? null) === s.id ? 'border-primary bg-primary text-primary-foreground' : 'hover:bg-muted')}
+                >
+                  {s.name_en}
+                </Link>
+              ))}
+              {group && <span className="text-xs text-muted-foreground">Only {group.name_en} sections study these, on top of the subjects under All students.</span>}
+            </nav>
+          )}
           <PeriodsTable
+            key={group?.id ?? 'all'}
             campusId={campusId}
             sessionId={sessionId}
-            classLevels={classLevels ?? []}
+            streamId={group?.id ?? null}
+            classLevels={(classLevels ?? []).filter((c) => !group || c.ordinal >= (group.applies_from_ordinal ?? 0))}
             subjects={subjects ?? []}
-            mappings={(mappings ?? []).filter((m) => m.stream_id === null)}
+            mappings={(mappings ?? []).filter((m) => m.stream_id === (group?.id ?? null))}
             weeklyPeriods={weeklyPeriods}
-            stages={stages}
+            commonTotals={group ? commonTotals : undefined}
+            stages={group ? [] : stages}
           />
           <details className="rounded-lg border bg-card p-4">
             <summary className="cursor-pointer select-none text-sm font-medium">More options: electives, streams, copying between classes</summary>

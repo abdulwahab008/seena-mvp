@@ -158,3 +158,40 @@ test('a stage subject in an elective group fills into each class as an elective'
   const { data: bioRow } = await db.from('class_subject').select('weekly_periods, is_compulsory, elective_bucket, choose_n').eq('class_level_id', class10!.id).eq('subject_id', bio).single();
   expect(bioRow).toEqual({ weekly_periods: 3, is_compulsory: false, elective_bucket: 1, choose_n: 1 });
 });
+
+test('Science and Arts each get their own subjects on top of the ones every group takes', async ({ page }) => {
+  const { db, tenantId, campusId, owner } = await seedHrTenant('group-subjects');
+  const { data: session } = await db.from('academic_session').select('id').eq('tenant_id', tenantId).single();
+  const { data: class9 } = await db.from('class_level').select('id, ordinal').eq('tenant_id', tenantId).eq('code', '9').single();
+  const me = await userClient(owner.email);
+  const eng = (await me.rpc('create_subject', { p_code: 'ENG', p_name_en: 'English' })).data as string;
+  const phy = (await me.rpc('create_subject', { p_code: 'PHY', p_name_en: 'Physics' })).data as string;
+  await me.rpc('upsert_class_subject', { p_campus_id: campusId, p_session_id: session!.id, p_class_level_id: class9!.id, p_subject_id: eng, p_weekly_periods: 5 });
+  const { data: science, error } = await me.rpc('create_stream', { p_code: 'SCI', p_name_en: 'Science', p_name_ur: 'سائنس', p_board: 'FBISE', p_applies_from_ordinal: class9!.ordinal });
+  if (error) throw error;
+
+  await signInAs(page, owner.email);
+  await page.goto('/academic-setup/curriculum');
+  await page.getByTestId('group-picker').getByRole('link', { name: 'Science' }).click();
+  await expect(page.getByText('Only Science sections study these')).toBeVisible();
+  const table = page.getByTestId('periods-table');
+  // Classes below 9 have no groups.
+  await expect(table.getByRole('cell', { name: 'Class 8', exact: true })).toHaveCount(0);
+  const row = table.getByRole('row').filter({ has: page.getByRole('cell', { name: 'Class 9', exact: true }) });
+  await expect(row.getByRole('spinbutton', { name: 'Class 9 English periods a week' })).toHaveValue('');
+  await row.getByRole('spinbutton', { name: 'Class 9 Physics periods a week' }).fill('6');
+  // English (5, everyone) + Physics (6, Science).
+  await expect(row.getByTestId('week-total')).toHaveText('11');
+  await page.getByTestId('save-periods').click();
+  await expect(page.getByText('Subjects and periods saved.')).toBeVisible();
+
+  const { data: rows } = await db.from('class_subject').select('subject_id, stream_id').eq('class_level_id', class9!.id).order('weekly_periods');
+  expect(rows).toEqual([
+    { subject_id: eng, stream_id: null },
+    { subject_id: phy, stream_id: science },
+  ]);
+  // All students still shows only English for Class 9.
+  await page.getByTestId('group-picker').getByRole('link', { name: 'All students' }).click();
+  await expect(table.getByRole('spinbutton', { name: 'Class 9 Physics periods a week' })).toHaveValue('');
+  await expect(table.getByRole('spinbutton', { name: 'Class 9 English periods a week' })).toHaveValue('5');
+});
