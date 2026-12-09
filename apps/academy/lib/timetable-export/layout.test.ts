@@ -187,6 +187,15 @@ describe('per-day times and elective blocks', () => {
   });
 });
 
+describe('classes that go home early', () => {
+  it('marks the periods after a class goes home', () => {
+    const p = payload({ sections: [{ ...section('sec-a', 'A'), last_period: 1 }] });
+    const rows = buildSectionSheets(p)[0]!.rows;
+    expect(rows[0]!.cells[0]!.noPeriod).toBe(false);
+    expect(rows[1]!.cells[0]!.noPeriod).toBe(true);
+  });
+});
+
 describe('masterGridMetrics', () => {
   it('AC3: 34 sections fit on one A3 landscape page at a legible size', () => {
     const metrics = masterGridMetrics(34);

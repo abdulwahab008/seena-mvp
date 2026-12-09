@@ -18,7 +18,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Modal } from '@/components/ui/modal';
 import { DatePicker } from '@/components/ui/date-picker';
-import { createSection, assignClassTeacher, createClassLevel, renameClassLevel, setSectionCapacity } from './actions';
+import { createSection, assignClassTeacher, createClassLevel, renameClassLevel, setSectionCapacity, setClassLastPeriod } from './actions';
 import { SameSectionsModal } from './same-sections-modal';
 import { SectionActions } from './section-actions';
 import { todayPk } from '@/lib/dates';
@@ -30,7 +30,7 @@ export interface ClassesSectionsViewProps {
   campuses: { id: string; name: string; code: string }[];
   currentSession: { id: string; name: string } | null;
   sessions: { id: string; name: string }[];
-  classLevels: { id: string; name_en: string; name_ur: string | null; code: string; ordinal: number }[];
+  classLevels: { id: string; name_en: string; name_ur: string | null; code: string; ordinal: number; last_period: number | null }[];
   sections: {
     id: string;
     name: string;
@@ -76,6 +76,8 @@ export function ClassesSectionsView({
   const [isCreatingClass, startCreateClassTransition] = React.useTransition();
 
   const [renaming, setRenaming] = React.useState<{ id: string; name: string } | null>(null);
+  const [dayEnd, setDayEnd] = React.useState<{ id: string; name: string; lastPeriod: string } | null>(null);
+  const [isSavingDayEnd, startDayEndTransition] = React.useTransition();
   const [isRenaming, startRenameTransition] = React.useTransition();
   const [capacityEdit, setCapacityEdit] = React.useState<{ id: string; name: string; capacity: string } | null>(null);
   const [isSavingCapacity, startCapacityTransition] = React.useTransition();
@@ -177,6 +179,22 @@ export function ClassesSectionsView({
       } else {
         toast.success(`Class renamed to ${renaming.name.trim()}.`);
         setRenaming(null);
+        router.refresh();
+      }
+    });
+  };
+
+  const handleSaveDayEnd = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!dayEnd) return;
+    startDayEndTransition(async () => {
+      const lastPeriod = dayEnd.lastPeriod === 'full' ? null : Number(dayEnd.lastPeriod);
+      const result = await setClassLastPeriod(dayEnd.id, lastPeriod);
+      if (result.error) {
+        toast.error(result.error);
+      } else {
+        toast.success(lastPeriod === null ? `${dayEnd.name} stays the full school day.` : `${dayEnd.name} goes home after period ${lastPeriod}.`);
+        setDayEnd(null);
         router.refresh();
       }
     });
@@ -292,6 +310,7 @@ export function ClassesSectionsView({
                       <span className="text-xs text-muted-foreground">
                         {classSections.length} {classSections.length === 1 ? 'Section' : 'Sections'} •{' '}
                         {classEnrolment} / {classCapacity || 0} students
+                        {cl.last_period !== null && ` • Home after period ${cl.last_period}`}
                       </span>
                     </div>
                   </div>
@@ -305,6 +324,15 @@ export function ClassesSectionsView({
                     data-testid={`rename-class-${cl.code}`}
                   >
                     Rename
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setDayEnd({ id: cl.id, name: cl.name_en, lastPeriod: cl.last_period === null ? 'full' : String(cl.last_period) })}
+                    className="h-7 text-xs"
+                    data-testid={`day-end-${cl.code}`}
+                  >
+                    School day
                   </Button>
                   <Button
                     size="sm"
@@ -574,6 +602,41 @@ export function ClassesSectionsView({
             </Button>
             <Button type="submit" disabled={isRenaming} className="bg-indigo-600 hover:bg-indigo-700 text-white">
               {isRenaming ? 'Saving…' : 'Save'}
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        open={dayEnd !== null}
+        onClose={() => setDayEnd(null)}
+        title={`When ${dayEnd?.name ?? ''} goes home`}
+        description="For classes that leave early, like Pre-primary. They keep the school's bell times and stop after this period."
+      >
+        <form onSubmit={handleSaveDayEnd} className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="class-last-period">Last period</Label>
+            <select
+              id="class-last-period"
+              data-testid="select-last-period"
+              value={dayEnd?.lastPeriod ?? 'full'}
+              onChange={(e) => setDayEnd((d) => (d ? { ...d, lastPeriod: e.target.value } : d))}
+              className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+            >
+              <option value="full">Full school day</option>
+              {Array.from({ length: 15 }, (_, i) => i + 1).map((n) => (
+                <option key={n} value={n}>
+                  After period {n}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex justify-end gap-2 pt-2 border-t">
+            <Button type="button" variant="outline" onClick={() => setDayEnd(null)}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={isSavingDayEnd} className="bg-indigo-600 hover:bg-indigo-700 text-white" data-testid="save-last-period">
+              {isSavingDayEnd ? 'Saving…' : 'Save'}
             </Button>
           </div>
         </form>

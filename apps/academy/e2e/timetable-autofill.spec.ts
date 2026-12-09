@@ -110,3 +110,24 @@ test('a shorter Friday shows only its own periods in the grid', async ({ page })
   await expect(page.getByTestId('grid-cell-5-4')).toContainText('Chemistry');
   await expect(page.getByTestId('grid-cell-5-4')).toHaveClass(/bg-destructive/);
 });
+
+test('a class that goes home early has only its own periods, and autofill stops there', async ({ page }) => {
+  const { db, owner, level, secA, version } = await seed();
+  await signInAs(page, owner.email);
+
+  await page.goto('/academic-setup/classes-sections');
+  await page.getByTestId('day-end-1').click();
+  await page.getByTestId('select-last-period').selectOption('2');
+  await page.getByTestId('save-last-period').click();
+  await expect(page.getByTestId('class-card-1')).toContainText('Home after period 2');
+  const { data: row } = await db.from('class_level').select('last_period').eq('id', level.id).single();
+  expect(row!.last_period).toBe(2);
+
+  await page.goto(`/academic-setup/timetable?version=${version.id}&section=${secA.id}`);
+  await expect(page.getByTestId('grid-cell-1-2')).toBeVisible();
+  await expect(page.getByTestId('grid-cell-1-3')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Fill this class only' }).click();
+  await expect(page.getByText('Placed 3 periods.')).toBeVisible();
+  const { data: slots } = await db.from('timetable_slot').select('period_no').eq('section_id', secA.id);
+  expect(Math.max(...slots!.map((s) => s.period_no))).toBeLessThanOrEqual(2);
+});

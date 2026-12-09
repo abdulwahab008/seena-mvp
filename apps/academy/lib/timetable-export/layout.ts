@@ -26,6 +26,7 @@ export type PayloadSection = {
   class_level_name_en: string;
   class_level_name_ur: string | null;
   class_level_ordinal: number;
+  last_period?: number | null;
 };
 
 export type PayloadPeriod = { period_no: number; start_time: string | null; end_time: string | null };
@@ -69,11 +70,13 @@ export type Sheet = {
 /** Every lesson in a cell (an elective block has several), that day's own time when it differs from the row's, and whether that day has the period at all. */
 export type Cell = { slots: PayloadSlot[]; time: string; noPeriod: boolean };
 
-function cellFor(payload: ExportPayload, weekday: number, period: PayloadPeriod, slots: PayloadSlot[]): Cell {
+// lastPeriod: a class that goes home early (Pre-primary) has nothing after it.
+function cellFor(payload: ExportPayload, weekday: number, period: PayloadPeriod, slots: PayloadSlot[], lastPeriod: number | null = null): Cell {
   const day = (payload.day_periods ?? []).filter((d) => d.weekday === weekday);
   const own = day.find((d) => d.period_no === period.period_no);
   const time = own ? formatPeriodTime(own) : '';
-  return { slots, time: time === formatPeriodTime(period) ? '' : time, noPeriod: day.length > 0 && !own };
+  const gone = lastPeriod !== null && period.period_no > lastPeriod;
+  return { slots, time: time === formatPeriodTime(period) || gone ? '' : time, noPeriod: (day.length > 0 && !own) || gone };
 }
 
 export type MasterPage = {
@@ -122,7 +125,13 @@ export function buildSectionSheets(payload: ExportPayload): Sheet[] {
     rows: periods.map((period) => ({
       period,
       cells: exportDays(payload).map((weekday) =>
-        cellFor(payload, weekday, period, payload.slots.filter((s) => s.section_id === section.id && s.weekday === weekday && s.period_no === period.period_no)),
+        cellFor(
+          payload,
+          weekday,
+          period,
+          payload.slots.filter((s) => s.section_id === section.id && s.weekday === weekday && s.period_no === period.period_no),
+          section.last_period ?? null,
+        ),
       ),
     })),
   }));
@@ -156,7 +165,13 @@ export function buildMasterPages(payload: ExportPayload): MasterPage[] {
       section,
       label: sectionLabel(section),
       cells: periods.map((period) =>
-        cellFor(payload, weekday, period, payload.slots.filter((s) => s.section_id === section.id && s.weekday === weekday && s.period_no === period.period_no)),
+        cellFor(
+          payload,
+          weekday,
+          period,
+          payload.slots.filter((s) => s.section_id === section.id && s.weekday === weekday && s.period_no === period.period_no),
+          section.last_period ?? null,
+        ),
       ),
     })),
   }));
