@@ -7,11 +7,14 @@ import { addSubjects, saveWeeklyPeriods } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { weekPeriods } from '@/lib/weekly-periods';
 import type { Stage } from './stages-panel';
 
 type ClassLevel = { id: string; name_en: string; curriculum_stage_id: string | null };
 type Subject = { id: string; name_en: string };
-type Mapping = { id: string; class_level_id: string; subject_id: string; weekly_periods: number };
+type Mapping = { id: string; class_level_id: string; subject_id: string; weekly_periods: number; elective_bucket: number | null };
+// A class's periods a week of a subject, and the elective group it belongs to (null: everyone takes it).
+type Cell = { n: number; bucket: number | null };
 
 const key = (classLevelId: string, subjectId: string) => `${classLevelId}:${subjectId}`;
 
@@ -21,7 +24,6 @@ export function PeriodsTable({
   classLevels,
   subjects,
   mappings,
-  electivePeriods,
   weeklyPeriods,
   stages,
 }: {
@@ -30,7 +32,6 @@ export function PeriodsTable({
   classLevels: ClassLevel[];
   subjects: Subject[];
   mappings: Mapping[];
-  electivePeriods: Record<string, number>;
   weeklyPeriods: Record<string, number | null>;
   stages: Stage[];
 }) {
@@ -38,16 +39,22 @@ export function PeriodsTable({
   const [pending, startTransition] = useTransition();
   const [newSubject, setNewSubject] = useState('');
   const saved = useMemo(() => new Map(mappings.map((m) => [key(m.class_level_id, m.subject_id), m])), [mappings]);
-  const [draft, setDraft] = useState<Map<string, number>>(new Map());
+  const [draft, setDraft] = useState<Map<string, Cell>>(new Map());
 
-  const valueOf = (c: string, s: string) => draft.get(key(c, s)) ?? saved.get(key(c, s))?.weekly_periods ?? 0;
+  const savedCell = (k: string): Cell => ({ n: saved.get(k)?.weekly_periods ?? 0, bucket: saved.get(k)?.elective_bucket ?? null });
+  const cellOf = (c: string, s: string) => draft.get(key(c, s)) ?? savedCell(key(c, s));
+  const valueOf = (c: string, s: string) => cellOf(c, s).n;
+  // Changing the number keeps the subject in its elective group.
   const setCell = (c: string, s: string, raw: string) => {
     const n = raw === '' ? 0 : Math.max(0, Math.min(12, Math.trunc(Number(raw)) || 0));
-    setDraft((d) => new Map(d).set(key(c, s), n));
+    setDraft((d) => new Map(d).set(key(c, s), { n, bucket: cellOf(c, s).bucket }));
   };
-  const changed = Array.from(draft.entries()).filter(([k, v]) => (saved.get(k)?.weekly_periods ?? 0) !== v);
+  const differs = (k: string, v: Cell) => savedCell(k).n !== v.n || (v.n > 0 && savedCell(k).bucket !== v.bucket);
+  const changed = Array.from(draft.entries()).filter(([k, v]) => differs(k, v));
 
-  const totalOf = (c: string) => subjects.reduce((sum, s) => sum + valueOf(c, s.id), 0) + (electivePeriods[c] ?? 0);
+  const cellsOf = (c: string) => subjects.map((s) => ({ weeklyPeriods: valueOf(c, s.id), electiveBucket: cellOf(c, s.id).bucket }));
+  const totalOf = (c: string) => weekPeriods(cellsOf(c));
+  const electivesOf = (c: string) => totalOf(c) - weekPeriods(cellsOf(c).filter((x) => x.electiveBucket === null));
   const [replace, setReplace] = useState(false);
   const staged = classLevels.filter((c) => stages.some((st) => st.id === c.curriculum_stage_id && st.subjects.length));
 
@@ -59,7 +66,7 @@ export function PeriodsTable({
         const stage = stages.find((st) => st.id === c.curriculum_stage_id)!;
         for (const item of stage.subjects) {
           if (!subjects.some((s) => s.id === item.subjectId)) continue;
-          if (replace || !valueOf(c.id, item.subjectId)) next.set(key(c.id, item.subjectId), item.weeklyPeriods);
+          if (replace || !valueOf(c.id, item.subjectId)) next.set(key(c.id, item.subjectId), { n: item.weeklyPeriods, bucket: item.electiveBucket });
         }
       }
       return next;
@@ -78,7 +85,7 @@ export function PeriodsTable({
     startTransition(async () => {
       const cells = changed.map(([k, v]) => {
         const [classLevelId, subjectId] = k.split(':') as [string, string];
-        return { classLevelId, subjectId, weeklyPeriods: v, existingId: saved.get(k)?.id ?? null };
+        return { classLevelId, subjectId, weeklyPeriods: v.n, electiveBucket: v.bucket, existingId: saved.get(k)?.id ?? null };
       });
       const r = await saveWeeklyPeriods({ campusId, sessionId, cells });
       if (r.error) return void toast.error(r.error);
@@ -141,13 +148,14 @@ export function PeriodsTable({
               {classLevels.map((c) => {
                 const total = totalOf(c.id);
                 const week = weeklyPeriods[c.id];
-                const electives = electivePeriods[c.id] ?? 0;
+                const electives = electivesOf(c.id);
                 return (
                   <tr key={c.id} className="border-b last:border-0">
                     <td className="sticky left-0 bg-card p-2 font-medium">{c.name_en}</td>
                     {subjects.map((s) => {
                       const k = key(c.id, s.id);
-                      const dirty = draft.has(k) && (saved.get(k)?.weekly_periods ?? 0) !== draft.get(k);
+                      const dirty = draft.has(k) && differs(k, draft.get(k)!);
+                      const group = valueOf(c.id, s.id) > 0 ? cellOf(c.id, s.id).bucket : null;
                       return (
                         <td key={s.id} className="p-1 text-center">
                           <Input
@@ -161,6 +169,11 @@ export function PeriodsTable({
                             onChange={(e) => setCell(c.id, s.id, e.target.value)}
                             className={cn('mx-auto h-8 w-14 text-center tabular-nums', dirty && 'border-primary bg-primary/5')}
                           />
+                          {group !== null && (
+                            <span className="block text-[11px] text-blue-600" data-testid="elective-group">
+                              Group {group}
+                            </span>
+                          )}
                         </td>
                       );
                     })}

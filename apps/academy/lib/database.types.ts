@@ -8840,18 +8840,21 @@ export type Database = {
       }
       curriculum_stage_subject: {
         Row: {
+          elective_bucket: number | null
           stage_id: string
           subject_id: string
           tenant_id: string
           weekly_periods: number
         }
         Insert: {
+          elective_bucket?: number | null
           stage_id: string
           subject_id: string
           tenant_id: string
           weekly_periods: number
         }
         Update: {
+          elective_bucket?: number | null
           stage_id?: string
           subject_id?: string
           tenant_id?: string

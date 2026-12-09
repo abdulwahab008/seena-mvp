@@ -80,11 +80,12 @@ test('an elective group counts once in the week totals, by its subject with the 
   const map = (subjectId: string, periods: number, bucket?: number) =>
     me.rpc('upsert_class_subject', {
       p_campus_id: campusId, p_session_id: session!.id, p_class_level_id: class9!.id, p_subject_id: subjectId, p_weekly_periods: periods,
-      ...(bucket ? { p_is_compulsory: false, p_elective_bucket: bucket, p_choose_n: 1 } : {}),
+      ...(bucket ? { p_is_compulsory: false, p_elective_bucket: bucket, p_choose_n: 1, p_max_marks: 75 } : {}),
     });
   await map(await subject('ENG', 'English'), 5);
   // Students take Biology (3 a week) or Computer (2 a week), side by side: 3 periods of the week.
-  await map(await subject('BIO', 'Biology'), 3, 1);
+  const bio = await subject('BIO', 'Biology');
+  await map(bio, 3, 1);
   await map(await subject('CMP', 'Computer'), 2, 1);
   // Six periods a day, Monday to Saturday: a 36-period week.
   const { data: bell } = await db
@@ -103,10 +104,57 @@ test('an elective group counts once in the week totals, by its subject with the 
   await page.goto('/academic-setup/curriculum');
   const row = page.getByTestId('periods-table').getByRole('row').filter({ has: page.getByRole('cell', { name: 'Class 9', exact: true }) });
   await expect(row.getByTestId('week-total')).toHaveText(/^8 \/ 36\s*incl\. 3 elective$/);
+  await expect(row.getByTestId('elective-group')).toHaveText(['Group 1', 'Group 1']);
+
+  // Changing an elective's number keeps it in its group, with its marks.
+  await row.getByRole('spinbutton', { name: 'Class 9 Biology periods a week' }).fill('4');
+  await expect(row.getByTestId('week-total')).toHaveText(/^9 \/ 36\s*incl\. 4 elective$/);
+  await page.getByTestId('save-periods').click();
+  await expect(page.getByText('Subjects and periods saved.')).toBeVisible();
+  const { data: bioRow } = await db.from('class_subject').select('weekly_periods, is_compulsory, elective_bucket, choose_n, max_marks').eq('class_level_id', class9!.id).eq('subject_id', bio).single();
+  expect(bioRow).toEqual({ weekly_periods: 4, is_compulsory: false, elective_bucket: 1, choose_n: 1, max_marks: 75 });
+  await page.reload();
 
   // The same 8 of the real 36 under More options.
   await page.getByText('More options: electives').click();
   await page.getByTestId('curriculum-class-trigger').click();
   await page.getByRole('option', { name: 'Class 9', exact: true }).click();
-  await expect(page.getByTestId('curriculum-total')).toHaveText('Total weekly periods: 8 / 36');
+  await expect(page.getByTestId('curriculum-total')).toHaveText('Total weekly periods: 9 / 36');
+});
+
+test('a stage subject in an elective group fills into each class as an elective', async ({ page }) => {
+  const { db, tenantId, owner } = await seedHrTenant('stage-electives');
+  const { data: class10 } = await db.from('class_level').select('id').eq('tenant_id', tenantId).eq('code', '10').single();
+  const me = await userClient(owner.email);
+  const subject = async (code: string, name: string) => (await me.rpc('create_subject', { p_code: code, p_name_en: name })).data as string;
+  await subject('ENG', 'English');
+  const bio = await subject('BIO', 'Biology');
+  await subject('CMP', 'Computer');
+  const { data: stageId } = await me.rpc('save_curriculum_stage', { p_name: 'Senior' });
+  await me.rpc('set_class_level_stage', { p_class_level_id: class10!.id, p_stage_id: stageId as string });
+
+  await signInAs(page, owner.email);
+  await page.goto('/academic-setup/curriculum');
+  const stage = page.getByTestId('stages-panel').locator('[data-stage="Senior"]');
+  await stage.locator('summary').click();
+  for (const [name, n] of [['English', '5'], ['Biology', '3'], ['Computer', '2']] as const) {
+    await stage.getByLabel('Add a subject to Senior').selectOption({ label: name });
+    await stage.getByRole('spinbutton', { name: `Senior ${name} periods a week` }).fill(n);
+  }
+  await stage.getByLabel('Who takes Biology in Senior').selectOption({ label: 'Elective group 1' });
+  await stage.getByLabel('Who takes Computer in Senior').selectOption({ label: 'Elective group 1' });
+  await expect(stage).toContainText('8 periods a week');
+  await stage.getByRole('button', { name: 'Save subjects' }).click();
+  await expect(page.getByText('Senior subjects saved.')).toBeVisible();
+  await expect(stage).toContainText('3 subjects, 8 periods a week');
+
+  await page.reload();
+  const table = page.getByTestId('periods-table');
+  await table.getByTestId('fill-from-stages').click();
+  const row = table.getByRole('row').filter({ has: page.getByRole('cell', { name: 'Class 10', exact: true }) });
+  await expect(row.getByTestId('elective-group')).toHaveText(['Group 1', 'Group 1']);
+  await table.getByTestId('save-periods').click();
+  await expect(page.getByText('Subjects and periods saved.')).toBeVisible();
+  const { data: bioRow } = await db.from('class_subject').select('weekly_periods, is_compulsory, elective_bucket, choose_n').eq('class_level_id', class10!.id).eq('subject_id', bio).single();
+  expect(bioRow).toEqual({ weekly_periods: 3, is_compulsory: false, elective_bucket: 1, choose_n: 1 });
 });
