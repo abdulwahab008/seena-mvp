@@ -180,6 +180,11 @@ select is(
 
 -- ── FR-D13's SUBSTITUTE_CLASH, the same invariant, the same defect ─────
 
+-- A cover clashes with lessons in force that day, so both timetables are published.
+reset role;
+update public.timetable_version set status = 'PUBLISHED', effective_from = '2026-08-01' where id in (:'version_a_id', :'version_b_id');
+set local role authenticated;
+
 select throws_ok(
   format($$ select public.create_substitution(%L::uuid, %L::date, %L::uuid, 'other'::public.substitution_reason) $$,
          :'slot_bravo', '2026-08-03', :'shared_uid'),
@@ -187,6 +192,9 @@ select throws_ok(
   'SUBSTITUTE_CLASH',
   'a substitute already teaching at campus B in that period is refused too'
 );
+reset role;
+update public.timetable_version set status = 'DRAFT', effective_from = null where id in (:'version_a_id', :'version_b_id');
+set local role authenticated;
 
 -- ── The audit's guard still holds for this same Principal ──────────────
 

@@ -203,6 +203,9 @@ export async function assignSubstitution(input: {
     if (error.message.includes('SUBSTITUTE_CLASH')) return { error: 'This teacher already has a class at that time.' };
     if (error.message.includes('SLOT_HAS_NO_TEACHER')) return { error: 'This period has no regular teacher to cover.' };
     if (error.message.includes('SUBSTITUTE_IS_ABSENT_TEACHER')) return { error: 'The absent teacher cannot cover their own period.' };
+    if (error.message.includes('SUBSTITUTE_AWAY')) return { error: 'This teacher is absent or on leave that day.' };
+    if (error.message.includes('SUB_DATE_HOLIDAY')) return { error: 'That day is a holiday.' };
+    if (error.message.includes('SLOT_NOT_IN_FORCE')) return { error: 'This lesson is not in the timetable in force that day.' };
     if (error.message.includes('FORBIDDEN')) return { error: 'You do not have permission to assign substitutes.' };
     return { error: 'Could not assign this substitute.' };
   }
