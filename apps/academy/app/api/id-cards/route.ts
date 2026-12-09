@@ -37,6 +37,7 @@ export async function GET(req: NextRequest) {
       .select('student:student_id!inner(name_en, father_name_en, gr_number, blood_group, photo_path), class_level:class_level_id(name_en), section:section_id(name)')
       .eq('campus_id', campus.id)
       .eq('status', 'active')
+      .eq('is_current', true)
       .limit(MAX_CARDS);
     if (q.data.sectionId) query = query.eq('section_id', q.data.sectionId);
     if (q.data.gender) query = query.eq('student.gender', q.data.gender);

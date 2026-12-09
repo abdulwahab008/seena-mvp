@@ -14,7 +14,8 @@ export default async function PortalHomeworkPage({ searchParams }: { searchParam
   const { data: enrolments } = await supabase
     .from('enrolment')
     .select('id, section_id, student:student_id(id, name_en), class_section:section_id(name, class_level(name_en))')
-    .eq('status', 'active');
+    .eq('status', 'active')
+    .eq('is_current', true);
 
   type Child = { enrolmentId: string; studentId: string; studentName: string; sectionId: string; sectionLabel: string };
   const children: Child[] = (enrolments ?? [])

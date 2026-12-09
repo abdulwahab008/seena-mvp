@@ -24,8 +24,8 @@ export default async function WithdrawalRegisterPage({ searchParams }: { searchP
       .lte('left_on', to)
       .is('deleted_at', null)
       .order('left_on', { ascending: false }),
-    supabase.from('enrolment').select('id', { count: 'exact', head: true }).gte('joined_on', from).lte('joined_on', to).is('deleted_at', null),
-    supabase.from('enrolment').select('id', { count: 'exact', head: true }).eq('status', 'active').is('deleted_at', null),
+    supabase.from('enrolment').select('id', { count: 'exact', head: true }).gte('joined_on', from).lte('joined_on', to).is('deleted_at', null).is('previous_enrolment_id', null),
+    supabase.from('enrolment').select('id', { count: 'exact', head: true }).eq('status', 'active').is('deleted_at', null).eq('is_current', true),
   ]);
   const left = (withdrawn ?? []).length;
   const retention = (active ?? 0) + left > 0 ? ((active ?? 0) * 100) / ((active ?? 0) + left) : null;

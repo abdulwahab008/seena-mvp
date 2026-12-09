@@ -27,7 +27,7 @@ export default async function DownloadsPage() {
       .eq('campus_id', campus.id)
       .order('created_at', { ascending: false })
       .limit(300),
-    supabase.from('class_section').select('id, name, class_level_id, class_level:class_level_id(name_en, ordinal)').eq('campus_id', campus.id).eq('is_active', true),
+    supabase.from('class_section').select('id, name, class_level_id, class_level:class_level_id(name_en, ordinal)').eq('campus_id', campus.id).eq('is_active', true).eq('is_current', true),
   ]);
 
   const classes = [...new Map((sections ?? []).map((s) => [s.class_level_id, { id: s.class_level_id, name: one(s.class_level)?.name_en ?? '', ordinal: one(s.class_level)?.ordinal ?? 0 }])).values()].sort((a, b) => a.ordinal - b.ordinal);

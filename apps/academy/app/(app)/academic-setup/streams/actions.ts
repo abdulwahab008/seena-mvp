@@ -145,7 +145,7 @@ export async function setHomeworkNotificationCap(values: Record<string, string>)
 export async function setClassOffered(classLevelId: string, active: boolean): Promise<ActionResult> {
   const supabase = await supabaseServer();
   if (!active) {
-    const { count } = await supabase.from('enrolment').select('id', { count: 'exact', head: true }).eq('class_level_id', classLevelId).eq('status', 'active').is('deleted_at', null);
+    const { count } = await supabase.from('enrolment').select('id', { count: 'exact', head: true }).eq('class_level_id', classLevelId).eq('status', 'active').is('deleted_at', null).eq('is_current', true);
     if ((count ?? 0) > 0) return { error: `${count} students are studying in this class. Move or promote them before hiding it.` };
   }
   const { error } = await supabase.rpc('set_class_level_active', { p_id: classLevelId, p_is_active: active });

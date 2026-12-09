@@ -22,7 +22,7 @@ export async function requestTransfer(input: unknown): Promise<{ error: string |
   const supabase = await supabaseServer();
   const { data: student } = await supabase.from('student').select('id').eq('gr_number', p.data.grNumber).is('deleted_at', null).maybeSingle();
   if (!student) return { error: 'No student has that GR number.' };
-  const { data: enrolment } = await supabase.from('enrolment').select('id').eq('student_id', student.id).eq('status', 'active').maybeSingle();
+  const { data: enrolment } = await supabase.from('enrolment').select('id').eq('student_id', student.id).eq('status', 'active').eq('is_current', true).maybeSingle();
   if (!enrolment) return { error: 'That student has no active enrolment.' };
   const { error } = await supabase.rpc('request_campus_transfer', { p_enrolment_id: enrolment.id, p_to_section_id: p.data.sectionId, p_reason: p.data.reason });
   if (error) return { error: message(error.message) };

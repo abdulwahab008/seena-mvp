@@ -18,6 +18,7 @@ export default async function RemarksPage({ searchParams }: { searchParams: Prom
     .from('class_section')
     .select('id, name, class_level(name_en)')
     .eq('is_active', true)
+    .eq('is_current', true)
     .order('name');
   // A class teacher is offered only their own section(s); leadership (who teach none) sees every section.
   const {

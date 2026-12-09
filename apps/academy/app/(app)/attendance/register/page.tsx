@@ -23,7 +23,9 @@ export default async function AttendanceRegisterPage() {
         .from('class_section')
         .select('id, name, class_level(name_en)')
         .eq('campus_id', campusId)
-        .eq('is_active', true);
+        .eq('is_active', true)
+        // Last year's sections stay switched on after the structure is copied forward; the register is for this year's.
+        .eq('is_current', true);
       sections = (data ?? []).map((s) => ({
         id: s.id,
         label: `${(Array.isArray(s.class_level) ? s.class_level[0] : s.class_level)?.name_en ?? ''} · ${s.name}`,

@@ -27,6 +27,7 @@ export default async function IssueCertificatePage() {
         .select('id, student:student_id(id, name_en, gr_number), class_level:class_level_id(name_en), section:section_id(name)')
         .eq('status', 'active')
         .is('deleted_at', null)
+        .eq('is_current', true)
         .order('id')
         .limit(500),
       supabase

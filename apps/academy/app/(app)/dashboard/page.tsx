@@ -95,7 +95,7 @@ export default async function DashboardPage() {
   // dashboard needs no tenant filter of its own.
   const [summary, sections, attendanceToday, recentStudents, setup] = await Promise.all([
     supabase.rpc('dashboard_summary'),
-    supabase.from('class_section').select('id', { count: 'exact', head: true }).eq('is_active', true),
+    supabase.from('class_section').select('id', { count: 'exact', head: true }).eq('is_active', true).eq('is_current', true),
     supabase.from('attendance_day').select('status, enrolment!inner(id)').eq('attendance_date', today).is('enrolment.deleted_at', null),
     supabase
       .from('student')

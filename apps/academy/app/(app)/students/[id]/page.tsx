@@ -54,7 +54,7 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
     .order('occurred_on', { ascending: false })
     .limit(50);
 
-  const [{ data: enrolment }, { data: sections }, { data: guardianLinks }, { data: appUser }, { data: lookups }] = await Promise.all([
+  const [{ data: enrolment }, { data: allSections }, { data: guardianLinks }, { data: appUser }, { data: lookups }] = await Promise.all([
     // FR-A15: explicit filter — an enrolment can be soft-deleted on its
     // own (not only cascaded from its student), and an Owner/Super Admin
     // also matches enrolment_recycle_bin_read, so this would otherwise
@@ -65,8 +65,11 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
       .eq('student_id', id)
       .eq('status', 'active')
       .is('deleted_at', null)
+      // A promoted student has two active enrolments (this year's and next year's). The database
+      // names one of them current; without this the page found two rows and showed "Not enrolled".
+      .eq('is_current', true)
       .maybeSingle(),
-    supabase.from('class_section').select('id, name, class_level(name_en, ordinal)').eq('campus_id', student.campus_id).eq('is_active', true),
+    supabase.from('class_section').select('id, name, class_level(name_en, ordinal), session:session_id(name, is_current, status)').eq('campus_id', student.campus_id).eq('is_active', true),
     supabase
       .from('student_guardian')
       .select('guardian_id, relationship, is_primary, receives_billing, may_collect_child, portal_access, guardian(name_en, phone_e164, cnic, auth_user_id, profession_id)')
@@ -220,7 +223,15 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
   }
 
   let electiveBuckets: ElectiveBucket[] = [];
-  sections?.sort((a, b) => (one(a.class_level)?.ordinal ?? 0) - (one(b.class_level)?.ordinal ?? 0) || a.name.localeCompare(b.name));
+  // Sections of a closed session are history: enrolling into one would put the student in last year.
+  // A section of a session that has not started yet is offered, with the session named.
+  const sections = (allSections ?? [])
+    .filter((s) => one(s.session)?.status !== 'closed')
+    .map((s) => {
+      const session = one(s.session);
+      return { ...s, name: session && !session.is_current ? `${s.name} (${session.name})` : s.name };
+    });
+  sections.sort((a, b) => (one(a.class_level)?.ordinal ?? 0) - (one(b.class_level)?.ordinal ?? 0) || a.name.localeCompare(b.name));
   const enrolledSection = enrolment ? one(enrolment.class_section) : null;
   const enrolledClassLevelId = enrolledSection?.class_level_id ?? null;
   if (enrolment && enrolledClassLevelId) {

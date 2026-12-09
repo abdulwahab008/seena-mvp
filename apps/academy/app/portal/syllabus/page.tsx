@@ -12,7 +12,7 @@ export default async function PortalSyllabusPage({ searchParams }: { searchParam
   const supabase = await supabaseServer();
 
   const [{ data: enrolments }, { data: visibility }] = await Promise.all([
-    supabase.from('enrolment').select('student_id, student:student_id(name_en)').eq('status', 'active'),
+    supabase.from('enrolment').select('student_id, student:student_id(name_en)').eq('status', 'active').eq('is_current', true),
     supabase.rpc('my_children_syllabus_visibility'),
   ]);
   const children = (enrolments ?? []).map((e) => {

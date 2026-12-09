@@ -26,10 +26,10 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 | | Critical | High | Medium | Low | Total |
 | --- | --- | --- | --- | --- | --- |
 | Findings | 4 | 41 | 65 | 28 | 138 |
-| Fixed | 2 | 8 | 6 | 2 | 18 |
+| Fixed | 3 | 8 | 6 | 2 | 19 |
 | Partial | 0 | 0 | 0 | 0 | 0 |
 | Needs owner | 1 | 1 | 1 | 0 | 3 |
-| Open | 1 | 32 | 58 | 26 | 117 |
+| Open | 0 | 32 | 58 | 26 | 116 |
 
 ## Phase 0: stop-ship fixes
 
@@ -67,7 +67,7 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 
 | # | Id | Sev. | Finding | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 8 | SEC-06 (PLAT-02) | High | Known Next.js sign-in-gate bypass works on this build; framework is behind on 4 critical advisories | Fixed | Next.js upgraded 15.1.12 to 15.5.29. Before: a forged `x-middleware-subrequest` header skipped the sign-in gate on 4 of 5 probed routes. After: all 5 answer 401 or redirect to login. Advisories reaching Academy fell from 4 critical / 22 high to 0 critical / 10 high, none in Next.js itself (the 10 are in build tooling, `ws` under the Supabase client, and `zod` 3). Type check, 1,125 unit tests and the production build pass; a 57-test browser sample gives the same result as before the upgrade (50 pass; 7 PDF/realtime tests cannot run in the sandbox on either version). Still to do under this finding: turn on Dependabot or Renovate for the repository. |
+| 8 | SEC-06 (PLAT-02) | High | Known Next.js sign-in-gate bypass works on this build; framework is behind on 4 critical advisories | Fixed | Next.js upgraded 15.1.12 to 15.5.29. Before: a forged `x-middleware-subrequest` header skipped the sign-in gate on 4 of 5 probed routes. After: all 5 answer 401 or redirect to login. Advisories reaching Academy fell from 4 critical / 22 high to 0 critical / 10 high, none in Next.js itself (the 10 are in build tooling, `ws` under the Supabase client, and `zod` 3). Type check, 1,125 unit tests and the production build pass; a 57-test browser sample gives the same result as before the upgrade (50 pass; 7 PDF/realtime tests cannot run in the sandbox on either version). Still to do under this finding: turn on Dependabot or Renovate for the repository. Follow-up found during step 0.6: from 15.5 the framework keeps only the first 10 MB of a request body that passes the middleware, which silently broke uploads at the app's own 10 MB limit (leave attachments). `middlewareClientMaxBodySize` is now 12 MB, equal to the server-action limit; the `portal-leave-application` browser test passes again. |
 
 ### Step 0.5: Scheduling and background work
 
@@ -79,11 +79,11 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 | 35 | DB-02 | High | GPS and audit partitions run out; no default partition for GPS | Fixed | Correction to the audit: GPS pings would not have failed. The ingest function creates the day partition it needs before every insert, so the missing default partition was not a failure waiting to happen. What was real: nothing created partitions ahead of time. Now `transport_partition_create_ahead` and a new monthly `audit_partition_create_ahead` are on the job list, and the audit log has its next two months already. |
 | 39 | REL-03 (API-07) | High | Background nudges are fire-and-forget; exports and paper requests have no schedule | Fixed | Nudges are sent with `after()`, so the platform keeps the request alive until the nudge has gone out instead of dropping an un-awaited fetch. Exports and exam-paper requests now also have a schedule (`worker_exports`, `worker_exam_papers`, every 2 minutes) once the PLAT-01 setup is done. |
 
-### Step 0.6: Promotion closes last year's enrolment
+### Step 0.6: One current enrolment after promotion
 
 | # | Id | Sev. | Finding | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 3 | ACAD-01 | Critical | Promotion leaves last year's enrolment active: two active enrolments per student, broken profiles, double counts | Open |  |
+| 3 | ACAD-01 (DB-09) | Critical | Promotion leaves last year's enrolment active: two active enrolments per student, broken profiles, double counts | Fixed | Fixed, but not the way the audit suggested. Last year's enrolment stays active on purpose: closing it would end each promoted student's bus seat and hostel bed (the status triggers do that) and empty last year's rosters. Instead the database now names ONE current enrolment per student (`app.fn_current_enrolment_id`: the active enrolment in the session in force, otherwise in the latest session) and pages filter with `is_current`. Before the school switches session that is this year's class; after the switch it is next year's. 16 database routines and 32 pages use the rule: profile, student list, dashboards, strength, class and fee reports, parent and student portals, ID cards, certificates, no-dues, settlements, transfers, class and whole-school message lists, sponsorship, coaching, library and shop charges, teacher access, bus and hostel allocation. Section lists show this year's sections (the enrol and transfer pickers also offer a year that has not started, named). Switching session moves running bus and hostel allocations onto the new enrolment so their fees go on this year's ledger; nothing is ended. "Admitted this month" no longer counts promotions as admissions. No "one active row per student" index was added: one row per student per session is already unique, and that index would forbid promotion itself. Tests: `audit_current_enrolment` (38 checks: a real promotion, checked before and after the switch) and browser test `promotion-current-enrolment` (fails with the rule switched off, passes with it on). Left as they were, by decision: the family fee counter and family payment still include an earlier year while it has a balance; student-login creation; the leaving-certificate candidate list. |
 
 ### Step 0.7: Database test suite green
 

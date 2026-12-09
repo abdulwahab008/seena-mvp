@@ -13,7 +13,7 @@ export default async function PortalPtmPage({ searchParams }: { searchParams: Pr
   const supabase = await supabaseServer();
 
   const [{ data: enrolments }, { data: events }] = await Promise.all([
-    supabase.from('enrolment').select('student_id, student:student_id(name_en)').eq('status', 'active'),
+    supabase.from('enrolment').select('student_id, student:student_id(name_en)').eq('status', 'active').eq('is_current', true),
     supabase.from('ptm_event').select('id, title, event_date, booking_opens_at, booking_cutoff_at').eq('status', 'open').gte('event_date', new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' })).order('event_date'),
   ]);
   const children = (enrolments ?? []).map((e) => {

@@ -16,7 +16,8 @@ export default async function PortalMasteryPage({ searchParams }: { searchParams
   const { data: enrolments } = await supabase
     .from('enrolment')
     .select('id, student:student_id(name_en)')
-    .eq('status', 'active');
+    .eq('status', 'active')
+    .eq('is_current', true);
   const children = (enrolments ?? []).map((e) => ({ id: e.id, name: (Array.isArray(e.student) ? e.student[0] : e.student)?.name_en ?? '' }));
   const child = children.find((c) => c.id === params.enrolment) ?? children[0];
   const { data } = child ? await supabase.rpc('fn_topic_mastery_sheet', { p_enrolment_id: child.id }) : { data: null };

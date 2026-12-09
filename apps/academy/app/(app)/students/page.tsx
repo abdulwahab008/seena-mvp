@@ -37,7 +37,9 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
       { count: 'exact' },
     )
     .is('deleted_at', null)
-    .eq('enrolment.status', 'active');
+    .eq('enrolment.status', 'active')
+    // After promotion a student has two active enrolments; show and filter by the current one only.
+    .eq('enrolment.is_current', true);
 
   if (status !== 'all') query = query.eq('status', status as 'active');
   if (f.gender) query = query.eq('gender', f.gender as 'male');
@@ -59,7 +61,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
   const [{ data: campuses }, { data, count }, { data: sections }, { data: categories }] = await Promise.all([
     supabase.from('campus').select('id, code, name').eq('status', 'active').order('code'),
     query.order('gr_number').range(from, from + PAGE_SIZE - 1),
-    supabase.from('class_section').select('id, name, campus:campus_id(code), class_level:class_level_id(id, name_en, ordinal)').eq('is_active', true),
+    supabase.from('class_section').select('id, name, campus:campus_id(code), class_level:class_level_id(id, name_en, ordinal)').eq('is_active', true).eq('is_current', true),
     supabase.from('student_lookup').select('id, name').eq('kind', 'category').eq('is_active', true).order('name'),
   ]);
 

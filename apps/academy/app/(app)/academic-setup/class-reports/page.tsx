@@ -17,8 +17,8 @@ const OTHER_REPORTS = [
 export default async function ClassReportsPage() {
   const supabase = await supabaseServer();
   const [{ data: sections }, { data: enrolments }] = await Promise.all([
-    supabase.from('class_section').select('id, name, capacity, class_level:class_level_id(name_en, ordinal)').eq('is_active', true),
-    allRows((from, to) => supabase.from('enrolment').select('section_id').eq('status', 'active').is('deleted_at', null).order('id').range(from, to)),
+    supabase.from('class_section').select('id, name, capacity, class_level:class_level_id(name_en, ordinal)').eq('is_active', true).eq('is_current', true),
+    allRows((from, to) => supabase.from('enrolment').select('section_id').eq('status', 'active').is('deleted_at', null).eq('is_current', true).order('id').range(from, to)),
   ]);
   const filled = new Map<string, number>();
   for (const e of enrolments) filled.set(e.section_id, (filled.get(e.section_id) ?? 0) + 1);

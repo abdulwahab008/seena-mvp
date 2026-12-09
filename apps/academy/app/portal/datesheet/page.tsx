@@ -47,7 +47,8 @@ export default async function PortalDatesheetPage({ searchParams }: { searchPara
   const { data: enrolments } = await supabase
     .from('enrolment')
     .select('id, student:student_id(id, name_en), class_section:section_id(name, class_level(name_en))')
-    .eq('status', 'active');
+    .eq('status', 'active')
+    .eq('is_current', true);
   const children = (enrolments ?? [])
     .map((e) => {
       const student = Array.isArray(e.student) ? e.student[0] : e.student;

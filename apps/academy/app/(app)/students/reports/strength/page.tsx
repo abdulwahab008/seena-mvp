@@ -17,6 +17,7 @@ export default async function StrengthReportPage() {
       .select('student:student_id!inner(gender), section:section_id(name), class_level:class_level_id(name_en, ordinal)')
       .eq('status', 'active')
       .is('deleted_at', null)
+      .eq('is_current', true)
       .eq('student.status', 'active')
       .is('student.deleted_at', null)
       .range(from, from + 999);

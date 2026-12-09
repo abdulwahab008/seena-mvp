@@ -8961,6 +8961,7 @@ export type Database = {
           home_room_id: string | null
           id: string
           is_active: boolean
+          is_current: boolean | null
           medium: Database['public']['Enums']['section_medium']
           name: string
           session_id: string
@@ -11037,6 +11038,7 @@ export type Database = {
           deleted_at: string | null
           deleted_by: string | null
           id: string
+          is_current: boolean | null
           joined_on: string
           left_on: string | null
           over_capacity: boolean
@@ -47256,6 +47258,9 @@ export type Database = {
         Args: { p_department_id: string; p_staff_id: string }
         Returns: undefined
       }
+      is_current:
+        | { Args: { "": Database["public"]["Tables"]["class_section"]["Row"] }; Returns: boolean }
+        | { Args: { "": Database["public"]["Tables"]["enrolment"]["Row"] }; Returns: boolean }
       prepare_invited_guardian_login: {
         Args: { p_token: string }
         Returns: boolean

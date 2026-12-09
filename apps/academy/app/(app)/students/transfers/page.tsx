@@ -16,14 +16,16 @@ export default async function TransfersPage() {
       .select('id, reason, status, decision_note, requested_at, to_campus_id, student(name_en, gr_number), from:campus!campus_transfer_from_campus_id_fkey(name), to:campus!campus_transfer_to_campus_id_fkey(name), section:class_section!campus_transfer_to_section_id_fkey(name)')
       .order('requested_at', { ascending: false })
       .limit(200),
-    supabase.from('class_section').select('id, name, campus_id, class_level(name_en, ordinal)').eq('is_active', true),
+    supabase.from('class_section').select('id, name, campus_id, class_level(name_en, ordinal), session:session_id(name, is_current, status)').eq('is_active', true),
     supabase.from('campus').select('id, name').eq('status', 'active').order('name'),
   ]);
   const campusName = new Map((campuses ?? []).map((c) => [c.id, c.name]));
   const sectionOptions = (sections ?? [])
+    // Not last year's sections; a section of a year that has not started is offered with the year named.
+    .filter((s) => one(s.session)?.status !== 'closed')
     .map((s) => ({ s, level: one(s.class_level) }))
     .sort((a, b) => (campusName.get(a.s.campus_id) ?? '').localeCompare(campusName.get(b.s.campus_id) ?? '') || (a.level?.ordinal ?? 0) - (b.level?.ordinal ?? 0))
-    .map(({ s, level }) => ({ id: s.id, label: `${campusName.get(s.campus_id) ?? ''} · ${level?.name_en ?? ''} ${s.name}` }));
+    .map(({ s, level }) => ({ id: s.id, label: `${campusName.get(s.campus_id) ?? ''} · ${level?.name_en ?? ''} ${s.name}${one(s.session) && !one(s.session)?.is_current ? ` (${one(s.session)?.name})` : ''}` }));
 
   return (
     <div className="space-y-6">

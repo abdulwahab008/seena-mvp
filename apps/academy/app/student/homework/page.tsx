@@ -11,6 +11,7 @@ export default async function StudentHomeworkPage() {
     .from('enrolment')
     .select('id, section_id, class_section:section_id(name, class_level(name_en))')
     .eq('status', 'active')
+    .eq('is_current', true)
     .limit(1)
     .maybeSingle();
 

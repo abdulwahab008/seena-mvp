@@ -27,7 +27,7 @@ export default async function QuizzesPage() {
       .eq('campus_id', campus.id)
       .order('opens_at', { ascending: false })
       .limit(100),
-    supabase.from('class_section').select('id, name, class_level:class_level_id(name_en, ordinal)').eq('campus_id', campus.id).eq('is_active', true),
+    supabase.from('class_section').select('id, name, class_level:class_level_id(name_en, ordinal)').eq('campus_id', campus.id).eq('is_active', true).eq('is_current', true),
   ]);
 
   const sectionOptions = (sections ?? [])

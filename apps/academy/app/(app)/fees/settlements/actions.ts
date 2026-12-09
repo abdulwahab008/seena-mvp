@@ -32,7 +32,7 @@ async function enrolmentForGr(grNumber: string): Promise<string | null> {
   const supabase = await supabaseServer();
   const { data } = await supabase.from('student').select('id').eq('gr_number', grNumber).maybeSingle();
   if (!data) return null;
-  const { data: enrol } = await supabase.from('enrolment').select('id').eq('student_id', data.id).eq('status', 'active').maybeSingle();
+  const { data: enrol } = await supabase.from('enrolment').select('id').eq('student_id', data.id).eq('status', 'active').eq('is_current', true).maybeSingle();
   return enrol?.id ?? null;
 }
 

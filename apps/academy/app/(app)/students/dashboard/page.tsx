@@ -41,16 +41,16 @@ export default async function StudentsDashboardPage() {
 
   const today = todayPk();
   const monthStart = `${today.slice(0, 8)}01`;
-  const activeEnrolments = () => supabase.from('enrolment').select('id', { count: 'exact', head: true }).eq('campus_id', campus.id).eq('status', 'active').is('deleted_at', null);
+  const activeEnrolments = () => supabase.from('enrolment').select('id', { count: 'exact', head: true }).eq('campus_id', campus.id).eq('status', 'active').is('deleted_at', null).eq('is_current', true);
 
   const [active, admitted, withdrawn, { data: classes }, { data: birthdays }, ...genders] = await Promise.all([
     activeEnrolments(),
-    supabase.from('enrolment').select('id', { count: 'exact', head: true }).eq('campus_id', campus.id).gte('joined_on', monthStart).lte('joined_on', today).is('deleted_at', null),
+    supabase.from('enrolment').select('id', { count: 'exact', head: true }).eq('campus_id', campus.id).gte('joined_on', monthStart).lte('joined_on', today).is('deleted_at', null).is('previous_enrolment_id', null),
     supabase.from('enrolment').select('id', { count: 'exact', head: true }).eq('campus_id', campus.id).in('status', ['left', 'transferred']).gte('left_on', monthStart).lte('left_on', today).is('deleted_at', null),
     supabase.from('class_level').select('id, name_en').eq('is_active', true).order('ordinal'),
     supabase.from('student').select('id, name_en, gr_number').eq('campus_id', campus.id).eq('status', 'active').is('deleted_at', null).in('dob', birthdayDates(today)).order('name_en'),
     ...GENDERS.map((g) =>
-      supabase.from('enrolment').select('id, student!inner(gender)', { count: 'exact', head: true }).eq('campus_id', campus.id).eq('status', 'active').is('deleted_at', null).eq('student.gender', g.value),
+      supabase.from('enrolment').select('id, student!inner(gender)', { count: 'exact', head: true }).eq('campus_id', campus.id).eq('status', 'active').is('deleted_at', null).eq('is_current', true).eq('student.gender', g.value),
     ),
   ]);
   const perClass = await Promise.all((classes ?? []).map((c) => activeEnrolments().eq('class_level_id', c.id)));

@@ -31,7 +31,8 @@ export default async function UsersPage() {
       supabase
         .from('class_section')
         .select('id, name, campus_id, class_level(name_en, ordinal)')
-        .eq('is_active', true),
+        .eq('is_active', true)
+        .eq('is_current', true),
       supabase.from('campus_portal_policy').select('campus_id, min_class_for_student_login'),
     ]);
   const campusCode = new Map((campuses ?? []).map((c) => [c.id, c.code]));
