@@ -11,6 +11,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import Link from 'next/link';
 import { currentRole, loose } from '@/lib/transport/rpc';
 import { saveTimetableRules } from './rules-actions';
+import { teachingStaff } from '@/lib/teaching-staff';
 
 export default async function TimetablePage({
   searchParams,
@@ -108,11 +109,7 @@ export default async function TimetablePage({
         .eq('is_active', true)
         .order('code')
     : { data: [] as never[] };
-  const { data: staff } = await supabase
-    .from('app_user')
-    .select('user_id, full_name')
-    .in('app_role', ['subject_teacher', 'class_teacher', 'head_of_department'])
-    .order('full_name');
+  const staff = await teachingStaff(supabase);
 
   const { data: slots } =
     versionId && sectionId

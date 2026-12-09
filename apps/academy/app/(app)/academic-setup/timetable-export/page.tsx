@@ -1,4 +1,5 @@
 import { supabaseServer } from '@/lib/supabase/server';
+import { teachingStaff } from '@/lib/teaching-staff';
 import type { TimetableExportLayout } from '@/lib/validation';
 import { TimetableExportView, type ExportJobRow, type StaffOption, type VersionOption } from './timetable-export-view';
 
@@ -45,12 +46,7 @@ export default async function TimetableExportPage() {
     versions = (versionRows ?? []) as unknown as VersionOption[];
 
     if (isAdmin) {
-      const { data: staffRows } = await supabase
-        .from('app_user')
-        .select('user_id, full_name')
-        .in('app_role', ['subject_teacher', 'class_teacher', 'head_of_department'])
-        .order('full_name');
-      staff = staffRows ?? [];
+      staff = await teachingStaff(supabase);
     }
 
     const { data: jobRows } = await supabase

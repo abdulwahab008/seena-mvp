@@ -53,7 +53,7 @@ export default async function MyTimetablePage({ searchParams }: { searchParams: 
   const days = weekDays(campuses ?? [], regular);
   const substitutions = rows.filter((r) => r.is_substitution);
   const periods = Array.from(new Set(rows.map((r) => r.period_no))).sort((a, b) => a - b);
-  const cellAt = (weekday: number, periodNo: number) => regular.find((r) => r.weekday === weekday && r.period_no === periodNo);
+  const cellsAt = (weekday: number, periodNo: number) => regular.filter((r) => r.weekday === weekday && r.period_no === periodNo);
   const fmtTime = (t: string | null) => (t ? t.slice(0, 5) : '');
 
   return (
@@ -110,11 +110,13 @@ export default async function MyTimetablePage({ searchParams }: { searchParams: 
                 <tr key={periodNo} className="border-b last:border-0">
                   <td className="p-2 font-medium text-muted-foreground">{periodNo}</td>
                   {days.map((w) => {
-                    const cell = cellAt(w, periodNo);
+                    const cells = cellsAt(w, periodNo);
                     return (
                       <td key={w} data-testid={`my-timetable-cell-${w}-${periodNo}`} className="p-2 align-top">
-                        {cell ? (
-                          <div className="space-y-0.5">
+                        {/* Two lessons at one period number can be at two campuses or shifts, at different times. */}
+                        {cells.length > 0 ? (
+                          cells.map((cell) => (
+                          <div key={`${cell.campus_code}-${cell.section_name}-${cell.subject_code}`} className="space-y-0.5">
                             {cell.start_time || cell.end_time ? (
                               <p className="text-xs text-muted-foreground">
                                 {fmtTime(cell.start_time)}–{fmtTime(cell.end_time)}
@@ -134,6 +136,7 @@ export default async function MyTimetablePage({ searchParams }: { searchParams: 
                             </p>
                             {cell.room_code && <p className="text-xs text-muted-foreground">{cell.room_code}</p>}
                           </div>
+                          ))
                         ) : (
                           <span className="text-xs text-muted-foreground">Free</span>
                         )}

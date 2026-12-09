@@ -10,10 +10,11 @@ describe('school days', () => {
     expect(dayName(7)).toBe('Sunday');
   });
 
-  it('gives timetable lesson days with Sunday as 0, Monday first', () => {
-    expect(lessonDays([7, 1, 2, 3, 4])).toEqual([1, 2, 3, 4, 0]);
+  it('gives timetable lesson days with Sunday as 0, in week order', () => {
+    expect(lessonDays([7, 1, 2, 3, 4])).toEqual([0, 1, 2, 3, 4]);
+    expect(lessonDays([1, 2, 3, 4, 5, 6, 7])).toEqual([1, 2, 3, 4, 5, 6, 0]);
     expect(lessonDays([1, 2, 3, 4, 5], [6])).toEqual([1, 2, 3, 4, 5, 6]);
-    expect(weekDays([{ working_days: [7, 1] }], [{ weekday: 0 }])).toEqual([1, 0]);
+    expect(weekDays([{ working_days: [7, 1] }], [{ weekday: 0 }])).toEqual([0, 1]);
     expect(dayName(0)).toBe('Sunday');
   });
 });

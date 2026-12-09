@@ -52591,6 +52591,15 @@ export type Database = {
         }
         Returns: string
       }
+      section_week_times: {
+        Args: { p_section_id: string }
+        Returns: {
+          end_time: string | null
+          period_no: number | null
+          start_time: string | null
+          weekday: number
+        }[]
+      }
       resolve_bell_template_for_weekday: {
         Args: {
           p_campus_id: string

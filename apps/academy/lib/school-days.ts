@@ -13,9 +13,16 @@ export function schoolDays(workingDays: number[] | null | undefined): number[] {
   return [...new Set(days)].sort((a, b) => a - b);
 }
 
-// School days as timetable weekdays (Sunday 0), plus any extra lesson days, Monday first.
+// Timetable weekdays in week order: Monday first, but Sunday first for a Sunday-to-Thursday week (Sunday on, Saturday off).
+export function sortDays(days: number[]): number[] {
+  const unique = [...new Set(days)];
+  const sundayFirst = unique.includes(0) && !unique.includes(6);
+  return unique.sort((a, b) => (sundayFirst ? a - b : (a || 7) - (b || 7)));
+}
+
+// School days as timetable weekdays (Sunday 0), plus any extra lesson days, in week order.
 export function lessonDays(workingDays: number[] | null | undefined, extra: number[] = []): number[] {
-  return [...new Set([...schoolDays(workingDays).map((d) => d % 7), ...extra])].sort((a, b) => (a || 7) - (b || 7));
+  return sortDays([...schoolDays(workingDays).map((d) => d % 7), ...extra]);
 }
 
 // For timetable views that may span campuses: every campus's school days, plus any day with lessons.

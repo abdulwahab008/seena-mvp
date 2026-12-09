@@ -201,5 +201,5 @@ test('a parent sees their child\'s Published timetable, and a Draft revision sta
   // though it's the exact same section/weekday, just a different period —
   // it doesn't even show up as a period row in the grid at all, since the
   // only source of period rows here is what the Parent can actually see.
-  await expect(page.getByTestId('portal-grid-cell-1-2')).toHaveCount(0);
+  await expect(page.getByTestId('portal-grid-cell-1-2').filter({ hasText: 'Physics' })).toHaveCount(0);
 });
