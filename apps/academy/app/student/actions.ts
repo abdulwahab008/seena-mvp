@@ -5,13 +5,25 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { requireSession } from '@/lib/auth/require-session';
 import { revalidatePath } from 'next/cache';
 
+// The same length rule as every other account (supabase/config.toml: minimum_password_length).
+const STUDENT_PASSWORD_MIN_LENGTH = 10;
+
 const PasswordChangeSchema = z.object({
-  newPassword: z.string().min(6, 'Password must be at least 6 characters long'),
-  confirmPassword: z.string().min(6, 'Confirm password must match'),
+  newPassword: z.string().min(STUDENT_PASSWORD_MIN_LENGTH, `Password must be at least ${STUDENT_PASSWORD_MIN_LENGTH} characters long`),
+  confirmPassword: z.string().min(1, 'Confirm password must match'),
 }).refine((data) => data.newPassword === data.confirmPassword, {
   message: 'Passwords do not match',
   path: ['confirmPassword'],
 });
+
+function mapPasswordChangeError(message: string | undefined): string {
+  const m = message ?? '';
+  if (m.includes('PASSWORD_TOO_SHORT')) return `Password must be at least ${STUDENT_PASSWORD_MIN_LENGTH} characters long`;
+  if (m.includes('PASSWORD_UNCHANGED')) return 'Choose a password different from the one the school gave you.';
+  if (m.includes('CURRENT_PASSWORD_WRONG')) return 'Your current password is needed to set a new one. Ask the school office to reset it.';
+  if (m.includes('FORBIDDEN')) return 'This page is for student logins only.';
+  return 'Could not update the password. Please try again.';
+}
 
 export type PasswordChangeState = {
   error: string | null;
@@ -41,7 +53,7 @@ export async function changeStudentPasswordAction(
   });
 
   if (error) {
-    return { error: error.message || 'Failed to update password', success: false };
+    return { error: mapPasswordChangeError(error.message), success: false };
   }
 
   revalidatePath('/student', 'layout');

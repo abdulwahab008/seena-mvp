@@ -163,7 +163,12 @@ enable_refresh_token_rotation = true
 # Requires enable_refresh_token_rotation = true.
 refresh_token_reuse_interval = 10
 # Allow/disallow new user signups to your project.
-enable_signup = true
+# Off on purpose: nobody registers themselves. Staff logins are created by an invitation, student
+# logins by the office, and a guardian's login by the activation page (all with the service key,
+# which this switch does not affect). With it on, anyone holding the public key could register
+# and receive a signed-in session. The hosted project must have the same setting:
+# Authentication > Sign In / Providers > "Allow new users to sign up" = off.
+enable_signup = false
 # Allow/disallow anonymous sign-ins to your project.
 enable_anonymous_sign_ins = false
 # Allow/disallow testing manual linking of accounts

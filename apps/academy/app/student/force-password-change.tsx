@@ -45,9 +45,9 @@ export function ForcePasswordChange({ studentName }: { studentName?: string }) {
                 id="newPassword"
                 name="newPassword"
                 type="password"
-                placeholder="At least 6 characters"
+                placeholder="At least 10 characters"
                 required
-                minLength={6}
+                minLength={10}
                 disabled={isPending}
                 autoFocus
               />
@@ -62,7 +62,7 @@ export function ForcePasswordChange({ studentName }: { studentName?: string }) {
               type="password"
               placeholder="Re-enter new password"
               required
-              minLength={6}
+              minLength={10}
               disabled={isPending}
             />
           </div>

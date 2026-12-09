@@ -340,7 +340,7 @@ test.describe('FR-N09: Student self-scoped portal', () => {
     await page.click('button[type="submit"]');
 
     // After password change, student portal loads
-    await expect(page.locator('text=Student Portal')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByRole('heading', { name: 'Student Portal', exact: true })).toBeVisible({ timeout: 15000 });
     await expect(page.locator(`text=${grNumber}`)).toBeVisible();
 
     // ─────────────────────────────────────────────────────────────────────────

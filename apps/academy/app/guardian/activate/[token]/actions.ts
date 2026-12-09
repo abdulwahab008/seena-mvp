@@ -27,11 +27,27 @@ export async function requestActivationCode(token: string, _prev: RequestActivat
   if (preview.locked) return { error: 'Too many wrong attempts. Try again in 30 minutes.', phone: null };
   if (!preview.phone_e164) return { error: 'No phone number on file for this invite.', phone: null };
 
+  const phone = toGoTruePhone(preview.phone_e164);
+
+  // Public sign-up is switched off for the whole project (supabase/config.toml and the hosted
+  // auth settings), so the code request below can no longer create the account on its own. The
+  // login is created here instead, with the service key, and only for the number on a valid,
+  // unused invite. It gives nobody access by itself: the guardian still has to type the code
+  // sent to that number, and activate_guardian_account() is what links it to their children.
+  const admin = supabaseServiceRole();
+  const { error: createError } = await admin.auth.admin.createUser({ phone, phone_confirm: true });
+  if (createError) {
+    const alreadyThere = createError.code === 'phone_exists' || /already (been )?registered/i.test(createError.message);
+    if (!alreadyThere) return { error: 'Could not send the code. Try again shortly.', phone: null };
+    // A login left half-made by an earlier request (code asked for, never entered) has an
+    // unverified number, and the auth service would treat this request as a new sign-up and
+    // refuse it. The database marks it ready, for this invite's number only.
+    await admin.rpc('prepare_invited_guardian_login', { p_token: token });
+  }
+
   const { error } = await supabase.auth.signInWithOtp({
-    phone: toGoTruePhone(preview.phone_e164),
-    // shouldCreateUser:true — this IS the deferred self-serve-signup path
-    // FR-A08's own OTP flow deliberately left out (see otp_auth.sql).
-    options: { shouldCreateUser: true },
+    phone,
+    options: { shouldCreateUser: false },
   });
   if (error) return { error: 'Could not send the code. Try again shortly.', phone: null };
 

@@ -18831,6 +18831,7 @@ export type Database = {
       guardian_ics_token: {
         Row: {
           created_at: string
+          expires_at: string
           guardian_id: string
           id: string
           revoked_at: string | null
@@ -18839,6 +18840,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          expires_at?: string
           guardian_id: string
           id?: string
           revoked_at?: string | null
@@ -18847,6 +18849,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          expires_at?: string
           guardian_id?: string
           id?: string
           revoked_at?: string | null
@@ -47242,6 +47245,10 @@ export type Database = {
         Args: { p_department_id: string; p_staff_id: string }
         Returns: undefined
       }
+      prepare_invited_guardian_login: {
+        Args: { p_token: string }
+        Returns: boolean
+      }
       remove_staff_department: {
         Args: { p_department_id: string; p_staff_id: string }
         Returns: undefined
@@ -47850,7 +47857,7 @@ export type Database = {
         Returns: undefined
       }
       change_student_password: {
-        Args: { p_new_password: string }
+        Args: { p_current_password?: string; p_new_password: string }
         Returns: boolean
       }
       check_homework_load: {

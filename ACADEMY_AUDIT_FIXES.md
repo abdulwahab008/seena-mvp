@@ -26,10 +26,10 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 | | Critical | High | Medium | Low | Total |
 | --- | --- | --- | --- | --- | --- |
 | Findings | 4 | 41 | 65 | 28 | 138 |
-| Fixed | 2 | 4 | 2 | 1 | 9 |
+| Fixed | 2 | 4 | 6 | 2 | 14 |
 | Partial | 0 | 0 | 0 | 0 | 0 |
-| Needs owner | 0 | 0 | 0 | 0 | 0 |
-| Open | 2 | 37 | 63 | 27 | 129 |
+| Needs owner | 0 | 0 | 1 | 0 | 1 |
+| Open | 2 | 37 | 58 | 26 | 123 |
 
 ## Phase 0: stop-ship fixes
 
@@ -56,12 +56,12 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 
 | # | Id | Sev. | Finding | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 46 | SEC-07 (API-13) | Medium | Calendar token can be minted for any guardian without login; stored in plain text | Open |  |
-| 48 | SEC-09 (AUTH-02, COMM-06) | Medium | Anyone can forge an SMS opt-out for any parent | Open |  |
-| 51 | SEC-13 (AUTH-10) | Medium | Open self-registration gives strangers a signed-in session | Open |  |
-| 54 | PORTAL-03 | Medium | Tickets can be resolved, reopened or replied to by anyone with the id | Open |  |
-| 50 | SEC-12 | Medium | Any account can set a 6-character password without the old one | Open |  |
-| 113 | SEC-16 | Low | `campus_class_level` not classified for portal roles (the project's own test fails) | Open |  |
+| 46 | SEC-07 (API-13) | Medium | Calendar token can be minted for any guardian without login; stored in plain text | Fixed | A calendar link can be created only by the parent it belongs to or by that school's owner/principal; signed-out access removed. Only the SHA-256 of a link is stored, existing links were converted, and links now expire after one year. Migration `20270105030000`, test `audit_anonymous_access` (12 checks). |
+| 48 | SEC-09 (AUTH-02, COMM-06) | Medium | Anyone can forge an SMS opt-out for any parent | Fixed | The signed-out role can no longer insert inbound SMS; only the school's own leadership can use the "simulate a reply" tool, for their own school. A real provider webhook must use the service key. Test `audit_anonymous_access`. |
+| 51 | SEC-13 (AUTH-10) | Medium | Open self-registration gives strangers a signed-in session | Needs owner | Repo side done and verified locally: public sign-up is off in `supabase/config.toml`, strangers are refused (`signup_disabled`), and the guardian activation page now creates the invited login itself with the service key (browser tests for invite, claim and OTP login pass). **Owner action:** in the hosted Supabase project switch off Authentication > Sign In / Providers > "Allow new users to sign up" after this code is deployed. |
+| 54 | PORTAL-03 | Medium | Tickets can be resolved, reopened or replied to by anyone with the id | Fixed | Reply, resolve and reopen now check who the caller is to the ticket (campus staff, or the family that raised it); signed-out access removed; only staff resolve and write internal notes; a parent's message no longer counts as the first staff reply. Test `audit_anonymous_access` (17 checks). |
+| 50 | SEC-12 | Medium | Any account can set a 6-character password without the old one | Fixed | Only a student login can use it, the new password must be 10+ characters and different from the school-issued one, and a later change needs the current password. Form and action updated. Test `audit_anonymous_access` (8 checks). |
+| 113 | SEC-16 | Low | `campus_class_level` not classified for portal roles (the project's own test fails) | Fixed | `campus_class_level` and `staff_department` now refuse the parent and student roles; the project's own `portal_roles_boundary` test passes again. |
 
 ### Step 0.4: Next.js upgrade
 
