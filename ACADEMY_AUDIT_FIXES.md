@@ -1,0 +1,323 @@
+# Seena Academy — audit fix tracker
+
+**Goal:** close every finding in [`ACADEMY_AUDIT.md`](ACADEMY_AUDIT.md), in the order of its roadmap (section 14), with a test for each fix.
+
+Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit: a migration and/or code change plus a test that fails before the fix and passes after it.
+
+## Rules for every fix
+
+1. Read the real callers first (pages, server actions, other SQL functions, existing tests) so a legitimate flow is not broken.
+2. Database changes go in a new migration that sorts after the newest existing file. Never edit an old migration.
+3. Every security fix gets a pgTAP test that performs the attack and expects it to fail.
+4. Run the type check, the unit tests and the database tests before pushing.
+5. Update the status in this file in the same commit as the fix.
+
+## Status key
+
+| Status | Meaning |
+| --- | --- |
+| Open | Not started |
+| Fixed | Change made, test added, verified on the local stack |
+| Partial | Part of the finding is fixed; the rest is described in the notes |
+| Needs owner | Cannot be fixed in code alone: needs a decision, an account setting or a paid service |
+
+## Progress
+
+| | Critical | High | Medium | Low | Total |
+| --- | --- | --- | --- | --- | --- |
+| Findings | 4 | 41 | 65 | 28 | 138 |
+| Fixed | 0 | 0 | 0 | 0 | 0 |
+| Partial | 0 | 0 | 0 | 0 | 0 |
+| Needs owner | 0 | 0 | 0 | 0 | 0 |
+| Open | 4 | 41 | 65 | 28 | 138 |
+
+## Phase 0: stop-ship fixes
+
+### Step 0.1: Circulars, tax slabs, report views, template publishing
+
+| # | Id | Sev. | Finding | Status | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 1 | SEC-01 | Critical | Any user of another school, including a parent, can fetch a school's parents' names and phone numbers through the circular-audience function | Open |  |
+| 5 | SEC-02 (COMM-01) | High | Circular audience and attachment rows of any school can be read, deleted and inserted by another school's staff | Open |  |
+| 2 | SEC-03 (FIN-01) | Critical | Income-tax slabs are one global table that any school's owner can rewrite for everyone | Open |  |
+| 47 | SEC-08 | Medium | Anyone can publish any school's draft message template | Open |  |
+| 52 | SEC-14 (COMM-07) | Medium | Four messaging report views are readable without login | Open |  |
+| 111 | SEC-10 (PORTAL-06) | Low | Circular read receipts can be forged | Open |  |
+
+### Step 0.2: Money controls: wallet top-up, free ledger posting, payroll tables
+
+| # | Id | Sev. | Finding | Status | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 6 | SEC-04 (AUTH-04) | High | Any staff role can add unlimited SMS credit to the school wallet | Open |  |
+| 7 | SEC-05 (FIN-03) | High | An accountant alone can clear dues with no money, reason or approver; "adjustment" payments mark challans paid | Open |  |
+| 9 | FIN-02 | High | Payroll runs and lines are directly writable by accountant and HR manager, bypassing owner approval and lock | Open |  |
+
+### Step 0.3: Anonymous and self-service access
+
+| # | Id | Sev. | Finding | Status | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 46 | SEC-07 (API-13) | Medium | Calendar token can be minted for any guardian without login; stored in plain text | Open |  |
+| 48 | SEC-09 (AUTH-02, COMM-06) | Medium | Anyone can forge an SMS opt-out for any parent | Open |  |
+| 51 | SEC-13 (AUTH-10) | Medium | Open self-registration gives strangers a signed-in session | Open |  |
+| 54 | PORTAL-03 | Medium | Tickets can be resolved, reopened or replied to by anyone with the id | Open |  |
+| 50 | SEC-12 | Medium | Any account can set a 6-character password without the old one | Open |  |
+| 113 | SEC-16 | Low | `campus_class_level` not classified for portal roles (the project's own test fails) | Open |  |
+
+### Step 0.4: Next.js upgrade
+
+| # | Id | Sev. | Finding | Status | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 8 | SEC-06 (PLAT-02) | High | Known Next.js sign-in-gate bypass works on this build; framework is behind on 4 critical advisories | Open |  |
+
+### Step 0.5: Scheduling and background work
+
+| # | Id | Sev. | Finding | Status | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 4 | PLAT-01 (DB-03, FIN-12) | Critical | Scheduled work probably does not run in production; SMS leaves once a day | Open |  |
+| 28 | API-02 (COMM-04) | High | Outbound messages run once a day, 100 per run, for all schools | Open |  |
+| 29 | API-03 (COMM-05) | High | Messages can be stuck in "claimed" forever | Open |  |
+| 35 | DB-02 | High | GPS and audit partitions run out; no default partition for GPS | Open |  |
+| 39 | REL-03 (API-07) | High | Background nudges are fire-and-forget; exports and paper requests have no schedule | Open |  |
+
+### Step 0.6: Promotion closes last year's enrolment
+
+| # | Id | Sev. | Finding | Status | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 3 | ACAD-01 | Critical | Promotion leaves last year's enrolment active: two active enrolments per student, broken profiles, double counts | Open |  |
+
+### Step 0.7: Database test suite green
+
+| # | Id | Sev. | Finding | Status | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 100 | TEST-02 | Medium | Database test suite is red on 4 files | Open |  |
+
+## Phase 1: make daily work safe and fast
+
+### Step 1.8: Five quickest click wins
+
+| # | Id | Sev. | Finding | Status | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 42 | UX-03 | High | The busiest screens ask for avoidable clicks and accept no context | Open |  |
+| 135 | UX-12 | Low | Search results stop one step short of the record | Open |  |
+
+### Step 1.9: Loading, error, not-found and no-access screens; set-up dead ends
+
+| # | Id | Sev. | Finding | Status | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 33 | ARCH-03 (UX-01) | High | No loading, error or not-found screens; failed queries look like empty data | Open |  |
+| 44 | UX-05 | High | Dead ends at set-up (cash counter, class-teacher assignment) | Open |  |
+| 91 | ARCH-04 | Medium | Three access layers disagree; 193 of 249 staff pages open for a class teacher by URL | Open |  |
+
+### Step 1.10: Error tracking, health endpoint, alerts
+
+| # | Id | Sev. | Finding | Status | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 38 | REL-01 (API-14) | High | No error tracking, logging, health check or alerts | Open |  |
+
+### Step 1.11: Cache the session context per request
+
+| # | Id | Sev. | Finding | Status | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 32 | ARCH-01 (PERF-02) | High | 18 to 29 sequential back-end calls per page; nothing cached | Open |  |
+
+### Step 1.12: Messaging correctness
+
+| # | Id | Sev. | Finding | Status | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 30 | COMM-03 | High | Opt-outs, quiet hours, wallet debit and fallback are never applied at send time | Open |  |
+| 31 | API-01 | High | Digests are marked sent by a development stub | Open |  |
+| 15 | COMM-02 | High | Any staff role can queue arbitrary SMS to any number and read the whole outbox, including activation links | Open |  |
+
+### Step 1.13: Fee correctness
+
+| # | Id | Sev. | Finding | Status | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 16 | FIN-04 | High | A challan's amount due includes a frozen copy of older arrears, inflating what the counter and gateway ask for | Open |  |
+| 17 | FIN-05 (DB-10) | High | Challan numbers repeat across campuses of one school | Open |  |
+| 20 | FIN-08 | High | Late fees are never posted | Open |  |
+| 74 | FIN-09 | Medium | Payment reversal touches only the ledger | Open |  |
+| 77 | FIN-13 | Medium | Challans cannot be generated or printed by class; batch fails above 400 | Open |  |
+
+### Step 1.14: Payroll and leave correctness
+
+| # | Id | Sev. | Finding | Status | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 18 | FIN-06 | High | Loan recovery is not capped by pay while net pay is floored at zero | Open |  |
+| 19 | FIN-07 | High | No way to mark a payroll run paid | Open |  |
+| 21 | HR-04 | High | Approved leave can be self-cancelled after it was taken | Open |  |
+| 22 | HR-05 | High | Unpaid leave spanning two months is deducted in full twice | Open |  |
+
+### Step 1.15: Exam safety
+
+| # | Id | Sev. | Finding | Status | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 24 | ACAD-03 | High | Paper set-up can be changed or deleted after marks are entered or approved | Open |  |
+| 25 | ACAD-04 | High | No "release results" step; parents see results section by section as marks are approved | Open |  |
+| 26 | ACAD-05 | High | Mark grid can silently lose typed marks on a dropped connection | Open |  |
+| 14 | ACAD-02 | High | Whole-class mark sheets readable by any campus user | Open |  |
+
+### Step 1.16: Family privacy
+
+| # | Id | Sev. | Finding | Status | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 11 | PORTAL-01 | High | A parent blocked by the office can re-link the child himself | Open |  |
+| 10 | AUTH-01 | High | Guardian invite preview reveals the full phone; activation does not prove the phone was verified | Open |  |
+| 53 | PORTAL-02 | Medium | Guardian CNIC and phones readable by the other parent and by every staff role | Open |  |
+| 12 | HR-02 | High | Audit log shows salaries, bank details, loans and CNICs to principals | Open |  |
+
+### Step 1.17: 1,000-row limits
+
+| # | Id | Sev. | Finding | Status | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 36 | DB-04 (REL-02) | High | Lists and totals silently stop at 1,000 rows | Open |  |
+
+### Step 1.18: Admissions
+
+| # | Id | Sev. | Finding | Status | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 27 | ACAD-06 | High | A principal cannot complete a walk-in admission or enrol from an offer | Open |  |
+| 72 | ACAD-13 | Medium | Applications cannot be rejected or withdrawn | Open |  |
+| 73 | ACAD-14 | Medium | Walk-in admission records unverified documents as verified; no father's name | Open |  |
+
+## Phase 2: structure
+
+### Step 2.19: Navigation and dashboards
+
+| # | Id | Sev. | Finding | Status | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 41 | UX-02 | High | The menu does not fit the product: 185 items for a principal, nothing remembered | Open |  |
+| 43 | UX-04 | High | Dashboards do not lead to the work; approvals scattered over 20 screens | Open |  |
+
+### Step 2.21: Lists, forms, design consistency
+
+| # | Id | Sev. | Finding | Status | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 104 | UX-07 | Medium | Lists cannot be sorted or paged; filters need an extra click | Open |  |
+| 105 | UX-08 | Medium | Four form patterns; weak validation; date picker; no type-ahead | Open |  |
+| 106 | UX-09 | Medium | Design drift between modules | Open |  |
+
+### Step 2.22: Parent portal and Urdu
+
+| # | Id | Sev. | Finding | Status | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 45 | UX-06 | High | No Urdu or right-to-left in the staff app; portal Urdu on 8 of 25 pages | Open |  |
+| 108 | UX-11 (PORTAL-05) | Medium | Parent portal is hard to use on a small phone | Open |  |
+
+### Step 2.23: Systematic security guard and grants
+
+| # | Id | Sev. | Finding | Status | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 112 | SEC-15 | Low | Anonymous role holds grants on about 524 tables and 30 privileged functions | Open |  |
+| 13 | AUTH-14 (HR-01) | High | A school-level super admin can change plan and modules of any school | Open |  |
+| 114 | AUTH-09 | Low | HR manager can pre-set a staff login role of owner | Open |  |
+| 57 | AUTH-07 | Medium | Forced password change enforced on pages only | Open |  |
+| 55 | AUTH-05 | Medium | Test simulators are live in production | Open |  |
+
+### Step 2.24: Two-factor, lockout in auth, security headers
+
+| # | Id | Sev. | Finding | Status | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 56 | AUTH-06 | Medium | No two-factor sign-in; password policy is length only | Open |  |
+| 49 | SEC-11 (AUTH-03) | Medium | Login lockout is bypassed by calling the auth API directly | Open |  |
+| 64 | PLAT-04 | Medium | No security headers | Open |  |
+
+### Step 2.25: PDF pipeline
+
+| # | Id | Sev. | Finding | Status | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 37 | PERF-03 (ARCH-06) | High | PDFs rendered by a browser inside the request; Urdu PDF font missing | Open |  |
+| 127 | API-15 | Low | PDF cost: no browser pool, re-rendering, missing time limits | Open |  |
+| 137 | PLAT-06 | Low | PDF browser packages pinned and untested as a pair | Open |  |
+
+### Step 2.26: Audit trigger and audit coverage
+
+| # | Id | Sev. | Finding | Status | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 34 | DB-01 (PERF-01) | High | Audit trigger makes every write in a school wait in one queue | Open |  |
+| 96 | DB-11 | Medium | Audit coverage uneven: 271 tables unaudited, pay data unredacted | Open |  |
+
+### Step 2.27: Module switches and custom roles
+
+| # | Id | Sev. | Finding | Status | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 80 | HR-06 (ARCH-05) | Medium | Module switches hide menus but enforce almost nothing | Open |  |
+| 81 | HR-07 | Medium | Custom roles do nothing and cannot be assigned | Open |  |
+| 86 | HR-15 | Medium | Menu and function roles disagree; no storekeeper or warden role | Open |  |
+
+### Step 2.28: Staging, migrations, documentation, legacy app
+
+| # | Id | Sev. | Finding | Status | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 40 | PLAT-03 (DB-06, DB-07) | High | Future-dated migrations, no staging, no safe-migration rules | Open |  |
+| 98 | PLAT-05 | Medium | No backup, rollback or staging procedure | Open |  |
+| 130 | ARCH-10 | Low | Two products in one repository; no Academy documentation | Open |  |
+| 103 | TEST-05 | Medium | Legacy app fails type check with 439 errors and is not in CI | Open |  |
+| 99 | TEST-01 | Medium | CI is one serial job near its time limit; retries hide flaky tests | Open |  |
+| 101 | TEST-03 | Medium | No lint step or lint configuration | Open |  |
+| 102 | TEST-04 | Medium | No dependency, type-drift or migration checks in CI | Open |  |
+| 133 | DB-15 | Low | `seed.sql` is referenced but missing | Open |  |
+
+### Step 2.29: Webhook and integration hardening
+
+| # | Id | Sev. | Finding | Status | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 58 | API-05 | Medium | School-written certificate HTML runs in a headless browser with scripts and network | Open |  |
+| 59 | API-06 | Medium | SMS gateway address allows requests to internal hosts | Open |  |
+| 60 | API-08 (AUTH-08, FIN-16) | Medium | Payment webhook: owner-named signing key, global transaction ids, swallowed bad amounts | Open |  |
+| 63 | API-12 (COMM-08, HR-09) | Medium | Receipt and GPS webhooks: one shared secret, school id unsigned; WhatsApp payload not handled | Open |  |
+| 61 | API-09 (PORTAL-04) | Medium | Public enquiry and certificate-check rate limits can be bypassed | Open |  |
+| 62 | API-10 | Medium | Public branding route serves signature and stamp images | Open |  |
+| 89 | API-04 | Medium | Exam-paper callback is unreachable behind the sign-in gate | Open |  |
+| 90 | API-11 | Medium | One exam-paper pipeline returns placeholder questions in production | Open |  |
+| 124 | HR-21 | Low | Biometric device serials are unique globally, not per school | Open |  |
+
+## Phase 3 and backlog
+
+Everything not named in a roadmap step above. Worked through after Phases 0 to 2, highest severity first.
+
+| # | Id | Sev. | Finding | Status | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 23 | HR-03 (DB-12) | High | Retention purge has no hold, approval or opt-in | Open |  |
+| 65 | HR-08 | Medium | Report previews and a CSV route export personal data without audit | Open |  |
+| 66 | HR-11 | Medium | Grievance handlers can close complaints about themselves; table not audited | Open |  |
+| 67 | ACAD-07 | Medium | Attendance percentage: fixed Sunday weekend, counts future days, two formulas | Open |  |
+| 68 | ACAD-08 | Medium | A missed register cannot be back-filled; only class teacher, owner or principal can mark | Open |  |
+| 69 | ACAD-09 | Medium | Attendance function accepts future dates and non-school days | Open |  |
+| 70 | ACAD-10 | Medium | Approved student leave never reaches the register or SMS logic | Open |  |
+| 71 | ACAD-11 | Medium | Promotion ignores promotion decisions; detained students become silent errors | Open |  |
+| 75 | FIN-10 | Medium | Bad-debt write-off has no campus check and no second approver | Open |  |
+| 76 | FIN-11 | Medium | General ledger drifts from the fee ledger; accountant alone closes the year | Open |  |
+| 78 | FIN-14 | Medium | Staff loans are self-approved; payoff is racy | Open |  |
+| 79 | FIN-17 | Medium | Back-dated payments alter closed days | Open |  |
+| 82 | HR-10 | Medium | HR manager's Add Staff fails when an email is entered | Open |  |
+| 83 | HR-12 | Medium | Leave balances: no automatic grants, lifetime carry-forward, editable ledger | Open |  |
+| 84 | HR-13 | Medium | Staff exit does not check library loans or timetable | Open |  |
+| 85 | HR-14 | Medium | Library fines are a separate, unreconciled cash record | Open |  |
+| 87 | HR-16 | Medium | "Export school data" is incomplete and not restorable | Open |  |
+| 88 | HR-17 | Medium | Suspending a school does not stop its background processing | Open |  |
+| 92 | ARCH-07 (REL-04) | Medium | Multi-step saves from TypeScript can half-apply | Open |  |
+| 93 | ARCH-08 | Medium | App hosted in Tokyo for users in Pakistan | Open |  |
+| 94 | DB-05 (PERF-04) | Medium | 924 foreign keys without an index; none on `guardian.auth_user_id` | Open |  |
+| 95 | DB-08 | Medium | Some tables have no school column | Open |  |
+| 97 | PERF-05 | Medium | Query-in-a-loop on a dozen pages and actions | Open |  |
+| 107 | UX-10 | Medium | Accessibility gaps | Open |  |
+| 109 | FE-03 | Medium | Offline cover is narrow; offline queue shared per device | Open |  |
+| 110 | FE-04 | Medium | Pages refresh twice after saves; 39 separate error mappers | Open |  |
+| 115 | AUTH-11 | Low | Census file path is not prefix-checked | Open |  |
+| 116 | AUTH-12 | Low | Two uploads are written before the permission check | Open |  |
+| 117 | AUTH-13 | Low | Login messages reveal whether a username exists; GR login is not school-scoped | Open |  |
+| 118 | ACAD-15 | Low | Sessions can overlap; no pre-check before switching session | Open |  |
+| 119 | ACAD-16 | Low | Small scope gaps: roll numbers, correction approval, offer expiry date | Open |  |
+| 120 | FIN-18 | Low | Concession approval has no requester-is-not-approver rule | Open |  |
+| 121 | FIN-19 | Low | Money parsed with floating point in payroll and expense actions | Open |  |
+| 122 | HR-18 | Low | Transport seats counted only on the start date | Open |  |
+| 123 | HR-19 | Low | Stock valuation uses a lifetime average; receipts post nothing to the ledger | Open |  |
+| 125 | HR-22 | Low | "Teachable subjects" in Add Staff is never saved | Open |  |
+| 126 | HR-23 | Low | No report has student, class and balance together | Open |  |
+| 128 | API-16 | Low | Small API items: GPS batch abort, CSV formula guard, gate matcher | Open |  |
+| 129 | ARCH-09 | Low | Heavy client code; nothing lazy-loaded | Open |  |
+| 131 | DB-13 | Low | 9 policies evaluate the tenant helper per row | Open |  |
+| 132 | DB-14 | Low | 22 duplicate index groups; 6 views without invoker rights | Open |  |
+| 134 | DB-16 | Low | Typed client bypassed 210 times | Open |  |
+| 136 | UX-13 | Low | Product name and internal wording inconsistent | Open |  |
+| 138 | PORTAL-08 | Low | Claim and token hardening: device lock by cookie, family lock-out, non-Pakistan numbers refused | Open |  |
