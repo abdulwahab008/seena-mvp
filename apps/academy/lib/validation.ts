@@ -1229,7 +1229,7 @@ const optionalBellRuleDate = z.preprocess(
 export const createDateRangeBellRuleSchema = z
   .object({
     shift: z.enum(BELL_SHIFTS),
-    bellTemplateId: z.string().uuid('Choose a template'),
+    bellTemplateId: z.string().uuid('Choose a timing'),
     weekday: z.preprocess(
       (v) => (v === '' || v === null || v === undefined || v === 'ANY' ? undefined : v),
       z.coerce.number().int().min(0).max(6).optional(),

@@ -58,7 +58,7 @@ test('a Principal activates a Ramadan window, is blocked from an overlapping one
 
   await createTemplate(page, 'Regular Morning', '08:00', '08:40', true);
   await createTemplate(page, 'Ramadan Day', '08:00', '08:30', false);
-  await page.getByText('Special days').click();
+  await page.getByText('Ramadan and other date ranges').click();
 
   await expect(page.getByTestId('no-date-rules')).toBeVisible();
 
@@ -68,15 +68,13 @@ test('a Principal activates a Ramadan window, is blocked from an overlapping one
   await page.getByRole('option', { name: 'Ramadan Day' }).click();
   await page.getByTestId('override-date-from').fill('2027-02-18');
   await page.getByTestId('override-date-to').fill('2027-03-19');
-  await page.getByLabel('Ramadan note').fill('Ramadan 1448');
+  await page.getByLabel('Note (optional)').fill('Ramadan 1448');
   await page.getByTestId('create-date-rule-button').click();
-  await expect(page.getByText('Override activated.')).toBeVisible();
+  await expect(page.getByText('Timing set for those dates.')).toBeVisible();
 
   const overrideRow = page.locator('[data-testid^="date-rule-row-"]');
   await expect(overrideRow).toContainText('2027-02-18 → 2027-03-19');
   await expect(overrideRow).toContainText('Ramadan Day');
-  // Above FR-F02's weekday rules, so a Ramadan Friday takes Ramadan timings.
-  await expect(overrideRow).toContainText('precedence 100');
 
   // AC5: a second override of the same precedence overlapping the first
   // is genuinely ambiguous and is refused.
@@ -85,7 +83,7 @@ test('a Principal activates a Ramadan window, is blocked from an overlapping one
   await page.getByTestId('override-date-from').fill('2027-03-01');
   await page.getByTestId('override-date-to').fill('2027-04-01');
   await page.getByTestId('create-date-rule-button').click();
-  await expect(page.getByText('Another override of the same precedence already covers part of this date range.')).toBeVisible();
+  await expect(page.getByText('Another date range already covers some of these dates. Change or remove it first.')).toBeVisible();
 
   // AC2: the sighting shifts the start by a day and the Principal
   // corrects the range the next morning.
@@ -97,6 +95,6 @@ test('a Principal activates a Ramadan window, is blocked from an overlapping one
   await expect(overrideRow).toContainText('2027-02-19 → 2027-03-19');
 
   await overrideRow.getByRole('button', { name: 'Remove' }).click();
-  await expect(page.getByText('Override removed.')).toBeVisible();
+  await expect(page.getByText('Date range removed.')).toBeVisible();
   await expect(page.getByTestId('no-date-rules')).toBeVisible();
 });

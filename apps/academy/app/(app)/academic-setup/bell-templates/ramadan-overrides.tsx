@@ -126,7 +126,7 @@ function RemoveOverrideButton({ id }: { id: string }) {
     startTransition(async () => {
       const result = await deleteBellCalendarRule(id, { error: null }, new FormData());
       if (result.error) toast.error(result.error);
-      else toast.success('Override removed.');
+      else toast.success('Date range removed.');
     });
   };
   return (
@@ -167,14 +167,15 @@ export function RamadanOverrides({
     if (values.weekday !== undefined) fd.set('weekday', String(values.weekday));
     fd.set('dateFrom', values.dateFrom);
     if (values.dateTo) fd.set('dateTo', values.dateTo);
-    fd.set('precedence', String(values.precedence));
+    // Above the weekday timings (50); a weekday-only range sits above the every-day range around it.
+    fd.set('precedence', values.weekday !== undefined ? '110' : '100');
     if (values.note) fd.set('note', values.note);
 
     startTransition(async () => {
       const result = await createDateRangeBellRule(campusId, { error: null }, fd);
       if (result.error) toast.error(result.error);
       else {
-        toast.success('Override activated.');
+        toast.success('Timing set for those dates.');
         reset(DEFAULT_VALUES);
       }
     });
@@ -182,11 +183,9 @@ export function RamadanOverrides({
 
   return (
     <div className="space-y-3">
-      <h2 className="text-lg font-medium">Ramadan &amp; Date-range Overrides</h2>
       <p className="text-sm text-muted-foreground">
-        Switch the campus onto a different bell template for a date range. It outranks the weekday rules above, and
-        reverts on its own the day after the range ends. Leave the weekday blank for every day in the range; set one for a
-        shorter-still Ramadan Jumma (give it a higher precedence than the general Ramadan rule).
+        Use a different timing between two dates, for example during Ramadan. It goes back to normal on its own the day
+        after. Choose a weekday to use it only on that day, for example a shorter Ramadan Friday.
       </p>
       <form
         onSubmit={onSubmit}
@@ -195,7 +194,7 @@ export function RamadanOverrides({
         noValidate
       >
         <div className="space-y-1">
-          <Label htmlFor="override-shift">Override shift</Label>
+          <Label htmlFor="override-shift">Shift</Label>
           <Controller
             control={control}
             name="shift"
@@ -216,14 +215,14 @@ export function RamadanOverrides({
           />
         </div>
         <div className="space-y-1">
-          <Label htmlFor="override-template">Override template</Label>
+          <Label htmlFor="override-template">Timing</Label>
           <Controller
             control={control}
             name="bellTemplateId"
             render={({ field }) => (
               <Select value={field.value ?? ''} onValueChange={field.onChange}>
                 <SelectTrigger data-testid="override-template-trigger">
-                  <SelectValue placeholder="Choose template" />
+                  <SelectValue placeholder="Choose timing" />
                 </SelectTrigger>
                 <SelectContent>
                   {shiftTemplates.map((t) => (
@@ -238,7 +237,7 @@ export function RamadanOverrides({
           {errors.bellTemplateId && <p className="text-xs text-destructive">{errors.bellTemplateId.message}</p>}
         </div>
         <div className="space-y-1">
-          <Label htmlFor="override-date-from">Override from</Label>
+          <Label htmlFor="override-date-from">From</Label>
           <Controller
             control={control}
             name="dateFrom"
@@ -257,7 +256,7 @@ export function RamadanOverrides({
           {errors.dateFrom && <p className="text-xs text-destructive">{errors.dateFrom.message}</p>}
         </div>
         <div className="space-y-1">
-          <Label htmlFor="override-date-to">Override to</Label>
+          <Label htmlFor="override-date-to">To</Label>
           <Controller
             control={control}
             name="dateTo"
@@ -301,21 +300,17 @@ export function RamadanOverrides({
           />
         </div>
         <div className="space-y-1">
-          <Label htmlFor="override-precedence">Override precedence</Label>
-          <Input id="override-precedence" type="number" data-testid="override-precedence-input" {...register('precedence')} />
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="override-note">Ramadan note</Label>
+          <Label htmlFor="override-note">Note (optional)</Label>
           <Input id="override-note" placeholder="Ramadan 1448" {...register('note')} />
         </div>
         <Button type="submit" disabled={pending} data-testid="create-date-rule-button" className="col-span-full w-fit">
-          {pending ? 'Saving…' : 'Activate override'}
+          {pending ? 'Saving…' : 'Use this timing'}
         </Button>
       </form>
 
       {rules.length === 0 ? (
         <p className="text-sm text-muted-foreground" data-testid="no-date-rules">
-          No date-range overrides active.
+          No date ranges set.
         </p>
       ) : (
         <div className="space-y-2">
@@ -331,7 +326,7 @@ export function RamadanOverrides({
                     </span>
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    {r.bell_template?.name} · precedence {r.precedence}
+                    {r.bell_template?.name}
                     {r.note ? ` · ${r.note}` : ''}
                   </p>
                 </div>

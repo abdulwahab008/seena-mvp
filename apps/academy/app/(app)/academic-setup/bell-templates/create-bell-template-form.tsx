@@ -20,7 +20,39 @@ const TIME = 'tabular-nums [&::-webkit-calendar-picker-indicator]:ml-auto [&::-w
 const day = (rows: [Segment['kind'], string, string][]): Segment[] => rows.map(([kind, startTime, endTime]) => ({ kind, startTime, endTime }));
 
 // Common Pakistani school days: assembly, eight 40-minute periods and one break, or a shorter seven-period day.
-const PRESETS: { name: string; note: string; segments: Segment[] }[] = [
+type Preset = { name: string; note: string; segments: Segment[] };
+
+const AFTERNOON_PRESETS: Preset[] = [
+  {
+    name: '12:30 to 5:30',
+    note: 'Seven 40-minute periods and a 20-minute break.',
+    segments: day([
+      ['TEACHING', '12:30', '13:10'],
+      ['TEACHING', '13:10', '13:50'],
+      ['TEACHING', '13:50', '14:30'],
+      ['TEACHING', '14:30', '15:10'],
+      ['BREAK', '15:10', '15:30'],
+      ['TEACHING', '15:30', '16:10'],
+      ['TEACHING', '16:10', '16:50'],
+      ['TEACHING', '16:50', '17:30'],
+    ]),
+  },
+  {
+    name: '1:00 to 5:30',
+    note: 'Six 40-minute periods and a 30-minute break.',
+    segments: day([
+      ['TEACHING', '13:00', '13:40'],
+      ['TEACHING', '13:40', '14:20'],
+      ['TEACHING', '14:20', '15:00'],
+      ['BREAK', '15:00', '15:30'],
+      ['TEACHING', '15:30', '16:10'],
+      ['TEACHING', '16:10', '16:50'],
+      ['TEACHING', '16:50', '17:30'],
+    ]),
+  },
+];
+
+const PRESETS: Preset[] = [
   {
     name: '7:30 to 1:30',
     note: 'Assembly, eight 40-minute periods and a 25-minute break.',
@@ -91,16 +123,30 @@ function save(campusId: string, values: CreateBellTemplateInput) {
  * Ready-made school days. The first one a school picks becomes its main timing (code REGULAR); picked
  * later from "Add another timing", a preset is saved under its own name.
  */
-export function StandardTimingsCard({ campusId, first = true, makeDefault = true }: { campusId: string; first?: boolean; makeDefault?: boolean }) {
+export function StandardTimingsCard({
+  campusId,
+  first = true,
+  defaultShifts = ['MORNING', 'AFTERNOON'],
+  afternoon = false,
+}: {
+  campusId: string;
+  first?: boolean;
+  /** Shifts that have no main timing yet: a ready-made timing saved for one becomes its main timing. */
+  defaultShifts?: string[];
+  /** The campus runs an afternoon shift, so offer afternoon timings too. */
+  afternoon?: boolean;
+}) {
   const [pending, startTransition] = useTransition();
+  const [shift, setShift] = useState<'MORNING' | 'AFTERNOON'>('MORNING');
   const [chosen, setChosen] = useState(0);
-  const preset = PRESETS[chosen]!;
+  const presets = shift === 'AFTERNOON' ? AFTERNOON_PRESETS : PRESETS;
+  const preset = presets[chosen] ?? presets[0]!;
   let period = 0;
 
   const onClick = () =>
     startTransition(async () => {
-      const code = first ? 'REGULAR' : codeFromName(preset.name);
-      const result = await save(campusId, { shift: 'MORNING', code, name: preset.name, segments: preset.segments, isDefault: makeDefault });
+      const code = shift === 'AFTERNOON' ? `PM_${codeFromName(preset.name)}` : first ? 'REGULAR' : codeFromName(preset.name);
+      const result = await save(campusId, { shift, code, name: preset.name, segments: preset.segments, isDefault: defaultShifts.includes(shift) });
       if (result.error) toast.error(result.error);
       else toast.success(`${preset.name} saved. You can change any time.`);
     });
@@ -111,8 +157,27 @@ export function StandardTimingsCard({ campusId, first = true, makeDefault = true
         <h2 className="font-semibold">{first ? 'Start with standard timings' : 'Ready-made timings'}</h2>
         <p className="text-sm text-muted-foreground">Pick the school day closest to yours. You can change any time after saving.</p>
       </div>
+      {afternoon && (
+        <div className="flex gap-2" role="radiogroup" aria-label="Shift">
+          {(['MORNING', 'AFTERNOON'] as const).map((s) => (
+            <button
+              key={s}
+              type="button"
+              role="radio"
+              aria-checked={s === shift}
+              onClick={() => {
+                setShift(s);
+                setChosen(0);
+              }}
+              className={`rounded-md border px-3 py-1 text-xs ${s === shift ? 'border-primary bg-primary/5 text-primary' : 'hover:bg-muted'}`}
+            >
+              {SHIFT_LABELS[s]} shift
+            </button>
+          ))}
+        </div>
+      )}
       <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Standard timings">
-        {PRESETS.map((p, i) => (
+        {presets.map((p, i) => (
           <button
             key={p.name}
             type="button"
