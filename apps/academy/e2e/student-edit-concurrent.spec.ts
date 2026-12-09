@@ -38,4 +38,12 @@ test('two people editing different fields of one student both keep their change'
 
   const { data: saved } = await admin.from('student').select('father_name_en, name_ur').eq('id', student.id).single();
   expect(saved).toEqual({ father_name_en: 'Imran Khan', name_ur: 'کنکرنٹ' });
+
+  // Religion decides Islamiyat or Ethics, and is kept like any other field.
+  await b.reload();
+  await b.getByTestId('edit-student').click();
+  await b.getByLabel('Religion').selectOption('Christianity');
+  await b.getByRole('button', { name: 'Save' }).click();
+  await expect(b.getByText('Student details saved.')).toBeVisible();
+  await expect.poll(async () => (await admin.from('student').select('religion').eq('id', student.id).single()).data?.religion).toBe('Christianity');
 });
