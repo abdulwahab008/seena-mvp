@@ -58,8 +58,10 @@ export type PeriodRow = {
   periodNo: number;
   sectionName: string;
   subjectCode: string;
+  substitutionId: string | null;
   substitutionStatus: 'active' | 'review' | null;
   substituteName: string | null;
+  time: string | null;
 };
 
 // AC1: every period the absent teacher owns that weekday, with today's
@@ -89,8 +91,8 @@ export async function loadPeriodsForTeacher(
   const slotIds = (slots ?? []).map((s) => s.id);
   const { data: subs, error: subsError } =
     slotIds.length > 0
-      ? await supabase.from('timetable_substitution').select('slot_id, status, substitute_staff_id').eq('sub_date', date).in('slot_id', slotIds)
-      : { data: [] as { slot_id: string; status: string; substitute_staff_id: string }[], error: null };
+      ? await supabase.from('timetable_substitution').select('id, slot_id, status, substitute_staff_id').eq('sub_date', date).in('slot_id', slotIds)
+      : { data: [] as { id: string; slot_id: string; status: string; substitute_staff_id: string }[], error: null };
   if (subsError) return { error: "Could not load today's substitutions.", periods: [] };
 
   const names = await resolveFullNames(
@@ -98,6 +100,12 @@ export async function loadPeriodsForTeacher(
     (subs ?? []).map((s) => s.substitute_staff_id)
   );
   const subBySlot = new Map((subs ?? []).map((s) => [s.slot_id, s]));
+  // The teacher's own week gives each period's time on that date (its day's own timing included).
+  const { data: week } = await supabase.rpc('teacher_timetable', { p_staff_id: staffUserId, p_week_start: date });
+  const timeOf = (periodNo: number) => {
+    const t = (week ?? []).find((w) => w.occurs_on === date && w.period_no === periodNo && !w.is_substitution);
+    return t ? `${t.start_time.slice(0, 5)}–${t.end_time.slice(0, 5)}` : null;
+  };
 
   const periods: PeriodRow[] = (slots ?? [])
     .map((s) => {
@@ -107,8 +115,10 @@ export async function loadPeriodsForTeacher(
         periodNo: s.period_no,
         sectionName: one(s.section)?.name ?? '',
         subjectCode: one(s.subject)?.code ?? '',
+        substitutionId: sub?.id ?? null,
         substitutionStatus: (sub?.status as 'active' | 'review' | undefined) ?? null,
         substituteName: sub ? (names.get(sub.substitute_staff_id) ?? null) : null,
+        time: timeOf(s.period_no),
       };
     })
     .sort((a, b) => a.periodNo - b.periodNo);
@@ -210,6 +220,56 @@ export async function assignSubstitution(input: {
     return { error: 'Could not assign this substitute.' };
   }
 
+  revalidatePath('/academic-setup/substitutions');
+  return { error: null };
+}
+
+/** Gives each uncovered period the best free teacher the suggestions offer, as if picked by hand. */
+export async function coverAllPeriods(input: { campusId: string; staffUserId: string; subDate: string; reason: string }): Promise<{ error: string | null; covered: number; left: number }> {
+  const { periods, error } = await loadPeriodsForTeacher(input.campusId, input.staffUserId, input.subDate);
+  if (error) return { error, covered: 0, left: 0 };
+  let covered = 0;
+  let left = 0;
+  for (const p of periods.filter((x) => !x.substituteName)) {
+    const { candidates } = await loadCandidates(p.slotId, input.subDate);
+    const best = candidates.find((c) => c.isFree);
+    const result = best ? await assignSubstitution({ slotId: p.slotId, subDate: input.subDate, substituteStaffId: best.staffId, reason: input.reason }) : null;
+    if (result && !result.error) covered++;
+    else left++;
+  }
+  revalidatePath('/academic-setup/substitutions');
+  return { error: null, covered, left };
+}
+
+export type TeacherOption = { staffId: string; userId: string; fullName: string };
+
+/** Teachers with lessons on this campus, for marking one absent from this screen. */
+export async function loadCampusTeachers(campusId: string): Promise<TeacherOption[]> {
+  const supabase = await supabaseServer();
+  const { data: slots } = await supabase.from('timetable_slot').select('staff_id').eq('campus_id', campusId).not('staff_id', 'is', null);
+  const userIds = Array.from(new Set((slots ?? []).map((s) => s.staff_id!)));
+  if (userIds.length === 0) return [];
+  const { data } = await supabase.from('staff').select('id, user_id, full_name').in('user_id', userIds).order('full_name');
+  return (data ?? []).filter((s) => s.user_id).map((s) => ({ staffId: s.id, userId: s.user_id!, fullName: s.full_name }));
+}
+
+export async function markTeacherAbsent(campusId: string, date: string, staffId: string): Promise<{ error: string | null }> {
+  const supabase = await supabaseServer();
+  const { data, error } = await supabase.rpc('mark_staff_attendance_bulk', {
+    p_campus_id: campusId,
+    p_date: date,
+    p_rows: [{ staff_id: staffId, status: 'absent' }],
+  });
+  if (error) return { error: error.message.includes('FORBIDDEN') ? 'You do not have permission to mark staff attendance.' : 'Could not mark this teacher absent.' };
+  if (JSON.stringify(data ?? '').includes(staffId)) return { error: 'This teacher is on approved leave that day already.' };
+  revalidatePath('/academic-setup/substitutions');
+  return { error: null };
+}
+
+export async function setCoverOutcome(id: string, keep: boolean): Promise<{ error: string | null }> {
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc('set_substitution_outcome', { p_id: id, p_keep: keep });
+  if (error) return { error: error.message.includes('FORBIDDEN') ? 'You do not have permission to change covers.' : 'Could not change this cover.' };
   revalidatePath('/academic-setup/substitutions');
   return { error: null };
 }

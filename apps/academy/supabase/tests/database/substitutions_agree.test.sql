@@ -1,7 +1,7 @@
 -- Substitution suggestions leave out teachers who are away or gone, saving follows the same rules
 -- and refuses holidays, and only the substitute marks a covered period.
 begin;
-select plan(7);
+select plan(10);
 
 select public.provision_tenant('test-subs-agree', 'Subs Co', 'owner@subsagree.test') as tenant_id \gset
 select id as campus_id from public.campus where tenant_id = :'tenant_id' \gset
@@ -67,6 +67,17 @@ insert into public.holiday_calendar (tenant_id, campus_id, holiday_date, name) v
 set local role authenticated;
 select throws_ok(format('select public.create_substitution(%L, %L, %L)', :'slot', :'mon'::date + 7, :'b_uid'), '23514', 'SUB_DATE_HOLIDAY',
   'no cover is given on a holiday');
+
+-- A cover flagged for review can be kept, and any cover can be removed (by the people who assign them).
+select id as sub_id from public.timetable_substitution where slot_id = :'slot' and sub_date = :'mon' \gset
+update public.timetable_substitution set status = 'review' where id = :'sub_id';
+select public.set_substitution_outcome(:'sub_id'::uuid, true);
+select is((select status::text from public.timetable_substitution where id = :'sub_id'), 'active', 'a reviewed cover can be kept');
+select set_config('request.jwt.claims', json_build_object('tenant_id', :'tenant_id', 'app_role', 'subject_teacher', 'campus_ids', json_build_array(:'campus_id'), 'sub', :'b_uid')::text, true);
+select throws_ok(format('select public.set_substitution_outcome(%L, false)', :'sub_id'), '42501', 'FORBIDDEN', 'a teacher cannot remove a cover');
+select set_config('request.jwt.claims', json_build_object('tenant_id', :'tenant_id', 'app_role', 'owner', 'campus_ids', json_build_array(:'campus_id'), 'sub', :'owner_uid')::text, true);
+select public.set_substitution_outcome(:'sub_id'::uuid, false);
+select is((select count(*)::int from public.timetable_substitution where id = :'sub_id'), 0, 'and the owner can remove it');
 
 select * from finish();
 rollback;
