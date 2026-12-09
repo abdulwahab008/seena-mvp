@@ -355,7 +355,7 @@ function LoginDialog({ staff, onClose }: { staff: ManagedStaff; onClose: () => v
     return (
       <Modal open onClose={onClose} title={`Give ${staff.name} a login`} size="sm">
         <p className="text-sm">
-          Logins are given from their profile: a username and password slip, or an email invitation.{' '}
+          Give a login from their profile: a username and password slip, or an email invite.{' '}
           <Link href={`/staff/${staff.id}`} className="font-medium underline">
             Open the profile
           </Link>

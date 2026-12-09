@@ -107,7 +107,7 @@ export function DepartmentsView({
       if (res.error) {
         toast.error(res.error);
       } else {
-        toast.success(editingDept ? 'Department updated successfully.' : 'Department created successfully.');
+        toast.success(editingDept ? 'Department saved.' : 'Department added.');
         setIsCreateOpen(false);
         if (res.data) {
           const updated = res.data;
@@ -148,7 +148,7 @@ export function DepartmentsView({
   // Delete Department - opens in-app confirmation modal
   const handleDeleteDepartment = (dept: DepartmentItem) => {
     if (dept.teacherCount > 0) {
-      toast.error(`Cannot delete ${dept.name_en}. Reassign its ${dept.teacherCount} teachers first.`);
+      toast.error(`Can't delete ${dept.name_en}. Move its ${dept.teacherCount} teachers to another department first.`);
       return;
     }
     setDeptToDelete(dept);
@@ -162,7 +162,7 @@ export function DepartmentsView({
       if (res.error) {
         toast.error(res.error);
       } else {
-        toast.success(`Department "${deptToDelete.name_en}" removed.`);
+        toast.success(`Department "${deptToDelete.name_en}" deleted.`);
         setDeptList((prev) => prev.filter((d) => d.id !== deptToDelete.id));
         setDeptToDelete(null);
         router.refresh();
@@ -184,7 +184,7 @@ export function DepartmentsView({
       if (res.error) {
         toast.error(res.error);
       } else {
-        toast.success(`Faculty member assigned to ${targetDeptName}.`);
+        toast.success(`Teacher added to ${targetDeptName}.`);
         if (staffObj) {
           setDeptList((prev) =>
             prev.map((d) =>
@@ -272,7 +272,7 @@ export function DepartmentsView({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b pb-4">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight">Academic Departments</h1>
+            <h1 className="text-2xl font-bold tracking-tight">Departments</h1>
             <span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
               {deptList.length} Active
             </span>
@@ -280,12 +280,12 @@ export function DepartmentsView({
           <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1.5 font-medium text-foreground/80">
               <span className="h-2 w-2 rounded-full bg-emerald-500" />
-              {totalAssigned} Assigned Faculty
+              {totalAssigned} in a department
             </span>
             <span className="text-muted-foreground/40">•</span>
             <span className="inline-flex items-center gap-1.5 font-medium text-foreground/80">
               <span className="h-2 w-2 rounded-full bg-amber-500" />
-              {unassignedCount} Unassigned Staff
+              {unassignedCount} not in a department
             </span>
           </div>
         </div>
@@ -312,7 +312,7 @@ export function DepartmentsView({
                   ? 'bg-background text-foreground shadow-xs'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
-              title="Grid View"
+              title="Show as cards"
             >
               <LayoutGrid className="h-4 w-4" />
             </button>
@@ -324,7 +324,7 @@ export function DepartmentsView({
                   ? 'bg-background text-foreground shadow-xs'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
-              title="Table View"
+              title="Show as table"
             >
               <List className="h-4 w-4" />
             </button>
@@ -350,7 +350,7 @@ export function DepartmentsView({
           {searchQuery.trim() ? (
             <>No departments found matching &ldquo;{searchQuery}&rdquo;.</>
           ) : (
-            <>No departments yet. Use &ldquo;New department&rdquo; to add your first, e.g. Science or Administration.</>
+            <>No departments yet. Click &ldquo;New department&rdquo; to add one, e.g. Science or Administration.</>
           )}
         </div>
       ) : viewMode === 'grid' ? (
@@ -389,7 +389,7 @@ export function DepartmentsView({
                       disabled={dept.teacherCount > 0}
                       onClick={() => handleDeleteDepartment(dept)}
                       className="rounded p-1 text-muted-foreground hover:bg-red-50 hover:text-red-600 disabled:opacity-30 disabled:cursor-not-allowed"
-                      title={dept.teacherCount > 0 ? 'Cannot delete with active faculty' : 'Delete Department'}
+                      title={dept.teacherCount > 0 ? 'Remove its teachers before you delete it' : 'Delete department'}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -402,7 +402,7 @@ export function DepartmentsView({
                     <div>
                       <div className="flex items-center justify-between text-xs text-muted-foreground mb-2">
                         <span className="font-medium text-foreground/70">
-                          Faculty ({dept.teacherCount})
+                          Teachers ({dept.teacherCount})
                         </span>
                         <button
                           type="button"
@@ -410,7 +410,7 @@ export function DepartmentsView({
                           onClick={() => openAssignModal(dept)}
                           className="text-xs font-medium text-primary hover:underline"
                         >
-                          + Assign
+                          + Add teacher
                         </button>
                       </div>
 
@@ -428,7 +428,7 @@ export function DepartmentsView({
                               type="button"
                               onClick={() => handleUnassignStaff(t.id, t.full_name, dept.id)}
                               className="ml-2 text-muted-foreground hover:text-destructive text-sm leading-none"
-                              title="Remove from Department"
+                              title="Remove from department"
                             >
                               &times;
                             </button>
@@ -444,7 +444,7 @@ export function DepartmentsView({
                       className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-border/80 py-2 text-xs font-medium text-muted-foreground hover:border-primary/50 hover:bg-primary/5 hover:text-primary transition-all"
                     >
                       <Plus className="h-3.5 w-3.5" />
-                      Assign Faculty
+                      Add a teacher
                     </button>
                   )}
                 </div>
@@ -461,7 +461,7 @@ export function DepartmentsView({
                 <tr>
                   <th className="px-4 py-3">Code</th>
                   <th className="px-4 py-3">Department</th>
-                  <th className="px-4 py-3">Faculty Members</th>
+                  <th className="px-4 py-3">Teachers</th>
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
@@ -502,7 +502,7 @@ export function DepartmentsView({
                           ))}
                         </div>
                       ) : (
-                        <span className="text-muted-foreground/60 italic text-[11px]">Unassigned</span>
+                        <span className="text-muted-foreground/60 italic text-[11px]">No teachers yet</span>
                       )}
                     </td>
                     <td className="px-4 py-3 text-right">
@@ -513,7 +513,7 @@ export function DepartmentsView({
                           onClick={() => openAssignModal(dept)}
                           className="rounded border border-primary/20 bg-primary/5 px-2 py-1 text-xs font-medium text-primary hover:bg-primary/10 transition-colors"
                         >
-                          + Assign
+                          + Add teacher
                         </button>
                         <button
                           type="button"
@@ -531,7 +531,7 @@ export function DepartmentsView({
                           disabled={dept.teacherCount > 0}
                           onClick={() => handleDeleteDepartment(dept)}
                           className="rounded p-1 text-muted-foreground hover:bg-red-50 hover:text-red-600 disabled:opacity-30 disabled:cursor-not-allowed"
-                          title={dept.teacherCount > 0 ? 'Cannot delete with faculty' : 'Delete'}
+                          title={dept.teacherCount > 0 ? 'Remove its teachers before you delete it' : 'Delete'}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -552,13 +552,13 @@ export function DepartmentsView({
           setIsCreateOpen(false);
           setEditingDept(null);
         }}
-        title={editingDept ? `Edit Department: ${editingDept.code}` : 'Create Academic Department'}
-        description="Configure department code, title, and representation for school records."
+        title={editingDept ? `Edit department: ${editingDept.code}` : 'New department'}
+        description="Give the department a short code and a name."
         size="md"
       >
         <form onSubmit={handleSaveDepartment} className="space-y-4 py-1">
           <div className="space-y-1.5">
-            <Label htmlFor="code">Department Code *</Label>
+            <Label htmlFor="code">Department code *</Label>
             <Input
               id="code"
               name="code"
@@ -568,11 +568,11 @@ export function DepartmentsView({
               className="uppercase font-mono"
               data-testid="department-code-input"
             />
-            <p className="text-[11px] text-muted-foreground">Unique alphanumeric code (2-10 chars).</p>
+            <p className="text-[11px] text-muted-foreground">2 to 10 letters or numbers. Each department needs its own.</p>
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="nameEn">English Name *</Label>
+            <Label htmlFor="nameEn">Name in English *</Label>
             <Input
               id="nameEn"
               name="nameEn"
@@ -596,7 +596,7 @@ export function DepartmentsView({
               Cancel
             </Button>
             <Button type="submit" disabled={pending} data-testid="save-department-button">
-              {pending ? 'Saving…' : editingDept ? 'Update Department' : 'Create Department'}
+              {pending ? 'Saving…' : editingDept ? 'Save' : 'Add department'}
             </Button>
           </div>
         </form>
@@ -610,7 +610,7 @@ export function DepartmentsView({
           setSelectedStaffId('');
           setFacultySearch('');
         }}
-        title="Assign Faculty Member"
+        title="Add a teacher"
         description={
           assignModalDept
             ? `Select a teacher to add to ${(deptList.find((d) => d.id === assignModalDept.id) ?? assignModalDept).name_en}. Teachers can be in more than one department.`
@@ -623,7 +623,7 @@ export function DepartmentsView({
           <div className="relative">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search faculty by name or employee code..."
+              placeholder="Search by name or employee code..."
               value={facultySearch}
               onChange={(e) => setFacultySearch(e.target.value)}
               className="pl-8 h-9 text-xs"
@@ -632,14 +632,14 @@ export function DepartmentsView({
 
           <div data-testid="assign-faculty-select" className="space-y-1.5">
             <div className="flex items-center justify-between text-xs font-medium text-muted-foreground px-0.5">
-              <span>Available Faculty ({filteredUnassigned.length})</span>
+              <span>Teachers ({filteredUnassigned.length})</span>
               {selectedStaffId && (
                 <button
                   type="button"
                   onClick={() => setSelectedStaffId('')}
                   className="text-xs text-primary hover:underline font-normal"
                 >
-                  Clear Selection
+                  Clear
                 </button>
               )}
             </div>
@@ -711,7 +711,7 @@ export function DepartmentsView({
               disabled={!selectedStaffId || pending}
               data-testid="confirm-assign-faculty-button"
             >
-              {pending ? 'Assigning…' : 'Assign to Department'}
+              {pending ? 'Adding…' : 'Add to department'}
             </Button>
           </div>
         </div>
@@ -722,13 +722,13 @@ export function DepartmentsView({
         open={Boolean(deptToDelete)}
         onClose={() => setDeptToDelete(null)}
         onConfirm={confirmDeleteDepartment}
-        title="Delete Department"
+        title="Delete department?"
         description={
           deptToDelete
-            ? `Are you sure you want to delete the department "${deptToDelete.name_en}" (${deptToDelete.code})? This action cannot be undone.`
+            ? `Delete "${deptToDelete.name_en}" (${deptToDelete.code})? You can't undo this.`
             : ''
         }
-        confirmLabel="Delete Department"
+        confirmLabel="Delete"
         cancelLabel="Cancel"
         destructive={true}
         pending={pending}
@@ -739,13 +739,13 @@ export function DepartmentsView({
         open={Boolean(staffToUnassign)}
         onClose={() => setStaffToUnassign(null)}
         onConfirm={confirmUnassignStaff}
-        title="Remove Faculty Member"
+        title="Remove teacher?"
         description={
           staffToUnassign
-            ? `Are you sure you want to remove ${staffToUnassign.name} from this department? Their other departments stay as they are.`
+            ? `Remove ${staffToUnassign.name} from this department? Their other departments stay the same.`
             : ''
         }
-        confirmLabel="Remove Faculty"
+        confirmLabel="Remove"
         cancelLabel="Cancel"
         destructive={true}
         pending={pending}

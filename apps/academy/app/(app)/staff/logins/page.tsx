@@ -29,10 +29,10 @@ export default async function StaffLoginsPage() {
     <div className="max-w-4xl space-y-6">
       <PageHeader
         title="Staff without a login"
-        description="Give each person a username and password, or send an email invitation. Teachers need a login before they can be given subjects in the timetable."
+        description="Give each person a username and password, or email them an invite. Teachers need a login before you can give them subjects."
       />
       {staff.length === 0 ? (
-        <EmptyState title="Everyone has a login" description="Staff you add later will appear here until they have one." />
+        <EmptyState title="Everyone has a login" description="New staff show here until you give them a login." />
       ) : (
         <ul className="divide-y rounded-lg border bg-card" data-testid="staff-without-login">
           {staff.map((s) => {

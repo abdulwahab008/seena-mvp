@@ -28,8 +28,8 @@ export default async function SessionsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Academic Sessions</h1>
-        <p className="text-sm text-muted-foreground">One current session per campus, and its terms.</p>
+        <h1 className="text-2xl font-semibold">School Years</h1>
+        <p className="text-sm text-muted-foreground">Add your school years and their terms. Mark one as current.</p>
       </div>
       {firstCampus && <CreateSessionForm campusId={firstCampus.id} campusName={firstCampus.name} />}
       <SessionList sessions={rows} />

@@ -137,11 +137,11 @@ export function RoomList({
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         <div className="rounded-xl border border-border/80 bg-card p-3.5 shadow-sm">
           <div className="flex items-center justify-between text-muted-foreground">
-            <span className="text-xs font-medium">Total Rooms</span>
+            <span className="text-xs font-medium">Rooms</span>
             <Building2 className="h-4 w-4 text-primary" />
           </div>
           <div className="mt-2 text-2xl font-bold tracking-tight text-foreground">{stats.total}</div>
-          <p className="text-[11px] text-muted-foreground mt-0.5">Physical facilities</p>
+          <p className="text-[11px] text-muted-foreground mt-0.5">All rooms</p>
         </div>
 
         <div className="rounded-xl border border-border/80 bg-card p-3.5 shadow-sm">
@@ -150,12 +150,12 @@ export function RoomList({
             <GraduationCap className="h-4 w-4 text-blue-500" />
           </div>
           <div className="mt-2 text-2xl font-bold tracking-tight text-foreground">{stats.classrooms}</div>
-          <p className="text-[11px] text-muted-foreground mt-0.5">Teaching rooms</p>
+          <p className="text-[11px] text-muted-foreground mt-0.5">For lessons</p>
         </div>
 
         <div className="rounded-xl border border-border/80 bg-card p-3.5 shadow-sm">
           <div className="flex items-center justify-between text-muted-foreground">
-            <span className="text-xs font-medium">Specialized Labs</span>
+            <span className="text-xs font-medium">Labs</span>
             <FlaskConical className="h-4 w-4 text-emerald-500" />
           </div>
           <div className="mt-2 text-2xl font-bold tracking-tight text-foreground">{stats.labs}</div>
@@ -164,11 +164,11 @@ export function RoomList({
 
         <div className="rounded-xl border border-border/80 bg-card p-3.5 shadow-sm">
           <div className="flex items-center justify-between text-muted-foreground">
-            <span className="text-xs font-medium">Total Capacity</span>
+            <span className="text-xs font-medium">Seats</span>
             <Users className="h-4 w-4 text-purple-500" />
           </div>
           <div className="mt-2 text-2xl font-bold tracking-tight text-foreground">{stats.totalCapacity}</div>
-          <p className="text-[11px] text-muted-foreground mt-0.5">Active student seats</p>
+          <p className="text-[11px] text-muted-foreground mt-0.5">In rooms in use</p>
         </div>
 
         <div className="col-span-2 sm:col-span-1 rounded-xl border border-border/80 bg-card p-3.5 shadow-sm">
@@ -177,7 +177,7 @@ export function RoomList({
             <Power className="h-4 w-4 text-amber-500" />
           </div>
           <div className="mt-2 text-2xl font-bold tracking-tight text-foreground">{stats.inactive}</div>
-          <p className="text-[11px] text-muted-foreground mt-0.5">Under maintenance</p>
+          <p className="text-[11px] text-muted-foreground mt-0.5">Not in use</p>
         </div>
       </div>
 
@@ -254,8 +254,8 @@ export function RoomList({
           <h3 className="mt-2 text-sm font-semibold text-foreground">No rooms found</h3>
           <p className="text-xs text-muted-foreground mt-1">
             {rooms.length === 0
-              ? 'No rooms registered yet. Use the form above to register your first classroom or lab.'
-              : 'Try changing your search keywords or filter selection.'}
+              ? 'No rooms yet. Add your first room above.'
+              : 'Try a different search or filter.'}
           </p>
         </div>
       ) : (
@@ -307,11 +307,11 @@ export function RoomList({
                     {r.assigned_sections && r.assigned_sections.length > 0 ? (
                       <span className="inline-flex items-center gap-1 text-[11px] font-medium text-primary bg-primary/10 px-2 py-0.5 rounded-full">
                         <GraduationCap className="h-3 w-3" />
-                        Homeroom: {r.assigned_sections.join(', ')}
+                        Home room for: {r.assigned_sections.join(', ')}
                       </span>
                     ) : (
                       <span className="text-[11px] text-muted-foreground/80 italic">
-                        Shared facility / general scheduling
+                        Shared room
                       </span>
                     )}
                   </div>

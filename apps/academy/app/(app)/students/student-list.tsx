@@ -21,7 +21,7 @@ export function StudentList({ students, offset, filtered = true }: { students: S
   if (students.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
-        {filtered ? 'No students match these filters.' : 'No students yet. Admit your first student with the form above, or bring your register in with Students → Import.'}
+        {filtered ? 'No students match. Try other filters or click Clear.' : 'No students yet. Admit your first student with the form above, or bring your register in with Students → Import.'}
       </p>
     );
   }

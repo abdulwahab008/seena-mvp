@@ -90,7 +90,7 @@ export default async function CashCounterPage() {
       <div>
         <h1 className="text-2xl font-semibold">Cash counter</h1>
         <p className="text-sm text-muted-foreground">
-          Open a shift, take cash against challans and admission fees, then close the shift against a physical count.
+          Open the counter, take fee cash, then count the cash and close the counter.
         </p>
       </div>
       {runsShift && <ShiftPanel counters={counters} openSession={openSession} canManage={canManage} />}

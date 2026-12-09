@@ -30,7 +30,7 @@ export function CreateVersionForm({ campusId, sessionId, showShift }: { campusId
       const result = await createTimetableVersion(campusId, sessionId, { error: null }, fd);
       if (result.error) toast.error(result.error);
       else {
-        toast.success(`${values.name} created.`);
+        toast.success(`${values.name} started.`);
         reset({ shift: 'MORNING', name: 'Timetable' });
       }
     });
@@ -63,7 +63,7 @@ export function CreateVersionForm({ campusId, sessionId, showShift }: { campusId
       )}
       <div className="min-w-56 flex-1 space-y-1">
         <Label htmlFor="version-name">Name</Label>
-        <Input id="version-name" placeholder="Draft v1" {...register('name')} />
+        <Input id="version-name" placeholder="e.g. Main timetable" {...register('name')} />
         {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
       </div>
       <Button type="submit" disabled={pending} data-testid="create-version-button" >

@@ -197,7 +197,7 @@ function WriteSlotForm({
   const onSubmit = handleSubmit((values) => {
     // A period the bell timings don't have was saved and showed up as an extra row.
     if (periodNos.length > 0 && !periodNos.includes(Number(values.periodNo))) {
-      toast.error(`The school day has periods ${periodNos[0]} to ${periodNos[periodNos.length - 1]}. Change the bell timings to add more.`);
+      toast.error(`The school day has periods ${periodNos[0]} to ${periodNos[periodNos.length - 1]}. Change School Timings to add more.`);
       return;
     }
     const bucket = existingGroup?.elective_bucket ?? Number(electiveBucket);
@@ -229,11 +229,11 @@ function WriteSlotForm({
       const result = await upsertTimetableSlot(versionId, sectionId, { error: null }, fd);
       if (result.error === 'TEACH_SCOPE_VIOLATION') {
         setNeedsOverride(true);
-        toast.error("This teacher isn't approved for this subject/grade. Supply a reason to override, or choose another teacher.");
+        toast.error("This teacher is not set to teach this subject in this class. Give a reason, or choose another teacher.");
       } else if (result.error) {
         toast.error(result.error);
       } else {
-        toast.success('Slot saved.');
+        toast.success('Period saved.');
         setNeedsOverride(false);
         setOverrideReason('');
         setIsElective(false);
@@ -388,19 +388,19 @@ function WriteSlotForm({
       {needsOverride && (
         <div className="col-span-full space-y-1 rounded-md border border-amber-400 bg-amber-50 p-3">
           <Label htmlFor="slot-override-reason" className="text-amber-900">
-            This teacher isn&apos;t approved for this subject/grade. Give a reason to override, or change the teacher above.
+            This teacher is not set to teach this subject in this class. Give a reason, or change the teacher above.
           </Label>
           <Input
             id="slot-override-reason"
             data-testid="slot-override-reason-input"
-            placeholder="e.g. temporary cover until replacement joins"
+            placeholder="e.g. covering until a new teacher joins"
             value={overrideReason}
             onChange={(e) => setOverrideReason(e.target.value)}
           />
         </div>
       )}
       <Button type="submit" disabled={pending} data-testid="save-slot-button" className="col-span-full w-fit">
-        {pending ? 'Saving…' : needsOverride ? 'Save with override' : 'Save'}
+        {pending ? 'Saving…' : needsOverride ? 'Save anyway' : 'Save'}
       </Button>
     </form>
   );
@@ -430,7 +430,7 @@ function PublishVersionForm({ versionId }: { versionId: string }) {
       if (result.error?.startsWith('QUOTA_SHORTFALL')) {
         setNeedsOverride(true);
         setShortfallMessage(result.error.replace('QUOTA_SHORTFALL: ', ''));
-        toast.error("This timetable doesn't yet deliver every subject's required periods.");
+        toast.error("Some subjects do not have all their periods yet.");
       } else if (result.error) {
         toast.error(result.error);
       } else {
@@ -476,7 +476,7 @@ function PublishVersionForm({ versionId }: { versionId: string }) {
           <Input
             id="publish-override-reason"
             data-testid="publish-override-reason-input"
-            placeholder="e.g. vacancy being filled, opening term one period short"
+            placeholder="e.g. a new teacher joins next week"
             {...register('overrideReason')}
           />
         </div>
@@ -515,7 +515,7 @@ function ClearSlotButton({ versionId, sectionId, weekday, periodNo }: { versionI
     startTransition(async () => {
       const result = await clearTimetableSlot(versionId, sectionId, weekday, periodNo, { error: null }, new FormData());
       if (result.error) toast.error(result.error);
-      else toast.success('Slot cleared.');
+      else toast.success('Period cleared.');
     });
   };
   return (
@@ -668,7 +668,7 @@ export function TimetableGrid({
       {selectedSectionId && outside.length > 0 && (
         <p className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive" data-testid="outside-timing">
           {outside.length === 1 ? '1 lesson is' : `${outside.length} lessons are`} in a period its day no longer has (
-          {outside.map((s) => `${dayName(s.weekday)} ${s.period_no}`).join(', ')}). {isDraft ? 'Move or clear them.' : 'Make a new version to move them.'}
+          {outside.map((s) => `${dayName(s.weekday)} ${s.period_no}`).join(', ')}). {isDraft ? 'Move or clear them.' : 'Click “Make changes” to move them.'}
         </p>
       )}
 

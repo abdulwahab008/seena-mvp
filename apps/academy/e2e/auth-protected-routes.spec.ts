@@ -89,7 +89,7 @@ test('a form submitted after the session expired sends the user to sign in inste
   await page.locator('#nameEn').fill('Expired session fee');
   await page.locator('#nameUr').fill('فیس');
   await context.clearCookies();
-  await page.getByRole('button', { name: 'Add fee head' }).click();
+  await page.getByRole('button', { name: 'Add fee type' }).click();
 
   await expect(page).toHaveURL('/login?redirectTo=%2Ffees%2Fheads');
   await expect(page.getByText('Application error')).toHaveCount(0);

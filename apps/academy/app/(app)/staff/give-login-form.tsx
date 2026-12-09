@@ -73,7 +73,7 @@ export function GiveLoginForm({
       if (v.mode === 'username') {
         const r = await createStaffLogin({ staffId, role: v.role, username: v.username });
         if (r.error || !r.slip) return void toast.error(r.error ?? 'Could not create the login.');
-        toast.success('Login created. Give them the slip; the password is shown only now.');
+        toast.success('Login created. Give them the slip now. The password shows only once.');
         setSlip(r.slip);
         router.refresh();
         return;
@@ -101,7 +101,7 @@ export function GiveLoginForm({
     return (
       <div className="space-y-2 text-sm" data-testid="pending-login">
         <p>
-          Invitation sent to <span className="font-medium">{pendingInvite.email}</span>. They appear as a teacher once they accept it.
+          Invitation sent to <span className="font-medium">{pendingInvite.email}</span>. They show as a teacher once they accept.
         </p>
         <div className="flex gap-2">
           <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => showLink(pendingInvite)}>
@@ -169,7 +169,7 @@ export function GiveLoginForm({
         {pending ? 'Saving…' : mode === 'username' ? 'Create login' : 'Send login invitation'}
       </Button>
       </div>
-      {mode === 'username' && <p className="text-xs text-muted-foreground">You get a slip with a temporary password. They choose their own the first time they sign in.</p>}
+      {mode === 'username' && <p className="text-xs text-muted-foreground">You get a slip with a temporary password. They set their own when they first sign in.</p>}
     </form>
   );
 }

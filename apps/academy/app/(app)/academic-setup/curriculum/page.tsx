@@ -117,9 +117,9 @@ export default async function CurriculumPage({ searchParams }: { searchParams: P
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Subjects & Periods" description="Which subjects each class studies, and how many periods a week. The timetable is filled from this." />
+      <PageHeader title="Subjects & Periods" description="Choose the subjects each class studies, and how many periods a week. The timetable is made from this." />
       {!campusId || !sessionId ? (
-        <p className="text-sm text-muted-foreground">No active campus or session found.</p>
+        <p className="text-sm text-muted-foreground">No campus or current school year found. Set them up first.</p>
       ) : (
         <>
           <StagesPanel
@@ -156,7 +156,7 @@ export default async function CurriculumPage({ searchParams }: { searchParams: P
             stages={group ? [] : stages}
           />
           <details className="rounded-lg border bg-card p-4">
-            <summary className="cursor-pointer select-none text-sm font-medium">More options: electives, streams, copying between classes</summary>
+            <summary className="cursor-pointer select-none text-sm font-medium">More options: electives, groups, copying between classes</summary>
             <div className="pt-4">
               <CurriculumMapper
                 campusId={campusId}

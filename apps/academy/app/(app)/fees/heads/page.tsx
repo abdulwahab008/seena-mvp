@@ -18,8 +18,8 @@ export default async function FeeHeadsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Fee heads</h1>
-        <p className="text-sm text-muted-foreground">The catalogue every fee structure and ledger entry is built on. A part payment clears heads in payment order (lowest first); on leaving, a prorated head is charged only for the days attended.</p>
+        <h1 className="text-2xl font-semibold">Fee types</h1>
+        <p className="text-sm text-muted-foreground">Add each kind of fee your school charges, like tuition or admission. A part payment pays the lowest payment order first.</p>
       </div>
       <CreateFeeHeadForm />
       <FeeHeadList tenantId={appUser!.tenant_id} feeHeads={(feeHeads ?? []).map((h) => ({ ...h, priority: priorityOf.get(h.id) ?? null }))} />

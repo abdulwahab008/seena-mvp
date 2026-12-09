@@ -174,7 +174,7 @@ test('an owner builds a parallel elective block, sees both members share the cel
   await page.getByRole('option', { name: 'Monday', exact: true }).click();
   await page.getByTestId('slot-period-input').fill('1');
   await page.getByTestId('save-slot-button').click();
-  await expect(page.getByText('Slot saved.').last()).toBeVisible();
+  await expect(page.getByText('Period saved.').last()).toBeVisible();
   await expect(page.getByTestId('grid-cell-1-1')).toContainText('Maths');
   await expect(page.getByTestId('slot-elective-toggle')).not.toBeChecked();
 
@@ -191,7 +191,7 @@ test('an owner builds a parallel elective block, sees both members share the cel
   await page.getByTestId('slot-room-trigger').click();
   await page.getByRole('option', { name: 'Room 1 (R1)' }).click();
   await page.getByTestId('save-slot-button').click();
-  await expect(page.getByText('Slot saved.').last()).toBeVisible();
+  await expect(page.getByText('Period saved.').last()).toBeVisible();
 
   let cell = page.getByTestId('grid-cell-1-2');
   await expect(cell).toContainText('Computer Science');
@@ -215,7 +215,7 @@ test('an owner builds a parallel elective block, sees both members share the cel
   await page.getByTestId('slot-room-trigger').click();
   await page.getByRole('option', { name: 'Room 2 (R2)' }).click();
   await page.getByTestId('save-slot-button').click();
-  await expect(page.getByText('Slot saved.').last()).toBeVisible();
+  await expect(page.getByText('Period saved.').last()).toBeVisible();
 
   cell = page.getByTestId('grid-cell-1-2');
   await expect(cell).toContainText('Computer Science');
@@ -226,7 +226,7 @@ test('an owner builds a parallel elective block, sees both members share the cel
   // AC: clear_timetable_slot() removes the whole cell by weekday/period —
   // both parallel members disappear together, in one click.
   await page.getByTestId('clear-slot-1-2').click();
-  await expect(page.getByText('Slot cleared.')).toBeVisible();
+  await expect(page.getByText('Period cleared.')).toBeVisible();
   await expect(page.getByTestId('grid-cell-1-2')).toContainText('Free');
   // The unrelated plain Monday-period-1 slot is untouched by the clear.
   await expect(page.getByTestId('grid-cell-1-1')).toContainText('Maths');

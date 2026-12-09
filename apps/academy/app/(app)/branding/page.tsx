@@ -36,12 +36,12 @@ export default async function BrandingPage() {
 
   return (
     <div className="max-w-5xl space-y-6">
-      <PageHeader title="School branding" description="Your logo, name and address appear at the top of every report card, receipt, challan and certificate you print, and the logo and name at the top of the app and the parent and student portals." />
+      <PageHeader title="School branding" description="Add your logo, name and address. They show on every paper you print and in the app." />
 
       <section className="space-y-3 rounded-lg border bg-card p-5">
         <div>
           <h2 className="font-semibold">School name</h2>
-          <p className="text-sm text-muted-foreground">Shown at the top of the app, the parent and student portals and your sign-in page, and printed on every paper.</p>
+          <p className="text-sm text-muted-foreground">Shown in the app, the parent and student portals, the sign-in page and every printed paper.</p>
         </div>
         <SchoolNameForm name={tenant?.name ?? ''} nameUr={tenant?.name_ur ?? ''} />
       </section>

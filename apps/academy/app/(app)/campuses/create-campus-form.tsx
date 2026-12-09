@@ -28,7 +28,7 @@ export function CreateCampusForm() {
       const result = await createCampus({ error: null }, fd);
       if (result.error) toast.error(result.error);
       else {
-        toast.success(`Campus "${values.name}" created.`);
+        toast.success(`${values.name} added.`);
         reset();
       }
     });
@@ -51,7 +51,7 @@ export function CreateCampusForm() {
         <Input id="city" placeholder="Lahore" {...register('city')} />
       </div>
       <Button type="submit" disabled={pending}>
-        {pending ? 'Adding…' : 'Add campus'}
+        {pending ? 'Adding…' : 'Add branch'}
       </Button>
     </form>
   );

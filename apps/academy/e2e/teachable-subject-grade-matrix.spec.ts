@@ -111,12 +111,12 @@ test('an owner manages teachable-subject approvals and overrides a scope violati
   await page.getByTestId('slot-period-input').fill('1');
   await page.getByTestId('save-slot-button').click();
 
-  await expect(page.getByText(/Supply a reason to override/)).toBeVisible();
+  await expect(page.getByText(/Give a reason, or choose another teacher/)).toBeVisible();
   await expect(page.getByTestId('slot-override-reason-input')).toBeVisible();
   await expect(page.getByTestId('grid-cell-1-1')).toContainText('Free');
 
   await page.getByTestId('slot-override-reason-input').fill('temporary cover until replacement joins');
-  await page.getByRole('button', { name: 'Save with override' }).click();
-  await expect(page.getByText('Slot saved.')).toBeVisible();
+  await page.getByRole('button', { name: 'Save anyway' }).click();
+  await expect(page.getByText('Period saved.')).toBeVisible();
   await expect(page.getByTestId('grid-cell-1-1')).toContainText('Physics');
 });

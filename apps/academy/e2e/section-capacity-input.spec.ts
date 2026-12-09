@@ -15,7 +15,7 @@ test('typing a section capacity after clearing the box gives 30, not 030', async
   await expect(capacity).toHaveValue('30');
 
   await page.getByTestId('input-section-name').fill('C');
-  await page.getByRole('dialog').getByRole('button', { name: 'Create Section', exact: true }).click();
-  await expect(page.getByText('Section C created.')).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Add section', exact: true }).click();
+  await expect(page.getByText('Section C added.')).toBeVisible();
   await expect(page.getByText('0 / 30').first()).toBeVisible();
 });

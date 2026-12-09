@@ -94,8 +94,8 @@ test('Fee structure asks for fee types first, and opens once one exists', async 
   await page.getByLabel('Code').fill('TUITION');
   await page.getByLabel('Name (English)').fill('Tuition Fee');
   await page.getByLabel('Name (Urdu)').fill('فیس تعلیم');
-  await page.getByRole('button', { name: 'Add fee head' }).click();
-  await expect(page.getByText('Tuition Fee created.')).toBeVisible();
+  await page.getByRole('button', { name: 'Add fee type' }).click();
+  await expect(page.getByText('Tuition Fee added.')).toBeVisible();
 
   await page.goto('/fees/structure');
   await expect(page.getByText('First add what you charge for, like tuition and admission.')).not.toBeVisible();
