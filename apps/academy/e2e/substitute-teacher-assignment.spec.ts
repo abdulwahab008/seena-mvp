@@ -107,6 +107,17 @@ async function seedTenant() {
     .select('id')
     .single();
   if (e10 || !absentStaff) throw e10 ?? new Error('staff creation failed');
+  // The busy teacher is marked absent from the substitutions screen at the end.
+  const { error: e10b } = await admin.from('staff').insert({
+    tenant_id: tenantId as string,
+    campus_id: campus!.id,
+    user_id: busyUser.user.id,
+    employee_code: 'T-0002',
+    cnic: '42101-1234005-1',
+    gender: 'male',
+    full_name: busyName,
+  });
+  if (e10b) throw e10b;
 
   const { data: leaveType, error: e11 } = await admin
     .from('leave_type')
@@ -240,8 +251,8 @@ test('an owner covers an absent teacher\'s period, then a cancelled leave flags 
   await page.goto('/academic-setup/substitutions');
   await page.waitForLoadState('networkidle');
 
+  // The day's absences load as soon as the date is chosen.
   await page.getByTestId('sub-date-input').fill(SUB_DATE);
-  await page.getByTestId('sub-load-button').click();
 
   // AC1: the absent teacher shows up as needing coverage today.
   const absentButton = page.getByTestId(`absent-teacher-${absentName.replace(/\s+/g, '-')}`);
@@ -256,14 +267,12 @@ test('an owner covers an absent teacher\'s period, then a cancelled leave flags 
   await page.getByTestId('sub-fill-1').click();
 
   // AC #2: the busy teacher (their own period 1, same clock time, a
-  // different section) is ranked but visibly marked busy; the free
-  // teacher carries no such badge.
+  // different section) can't take the cover, so only a count of them is shown.
   const busyCandidate = page.getByTestId(`sub-candidate-${busyName.replace(/\s+/g, '-')}`);
   const freeCandidate = page.getByTestId(`sub-candidate-${freeName.replace(/\s+/g, '-')}`);
-  await expect(busyCandidate).toBeVisible();
-  await expect(busyCandidate).toContainText('busy');
   await expect(freeCandidate).toBeVisible();
-  await expect(freeCandidate).not.toContainText('busy');
+  await expect(busyCandidate).toHaveCount(0);
+  await expect(page.getByTestId('sub-busy-hidden')).toContainText('1 teacher with a class');
 
   // AC1: filled in 2 taps — the period tap above, and this candidate tap.
   await freeCandidate.click();
@@ -310,7 +319,27 @@ test('an owner covers an absent teacher\'s period, then a cancelled leave flags 
   await expect(page.getByTestId('sub-review-worklist')).toContainText(freeName);
 
   await page.getByTestId('sub-date-input').fill(SUB_DATE);
-  await page.getByTestId('sub-load-button').click();
   await absentButton.click();
   await expect(page.getByTestId('sub-status-1')).toContainText('needs review');
+
+  // The cover can be kept from the review list.
+  await page.getByTestId('sub-review-worklist').getByRole('button', { name: 'Keep' }).click();
+  await expect(page.getByText('Cover kept.')).toBeVisible();
+  await expect(page.getByTestId('sub-review-worklist')).toHaveCount(0);
+
+  // And removed from the period, which is uncovered again.
+  await page.getByTestId('sub-remove-1').click();
+  await expect(page.getByText('Cover removed.')).toBeVisible();
+  await expect(page.getByTestId('sub-status-1')).toHaveText('Uncovered');
+
+  // Cover all periods gives it to the free teacher in one click.
+  await page.getByTestId('sub-cover-all').click();
+  await expect(page.getByText('Covered 1 period.')).toBeVisible();
+  await expect(page.getByTestId('sub-status-1')).toContainText(`Covered by ${freeName}`);
+
+  // A teacher nobody marked away yet is marked absent here and their periods open at once.
+  await page.getByTestId('sub-mark-absent-select').selectOption({ label: busyName });
+  await page.getByTestId('sub-mark-absent').click();
+  await expect(page.getByText(`${busyName} marked absent.`)).toBeVisible();
+  await expect(page.getByRole('heading', { name: `${busyName}'s periods` })).toBeVisible();
 });

@@ -50930,6 +50930,7 @@ export type Database = {
       clear_section_timetable: { Args: { p_section_id?: string; p_version_id: string }; Returns: number }
       move_timetable_lesson: { Args: { p_from_period: number; p_from_weekday: number; p_section_id: string; p_to_period: number; p_to_weekday: number; p_version_id: string }; Returns: boolean }
       delete_timetable_draft: { Args: { p_version_id: string }; Returns: undefined }
+      set_substitution_outcome: { Args: { p_id: string; p_keep: boolean }; Returns: undefined }
       transfer_stock: { Args: { p_from_store_id: string; p_item_id: string; p_qty: number; p_to_store_id: string }; Returns: string }
       inventory_profit: {
         Args: { p_from: string; p_to: string }
