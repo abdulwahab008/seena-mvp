@@ -286,3 +286,31 @@ export async function deleteSection(sectionId: string): Promise<{ error: string 
   revalidatePath('/admissions/walk-in');
   return { error: null };
 }
+
+export async function updateSectionSetup(
+  sectionId: string,
+  v: { shift: 'MORNING' | 'AFTERNOON'; medium: 'ENGLISH' | 'URDU'; homeRoomId: string | null; homeRoomChanged: boolean },
+): Promise<{ error: string | null }> {
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc('set_section_shift_medium', { p_section_id: sectionId, p_shift: v.shift, p_medium: v.medium });
+  if (error) {
+    if (error.message.includes('SECTION_HAS_LESSONS')) return { error: 'This section has lessons in a timetable. Clear its lessons on the Timetable page before changing its shift.' };
+    if (error.message.includes('FORBIDDEN')) return { error: 'You do not have permission to change sections.' };
+    return { error: 'Could not save the section. Try again.' };
+  }
+  if (v.homeRoomChanged) {
+    const { error: roomError } = await supabase.rpc('set_section_home_room', { p_section_id: sectionId, p_room_id: v.homeRoomId as string });
+    if (roomError) return { error: 'Saved, but the home room could not be set.' };
+  }
+  revalidatePath('/academic-setup/classes-sections');
+  return { error: null };
+}
+
+/** Swaps a class with the one above or below it, which sets the order of promotion and of every class list. */
+export async function moveClassLevel(id: string, neighbourId: string): Promise<{ error: string | null }> {
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc('swap_class_level_ordinals', { p_id_a: id, p_id_b: neighbourId });
+  if (error) return { error: error.message.includes('FORBIDDEN') ? 'You do not have permission to reorder classes.' : 'Could not move the class.' };
+  revalidatePath('/academic-setup/classes-sections');
+  return { error: null };
+}

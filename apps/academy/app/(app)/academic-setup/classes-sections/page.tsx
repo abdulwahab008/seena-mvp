@@ -40,7 +40,7 @@ export default async function ClassesSectionsPage() {
   const { data: sections } = campus && currentSession
     ? await supabase
         .from('class_section')
-        .select('id, name, capacity, medium, shift, is_active, class_level_id, campus_id, session_id')
+        .select('id, name, capacity, medium, shift, home_room_id, is_active, class_level_id, campus_id, session_id')
         .eq('campus_id', campus.id)
         .eq('session_id', currentSession.id)
         .eq('is_active', true)
@@ -77,6 +77,10 @@ export default async function ClassesSectionsPage() {
     }
   });
 
+  const { data: rooms } = campus
+    ? await supabase.from('room').select('id, code, name').eq('campus_id', campus.id).eq('is_active', true).order('code')
+    : { data: [] };
+
   // 6. Fetch teaching staff for assignment dropdown
   const staffList = await teachingStaff(supabase);
 
@@ -98,6 +102,7 @@ export default async function ClassesSectionsPage() {
         studentCountMap={studentCountMap}
         teacherAssignmentMap={teacherAssignmentMap}
         staffList={staffList}
+        rooms={rooms ?? []}
       />
       {currentSession && unplaced.length > 0 && (
         <Card>

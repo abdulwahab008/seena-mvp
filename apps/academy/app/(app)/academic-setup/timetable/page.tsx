@@ -13,6 +13,7 @@ import { currentRole, loose } from '@/lib/transport/rpc';
 import { saveTimetableRules } from './rules-actions';
 import { teachingStaff } from '@/lib/teaching-staff';
 import { CheckPanel, ClassTally } from './check-panel';
+import { SetupChecklist } from './setup-checklist';
 import type { CheckIssue } from '@/lib/timetable-check';
 
 export default async function TimetablePage({
@@ -207,6 +208,7 @@ export default async function TimetablePage({
         title="Build timetable"
         description="Fill every class's week automatically, click any period to change it, then publish."
       />
+      {campusId && sessionId && <SetupChecklist campusId={campusId} sessionId={sessionId} />}
       {missing.length > 0 && (
         <p className="rounded-md border border-amber-400 bg-amber-50 p-3 text-sm text-amber-900" data-testid="timetable-missing">
           Set up{' '}
