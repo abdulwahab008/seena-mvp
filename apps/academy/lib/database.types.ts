@@ -50927,6 +50927,7 @@ export type Database = {
       }
       autofill_section_timetable: { Args: { p_section_id: string; p_version_id: string }; Returns: Json }
       copy_section_timetable: { Args: { p_from_section_id: string; p_to_section_id: string; p_version_id: string }; Returns: Json }
+      clear_section_timetable: { Args: { p_section_id?: string; p_version_id: string }; Returns: number }
       transfer_stock: { Args: { p_from_store_id: string; p_item_id: string; p_qty: number; p_to_store_id: string }; Returns: string }
       inventory_profit: {
         Args: { p_from: string; p_to: string }
