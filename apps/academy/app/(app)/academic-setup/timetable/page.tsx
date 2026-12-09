@@ -4,6 +4,7 @@ import { TimetableGrid, type SlotRow } from './timetable-grid';
 import { AutofillControls } from './autofill-controls';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { lessonDays } from '@/lib/school-days';
+import { dayTemplateId } from '@/lib/weekly-periods';
 import { ActionForm } from '@/components/action-form';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
@@ -60,20 +61,37 @@ export default async function TimetablePage({
 
   const sectionId = sectionParam ?? sections?.[0]?.id;
 
-  // The grid's rows are the campus's teaching periods for this shift, with their times.
-  const { data: bell } =
+  // The grid's rows are the campus's teaching periods for this shift, with their times; each day
+  // has only the periods of its own timing (a shorter Friday).
+  const [{ data: templates }, { data: rules }] =
     campusId && selectedVersion
-      ? await supabase
-          .from('bell_template')
-          .select('bell_period(period_no, kind, start_time, end_time)')
-          .eq('campus_id', campusId)
-          .eq('shift', selectedVersion.shift)
-          .eq('is_default', true)
-          .maybeSingle()
-      : { data: null };
-  const periodTimes = (bell?.bell_period ?? [])
-    .filter((p) => p.kind === 'TEACHING' && p.period_no !== null)
-    .map((p) => ({ periodNo: p.period_no as number, start: p.start_time.slice(0, 5), end: p.end_time.slice(0, 5) }));
+      ? await Promise.all([
+          supabase
+            .from('bell_template')
+            .select('id, shift, is_default, bell_period(period_no, kind, start_time, end_time)')
+            .eq('campus_id', campusId)
+            .eq('shift', selectedVersion.shift),
+          supabase
+            .from('bell_calendar_rule')
+            .select('shift, weekday, precedence, bell_template_id')
+            .eq('campus_id', campusId)
+            .not('weekday', 'is', null)
+            .is('date_from', null),
+        ])
+      : [{ data: [] as never[] }, { data: [] as never[] }];
+  const bell = (templates ?? []).find((t) => t.is_default);
+  const teachingOf = <P extends { period_no: number | null; kind: string }>(t: { bell_period: P[] } | undefined) =>
+    (t?.bell_period ?? []).filter((p) => p.kind === 'TEACHING' && p.period_no !== null);
+  const periodTimes = teachingOf(bell).map((p) => ({ periodNo: p.period_no as number, start: p.start_time.slice(0, 5), end: p.end_time.slice(0, 5) }));
+  const days = lessonDays(campus?.working_days);
+  const dayPeriods = bell && selectedVersion
+    ? Object.fromEntries(
+        days.map((d) => {
+          const id = dayTemplateId(selectedVersion.shift, d, templates ?? [], rules ?? []);
+          return [d, teachingOf((templates ?? []).find((t) => t.id === id)).map((p) => p.period_no as number)];
+        }),
+      )
+    : undefined;
 
   const { data: subjects } = await supabase
     .from('subject')
@@ -204,7 +222,8 @@ export default async function TimetablePage({
               roomWarnings={roomWarnings ?? []}
               isDraft={selectedVersion?.status === 'DRAFT'}
               periodTimes={periodTimes}
-              days={lessonDays(campus?.working_days)}
+              days={days}
+              dayPeriods={dayPeriods}
             />
           )}
           {versions && versions.length > 0 && (

@@ -78,3 +78,24 @@ test('a published timetable keeps its number of periods, and Fill all leaves the
   await row.getByTestId('save-timing-edit').click();
   await expect(page.getByText('Standard saved.')).toBeVisible();
 });
+
+test('a shorter Friday shows only its own periods in the grid', async ({ page }) => {
+  const { db, tenant_id, campus_id, owner, secA, version } = await seed();
+  // Friday runs on a two-period timing.
+  const { data: fri } = await db.from('bell_template').insert({ tenant_id, campus_id, shift: 'MORNING', code: 'FRI', name: 'Friday', is_default: false }).select('id').single();
+  await db.from('bell_period').insert([1, 2].map((n) => ({ bell_template_id: fri!.id, segment_ordinal: n, period_no: n, kind: 'TEACHING', start_time: `0${7 + n}:00`.slice(-5), end_time: `0${7 + n}:40`.slice(-5) })));
+  await db.from('bell_calendar_rule').insert({ tenant_id, campus_id, shift: 'MORNING', bell_template_id: fri!.id, weekday: 5 });
+
+  await signInAs(page, owner.email);
+  await page.goto(`/academic-setup/timetable?version=${version.id}&section=${secA.id}`);
+  await expect(page.getByTestId('grid-cell-5-2')).toContainText('Free');
+  await expect(page.getByTestId('grid-cell-5-3')).toHaveAttribute('data-no-period', '');
+  await expect(page.getByTestId('grid-cell-5-3')).toHaveAttribute('title', 'Friday has no period 3');
+  await expect(page.getByTestId('grid-cell-4-3')).toContainText('Free');
+
+  // Clicking it does not open it for editing, as a real period does.
+  await page.getByTestId('grid-cell-5-3').click();
+  await expect(page.getByTestId('grid-cell-5-3')).not.toHaveClass(/ring-primary/);
+  await page.getByTestId('grid-cell-5-2').click();
+  await expect(page.getByTestId('grid-cell-5-2')).toHaveClass(/ring-primary/);
+});
