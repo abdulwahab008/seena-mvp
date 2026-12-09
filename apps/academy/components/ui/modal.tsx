@@ -66,7 +66,7 @@ export function Modal({
     <dialog
       ref={ref}
       className={cn(
-        'app-modal max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] flex-col rounded-xl border bg-card p-0 text-card-foreground shadow-2xl backdrop:bg-transparent relative open:flex',
+        'app-modal max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] flex-col rounded-xl border bg-card p-0 text-card-foreground shadow-2xl backdrop:bg-transparent open:flex',
         width,
         className,
       )}

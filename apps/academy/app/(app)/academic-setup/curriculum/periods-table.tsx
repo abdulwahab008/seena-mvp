@@ -136,16 +136,16 @@ export function PeriodsTable({
         <p className="text-sm text-muted-foreground">No subjects yet. Start your stages from the national scheme above, or add your own subjects.</p>
       ) : (
         <div className="overflow-x-auto rounded-md border">
-          <table className="w-full text-sm">
+          <table className="w-full border-separate border-spacing-0 text-sm">
             <thead>
-              <tr className="border-b bg-muted/50">
-                <th className="sticky left-0 bg-muted/50 p-2 text-left font-medium">Class</th>
+              <tr className="text-xs text-muted-foreground">
+                <th className="sticky left-0 z-10 border-b border-r bg-muted px-3 py-2 text-left font-medium">Class</th>
                 {subjects.map((s) => (
-                  <th key={s.id} className="min-w-20 p-2 text-center font-medium">
+                  <th key={s.id} className="min-w-20 border-b bg-muted px-2 py-2 text-center font-medium leading-tight">
                     {s.name_en}
                   </th>
                 ))}
-                <th className="p-2 text-center font-medium">Total a week</th>
+                <th className="sticky right-0 z-10 whitespace-nowrap border-b border-l bg-muted px-3 py-2 text-center font-medium">Total a week</th>
               </tr>
             </thead>
             <tbody>
@@ -154,14 +154,14 @@ export function PeriodsTable({
                 const week = weeklyPeriods[c.id];
                 const electives = electivesOf(c.id);
                 return (
-                  <tr key={c.id} className="border-b last:border-0">
-                    <td className="sticky left-0 bg-card p-2 font-medium">{c.name_en}</td>
+                  <tr key={c.id} className="group [&>td]:border-b [&:last-child>td]:border-b-0">
+                    <td className="sticky left-0 z-10 whitespace-nowrap border-r bg-card px-3 py-1.5 font-medium group-hover:bg-muted">{c.name_en}</td>
                     {subjects.map((s) => {
                       const k = key(c.id, s.id);
                       const dirty = draft.has(k) && differs(k, draft.get(k)!);
                       const group = valueOf(c.id, s.id) > 0 ? cellOf(c.id, s.id).bucket : null;
                       return (
-                        <td key={s.id} className="p-1 text-center">
+                        <td key={s.id} className="px-1 py-1.5 text-center group-hover:bg-muted/40">
                           <Input
                             type="number"
                             min={0}
@@ -171,7 +171,11 @@ export function PeriodsTable({
                             value={valueOf(c.id, s.id) || ''}
                             placeholder="–"
                             onChange={(e) => setCell(c.id, s.id, e.target.value)}
-                            className={cn('mx-auto h-8 w-14 text-center tabular-nums', dirty && 'border-primary bg-primary/5')}
+                            className={cn(
+                              'mx-auto h-8 w-12 px-1 text-center tabular-nums placeholder:text-muted-foreground/40',
+                              valueOf(c.id, s.id) ? 'font-medium' : 'border-transparent bg-muted/50 shadow-none',
+                              dirty && 'border-primary bg-primary/5',
+                            )}
                           />
                           {group !== null && (
                             <span className="block text-[11px] text-blue-600" data-testid="elective-group">
@@ -183,7 +187,10 @@ export function PeriodsTable({
                     })}
                     <td
                       data-testid="week-total"
-                      className={cn('whitespace-nowrap p-2 text-center tabular-nums', week && total > week ? 'font-medium text-destructive' : 'text-muted-foreground')}
+                      className={cn(
+                        'sticky right-0 z-10 whitespace-nowrap border-l bg-card px-3 py-1.5 text-center tabular-nums group-hover:bg-muted',
+                        week && total > week ? 'font-semibold text-destructive' : 'text-muted-foreground',
+                      )}
                       title={week && total > week ? `More than the ${week} periods in this class's week` : undefined}
                     >
                       {week ? `${total} / ${week}` : total}
