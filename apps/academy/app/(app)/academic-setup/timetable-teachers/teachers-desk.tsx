@@ -40,10 +40,7 @@ export function SectionTeachersGrid({ sections, subjects, teachers, current, can
       const send = copyTo.length ? rows : changedRows;
       const r = await saveSectionTeachers({ sectionIds: [sectionId, ...copyTo], rows: send.map((x) => ({ subjectId: x.id, staffId: valueOf(x.id) || null })) });
       if (r.error) return void toast.error(r.error);
-      toast.success(
-        `Saved${copyTo.length ? ` for ${copyTo.length + 1} sections` : ''}.` +
-          (r.noCompetency ? ` ${r.noCompetency} ${r.noCompetency === 1 ? 'teacher has' : 'teachers have'} no competency on record for the subject.` : ''),
-      );
+      toast.success(`Saved${copyTo.length ? ` for ${copyTo.length + 1} sections` : ''}.`);
       setEdits({});
       setCopyTo([]);
       router.refresh();

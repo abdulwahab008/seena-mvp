@@ -15,15 +15,24 @@ function message(m: string) {
 
 const ids = z.object({ versionId: z.string().uuid(), sectionId: z.string().uuid() });
 
-export async function autofillSection(versionId: string, sectionId: string): Promise<{ error: string | null; placed?: number; unplaced?: { subject: string; missing: number }[] }> {
+type Unplaced = { subject: string; missing: number; reason: 'not_approved' | 'class_full' | 'teacher_busy' | 'no_period' };
+
+const REASON: Record<Unplaced['reason'], string> = {
+  not_approved: 'the teacher is not set to teach it',
+  class_full: 'the class has no free periods left',
+  teacher_busy: 'the teacher is busy in the free periods',
+  no_period: 'no free period fits',
+};
+
+export async function autofillSection(versionId: string, sectionId: string): Promise<{ error: string | null; placed?: number; short?: string }> {
   const p = ids.safeParse({ versionId, sectionId });
   if (!p.success) return { error: 'Choose a timetable and section.' };
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('autofill_section_timetable', { p_version_id: versionId, p_section_id: sectionId });
   if (error) return { error: message(error.message) };
   revalidatePath('/academic-setup/timetable');
-  const r = data as { placed: number; unplaced: { subject: string; missing: number }[] };
-  return { error: null, placed: r.placed, unplaced: r.unplaced };
+  const r = data as { placed: number; unplaced: Unplaced[] };
+  return { error: null, placed: r.placed, short: r.unplaced.map((u) => `${u.subject} ${u.missing} short (${REASON[u.reason]})`).join(', ') };
 }
 
 export async function copySection(versionId: string, fromSectionId: string, toSectionId: string): Promise<{ error: string | null; copied?: number; skipped?: number }> {
