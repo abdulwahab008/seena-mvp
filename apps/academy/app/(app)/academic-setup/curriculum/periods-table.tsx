@@ -7,7 +7,7 @@ import { addSubjects, saveWeeklyPeriods } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
-import { weekPeriods } from '@/lib/weekly-periods';
+import { fitToWeek, weekPeriods } from '@/lib/weekly-periods';
 import type { Stage } from './stages-panel';
 
 type ClassLevel = { id: string; name_en: string; curriculum_stage_id: string | null };
@@ -76,6 +76,28 @@ export function PeriodsTable({
       return next;
     });
 
+  // Every class whose subjects don't add up to its school week is rescaled to fit, keeping each subject's share.
+  const offWeek = classLevels.filter((c) => weeklyPeriods[c.id] && totalOf(c.id) > 0 && totalOf(c.id) !== weeklyPeriods[c.id]);
+  const fitAll = () => {
+    const next = new Map(draft);
+    const fitted: string[] = [];
+    const failed: string[] = [];
+    for (const c of offWeek) {
+      const out = fitToWeek(cellsOf(c.id), weeklyPeriods[c.id]! - (commonTotals?.[c.id] ?? 0));
+      if (!out) {
+        failed.push(c.name_en);
+        continue;
+      }
+      subjects.forEach((s, i) => {
+        if (valueOf(c.id, s.id)) next.set(key(c.id, s.id), { n: out[i]!, bucket: cellOf(c.id, s.id).bucket });
+      });
+      fitted.push(c.name_en);
+    }
+    setDraft(next);
+    if (fitted.length) toast.success(`${fitted.join(', ')} now fit ${fitted.length === 1 ? 'its' : 'their'} school week. Check the numbers, then Save.`);
+    if (failed.length) toast.error(`${failed.join(', ')} ${failed.length === 1 ? 'has' : 'have'} more subjects than periods, so ${failed.length === 1 ? 'it' : 'they'} can't fit.`);
+  };
+
   const add = (names: string[]) =>
     startTransition(async () => {
       const r = await addSubjects(names);
@@ -119,6 +141,11 @@ export function PeriodsTable({
             Add subject
           </Button>
         </form>
+        {offWeek.length > 0 && (
+          <Button type="button" variant="outline" disabled={pending} onClick={fitAll} data-testid="fit-to-week" title="Scale each class's subjects to the periods in its school week, keeping each subject's share">
+            Fit {offWeek.length === 1 ? '1 class' : `${offWeek.length} classes`} to the school week
+          </Button>
+        )}
         {staged.length > 0 && (
           <div className="flex items-center gap-3">
             <Button type="button" variant="outline" disabled={pending} onClick={fillFromStages} data-testid="fill-from-stages">

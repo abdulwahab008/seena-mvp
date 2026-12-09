@@ -195,3 +195,43 @@ test('Science and Arts each get their own subjects on top of the ones every grou
   await expect(table.getByRole('spinbutton', { name: 'Class 9 Physics periods a week' })).toHaveValue('');
   await expect(table.getByRole('spinbutton', { name: 'Class 9 English periods a week' })).toHaveValue('5');
 });
+
+test("a class's subjects are rescaled to fit its school week, keeping each subject's share", async ({ page }) => {
+  const { db, tenantId, campusId, owner } = await seedHrTenant('fit-week');
+  const { data: session } = await db.from('academic_session').select('id').eq('tenant_id', tenantId).single();
+  const { data: class9 } = await db.from('class_level').select('id').eq('tenant_id', tenantId).eq('code', '9').single();
+  const me = await userClient(owner.email);
+  const subject = async (code: string, name: string) => (await me.rpc('create_subject', { p_code: code, p_name_en: name })).data as string;
+  const map = (subjectId: string, periods: number) =>
+    me.rpc('upsert_class_subject', { p_campus_id: campusId, p_session_id: session!.id, p_class_level_id: class9!.id, p_subject_id: subjectId, p_weekly_periods: periods });
+  const eng = await subject('ENG', 'English');
+  await map(eng, 10);
+  await map(await subject('MTH', 'Maths'), 10);
+  const urdu = await subject('URD', 'Urdu');
+  await map(urdu, 5);
+  // Five periods a day, Monday to Saturday: a 30-period week.
+  const { data: bell } = await db
+    .from('bell_template')
+    .insert({ tenant_id: tenantId, campus_id: campusId, shift: 'MORNING', code: 'STD', name: 'Standard', is_default: true })
+    .select('id')
+    .single();
+  await db.from('bell_period').insert(
+    [1, 2, 3, 4, 5].map((n) => ({
+      bell_template_id: bell!.id, segment_ordinal: n, period_no: n, kind: 'TEACHING',
+      start_time: `${String(7 + n).padStart(2, '0')}:00`, end_time: `${String(7 + n).padStart(2, '0')}:40`,
+    })),
+  );
+
+  await signInAs(page, owner.email);
+  await page.goto('/academic-setup/curriculum');
+  const row = page.getByTestId('periods-table').getByRole('row').filter({ has: page.getByRole('cell', { name: 'Class 9', exact: true }) });
+  await expect(row.getByTestId('week-total')).toHaveText('25 / 30');
+  await page.getByTestId('fit-to-week').click();
+  await expect(row.getByTestId('week-total')).toHaveText('30 / 30');
+  await page.getByTestId('save-periods').click();
+  await expect(page.getByText('Subjects and periods saved.')).toBeVisible();
+  const { data: rows } = await db.from('class_subject').select('subject_id, weekly_periods').eq('class_level_id', class9!.id);
+  expect(rows?.find((r) => r.subject_id === eng)?.weekly_periods).toBe(12);
+  expect(rows?.find((r) => r.subject_id === urdu)?.weekly_periods).toBe(6);
+  await expect(page.getByTestId('fit-to-week')).toHaveCount(0);
+});

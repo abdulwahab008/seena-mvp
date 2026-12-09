@@ -36,3 +36,41 @@ export function weekPeriods(items: { weeklyPeriods: number; electiveBucket: numb
   for (const n of groups.values()) total += n;
   return total;
 }
+
+// Rescales a class's periods so they add up to `target`, keeping each subject's share of the week.
+// Each required subject and each elective group is one share; every share keeps at least 1 period and
+// at most 12. Rounding goes to the largest remainders. Null when it can't fit (more shares than periods).
+export function fitToWeek(items: { weeklyPeriods: number; electiveBucket: number | null }[], target: number): number[] | null {
+  const units = new Map<string, number>();
+  items.forEach((i, idx) => {
+    if (i.weeklyPeriods <= 0) return;
+    const k = i.electiveBucket === null ? `r${idx}` : `g${i.electiveBucket}`;
+    units.set(k, Math.max(units.get(k) ?? 0, i.weeklyPeriods));
+  });
+  const keys = [...units.keys()];
+  const current = keys.reduce((a, k) => a + units.get(k)!, 0);
+  if (!current || target < keys.length || target > keys.length * 12) return null;
+
+  const quota = new Map(keys.map((k) => [k, (units.get(k)! * target) / current]));
+  const next = new Map(keys.map((k) => [k, Math.min(12, Math.max(1, Math.floor(quota.get(k)!)))]));
+  const frac = (k: string) => quota.get(k)! - next.get(k)!;
+  let sum = keys.reduce((a, k) => a + next.get(k)!, 0);
+  while (sum < target) {
+    const k = keys.filter((x) => next.get(x)! < 12).sort((a, b) => frac(b) - frac(a))[0]!;
+    next.set(k, next.get(k)! + 1);
+    sum++;
+  }
+  while (sum > target) {
+    const k = keys.filter((x) => next.get(x)! > 1).sort((a, b) => frac(a) - frac(b))[0]!;
+    next.set(k, next.get(k)! - 1);
+    sum--;
+  }
+
+  return items.map((i, idx) => {
+    if (i.weeklyPeriods <= 0) return 0;
+    if (i.electiveBucket === null) return next.get(`r${idx}`)!;
+    const k = `g${i.electiveBucket}`;
+    const ratio = next.get(k)! / units.get(k)!;
+    return i.weeklyPeriods === units.get(k) ? next.get(k)! : Math.max(1, Math.min(next.get(k)!, Math.round(i.weeklyPeriods * ratio)));
+  });
+}
