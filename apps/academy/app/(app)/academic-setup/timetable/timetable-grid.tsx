@@ -534,6 +534,7 @@ export function TimetableGrid({
   roomWarnings,
   isDraft,
   periodTimes = [],
+  dayPeriods,
   days,
 }: {
   days: number[];
@@ -549,12 +550,14 @@ export function TimetableGrid({
   roomWarnings: RoomWarning[];
   isDraft: boolean;
   periodTimes?: { periodNo: number; start: string; end: string }[];
+  dayPeriods?: Record<number, number[]>;
 }) {
   const [cell, setCell] = useState<SelectedCell | null>(null);
   // Lessons already on a day the school has since dropped stay visible, so they can be moved.
   const weekdays = lessonDays(days, slots.map((s) => s.weekday)).map((value) => ({ value, label: dayName(value) }));
   const basePeriods = periodTimes.length > 0 ? periodTimes.map((p) => p.periodNo) : Array.from({ length: 8 }, (_, i) => i + 1);
-  const periods = Array.from(new Set([...basePeriods, ...slots.map((s) => s.period_no)])).sort((a, b) => a - b);
+  const periods = Array.from(new Set([...basePeriods, ...Object.values(dayPeriods ?? {}).flat(), ...slots.map((s) => s.period_no)])).sort((a, b) => a - b);
+  const dayHas = (weekday: number, periodNo: number) => !dayPeriods?.[weekday] || dayPeriods[weekday]!.includes(periodNo);
   const timeOf = (periodNo: number) => periodTimes.find((p) => p.periodNo === periodNo);
   const slotsAt = (weekday: number, periodNo: number) => slots.filter((s) => s.weekday === weekday && s.period_no === periodNo);
   const roomWarningFor = (roomId: string | null, weekday: number, periodNo: number) =>
@@ -617,6 +620,20 @@ export function TimetableGrid({
                   {weekdays.map((w) => {
                     const cellSlots = slotsAt(w.value, periodNo);
                     const selected = cell?.weekday === w.value && cell.periodNo === periodNo;
+                    // A period this day's timing does not have. A lesson left there stays visible so it can be moved.
+                    if (!dayHas(w.value, periodNo) && cellSlots.length === 0) {
+                      return (
+                        <td
+                          key={w.value}
+                          data-testid={`grid-cell-${w.value}-${periodNo}`}
+                          data-no-period=""
+                          title={`${w.label} has no period ${periodNo}`}
+                          className="bg-muted/40 p-2 text-center text-xs text-muted-foreground"
+                        >
+                          —
+                        </td>
+                      );
+                    }
                     return (
                       <td
                         key={w.value}
