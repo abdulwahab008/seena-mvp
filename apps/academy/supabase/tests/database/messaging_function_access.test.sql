@@ -33,8 +33,8 @@ select is(
         'submit_public_enquiry', 'submit_school_registration', 'verify_certificate',
         -- check auth.uid() or the role themselves, and are used by row-level security policies
         'add_ticket_message', 'change_student_password', 'create_support_ticket', 'edit_student_remark',
-        'generate_guardian_ics_token', 'guardian_can_read_circular', 'mark_circular_read', 'moderate_student_remark',
-        'my_student_id', 'my_student_ids', 'publish_template_version', 'reopen_ticket', 'resolve_ticket',
+        'generate_guardian_ics_token', 'guardian_can_read_circular', 'moderate_student_remark',
+        'my_student_id', 'my_student_ids', 'reopen_ticket', 'resolve_ticket',
         'schedule_campaign', 'submit_student_remark'
       ])),
   null,

@@ -26,10 +26,10 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 | | Critical | High | Medium | Low | Total |
 | --- | --- | --- | --- | --- | --- |
 | Findings | 4 | 41 | 65 | 28 | 138 |
-| Fixed | 0 | 0 | 0 | 0 | 0 |
+| Fixed | 2 | 1 | 2 | 1 | 6 |
 | Partial | 0 | 0 | 0 | 0 | 0 |
 | Needs owner | 0 | 0 | 0 | 0 | 0 |
-| Open | 4 | 41 | 65 | 28 | 138 |
+| Open | 2 | 40 | 63 | 27 | 132 |
 
 ## Phase 0: stop-ship fixes
 
@@ -37,12 +37,12 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 
 | # | Id | Sev. | Finding | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 1 | SEC-01 | Critical | Any user of another school, including a parent, can fetch a school's parents' names and phone numbers through the circular-audience function | Open |  |
-| 5 | SEC-02 (COMM-01) | High | Circular audience and attachment rows of any school can be read, deleted and inserted by another school's staff | Open |  |
-| 2 | SEC-03 (FIN-01) | Critical | Income-tax slabs are one global table that any school's owner can rewrite for everyone | Open |  |
-| 47 | SEC-08 | Medium | Anyone can publish any school's draft message template | Open |  |
-| 52 | SEC-14 (COMM-07) | Medium | Four messaging report views are readable without login | Open |  |
-| 111 | SEC-10 (PORTAL-06) | Low | Circular read receipts can be forged | Open |  |
+| 1 | SEC-01 | Critical | Any user of another school, including a parent, can fetch a school's parents' names and phone numbers through the circular-audience function | Fixed | Audience function now refuses anyone but the circular's own school staff (and campus). Migration `20270105010000`, test `audit_circular_tax_template_views`. |
+| 5 | SEC-02 (COMM-01) | High | Circular audience and attachment rows of any school can be read, deleted and inserted by another school's staff | Fixed | Audience and attachment policies follow the parent circular; the open read policy is gone. Same migration and test. |
+| 2 | SEC-03 (FIN-01) | Critical | Income-tax slabs are one global table that any school's owner can rewrite for everyone | Fixed | Slab tables are read-only for every signed-in user; new tax years go in by migration or service role. Same migration and test. |
+| 47 | SEC-08 | Medium | Anyone can publish any school's draft message template | Fixed | Publish needs the school's own owner, super admin or principal; signed-out grant removed; render and validate refuse other schools. Same migration and test. |
+| 52 | SEC-14 (COMM-07) | Medium | Four messaging report views are readable without login | Fixed | The four views run with the reader's rights and are closed to signed-out callers. Same migration and test. |
+| 111 | SEC-10 (PORTAL-06) | Low | Circular read receipts can be forged | Fixed | A receipt is written only by the guardian, or by the office of the same school. Same migration and test. |
 
 ### Step 0.2: Money controls: wallet top-up, free ledger posting, payroll tables
 
