@@ -267,15 +267,18 @@ test('a teacher sees her own cross-campus week with resolved times and today\'s 
   await expect(cellB).toContainText(campusBCode);
   await expect(cellB).toContainText('09:00');
 
-  // AC3: this week's substitution coverage surfaces distinctly, above
-  // (visually separate from) the regular grid, naming who she is
-  // covering for.
+  // AC3: this week's cover sits in its own period of the grid, marked as a cover and naming who she is covering for.
   const subBanner = page.getByTestId(`substitution-${REF_DATE_SUB_STR}-1`);
   await expect(subBanner).toBeVisible();
   await expect(subBanner).toContainText('Mr Absent');
   await expect(subBanner).toContainText('Physics');
 
-  // The regular grid itself never renders that same period a second time
-  // — it only ever shows her OWN periods, not the one she's covering.
-  await expect(page.getByTestId(`my-timetable-cell-${WEEKDAY_SUB}-1`)).toContainText('Free');
+  await expect(page.getByTestId(`my-timetable-cell-${WEEKDAY_SUB}-1`)).toContainText('Cover for Mr Absent');
+
+  // This is the current week, so today's column is marked.
+  await expect(page.locator('th[data-today]')).toContainText('(today)');
+
+  // Her dashboard opens with today's lessons.
+  await page.goto('/dashboard');
+  await expect(page.getByTestId('teacher-today')).toBeVisible();
 });
