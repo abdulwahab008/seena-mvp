@@ -32,6 +32,12 @@ select public.add_structure_line(:'structure_id'::uuid, :'class1_id'::uuid, :'tu
 select public.publish_fee_structure(:'structure_id'::uuid);
 select public.create_student(:'campus_id'::uuid, 'Leaver One', '2015-01-01'::date, 'male') as s1 \gset
 select public.enrol_student(:'section_id'::uuid, :'s1'::uuid) as e1 \gset
+-- The students are enrolled "today", but the leaving dates below are fixed days of this month
+-- (the 6th and the 12th). Without this the test only passed in the first six days of a month:
+-- later, the leaving date fell before the joining date and the run stopped at LEAVING_BEFORE_JOINING.
+reset role;
+update public.enrolment set joined_on = date_trunc('month', current_date)::date where id = :'e1'::uuid;
+set local role authenticated;
 select public.generate_challans(:'campus_id'::uuid, :'session_id'::uuid, (date_trunc('month', current_date)::date + 14), false);
 select public.generate_challans(:'campus_id'::uuid, :'session_id'::uuid, (date_trunc('month', current_date + interval '1 month')::date + 14), false);
 select public.generate_challans(:'campus_id'::uuid, :'session_id'::uuid, (date_trunc('month', current_date + interval '2 months')::date + 14), false);
@@ -84,6 +90,9 @@ set local role authenticated;
 select set_config('request.jwt.claims', json_build_object('sub', :'owner_uid', 'tenant_id', :'tenant_id', 'app_role', 'owner', 'campus_ids', json_build_array(:'campus_id'))::text, true);
 select public.create_student(:'campus_id'::uuid, 'Leaver Two', '2015-02-01'::date, 'female') as s2 \gset
 select public.enrol_student(:'section_id'::uuid, :'s2'::uuid) as e2 \gset
+reset role;
+update public.enrolment set joined_on = date_trunc('month', current_date)::date where id = :'e2'::uuid;
+set local role authenticated;
 select public.generate_challans(:'campus_id'::uuid, :'session_id'::uuid, (date_trunc('month', current_date)::date + 14), false);
 select set_config('request.jwt.claims', json_build_object('sub', :'acct_uid', 'tenant_id', :'tenant_id', 'app_role', 'accountant', 'campus_ids', json_build_array(:'campus_id'))::text, true);
 select public.record_payment(:'e2'::uuid, 500000::bigint, 'cash'::public.fee_payment_mode, 'k27-two', current_date);
@@ -96,6 +105,9 @@ select set_config('request.jwt.claims', json_build_object('sub', :'owner_uid', '
 select is(public.decide_fee_settlement(:'sid2'::uuid, true), 'approved', 'AC3: the Owner''s approval completes it');
 select public.create_student(:'campus_id'::uuid, 'Leaver Three', '2015-03-01'::date, 'female') as s3 \gset
 select public.enrol_student(:'section_id'::uuid, :'s3'::uuid) as e3 \gset
+reset role;
+update public.enrolment set joined_on = date_trunc('month', current_date)::date where id = :'e3'::uuid;
+set local role authenticated;
 select public.propose_fee_settlement(:'e3'::uuid, (date_trunc('month', current_date)::date + 5), 'half_month', 'Owner-only school') as sid3 \gset
 select is(public.decide_fee_settlement(:'sid3'::uuid, true), 'approved', 'an owner can approve a settlement they proposed, and that approval is final');
 reset role;

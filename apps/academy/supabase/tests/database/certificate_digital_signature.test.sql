@@ -154,10 +154,15 @@ select throws_ok(
   'FORBIDDEN',
   'AC4: nor a school stamp'
 );
-select lives_ok(
+-- Branding became the owner's alone in 20261204000700_branding_owner_only.sql: a
+-- Principal can no longer replace the logo either (branding_owner_only.test.sql
+-- holds that rule). This used to assert the opposite and had failed ever since.
+select throws_ok(
   format($$ select public.create_branding_asset('logo'::public.branding_asset_type, 800, 600, 20000,
                      'image/png', 'png', %L) $$, :'campus_a'),
-  'AC4 is narrow: a Principal still runs their campus''s logo, as FR-A18 always allowed'
+  '42501',
+  'FORBIDDEN',
+  'nor, since branding became owner-only, their campus''s logo'
 );
 
 select pg_temp.act_as('admissions_officer', :'clerk_uid', :'tenant_id', :'campus_a');

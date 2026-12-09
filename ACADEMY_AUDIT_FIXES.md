@@ -26,10 +26,10 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 | | Critical | High | Medium | Low | Total |
 | --- | --- | --- | --- | --- | --- |
 | Findings | 4 | 41 | 65 | 28 | 138 |
-| Fixed | 3 | 8 | 6 | 2 | 19 |
+| Fixed | 3 | 8 | 7 | 2 | 20 |
 | Partial | 0 | 0 | 0 | 0 | 0 |
 | Needs owner | 1 | 1 | 1 | 0 | 3 |
-| Open | 0 | 32 | 58 | 26 | 116 |
+| Open | 0 | 32 | 57 | 26 | 115 |
 
 ## Phase 0: stop-ship fixes
 
@@ -89,7 +89,7 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 
 | # | Id | Sev. | Finding | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 100 | TEST-02 | Medium | Database test suite is red on 4 files | Open |  |
+| 100 | TEST-02 | Medium | Database test suite is red on 4 files | Fixed | All 403 files, 8,531 tests pass on a freshly built database. None of the last three failures was a product defect; each was a test that had gone stale or depended on the calendar. `certificate_digital_signature`: still expected a principal to upload a logo, which the team removed on purpose in `20261204000700_branding_owner_only.sql`; the check now expects the refusal. `withdrawal_settlement`: students were enrolled "today" but left on the 6th and 12th of the month, so it only passed in the first six days of a month; the joining date is now pinned to the 1st. `invigilation_duty_roster`: the teacher started "90 days ago" while the papers are fixed in September 2026, so it broke for good on 8 December 2026; the start date is now fixed. (`portal_roles_boundary`, the fourth file, was fixed in step 0.3.) Still open, not part of this finding: about four files count rows across every school and fail if browser tests have left data in the same database; they pass on a clean one, which is how CI runs them. |
 
 ## Phase 1: make daily work safe and fast
 
