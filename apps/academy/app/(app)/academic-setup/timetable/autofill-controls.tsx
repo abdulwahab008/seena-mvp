@@ -8,7 +8,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Modal } from '@/components/ui/modal';
-import { autofillSection, clearTimetable, copySection } from './autofill-actions';
+import { autofillSection, clearTimetable, copySection, fillOrder } from './autofill-actions';
 
 const SELECT = 'h-9 rounded-md border bg-background px-2 text-sm';
 const schema = z.object({ fromSectionId: z.string().min(1, 'Choose a section') });
@@ -34,7 +34,9 @@ export function AutofillControls({ versionId, sectionId, sections }: { versionId
       let placed = 0;
       const short: string[] = [];
       const failed: string[] = [];
-      for (const s of sections) {
+      const order = await fillOrder(versionId);
+      const rank = (id: string) => (order.indexOf(id) + 1 || order.length + 1);
+      for (const s of [...sections].sort((x, y) => rank(x.id) - rank(y.id))) {
         const r = await autofillSection(versionId, s.id);
         if (r.error) {
           failed.push(`${s.label} (${r.error})`);
