@@ -3,8 +3,10 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { getCurrentActor, one } from '@/lib/hr/current-role';
 import { PageHeader } from '@/components/ui/page-header';
-import { SectionTeachersGrid, type Current, type Section } from './teachers-desk';
+import { BulkAssign, SectionTeachersGrid, type Current, type Section } from './teachers-desk';
 import { TEACHING_ROLES, teachingStaff } from '@/lib/teaching-staff';
+import { schoolDays } from '@/lib/school-days';
+import { cn } from '@/lib/utils';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,8 +16,9 @@ export default async function TimetableTeachersPage() {
   const actor = await getCurrentActor();
   const canEdit = ['super_admin', 'owner', 'principal'].includes(actor?.role ?? '');
   const supabase = await supabaseServer();
-  const { data: campuses } = await supabase.from('campus').select('id').eq('status', 'active').order('code');
-  const campusId = (await pickActiveCampus(campuses))?.id;
+  const { data: campuses } = await supabase.from('campus').select('id, working_days').eq('status', 'active').order('code');
+  const campus = await pickActiveCampus(campuses);
+  const campusId = campus?.id;
   // Only this session's sections: a new session copies them and leaves last year's active.
   const { data: currentSession } = campusId
     ? await supabase.from('academic_session').select('id').or(`campus_id.eq.${campusId},campus_id.is.null`).eq('is_current', true).order('campus_id', { nullsFirst: false }).limit(1).maybeSingle()
@@ -27,7 +30,7 @@ export default async function TimetableTeachersPage() {
     campusId && currentSession
       ? supabase.from('class_section').select('id, name, session_id, class_level_id, class_level(name_en, ordinal)').eq('campus_id', campusId).eq('session_id', currentSession.id).eq('is_active', true)
       : Promise.resolve({ data: [] as never[] }),
-    campusId ? supabase.from('class_subject').select('class_level_id, subject_id, session_id').eq('campus_id', campusId) : Promise.resolve({ data: [] as never[] }),
+    campusId ? supabase.from('class_subject').select('class_level_id, subject_id, session_id, weekly_periods').eq('campus_id', campusId) : Promise.resolve({ data: [] as never[] }),
     supabase.from('section_subject_teacher').select('section_id, subject_id, staff_id').eq('role', 'primary').is('effective_to', null),
     canEdit
       ? supabase.from('staff').select('id, login_role, also_teaches').is('user_id', null).eq('employment_status', 'active').order('full_name')
@@ -45,12 +48,27 @@ export default async function TimetableTeachersPage() {
       return {
         id: s.id,
         label: `${cl?.name_en ?? ''} ${s.name}`.trim(),
+        className: cl?.name_en ?? '',
         classLevelId: s.class_level_id,
         subjectIds: [...new Set(subjectsOf.get(`${s.class_level_id}|${s.session_id}`) ?? [])],
         ordinal: cl?.ordinal ?? 0,
       };
     })
     .sort((a, b) => a.ordinal - b.ordinal || a.label.localeCompare(b.label));
+  // A teacher's week: the periods of every class subject they teach, against the periods the school week has.
+  const { data: mainTiming } = campusId
+    ? await supabase.from('bell_template').select('bell_period(kind)').eq('campus_id', campusId).eq('shift', 'MORNING').eq('is_default', true).maybeSingle()
+    : { data: null };
+  const weekPeriods = (mainTiming?.bell_period ?? []).filter((p) => p.kind === 'TEACHING').length * schoolDays(campus?.working_days).length;
+  const periodsOf = new Map((classSubjects ?? []).map((c) => [`${c.class_level_id}|${c.session_id}|${c.subject_id}`, c.weekly_periods ?? 0]));
+  const sectionOf = new Map((sections ?? []).map((s) => [s.id, s]));
+  const load = new Map<string, number>();
+  for (const a of allocations ?? []) {
+    const s = sectionOf.get(a.section_id);
+    if (!s || !a.staff_id) continue;
+    load.set(a.staff_id, (load.get(a.staff_id) ?? 0) + (periodsOf.get(`${s.class_level_id}|${s.session_id}|${a.subject_id}`) ?? 0));
+  }
+
   const current: Current = {};
   for (const a of allocations ?? []) if (a.staff_id) current[`${a.section_id}|${a.subject_id}`] = a.staff_id;
   // Teachers, and anyone whose role was never recorded; accountants and other non-teaching staff aren't counted.
@@ -73,15 +91,22 @@ export default async function TimetableTeachersPage() {
       <section className="space-y-3 rounded-lg border bg-card p-5">
         <div>
           <h2 className="font-semibold">Teachers ({allTeachers.length})</h2>
-          <p className="text-sm text-muted-foreground">Staff who have signed in with a teaching role. Only they can be given subjects and periods.</p>
+          <p className="text-sm text-muted-foreground">
+            Staff with a teaching login, and how many periods a week they teach{weekPeriods > 0 && ` out of the ${weekPeriods} in the school week`}.
+          </p>
         </div>
         {allTeachers.length === 0 ? (
           <p className="text-sm text-muted-foreground">Nobody yet. Teachers appear here once they have a login.</p>
         ) : (
           <ul className="flex flex-wrap gap-2" data-testid="teacher-chips">
             {allTeachers.map((t) => (
-              <li key={t.user_id} className="rounded-full border bg-background px-3 py-1 text-sm">
-                {t.full_name}
+              <li
+                key={t.user_id}
+                data-testid={`teacher-load-${t.full_name.replace(/\s+/g, '-')}`}
+                className={cn('rounded-full border bg-background px-3 py-1 text-sm', weekPeriods > 0 && (load.get(t.user_id) ?? 0) > weekPeriods && 'border-amber-400 bg-amber-50 text-amber-900')}
+                title={weekPeriods > 0 && (load.get(t.user_id) ?? 0) > weekPeriods ? 'More periods than the school week has' : undefined}
+              >
+                {t.full_name} <span className="tabular-nums text-muted-foreground">· {load.get(t.user_id) ?? 0} periods</span>
               </li>
             ))}
           </ul>
@@ -95,6 +120,18 @@ export default async function TimetableTeachersPage() {
             Give them logins
           </Link>
         </p>
+      )}
+
+      {canEdit && allTeachers.length > 0 && sectionRows.length > 0 && (
+        <details className="rounded-lg border bg-card p-5">
+          <summary className="cursor-pointer select-none font-semibold">One teacher for a subject in many classes</summary>
+          <p className="mb-3 mt-1 text-sm text-muted-foreground">For example, Mr Ali teaches English in every section of Classes 6, 7 and 8.</p>
+          <BulkAssign
+            sections={sectionRows.map(({ ordinal: _ordinal, ...s }) => s)}
+            subjects={(subjects ?? []).map((s) => ({ id: s.id, label: s.name_en }))}
+            teachers={allTeachers.map((t) => ({ id: t.user_id, label: t.full_name }))}
+          />
+        </details>
       )}
 
       <section className="space-y-4 rounded-lg border bg-card p-5">

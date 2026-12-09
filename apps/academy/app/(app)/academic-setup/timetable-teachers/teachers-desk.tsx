@@ -7,7 +7,7 @@ import { saveSectionTeachers } from './actions';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 
-export type Section = { id: string; label: string; classLevelId: string; subjectIds: string[] };
+export type Section = { id: string; label: string; className: string; classLevelId: string; subjectIds: string[] };
 export type Option = { id: string; label: string };
 /** Current teacher per section and subject: `${sectionId}|${subjectId}` → staff user id. */
 export type Current = Record<string, string>;
@@ -29,6 +29,7 @@ export function SectionTeachersGrid({ sections, subjects, teachers, current, can
   const assigned = rows.filter((r) => valueOf(r.id)).length;
 
   const pick = (id: string) => {
+    if (changedRows.length && !window.confirm(`${section?.label} has ${changedRows.length} unsaved ${changedRows.length === 1 ? 'change' : 'changes'}. Leave without saving?`)) return;
     setSectionId(id);
     setEdits({});
     setCopyTo([]);
@@ -125,6 +126,80 @@ export function SectionTeachersGrid({ sections, subjects, teachers, current, can
           </Button>
         </div>
       )}
+    </div>
+  );
+}
+
+/** One teacher for one subject across many classes: "Mr X teaches English in every section of Classes 6 to 8". */
+export function BulkAssign({ sections, subjects, teachers }: { sections: Section[]; subjects: Option[]; teachers: Option[] }) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [teacherId, setTeacherId] = useState('');
+  const [subjectId, setSubjectId] = useState('');
+  const [classIds, setClassIds] = useState<string[]>([]);
+  const withSubject = sections.filter((s) => s.subjectIds.includes(subjectId));
+  const classes = [...new Map(withSubject.map((s) => [s.classLevelId, s.className])).entries()];
+  const targets = withSubject.filter((s) => classIds.includes(s.classLevelId));
+
+  const save = () =>
+    startTransition(async () => {
+      const r = await saveSectionTeachers({ sectionIds: targets.map((s) => s.id), rows: [{ subjectId, staffId: teacherId }] });
+      if (r.error) return void toast.error(r.error);
+      toast.success(`${teachers.find((t) => t.id === teacherId)?.label} teaches ${subjects.find((s) => s.id === subjectId)?.label} in ${targets.length} sections.`);
+      setClassIds([]);
+      router.refresh();
+    });
+
+  return (
+    <div className="space-y-3" data-testid="bulk-assign">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1">
+          <Label htmlFor="bulk-teacher">Teacher</Label>
+          <select id="bulk-teacher" className={SELECT} value={teacherId} onChange={(e) => setTeacherId(e.target.value)}>
+            <option value="">Choose a teacher…</option>
+            {teachers.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="bulk-subject">Subject</Label>
+          <select
+            id="bulk-subject"
+            className={SELECT}
+            value={subjectId}
+            onChange={(e) => {
+              setSubjectId(e.target.value);
+              setClassIds([]);
+            }}
+          >
+            <option value="">Choose a subject…</option>
+            {subjects
+              .filter((s) => sections.some((x) => x.subjectIds.includes(s.id)))
+              .map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.label}
+                </option>
+              ))}
+          </select>
+        </div>
+      </div>
+      {subjectId && (
+        <fieldset className="flex flex-wrap items-center gap-3 text-sm">
+          <legend className="mb-1 text-sm font-medium">In every section of</legend>
+          {classes.map(([id, name]) => (
+            <label key={id} className="flex items-center gap-1.5">
+              <input type="checkbox" checked={classIds.includes(id)} onChange={(e) => setClassIds(e.target.checked ? [...classIds, id] : classIds.filter((x) => x !== id))} />
+              {name}
+            </label>
+          ))}
+        </fieldset>
+      )}
+      <Button onClick={save} disabled={pending || !teacherId || targets.length === 0} data-testid="bulk-assign-save">
+        {pending ? 'Saving…' : targets.length ? `Assign to ${targets.length} sections` : 'Assign'}
+      </Button>
     </div>
   );
 }

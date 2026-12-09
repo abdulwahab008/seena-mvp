@@ -211,3 +211,39 @@ export async function seedStandardFacilities(campusId: string): Promise<{ error:
   revalidatePath('/academic-setup/rooms');
   return { error: null, count: added };
 }
+
+/** A classroom for every section of this session, each made its home room. Running it again reuses the rooms. */
+export async function classroomsForAllSections(campusId: string): Promise<{ error: string | null; count?: number; classes?: number }> {
+  const supabase = await supabaseServer();
+  const { data: session } = await supabase
+    .from('academic_session')
+    .select('id')
+    .or(`campus_id.eq.${campusId},campus_id.is.null`)
+    .eq('is_current', true)
+    .order('campus_id', { nullsFirst: false })
+    .limit(1)
+    .maybeSingle();
+  if (!session) return { error: 'Set a current session first.' };
+  const { data: sections } = await supabase
+    .from('class_section')
+    .select('name, capacity, class_level_id, class_level(code, name_en)')
+    .eq('campus_id', campusId)
+    .eq('session_id', session.id)
+    .eq('is_active', true);
+  const byClass = new Map<string, { code: string; name: string; names: string[]; capacity: number }>();
+  for (const s of sections ?? []) {
+    const cl = Array.isArray(s.class_level) ? s.class_level[0] : s.class_level;
+    const entry = byClass.get(s.class_level_id) ?? { code: cl?.code ?? 'CR', name: cl?.name_en ?? 'Class', names: [] as string[], capacity: 1 };
+    entry.names.push(s.name);
+    entry.capacity = Math.max(entry.capacity, s.capacity ?? 40);
+    byClass.set(s.class_level_id, entry);
+  }
+  if (byClass.size === 0) return { error: 'Add classes and sections first.' };
+  let count = 0;
+  for (const [classLevelId, c] of byClass) {
+    const r = await batchCreateClassrooms(campusId, { classLevelId, classCode: c.code, className: c.name, sectionNames: c.names, capacity: c.capacity, linkHomeroom: true });
+    if (r.error) return { error: r.error, count };
+    count += r.count ?? 0;
+  }
+  return { error: null, count, classes: byClass.size };
+}
