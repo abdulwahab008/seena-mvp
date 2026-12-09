@@ -45,3 +45,14 @@ export async function copySection(versionId: string, fromSectionId: string, toSe
   const r = data as { copied: number; skipped: number };
   return { error: null, copied: r.copied, skipped: r.skipped };
 }
+
+/** Empties a draft timetable: one class, or every class when sectionId is null. */
+export async function clearTimetable(versionId: string, sectionId: string | null): Promise<{ error: string | null; cleared?: number }> {
+  const p = z.object({ versionId: z.string().uuid(), sectionId: z.string().uuid().nullable() }).safeParse({ versionId, sectionId });
+  if (!p.success) return { error: 'Choose a timetable.' };
+  const supabase = await supabaseServer();
+  const { data, error } = await supabase.rpc('clear_section_timetable', { p_version_id: versionId, p_section_id: sectionId ?? undefined });
+  if (error) return { error: message(error.message) };
+  revalidatePath('/academic-setup/timetable');
+  return { error: null, cleared: data as number };
+}

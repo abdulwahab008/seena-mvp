@@ -1,13 +1,14 @@
 'use client';
 
-import { useTransition } from 'react';
+import { useState, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { autofillSection, copySection } from './autofill-actions';
+import { Modal } from '@/components/ui/modal';
+import { autofillSection, clearTimetable, copySection } from './autofill-actions';
 
 const SELECT = 'h-9 rounded-md border bg-background px-2 text-sm';
 const schema = z.object({ fromSectionId: z.string().min(1, 'Choose a section') });
@@ -16,6 +17,7 @@ type SectionOption = { id: string; label: string };
 
 export function AutofillControls({ versionId, sectionId, sections }: { versionId: string; sectionId: string; sections: SectionOption[] }) {
   const [pending, startTransition] = useTransition();
+  const [confirming, setConfirming] = useState<'class' | 'all' | null>(null);
   const otherSections = sections.filter((s) => s.id !== sectionId);
   const {
     register,
@@ -28,8 +30,7 @@ export function AutofillControls({ versionId, sectionId, sections }: { versionId
       if (r.error) return void toast.error(r.error);
       toast.success(`Placed ${r.placed} ${r.placed === 1 ? 'period' : 'periods'}.${r.short ? ` Could not place: ${r.short}.` : ''}`);
     });
-  const fillAll = () =>
-    startTransition(async () => {
+  const fillEvery = async () => {
       let placed = 0;
       const short: string[] = [];
       const failed: string[] = [];
@@ -48,6 +49,15 @@ export function AutofillControls({ versionId, sectionId, sections }: { versionId
         (short.length ? ` Some periods did not fit. ${short.join('. ')}.` : '');
       if (failed.length) toast.error(`${summary} Not filled: ${failed.join('; ')}`);
       else toast.success(summary);
+  };
+  const fillAll = () => startTransition(fillEvery);
+  const clear = (all: boolean) =>
+    startTransition(async () => {
+      setConfirming(null);
+      const r = await clearTimetable(versionId, all ? null : sectionId);
+      if (r.error) return void toast.error(r.error);
+      if (all) await fillEvery();
+      else toast.success(`Cleared ${r.cleared} ${r.cleared === 1 ? 'period' : 'periods'} from this class.`);
     });
   const copy = handleSubmit((v) =>
     startTransition(async () => {
@@ -82,6 +92,33 @@ export function AutofillControls({ versionId, sectionId, sections }: { versionId
             Copy
           </Button>
         </form>
+      )}
+      <Button variant="outline" onClick={() => setConfirming('class')} disabled={pending} data-testid="clear-class">
+        Clear this class
+      </Button>
+      <Button variant="outline" onClick={() => setConfirming('all')} disabled={pending} data-testid="clear-and-refill">
+        Clear all and fill again
+      </Button>
+      {confirming && (
+        <Modal
+          open
+          onClose={() => setConfirming(null)}
+          title={confirming === 'all' ? 'Clear every class and fill again?' : 'Clear this class?'}
+          description={
+            confirming === 'all'
+              ? 'Every lesson in this draft is removed, hand-placed ones too, and each class is filled again automatically.'
+              : "Every lesson in this class's week is removed from this draft."
+          }
+        >
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setConfirming(null)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={() => clear(confirming === 'all')} data-testid="confirm-clear">
+              {confirming === 'all' ? 'Clear and fill again' : 'Clear this class'}
+            </Button>
+          </div>
+        </Modal>
       )}
       <p className="w-full text-xs text-muted-foreground">Uses each class&apos;s subjects, periods per week and teachers. Only empty periods are filled, and a teacher or room is never put in two places at once.</p>
     </div>

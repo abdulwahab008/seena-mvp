@@ -12,6 +12,8 @@ import Link from 'next/link';
 import { currentRole, loose } from '@/lib/transport/rpc';
 import { saveTimetableRules } from './rules-actions';
 import { teachingStaff } from '@/lib/teaching-staff';
+import { CheckPanel, ClassTally } from './check-panel';
+import type { CheckIssue } from '@/lib/timetable-check';
 
 export default async function TimetablePage({
   searchParams,
@@ -160,6 +162,21 @@ export default async function TimetablePage({
     !plannedCount && { href: '/academic-setup/curriculum', label: 'Subjects & Periods' },
   ].filter((m): m is { href: string; label: string } => !!m);
 
+  const [{ data: issues }, { data: tallyRows }] = versionId
+    ? await Promise.all([
+        supabase.rpc('validate_timetable_version', { p_version_id: versionId }),
+        supabase.from('v_scheduled_vs_required_periods').select('section_id, subject_code, required_periods, scheduled_periods').eq('timetable_version_id', versionId),
+      ])
+    : [{ data: [] }, { data: [] }];
+  const tally = (tallyRows ?? []).map((t) => ({
+    section_id: t.section_id ?? '',
+    subject_code: t.subject_code ?? '',
+    required_periods: t.required_periods ?? 0,
+    scheduled_periods: t.scheduled_periods ?? 0,
+  }));
+  const versionSectionIds = new Set(sectionOptions.map((s) => s.id));
+  const shortfalls = tally.filter((t) => t.scheduled_periods < t.required_periods && versionSectionIds.has(t.section_id));
+
   const role = await currentRole(loose(supabase));
   const canSetRules = ['super_admin', 'owner', 'principal'].includes(role);
   const { data: ruleRows } = campusId
@@ -207,6 +224,18 @@ export default async function TimetablePage({
               </CardContent>
             </Card>
           ) : (
+            <>
+            {versionId && (
+              <CheckPanel
+                versionId={versionId}
+                issues={(issues ?? []) as CheckIssue[]}
+                shortfalls={shortfalls}
+                sections={sectionOptions}
+                teachers={staff.map((t) => ({ id: t.user_id, label: t.full_name }))}
+                rooms={(rooms ?? []).map((r) => ({ id: r.id, label: r.code }))}
+              />
+            )}
+            <ClassTally rows={tally.filter((t) => t.section_id === sectionId)} />
             <TimetableGrid
               toolbar={
                 selectedVersion?.status === 'DRAFT' && sectionId ? (
@@ -231,6 +260,7 @@ export default async function TimetablePage({
               days={days}
               dayPeriods={dayPeriods}
             />
+            </>
           )}
           {versions && versions.length > 0 && (
             <details className="rounded-lg border bg-card p-4" data-testid="start-another-timetable">

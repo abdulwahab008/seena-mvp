@@ -149,3 +149,30 @@ test('autofill puts Islamiyat and its alternate Ethics side by side', async ({ p
   await expect(cell).toContainText('Ethics');
   await expect(cell).toContainText('(alternate)');
 });
+
+test('the check panel lists what is left, and a class can be cleared and everything refilled', async ({ page }) => {
+  const { owner, secA, version } = await seed();
+  await signInAs(page, owner.email);
+  await page.goto(`/academic-setup/timetable?version=${version.id}&section=${secA.id}`);
+
+  // Nothing placed yet: both classes are short, and this class's tally says so.
+  await expect(page.getByTestId('check-group-missing')).toContainText('Class 1 A');
+  await expect(page.getByTestId('check-group-missing')).toContainText('0 of 3 periods');
+  await expect(page.getByTestId('class-tally')).toContainText('/3');
+
+  await page.getByTestId('fill-all-classes').click();
+  await expect(page.getByText('Placed 6 periods across 2 classes.')).toBeVisible();
+  // Everything is placed; only the missing teachers are left to look at.
+  await expect(page.getByTestId('check-group-missing')).toHaveCount(0);
+  await expect(page.getByTestId('check-group-teacher')).toContainText('Class 1 A: 3 lessons have no teacher');
+
+  await page.getByTestId('clear-class').click();
+  await page.getByTestId('confirm-clear').click();
+  await expect(page.getByText('Cleared 3 periods from this class.')).toBeVisible();
+  await expect(page.locator('[data-testid^="grid-slot-"]')).toHaveCount(0);
+
+  await page.getByTestId('clear-and-refill').click();
+  await page.getByTestId('confirm-clear').click();
+  await expect(page.getByText('Placed 6 periods across 2 classes.')).toBeVisible();
+  await expect(page.locator('[data-testid^="grid-slot-"]')).toHaveCount(3);
+});
