@@ -76,10 +76,14 @@ export async function loadPeriodsForTeacher(
 
   const { data: slots, error: slotsError } = await supabase
     .from('timetable_slot')
-    .select('id, period_no, section:section_id(name), subject:subject_id(code)')
+    .select('id, period_no, section:section_id(name), subject:subject_id(code), timetable_version!inner(status, effective_from, effective_to)')
     .eq('campus_id', campusId)
     .eq('staff_id', staffUserId)
-    .eq('weekday', weekday);
+    .eq('weekday', weekday)
+    // Only the timetable in force that date: not drafts, nor one replaced before it.
+    .eq('timetable_version.status', 'PUBLISHED')
+    .lte('timetable_version.effective_from', date)
+    .or(`effective_to.is.null,effective_to.gte.${date}`, { referencedTable: 'timetable_version' });
   if (slotsError) return { error: "Could not load this teacher's periods.", periods: [] };
 
   const slotIds = (slots ?? []).map((s) => s.id);

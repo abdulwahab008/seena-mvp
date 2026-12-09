@@ -566,6 +566,7 @@ export function TimetableGrid({
   };
   const timeOf = (periodNo: number) => periodTimes.find((p) => p.periodNo === periodNo);
   const slotsAt = (weekday: number, periodNo: number) => slots.filter((s) => s.weekday === weekday && s.period_no === periodNo);
+  const outside = slots.filter((s) => !dayHas(s.weekday, s.period_no));
   const roomWarningFor = (roomId: string | null, weekday: number, periodNo: number) =>
     roomId ? roomWarnings.find((w) => w.room_id === roomId && w.weekday === weekday && w.period_no === periodNo) : undefined;
   const teacherName = (id: string | null) => (id ? staff.find((t) => t.user_id === id)?.full_name : undefined);
@@ -596,6 +597,13 @@ export function TimetableGrid({
       </div>
 
       {toolbar}
+
+      {selectedSectionId && outside.length > 0 && (
+        <p className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive" data-testid="outside-timing">
+          {outside.length === 1 ? '1 lesson is' : `${outside.length} lessons are`} in a period its day no longer has (
+          {outside.map((s) => `${dayName(s.weekday)} ${s.period_no}`).join(', ')}). {isDraft ? 'Move or clear them.' : 'Make a new version to move them.'}
+        </p>
+      )}
 
       {!selectedSectionId ? (
         <p className="text-sm text-muted-foreground">No classes found. Add classes and sections first.</p>
@@ -645,7 +653,13 @@ export function TimetableGrid({
                         key={w.value}
                         data-testid={`grid-cell-${w.value}-${periodNo}`}
                         onClick={isDraft ? () => pick(w.value, periodNo) : undefined}
-                        className={cn('p-2 align-top', isDraft && 'cursor-pointer hover:bg-muted/50', selected && 'bg-primary/10 ring-2 ring-inset ring-primary')}
+                        className={cn(
+                          'p-2 align-top',
+                          isDraft && 'cursor-pointer hover:bg-muted/50',
+                          !dayHas(w.value, periodNo) && 'bg-destructive/10',
+                          selected && 'bg-primary/10 ring-2 ring-inset ring-primary',
+                        )}
+                        title={dayHas(w.value, periodNo) ? undefined : `${w.label} has no period ${periodNo}`}
                       >
                         {ownTime(w.value, periodNo) && (
                           <p className="mb-0.5 text-[11px] tabular-nums text-muted-foreground" data-testid={`grid-time-${w.value}-${periodNo}`}>

@@ -101,4 +101,12 @@ test('a shorter Friday shows only its own periods in the grid', async ({ page })
   await expect(page.getByTestId('grid-cell-5-3')).not.toHaveClass(/ring-primary/);
   await page.getByTestId('grid-cell-5-2').click();
   await expect(page.getByTestId('grid-cell-5-2')).toHaveClass(/ring-primary/);
+
+  // A lesson already in a period Friday no longer has stays visible, marked, and is counted above the grid.
+  const { data: chem } = await db.from('subject').select('id').eq('tenant_id', tenant_id).eq('name_en', 'Chemistry').single();
+  await db.from('timetable_slot').insert({ tenant_id, campus_id, timetable_version_id: version.id, section_id: secA.id, weekday: 5, period_no: 4, subject_id: chem!.id });
+  await page.reload();
+  await expect(page.getByTestId('outside-timing')).toContainText('1 lesson is in a period its day no longer has (Friday 4)');
+  await expect(page.getByTestId('grid-cell-5-4')).toContainText('Chemistry');
+  await expect(page.getByTestId('grid-cell-5-4')).toHaveClass(/bg-destructive/);
 });
