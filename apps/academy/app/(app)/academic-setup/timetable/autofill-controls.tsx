@@ -26,8 +26,7 @@ export function AutofillControls({ versionId, sectionId, sections }: { versionId
     startTransition(async () => {
       const r = await autofillSection(versionId, sectionId);
       if (r.error) return void toast.error(r.error);
-      const short = (r.unplaced ?? []).map((u) => `${u.subject} (${u.missing})`).join(', ');
-      toast.success(`Placed ${r.placed} ${r.placed === 1 ? 'period' : 'periods'}.${short ? ` Could not place: ${short}.` : ''}`);
+      toast.success(`Placed ${r.placed} ${r.placed === 1 ? 'period' : 'periods'}.${r.short ? ` Could not place: ${r.short}.` : ''}`);
     });
   const fillAll = () =>
     startTransition(async () => {
@@ -41,12 +40,12 @@ export function AutofillControls({ versionId, sectionId, sections }: { versionId
           continue;
         }
         placed += r.placed ?? 0;
-        if (r.unplaced?.length) short.push(s.label);
+        if (r.short) short.push(`${s.label}: ${r.short}`);
       }
       const done = sections.length - failed.length;
       const summary =
         `Placed ${placed} ${placed === 1 ? 'period' : 'periods'} across ${done} ${done === 1 ? 'class' : 'classes'}.` +
-        (short.length ? ` Some periods did not fit in: ${short.join(', ')}. Open those classes to see what is missing.` : '');
+        (short.length ? ` Some periods did not fit. ${short.join('. ')}.` : '');
       if (failed.length) toast.error(`${summary} Not filled: ${failed.join('; ')}`);
       else toast.success(summary);
     });
