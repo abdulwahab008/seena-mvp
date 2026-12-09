@@ -19,14 +19,18 @@ const SubjectSchema = z.object({
   is_examinable: z.boolean().default(true),
   default_max_marks: z.coerce.number().min(1).max(500).nullable().optional(),
   needs_room_type: z.enum(['SCIENCE_LAB', 'COMPUTER_LAB', 'HALL', 'LIBRARY', 'PRAYER_AREA', 'CLASSROOM']).nullable().optional(),
+  double_periods: z.number().int().min(0).max(3).default(0),
 });
 
-async function saveRoomNeed(supabase: Awaited<ReturnType<typeof supabaseServer>>, id: string, need: SubjectInput['needs_room_type']) {
-  const { error } = await supabase.rpc('set_subject_room_type', { p_id: id, p_room_type: need ?? null });
-  return error ? 'Saved, but the room it is taught in could not be set.' : null;
+async function saveRoomNeed(supabase: Awaited<ReturnType<typeof supabaseServer>>, id: string, d: z.output<typeof SubjectSchema>) {
+  const [room, doubles] = await Promise.all([
+    supabase.rpc('set_subject_room_type', { p_id: id, p_room_type: d.needs_room_type ?? null }),
+    supabase.rpc('set_subject_double_periods', { p_id: id, p_doubles: d.double_periods }),
+  ]);
+  return room.error || doubles.error ? 'Saved, but its room or double periods could not be set.' : null;
 }
 
-export type SubjectInput = z.infer<typeof SubjectSchema>;
+export type SubjectInput = z.input<typeof SubjectSchema>;
 
 export async function saveSubject(
   data: SubjectInput,
@@ -59,7 +63,7 @@ export async function saveSubject(
       }
       return { error: 'Could not update the subject. Try again.' };
     }
-    const roomError = await saveRoomNeed(supabase, parsed.data.id, parsed.data.needs_room_type);
+    const roomError = await saveRoomNeed(supabase, parsed.data.id, parsed.data);
     if (roomError) return { error: roomError };
   } else {
     // Create new subject
@@ -82,7 +86,7 @@ export async function saveSubject(
       return { error: 'Could not create the subject. Try again.' };
     }
 
-    const roomError = await saveRoomNeed(supabase, newId as string, parsed.data.needs_room_type);
+    const roomError = await saveRoomNeed(supabase, newId as string, parsed.data);
     revalidatePath('/academic-setup/subjects');
     revalidatePath('/academic-setup/competency');
     revalidatePath('/academic-setup/curriculum');

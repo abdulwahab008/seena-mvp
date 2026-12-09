@@ -19,6 +19,7 @@ export type SubjectItem = {
   default_max_marks: number | null;
   is_active: boolean;
   needs_room_type: RoomNeed | null;
+  double_periods: number;
 };
 
 type RoomNeed = 'SCIENCE_LAB' | 'COMPUTER_LAB' | 'HALL' | 'LIBRARY' | 'PRAYER_AREA' | 'CLASSROOM';
@@ -51,6 +52,7 @@ export function SubjectModal({
   const [isExaminable, setIsExaminable] = useState<boolean>(true);
   const [defaultMarks, setDefaultMarks] = useState<number | ''>(100);
   const [roomNeed, setRoomNeed] = useState<RoomNeed | ''>('');
+  const [doubles, setDoubles] = useState(0);
 
   useEffect(() => {
     if (subject) {
@@ -60,6 +62,7 @@ export function SubjectModal({
       setIsExaminable(subject.is_examinable);
       setDefaultMarks(subject.default_max_marks ?? '');
       setRoomNeed(subject.needs_room_type ?? '');
+      setDoubles(subject.double_periods);
     } else {
       setCode('');
       setNameEn('');
@@ -67,6 +70,7 @@ export function SubjectModal({
       setIsExaminable(true);
       setDefaultMarks(100);
       setRoomNeed('');
+      setDoubles(0);
     }
   }, [subject, open]);
 
@@ -90,6 +94,7 @@ export function SubjectModal({
       is_examinable: isExaminable,
       default_max_marks: isExaminable && defaultMarks !== '' ? Number(defaultMarks) : null,
       needs_room_type: roomNeed || null,
+      double_periods: doubles,
     };
 
     startTransition(async () => {
@@ -209,6 +214,25 @@ export function SubjectModal({
             ))}
           </select>
           <p className="text-[11px] text-muted-foreground">The timetable books a free room of this kind for its lessons.</p>
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="doublePeriods" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Double periods a week
+          </Label>
+          <select
+            id="doublePeriods"
+            className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+            value={doubles}
+            onChange={(e) => setDoubles(Number(e.target.value))}
+            disabled={pending}
+          >
+            <option value={0}>None, single periods only</option>
+            <option value={1}>1 (two periods in a row, once a week)</option>
+            <option value={2}>2</option>
+            <option value={3}>3</option>
+          </select>
+          <p className="text-[11px] text-muted-foreground">For practicals. Autofill puts these lessons two in a row.</p>
         </div>
 
         {/* Examination Configuration */}
