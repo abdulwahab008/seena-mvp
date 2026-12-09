@@ -26,10 +26,10 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 | | Critical | High | Medium | Low | Total |
 | --- | --- | --- | --- | --- | --- |
 | Findings | 4 | 41 | 65 | 28 | 138 |
-| Fixed | 2 | 4 | 6 | 2 | 14 |
+| Fixed | 2 | 5 | 6 | 2 | 15 |
 | Partial | 0 | 0 | 0 | 0 | 0 |
 | Needs owner | 0 | 0 | 1 | 0 | 1 |
-| Open | 2 | 37 | 58 | 26 | 123 |
+| Open | 2 | 36 | 58 | 26 | 122 |
 
 ## Phase 0: stop-ship fixes
 
@@ -67,7 +67,7 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 
 | # | Id | Sev. | Finding | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 8 | SEC-06 (PLAT-02) | High | Known Next.js sign-in-gate bypass works on this build; framework is behind on 4 critical advisories | Open |  |
+| 8 | SEC-06 (PLAT-02) | High | Known Next.js sign-in-gate bypass works on this build; framework is behind on 4 critical advisories | Fixed | Next.js upgraded 15.1.12 to 15.5.29. Before: a forged `x-middleware-subrequest` header skipped the sign-in gate on 4 of 5 probed routes. After: all 5 answer 401 or redirect to login. Advisories reaching Academy fell from 4 critical / 22 high to 0 critical / 10 high, none in Next.js itself (the 10 are in build tooling, `ws` under the Supabase client, and `zod` 3). Type check, 1,125 unit tests and the production build pass; a 57-test browser sample gives the same result as before the upgrade (50 pass; 7 PDF/realtime tests cannot run in the sandbox on either version). Still to do under this finding: turn on Dependabot or Renovate for the repository. |
 
 ### Step 0.5: Scheduling and background work
 
