@@ -31,3 +31,17 @@ export async function saveSectionTeachers(input: unknown): Promise<{ error: stri
   revalidatePath('/academic-setup/timetable-teachers');
   return { error: null, changed };
 }
+
+export async function setTeacherDays(userId: string, days: number[] | null): Promise<{ error: string | null }> {
+  const p = z.object({ userId: z.string().uuid(), days: z.array(z.number().int().min(0).max(6)).min(1).nullable() }).safeParse({ userId, days });
+  if (!p.success) return { error: 'Pick at least one day.' };
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc('set_teacher_days', { p_user_id: p.data.userId, p_days: p.data.days });
+  if (error) {
+    if (error.message.includes('FORBIDDEN')) return { error: 'Only the owner or principal can set teaching days.' };
+    if (error.message.includes('STAFF_NOT_FOUND')) return { error: 'This teacher has no staff record yet.' };
+    return { error: 'Could not save the days.' };
+  }
+  revalidatePath('/academic-setup/timetable-teachers');
+  return { error: null };
+}

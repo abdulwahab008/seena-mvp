@@ -3,7 +3,8 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { getCurrentActor, one } from '@/lib/hr/current-role';
 import { PageHeader } from '@/components/ui/page-header';
-import { BulkAssign, SectionTeachersGrid, type Current, type Section } from './teachers-desk';
+import { BulkAssign, SectionTeachersGrid, TeacherDays, type Current, type Section } from './teachers-desk';
+import { lessonDays } from '@/lib/school-days';
 import { TEACHING_ROLES, teachingStaff } from '@/lib/teaching-staff';
 import { schoolDays } from '@/lib/school-days';
 import { cn } from '@/lib/utils';
@@ -62,6 +63,8 @@ export default async function TimetableTeachersPage() {
   const weekPeriods = (mainTiming?.bell_period ?? []).filter((p) => p.kind === 'TEACHING').length * schoolDays(campus?.working_days).length;
   const periodsOf = new Map((classSubjects ?? []).map((c) => [`${c.class_level_id}|${c.session_id}|${c.subject_id}`, c.weekly_periods ?? 0]));
   const sectionOf = new Map((sections ?? []).map((s) => [s.id, s]));
+  const { data: staffDays } = await supabase.from('staff').select('user_id, teaching_days').in('user_id', allTeachers.map((t) => t.user_id));
+  const daysOf = new Map((staffDays ?? []).map((s) => [s.user_id, s.teaching_days]));
   const load = new Map<string, number>();
   for (const a of allocations ?? []) {
     const s = sectionOf.get(a.section_id);
@@ -107,6 +110,7 @@ export default async function TimetableTeachersPage() {
                 title={weekPeriods > 0 && (load.get(t.user_id) ?? 0) > weekPeriods ? 'More periods than the school week has' : undefined}
               >
                 {t.full_name} <span className="tabular-nums text-muted-foreground">· {load.get(t.user_id) ?? 0} periods</span>
+                {canEdit && <TeacherDays userId={t.user_id} name={t.full_name} schoolDays={lessonDays(campus?.working_days)} days={daysOf.get(t.user_id) ?? null} />}
               </li>
             ))}
           </ul>
