@@ -11,7 +11,10 @@ const nextConfig = {
   // disk, so it must be required at runtime rather than traced into the
   // server bundle.
   // Leave applications carry up to 10 MB of attachments through a server action.
-  experimental: { serverActions: { bodySizeLimit: '12mb' } },
+  // Every request also passes the middleware, which from Next.js 15.5 keeps only the first 10 MB of a
+  // body unless told otherwise; a 10 MB file plus its form wrapping is just over that, so the upload
+  // silently lost its tail. Both limits must stay equal.
+  experimental: { serverActions: { bodySizeLimit: '12mb' }, middlewareClientMaxBodySize: '12mb' },
   serverExternalPackages: ['@playwright/test', 'playwright', 'playwright-core', '@sparticuz/chromium'],
   // @sparticuz/chromium unpacks its browser from bin/*.br at runtime; the tracer can't see those
   // files through a computed path, so ship them with every function that may render a PDF.
