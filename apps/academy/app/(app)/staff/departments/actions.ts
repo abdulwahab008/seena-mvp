@@ -100,28 +100,20 @@ export async function assignStaffDepartmentAction(
   return { error: null };
 }
 
-export async function getUnassignedStaffAction(): Promise<{
-  error: string | null;
-  data: { id: string; employee_code: string; full_name: string }[];
-}> {
+export async function setStaffDepartmentAction(
+  staffId: string,
+  departmentId: string,
+  member: boolean,
+): Promise<{ error: string | null }> {
   const supabase = await supabaseServer();
-  const { data, error } = await supabase
-    .from('staff')
-    .select('id, employee_code, full_name, department_id')
-    .eq('employment_status', 'active')
-    .is('department_id', null)
-    .order('full_name', { ascending: true });
+  const { error } = await supabase.rpc(member ? 'add_staff_department' : 'remove_staff_department', {
+    p_staff_id: staffId,
+    p_department_id: departmentId,
+  });
+  if (error) return { error: member ? 'Could not assign the department. Try again.' : 'Could not remove them from the department. Try again.' };
 
-  if (error) {
-    return { error: error.message, data: [] };
-  }
-  return {
-    error: null,
-    data: (data ?? []).map((s) => ({
-      id: s.id,
-      employee_code: s.employee_code,
-      full_name: s.full_name,
-    })),
-  };
+  revalidatePath('/staff/departments');
+  revalidatePath('/staff');
+  revalidatePath('/staff/directory');
+  return { error: null };
 }
-

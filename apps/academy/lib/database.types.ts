@@ -32988,6 +32988,12 @@ export type Database = {
           },
         ]
       }
+      staff_department: {
+        Row: { created_at: string; department_id: string; staff_id: string; tenant_id: string }
+        Insert: { created_at?: string; department_id: string; staff_id: string; tenant_id: string }
+        Update: { created_at?: string; department_id?: string; staff_id?: string; tenant_id?: string }
+        Relationships: []
+      }
       staff_campus: {
         Row: {
           campus_id: string
@@ -47228,6 +47234,14 @@ export type Database = {
       add_gateway_settlement_lines: {
         Args: { p_complete?: boolean; p_import_id: string; p_lines: Json }
         Returns: Json
+      }
+      add_staff_department: {
+        Args: { p_department_id: string; p_staff_id: string }
+        Returns: undefined
+      }
+      remove_staff_department: {
+        Args: { p_department_id: string; p_staff_id: string }
+        Returns: undefined
       }
       add_holiday: {
         Args: { p_campus_id?: string; p_holiday_date: string; p_name: string }
