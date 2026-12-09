@@ -73,6 +73,14 @@ test('the owner sends a teacher with no login to Staff for one, and gives a clas
   await expect(page.getByText('Saved.')).toBeVisible();
   await expect.poll(async () => (await db.from('section_subject_teacher').select('staff_id').eq('section_id', a!.id).eq('subject_id', maths!.id).is('effective_to', null).single()).data?.staff_id).toBe(bilal.userId);
 
+  // Copying never clears a subject the other section already has: 5 A's Urdu is emptied, 5 B keeps Bilal.
+  await page.getByLabel('Teacher for Urdu').selectOption('');
+  await page.getByLabel('Class 5 B').check();
+  await page.getByTestId('save-section-teachers').click();
+  await expect(page.getByText(/Saved for 2 sections/)).toBeVisible();
+  await expect.poll(async () => (await db.from('section_subject_teacher').select('staff_id').eq('section_id', b!.id).eq('subject_id', urdu!.id).is('effective_to', null).maybeSingle()).data?.staff_id).toBe(bilal.userId);
+  await expect.poll(async () => (await db.from('section_subject_teacher').select('staff_id').eq('section_id', a!.id).eq('subject_id', urdu!.id).is('effective_to', null).maybeSingle()).data?.staff_id ?? null).toBeNull();
+
   // The join screen already carries the name on her staff record.
   await page.context().clearCookies();
   await page.goto(new URL(inviteLink).pathname);

@@ -9,6 +9,11 @@ export type ActionState = { error: string | null };
 // FR-E10: create a room. Capacity and per-campus code uniqueness are the
 // DB's own job (create_room's CAPACITY_MUST_BE_POSITIVE and
 // ROOM_CODE_DUPLICATE) — this action only shapes the client-facing error.
+function roomErrorText(message: string): string {
+  if (message.includes('FORBIDDEN')) return 'You do not have permission to create rooms.';
+  return 'Could not create the rooms. Try again.';
+}
+
 export async function createRoom(campusId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
   const parsed = createRoomSchema.safeParse({
     code: formData.get('code'),
@@ -107,13 +112,22 @@ export async function batchCreateClassrooms(
 
   const supabase = await supabaseServer();
 
-  // Find existing sections for this class at this campus
+  // This session's sections of the class: a new session copies them and leaves last year's active.
+  const { data: currentSession } = await supabase
+    .from('academic_session')
+    .select('id')
+    .or(`campus_id.eq.${campusId},campus_id.is.null`)
+    .eq('is_current', true)
+    .order('campus_id', { nullsFirst: false })
+    .limit(1)
+    .maybeSingle();
   let existingSections: Array<{ id: string; name: string; home_room_id: string | null }> = [];
-  if (data.classLevelId) {
+  if (data.classLevelId && currentSession) {
     const { data: secs } = await supabase
       .from('class_section')
       .select('id, name, home_room_id')
       .eq('campus_id', campusId)
+      .eq('session_id', currentSession.id)
       .eq('class_level_id', data.classLevelId);
     if (secs) existingSections = secs;
   }
@@ -127,7 +141,7 @@ export async function batchCreateClassrooms(
     // Generate room code: e.g. 10-JIN, 10-IQB, 10-A
     const cleanSecCode = secName.replace(/[^A-Za-z0-9]/g, '').slice(0, 4).toUpperCase();
     const cleanClassCode = (data.classCode || 'CR').replace(/[^A-Za-z0-9]/g, '');
-    let roomCode = `${cleanClassCode}-${cleanSecCode}`;
+    const roomCode = `${cleanClassCode}-${cleanSecCode}`;
     const roomName = `${data.className} - Section ${secName}`;
 
     // Attempt room creation
@@ -143,22 +157,10 @@ export async function batchCreateClassrooms(
     let finalRoomId: string | null = (roomId as string) || null;
 
     if (roomError) {
-      if (roomError.message.includes('ROOM_CODE_DUPLICATE')) {
-        // Try unique suffix
-        const altCode = `${cleanClassCode}-${cleanSecCode}-${Math.floor(Math.random() * 90 + 10)}`;
-        const { data: rId2, error: err2 } = await supabase.rpc('create_room', {
-          p_campus_id: campusId,
-          p_code: altCode,
-          p_name: roomName,
-          p_room_type: 'CLASSROOM',
-          p_capacity: data.capacity,
-          p_block_label: data.blockLabel || undefined,
-        });
-        if (!err2 && rId2) {
-          finalRoomId = rId2 as string;
-          createdCount++;
-        }
-      }
+      // Running the generator again reuses the room it made last time instead of adding a copy.
+      if (!roomError.message.includes('ROOM_CODE_DUPLICATE')) return { error: roomErrorText(roomError.message), count: createdCount, unlinked };
+      const { data: existing } = await supabase.from('room').select('id').eq('campus_id', campusId).eq('code', roomCode).maybeSingle();
+      finalRoomId = existing?.id ?? null;
     } else if (roomId) {
       createdCount++;
     }
@@ -202,9 +204,8 @@ export async function seedStandardFacilities(campusId: string): Promise<{ error:
       p_capacity: fac.capacity,
       p_block_label: fac.block || undefined,
     });
-    if (!error) {
-      added++;
-    }
+    if (!error) added++;
+    else if (!error.message.includes('ROOM_CODE_DUPLICATE')) return { error: roomErrorText(error.message), count: added };
   }
 
   revalidatePath('/academic-setup/rooms');

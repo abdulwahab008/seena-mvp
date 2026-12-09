@@ -36,10 +36,16 @@ export function SectionTeachersGrid({ sections, subjects, teachers, current, can
 
   const save = () =>
     startTransition(async () => {
-      // Copying sends every subject of this section, not only the changed ones, so the other sections match it.
-      const send = copyTo.length ? rows : changedRows;
-      const r = await saveSectionTeachers({ sectionIds: [sectionId, ...copyTo], rows: send.map((x) => ({ subjectId: x.id, staffId: valueOf(x.id) || null })) });
-      if (r.error) return void toast.error(r.error);
+      if (changedRows.length) {
+        const r = await saveSectionTeachers({ sectionIds: [sectionId], rows: changedRows.map((x) => ({ subjectId: x.id, staffId: valueOf(x.id) || null })) });
+        if (r.error) return void toast.error(r.error);
+      }
+      // The other sections get this section's teachers; a subject left empty here keeps their own teacher.
+      const filled = rows.filter((x) => valueOf(x.id));
+      if (copyTo.length && filled.length) {
+        const c = await saveSectionTeachers({ sectionIds: copyTo, rows: filled.map((x) => ({ subjectId: x.id, staffId: valueOf(x.id) })) });
+        if (c.error) return void toast.error(c.error);
+      }
       toast.success(`Saved${copyTo.length ? ` for ${copyTo.length + 1} sections` : ''}.`);
       setEdits({});
       setCopyTo([]);
