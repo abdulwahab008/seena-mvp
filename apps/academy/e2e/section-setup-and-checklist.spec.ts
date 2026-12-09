@@ -87,3 +87,20 @@ test('a campus sets its own school day for a class and hides a class it does not
   await page.getByTestId('hidden-classes').getByRole('button', { name: '(teach here)' }).click();
   await expect(page.getByTestId('class-card-12')).toBeVisible();
 });
+
+test('the assign-teacher dialog opens on screen and offers logins to teachers who have none', async ({ page }) => {
+  const { db, tenantId: tenant_id, campusId: campus_id, owner } = await seedHrTenant('assign-no-login');
+  const { data: session } = await db.from('academic_session').select('id').eq('tenant_id', tenant_id).single();
+  const { data: level } = await db.from('class_level').select('id').eq('tenant_id', tenant_id).eq('code', '10').single();
+  const { data: sec } = await db.from('class_section').insert({ tenant_id, campus_id, session_id: session!.id, class_level_id: level!.id, name: 'A', capacity: 30 }).select('id').single();
+  await db.from('staff').insert({ tenant_id, campus_id, employee_code: `NL-${Date.now()}`, cnic: '42101-5550002-1', gender: 'female', full_name: 'No Login Teacher', doj: '2020-01-01', login_role: 'subject_teacher' });
+
+  await signInAs(page, owner.email);
+  await page.goto('/academic-setup/classes-sections');
+  const assign = page.getByTestId(`assign-teacher-${sec!.id}`);
+  await assign.scrollIntoViewIfNeeded();
+  await assign.click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeInViewport();
+  await expect(dialog.getByTestId('teachers-without-login')).toContainText('1 teacher has no login yet');
+});

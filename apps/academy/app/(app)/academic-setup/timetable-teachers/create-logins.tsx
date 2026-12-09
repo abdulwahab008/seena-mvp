@@ -32,7 +32,7 @@ export function CreateTeacherLogins({ count }: { count: number }) {
       {count > 0 && (
         <div className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" data-testid="teachers-without-login">
           <p>
-            {count === 1 ? '1 teacher has' : `${count} teachers have`} no login yet, so they can&apos;t be given subjects.{' '}
+            {count === 1 ? '1 teacher has' : `${count} teachers have`} no login yet, so they can&apos;t be given subjects or a class.{' '}
             <Link href="/staff/logins" className="font-medium underline">
               Give them one by one
             </Link>{' '}

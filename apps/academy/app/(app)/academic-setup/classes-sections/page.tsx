@@ -1,5 +1,5 @@
 import { supabaseServer } from '@/lib/supabase/server';
-import { teachingStaff } from '@/lib/teaching-staff';
+import { TEACHING_ROLES, teachingStaff } from '@/lib/teaching-staff';
 import { ClassesSectionsView } from './classes-sections-view';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -90,6 +90,9 @@ export default async function ClassesSectionsPage() {
 
   // 6. Fetch teaching staff for assignment dropdown
   const staffList = await teachingStaff(supabase);
+  // A class teacher takes attendance, so only someone with a login can be one.
+  const { data: noLogin } = await supabase.from('staff').select('login_role, also_teaches').is('user_id', null).eq('employment_status', 'active');
+  const teachersWithoutLogin = (noLogin ?? []).filter((s) => !s.login_role || s.also_teaches || (TEACHING_ROLES as readonly string[]).includes(s.login_role)).length;
 
   const enrolled = new Set((enrolments ?? []).map((e) => e.student_id));
   const { data: activeStudents } = campus && currentSession
@@ -111,6 +114,7 @@ export default async function ClassesSectionsPage() {
         studentCountMap={studentCountMap}
         teacherAssignmentMap={teacherAssignmentMap}
         staffList={staffList}
+        teachersWithoutLogin={teachersWithoutLogin}
         rooms={rooms ?? []}
       />
       {currentSession && unplaced.length > 0 && (

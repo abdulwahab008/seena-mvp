@@ -20,6 +20,7 @@ import { Modal } from '@/components/ui/modal';
 import { DatePicker } from '@/components/ui/date-picker';
 import { createSection, assignClassTeacher, createClassLevel, renameClassLevel, setSectionCapacity, setClassLastPeriod, setClassTaughtHere, moveClassLevel } from './actions';
 import { SameSectionsModal } from './same-sections-modal';
+import { CreateTeacherLogins } from '../timetable-teachers/create-logins';
 import { SectionActions } from './section-actions';
 import { todayPk } from '@/lib/dates';
 import { roleLabel } from '@/lib/staff-roles';
@@ -45,6 +46,7 @@ export interface ClassesSectionsViewProps {
   studentCountMap: Record<string, number>;
   teacherAssignmentMap: Record<string, string>;
   staffList: { user_id: string; full_name: string; app_role: string }[];
+  teachersWithoutLogin: number;
   rooms: { id: string; code: string; name: string }[];
   hiddenClasses: { id: string; name_en: string; last_period: number | null }[];
   multiCampus: boolean;
@@ -58,6 +60,7 @@ export function ClassesSectionsView({
   studentCountMap,
   teacherAssignmentMap,
   staffList,
+  teachersWithoutLogin,
   rooms,
   hiddenClasses,
   multiCampus,
@@ -748,7 +751,8 @@ export function ClassesSectionsView({
             : 'Assign teacher'
         }
       >
-        <form onSubmit={handleAssignTeacher} className="space-y-4">
+        <CreateTeacherLogins count={teachersWithoutLogin} />
+        <form onSubmit={handleAssignTeacher} className="mt-4 space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="teacher-select">Select Faculty Member</Label>
             <Select value={selectedStaffId} onValueChange={setSelectedStaffId}>
