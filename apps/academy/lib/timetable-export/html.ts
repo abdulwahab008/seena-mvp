@@ -65,14 +65,18 @@ function sheetHtml(payload: ExportPayload, sheet: Sheet, logoDataUri: string | n
   const rows = sheet.rows
     .map((row) => {
       const cells = row.cells
-        .map((slot) => {
-          if (!slot) return '<td class="free">Free</td>';
-          const section = sectionById.get(slot.section_id);
-          const detail =
-            mode === 'section'
-              ? [slot.teacher_name, slot.room_code].filter(Boolean).join(' · ')
-              : [section ? `${section.class_level_name_en} ${section.name}` : null, slot.room_code].filter(Boolean).join(' · ');
-          return `<td>${subjectCellHtml(slot, section, detail)}</td>`;
+        .map((cell) => {
+          const time = cell.time ? `<div class="detail">${esc(cell.time)}</div>` : '';
+          if (cell.slots.length === 0) return `<td class="free">${time}${cell.noPeriod ? '—' : 'Free'}</td>`;
+          const lessons = cell.slots.map((slot) => {
+            const section = sectionById.get(slot.section_id);
+            const detail =
+              mode === 'section'
+                ? [slot.teacher_name, slot.room_code].filter(Boolean).join(' · ')
+                : [section ? `${section.class_level_name_en} ${section.name}` : null, slot.room_code].filter(Boolean).join(' · ');
+            return subjectCellHtml(slot, section, detail);
+          });
+          return `<td>${time}${lessons.join('')}</td>`;
         })
         .join('');
       const time = formatPeriodTime(row.period);
@@ -93,9 +97,11 @@ function masterPageHtml(payload: ExportPayload, page: ReturnType<typeof buildMas
   const rows = page.rows
     .map((row) => {
       const cells = row.cells
-        .map((slot) => {
-          if (!slot) return '<td class="free">—</td>';
-          return `<td><span class="code">${esc(slot.subject_code)}</span>${slot.room_code ? `<span class="room">${esc(slot.room_code)}</span>` : ''}</td>`;
+        .map((cell) => {
+          if (cell.slots.length === 0) return '<td class="free">—</td>';
+          return `<td>${cell.slots
+            .map((slot) => `<span class="code">${esc(slot.subject_code)}</span>${slot.room_code ? `<span class="room">${esc(slot.room_code)}</span>` : ''}`)
+            .join(' ')}</td>`;
         })
         .join('');
       return `<tr><th class="section-name">${esc(row.label)}</th>${cells}</tr>`;

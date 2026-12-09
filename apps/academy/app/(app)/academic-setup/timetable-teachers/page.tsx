@@ -4,11 +4,11 @@ import { pickActiveCampus } from '@/lib/campus-context';
 import { getCurrentActor, one } from '@/lib/hr/current-role';
 import { PageHeader } from '@/components/ui/page-header';
 import { SectionTeachersGrid, type Current, type Section } from './teachers-desk';
+import { TEACHING_ROLES, teachingStaff } from '@/lib/teaching-staff';
 
 export const dynamic = 'force-dynamic';
 
 // Who can be given a subject in a section: anyone who teaches, including the principal and vice principal.
-const TEACHING_ROLES = ['subject_teacher', 'class_teacher', 'head_of_department', 'vice_principal', 'principal'] as const;
 
 export default async function TimetableTeachersPage() {
   const actor = await getCurrentActor();
@@ -17,8 +17,8 @@ export default async function TimetableTeachersPage() {
   const { data: campuses } = await supabase.from('campus').select('id').eq('status', 'active').order('code');
   const campusId = (await pickActiveCampus(campuses))?.id;
 
-  const [{ data: teachers }, { data: subjects }, { data: sections }, { data: classSubjects }, { data: allocations }, { data: noLogin }] = await Promise.all([
-    supabase.from('app_user').select('user_id, full_name, app_role').in('app_role', TEACHING_ROLES).eq('status', 'active').order('full_name'),
+  const [allTeachers, { data: subjects }, { data: sections }, { data: classSubjects }, { data: allocations }, { data: noLogin }] = await Promise.all([
+    teachingStaff(supabase),
     supabase.from('subject').select('id, name_en').eq('is_active', true).order('name_en'),
     campusId
       ? supabase.from('class_section').select('id, name, session_id, class_level_id, class_level(name_en, ordinal)').eq('campus_id', campusId).eq('is_active', true)
@@ -29,12 +29,6 @@ export default async function TimetableTeachersPage() {
       ? supabase.from('staff').select('id, login_role, also_teaches').is('user_id', null).eq('employment_status', 'active').order('full_name')
       : Promise.resolve({ data: [] as never[] }),
   ]);
-
-  // Staff in a non-teaching role who also take classes ("Also teaches" on their profile).
-  const { data: alsoTeach } = await supabase.from('staff').select('user_id').eq('also_teaches', true).eq('employment_status', 'active').not('user_id', 'is', null);
-  const extraIds = (alsoTeach ?? []).flatMap((s) => (s.user_id && !(teachers ?? []).some((t) => t.user_id === s.user_id) ? [s.user_id] : []));
-  const { data: extra } = extraIds.length ? await supabase.from('app_user').select('user_id, full_name, app_role').in('user_id', extraIds).eq('status', 'active') : { data: [] };
-  const allTeachers = [...(teachers ?? []), ...(extra ?? [])].sort((a, b) => a.full_name.localeCompare(b.full_name));
 
   const subjectsOf = new Map<string, string[]>();
   for (const c of classSubjects ?? []) {

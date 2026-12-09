@@ -1,18 +1,7 @@
 import { NoChild } from '../no-child';
 import Link from 'next/link';
 import { supabaseServer } from '@/lib/supabase/server';
-import { dayName, weekDays } from '@/lib/school-days';
-
-type SlotRow = {
-  slot_id: string;
-  weekday: number;
-  period_no: number;
-  subject_code: string;
-  subject_name_en: string;
-  subject_name_ur: string | null;
-  teacher_name: string | null;
-  room_code: string | null;
-};
+import { SectionWeek, type WeekSlot } from '@/components/section-week';
 
 export default async function PortalTimetablePage({ searchParams }: { searchParams: Promise<{ section?: string }> }) {
   const { section: sectionParam } = await searchParams;
@@ -55,11 +44,8 @@ export default async function PortalTimetablePage({ searchParams }: { searchPara
         .eq('version_status', 'PUBLISHED')
     : { data: [] as never[] };
 
-  const slots = (rows ?? []) as unknown as SlotRow[];
-  const { data: campuses } = await supabase.from('campus').select('working_days').eq('status', 'active');
-  const days = weekDays(campuses ?? [], slots);
-  const periods = Array.from(new Set(slots.map((s) => s.period_no))).sort((a, b) => a - b);
-  const slotAt = (weekday: number, periodNo: number) => slots.find((s) => s.weekday === weekday && s.period_no === periodNo);
+  const slots = (rows ?? []) as unknown as WeekSlot[];
+  const { data: times } = selectedSectionId ? await supabase.rpc('section_week_times', { p_section_id: selectedSectionId }) : { data: [] };
 
   return (
     <div className="space-y-6">
@@ -94,43 +80,7 @@ export default async function PortalTimetablePage({ searchParams }: { searchPara
               No published timetable yet for this section.
             </p>
           ) : (
-            <div className="overflow-x-auto rounded-lg border">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b bg-muted/50">
-                    <th className="p-2 text-left font-medium">Period</th>
-                    {days.map((w) => (
-                      <th key={w} className="p-2 text-left font-medium">
-                        {dayName(w)}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {periods.map((periodNo) => (
-                    <tr key={periodNo} className="border-b last:border-0">
-                      <td className="p-2 font-medium text-muted-foreground">{periodNo}</td>
-                      {days.map((w) => {
-                        const slot = slotAt(w, periodNo);
-                        return (
-                          <td key={w} data-testid={`portal-grid-cell-${w}-${periodNo}`} className="p-2 align-top">
-                            {slot ? (
-                              <div className="space-y-0.5">
-                                <p className="font-medium">{slot.subject_name_en}</p>
-                                {slot.teacher_name && <p className="text-xs text-muted-foreground">{slot.teacher_name}</p>}
-                                {slot.room_code && <p className="text-xs text-muted-foreground">{slot.room_code}</p>}
-                              </div>
-                            ) : (
-                              <span className="text-xs text-muted-foreground">Free</span>
-                            )}
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <SectionWeek slots={slots} times={times ?? []} cellTestId="portal-grid-cell" />
           )}
         </>
       )}

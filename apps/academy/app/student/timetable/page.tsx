@@ -1,5 +1,5 @@
 import { supabaseServer } from '@/lib/supabase/server';
-import { dayName, weekDays } from '@/lib/school-days';
+import { SectionWeek, type WeekSlot } from '@/components/section-week';
 import { Clock } from 'lucide-react';
 
 export default async function StudentTimetablePage() {
@@ -29,23 +29,8 @@ export default async function StudentTimetablePage() {
         .eq('version_status', 'PUBLISHED')
     : { data: [] };
 
-  const slots = (rows ?? []) as Array<{
-    slot_id: string;
-    weekday: number;
-    period_no: number;
-    subject_code: string;
-    subject_name_en: string;
-    teacher_name: string | null;
-    room_code: string | null;
-  }>;
-
-  const { data: campuses } = await supabase.from('campus').select('working_days').eq('status', 'active');
-  const days = weekDays(campuses ?? [], slots);
-  const periods = Array.from(new Set(slots.map((s) => s.period_no))).sort((a, b) => a - b);
-  const byPeriodAndDay = new Map<string, (typeof slots)[number]>();
-  for (const s of slots) {
-    byPeriodAndDay.set(`${s.period_no}:${s.weekday}`, s);
-  }
+  const slots = (rows ?? []) as WeekSlot[];
+  const { data: times } = enrolment?.section_id ? await supabase.rpc('section_week_times', { p_section_id: enrolment.section_id }) : { data: [] };
 
   return (
     <div className="space-y-6">
@@ -65,47 +50,7 @@ export default async function StudentTimetablePage() {
           <p className="text-xs mt-1">Please check back once the timetable is published by your school.</p>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border bg-card shadow-sm">
-          <table className="w-full border-collapse text-sm">
-            <thead>
-              <tr className="border-b bg-muted/50 text-left">
-                <th className="p-3 font-semibold text-muted-foreground">Period</th>
-                {days.map((w) => (
-                  <th key={w} className="p-3 font-semibold text-muted-foreground min-w-[120px]">
-                    {dayName(w)}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {periods.map((p) => (
-                <tr key={p} className="border-b last:border-b-0 hover:bg-muted/20">
-                  <td className="p-3 font-medium text-muted-foreground">Period {p}</td>
-                  {days.map((w) => {
-                    const slot = byPeriodAndDay.get(`${p}:${w}`);
-                    if (!slot) {
-                      return (
-                        <td key={w} className="p-3 text-muted-foreground/40 text-xs">
-                          —
-                        </td>
-                      );
-                    }
-                    return (
-                      <td key={w} className="p-3">
-                        <div className="font-semibold text-foreground">{slot.subject_name_en}</div>
-                        <div className="text-xs text-muted-foreground">
-                          {slot.room_code ? `Room ${slot.room_code}` : ''}
-                          {slot.room_code && slot.teacher_name ? ' · ' : ''}
-                          {slot.teacher_name ?? ''}
-                        </div>
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <SectionWeek slots={slots} times={times ?? []} cellTestId="student-grid-cell" />
       )}
     </div>
   );

@@ -94,15 +94,15 @@ describe('buildSectionSheets', () => {
 
   it('places a slot in its own weekday/period cell and leaves the rest free', () => {
     const [sheetA] = buildSectionSheets(payload());
-    const mondayPeriod1 = sheetA!.rows[0]!.cells[0];
+    const mondayPeriod1 = sheetA!.rows[0]!.cells[0]!.slots[0];
     expect(mondayPeriod1?.subject_code).toBe('PHY');
-    expect(sheetA!.rows[0]!.cells[1]).toBeNull();
-    expect(sheetA!.rows[1]!.cells[0]).toBeNull();
+    expect(sheetA!.rows[0]!.cells[1]!.slots).toHaveLength(0);
+    expect(sheetA!.rows[1]!.cells[0]!.slots).toHaveLength(0);
   });
 
   it('never leaks another section’s slot onto a sheet', () => {
     const sheets = buildSectionSheets(payload());
-    expect(sheets[1]!.rows.flatMap((r) => r.cells).filter(Boolean)).toHaveLength(0);
+    expect(sheets[1]!.rows.flatMap((r) => r.cells.flatMap((c) => c.slots))).toHaveLength(0);
   });
 });
 
@@ -123,8 +123,8 @@ describe('buildTeacherSheets', () => {
     );
     const sheets = buildTeacherSheets(p);
     expect(sheets.map((s) => s.title)).toEqual(['Mr Bilal', 'Ms Ayesha']);
-    expect(sheets[0]!.rows[1]!.cells[1]?.section_id).toBe('sec-b');
-    expect(sheets[0]!.rows[0]!.cells[0]).toBeNull();
+    expect(sheets[0]!.rows[1]!.cells[1]!.slots[0]?.section_id).toBe('sec-b');
+    expect(sheets[0]!.rows[0]!.cells[0]!.slots).toHaveLength(0);
   });
 
   it('AC6: a payload scoped to one teacher yields exactly one sheet', () => {
@@ -143,7 +143,7 @@ describe('buildTeacherSheets', () => {
     const p = payload({ slots: [], job: { id: 'job-1', layout: 'teacher', scope_staff_id: 'staff-1', scope_section_ids: null } }, 'teacher');
     const sheets = buildTeacherSheets(p);
     expect(sheets).toHaveLength(1);
-    expect(sheets[0]!.rows.flatMap((r) => r.cells).every((c) => c === null)).toBe(true);
+    expect(sheets[0]!.rows.flatMap((r) => r.cells).every((c) => c.slots.length === 0)).toBe(true);
   });
 });
 
@@ -153,14 +153,37 @@ describe('buildMasterPages', () => {
     expect(pages).toHaveLength(6);
     expect(pages[0]!.rows).toHaveLength(2);
     expect(pages[0]!.periodNumbers).toEqual([1, 2]);
-    expect(pages[0]!.rows[0]!.cells[0]?.subject_code).toBe('PHY');
-    expect(pages[1]!.rows[0]!.cells[0]).toBeNull();
+    expect(pages[0]!.rows[0]!.cells[0]!.slots[0]?.subject_code).toBe('PHY');
+    expect(pages[1]!.rows[0]!.cells[0]!.slots).toHaveLength(0);
   });
 
   it('prints only the campus school days on a five-day week', () => {
     const p = payload({}, 'master');
     p.campus.working_days = [1, 2, 3, 4, 5];
     expect(buildMasterPages(p).map((x) => x.title)).toEqual(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']);
+  });
+});
+
+describe('per-day times and elective blocks', () => {
+  it("prints each lesson of an elective block, a short Friday's own time, and marks a period Friday lacks", () => {
+    const p = payload({
+      day_periods: [
+        { weekday: 1, period_no: 1, start_time: '08:00:00', end_time: '08:40:00' },
+        { weekday: 1, period_no: 2, start_time: '08:40:00', end_time: '09:20:00' },
+        { weekday: 5, period_no: 1, start_time: '08:00:00', end_time: '08:30:00' },
+      ],
+      slots: [
+        slot({ section_id: 'sec-a', weekday: 1, period_no: 1, subject_code: 'BIO', elective_bucket: 1 }),
+        slot({ section_id: 'sec-a', weekday: 1, period_no: 1, subject_code: 'CS', elective_bucket: 1 }),
+      ],
+    });
+    p.campus.working_days = [1, 2, 3, 4, 5];
+    const rows = buildSectionSheets(p)[0]!.rows;
+    expect(rows[0]!.cells[0]!.slots.map((s) => s.subject_code)).toEqual(['BIO', 'CS']);
+    expect(rows[0]!.cells[0]!.time).toBe('');
+    expect(rows[0]!.cells[4]!.time).toBe('08:00–08:30');
+    expect(rows[1]!.cells[4]!.noPeriod).toBe(true);
+    expect(rows[1]!.cells[0]!.noPeriod).toBe(false);
   });
 });
 

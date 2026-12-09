@@ -32,6 +32,9 @@ export type PayloadPeriod = { period_no: number; start_time: string | null; end_
 
 export type PayloadTeacher = { id: string; name: string | null };
 
+/** One weekday's own period: days can differ (a short Friday, a Saturday half-day). */
+export type PayloadDayPeriod = PayloadPeriod & { weekday: number };
+
 export type ExportPayload = {
   job: { id: string; layout: ExportLayout; scope_staff_id: string | null; scope_section_ids: string[] | null };
   tenant: { name: string; name_ur: string | null };
@@ -48,6 +51,7 @@ export type ExportPayload = {
   };
   logo_storage_path: string | null;
   periods: PayloadPeriod[];
+  day_periods?: PayloadDayPeriod[];
   sections: PayloadSection[];
   slots: PayloadSlot[];
   teachers: PayloadTeacher[];
@@ -59,15 +63,25 @@ export type Sheet = {
   title: string;
   subtitle: string;
   /** Row per period, cell per weekday. */
-  rows: Array<{ period: PayloadPeriod; cells: Array<PayloadSlot | null> }>;
+  rows: Array<{ period: PayloadPeriod; cells: Cell[] }>;
 };
+
+/** Every lesson in a cell (an elective block has several), that day's own time when it differs from the row's, and whether that day has the period at all. */
+export type Cell = { slots: PayloadSlot[]; time: string; noPeriod: boolean };
+
+function cellFor(payload: ExportPayload, weekday: number, period: PayloadPeriod, slots: PayloadSlot[]): Cell {
+  const day = (payload.day_periods ?? []).filter((d) => d.weekday === weekday);
+  const own = day.find((d) => d.period_no === period.period_no);
+  const time = own ? formatPeriodTime(own) : '';
+  return { slots, time: time === formatPeriodTime(period) ? '' : time, noPeriod: day.length > 0 && !own };
+}
 
 export type MasterPage = {
   key: string;
   weekday: number;
   title: string;
   periodNumbers: number[];
-  rows: Array<{ section: PayloadSection; label: string; cells: Array<PayloadSlot | null> }>;
+  rows: Array<{ section: PayloadSection; label: string; cells: Cell[] }>;
 };
 
 export function weekdayLabel(weekday: number): string {
@@ -107,9 +121,8 @@ export function buildSectionSheets(payload: ExportPayload): Sheet[] {
     subtitle: section.medium === 'URDU' ? 'Urdu medium' : 'English medium',
     rows: periods.map((period) => ({
       period,
-      cells: exportDays(payload).map(
-        (weekday) =>
-          payload.slots.find((s) => s.section_id === section.id && s.weekday === weekday && s.period_no === period.period_no) ?? null,
+      cells: exportDays(payload).map((weekday) =>
+        cellFor(payload, weekday, period, payload.slots.filter((s) => s.section_id === section.id && s.weekday === weekday && s.period_no === period.period_no)),
       ),
     })),
   }));
@@ -124,16 +137,16 @@ export function buildTeacherSheets(payload: ExportPayload): Sheet[] {
     subtitle: 'Teaching schedule',
     rows: periods.map((period) => ({
       period,
-      cells: exportDays(payload).map(
-        (weekday) =>
-          payload.slots.find((s) => s.staff_id === teacher.id && s.weekday === weekday && s.period_no === period.period_no) ?? null,
+      cells: exportDays(payload).map((weekday) =>
+        cellFor(payload, weekday, period, payload.slots.filter((s) => s.staff_id === teacher.id && s.weekday === weekday && s.period_no === period.period_no)),
       ),
     })),
   }));
 }
 
 export function buildMasterPages(payload: ExportPayload): MasterPage[] {
-  const periodNumbers = resolvePeriods(payload).map((p) => p.period_no);
+  const periods = resolvePeriods(payload);
+  const periodNumbers = periods.map((p) => p.period_no);
   return exportDays(payload).map((weekday) => ({
     key: `master-${weekday}`,
     weekday,
@@ -142,9 +155,8 @@ export function buildMasterPages(payload: ExportPayload): MasterPage[] {
     rows: payload.sections.map((section) => ({
       section,
       label: sectionLabel(section),
-      cells: periodNumbers.map(
-        (periodNo) =>
-          payload.slots.find((s) => s.section_id === section.id && s.weekday === weekday && s.period_no === periodNo) ?? null,
+      cells: periods.map((period) =>
+        cellFor(payload, weekday, period, payload.slots.filter((s) => s.section_id === section.id && s.weekday === weekday && s.period_no === period.period_no)),
       ),
     })),
   }));
