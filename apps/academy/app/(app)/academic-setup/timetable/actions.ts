@@ -30,6 +30,8 @@ function mapError(message: string): string {
   if (message.includes('PARALLEL_BLOCK_BUCKET_MISMATCH')) return 'This subject’s bucket does not match the elective block’s own bucket.';
   if (message.includes('SUBJECT_NOT_IN_BUCKET')) return 'This subject is not part of that elective bucket in the curriculum.';
   if (message.includes('PARALLEL_GROUP_NOT_FOUND')) return 'Elective block not found.';
+  if (message.startsWith('TIMETABLE_HAS_CLASHES')) return `Fix these clashes before publishing: ${message.replace('TIMETABLE_HAS_CLASHES: ', '')}.`;
+  if (message.includes('SECTION_SHIFT_MISMATCH')) return "This class is in the other shift. Open that shift's timetable to change it.";
   if (message.includes('FORBIDDEN')) return 'You do not have permission to do that.';
   return 'Something went wrong.';
 }

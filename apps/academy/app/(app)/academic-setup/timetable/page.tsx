@@ -49,7 +49,7 @@ export default async function TimetablePage({
   const versionId = versionParam ?? versions?.[0]?.id;
   const selectedVersion = versions?.find((v) => v.id === versionId);
 
-  const { data: sections } =
+  const { data: allSections } =
     campusId && sessionId
       ? await supabase
           .from('class_section')
@@ -60,7 +60,9 @@ export default async function TimetablePage({
           .order('name')
       : { data: [] as never[] };
 
-  const sectionId = sectionParam ?? sections?.[0]?.id;
+  // A timetable is for one shift, so only that shift's classes can be picked and filled.
+  const sections = selectedVersion ? (allSections ?? []).filter((s) => s.shift === selectedVersion.shift) : allSections;
+  const sectionId = (sections ?? []).find((s) => s.id === sectionParam)?.id ?? sections?.[0]?.id;
 
   // The grid's rows are the campus's teaching periods for this shift, with their times; each day
   // has only the periods of its own timing (a shorter Friday).
@@ -137,7 +139,7 @@ export default async function TimetablePage({
         .eq('timetable_version_id', versionId)
     : { data: [] as never[] };
 
-  const hasAfternoon = (sections ?? []).some((s) => s.shift === 'AFTERNOON');
+  const hasAfternoon = (allSections ?? []).some((s) => s.shift === 'AFTERNOON');
   const sectionOptions = (sections ?? []).map((s) => ({
     id: s.id,
     shift: s.shift,
