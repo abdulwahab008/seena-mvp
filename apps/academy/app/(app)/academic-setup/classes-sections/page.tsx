@@ -31,7 +31,7 @@ export default async function ClassesSectionsPage() {
   // 2. Fetch class levels in academic sequence
   const { data: classLevels } = await supabase
     .from('class_level')
-    .select('id, name_en, name_ur, code, ordinal')
+    .select('id, name_en, name_ur, code, ordinal, last_period')
     .eq('is_active', true)
     .order('ordinal');
 

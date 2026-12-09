@@ -8892,6 +8892,7 @@ export type Database = {
           created_at: string
           id: string
           is_active: boolean
+          last_period: number | null
           name_en: string
           name_ur: string | null
           ordinal: number
@@ -8904,6 +8905,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean
+          last_period?: number | null
           name_en: string
           name_ur?: string | null
           ordinal: number
@@ -8916,6 +8918,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean
+          last_period?: number | null
           name_en?: string
           name_ur?: string | null
           ordinal?: number
@@ -50775,6 +50778,10 @@ export type Database = {
       sms_gateway_settings: { Args: never; Returns: { config: Json; has_key: boolean; is_active: boolean; sender_id: string | null }[] }
       remove_structure_line: {
         Args: { p_line_id: string }
+        Returns: undefined
+      }
+      set_class_level_last_period: {
+        Args: { p_id: string; p_last_period: number | null }
         Returns: undefined
       }
       rename_class_level: {

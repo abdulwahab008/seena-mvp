@@ -1,4 +1,4 @@
-type Template = { id: string; shift: string; is_default: boolean; bell_period: { kind: string }[] };
+type Template = { id: string; shift: string; is_default: boolean; bell_period: { kind: string; period_no: number | null }[] };
 type Rule = { shift: string; weekday: number | null; precedence: number; bell_template_id: string };
 
 // The timing a day runs on, resolved the same way as resolve_bell_template(): the highest-precedence
@@ -8,9 +8,11 @@ export function dayTemplateId(shift: string, day: number, templates: Template[],
   return rule?.bell_template_id ?? templates.find((t) => t.shift === shift && t.is_default)?.id;
 }
 
-// Teaching periods a class in this shift gets across the school week.
-export function weeklyTeachingPeriods(shift: string, days: number[], templates: Template[], rules: Rule[]): number | null {
-  const teaching = new Map(templates.map((t) => [t.id, t.bell_period.filter((p) => p.kind === 'TEACHING').length]));
+// Teaching periods a class in this shift gets across the school week, stopping at its last period if it goes home early.
+export function weeklyTeachingPeriods(shift: string, days: number[], templates: Template[], rules: Rule[], lastPeriod: number | null = null): number | null {
+  const teaching = new Map(
+    templates.map((t) => [t.id, t.bell_period.filter((p) => p.kind === 'TEACHING' && (lastPeriod === null || (p.period_no ?? 0) <= lastPeriod)).length]),
+  );
   let total = 0;
   let known = false;
   for (const day of days) {

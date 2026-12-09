@@ -53,7 +53,7 @@ export default async function TimetablePage({
     campusId && sessionId
       ? await supabase
           .from('class_section')
-          .select('id, name, shift, class_level_id, class_level:class_level_id(name_en, code)')
+          .select('id, name, shift, class_level_id, class_level:class_level_id(name_en, code, last_period)')
           .eq('campus_id', campusId)
           .eq('session_id', sessionId)
           .eq('is_active', true)
@@ -83,8 +83,13 @@ export default async function TimetablePage({
   const bell = (templates ?? []).find((t) => t.is_default);
   const teachingOf = <P extends { period_no: number | null; kind: string }>(t: { bell_period: P[] } | undefined) =>
     (t?.bell_period ?? []).filter((p) => p.kind === 'TEACHING' && p.period_no !== null);
+  // A class that goes home early (Pre-primary) has only the periods up to its last one.
+  const sectionLevel = (sections ?? []).find((s) => s.id === sectionId)?.class_level;
+  const lastPeriod = (Array.isArray(sectionLevel) ? sectionLevel[0] : sectionLevel)?.last_period ?? null;
   const timesOf = (t: { bell_period: { period_no: number | null; kind: string; start_time: string; end_time: string }[] } | undefined) =>
-    teachingOf(t).map((p) => ({ periodNo: p.period_no as number, start: p.start_time.slice(0, 5), end: p.end_time.slice(0, 5) }));
+    teachingOf(t)
+      .filter((p) => lastPeriod === null || (p.period_no as number) <= lastPeriod)
+      .map((p) => ({ periodNo: p.period_no as number, start: p.start_time.slice(0, 5), end: p.end_time.slice(0, 5) }));
   const periodTimes = timesOf(bell);
   const days = lessonDays(campus?.working_days);
   const dayPeriods = bell && selectedVersion

@@ -77,6 +77,23 @@ export async function renameClassLevel(id: string, name: string): Promise<{ erro
   return { error: null };
 }
 
+export async function setClassLastPeriod(id: string, lastPeriod: number | null): Promise<{ error: string | null }> {
+  const parsed = z.object({ id: z.string().uuid(), lastPeriod: z.number().int().min(1).max(15).nullable() }).safeParse({ id, lastPeriod });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input' };
+
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc('set_class_level_last_period', { p_id: parsed.data.id, p_last_period: parsed.data.lastPeriod });
+  if (error) {
+    if (error.message.includes('FORBIDDEN')) return { error: 'Only an Owner or Principal can change when a class goes home.' };
+    return { error: 'Could not save when this class goes home.' };
+  }
+
+  revalidatePath('/academic-setup/classes-sections');
+  revalidatePath('/academic-setup/timetable');
+  revalidatePath('/academic-setup/curriculum');
+  return { error: null };
+}
+
 const AssignTeacherSchema = z.object({
   sectionId: z.string().uuid(),
   staffId: z.string().uuid(),

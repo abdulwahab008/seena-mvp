@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { weekPeriods, weeklyTeachingPeriods } from './weekly-periods';
 
-const day = (n: number) => Array.from({ length: n }, () => ({ kind: 'TEACHING' })).concat({ kind: 'BREAK' });
+const day = (n: number) =>
+  Array.from({ length: n }, (_, i): { kind: string; period_no: number | null } => ({ kind: 'TEACHING', period_no: i + 1 })).concat({ kind: 'BREAK', period_no: null });
 
 describe('weeklyTeachingPeriods', () => {
   it('counts the default timing on each school day, with the Friday rule taking over Friday', () => {
@@ -13,6 +14,8 @@ describe('weeklyTeachingPeriods', () => {
     expect(weeklyTeachingPeriods('MORNING', [1, 2, 3, 4, 5, 6], templates, rules)).toBe(8 * 5 + 5);
     expect(weeklyTeachingPeriods('MORNING', [1, 2, 3, 4, 5], templates, rules)).toBe(8 * 4 + 5);
     expect(weeklyTeachingPeriods('AFTERNOON', [1, 2, 3, 4, 5, 6], templates, rules)).toBeNull();
+    // A class going home after period 6 gets 6 a day, and Friday's 5.
+    expect(weeklyTeachingPeriods('MORNING', [1, 2, 3, 4, 5, 6], templates, rules, 6)).toBe(6 * 5 + 5);
   });
 });
 

@@ -35,7 +35,7 @@ export default async function CurriculumPage() {
   const sessionId = sessions?.[0]?.id;
 
   const [{ data: classLevels }, { data: subjects }, { data: mappings }, { data: weeklyLoad }, { data: templates }, { data: rules }, { data: sections }, { data: stageRows }, { data: stageSubjects }] = await Promise.all([
-    supabase.from('class_level').select('id, code, name_en, ordinal, curriculum_stage_id').eq('is_active', true).order('ordinal'),
+    supabase.from('class_level').select('id, code, name_en, ordinal, curriculum_stage_id, last_period').eq('is_active', true).order('ordinal'),
     supabase.from('subject').select('id, code, name_en').eq('is_active', true).order('name_en'),
     campusId && sessionId
       ? supabase
@@ -53,7 +53,7 @@ export default async function CurriculumPage() {
           .is('stream_id', null)
       : Promise.resolve({ data: [] as never[] }),
     campusId
-      ? supabase.from('bell_template').select('id, shift, is_default, bell_period(kind)').eq('campus_id', campusId)
+      ? supabase.from('bell_template').select('id, shift, is_default, bell_period(kind, period_no)').eq('campus_id', campusId)
       : Promise.resolve({ data: [] as never[] }),
     campusId
       ? supabase
@@ -90,7 +90,7 @@ export default async function CurriculumPage() {
   const weeklyPeriods = Object.fromEntries(
     (classLevels ?? []).map((c) => {
       const shifts = [...new Set((sections ?? []).filter((s) => s.class_level_id === c.id).map((s) => s.shift))];
-      const weeks = (shifts.length ? shifts : ['MORNING']).flatMap((sh) => weeklyTeachingPeriods(sh, days, templates ?? [], rules ?? []) ?? []);
+      const weeks = (shifts.length ? shifts : ['MORNING']).flatMap((sh) => weeklyTeachingPeriods(sh, days, templates ?? [], rules ?? [], c.last_period) ?? []);
       return [c.id, weeks.length ? Math.min(...weeks) : null];
     }),
   );
