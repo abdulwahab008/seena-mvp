@@ -16,12 +16,16 @@ export default async function TimetableTeachersPage() {
   const supabase = await supabaseServer();
   const { data: campuses } = await supabase.from('campus').select('id').eq('status', 'active').order('code');
   const campusId = (await pickActiveCampus(campuses))?.id;
+  // Only this session's sections: a new session copies them and leaves last year's active.
+  const { data: currentSession } = campusId
+    ? await supabase.from('academic_session').select('id').or(`campus_id.eq.${campusId},campus_id.is.null`).eq('is_current', true).order('campus_id', { nullsFirst: false }).limit(1).maybeSingle()
+    : { data: null };
 
   const [allTeachers, { data: subjects }, { data: sections }, { data: classSubjects }, { data: allocations }, { data: noLogin }] = await Promise.all([
     teachingStaff(supabase),
     supabase.from('subject').select('id, name_en').eq('is_active', true).order('name_en'),
-    campusId
-      ? supabase.from('class_section').select('id, name, session_id, class_level_id, class_level(name_en, ordinal)').eq('campus_id', campusId).eq('is_active', true)
+    campusId && currentSession
+      ? supabase.from('class_section').select('id, name, session_id, class_level_id, class_level(name_en, ordinal)').eq('campus_id', campusId).eq('session_id', currentSession.id).eq('is_active', true)
       : Promise.resolve({ data: [] as never[] }),
     campusId ? supabase.from('class_subject').select('class_level_id, subject_id, session_id').eq('campus_id', campusId) : Promise.resolve({ data: [] as never[] }),
     supabase.from('section_subject_teacher').select('section_id, subject_id, staff_id').eq('role', 'primary').is('effective_to', null),

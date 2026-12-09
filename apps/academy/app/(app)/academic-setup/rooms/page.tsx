@@ -35,6 +35,11 @@ export default async function RoomsPage({
   const selectedCampusId = resolvedParams.campus_id || (await pickActiveCampus(campuses))?.id;
   const currentCampus = campuses?.find((c) => c.id === selectedCampusId) || (await pickActiveCampus(campuses));
 
+  // Only this session's sections: a new session copies them and leaves last year's active.
+  const { data: currentSession } = selectedCampusId
+    ? await supabase.from('academic_session').select('id').or(`campus_id.eq.${selectedCampusId},campus_id.is.null`).eq('is_current', true).order('campus_id', { nullsFirst: false }).limit(1).maybeSingle()
+    : { data: null };
+
   // Fetch rooms for the campus
   const { data: rawRooms } = selectedCampusId
     ? await supabase
@@ -50,6 +55,7 @@ export default async function RoomsPage({
         .from('class_section')
         .select('id, name, home_room_id, class_level:class_level_id(name_en)')
         .eq('campus_id', selectedCampusId)
+        .eq('session_id', currentSession?.id ?? '')
         .not('home_room_id', 'is', null)
     : { data: [] as never[] };
 
@@ -66,6 +72,7 @@ export default async function RoomsPage({
         .from('class_section')
         .select('id, name, class_level_id, home_room_id')
         .eq('campus_id', selectedCampusId)
+        .eq('session_id', currentSession?.id ?? '')
     : { data: [] as never[] };
 
   // Map home_room_id -> assigned section labels

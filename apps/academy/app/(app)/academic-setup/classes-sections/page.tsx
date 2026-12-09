@@ -1,4 +1,5 @@
 import { supabaseServer } from '@/lib/supabase/server';
+import { teachingStaff } from '@/lib/teaching-staff';
 import { ClassesSectionsView } from './classes-sections-view';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -77,11 +78,7 @@ export default async function ClassesSectionsPage() {
   });
 
   // 6. Fetch teaching staff for assignment dropdown
-  const { data: staffList } = await supabase
-    .from('app_user')
-    .select('user_id, full_name, app_role')
-    .in('app_role', ['subject_teacher', 'class_teacher', 'head_of_department', 'principal', 'vice_principal'])
-    .order('full_name');
+  const staffList = await teachingStaff(supabase);
 
   const enrolled = new Set((enrolments ?? []).map((e) => e.student_id));
   const { data: activeStudents } = campus && currentSession
@@ -100,7 +97,7 @@ export default async function ClassesSectionsPage() {
         sections={sections ?? []}
         studentCountMap={studentCountMap}
         teacherAssignmentMap={teacherAssignmentMap}
-        staffList={staffList ?? []}
+        staffList={staffList}
       />
       {currentSession && unplaced.length > 0 && (
         <Card>
