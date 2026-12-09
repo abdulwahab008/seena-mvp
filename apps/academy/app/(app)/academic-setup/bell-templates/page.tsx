@@ -8,6 +8,7 @@ import { RamadanOverrides, type DateRangeRuleRow } from './ramadan-overrides';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { schoolDays } from '@/lib/school-days';
 import { SchoolDaysForm } from './school-days-form';
+import { SetupChecklist } from '../timetable/setup-checklist';
 
 const SHIFTS = ['MORNING', 'AFTERNOON'] as const;
 
@@ -44,6 +45,10 @@ export default async function BellTemplatesPage() {
         .order('weekday')
     : { data: [] as never[] };
 
+  const { data: currentSession } = campusId
+    ? await supabase.from('academic_session').select('id').or(`campus_id.eq.${campusId},campus_id.is.null`).eq('is_current', true).order('campus_id', { nullsFirst: false }).limit(1).maybeSingle()
+    : { data: null };
+
   const { data: sectionShifts } = campusId
     ? await supabase.from('class_section').select('shift').eq('campus_id', campusId).eq('is_active', true)
     : { data: [] as never[] };
@@ -69,6 +74,7 @@ export default async function BellTemplatesPage() {
         title="School timings"
         description="When each period and break starts and ends. The timetable and attendance use these times."
       />
+      {campusId && currentSession && <SetupChecklist campusId={campusId} sessionId={currentSession.id} />}
       {campusId && <SchoolDaysForm campusId={campusId} days={schoolDays(campus?.working_days)} canEdit={canEdit} />}
       {!campusId ? (
         <p className="text-sm text-muted-foreground">No active campus found.</p>

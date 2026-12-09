@@ -18,7 +18,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Modal } from '@/components/ui/modal';
 import { DatePicker } from '@/components/ui/date-picker';
-import { createSection, assignClassTeacher, createClassLevel, renameClassLevel, setSectionCapacity, setClassLastPeriod } from './actions';
+import { createSection, assignClassTeacher, createClassLevel, renameClassLevel, setSectionCapacity, setClassLastPeriod, moveClassLevel } from './actions';
 import { SameSectionsModal } from './same-sections-modal';
 import { SectionActions } from './section-actions';
 import { todayPk } from '@/lib/dates';
@@ -37,6 +37,7 @@ export interface ClassesSectionsViewProps {
     capacity: number;
     medium: string;
     shift: string;
+    home_room_id: string | null;
     class_level_id: string;
     campus_id: string;
     session_id: string;
@@ -44,6 +45,7 @@ export interface ClassesSectionsViewProps {
   studentCountMap: Record<string, number>;
   teacherAssignmentMap: Record<string, string>;
   staffList: { user_id: string; full_name: string; app_role: string }[];
+  rooms: { id: string; code: string; name: string }[];
 }
 
 export function ClassesSectionsView({
@@ -54,6 +56,7 @@ export function ClassesSectionsView({
   studentCountMap,
   teacherAssignmentMap,
   staffList,
+  rooms,
 }: ClassesSectionsViewProps) {
   const [search, setSearch] = React.useState('');
   const [selectedClassId, setSelectedClassId] = React.useState<string | null>(null);
@@ -124,7 +127,7 @@ export function ClassesSectionsView({
   const handleCreateSection = (e: React.FormEvent) => {
     e.preventDefault();
     if (!campus || !currentSession || !targetClassId || !newSectionName.trim()) {
-      toast.error('Please fill in all required fields');
+      toast.error(!currentSession ? 'Set a current session first, on the Sessions page.' : 'Type a section name.');
       return;
     }
 
@@ -316,6 +319,31 @@ export function ClassesSectionsView({
                   </div>
 
                   <div className="flex gap-2 self-start sm:self-auto">
+                  {/* Order sets promotion and every class list, so Prep can go between KG and Class 1. */}
+                  {!search &&
+                    ([
+                      ['up', classLevels[classLevels.indexOf(cl) - 1], '↑', 'Move up'],
+                      ['down', classLevels[classLevels.indexOf(cl) + 1], '↓', 'Move down'],
+                    ] as const).map(([dir, neighbour, arrow, title]) =>
+                      neighbour ? (
+                        <Button
+                          key={dir}
+                          size="sm"
+                          variant="ghost"
+                          className="h-7 w-7 p-0 text-xs"
+                          title={title}
+                          aria-label={`${title}: ${cl.name_en}`}
+                          data-testid={`move-class-${dir}-${cl.code}`}
+                          onClick={async () => {
+                            const r = await moveClassLevel(cl.id, neighbour.id);
+                            if (r.error) toast.error(r.error);
+                            else router.refresh();
+                          }}
+                        >
+                          {arrow}
+                        </Button>
+                      ) : null,
+                    )}
                   <Button
                     size="sm"
                     variant="ghost"
@@ -378,6 +406,10 @@ export function ClassesSectionsView({
                               <td className="py-2.5 pr-3">
                                 <span className="font-medium text-foreground">{sec.name}</span>
                                 {sec.shift === 'AFTERNOON' && <span className="ml-2 text-xs text-muted-foreground">Afternoon</span>}
+                                {sec.medium === 'URDU' && <span className="ml-2 text-xs text-muted-foreground">Urdu medium</span>}
+                                {sec.home_room_id && (
+                                  <span className="ml-2 text-xs text-muted-foreground">Room {rooms.find((r) => r.id === sec.home_room_id)?.code}</span>
+                                )}
                               </td>
                               <td className="py-2.5 pr-3">
                                 <div className="flex items-center gap-2">
@@ -419,7 +451,7 @@ export function ClassesSectionsView({
                                 >
                                   Seats
                                 </Button>
-                                <SectionActions section={sec} className={cl.name_en} />
+                                <SectionActions section={sec} className={cl.name_en} rooms={rooms} />
                               </td>
                             </tr>
                           );
