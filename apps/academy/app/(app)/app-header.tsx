@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { Bell, ChevronRight, LogOut, Menu, User, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { NAV_SECTIONS, breadcrumbsFor, navSectionsForRole } from '@/lib/navigation';
+import { NAV_SECTIONS, breadcrumbsFor, navSectionsForRole, type NavState } from '@/lib/navigation';
 import { visibleNavSections, type FeatureSet } from '@/lib/features';
 import { SidebarContent } from './sidebar';
 import { GlobalSearch } from './global-search';
@@ -133,6 +133,7 @@ export function AppHeader({
   campuses = [],
   activeCampusId = null,
   unreadCount = 0,
+  navState,
 }: {
   email: string;
   role: string;
@@ -143,6 +144,7 @@ export function AppHeader({
   campuses?: CampusOption[];
   activeCampusId?: string | null;
   unreadCount?: number;
+  navState?: NavState;
 }) {
   const [drawer, setDrawer] = React.useState(false);
   const pathname = usePathname();
@@ -232,6 +234,7 @@ export function AppHeader({
               schoolLogoUrl={schoolLogoUrl}
               features={features}
               role={role}
+              navState={navState}
               onNavigate={() => setDrawer(false)}
               reserveCloseSpace
             />

@@ -172,7 +172,7 @@ export function PeriodsTable({
                     {s.name_en}
                   </th>
                 ))}
-                <th className="sticky right-0 z-10 whitespace-nowrap border-b border-l bg-muted px-3 py-2 text-center font-medium">Total a week</th>
+                <th className="whitespace-nowrap border-b border-l bg-muted px-3 py-2 text-center font-medium sm:sticky sm:right-0 sm:z-10">Total a week</th>
               </tr>
             </thead>
             <tbody>
@@ -215,7 +215,7 @@ export function PeriodsTable({
                     <td
                       data-testid="week-total"
                       className={cn(
-                        'sticky right-0 z-10 whitespace-nowrap border-l bg-card px-3 py-1.5 text-center tabular-nums group-hover:bg-muted',
+                        'whitespace-nowrap border-l bg-card px-3 py-1.5 text-center tabular-nums group-hover:bg-muted sm:sticky sm:right-0 sm:z-10',
                         week && total > week ? 'font-semibold text-destructive' : 'text-muted-foreground',
                       )}
                       title={week && total > week ? `More than the ${week} periods in this class's week` : undefined}

@@ -26,7 +26,8 @@ import { canCollectFees, hasFeeAccess } from '@/lib/auth/fee-access';
 import { Badge } from '@/components/ui/badge';
 import { todayPk } from '@/lib/dates';
 import { formatPkrCompact } from '@/lib/format-money';
-import { STEP_META } from '../onboarding/step-meta';
+import { loadSetupGuide, requiredSteps } from '@/lib/setup-guide';
+import { pickActiveCampus, pickSessionForCampus } from '@/lib/campus-context';
 import { TeacherDashboard } from './teacher-dashboard';
 import { isPageHiddenFromRole } from '@/lib/navigation';
 
@@ -102,16 +103,25 @@ export default async function DashboardPage() {
       .is('deleted_at', null)
       .order('created_at', { ascending: false })
       .limit(6),
-    supabase.from('onboarding_progress').select('step_key, status'),
+    supabase.from('tenant').select('setup_finished_at').maybeSingle(),
   ]);
 
-  // A new school opened onto a page of zeros with nothing saying where to start. Until every setup
-  // step is done or skipped, the dashboard leads with the next one.
-  const setupStatus = new Map((setup.data ?? []).map((r) => [r.step_key, r.status]));
-  const nextStep = ['owner', 'principal', 'super_admin'].includes(String(role)) && setupStatus.size > 0
-    ? STEP_META.find((m) => setupStatus.get(m.key) === 'pending')
-    : undefined;
-  const stepsLeft = STEP_META.filter((m) => setupStatus.get(m.key) === 'pending').length;
+  // A new school opened onto a page of zeros with nothing saying where to start. Until setup is
+  // first finished, the dashboard leads with the next step.
+  let nextStep: { title: string; why: string } | undefined;
+  let stepsDone = 0;
+  let stepsTotal = 0;
+  if (['owner', 'principal', 'super_admin'].includes(String(role)) && setup.data && !setup.data.setup_finished_at) {
+    const [{ data: campuses }, { data: sessions }] = await Promise.all([
+      supabase.from('campus').select('id').eq('status', 'active').order('code'),
+      supabase.from('academic_session').select('id, campus_id').eq('is_current', true),
+    ]);
+    const campus = await pickActiveCampus(campuses);
+    const required = requiredSteps(await loadSetupGuide(supabase, campus?.id ?? null, pickSessionForCampus(sessions, campus?.id)?.id ?? null));
+    nextStep = required.find((s) => !s.done);
+    stepsDone = required.filter((s) => s.done).length;
+    stepsTotal = required.length;
+  }
 
   const marks = attendanceToday.data ?? [];
   const presentish = marks.filter((m) => ['present', 'late', 'half_day'].includes(m.status)).length;
@@ -144,7 +154,7 @@ export default async function DashboardPage() {
             <div className="space-y-0.5">
               <p className="font-medium">Finish setting up your school</p>
               <p className="text-sm text-muted-foreground">
-                {STEP_META.length - stepsLeft} of {STEP_META.length} steps done. Next: {nextStep.title}. {nextStep.description}
+                {stepsDone} of {stepsTotal} steps done. Next: {nextStep.title}. {nextStep.why}
               </p>
             </div>
             <Button asChild>
