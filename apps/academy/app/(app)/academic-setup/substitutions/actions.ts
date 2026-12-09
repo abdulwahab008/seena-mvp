@@ -273,3 +273,33 @@ export async function setCoverOutcome(id: string, keep: boolean): Promise<{ erro
   revalidatePath('/academic-setup/substitutions');
   return { error: null };
 }
+
+export type HistoryRow = { date: string; periodNo: number; className: string; subject: string; absent: string; cover: string; status: string };
+
+/** Every cover between two dates at a campus, newest first. */
+export async function loadCoverHistory(campusId: string, from: string, to: string): Promise<{ error: string | null; rows: HistoryRow[] }> {
+  const supabase = await supabaseServer();
+  const { data, error } = await supabase
+    .from('timetable_substitution')
+    .select('sub_date, status, absent_staff_id, substitute_staff_id, slot:slot_id(period_no, subject:subject_id(name_en), section:section_id(name, class_level(name_en)))')
+    .eq('campus_id', campusId)
+    .gte('sub_date', from)
+    .lte('sub_date', to)
+    .order('sub_date', { ascending: false });
+  if (error) return { error: 'Could not load the cover history.', rows: [] };
+  const names = await resolveFullNames(supabase, (data ?? []).flatMap((r) => [r.absent_staff_id, r.substitute_staff_id]));
+  const rows = (data ?? []).map((r) => {
+    const slot = one(r.slot);
+    const section = one(slot?.section ?? null);
+    return {
+      date: r.sub_date,
+      periodNo: slot?.period_no ?? 0,
+      className: `${one(section?.class_level ?? null)?.name_en ?? ''} ${section?.name ?? ''}`.trim(),
+      subject: one(slot?.subject ?? null)?.name_en ?? '',
+      absent: names.get(r.absent_staff_id) ?? '',
+      cover: names.get(r.substitute_staff_id) ?? '',
+      status: r.status === 'review' ? 'To review' : 'Given',
+    };
+  });
+  return { error: null, rows: rows.sort((a, b) => b.date.localeCompare(a.date) || a.periodNo - b.periodNo) };
+}
