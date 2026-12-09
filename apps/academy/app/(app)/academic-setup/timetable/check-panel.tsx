@@ -20,7 +20,9 @@ export function CheckPanel({
   sections,
   teachers,
   rooms,
+  failed,
 }: {
+  failed: boolean;
   versionId: string;
   issues: CheckIssue[];
   shortfalls: Shortfall[];
@@ -52,7 +54,9 @@ export function CheckPanel({
     <details className="rounded-lg border bg-card p-4" open={lines.length > 0} data-testid="check-panel">
       <summary className="cursor-pointer select-none text-sm font-medium">
         Check timetable:{' '}
-        {lines.length === 0 ? (
+        {failed ? (
+          <span className="text-destructive" data-testid="check-failed">could not run the check, refresh the page</span>
+        ) : lines.length === 0 ? (
           <span className="text-emerald-700" data-testid="check-all-clear">all clear</span>
         ) : (
           <span className={mustFix ? 'text-destructive' : 'text-amber-700'} data-testid="check-summary">

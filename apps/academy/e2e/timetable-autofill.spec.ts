@@ -176,3 +176,23 @@ test('the check panel lists what is left, and a class can be cleared and everyth
   await expect(page.getByText('Placed 6 periods across 2 classes.')).toBeVisible();
   await expect(page.locator('[data-testid^="grid-slot-"]')).toHaveCount(3);
 });
+
+test('a lesson is moved by clicking where it should go, and a draft can be deleted', async ({ page }) => {
+  const { owner, secA, version } = await seed();
+  await signInAs(page, owner.email);
+  await page.goto(`/academic-setup/timetable?version=${version.id}&section=${secA.id}`);
+  await page.getByRole('button', { name: 'Fill this class only' }).click();
+  await expect(page.getByText('Placed 3 periods.')).toBeVisible();
+
+  await page.getByTestId('move-slot-1-1').click();
+  await expect(page.getByTestId('move-banner')).toContainText('Monday period 1');
+  await page.getByTestId('grid-cell-1-3').click();
+  await expect(page.getByText('Lesson moved.')).toBeVisible();
+  await expect(page.getByTestId('grid-cell-1-3')).toContainText('Chemistry');
+  await expect(page.getByTestId('grid-cell-1-1')).toContainText('Free');
+
+  await page.getByTestId('delete-draft').click();
+  await page.getByTestId('confirm-delete-draft').click();
+  await expect(page.getByText('Draft deleted.')).toBeVisible();
+  await expect(page.getByTestId('start-timetable')).toBeVisible();
+});
