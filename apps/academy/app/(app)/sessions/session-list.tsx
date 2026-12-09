@@ -23,7 +23,7 @@ export function SessionList({ sessions }: { sessions: SessionRow[] }) {
   const [openTermsFor, setOpenTermsFor] = useState<string | null>(null);
 
   if (sessions.length === 0) {
-    return <p className="text-sm text-muted-foreground">No sessions yet.</p>;
+    return <p className="text-sm text-muted-foreground">No school years yet. Add one above.</p>;
   }
 
   return (
@@ -51,7 +51,7 @@ export function SessionList({ sessions }: { sessions: SessionRow[] }) {
                       startTransition(async () => {
                         const result = await markCurrent(s.id);
                         if (result.error) toast.error(result.error);
-                        else toast.success(`${s.name} is now the current session.`);
+                        else toast.success(`${s.name} is now the current school year.`);
                       })
                     }
                   >
@@ -59,7 +59,7 @@ export function SessionList({ sessions }: { sessions: SessionRow[] }) {
                   </Button>
                 )}
                 <Button variant="ghost" size="sm" onClick={() => setOpenTermsFor(openTermsFor === s.id ? null : s.id)}>
-                  {openTermsFor === s.id ? 'Hide terms' : 'Manage terms'}
+                  {openTermsFor === s.id ? 'Hide terms' : 'Edit terms'}
                 </Button>
               </div>
             </div>

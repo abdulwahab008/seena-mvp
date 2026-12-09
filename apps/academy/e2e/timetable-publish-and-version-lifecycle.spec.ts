@@ -113,7 +113,7 @@ test('an owner is blocked from publishing a short timetable, overrides it, then 
   // names it, with no way to force it through except a real reason.
   await page.getByTestId('publish-effective-from-input').fill('2026-08-10');
   await page.getByTestId('publish-button').click();
-  await expect(page.getByText("This timetable doesn't yet deliver every subject's required periods.")).toBeVisible();
+  await expect(page.getByText('Some subjects do not have all their periods yet.')).toBeVisible();
   await expect(page.getByTestId('quota-shortfall-message')).toContainText('A PHY 1/2');
   await expect(page.getByTestId('version-info')).toContainText('Draft');
 

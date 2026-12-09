@@ -106,13 +106,13 @@ export default async function RoomsPage({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">Rooms & Venues</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">Rooms</h1>
             <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
               {rooms.length} {rooms.length === 1 ? 'room' : 'rooms'}
             </span>
           </div>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Physical classrooms, specialized laboratories, and examination halls for timetable scheduling
+            Add your classrooms, labs and halls. The timetable uses them.
           </p>
         </div>
 
@@ -120,7 +120,7 @@ export default async function RoomsPage({
         {campuses && campuses.length > 1 && (
           <div className="flex items-center gap-2 rounded-lg border border-border bg-card p-1 text-xs">
             <MapPin className="h-3.5 w-3.5 text-muted-foreground ml-2" />
-            <span className="text-muted-foreground font-medium">Campus:</span>
+            <span className="text-muted-foreground font-medium">Branch:</span>
             <div className="flex items-center gap-1">
               {campuses.map((c) => (
                 <a
@@ -143,8 +143,8 @@ export default async function RoomsPage({
       {!selectedCampusId ? (
         <div className="rounded-xl border border-dashed p-8 text-center bg-card">
           <Building className="mx-auto h-8 w-8 text-muted-foreground/60" />
-          <p className="text-sm font-medium text-foreground mt-2">No active campus found</p>
-          <p className="text-xs text-muted-foreground mt-1">Please set up a campus first in Campus Management.</p>
+          <p className="text-sm font-medium text-foreground mt-2">No branch found</p>
+          <p className="text-xs text-muted-foreground mt-1">Add a branch first on the Branches page.</p>
         </div>
       ) : (
         <>

@@ -120,7 +120,7 @@ test('an owner builds a draft timetable slot with prefill, is only offered the c
 
   await page.getByLabel('Name').fill('Draft v1');
   await page.getByTestId('create-version-button').click();
-  await expect(page.getByText('Draft v1 created.')).toBeVisible();
+  await expect(page.getByText('Draft v1 started.')).toBeVisible();
   await page.waitForLoadState('networkidle');
 
   // AC: choosing Physics pre-fills the section's primary teacher and home
@@ -134,7 +134,7 @@ test('an owner builds a draft timetable slot with prefill, is only offered the c
   await page.getByRole('option', { name: 'Monday', exact: true }).click();
   await page.getByTestId('slot-period-input').fill('3');
   await page.getByTestId('save-slot-button').click();
-  await expect(page.getByText('Slot saved.')).toBeVisible();
+  await expect(page.getByText('Period saved.')).toBeVisible();
 
   const cell = page.getByTestId('grid-cell-1-3');
   await expect(cell).toContainText('Physics');
@@ -169,7 +169,7 @@ test('an owner builds a draft timetable slot with prefill, is only offered the c
   await page.getByRole('option', { name: 'Thursday', exact: true }).click();
   await page.getByTestId('slot-period-input').fill('2');
   await page.getByTestId('save-slot-button').click();
-  await expect(page.getByText('Slot saved.')).toBeVisible();
+  await expect(page.getByText('Period saved.')).toBeVisible();
 
   // AC: the co-builder's grid reflects the write live, no reload.
   await expect(coBuilderPage.getByTestId('grid-cell-4-2')).toContainText('Physics', { timeout: 10000 });
@@ -177,7 +177,7 @@ test('an owner builds a draft timetable slot with prefill, is only offered the c
   // AC: clearing a slot deletes the row — the cell renders free again,
   // and this too propagates live to the co-builder.
   await page.getByTestId('clear-slot-1-3').click();
-  await expect(page.getByText('Slot cleared.')).toBeVisible();
+  await expect(page.getByText('Period cleared.')).toBeVisible();
   await expect(page.getByTestId('grid-cell-1-3')).toContainText('Free');
   await expect(coBuilderPage.getByTestId('grid-cell-1-3')).toContainText('Free', { timeout: 10000 });
 });

@@ -40,13 +40,13 @@ function CreateDraftButton({ campusId, sessionId }: { campusId: string; sessionI
     startTransition(async () => {
       const result = await createDraftStructure(campusId, sessionId, { error: null }, new FormData());
       if (result.error) toast.error(result.error);
-      else toast.success('Draft structure created.');
+      else toast.success('Draft fees created.');
     });
   };
 
   return (
     <Button type="button" disabled={pending} onClick={onClick}>
-      {pending ? 'Creating…' : 'Create draft structure'}
+      {pending ? 'Creating…' : 'Start setting fees'}
     </Button>
   );
 }
@@ -61,14 +61,14 @@ function PublishControl({ structureId }: { structureId: string }) {
     startTransition(async () => {
       const result = await publishStructure(structureId, { error: null }, fd);
       if (result.error) toast.error(result.error);
-      else toast.success('Structure published.');
+      else toast.success('Fees published.');
     });
   };
 
   return (
     <div className="flex items-end gap-2">
       <div className="space-y-1">
-        <Label htmlFor="regulatorReference">Regulator reference (if above the increase cap)</Label>
+        <Label htmlFor="regulatorReference">Approval number (if fees rise above the legal limit)</Label>
         <Input
           id="regulatorReference"
           className="w-56"
@@ -90,7 +90,7 @@ function CreateNextVersionControl({ priorStructureId }: { priorStructureId: stri
 
   const onClick = () => {
     if (!effectiveFrom) {
-      toast.error('Choose an effective date.');
+      toast.error('Choose the date the new fees start.');
       return;
     }
     const fd = new FormData();
@@ -106,11 +106,11 @@ function CreateNextVersionControl({ priorStructureId }: { priorStructureId: stri
   return (
     <div className="flex items-end gap-2">
       <div className="space-y-1">
-        <Label htmlFor="effectiveFrom">Revise, effective from</Label>
-        <DatePicker id="effectiveFrom" value={effectiveFrom} onChange={setEffectiveFrom} placeholder="Select effective date" />
+        <Label htmlFor="effectiveFrom">New fees start on</Label>
+        <DatePicker id="effectiveFrom" value={effectiveFrom} onChange={setEffectiveFrom} placeholder="Choose start date" />
       </div>
       <Button type="button" disabled={pending} onClick={onClick} data-testid="create-next-version-button">
-        {pending ? 'Creating…' : 'Create next version'}
+        {pending ? 'Creating…' : 'Change fees'}
       </Button>
     </div>
   );
@@ -140,7 +140,7 @@ function LineEditRow({ line, onDone }: { line: StructureLineRow; onDone: () => v
       const result = await updateStructureLine({ error: null }, fd);
       if (result.error) toast.error(result.error);
       else {
-        toast.success('Line updated.');
+        toast.success('Fee updated.');
         onDone();
       }
     });
@@ -155,7 +155,7 @@ function LineEditRow({ line, onDone }: { line: StructureLineRow; onDone: () => v
             <Input id={`amount-${line.id}`} type="number" min="0" className="h-9 w-32" value={amount} onChange={(e) => setAmount(e.target.value)} />
           </div>
           <div className="space-y-1">
-            <Label>Frequency</Label>
+            <Label>How often</Label>
             <Select
               value={frequency}
               onValueChange={(v) => {
@@ -209,9 +209,9 @@ function LinesTable({ lines, editable }: { lines: StructureLineRow[]; editable: 
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Fee head</TableHead>
+            <TableHead>Fee type</TableHead>
             <TableHead className="text-right">Amount</TableHead>
-            <TableHead>Frequency</TableHead>
+            <TableHead>How often</TableHead>
             <TableHead>Months</TableHead>
             <TableHead className="w-0" />
           </TableRow>
@@ -290,7 +290,7 @@ export function StructureView({
   if (!structure) {
     return (
       <div className="space-y-2">
-        <p className="text-sm text-muted-foreground">No fee structure exists yet for this campus and session.</p>
+        <p className="text-sm text-muted-foreground">No fees set for this school year yet. Click Start setting fees.</p>
         <CreateDraftButton campusId={campusId} sessionId={sessionId} />
       </div>
     );
@@ -307,11 +307,11 @@ export function StructureView({
             </Badge>
           </p>
           <p className="text-xs text-muted-foreground">
-            Effective {structure.effective_from}
+            Starts {structure.effective_from}
             {structure.regulator_reference && ` · approved under ${structure.regulator_reference}`}
             {structure.status === 'draft'
-              ? ' · lines can be added, edited and deleted until you publish.'
-              : ' · published lines are locked; create the next version to change fees.'}
+              ? ' · you can add, change or delete fees until you publish.'
+              : ' · published fees are locked. Click Change fees to make a new version.'}
           </p>
         </div>
         {structure.status === 'draft' && <PublishControl structureId={structure.id} />}
@@ -320,7 +320,7 @@ export function StructureView({
 
       {structure.status === 'draft' && missing.length > 0 && (
         <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200" data-testid="structure-missing">
-          <p className="font-medium">Before publishing, add these required fee heads:</p>
+          <p className="font-medium">Add these required fees before you publish:</p>
           <ul className="mt-1 list-disc pl-5">
             {missing.map((m) => (
               <li key={m.head}>
@@ -328,24 +328,24 @@ export function StructureView({
               </li>
             ))}
           </ul>
-          <p className="mt-1">Use “All classes” in the form below to add a fee head to every class at once.</p>
+          <p className="mt-1">Click “All classes” below to add a fee to every class at once.</p>
         </div>
       )}
 
       {structure.status === 'draft' && <StructureLineForm structureId={structure.id} classLevels={classLevels} feeHeads={feeHeads} />}
 
       {lines.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No fee lines yet. Use the form above to add one.</p>
+        <p className="text-sm text-muted-foreground">No fees added yet. Use the form above to add one.</p>
       ) : (
         <LinesTable lines={lines} editable={structure.status === 'draft'} />
       )}
 
       {history.length > 0 && (
         <div className="space-y-2">
-          <h3 className="text-sm font-medium">Version history</h3>
+          <h3 className="text-sm font-medium">Past versions</h3>
           {history.map((h) => (
             <p key={h.id} data-testid={`structure-history-${h.version_no}`} className="text-xs text-muted-foreground">
-              Version {h.version_no} — {h.status} · effective {h.effective_from}
+              Version {h.version_no} — {h.status} · from {h.effective_from}
               {h.regulator_reference && ` · ${h.regulator_reference}`}
             </p>
           ))}

@@ -68,7 +68,7 @@ export function CampusList({ campuses }: { campuses: CampusRow[] }) {
   const [confirming, setConfirming] = useState<string | null>(null);
 
   if (campuses.length === 0) {
-    return <p className="text-sm text-muted-foreground">No campuses yet.</p>;
+    return <p className="text-sm text-muted-foreground">No branches yet. Add one above.</p>;
   }
 
   const run = (fn: () => Promise<{ error: string | null }>, ok: string) =>
@@ -109,7 +109,7 @@ export function CampusList({ campuses }: { campuses: CampusRow[] }) {
                   )}
                   {confirming === c.id && (
                     <>
-                      <span className="text-sm text-muted-foreground">Archive {c.name}? Staff lose access to it.</span>
+                      <span className="text-sm text-muted-foreground">Archive {c.name}? Staff will lose access to it.</span>
                       <Button variant="destructive" size="sm" disabled={pending} onClick={() => run(() => archiveCampus(c.id), `${c.name} archived.`)}>
                         Confirm archive
                       </Button>
@@ -123,7 +123,7 @@ export function CampusList({ campuses }: { campuses: CampusRow[] }) {
                       variant="outline"
                       size="sm"
                       disabled={pending}
-                      onClick={() => run(() => restoreCampus(c.id), `${c.name} restored. Grant staff access again from the Staff screens.`)}
+                      onClick={() => run(() => restoreCampus(c.id), `${c.name} restored. Give staff access again on the Staff page.`)}
                     >
                       Restore
                     </Button>

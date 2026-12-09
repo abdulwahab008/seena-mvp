@@ -123,7 +123,7 @@ function TimingCard({ t, campusId, canEdit, days, dayRules }: { t: BellTemplateR
                   {' '}· Main timing
                 </span>
               )}
-              {t.is_locked && <span className="text-amber-700"> · Locked by a published timetable</span>}
+              {t.is_locked && <span className="text-amber-700"> · Locked: a published timetable uses it</span>}
             </p>
             <UseOnDays t={t} campusId={campusId} canEdit={canEdit} days={days} dayRules={dayRules} />
           </div>

@@ -67,7 +67,7 @@ function starterBody(type: CertificateType, catalog: CatalogRow[]): string {
 }
 
 function scopeLabel(t: TemplateRow): string {
-  return t.campus ? `${t.campus.code}` : 'Tenant default';
+  return t.campus ? `${t.campus.code}` : 'All campuses';
 }
 
 export function TemplateDesigner({
@@ -126,7 +126,7 @@ export function TemplateDesigner({
         toast.error(result.error);
         return;
       }
-      toast.success('Template created as a draft.');
+      toast.success('Layout saved as a draft.');
       setSelectedId(result.templateId!);
       setDraftTitle(newTitle);
       setDraftBody(newBody);
@@ -183,7 +183,7 @@ export function TemplateDesigner({
       const forked = result.templateId !== selectedId;
       setSelectedId(result.templateId!);
       setActivateError(null);
-      toast.success(forked ? 'Saved as a new draft version — the active version is unchanged.' : 'Draft saved.');
+      toast.success(forked ? 'Saved as a new draft. The active version is unchanged.' : 'Draft saved.');
       router.refresh();
     });
   };
@@ -194,11 +194,11 @@ export function TemplateDesigner({
       const result = await activateCertificateTemplate(selectedId);
       if (result.error) {
         setActivateError(result.error);
-        toast.error('Activation rejected.');
+        toast.error('Could not activate. See the problem below.');
         return;
       }
       setActivateError(null);
-      toast.success('Template activated.');
+      toast.success('Layout activated.');
       router.refresh();
     });
   };
@@ -208,7 +208,7 @@ export function TemplateDesigner({
   return (
     <div className="space-y-8">
       <section className="space-y-4 rounded-lg border p-4">
-        <h2 className="text-lg font-medium">New template</h2>
+        <h2 className="text-lg font-medium">New layout</h2>
         <div className="flex flex-wrap items-end gap-3">
           <div className="space-y-1">
             <Label htmlFor="new-type">Certificate type</Label>
@@ -236,7 +236,7 @@ export function TemplateDesigner({
           </div>
 
           <div className="space-y-1">
-            <Label htmlFor="new-scope">Scope</Label>
+            <Label htmlFor="new-scope">Used for</Label>
             <Select value={newScope} onValueChange={setNewScope}>
               <SelectTrigger id="new-scope" className="min-w-48" data-testid="cert-new-scope-trigger">
                 <SelectValue />
@@ -244,7 +244,7 @@ export function TemplateDesigner({
               <SelectContent>
                 {canAuthorTenantDefault && (
                   <SelectItem value={TENANT_DEFAULT} data-testid="cert-new-scope-tenant">
-                    Tenant default (all campuses)
+                    All campuses (default)
                   </SelectItem>
                 )}
                 {campuses.map((c) => (
@@ -338,10 +338,10 @@ export function TemplateDesigner({
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
         <section className="space-y-2">
-          <h2 className="text-lg font-medium">Templates</h2>
+          <h2 className="text-lg font-medium">Layouts</h2>
           {templates.length === 0 ? (
             <p className="text-sm text-muted-foreground" data-testid="cert-template-empty">
-              No certificate templates yet.
+              No certificate layouts yet. Click Use standard wording for all three.
             </p>
           ) : (
             templates.map((t) => (
@@ -377,9 +377,9 @@ export function TemplateDesigner({
         </section>
 
         <section className="space-y-4">
-          <h2 className="text-lg font-medium">Editor</h2>
+          <h2 className="text-lg font-medium">Edit</h2>
           {!selected ? (
-            <p className="text-sm text-muted-foreground">Select a template to edit its wording.</p>
+            <p className="text-sm text-muted-foreground">Click Open on a layout to edit its wording.</p>
           ) : (
             <div className="space-y-4" data-testid="cert-editor">
               <p className="text-sm text-muted-foreground" data-testid="cert-editor-heading">
@@ -452,14 +452,14 @@ export function TemplateDesigner({
 
               <div className="space-y-3 rounded-lg border p-3 text-sm">
                 <div>
-                  <p className="font-medium">Merge fields in use</p>
+                  <p className="font-medium">Fields in use</p>
                   <p className="text-xs text-muted-foreground" data-testid="cert-used-fields">
                     {report.used.length === 0 ? 'None' : report.used.join(', ')}
                   </p>
                 </div>
                 {report.unknown.length > 0 && (
                   <p className="text-xs text-destructive" data-testid="cert-unknown-fields">
-                    Not in the whitelist: {report.unknown.join(', ')}
+                    Not allowed: {report.unknown.join(', ')}
                   </p>
                 )}
                 {report.missingRequired.length > 0 && (
@@ -468,7 +468,7 @@ export function TemplateDesigner({
                   </p>
                 )}
                 <div>
-                  <p className="font-medium">Whitelist for {TYPE_LABEL[selected.certificate_type]}</p>
+                  <p className="font-medium">Fields you can use for {TYPE_LABEL[selected.certificate_type]}</p>
                   <div className="mt-1 flex flex-wrap gap-1" data-testid="cert-whitelist">
                     {editorCatalog.map((f) => (
                       <button

@@ -22,10 +22,10 @@ test.describe('Teacher Departments End-to-End Flow', () => {
     await page.getByRole('button', { name: 'Sign in' }).click();
     await page.waitForURL('**/dashboard', { timeout: 15000 });
 
-    // 2. Navigate to Academic Departments
+    // 2. Navigate to Departments
     await page.goto('/staff/departments');
     await page.waitForLoadState('networkidle');
-    await expect(page.locator('h1')).toContainText('Academic Departments');
+    await expect(page.locator('h1')).toContainText('Departments');
 
     // 3. Verify standard seeded departments are present
     await expect(page.getByTestId('department-card-SCI')).toBeVisible();
@@ -111,7 +111,7 @@ test.describe('Teacher Departments End-to-End Flow', () => {
     await page.getByRole('button', { name: 'Sign in' }).click();
     await page.waitForURL('**/dashboard', { timeout: 15000 });
 
-    // 2. Navigate to Academic Departments
+    // 2. Navigate to Departments
     await page.goto('/staff/departments');
     await page.waitForLoadState('networkidle');
 

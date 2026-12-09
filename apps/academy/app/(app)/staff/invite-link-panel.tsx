@@ -21,7 +21,7 @@ export function InviteLinkPanel({ email, delivery }: { email: string; delivery: 
     <div className="space-y-2 rounded-md border bg-background p-3 text-sm" data-testid="invite-link-panel">
       <p>
         {delivery.emailed
-          ? `Invitation emailed to ${email}. You can also share this link with them:`
+          ? `Invite emailed to ${email}. You can also send them this link:`
           : `${delivery.note ?? 'No email was sent.'} Send this link to ${email} yourself, for example on WhatsApp:`}
       </p>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">

@@ -95,7 +95,7 @@ export function PeriodsTable({
     }
     setDraft(next);
     if (fitted.length) toast.success(`${fitted.join(', ')} now fit ${fitted.length === 1 ? 'its' : 'their'} school week. Check the numbers, then Save.`);
-    if (failed.length) toast.error(`${failed.join(', ')} ${failed.length === 1 ? 'has' : 'have'} more subjects than periods, so ${failed.length === 1 ? 'it' : 'they'} can't fit.`);
+    if (failed.length) toast.error(`${failed.join(', ')} ${failed.length === 1 ? 'has' : 'have'} more subjects than periods, so ${failed.length === 1 ? 'it' : 'they'} can't fit. Remove a subject or add periods.`);
   };
 
   const add = (names: string[]) =>
@@ -142,7 +142,7 @@ export function PeriodsTable({
           </Button>
         </form>
         {offWeek.length > 0 && (
-          <Button type="button" variant="outline" disabled={pending} onClick={fitAll} data-testid="fit-to-week" title="Scale each class's subjects to the periods in its school week, keeping each subject's share">
+          <Button type="button" variant="outline" disabled={pending} onClick={fitAll} data-testid="fit-to-week" title="Change each class's numbers so they fit its school week">
             Fit {offWeek.length === 1 ? '1 class' : `${offWeek.length} classes`} to the school week
           </Button>
         )}
@@ -160,7 +160,7 @@ export function PeriodsTable({
       </div>
 
       {subjects.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No subjects yet. Start your stages from the national scheme above, or add your own subjects.</p>
+        <p className="text-sm text-muted-foreground">No subjects yet. Click &ldquo;Start from the national scheme&rdquo; above, or add a subject here.</p>
       ) : (
         <div className="overflow-x-auto rounded-md border">
           <table className="w-full border-separate border-spacing-0 text-sm">

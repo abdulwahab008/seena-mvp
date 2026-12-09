@@ -72,12 +72,12 @@ export default async function BellTemplatesPage() {
     <div className="max-w-4xl space-y-6">
       <PageHeader
         title="School timings"
-        description="When each period and break starts and ends. The timetable and attendance use these times."
+        description="Set when each period and break starts and ends. The timetable and attendance use these times."
       />
       {campusId && currentSession && <SetupChecklist campusId={campusId} sessionId={currentSession.id} />}
       {campusId && <SchoolDaysForm campusId={campusId} days={schoolDays(campus?.working_days)} canEdit={canEdit} />}
       {!campusId ? (
-        <p className="text-sm text-muted-foreground">No active campus found.</p>
+        <p className="text-sm text-muted-foreground">No branch found. Add one on the Branches page.</p>
       ) : rows.length === 0 ? (
         <>
           {canEdit && <StandardTimingsCard campusId={campusId} afternoon={shiftsInUse.has('AFTERNOON')} />}

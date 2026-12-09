@@ -46,10 +46,10 @@ export default async function CertificateTemplatesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Certificate templates</h1>
+        <h1 className="text-2xl font-semibold">Certificate layouts</h1>
         <p className="text-sm text-muted-foreground">
-          The exact wording, layout and letterhead of each certificate type, per board, campus and language. A
-          template is activated only once every merge field it uses is one this system can actually resolve.
+          Set the wording and look of each certificate. You can activate a layout only when all its fields are
+          valid.
         </p>
       </div>
       {canAuthor ? (
@@ -61,7 +61,7 @@ export default async function CertificateTemplatesPage() {
         />
       ) : (
         <p className="text-sm text-muted-foreground" data-testid="cert-template-forbidden">
-          Only an Owner, Super Admin or Principal can design certificate templates.
+          Only an Owner, Super Admin or Principal can design certificate layouts.
         </p>
       )}
     </div>

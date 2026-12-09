@@ -43,7 +43,7 @@ test('room management: add rooms, KPI metrics, edit modal, filtering, and search
   await page.waitForLoadState('networkidle');
 
   // Verify page header
-  await expect(page.getByRole('heading', { name: 'Rooms & Venues' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Rooms', exact: true })).toBeVisible();
 
   // 1. Add Classroom
   await page.getByLabel('Code').fill('CR-101');
@@ -76,11 +76,11 @@ test('room management: add rooms, KPI metrics, edit modal, filtering, and search
   // 3. Edit Room via Edit Modal
   await slRow.getByRole('button', { name: 'Edit' }).click();
   await expect(page.getByRole('heading', { name: 'Edit Room (SL-PHY)' })).toBeVisible();
-  await page.getByLabel('Seating Capacity').fill('30');
+  await page.getByLabel('Seats').fill('30');
   await page.getByLabel('Room Name').fill('Advanced Physics Lab');
-  await page.getByRole('button', { name: 'Save Changes' }).click();
+  await page.getByRole('button', { name: 'Save' }).click();
 
-  await expect(page.getByText('Room "Advanced Physics Lab" updated successfully.')).toBeVisible();
+  await expect(page.getByText('Advanced Physics Lab saved.')).toBeVisible();
   await expect(slRow).toContainText('Advanced Physics Lab');
   await expect(slRow).toContainText('capacity 30');
 

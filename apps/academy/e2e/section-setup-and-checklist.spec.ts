@@ -52,7 +52,7 @@ test('every section gets a classroom as its home room in one click', async ({ pa
 
   await signInAs(page, owner.email);
   await page.goto('/academic-setup/rooms');
-  await page.getByRole('button', { name: 'Batch Classrooms' }).click();
+  await page.getByRole('button', { name: 'Many rooms' }).click();
   await page.getByTestId('rooms-for-all-sections').click();
   await expect(page.getByText('4 new classrooms for 2 classes. Every section has a home room.')).toBeVisible();
 

@@ -33,7 +33,7 @@ export async function SetupChecklist({ campusId, sessionId }: { campusId: string
     { label: 'Subjects & periods', href: '/academic-setup/curriculum', done: levels.size > 0 && levelsPlanned.length === levels.size, detail: `${levelsPlanned.length} of ${levels.size} classes` },
     { label: 'Teachers', href: '/academic-setup/timetable-teachers', done: lessons.length > 0 && lessonsTaught.length === lessons.length, detail: `${lessonsTaught.length} of ${lessons.length} class subjects have a teacher`, optional: true },
     { label: 'Rooms', href: '/academic-setup/rooms', done: secs.length > 0 && roomed.length === secs.length, detail: `${roomed.length} of ${secs.length} sections have a home room`, optional: true },
-    { label: 'Build timetable', href: '/academic-setup/timetable', done: published, detail: published ? 'Published' : drafting ? 'Draft in progress' : 'Not started' },
+    { label: 'Build timetable', href: '/academic-setup/timetable', done: published, detail: published ? 'Published' : drafting ? 'Draft started' : 'Not started' },
   ];
   const left = steps.filter((s) => !s.done && !s.optional).length;
 

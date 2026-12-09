@@ -25,13 +25,13 @@ function SeedButton({ tenantId }: { tenantId: string }) {
     startTransition(async () => {
       const result = await seedFeeHeads(tenantId, { error: null }, new FormData());
       if (result.error) toast.error(result.error);
-      else toast.success('Default fee heads seeded.');
+      else toast.success('Common fee types added.');
     });
   };
 
   return (
     <Button type="button" disabled={pending} onClick={onClick}>
-      {pending ? 'Seeding…' : 'Seed default fee heads'}
+      {pending ? 'Adding…' : 'Add common fee types'}
     </Button>
   );
 }
@@ -43,13 +43,13 @@ function ToggleActiveButton({ id, isActive }: { id: string; isActive: boolean })
     startTransition(async () => {
       const result = await setFeeHeadActive(id, !isActive, { error: null }, new FormData());
       if (result.error) toast.error(result.error);
-      else toast.success(isActive ? 'Fee head deactivated.' : 'Fee head activated.');
+      else toast.success(isActive ? 'Fee type turned off.' : 'Fee type turned on.');
     });
   };
 
   return (
     <Button type="button" size="sm" variant="outline" disabled={pending} onClick={onClick}>
-      {isActive ? 'Deactivate' : 'Activate'}
+      {isActive ? 'Turn off' : 'Turn on'}
     </Button>
   );
 }
@@ -60,7 +60,7 @@ function HeadRules({ head }: { head: FeeHeadRow }) {
     startTransition(async () => {
       const r = await setFeeHeadRules(head.id, priority, treatment);
       if (r.error) toast.error(r.error);
-      else toast.success('Fee head saved.');
+      else toast.success('Fee type saved.');
     });
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -82,7 +82,7 @@ function HeadRules({ head }: { head: FeeHeadRow }) {
         />
       </label>
       <label className="flex items-center gap-1 text-muted-foreground">
-        On leaving
+        If student leaves
         <select
           defaultValue={head.withdrawal_treatment ?? ''}
           disabled={pending}
@@ -91,9 +91,9 @@ function HeadRules({ head }: { head: FeeHeadRow }) {
           onChange={(e) => e.target.value && save(null, e.target.value as 'none' | 'prorate')}
         >
           <option value="" disabled>
-            {head.default_frequency === 'monthly' ? 'Prorate (default)' : 'Charge in full (default)'}
+            {head.default_frequency === 'monthly' ? 'Charge for days attended (default)' : 'Charge in full (default)'}
           </option>
-          <option value="prorate">Prorate to days attended</option>
+          <option value="prorate">Charge for days attended</option>
           <option value="none">Charge in full</option>
         </select>
       </label>
@@ -105,7 +105,7 @@ export function FeeHeadList({ tenantId, feeHeads }: { tenantId: string; feeHeads
   if (feeHeads.length === 0) {
     return (
       <div className="space-y-2">
-        <p className="text-sm text-muted-foreground">No fee heads yet.</p>
+        <p className="text-sm text-muted-foreground">No fee types yet. Click Add common fee types to start.</p>
         <SeedButton tenantId={tenantId} />
       </div>
     );
@@ -120,7 +120,7 @@ export function FeeHeadList({ tenantId, feeHeads }: { tenantId: string; feeHeads
               <p className="font-medium">
                 {h.name_en} <span className="text-muted-foreground">({h.code})</span>
                 {h.is_refundable && <span className="ml-2 rounded-full border px-2 py-0.5 text-xs text-muted-foreground">refundable</span>}
-                {!h.is_active && <span className="ml-2 rounded-full border px-2 py-0.5 text-xs text-muted-foreground">inactive</span>}
+                {!h.is_active && <span className="ml-2 rounded-full border px-2 py-0.5 text-xs text-muted-foreground">turned off</span>}
               </p>
               <p className="text-sm text-muted-foreground">
                 {h.name_ur} · {h.default_frequency.replace(/_/g, ' ')}

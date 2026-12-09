@@ -31,7 +31,7 @@ export default async function StaffPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold">All Staff</h1>
-          <p className="text-sm text-muted-foreground">Everyone on the staff records. Mobile numbers and ID documents are shown only to leadership and HR.</p>
+          <p className="text-sm text-muted-foreground">Add your staff here, or import them from Excel. Only leaders and HR see mobile numbers and ID documents.</p>
         </div>
         {firstCampus && actor && STAFF_REGISTRAR_ROLES.includes(actor.role) && (
           <div className="flex flex-wrap gap-2">

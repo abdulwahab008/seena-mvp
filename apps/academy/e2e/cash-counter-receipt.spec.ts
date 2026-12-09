@@ -132,7 +132,7 @@ test('an accountant collects a cash payment at the counter and prints a receipt,
 
   const lookupResult = page.getByTestId('counter-lookup-result');
   await expect(lookupResult).toContainText('Cash Counter Child');
-  await expect(lookupResult).toContainText('Outstanding PKR 5,000');
+  await expect(lookupResult).toContainText('Still due PKR 5,000');
   // AC: the amount field is pre-filled with the net payable.
   await expect(page.getByTestId('counter-amount-input')).toHaveValue('5000');
 
@@ -155,7 +155,7 @@ test('an accountant collects a cash payment at the counter and prints a receipt,
   const printResult = page.getByTestId('counter-print-result');
   await expect(printResult).toContainText('Cash Counter Child');
   await expect(printResult).toContainText('Rupees Five Thousand Only');
-  await expect(printResult).toContainText('Outstanding after this payment: PKR 0');
+  await expect(printResult).toContainText('Still due after this payment: PKR 0');
   await expect(page.getByTestId('counter-duplicate-watermark')).toHaveCount(0);
 
   // AC: printing the same receipt again is watermarked DUPLICATE.
@@ -168,7 +168,7 @@ test('an accountant collects a cash payment at the counter and prints a receipt,
   await expect(page.getByTestId('declared-total')).toHaveText('PKR 5,000');
   await expect(page.getByTestId('variance-total')).toHaveText('PKR 0');
   await page.getByTestId('close-counter').click();
-  await expect(page.getByText('Shift closed.')).toBeVisible();
+  await expect(page.getByText('Counter closed.')).toBeVisible();
   await expect(page.getByTestId('no-open-session')).toBeVisible();
-  await expect(page.getByTestId('shift-Front desk')).toContainText('variance PKR 0');
+  await expect(page.getByTestId('shift-Front desk')).toContainText('difference PKR 0');
 });

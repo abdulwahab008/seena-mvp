@@ -42,20 +42,20 @@ test('batch classroom generation for Class 10 (Jinnah, Iqbal, Fatima) and standa
   await page.goto('/academic-setup/rooms');
   await page.waitForLoadState('networkidle');
 
-  // 1. Switch to "Batch Classrooms" tab
-  await page.getByRole('button', { name: 'Batch Classrooms' }).click();
-  await expect(page.getByText('Batch Classroom Generator (Multi-Section)')).toBeVisible();
+  // 1. Switch to "Many rooms" tab
+  await page.getByRole('button', { name: 'Many rooms' }).click();
+  await expect(page.getByText('A classroom for each section')).toBeVisible();
 
   // 2. Use quick preset "Jinnah, Iqbal, Fatima"
   await page.getByRole('button', { name: 'Jinnah, Iqbal, Fatima' }).click();
-  await page.getByLabel('Default Capacity per Room').fill('38');
-  await page.getByLabel('Building Block / Wing').fill('Quaid Block');
+  await page.getByLabel('Seats in each room').fill('38');
+  await page.getByLabel('Block').fill('Quaid Block');
 
   // 3. Click Generate Classrooms button
-  await page.getByRole('button', { name: /Generate 3 Classrooms/i }).click();
+  await page.getByRole('button', { name: /Add 3 classrooms/i }).click();
 
   // Verify success toast
-  await expect(page.getByText(/Generated 3 classrooms/i)).toBeVisible();
+  await expect(page.getByText(/Added 3 classrooms/i)).toBeVisible();
 
   // 4. Verify the generated rooms appear in the list
   await expect(page.getByTestId('room-row-10-JINN')).toBeVisible();
@@ -64,13 +64,13 @@ test('batch classroom generation for Class 10 (Jinnah, Iqbal, Fatima) and standa
   await expect(page.getByTestId('room-row-10-JINN')).toContainText('capacity 38');
   await expect(page.getByTestId('room-row-10-JINN')).toContainText('Quaid Block');
 
-  // 5. Test "Standard Labs" preset
-  await page.getByRole('button', { name: 'Standard Labs' }).click();
-  await expect(page.getByText('Standard Campus Facilities Preset')).toBeVisible();
+  // 5. Test "Labs & halls" preset
+  await page.getByRole('button', { name: 'Labs & halls' }).click();
+  await expect(page.getByText('Ready-made labs and halls')).toBeVisible();
 
-  // Click Seed 7 Standard Facilities
-  await page.getByRole('button', { name: 'Seed 7 Standard Facilities' }).click();
-  await expect(page.getByText(/Standard facilities generated/i)).toBeVisible();
+  // Click Add these 7 rooms
+  await page.getByRole('button', { name: 'Add these 7 rooms' }).click();
+  await expect(page.getByText(/7 rooms added/i)).toBeVisible();
 
   // Verify facilities exist in room list
   await expect(page.getByTestId('room-row-SL-PHY')).toBeVisible();

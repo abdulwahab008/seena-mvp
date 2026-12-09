@@ -80,7 +80,7 @@ export default async function TimetableTeachersPage() {
 
   return (
     <div className="max-w-4xl space-y-6">
-      <PageHeader title="Teachers" description="Who teaches each subject in each class. The timetable puts that teacher in those periods." />
+      <PageHeader title="Teachers" description="Choose who teaches each subject in each class. The timetable uses these teachers." />
 
       {(subjects ?? []).length === 0 && (
         <p className="rounded-md border border-amber-400 bg-amber-50 p-3 text-sm text-amber-900">
@@ -100,7 +100,7 @@ export default async function TimetableTeachersPage() {
           </p>
         </div>
         {allTeachers.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nobody yet. Teachers appear here once they have a login.</p>
+          <p className="text-sm text-muted-foreground">No teachers yet. Give your teachers a login and they show here.</p>
         ) : (
           <ul className="flex flex-wrap gap-2" data-testid="teacher-chips">
             {allTeachers.map((t) => (

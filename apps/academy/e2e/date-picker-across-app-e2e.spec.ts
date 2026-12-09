@@ -87,10 +87,10 @@ test.describe('Universal DatePicker Functionality & UI Consistency Across Module
     await expect(regPopover).toBeVisible();
     await expect(regPopover.locator('select')).toHaveCount(2); // Month and Year selects
 
-    // 5. Test DatePicker in Academic Sessions (/sessions)
+    // 5. Test DatePicker in School Years (/sessions)
     await page.goto('/sessions');
     await page.waitForLoadState('networkidle');
-    await expect(page.locator('h1')).toContainText('Academic Sessions');
+    await expect(page.locator('h1')).toContainText('School Years');
 
     const sessionStarts = page.getByTestId('session-starts');
     const sessionEnds = page.getByTestId('session-ends');

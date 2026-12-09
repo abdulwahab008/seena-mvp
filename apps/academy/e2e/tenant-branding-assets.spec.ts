@@ -56,7 +56,7 @@ test('an owner uploads a branding logo — too-small is refused, a valid one act
     mimeType: 'image/png',
     buffer: makeSolidPng(800, 600),
   });
-  await expect(page.getByText('Branding asset uploaded.')).toBeVisible();
+  await expect(page.getByText('Picture uploaded.')).toBeVisible();
 
   const row = page.locator('[data-testid^="branding-asset-row-"]');
   await expect(row).toBeVisible();
@@ -82,5 +82,5 @@ test('an owner uploads a branding logo — too-small is refused, a valid one act
   await page.locator('#theme-primary').fill('#112233');
   await page.locator('#theme-secondary').fill('#445566');
   await page.getByTestId('theme-save').click();
-  await expect(page.getByText('Theme saved.')).toBeVisible();
+  await expect(page.getByText('Colours saved.')).toBeVisible();
 });

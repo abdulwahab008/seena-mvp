@@ -80,7 +80,7 @@ export function CounterView() {
       extraPaisa > 0 &&
       !(await ask({
         title: `Collect PKR ${Number(amount).toLocaleString()}?`,
-        description: `This is PKR ${(extraPaisa / 100).toLocaleString()} more than the PKR ${(lookup.outstandingPaisa / 100).toLocaleString()} outstanding. The extra is kept as an advance for this student.`,
+        description: `This is PKR ${(extraPaisa / 100).toLocaleString()} more than the PKR ${(lookup.outstandingPaisa / 100).toLocaleString()} due. The extra is kept as advance for this student.`,
         confirmLabel: 'Collect',
       }))
     )
@@ -180,7 +180,7 @@ export function CounterView() {
         </Button>
         {reprintChoices.length > 0 && (
           <div className="flex w-full flex-wrap items-center gap-2 text-sm">
-            <span className="text-muted-foreground">That number exists on more than one campus:</span>
+            <span className="text-muted-foreground">This receipt number is on more than one campus. Choose one:</span>
             {reprintChoices.map((c) => (
               <Button key={c.id} type="button" size="sm" variant="secondary" onClick={() => reprint(c.id)}>
                 {c.campusName}
@@ -197,7 +197,7 @@ export function CounterView() {
               {lookup.studentName} · GR {lookup.grNumber}
             </p>
             <p className="text-muted-foreground">
-              Net payable PKR {(lookup.netPaisa / 100).toLocaleString()} · Outstanding PKR{' '}
+              Total PKR {(lookup.netPaisa / 100).toLocaleString()} · Still due PKR{' '}
               {(lookup.outstandingPaisa / 100).toLocaleString()} · {lookup.status.replace('_', ' ')}
             </p>
             <div className="flex flex-wrap items-end gap-2">
@@ -213,7 +213,7 @@ export function CounterView() {
                 />
               </div>
               <div className="space-y-1">
-                <Label>Mode</Label>
+                <Label>Paid by</Label>
                 <Select value={mode} onValueChange={setMode}>
                   <SelectTrigger data-testid="counter-mode-trigger" className="w-36">
                     <SelectValue />
@@ -254,7 +254,7 @@ export function CounterView() {
                 </p>
                 <p>{printResult.amountWords}</p>
                 <p className="text-muted-foreground">
-                  Outstanding after this payment: PKR {(printResult.postPaymentOutstandingPaisa! / 100).toLocaleString()}
+                  Still due after this payment: PKR {(printResult.postPaymentOutstandingPaisa! / 100).toLocaleString()}
                 </p>
               </div>
             )}

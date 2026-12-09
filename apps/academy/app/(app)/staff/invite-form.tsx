@@ -72,7 +72,7 @@ export function InviteForm({ campusId }: { campusId: string }) {
           render={({ field }) => (
             <Select value={field.value} onValueChange={field.onChange}>
               <SelectTrigger id="invite-role" data-testid="invite-role-trigger">
-                <SelectValue placeholder="Select a role" />
+                <SelectValue placeholder="Choose a role" />
               </SelectTrigger>
               <SelectContent>
                 {ROLE_OPTIONS.map((opt) => (
@@ -86,7 +86,7 @@ export function InviteForm({ campusId }: { campusId: string }) {
         />
       </div>
       <Button type="submit" disabled={pending}>
-        {pending ? 'Creating…' : 'Send invite'}
+        {pending ? 'Sending…' : 'Send invite'}
       </Button>
     </form>
     {last && <InviteLinkPanel email={last.email} delivery={last.delivery} />}

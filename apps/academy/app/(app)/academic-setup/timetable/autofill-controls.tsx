@@ -11,7 +11,7 @@ import { Modal } from '@/components/ui/modal';
 import { autofillSection, clearTimetable, copySection, fillOrder } from './autofill-actions';
 
 const SELECT = 'h-9 rounded-md border bg-background px-2 text-sm';
-const schema = z.object({ fromSectionId: z.string().min(1, 'Choose a section') });
+const schema = z.object({ fromSectionId: z.string().min(1, 'Choose a class') });
 
 type SectionOption = { id: string; label: string };
 
@@ -108,7 +108,7 @@ export function AutofillControls({ versionId, sectionId, sections }: { versionId
           title={confirming === 'all' ? 'Clear every class and fill again?' : 'Clear this class?'}
           description={
             confirming === 'all'
-              ? 'Every lesson in this draft is removed, hand-placed ones too, and each class is filled again automatically.'
+              ? 'All lessons in this draft are removed, even ones you placed. Then every class is filled again.'
               : "Every lesson in this class's week is removed from this draft."
           }
         >
@@ -122,7 +122,7 @@ export function AutofillControls({ versionId, sectionId, sections }: { versionId
           </div>
         </Modal>
       )}
-      <p className="w-full text-xs text-muted-foreground">Uses each class&apos;s subjects, periods per week and teachers. Only empty periods are filled, and a teacher or room is never put in two places at once.</p>
+      <p className="w-full text-xs text-muted-foreground">Uses each class&apos;s subjects, periods and teachers. Only empty periods are filled. A teacher or room is never in two places at once.</p>
     </div>
   );
 }

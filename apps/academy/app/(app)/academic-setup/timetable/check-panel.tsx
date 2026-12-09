@@ -5,7 +5,7 @@ type Shortfall = { section_id: string; subject_code: string; required_periods: n
 type Named = { id: string; label: string };
 
 const GROUPS: { key: CheckGroup | 'missing'; title: string; must: boolean }[] = [
-  { key: 'clash', title: 'Clashes', must: true },
+  { key: 'clash', title: 'Booked twice at the same time', must: true },
   { key: 'timing', title: 'Lessons outside the school day', must: true },
   { key: 'missing', title: 'Periods still to place', must: false },
   { key: 'teacher', title: 'Teachers', must: false },
@@ -55,9 +55,9 @@ export function CheckPanel({
       <summary className="cursor-pointer select-none text-sm font-medium">
         Check timetable:{' '}
         {failed ? (
-          <span className="text-destructive" data-testid="check-failed">could not run the check, refresh the page</span>
+          <span className="text-destructive" data-testid="check-failed">the check did not run. Refresh the page.</span>
         ) : lines.length === 0 ? (
-          <span className="text-emerald-700" data-testid="check-all-clear">all clear</span>
+          <span className="text-emerald-700" data-testid="check-all-clear">no problems</span>
         ) : (
           <span className={mustFix ? 'text-destructive' : 'text-amber-700'} data-testid="check-summary">
             {mustFix ? `${mustFix} to fix before publishing, ` : ''}

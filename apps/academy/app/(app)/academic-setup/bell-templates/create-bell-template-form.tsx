@@ -148,14 +148,14 @@ export function StandardTimingsCard({
       const code = shift === 'AFTERNOON' ? `PM_${codeFromName(preset.name)}` : first ? 'REGULAR' : codeFromName(preset.name);
       const result = await save(campusId, { shift, code, name: preset.name, segments: preset.segments, isDefault: defaultShifts.includes(shift) });
       if (result.error) toast.error(result.error);
-      else toast.success(`${preset.name} saved. You can change any time.`);
+      else toast.success(`${preset.name} saved. You can change it any time.`);
     });
 
   return (
     <div className={first ? 'space-y-4 rounded-lg border bg-card p-5' : 'space-y-4'} data-testid="standard-timings-card">
       <div className="space-y-1">
         <h2 className="font-semibold">{first ? 'Start with standard timings' : 'Ready-made timings'}</h2>
-        <p className="text-sm text-muted-foreground">Pick the school day closest to yours. You can change any time after saving.</p>
+        <p className="text-sm text-muted-foreground">Pick the school day closest to yours. You can change it any time later.</p>
       </div>
       {afternoon && (
         <div className="flex gap-2" role="radiogroup" aria-label="Shift">
