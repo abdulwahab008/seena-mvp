@@ -550,14 +550,20 @@ export function TimetableGrid({
   roomWarnings: RoomWarning[];
   isDraft: boolean;
   periodTimes?: { periodNo: number; start: string; end: string }[];
-  dayPeriods?: Record<number, number[]>;
+  dayPeriods?: Record<number, { periodNo: number; start: string; end: string }[]>;
 }) {
   const [cell, setCell] = useState<SelectedCell | null>(null);
   // Lessons already on a day the school has since dropped stay visible, so they can be moved.
   const weekdays = lessonDays(days, slots.map((s) => s.weekday)).map((value) => ({ value, label: dayName(value) }));
   const basePeriods = periodTimes.length > 0 ? periodTimes.map((p) => p.periodNo) : Array.from({ length: 8 }, (_, i) => i + 1);
-  const periods = Array.from(new Set([...basePeriods, ...Object.values(dayPeriods ?? {}).flat(), ...slots.map((s) => s.period_no)])).sort((a, b) => a - b);
-  const dayHas = (weekday: number, periodNo: number) => !dayPeriods?.[weekday] || dayPeriods[weekday]!.includes(periodNo);
+  const periods = Array.from(new Set([...basePeriods, ...Object.values(dayPeriods ?? {}).flat().map((p) => p.periodNo), ...slots.map((s) => s.period_no)])).sort((a, b) => a - b);
+  const dayHas = (weekday: number, periodNo: number) => !dayPeriods?.[weekday] || dayPeriods[weekday]!.some((p) => p.periodNo === periodNo);
+  // A day on its own timing (a shorter Friday) shows its own times where they differ from the row's.
+  const ownTime = (weekday: number, periodNo: number) => {
+    const t = dayPeriods?.[weekday]?.find((p) => p.periodNo === periodNo);
+    const row = timeOf(periodNo);
+    return t && (t.start !== row?.start || t.end !== row?.end) ? `${t.start}–${t.end}` : null;
+  };
   const timeOf = (periodNo: number) => periodTimes.find((p) => p.periodNo === periodNo);
   const slotsAt = (weekday: number, periodNo: number) => slots.filter((s) => s.weekday === weekday && s.period_no === periodNo);
   const roomWarningFor = (roomId: string | null, weekday: number, periodNo: number) =>
@@ -641,6 +647,11 @@ export function TimetableGrid({
                         onClick={isDraft ? () => pick(w.value, periodNo) : undefined}
                         className={cn('p-2 align-top', isDraft && 'cursor-pointer hover:bg-muted/50', selected && 'bg-primary/10 ring-2 ring-inset ring-primary')}
                       >
+                        {ownTime(w.value, periodNo) && (
+                          <p className="mb-0.5 text-[11px] tabular-nums text-muted-foreground" data-testid={`grid-time-${w.value}-${periodNo}`}>
+                            {ownTime(w.value, periodNo)}
+                          </p>
+                        )}
                         {cellSlots.length > 0 ? (
                           <div className="space-y-1">
                             {cellSlots.map((slot) => {
