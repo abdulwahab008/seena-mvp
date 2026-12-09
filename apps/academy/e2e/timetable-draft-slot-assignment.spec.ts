@@ -105,7 +105,7 @@ async function seedTenant() {
   return { ownerEmail, owner2Email, password };
 }
 
-test('an owner builds a draft timetable slot with prefill, sees SUBJECT_NOT_OFFERED and clear, and a co-builder sees it live', async ({ page, browser }) => {
+test('an owner builds a draft timetable slot with prefill, is only offered the class subjects, clears, and a co-builder sees it live', async ({ page, browser }) => {
   const { ownerEmail, owner2Email, password } = await seedTenant();
 
   await page.goto('/login');
@@ -140,15 +140,10 @@ test('an owner builds a draft timetable slot with prefill, sees SUBJECT_NOT_OFFE
   await expect(cell).toContainText('Physics');
   await expect(cell).toContainText('R1');
 
-  // AC: a subject absent from the class-subject map is rejected.
+  // AC: a subject the class doesn't take is not offered (the database refuses it too).
   await page.getByTestId('slot-subject-trigger').click();
-  await page.getByRole('option', { name: 'Urdu' }).click();
-  await page.getByTestId('slot-weekday-trigger').click();
-  await page.getByRole('option', { name: 'Tuesday', exact: true }).click();
-  await page.getByTestId('slot-period-input').fill('1');
-  await page.getByTestId('save-slot-button').click();
-  await expect(page.getByText('This subject is not on the curriculum map for this class level/stream.')).toBeVisible();
-  await expect(page.getByTestId('grid-cell-2-1')).toContainText('Free');
+  await expect(page.getByRole('option', { name: 'Urdu' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
 
   // Co-builder, in a separate context, opens the same version and waits
   // for its realtime channel to actually be joined before the owner's

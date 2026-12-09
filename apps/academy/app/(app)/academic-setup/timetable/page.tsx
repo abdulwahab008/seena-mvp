@@ -1,6 +1,6 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { CreateVersionForm } from './create-version-form';
-import { TimetableGrid, type SlotRow } from './timetable-grid';
+import { TimetableGrid, type BusyTeacher, type SlotRow } from './timetable-grid';
 import { AutofillControls } from './autofill-controls';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { lessonDays } from '@/lib/school-days';
@@ -105,7 +105,7 @@ export default async function TimetablePage({
       )
     : undefined;
 
-  const { data: subjects } = await supabase
+  const { data: allSubjects } = await supabase
     .from('subject')
     .select('id, code, name_en')
     .eq('is_active', true)
@@ -141,7 +141,21 @@ export default async function TimetablePage({
         .eq('timetable_version_id', versionId)
     : { data: [] as never[] };
 
+  // The editor offers this class's own subjects (and any already placed), not every subject in the school.
+  const selectedLevelId = (sections ?? []).find((s) => s.id === sectionId)?.class_level_id;
+  const { data: classSubjects } =
+    selectedLevelId && campusId && sessionId
+      ? await supabase.from('class_subject').select('subject_id').eq('campus_id', campusId).eq('session_id', sessionId).eq('class_level_id', selectedLevelId)
+      : { data: [] as never[] };
+  const offered = new Set([...(classSubjects ?? []).map((c) => c.subject_id), ...(slots ?? []).map((s) => s.subject_id)]);
+  const subjects = (allSubjects ?? []).filter((s) => offered.size === 0 || offered.has(s.id));
+
+  const { data: busyRows } = versionId
+    ? await supabase.from('timetable_slot').select('staff_id, section_id, weekday, period_no').eq('timetable_version_id', versionId).not('staff_id', 'is', null)
+    : { data: [] as never[] };
+
   const hasAfternoon = (allSections ?? []).some((s) => s.shift === 'AFTERNOON');
+  const sectionLabel = (id: string) => sectionOptions.find((s) => s.id === id)?.label ?? 'another class';
   const sectionOptions = (sections ?? []).map((s) => ({
     id: s.id,
     shift: s.shift,
@@ -162,12 +176,12 @@ export default async function TimetablePage({
     !plannedCount && { href: '/academic-setup/curriculum', label: 'Subjects & Periods' },
   ].filter((m): m is { href: string; label: string } => !!m);
 
-  const [{ data: issues }, { data: tallyRows }] = versionId
+  const [{ data: issues, error: checkError }, { data: tallyRows }] = versionId
     ? await Promise.all([
         supabase.rpc('validate_timetable_version', { p_version_id: versionId }),
         supabase.from('v_scheduled_vs_required_periods').select('section_id, subject_code, required_periods, scheduled_periods').eq('timetable_version_id', versionId),
       ])
-    : [{ data: [] }, { data: [] }];
+    : [{ data: [], error: null }, { data: [] }];
   const tally = (tallyRows ?? []).map((t) => ({
     section_id: t.section_id ?? '',
     subject_code: t.subject_code ?? '',
@@ -227,6 +241,7 @@ export default async function TimetablePage({
             <>
             {versionId && (
               <CheckPanel
+                failed={!!checkError}
                 versionId={versionId}
                 issues={(issues ?? []) as CheckIssue[]}
                 shortfalls={shortfalls}
@@ -259,6 +274,7 @@ export default async function TimetablePage({
               periodTimes={periodTimes}
               days={days}
               dayPeriods={dayPeriods}
+              busy={(busyRows ?? []).map((b) => ({ ...b, staff_id: b.staff_id!, label: sectionLabel(b.section_id) })) as BusyTeacher[]}
             />
             </>
           )}

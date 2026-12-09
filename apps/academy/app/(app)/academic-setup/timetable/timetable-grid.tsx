@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { upsertTimetableSlot, clearTimetableSlot, getSlotPrefill, publishTimetable, cloneTimetableVersion, createParallelGroup } from './actions';
+import { upsertTimetableSlot, clearTimetableSlot, getSlotPrefill, publishTimetable, cloneTimetableVersion, createParallelGroup, moveTimetableLesson, deleteTimetableDraft } from './actions';
+import { Modal } from '@/components/ui/modal';
 import { upsertTimetableSlotSchema, publishTimetableSchema, type UpsertTimetableSlotInput, type PublishTimetableInput } from '@/lib/validation';
 import { TimetableRealtimeRefresher } from './timetable-realtime-refresher';
 import { Button } from '@/components/ui/button';
@@ -37,6 +38,8 @@ type Room = { id: string; code: string; name: string };
 type Staff = { user_id: string; full_name: string };
 export type RoomWarning = { room_id: string; weekday: number; period_no: number; total_students: number; room_capacity: number };
 type SelectedCell = { weekday: number; periodNo: number; subjectId: string; staffId?: string; roomId?: string };
+/** Where each teacher already teaches in this timetable, so the editor can mark them busy. */
+export type BusyTeacher = { staff_id: string; section_id: string; weekday: number; period_no: number; label: string };
 
 export type SlotRow = {
   id: string;
@@ -114,7 +117,9 @@ function WriteSlotForm({
   periodNos = [],
   cell,
   weekdays,
+  busy,
 }: {
+  busy: BusyTeacher[];
   weekdays: Weekday[];
   versionId: string;
   sectionId: string;
@@ -311,11 +316,15 @@ function WriteSlotForm({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value={NONE}>None</SelectItem>
-                {staff.map((s) => (
-                  <SelectItem key={s.user_id} value={s.user_id}>
-                    {s.full_name}
-                  </SelectItem>
-                ))}
+                {staff.map((s) => {
+                  const elsewhere = busy.find((b) => b.staff_id === s.user_id && b.weekday === Number(weekday) && b.period_no === Number(periodNo));
+                  return (
+                    <SelectItem key={s.user_id} value={s.user_id}>
+                      {s.full_name}
+                      {elsewhere && <span className="text-muted-foreground"> (busy: {elsewhere.label})</span>}
+                    </SelectItem>
+                  );
+                })}
               </SelectContent>
             </Select>
           )}
@@ -359,11 +368,11 @@ function WriteSlotForm({
             disabled={!!existingGroup}
             onChange={(e) => setIsElective(e.target.checked)}
           />
-          <Label htmlFor="slot-is-elective" className="font-normal">Elective block (students split into groups this period)</Label>
+          <Label htmlFor="slot-is-elective" className="font-normal">Students split into groups this period (electives)</Label>
         </div>
         {effectiveIsElective && (
           <div className="space-y-1">
-            <Label htmlFor="slot-elective-bucket">Bucket</Label>
+            <Label htmlFor="slot-elective-bucket">Group number</Label>
             <Input
               id="slot-elective-bucket"
               type={existingGroup?.elective_bucket === null ? 'text' : 'number'}
@@ -522,6 +531,39 @@ function ClearSlotButton({ versionId, sectionId, weekday, periodNo }: { versionI
   );
 }
 
+function DeleteDraftButton({ versionId, name }: { versionId: string; name: string }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [pending, startTransition] = useTransition();
+  const remove = () =>
+    startTransition(async () => {
+      const r = await deleteTimetableDraft(versionId);
+      if (r.error) return void toast.error(r.error);
+      setOpen(false);
+      toast.success('Draft deleted.');
+      router.push('/academic-setup/timetable');
+    });
+  return (
+    <>
+      <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(true)} data-testid="delete-draft">
+        Delete draft
+      </Button>
+      {open && (
+        <Modal open onClose={() => setOpen(false)} title={`Delete "${name}"?`} description="Every lesson in this draft is removed. Published timetables are not touched.">
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setOpen(false)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={remove} disabled={pending} data-testid="confirm-delete-draft">
+              Delete draft
+            </Button>
+          </div>
+        </Modal>
+      )}
+    </>
+  );
+}
+
 export function TimetableGrid({
   toolbar,
   versions,
@@ -537,7 +579,9 @@ export function TimetableGrid({
   periodTimes = [],
   dayPeriods,
   days,
+  busy = [],
 }: {
+  busy?: BusyTeacher[];
   days: number[];
   toolbar?: React.ReactNode;
   versions: Version[];
@@ -554,6 +598,18 @@ export function TimetableGrid({
   dayPeriods?: Record<number, { periodNo: number; start: string; end: string }[]>;
 }) {
   const [cell, setCell] = useState<SelectedCell | null>(null);
+  const [moving, setMoving] = useState<{ weekday: number; periodNo: number; name: string } | null>(null);
+  const [movePending, startMove] = useTransition();
+  const moveTo = (weekday: number, periodNo: number) => {
+    const from = moving!;
+    setMoving(null);
+    if (from.weekday === weekday && from.periodNo === periodNo) return;
+    startMove(async () => {
+      const r = await moveTimetableLesson(selectedVersionId, selectedSectionId!, from, { weekday, periodNo });
+      if (r.error) toast.error(r.error);
+      else toast.success(r.swapped ? 'Lessons swapped.' : 'Lesson moved.');
+    });
+  };
   // Lessons already on a day the school has since dropped stay visible, so they can be moved.
   const weekdays = lessonDays(days, slots.map((s) => s.weekday)).map((value) => ({ value, label: dayName(value) }));
   const basePeriods = periodTimes.length > 0 ? periodTimes.map((p) => p.periodNo) : Array.from({ length: 8 }, (_, i) => i + 1);
@@ -593,11 +649,21 @@ export function TimetableGrid({
               {selectedVersion.status !== 'DRAFT' && selectedVersion.warning_count > 0 && ` · ${selectedVersion.warning_count} warnings`}
             </p>
             {selectedVersion.status !== 'DRAFT' && <CloneVersionButton versionId={selectedVersionId} sectionId={selectedSectionId} />}
+            {selectedVersion.status === 'DRAFT' && <DeleteDraftButton versionId={selectedVersionId} name={selectedVersion.name} />}
           </div>
         )}
       </div>
 
       {toolbar}
+
+      {moving && (
+        <p className="flex flex-wrap items-center gap-2 rounded-md border border-primary/40 bg-primary/5 p-3 text-sm" data-testid="move-banner">
+          Click the period to move {moving.name} ({dayName(moving.weekday)} period {moving.periodNo}) to. Clicking another lesson swaps the two.
+          <Button size="sm" variant="ghost" onClick={() => setMoving(null)}>
+            Cancel
+          </Button>
+        </p>
+      )}
 
       {selectedSectionId && outside.length > 0 && (
         <p className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive" data-testid="outside-timing">
@@ -653,7 +719,7 @@ export function TimetableGrid({
                       <td
                         key={w.value}
                         data-testid={`grid-cell-${w.value}-${periodNo}`}
-                        onClick={isDraft ? () => pick(w.value, periodNo) : undefined}
+                        onClick={isDraft && !movePending ? () => (moving ? moveTo(w.value, periodNo) : pick(w.value, periodNo)) : undefined}
                         className={cn(
                           'p-2 align-top',
                           isDraft && 'cursor-pointer hover:bg-muted/50',
@@ -688,9 +754,19 @@ export function TimetableGrid({
                                 </div>
                               );
                             })}
-                            {isDraft && (
-                              <span onClick={(e) => e.stopPropagation()}>
+                            {isDraft && !moving && (
+                              <span onClick={(e) => e.stopPropagation()} className="flex gap-2">
                                 <ClearSlotButton versionId={selectedVersionId} sectionId={selectedSectionId} weekday={w.value} periodNo={periodNo} />
+                                {!cellSlots[0]!.parallel_group_id && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setMoving({ weekday: w.value, periodNo, name: cellSlots[0]!.subject?.name_en ?? 'this lesson' })}
+                                    data-testid={`move-slot-${w.value}-${periodNo}`}
+                                    className="text-xs text-muted-foreground underline hover:text-foreground"
+                                  >
+                                    Move
+                                  </button>
+                                )}
                               </span>
                             )}
                           </div>
@@ -718,6 +794,7 @@ export function TimetableGrid({
           periodNos={periodTimes.map((p) => p.periodNo)}
           cell={cell}
           weekdays={weekdays}
+          busy={busy.filter((b) => b.section_id !== selectedSectionId)}
         />
       )}
       {isDraft && <PublishVersionForm versionId={selectedVersionId} />}
