@@ -33,7 +33,7 @@ export async function TeacherDashboard({ userId }: { userId: string }) {
       .is('effective_to', null),
     supabase
       .from('section_subject_teacher')
-      .select('section_id, class_section(name, class_level(name_en)), subject(name_en)')
+      .select('section_id, subject_id, class_section(name, class_level(name_en)), subject(name_en)')
       .eq('staff_id', userId)
       .is('effective_to', null),
     supabase.from('homework').select('id').eq('teacher_id', userId).gte('due_date', today).lte('due_date', weekAhead),
@@ -128,16 +128,26 @@ export async function TeacherDashboard({ userId }: { userId: string }) {
               {(classTeacher ?? []).map((r) => (
                 <p key={`ct-${r.section_id}`}>
                   {sectionLabel(one(r.class_section))} · class teacher
-                  {!markedIds.has(r.section_id) && (
-                    <Link href="/attendance/register" className="ml-2 text-primary underline">
-                      mark today&apos;s register
-                    </Link>
-                  )}
+                  <Link
+                    href={`/attendance/register?section=${r.section_id}`}
+                    className="ml-2 text-primary underline"
+                    data-testid={`teacher-register-link-${r.section_id}`}
+                  >
+                    {markedIds.has(r.section_id) ? 'open today’s register' : 'mark today’s register'}
+                  </Link>
                 </p>
               ))}
               {(subjects ?? []).map((r, i) => (
                 <p key={`st-${i}`}>
                   {sectionLabel(one(r.class_section))} · {one(r.subject)?.name_en}
+                  {/* Opens the mark sheet for this class and subject, with nothing left to choose. */}
+                  <Link
+                    href={`/exams/marks?section=${r.section_id}&subject=${r.subject_id}`}
+                    className="ml-2 text-primary underline"
+                    data-testid={`teacher-marks-link-${r.section_id}-${r.subject_id}`}
+                  >
+                    enter marks
+                  </Link>
                 </p>
               ))}
             </>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { lookupChallan, collectCashPayment, printReceipt, findReceipt, type PrintResult } from './actions';
 import { COUNTER_PAYMENT_MODES } from '@/lib/validation';
@@ -21,10 +21,27 @@ type LookupState = {
   status: string;
 };
 
-export function CounterView() {
+export function CounterView({ initialChallanNo = '' }: { initialChallanNo?: string }) {
   const [ask, confirmDialog] = useConfirm();
   const [pending, startTransition] = useTransition();
-  const [challanNo, setChallanNo] = useState('');
+  const [challanNo, setChallanNo] = useState(initialChallanNo);
+  // The counter is worked from the keyboard and a barcode scanner: the scanner types the number and
+  // presses Enter, Enter again collects, Enter again prints, and the box is ready for the next challan.
+  const challanRef = useRef<HTMLInputElement>(null);
+  const amountRef = useRef<HTMLInputElement>(null);
+  const printRef = useRef<HTMLButtonElement>(null);
+  // Where the cursor should go next. It is moved after the screen has been redrawn, because the
+  // amount box and the print button only exist (or are only enabled) once the step before is done.
+  const wantFocus = useRef<'challan' | 'amount' | 'print' | null>(null);
+  useEffect(() => {
+    const want = wantFocus.current;
+    if (!want) return;
+    const el = want === 'challan' ? challanRef.current : want === 'amount' ? amountRef.current : printRef.current;
+    if (!el || el.disabled) return;
+    wantFocus.current = null;
+    el.focus();
+    if (el instanceof HTMLInputElement) el.select();
+  });
   const [lookup, setLookup] = useState<LookupState | null>(null);
   const [amount, setAmount] = useState('');
   const [mode, setMode] = useState<string>('cash');
@@ -34,18 +51,19 @@ export function CounterView() {
   const [reprintNo, setReprintNo] = useState('');
   const [reprintChoices, setReprintChoices] = useState<{ id: string; campusName: string }[]>([]);
 
-  const onLookup = () => {
-    if (!challanNo) {
+  const onLookup = (number = challanNo) => {
+    if (!number) {
       toast.error('Scan or enter a challan number.');
       return;
     }
     const fd = new FormData();
-    fd.set('challanNo', challanNo);
+    fd.set('challanNo', number);
     startTransition(async () => {
       const result = await lookupChallan({ error: null }, fd);
       if (result.error) {
         toast.error(result.error);
         setLookup(null);
+        wantFocus.current = 'challan';
         return;
       }
       setLookup({
@@ -65,8 +83,22 @@ export function CounterView() {
       setIdemKey(crypto.randomUUID());
       setReceiptId(null);
       setPrintResult(null);
+      // On to the amount, selected, so Enter takes the full amount and typing replaces it.
+      wantFocus.current = 'amount';
     });
   };
+
+  // Opened from a link or a search result with the challan already named: look it up straight away.
+  // The same happens when a search result is opened while this page is already on screen (the page
+  // is not rebuilt then; only the named challan changes).
+  useEffect(() => {
+    if (initialChallanNo) {
+      setChallanNo(initialChallanNo);
+      onLookup(initialChallanNo);
+    } else challanRef.current?.focus();
+    // On arrival, and when the link names a different challan.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialChallanNo]);
 
   const onCollect = async () => {
     if (!lookup || !idemKey) return;
@@ -111,6 +143,7 @@ export function CounterView() {
         setAmount((fresh.outstandingPaisa! / 100).toString());
         setIdemKey(crypto.randomUUID());
       }
+      wantFocus.current = 'print';
     });
   };
 
@@ -125,6 +158,8 @@ export function CounterView() {
         return;
       }
       setPrintResult(result);
+      // Back to the challan box, selected: the next scan replaces the number, and a stray Enter can't reprint.
+      wantFocus.current = 'challan';
     });
   };
 
@@ -151,33 +186,54 @@ export function CounterView() {
     <div className="space-y-4">
       {confirmDialog}
       <div className="flex flex-wrap items-end gap-2 rounded-lg border p-4">
-        <div className="space-y-1">
-          <Label htmlFor="counter-challan-no">Challan number</Label>
-          <Input
-            id="counter-challan-no"
-            data-testid="counter-challan-no-input"
-            value={challanNo}
-            onChange={(e) => setChallanNo(e.target.value)}
-            className="w-56"
-          />
-        </div>
-        <Button type="button" disabled={pending} onClick={onLookup} data-testid="counter-lookup-button">
-          {pending ? 'Looking up…' : 'Look up'}
-        </Button>
-        <div className="ml-auto space-y-1">
-          <Label htmlFor="counter-reprint-no">Reprint a receipt</Label>
-          <Input
-            id="counter-reprint-no"
-            data-testid="counter-reprint-no-input"
-            placeholder="RCP-00000012"
-            value={reprintNo}
-            onChange={(e) => setReprintNo(e.target.value)}
-            className="w-44"
-          />
-        </div>
-        <Button type="button" variant="outline" disabled={pending} onClick={onFindReceipt} data-testid="counter-reprint-button">
-          Reprint
-        </Button>
+        <form
+          className="contents"
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            onLookup();
+          }}
+        >
+          <div className="space-y-1">
+            <Label htmlFor="counter-challan-no">Challan number</Label>
+            <Input
+              id="counter-challan-no"
+              ref={challanRef}
+              data-testid="counter-challan-no-input"
+              value={challanNo}
+              onChange={(e) => setChallanNo(e.target.value)}
+              autoComplete="off"
+              enterKeyHint="search"
+              className="w-56"
+            />
+          </div>
+          <Button type="submit" disabled={pending} data-testid="counter-lookup-button">
+            {pending ? 'Looking up…' : 'Look up'}
+          </Button>
+        </form>
+        <form
+          className="contents"
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            onFindReceipt();
+          }}
+        >
+          <div className="ml-auto space-y-1">
+            <Label htmlFor="counter-reprint-no">Reprint a receipt</Label>
+            <Input
+              id="counter-reprint-no"
+              data-testid="counter-reprint-no-input"
+              placeholder="RCP-00000012"
+              value={reprintNo}
+              onChange={(e) => setReprintNo(e.target.value)}
+              className="w-44"
+            />
+          </div>
+          <Button type="submit" variant="outline" disabled={pending} data-testid="counter-reprint-button">
+            Reprint
+          </Button>
+        </form>
         {reprintChoices.length > 0 && (
           <div className="flex w-full flex-wrap items-center gap-2 text-sm">
             <span className="text-muted-foreground">This receipt number is on more than one campus. Choose one:</span>
@@ -200,11 +256,19 @@ export function CounterView() {
               Total PKR {(lookup.netPaisa / 100).toLocaleString()} · Still due PKR{' '}
               {(lookup.outstandingPaisa / 100).toLocaleString()} · {lookup.status.replace('_', ' ')}
             </p>
-            <div className="flex flex-wrap items-end gap-2">
+            <form
+              className="flex flex-wrap items-end gap-2"
+              noValidate
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!pending && lookup.outstandingPaisa > 0) void onCollect();
+              }}
+            >
               <div className="space-y-1">
                 <Label htmlFor="counter-amount">Amount (PKR)</Label>
                 <Input
                   id="counter-amount"
+                  ref={amountRef}
                   type="number"
                   data-testid="counter-amount-input"
                   className="w-28"
@@ -227,10 +291,10 @@ export function CounterView() {
                   </SelectContent>
                 </Select>
               </div>
-              <Button type="button" disabled={pending || lookup.outstandingPaisa <= 0} onClick={onCollect} data-testid="counter-collect-button">
+              <Button type="submit" disabled={pending || lookup.outstandingPaisa <= 0} data-testid="counter-collect-button">
                 {pending ? 'Collecting…' : 'Collect payment'}
               </Button>
-            </div>
+            </form>
           </CardContent>
         </Card>
       )}
@@ -238,7 +302,7 @@ export function CounterView() {
       {receiptId && (
         <Card data-testid="counter-receipt-card">
           <CardContent className="space-y-2 p-4 text-sm">
-            <Button type="button" variant="outline" disabled={pending} onClick={() => onPrint()} data-testid="counter-print-button">
+            <Button ref={printRef} type="button" variant="outline" disabled={pending} onClick={() => onPrint()} data-testid="counter-print-button">
               {pending ? 'Printing…' : printResult ? 'Reprint' : 'Print receipt'}
             </Button>
             {printResult && (

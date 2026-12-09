@@ -64,7 +64,13 @@ type Props = {
   examTermId: string;
   sections: MarkSectionOption[];
   subjects: MarkSubjectOption[];
+  /** From a link (?section=…&subject=…): open straight on that sheet. */
+  initialSectionId?: string;
+  initialSubjectId?: string;
 };
+
+/** The section and subject a teacher last opened for a term, kept on this device so the next visit starts there. */
+const lastChoiceKey = (examTermId: string) => `seena.marks.last.${examTermId}`;
 
 type PendingCell = { enrolmentId: string; component: MarkComponentCode; marksObtained: number | null };
 
@@ -81,9 +87,15 @@ const rowStatus = (
   enrolmentId: string,
 ): ExamAttendanceStatus => attendance[enrolmentId]?.status ?? 'present';
 
-export function MarkGrid({ examTermId, sections, subjects }: Props) {
+export function MarkGrid({ examTermId, sections, subjects, initialSectionId, initialSubjectId }: Props) {
   const [sectionId, setSectionId] = useState('');
   const [subjectId, setSubjectId] = useState('');
+  // Set when the section and subject were filled in for the teacher (from a link or from their last
+  // visit); the sheet then opens by itself instead of waiting for three more clicks.
+  const autoOpenRef = useRef(false);
+  // Only the newest "open" is shown: the sheet reopened on arrival must not land on top of one the
+  // teacher has since chosen by hand.
+  const openSeqRef = useRef(0);
   const [sheet, setSheet] = useState<MarkEntrySheet | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -161,13 +173,46 @@ export function MarkGrid({ examTermId, sections, subjects }: Props) {
     };
   }, [flush]);
 
+  // Start where the teacher left off: a link's section and subject win, then the last sheet opened
+  // for this term on this device. Anything no longer on offer (a section since closed) is ignored.
+  useEffect(() => {
+    let section = initialSectionId ?? '';
+    let subject = initialSubjectId ?? '';
+    if (!section) {
+      try {
+        const saved = JSON.parse(window.localStorage.getItem(lastChoiceKey(examTermId)) ?? 'null') as { sectionId?: string; subjectId?: string } | null;
+        section = saved?.sectionId ?? '';
+        subject = saved?.subjectId ?? '';
+      } catch {
+        // Unreadable or blocked storage: start empty, as before.
+      }
+    }
+    const sec = sections.find((x) => x.id === section);
+    if (!sec) return;
+    const sub = subjects.find((x) => x.subjectId === subject && x.classLevelId === sec.classLevelId);
+    setSectionId(sec.id);
+    if (sub) {
+      setSubjectId(sub.subjectId);
+      autoOpenRef.current = true;
+    }
+    // Only on arrival: later changes are the teacher's own.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [examTermId]);
+
   const open = async () => {
     if (!sectionId || !subjectId) {
       toast.error('Choose a section and a subject.');
       return;
     }
+    try {
+      window.localStorage.setItem(lastChoiceKey(examTermId), JSON.stringify({ sectionId, subjectId }));
+    } catch {
+      // Remembering is a convenience; opening the sheet must not depend on it.
+    }
+    const seq = ++openSeqRef.current;
     setLoading(true);
     const result = await readMarkEntrySheet(examTermId, sectionId, subjectId);
+    if (seq !== openSeqRef.current) return;
     setLoading(false);
     if (result.error || !result.sheet) {
       toast.error(result.error ?? 'Could not open the mark sheet.');
@@ -191,6 +236,14 @@ export function MarkGrid({ examTermId, sections, subjects }: Props) {
     setStatus('');
     setSheet(result.sheet);
   };
+
+  useEffect(() => {
+    if (!autoOpenRef.current || !sectionId || !subjectId) return;
+    autoOpenRef.current = false;
+    void open();
+    // `open` reads the section and subject that were just filled in.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sectionId, subjectId]);
 
   const onCellChange = (enrolmentId: string, component: MarkComponentCode, maxMarks: number, raw: string) => {
     const key = cellKey(enrolmentId, component);

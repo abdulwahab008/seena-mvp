@@ -44,12 +44,20 @@ export function GlobalSearch({ pages = [] }: { pages?: PageLink[] }) {
   const [truncated, setTruncated] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(false);
+  // One highlighted row across both lists: page matches first, then records.
   const [active, setActive] = React.useState(0);
   const pageHits = React.useMemo(() => matchPages(pages, query.trim()), [pages, query]);
+  // The shortcut hint is drawn as on a Mac first (so the server and the browser agree), then corrected.
+  const [isMac, setIsMac] = React.useState(true);
+  React.useEffect(() => {
+    setIsMac(/Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent));
+  }, []);
 
   const inputRef = React.useRef<HTMLInputElement>(null);
   // Responses can land out of order; only the newest query may paint.
   const seq = React.useRef(0);
+  // Set once the arrow keys are used for the current query, so late results do not move the highlight.
+  const moved = React.useRef(false);
 
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -75,6 +83,8 @@ export function GlobalSearch({ pages = [] }: { pages?: PageLink[] }) {
 
   React.useEffect(() => {
     const q = query.trim();
+    moved.current = false;
+    setActive(0);
     if (q.length < 2) {
       setResults([]);
       setTruncated(false);
@@ -91,11 +101,15 @@ export function GlobalSearch({ pages = [] }: { pages?: PageLink[] }) {
       setResults(state.results ?? []);
       setTruncated(state.truncated);
       setError(state.error);
-      setActive(0);
+      // Enter opens the first record, as before; the page matches sit above it, one arrow press away.
+      // If the arrow keys were already used while the records were loading, the highlight stays put.
+      if (!moved.current && (state.results ?? []).length > 0) setActive(matchPages(pages, q).length);
       setLoading(false);
     }, 250);
 
     return () => clearTimeout(timer);
+    // `pages` is the menu for this user and does not change while the box is open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query]);
 
   const go = React.useCallback(
@@ -113,24 +127,26 @@ export function GlobalSearch({ pages = [] }: { pages?: PageLink[] }) {
       setOpen(false);
       return;
     }
-    if (results.length === 0) {
-      if (e.key === 'Enter' && pageHits[0]) {
-        e.preventDefault();
-        setOpen(false);
-        router.push(pageHits[0].href);
-      }
-      return;
-    }
+    // The arrow keys used to move through records only, so a page match could not be reached by keyboard.
+    const total = pageHits.length + results.length;
+    if (total === 0) return;
 
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setActive((i) => (i + 1) % results.length);
+      moved.current = true;
+      setActive((i) => (Math.min(i, total - 1) + 1) % total);
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setActive((i) => (i - 1 + results.length) % results.length);
+      moved.current = true;
+      setActive((i) => (Math.min(i, total - 1) - 1 + total) % total);
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      go(results[active]);
+      const index = Math.min(active, total - 1);
+      const page = pageHits[index];
+      if (page) {
+        setOpen(false);
+        router.push(page.href);
+      } else go(results[index - pageHits.length]);
     }
   };
 
@@ -149,7 +165,7 @@ export function GlobalSearch({ pages = [] }: { pages?: PageLink[] }) {
         <Search className="h-4 w-4 shrink-0" aria-hidden />
         <span className="hidden sm:inline">Search…</span>
         <kbd className="ml-auto hidden rounded border bg-muted px-1.5 font-sans text-[10px] sm:inline">
-          ⌘K
+          {isMac ? '⌘K' : 'Ctrl K'}
         </kbd>
       </button>
 
@@ -185,7 +201,7 @@ export function GlobalSearch({ pages = [] }: { pages?: PageLink[] }) {
             <div className="max-h-[min(24rem,60vh)] overflow-y-auto">
               {pageHits.length > 0 ? (
                 <ul aria-label="Pages" className="border-b py-1" data-testid="global-search-pages">
-                  {pageHits.map((p) => (
+                  {pageHits.map((p, i) => (
                     <li key={p.href}>
                       <button
                         type="button"
@@ -193,7 +209,9 @@ export function GlobalSearch({ pages = [] }: { pages?: PageLink[] }) {
                           setOpen(false);
                           router.push(p.href);
                         }}
-                        className="flex w-full items-center gap-3 px-4 py-2 text-left text-sm hover:bg-muted"
+                        onMouseEnter={() => setActive(i)}
+                        aria-current={i === active ? 'true' : undefined}
+                        className={cn('flex w-full items-center gap-3 px-4 py-2 text-left text-sm hover:bg-muted', i === active && 'bg-muted')}
                         data-testid={`global-search-page-${p.href}`}
                       >
                         <span className="w-16 shrink-0 text-xs text-muted-foreground">Page</span>
@@ -231,17 +249,17 @@ export function GlobalSearch({ pages = [] }: { pages?: PageLink[] }) {
                       key={`${hit.entity_type}-${hit.entity_id}`}
                       id={`global-search-option-${i}`}
                       role="option"
-                      aria-selected={i === active}
+                      aria-selected={pageHits.length + i === active}
                     >
                       <button
                         type="button"
                         onClick={() => go(hit)}
-                        onMouseEnter={() => setActive(i)}
+                        onMouseEnter={() => setActive(pageHits.length + i)}
                         disabled={!hit.href}
                         data-testid={`global-search-result-${hit.display_label}`}
                         className={cn(
                           'flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm',
-                          i === active && 'bg-muted',
+                          pageHits.length + i === active && 'bg-muted',
                           !hit.href && 'cursor-default opacity-70',
                         )}
                       >

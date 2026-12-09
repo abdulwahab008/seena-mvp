@@ -26,10 +26,10 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 | | Critical | High | Medium | Low | Total |
 | --- | --- | --- | --- | --- | --- |
 | Findings | 4 | 41 | 65 | 28 | 138 |
-| Fixed | 3 | 8 | 7 | 2 | 20 |
-| Partial | 0 | 0 | 0 | 0 | 0 |
+| Fixed | 3 | 8 | 7 | 3 | 21 |
+| Partial | 0 | 1 | 0 | 0 | 1 |
 | Needs owner | 1 | 1 | 1 | 0 | 3 |
-| Open | 0 | 32 | 57 | 26 | 115 |
+| Open | 0 | 31 | 57 | 25 | 113 |
 
 ## Phase 0: stop-ship fixes
 
@@ -97,8 +97,8 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 
 | # | Id | Sev. | Finding | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 42 | UX-03 | High | The busiest screens ask for avoidable clicks and accept no context | Open |  |
-| 135 | UX-12 | Low | Search results stop one step short of the record | Open |  |
+| 42 | UX-03 | High | The busiest screens ask for avoidable clicks and accept no context | Partial | Done: the register loads itself, accepts a link naming the section and date, and keeps Save pinned to the bottom; mark entry reopens the sheet used last and accepts a link naming the section and subject; the cash counter is keyboard-only (scan or type, Enter looks up, Enter collects, Enter prints, cursor returns to the challan box) and accepts a link naming the challan; the teacher dashboard opens the register and each mark sheet directly. Not done: the receipt still needs one Enter to print (printing by itself would mark the first copy as a duplicate on the next press, so it needs a product decision), mark entry does not yet list the teacher's own papers first or offer Next subject, and the other daily screens (homework, challans, defaulters, leave, certificates) still cannot be opened pre-filled. Tests `e2e/quick-paths.spec.ts`, two added to `e2e/teacher-mark-entry.spec.ts`. |
+| 135 | UX-12 | Low | Search results stop one step short of the record | Fixed | A staff result opens that person's page; a challan result opens the cash counter with the challan looked up (for owner and accountant; other roles keep the challan list); arrow keys reach page results; the hint shows Ctrl K off a Mac. Migration `20270105060000`, tests `audit_search_links` and `e2e/quick-paths.spec.ts`. |
 
 ### Step 1.9: Loading, error, not-found and no-access screens; set-up dead ends
 
@@ -186,7 +186,7 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 | # | Id | Sev. | Finding | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
 | 41 | UX-02 | High | The menu does not fit the product: 185 items for a principal, nothing remembered | Open |  |
-| 43 | UX-04 | High | Dashboards do not lead to the work; approvals scattered over 20 screens | Open |  |
+| 43 | UX-04 | High | Dashboards do not lead to the work; approvals scattered over 20 screens | Open | Started in step 1.8: the teacher dashboard rows now open the register and the mark sheet directly. The approvals inbox and the other role home pages are still to do. |
 
 ### Step 2.21: Lists, forms, design consistency
 

@@ -343,3 +343,31 @@ test('a teacher who does not teach the class subject gets a read-only grid', asy
   await expect(page.getByTestId('mark-entry-readonly')).toBeVisible();
   await expect(page.getByTestId('mark-cell-1-theory')).toBeDisabled();
 });
+
+// Audit fix UX-03: the sheet opened last is open again on return, without choosing the section and
+// subject a second time.
+test('mark entry reopens the sheet the teacher used last', async ({ page }) => {
+  const { email, password } = await seed();
+  await signIn(page, email, password);
+  await openGrid(page);
+  await expect(page.getByTestId('mark-entry-total-max')).toHaveText('85');
+
+  await page.goto('/dashboard');
+  await page.goto('/exams/marks');
+  await expect(page.getByTestId('mark-entry-grid')).toBeVisible();
+  await expect(page.getByTestId('mark-entry-total-max')).toHaveText('85');
+  await expect(page.getByTestId('mark-section-select').locator('option:checked')).toHaveText('Class 9 — A');
+  await expect(page.getByTestId('mark-subject-select').locator('option:checked')).toHaveText('Physics');
+});
+
+// The teacher's dashboard lists each class and subject they teach; the row opens that mark sheet
+// directly, on a device that has never opened it before.
+test('the teacher dashboard opens the mark sheet for a class and subject in one click', async ({ page }) => {
+  const { email, password } = await seed();
+  await signIn(page, email, password);
+  await page.locator('[data-testid^="teacher-marks-link-"]').first().click();
+  await expect(page).toHaveURL(/\/exams\/marks\?section=[0-9a-f-]+&subject=[0-9a-f-]+$/);
+  await expect(page.getByTestId('mark-entry-grid')).toBeVisible();
+  await expect(page.getByTestId('mark-entry-total-max')).toHaveText('85');
+  await expect(page.getByTestId('mark-subject-select').locator('option:checked')).toHaveText('Physics');
+});

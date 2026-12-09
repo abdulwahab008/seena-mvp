@@ -4,7 +4,8 @@ import { pickActiveCampus } from '@/lib/campus-context';
 
 const ADMIN_ROLES = ['super_admin', 'owner', 'principal'];
 
-export default async function AttendanceRegisterPage() {
+export default async function AttendanceRegisterPage({ searchParams }: { searchParams: Promise<{ section?: string; date?: string }> }) {
+  const sp = await searchParams;
   const supabase = await supabaseServer();
   const {
     data: { user },
@@ -56,7 +57,13 @@ export default async function AttendanceRegisterPage() {
       ) : sections.length === 0 ? (
         <p className="text-sm text-muted-foreground">No section is assigned to you as class teacher.</p>
       ) : (
-        <RegisterForm campusId={campusId} sections={sections} isAdmin={isAdmin} />
+        <RegisterForm
+          campusId={campusId}
+          sections={sections}
+          isAdmin={isAdmin}
+          initialSectionId={sections.some((s) => s.id === sp.section) ? sp.section : undefined}
+          initialDate={sp.date && /^\d{4}-\d{2}-\d{2}$/.test(sp.date) ? sp.date : undefined}
+        />
       )}
     </div>
   );

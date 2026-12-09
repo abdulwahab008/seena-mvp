@@ -112,14 +112,19 @@ export function RegisterForm({
   campusId,
   sections,
   isAdmin,
+  initialSectionId,
+  initialDate,
 }: {
   campusId: string;
   sections: { id: string; label: string }[];
   isAdmin: boolean;
+  /** From a link such as the teacher dashboard's "mark today's register": opens on that section. */
+  initialSectionId?: string;
+  initialDate?: string;
 }) {
   const [pending, startTransition] = useTransition();
-  const [sectionId, setSectionId] = useState(sections[0]?.id ?? '');
-  const [attendanceDate, setAttendanceDate] = useState(todayIso());
+  const [sectionId, setSectionId] = useState(initialSectionId ?? sections[0]?.id ?? '');
+  const [attendanceDate, setAttendanceDate] = useState(initialDate ?? todayIso());
   const [holiday, setHoliday] = useState<string | null>(null);
   const [students, setStudents] = useState<RosterStudent[]>([]);
   const [marks, setMarks] = useState<Record<string, string>>({});
@@ -174,10 +179,18 @@ export function RegisterForm({
     };
   }, [drain]);
 
-  const onLoad = () => {
+  // The register loads itself: the section and the date are already known, so there is nothing to
+  // press. Each load is numbered and only the newest answer is used, so changing the section twice
+  // quickly can never show the first section's students under the second section's name.
+  const loadSeq = useRef(0);
+  const onLoad = useCallback(() => {
     if (!sectionId || !attendanceDate) return;
+    const seq = ++loadSeq.current;
+    // The old roster is hidden while the new one loads, so a tap can't land on a list about to be replaced.
+    setLoaded(false);
     startTransition(async () => {
       const result = await loadRegisterRoster(campusId, sectionId, attendanceDate);
+      if (seq !== loadSeq.current) return;
       if (result.error) {
         toast.error(result.error);
         return;
@@ -189,7 +202,12 @@ export function RegisterForm({
       setLockedAt(result.lockedAt);
       setLoaded(true);
     });
-  };
+  }, [campusId, sectionId, attendanceDate]);
+
+  useEffect(() => {
+    // Offline there is nothing to fetch; registers already captured on this device upload by themselves.
+    if (navigator.onLine) onLoad();
+  }, [onLoad]);
 
   const onLockNow = () => {
     startTransition(async () => {
@@ -282,8 +300,8 @@ export function RegisterForm({
             data-testid="register-date"
           />
         </div>
-        <Button type="button" disabled={pending} onClick={onLoad} data-testid="register-load">
-          Load register
+        <Button type="button" variant="outline" disabled={pending} onClick={onLoad} data-testid="register-load">
+          {pending && !loaded ? 'Loading…' : 'Refresh'}
         </Button>
       </div>
 
@@ -348,15 +366,20 @@ export function RegisterForm({
               ))}
             </ul>
           )}
-          {students.length > 0 && !locked && (
-            <Button type="button" disabled={pending} onClick={onSave} data-testid="register-save">
-              {pending ? 'Saving…' : 'Save register'}
-            </Button>
-          )}
-          {isAdmin && !locked && (
-            <Button type="button" variant="outline" disabled={pending} onClick={onLockNow} data-testid="register-lock-now">
-              Lock now
-            </Button>
+          {/* Kept in view at the bottom of the screen, so a long class list never hides Save. */}
+          {!locked && (students.length > 0 || isAdmin) && (
+            <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap gap-2 border-t bg-background/95 px-1 py-3 backdrop-blur">
+              {students.length > 0 && (
+                <Button type="button" disabled={pending} onClick={onSave} data-testid="register-save">
+                  {pending ? 'Saving…' : 'Save register'}
+                </Button>
+              )}
+              {isAdmin && (
+                <Button type="button" variant="outline" disabled={pending} onClick={onLockNow} data-testid="register-lock-now">
+                  Lock now
+                </Button>
+              )}
+            </div>
           )}
         </div>
       )}

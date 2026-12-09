@@ -12,7 +12,7 @@ import { pickActiveCampus } from '@/lib/campus-context';
  * by fn_mark_entry_sheet()'s can_enter and enforced by fn_upsert_marks(), so
  * this page needs no role gate of its own.
  */
-type SearchParams = { term?: string };
+type SearchParams = { term?: string; section?: string; subject?: string };
 
 export default async function MarkEntryPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
@@ -95,7 +95,7 @@ export default async function MarkEntryPage({ searchParams }: { searchParams: Pr
         ))}
       </div>
 
-      <MarkGrid examTermId={term.id} sections={sections} subjects={subjects} />
+      <MarkGrid examTermId={term.id} sections={sections} subjects={subjects} initialSectionId={params.section} initialSubjectId={params.subject} />
     </div>
   );
 }

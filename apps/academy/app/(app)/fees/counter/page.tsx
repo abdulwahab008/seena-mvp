@@ -4,7 +4,9 @@ import { CounterView } from './counter-view';
 import { FamilyCounterView } from './family-view';
 import { ManagePanel, ShiftPanel, type CounterOption, type OpenSession, type RecentSession } from './shift-panel';
 
-export default async function CashCounterPage() {
+export default async function CashCounterPage({ searchParams }: { searchParams: Promise<{ challan?: string }> }) {
+  // A search result or a link can name the challan: the counter opens with it looked up.
+  const initialChallanNo = ((await searchParams).challan ?? '').trim().slice(0, 40);
   const supabase = await supabaseServer();
   const {
     data: { user },
@@ -96,7 +98,7 @@ export default async function CashCounterPage() {
       {runsShift && <ShiftPanel counters={counters} openSession={openSession} canManage={canManage} />}
       {canCollect ? (
         <>
-          <CounterView />
+          <CounterView initialChallanNo={initialChallanNo} />
           <FamilyCounterView />
         </>
       ) : (
