@@ -38,6 +38,8 @@ export function describeIssue(i: CheckIssue, n: Names): { group: CheckGroup; tex
       const [have, most] = limit(i.detail);
       return { group: 'teacher', text: `${n.teacher(i.staff_id)} teaches ${have} periods in a row (most allowed ${most})` };
     }
+    case 'TEACHER_DAY_OFF':
+      return { group: 'teacher', text: `${n.teacher(i.staff_id)} doesn't come in on ${i.weekday !== null ? dayName(i.weekday) : 'that day'}, but has ${n.section(i.section_id)} on ${when(i)}` };
     case 'ISOLATED_FREE_PERIOD':
       return { group: 'teacher', text: `${n.teacher(i.staff_id)} has a single free period between classes: ${i.detail}` };
     case 'ROOM_OVER_CAPACITY': {

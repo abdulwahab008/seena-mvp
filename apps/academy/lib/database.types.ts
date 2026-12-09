@@ -32673,6 +32673,7 @@ export type Database = {
           id_document_type: Database['public']['Enums']['id_document_type']
           login_role: Database['public']['Enums']['app_role'] | null
           also_teaches: boolean
+          teaching_days: number[] | null
           name_ur_roman: string | null
           passport_no: string | null
           reports_to_staff_id: string | null
@@ -32700,6 +32701,7 @@ export type Database = {
           id_document_type?: Database['public']['Enums']['id_document_type']
           login_role?: Database['public']['Enums']['app_role'] | null
           also_teaches?: boolean
+          teaching_days?: number[] | null
           name_ur_roman?: never
           passport_no?: string | null
           reports_to_staff_id?: string | null
@@ -32727,6 +32729,7 @@ export type Database = {
           id_document_type?: Database['public']['Enums']['id_document_type']
           login_role?: Database['public']['Enums']['app_role'] | null
           also_teaches?: boolean
+          teaching_days?: number[] | null
           name_ur_roman?: never
           passport_no?: string | null
           reports_to_staff_id?: string | null
@@ -35785,6 +35788,7 @@ export type Database = {
           is_active: boolean
           is_examinable: boolean
           name_en: string
+          needs_room_type: Database['public']['Enums']['room_type_enum'] | null
           name_ur: string | null
           subject_type: Database['public']['Enums']['subject_type']
           tenant_id: string
@@ -35798,6 +35802,7 @@ export type Database = {
           is_active?: boolean
           is_examinable?: boolean
           name_en: string
+          needs_room_type?: Database['public']['Enums']['room_type_enum'] | null
           name_ur?: string | null
           subject_type?: Database['public']['Enums']['subject_type']
           tenant_id: string
@@ -35811,6 +35816,7 @@ export type Database = {
           is_active?: boolean
           is_examinable?: boolean
           name_en?: string
+          needs_room_type?: Database['public']['Enums']['room_type_enum'] | null
           name_ur?: string | null
           subject_type?: Database['public']['Enums']['subject_type']
           tenant_id?: string
@@ -50932,6 +50938,8 @@ export type Database = {
       delete_timetable_draft: { Args: { p_version_id: string }; Returns: undefined }
       set_substitution_outcome: { Args: { p_id: string; p_keep: boolean }; Returns: undefined }
       autofill_section_order: { Args: { p_version_id: string }; Returns: { section_id: string }[] }
+      set_subject_room_type: { Args: { p_id: string; p_room_type: Database['public']['Enums']['room_type_enum'] | null }; Returns: undefined }
+      set_teacher_days: { Args: { p_days: number[] | null; p_user_id: string }; Returns: undefined }
       set_section_shift_medium: { Args: { p_medium: Database['public']['Enums']['section_medium']; p_section_id: string; p_shift: Database['public']['Enums']['section_shift'] }; Returns: undefined }
       transfer_stock: { Args: { p_from_store_id: string; p_item_id: string; p_qty: number; p_to_store_id: string }; Returns: string }
       inventory_profit: {

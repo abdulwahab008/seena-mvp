@@ -15,6 +15,11 @@ describe('describeIssue', () => {
     expect(describeIssue(issue({ code: 'TEACHER_OVERLOADED', detail: '8 > 7, Tuesday' }), names).text).toBe('Ms Sana has 8 periods on Tuesday (most allowed 7)');
     expect(describeIssue(issue({ code: 'TEACHER_CONSECUTIVE', detail: '5 > 4' }), names).text).toBe('Ms Sana teaches 5 periods in a row (most allowed 4)');
   });
+  it('names the day a part-time teacher is off', () => {
+    expect(describeIssue(issue({ code: 'TEACHER_DAY_OFF', detail: 'Thursday period 4', weekday: 4, period_no: 4 }), names).text).toBe(
+      "Ms Sana doesn't come in on Thursday, but has Class 9 A on Thursday period 4",
+    );
+  });
   it('puts a lesson outside the day under timing', () => {
     expect(describeIssue(issue({ severity: 'ERROR', code: 'OUTSIDE_TIMING', detail: 'Friday has no period 8', weekday: 5, period_no: 8 }), names)).toEqual({
       group: 'timing',

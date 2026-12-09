@@ -3,9 +3,12 @@
 import { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { saveSectionTeachers } from './actions';
+import { saveSectionTeachers, setTeacherDays } from './actions';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { Modal } from '@/components/ui/modal';
+import { dayName } from '@/lib/school-days';
+import { cn } from '@/lib/utils';
 
 export type Section = { id: string; label: string; className: string; classLevelId: string; subjectIds: string[] };
 export type Option = { id: string; label: string };
@@ -201,5 +204,66 @@ export function BulkAssign({ sections, subjects, teachers }: { sections: Section
         {pending ? 'Saving…' : targets.length ? `Assign to ${targets.length} sections` : 'Assign'}
       </Button>
     </div>
+  );
+}
+
+/** The days a part-time teacher comes in. Autofill only gives them lessons on these days. */
+export function TeacherDays({ userId, name, schoolDays, days }: { userId: string; name: string; schoolDays: number[]; days: number[] | null }) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [open, setOpen] = useState(false);
+  const [picked, setPicked] = useState<number[]>(days ?? schoolDays);
+  const partTime = days !== null && schoolDays.some((d) => !days.includes(d));
+
+  const save = () =>
+    startTransition(async () => {
+      const r = await setTeacherDays(userId, schoolDays.every((d) => picked.includes(d)) ? null : picked);
+      if (r.error) return void toast.error(r.error);
+      toast.success(`${name}'s days saved.`);
+      setOpen(false);
+      router.refresh();
+    });
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          setPicked(days ?? schoolDays);
+          setOpen(true);
+        }}
+        className="ml-1 text-xs text-muted-foreground underline hover:text-foreground"
+        data-testid={`teacher-days-${name.replace(/\s+/g, '-')}`}
+      >
+        {partTime ? days!.map((d) => dayName(d).slice(0, 3)).join(', ') : 'every day'}
+      </button>
+      {open && (
+        <Modal open onClose={() => setOpen(false)} title={`Days ${name} teaches`} description="The timetable only gives them lessons on these days.">
+          <div className="space-y-4">
+            <div className="flex flex-wrap gap-2">
+              {schoolDays.map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  aria-pressed={picked.includes(d)}
+                  onClick={() => setPicked(picked.includes(d) ? picked.filter((x) => x !== d) : [...picked, d].sort())}
+                  className={cn('rounded-full border px-3 py-1 text-sm', picked.includes(d) ? 'border-primary bg-primary text-primary-foreground' : 'hover:bg-muted')}
+                >
+                  {dayName(d)}
+                </button>
+              ))}
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setOpen(false)}>
+                Cancel
+              </Button>
+              <Button onClick={save} disabled={pending || picked.length === 0} data-testid="save-teacher-days">
+                {pending ? 'Saving…' : 'Save'}
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      )}
+    </>
   );
 }

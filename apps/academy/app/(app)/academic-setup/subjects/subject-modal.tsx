@@ -18,7 +18,18 @@ export type SubjectItem = {
   is_examinable: boolean;
   default_max_marks: number | null;
   is_active: boolean;
+  needs_room_type: RoomNeed | null;
 };
+
+type RoomNeed = 'SCIENCE_LAB' | 'COMPUTER_LAB' | 'HALL' | 'LIBRARY' | 'PRAYER_AREA' | 'CLASSROOM';
+const ROOM_NEEDS: [RoomNeed | '', string][] = [
+  ['', 'Its own classroom'],
+  ['COMPUTER_LAB', 'Computer lab'],
+  ['SCIENCE_LAB', 'Science lab'],
+  ['HALL', 'Hall'],
+  ['LIBRARY', 'Library'],
+  ['PRAYER_AREA', 'Prayer area'],
+];
 
 export function SubjectModal({
   open,
@@ -39,6 +50,7 @@ export function SubjectModal({
   const [subjectType, setSubjectType] = useState<'CORE' | 'ELECTIVE' | 'ADDITIONAL' | 'NON_EXAMINABLE'>('CORE');
   const [isExaminable, setIsExaminable] = useState<boolean>(true);
   const [defaultMarks, setDefaultMarks] = useState<number | ''>(100);
+  const [roomNeed, setRoomNeed] = useState<RoomNeed | ''>('');
 
   useEffect(() => {
     if (subject) {
@@ -47,12 +59,14 @@ export function SubjectModal({
       setSubjectType(subject.subject_type);
       setIsExaminable(subject.is_examinable);
       setDefaultMarks(subject.default_max_marks ?? '');
+      setRoomNeed(subject.needs_room_type ?? '');
     } else {
       setCode('');
       setNameEn('');
       setSubjectType('CORE');
       setIsExaminable(true);
       setDefaultMarks(100);
+      setRoomNeed('');
     }
   }, [subject, open]);
 
@@ -75,6 +89,7 @@ export function SubjectModal({
       subject_type: subjectType,
       is_examinable: isExaminable,
       default_max_marks: isExaminable && defaultMarks !== '' ? Number(defaultMarks) : null,
+      needs_room_type: roomNeed || null,
     };
 
     startTransition(async () => {
@@ -174,6 +189,26 @@ export function SubjectModal({
               </button>
             ))}
           </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="roomNeed" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Taught in
+          </Label>
+          <select
+            id="roomNeed"
+            className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+            value={roomNeed}
+            onChange={(e) => setRoomNeed(e.target.value as RoomNeed | '')}
+            disabled={pending}
+          >
+            {ROOM_NEEDS.map(([v, label]) => (
+              <option key={v} value={v}>
+                {label}
+              </option>
+            ))}
+          </select>
+          <p className="text-[11px] text-muted-foreground">The timetable books a free room of this kind for its lessons.</p>
         </div>
 
         {/* Examination Configuration */}

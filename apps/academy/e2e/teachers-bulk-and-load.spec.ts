@@ -38,6 +38,14 @@ test('one teacher is given a subject in every section of several classes, and th
   await expect(chip).toContainText('12 periods');
   await expect(chip).toHaveAttribute('title', 'More periods than the school week has');
 
+  // She only comes in on Tuesdays and Wednesdays.
+  await page.getByTestId('teacher-days-sana-user').click();
+  const dialog = page.getByRole('dialog');
+  for (const d of ['Monday', 'Thursday', 'Friday']) await dialog.getByRole('button', { name: d }).click();
+  await page.getByTestId('save-teacher-days').click();
+  await expect(page.getByText("sana user's days saved.")).toBeVisible();
+  await expect(page.getByTestId('teacher-days-sana-user')).toHaveText('Tue, Wed');
+
   // Switching class with an unsaved change asks first.
   await page.getByLabel('Teacher for English').selectOption('');
   page.once('dialog', (d) => d.dismiss());
