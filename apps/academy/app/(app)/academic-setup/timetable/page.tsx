@@ -56,7 +56,7 @@ export default async function TimetablePage({
     campusId && sessionId
       ? await supabase
           .from('class_section')
-          .select('id, name, shift, class_level_id, class_level:class_level_id(name_en, code, last_period)')
+          .select('id, name, shift, class_level_id, stream_id, class_level:class_level_id(name_en, code, last_period)')
           .eq('campus_id', campusId)
           .eq('session_id', sessionId)
           .eq('is_active', true)
@@ -143,10 +143,12 @@ export default async function TimetablePage({
     : { data: [] as never[] };
 
   // The editor offers this class's own subjects (and any already placed), not every subject in the school.
-  const selectedLevelId = (sections ?? []).find((s) => s.id === sectionId)?.class_level_id;
+  const selected = (sections ?? []).find((s) => s.id === sectionId);
+  const selectedLevelId = selected?.class_level_id;
   const { data: classSubjects } =
     selectedLevelId && campusId && sessionId
       ? await supabase.from('class_subject').select('subject_id').eq('campus_id', campusId).eq('session_id', sessionId).eq('class_level_id', selectedLevelId)
+          .or(selected?.stream_id ? `stream_id.is.null,stream_id.eq.${selected.stream_id}` : 'stream_id.is.null')
       : { data: [] as never[] };
   const offered = new Set([...(classSubjects ?? []).map((c) => c.subject_id), ...(slots ?? []).map((s) => s.subject_id)]);
   const subjects = (allSubjects ?? []).filter((s) => offered.size === 0 || offered.has(s.id));

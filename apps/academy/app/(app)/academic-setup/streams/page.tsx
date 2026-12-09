@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { BOARD_LABEL } from '@/lib/validation';
 import { ActionForm } from '@/components/action-form';
@@ -130,6 +131,15 @@ export default async function StreamsPage() {
         why="Students pick a group from Class 9 (Science or Arts) and again from Class 11 (Pre-Medical, Pre-Engineering, ICS, I.Com). Put each section in its group; the group decides which subjects the section studies."
       >
         <StandardGroupButtons family={activeFamily} />
+        {(streams ?? []).length > 0 && (
+          <p className="text-sm">
+            Set each group&apos;s own subjects in{' '}
+            <Link href="/academic-setup/curriculum" className="underline">
+              Subjects &amp; Periods
+            </Link>
+            : pick the group above the table.
+          </p>
+        )}
         {(streams ?? []).length > 0 && (
           <table className="w-full text-sm" data-testid="stream-list">
             <thead className="text-left text-xs text-muted-foreground">

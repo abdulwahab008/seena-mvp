@@ -21,14 +21,18 @@ const key = (classLevelId: string, subjectId: string) => `${classLevelId}:${subj
 export function PeriodsTable({
   campusId,
   sessionId,
+  streamId,
   classLevels,
   subjects,
   mappings,
   weeklyPeriods,
+  commonTotals,
   stages,
 }: {
   campusId: string;
   sessionId: string;
+  streamId: string | null;
+  commonTotals?: Record<string, number>;
   classLevels: ClassLevel[];
   subjects: Subject[];
   mappings: Mapping[];
@@ -53,8 +57,8 @@ export function PeriodsTable({
   const changed = Array.from(draft.entries()).filter(([k, v]) => differs(k, v));
 
   const cellsOf = (c: string) => subjects.map((s) => ({ weeklyPeriods: valueOf(c, s.id), electiveBucket: cellOf(c, s.id).bucket }));
-  const totalOf = (c: string) => weekPeriods(cellsOf(c));
-  const electivesOf = (c: string) => totalOf(c) - weekPeriods(cellsOf(c).filter((x) => x.electiveBucket === null));
+  const totalOf = (c: string) => weekPeriods(cellsOf(c)) + (commonTotals?.[c] ?? 0);
+  const electivesOf = (c: string) => weekPeriods(cellsOf(c)) - weekPeriods(cellsOf(c).filter((x) => x.electiveBucket === null));
   const [replace, setReplace] = useState(false);
   const staged = classLevels.filter((c) => stages.some((st) => st.id === c.curriculum_stage_id && st.subjects.length));
 
@@ -87,7 +91,7 @@ export function PeriodsTable({
         const [classLevelId, subjectId] = k.split(':') as [string, string];
         return { classLevelId, subjectId, weeklyPeriods: v.n, electiveBucket: v.bucket, existingId: saved.get(k)?.id ?? null };
       });
-      const r = await saveWeeklyPeriods({ campusId, sessionId, cells });
+      const r = await saveWeeklyPeriods({ campusId, sessionId, streamId, cells });
       if (r.error) return void toast.error(r.error);
       toast.success('Subjects and periods saved.');
       setDraft(new Map());

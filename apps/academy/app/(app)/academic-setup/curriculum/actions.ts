@@ -183,6 +183,7 @@ export async function assignSubjectToMultipleClasses({
 const periodsTableSchema = z.object({
   campusId: z.string().uuid(),
   sessionId: z.string().uuid(),
+  streamId: z.string().uuid().nullable().default(null),
   cells: z.array(
     z.object({
       classLevelId: z.string().uuid(),
@@ -200,7 +201,7 @@ const periodsTableSchema = z.object({
 export async function saveWeeklyPeriods(input: z.input<typeof periodsTableSchema>): Promise<{ error: string | null }> {
   const parsed = periodsTableSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the numbers.' };
-  const { campusId, sessionId, cells } = parsed.data;
+  const { campusId, sessionId, streamId, cells } = parsed.data;
   const supabase = await supabaseServer();
   const ids = cells.flatMap((c) => (c.existingId ? [c.existingId] : []));
   const { data: existing } = ids.length
@@ -211,7 +212,7 @@ export async function saveWeeklyPeriods(input: z.input<typeof periodsTableSchema
     .select('class_level_id, elective_bucket, choose_n')
     .eq('campus_id', campusId)
     .eq('session_id', sessionId)
-    .is('stream_id', null)
+    .filter('stream_id', streamId ? 'eq' : 'is', streamId)
     .not('elective_bucket', 'is', null);
   for (const c of cells) {
     if (c.weeklyPeriods === 0) {
@@ -226,6 +227,7 @@ export async function saveWeeklyPeriods(input: z.input<typeof periodsTableSchema
       p_class_level_id: c.classLevelId,
       p_subject_id: c.subjectId,
       p_weekly_periods: c.weeklyPeriods,
+      p_stream_id: streamId ?? undefined,
       p_is_compulsory: c.electiveBucket === null,
       p_elective_bucket: c.electiveBucket ?? undefined,
       p_choose_n:
