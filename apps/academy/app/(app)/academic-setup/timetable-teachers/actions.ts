@@ -3,6 +3,8 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
+import { createStaffLoginFor, type LoginSlip } from '@/lib/staff-login';
+import { TEACHING_ROLES } from '@/lib/teaching-staff';
 
 const schema = z.object({
   sectionIds: z.array(z.string().uuid()).min(1, 'Choose a section.'),
@@ -44,4 +46,33 @@ export async function setTeacherDays(userId: string, days: number[] | null): Pro
   }
   revalidatePath('/academic-setup/timetable-teachers');
   return { error: null };
+}
+
+/**
+ * A username login for every active teacher without one, so they can be given subjects. Anyone whose
+ * role was never recorded becomes a Subject Teacher. Returns the slips, shown once.
+ */
+export async function createTeacherLogins(): Promise<{ error: string | null; slips: LoginSlip[]; failed: string[] }> {
+  const supabase = await supabaseServer();
+  const { data: staff } = await supabase.from('staff').select('id, full_name, login_role, also_teaches').is('user_id', null).eq('employment_status', 'active').order('full_name');
+  const teachers = (staff ?? []).filter((s) => !s.login_role || s.also_teaches || (TEACHING_ROLES as readonly string[]).includes(s.login_role));
+  const slips: LoginSlip[] = [];
+  const failed: string[] = [];
+  // ponytail: one at a time; each makes an auth user, and a school has tens of teachers, not thousands.
+  for (const t of teachers) {
+    if (!t.login_role) {
+      const { error } = await supabase.rpc('set_staff_login_role', { p_staff_id: t.id, p_role: 'subject_teacher' });
+      if (error) {
+        if (error.message.includes('FORBIDDEN')) return { error: 'Only the owner or principal can give logins.', slips, failed };
+        failed.push(t.full_name);
+        continue;
+      }
+    }
+    const r = await createStaffLoginFor(t.id);
+    if (r.slip) slips.push(r.slip);
+    else failed.push(`${t.full_name} (${r.error})`);
+  }
+  revalidatePath('/academic-setup/timetable-teachers');
+  revalidatePath('/staff');
+  return { error: null, slips, failed };
 }
