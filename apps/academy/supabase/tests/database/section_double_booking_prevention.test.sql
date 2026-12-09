@@ -91,9 +91,9 @@ select isnt(
   'AC2: each member keeps its own, independent room'
 );
 
--- Re-saving the SAME elective (a room change) updates in place, never
--- duplicates.
-select public.upsert_timetable_slot(:'version_id'::uuid, :'section_id'::uuid, 1::smallint, 2::smallint, :'cs_id'::uuid, :'cs_teacher_id'::uuid, :'room2_id'::uuid, 1::smallint, :'group_id'::uuid) as cs_slot_again_id \gset
+-- Re-saving the SAME elective updates in place, never duplicates. (Moving it into Biology's Room 2
+-- would put two groups in one room at once, which is a clash.)
+select public.upsert_timetable_slot(:'version_id'::uuid, :'section_id'::uuid, 1::smallint, 2::smallint, :'cs_id'::uuid, :'cs_teacher_id'::uuid, :'room1_id'::uuid, 1::smallint, :'group_id'::uuid) as cs_slot_again_id \gset
 select is(:'cs_slot_again_id'::uuid, :'cs_slot_id'::uuid, 're-saving the same elective member reuses its own row, never duplicates');
 select is(
   (select count(*)::int from public.timetable_slot where parallel_group_id = :'group_id'),
