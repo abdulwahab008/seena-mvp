@@ -6788,6 +6788,12 @@ export type Database = {
           },
         ]
       }
+      campus_class_level: {
+        Row: { campus_id: string; class_level_id: string; is_offered: boolean; last_period: number | null; tenant_id: string }
+        Insert: { campus_id: string; class_level_id: string; is_offered?: boolean; last_period?: number | null; tenant_id: string }
+        Update: { campus_id?: string; class_level_id?: string; is_offered?: boolean; last_period?: number | null; tenant_id?: string }
+        Relationships: []
+      }
       campus: {
         Row: {
           address_line: string | null
@@ -50941,6 +50947,7 @@ export type Database = {
       delete_timetable_draft: { Args: { p_version_id: string }; Returns: undefined }
       set_substitution_outcome: { Args: { p_id: string; p_keep: boolean }; Returns: undefined }
       autofill_section_order: { Args: { p_version_id: string }; Returns: { section_id: string }[] }
+      set_campus_class_level: { Args: { p_campus_id: string; p_class_level_id: string; p_is_offered: boolean; p_last_period: number | null }; Returns: undefined }
       set_subject_double_periods: { Args: { p_doubles: number; p_id: string }; Returns: undefined }
       set_subject_room_type: { Args: { p_id: string; p_room_type: Database['public']['Enums']['room_type_enum'] | null }; Returns: undefined }
       set_teacher_days: { Args: { p_days: number[] | null; p_user_id: string }; Returns: undefined }

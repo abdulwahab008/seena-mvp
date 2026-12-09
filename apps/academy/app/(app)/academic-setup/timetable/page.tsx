@@ -90,7 +90,11 @@ export default async function TimetablePage({
     (t?.bell_period ?? []).filter((p) => p.kind === 'TEACHING' && p.period_no !== null);
   // A class that goes home early (Pre-primary) has only the periods up to its last one.
   const sectionLevel = (sections ?? []).find((s) => s.id === sectionId)?.class_level;
-  const lastPeriod = (Array.isArray(sectionLevel) ? sectionLevel[0] : sectionLevel)?.last_period ?? null;
+  const levelId = (sections ?? []).find((s) => s.id === sectionId)?.class_level_id;
+  const { data: campusLevel } = campusId && levelId
+    ? await supabase.from('campus_class_level').select('last_period').eq('campus_id', campusId).eq('class_level_id', levelId).maybeSingle()
+    : { data: null };
+  const lastPeriod = campusLevel ? campusLevel.last_period : ((Array.isArray(sectionLevel) ? sectionLevel[0] : sectionLevel)?.last_period ?? null);
   const timesOf = (t: { bell_period: { period_no: number | null; kind: string; start_time: string; end_time: string }[] } | undefined) =>
     teachingOf(t)
       .filter((p) => lastPeriod === null || (p.period_no as number) <= lastPeriod)

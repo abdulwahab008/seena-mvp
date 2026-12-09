@@ -59,3 +59,31 @@ test('every section gets a classroom as its home room in one click', async ({ pa
   const { data: homed } = await db.from('class_section').select('home_room_id').eq('campus_id', campus_id).not('home_room_id', 'is', null);
   expect(homed).toHaveLength(4);
 });
+
+test('a campus sets its own school day for a class and hides a class it does not teach', async ({ page }) => {
+  const { db, tenantId, campusId, owner } = await seedHrTenant('campus-classes');
+  const { data: c1 } = await db.from('class_level').select('id').eq('tenant_id', tenantId).eq('code', '1').single();
+  await db.from('class_level').update({ last_period: 6 }).eq('id', c1!.id);
+
+  await signInAs(page, owner.email);
+  await page.goto('/academic-setup/classes-sections');
+  await page.getByTestId('day-end-1').click();
+  await page.getByTestId('select-last-period').selectOption('4');
+  await page.getByTestId('save-last-period').click();
+  await expect(page.getByText('Class 1 goes home after period 4.')).toBeVisible();
+  const { data: row } = await db.from('campus_class_level').select('last_period, is_offered').eq('campus_id', campusId).eq('class_level_id', c1!.id).single();
+  expect(row).toEqual({ last_period: 4, is_offered: true });
+  // The school-wide setting is left for other campuses.
+  const { data: level } = await db.from('class_level').select('last_period').eq('id', c1!.id).single();
+  expect(level?.last_period).toBe(6);
+
+  await page.getByTestId('hide-class-12').click();
+  await expect(page.getByTestId('class-card-12')).toHaveCount(0);
+  await expect(page.getByTestId('hidden-classes')).toContainText('Class 12');
+  await page.goto('/academic-setup/curriculum');
+  await expect(page.getByTestId('periods-table').getByRole('cell', { name: 'Class 12', exact: true })).toHaveCount(0);
+
+  await page.goto('/academic-setup/classes-sections');
+  await page.getByTestId('hidden-classes').getByRole('button', { name: '(teach here)' }).click();
+  await expect(page.getByTestId('class-card-12')).toBeVisible();
+});

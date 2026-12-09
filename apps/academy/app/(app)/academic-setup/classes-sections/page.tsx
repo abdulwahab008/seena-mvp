@@ -77,6 +77,13 @@ export default async function ClassesSectionsPage() {
     }
   });
 
+  // This campus's own settings: when a class goes home, and classes it doesn't teach.
+  const { data: campusClasses } = campus
+    ? await supabase.from('campus_class_level').select('class_level_id, last_period, is_offered').eq('campus_id', campus.id)
+    : { data: [] };
+  const own = new Map((campusClasses ?? []).map((r) => [r.class_level_id, r]));
+  const levels = (classLevels ?? []).map((cl) => ({ ...cl, last_period: own.has(cl.id) ? own.get(cl.id)!.last_period : cl.last_period }));
+
   const { data: rooms } = campus
     ? await supabase.from('room').select('id, code, name').eq('campus_id', campus.id).eq('is_active', true).order('code')
     : { data: [] };
@@ -97,7 +104,9 @@ export default async function ClassesSectionsPage() {
         campuses={campuses ?? []}
         currentSession={currentSession ?? null}
         sessions={sessions ?? []}
-        classLevels={classLevels ?? []}
+        classLevels={levels.filter((cl) => own.get(cl.id)?.is_offered !== false)}
+        hiddenClasses={levels.filter((cl) => own.get(cl.id)?.is_offered === false)}
+        multiCampus={(campuses ?? []).length > 1}
         sections={sections ?? []}
         studentCountMap={studentCountMap}
         teacherAssignmentMap={teacherAssignmentMap}

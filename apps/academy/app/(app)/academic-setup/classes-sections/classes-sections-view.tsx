@@ -18,7 +18,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Modal } from '@/components/ui/modal';
 import { DatePicker } from '@/components/ui/date-picker';
-import { createSection, assignClassTeacher, createClassLevel, renameClassLevel, setSectionCapacity, setClassLastPeriod, moveClassLevel } from './actions';
+import { createSection, assignClassTeacher, createClassLevel, renameClassLevel, setSectionCapacity, setClassLastPeriod, setClassTaughtHere, moveClassLevel } from './actions';
 import { SameSectionsModal } from './same-sections-modal';
 import { SectionActions } from './section-actions';
 import { todayPk } from '@/lib/dates';
@@ -46,6 +46,8 @@ export interface ClassesSectionsViewProps {
   teacherAssignmentMap: Record<string, string>;
   staffList: { user_id: string; full_name: string; app_role: string }[];
   rooms: { id: string; code: string; name: string }[];
+  hiddenClasses: { id: string; name_en: string; last_period: number | null }[];
+  multiCampus: boolean;
 }
 
 export function ClassesSectionsView({
@@ -57,7 +59,16 @@ export function ClassesSectionsView({
   teacherAssignmentMap,
   staffList,
   rooms,
+  hiddenClasses,
+  multiCampus,
 }: ClassesSectionsViewProps) {
+  const taughtHere = async (cl: { id: string; name_en: string; last_period: number | null }, offered: boolean) => {
+    if (!campus) return;
+    const r = await setClassTaughtHere(campus.id, cl.id, cl.last_period, offered);
+    if (r.error) return void toast.error(r.error);
+    toast.success(offered ? `${cl.name_en} is taught at ${campus.name} again.` : `${cl.name_en} hidden at ${campus.name}.`);
+    router.refresh();
+  };
   const [search, setSearch] = React.useState('');
   const [selectedClassId, setSelectedClassId] = React.useState<string | null>(null);
 
@@ -192,7 +203,8 @@ export function ClassesSectionsView({
     if (!dayEnd) return;
     startDayEndTransition(async () => {
       const lastPeriod = dayEnd.lastPeriod === 'full' ? null : Number(dayEnd.lastPeriod);
-      const result = await setClassLastPeriod(dayEnd.id, lastPeriod);
+      if (!campus) return;
+      const result = await setClassLastPeriod(campus.id, dayEnd.id, lastPeriod);
       if (result.error) {
         toast.error(result.error);
       } else {
@@ -289,6 +301,21 @@ export function ClassesSectionsView({
         </div>
       </div>
 
+      {hiddenClasses.length > 0 && campus && (
+        <p className="text-sm text-muted-foreground" data-testid="hidden-classes">
+          Not taught at {campus.name}:{' '}
+          {hiddenClasses.map((cl, i) => (
+            <React.Fragment key={cl.id}>
+              {i > 0 && ', '}
+              {cl.name_en}{' '}
+              <button type="button" className="underline hover:text-foreground" onClick={() => taughtHere(cl, true)}>
+                (teach here)
+              </button>
+            </React.Fragment>
+          ))}
+        </p>
+      )}
+
       {/* Class & Section Listing */}
       <div className="space-y-4">
         {filteredClasses.length === 0 ? (
@@ -362,6 +389,11 @@ export function ClassesSectionsView({
                   >
                     School day
                   </Button>
+                  {classSections.length === 0 && (
+                    <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => taughtHere(cl, false)} data-testid={`hide-class-${cl.code}`}>
+                      Not taught here
+                    </Button>
+                  )}
                   <Button
                     size="sm"
                     variant="outline"
@@ -643,7 +675,7 @@ export function ClassesSectionsView({
         open={dayEnd !== null}
         onClose={() => setDayEnd(null)}
         title={`When ${dayEnd?.name ?? ''} goes home`}
-        description="For classes that leave early, like Pre-primary. They keep the school's bell times and stop after this period."
+        description={`For classes that leave early, like Pre-primary. They keep the school's bell times and stop after this period.${multiCampus && campus ? ` Applies to ${campus.name} only.` : ''}`}
       >
         <form onSubmit={handleSaveDayEnd} className="space-y-4">
           <div className="space-y-1.5">
