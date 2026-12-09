@@ -24,11 +24,12 @@ import { useConfirm } from '@/components/use-confirm';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { weekPeriods } from '@/lib/weekly-periods';
 
 export type Stage = {
   id: string;
   name: string;
-  subjects: { subjectId: string; weeklyPeriods: number }[];
+  subjects: { subjectId: string; weeklyPeriods: number; electiveBucket: number | null }[];
 };
 type ClassLevel = { id: string; name_en: string; stageId: string | null };
 type Subject = { id: string; name_en: string };
@@ -106,7 +107,7 @@ function StageSubjectsForm({ stage, subjects }: { stage: Stage; subjects: Subjec
   const items = watch('items');
   const nameOf = (id: string) => subjects.find((s) => s.id === id)?.name_en ?? 'Subject';
   const unused = subjects.filter((s) => !items.some((i) => i.subjectId === s.id));
-  const total = items.reduce((sum, i) => sum + (Number(i.weeklyPeriods) || 0), 0);
+  const total = weekPeriods(items.map((i) => ({ weeklyPeriods: Number(i.weeklyPeriods) || 0, electiveBucket: i.electiveBucket })));
 
   const onSubmit = handleSubmit((v) =>
     run(
@@ -141,6 +142,19 @@ function StageSubjectsForm({ stage, subjects }: { stage: Stage; subjects: Subjec
                 )}
                 {...register(`items.${i}.weeklyPeriods`, { valueAsNumber: true })}
               />
+              <select
+                aria-label={`Who takes ${nameOf(f.subjectId)} in ${stage.name}`}
+                title="Everyone, or one of an elective group whose subjects run side by side"
+                className="h-7 rounded border bg-background px-1 text-xs"
+                {...register(`items.${i}.electiveBucket`, { setValueAs: (v) => (v === '' || v === null ? null : Number(v)) })}
+              >
+                <option value="">Everyone</option>
+                {[1, 2, 3, 4].map((g) => (
+                  <option key={g} value={g}>
+                    Elective group {g}
+                  </option>
+                ))}
+              </select>
               <button
                 type="button"
                 onClick={() => remove(i)}
@@ -167,7 +181,7 @@ function StageSubjectsForm({ stage, subjects }: { stage: Stage; subjects: Subjec
           value={adding}
           onChange={(e) => {
             if (!e.target.value) return;
-            append({ subjectId: e.target.value, weeklyPeriods: 4 });
+            append({ subjectId: e.target.value, weeklyPeriods: 4, electiveBucket: null });
             setAdding('');
           }}
         >
@@ -204,7 +218,7 @@ function StageCard({
   const [ask, confirmDialog] = useConfirm();
   const stageName = (id: string | null) => stages.find((s) => s.id === id)?.name;
   const mine = classes.filter((c) => c.stageId === stage.id);
-  const periods = stage.subjects.reduce((sum, x) => sum + x.weeklyPeriods, 0);
+  const periods = weekPeriods(stage.subjects);
 
   return (
     <li

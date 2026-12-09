@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { electivePeriodsByClass, weeklyTeachingPeriods } from './weekly-periods';
+import { weekPeriods, weeklyTeachingPeriods } from './weekly-periods';
 
 const day = (n: number) => Array.from({ length: n }, () => ({ kind: 'TEACHING' })).concat({ kind: 'BREAK' });
 
@@ -16,16 +16,16 @@ describe('weeklyTeachingPeriods', () => {
   });
 });
 
-describe('electivePeriodsByClass', () => {
+describe('weekPeriods', () => {
   it('counts each elective group once, by its subject with the most periods', () => {
     expect(
-      electivePeriodsByClass([
-        { class_level_id: 'c9', elective_bucket: 1, weekly_periods: 3 },
-        { class_level_id: 'c9', elective_bucket: 1, weekly_periods: 2 },
-        { class_level_id: 'c9', elective_bucket: 2, weekly_periods: 4 },
-        { class_level_id: 'c9', elective_bucket: null, weekly_periods: 6 },
-        { class_level_id: 'c10', elective_bucket: 1, weekly_periods: 5 },
+      weekPeriods([
+        { weeklyPeriods: 6, electiveBucket: null },
+        { weeklyPeriods: 3, electiveBucket: 1 },
+        { weeklyPeriods: 2, electiveBucket: 1 },
+        { weeklyPeriods: 4, electiveBucket: 2 },
       ]),
-    ).toEqual({ c9: 7, c10: 5 });
+    ).toBe(13);
+    expect(weekPeriods([])).toBe(0);
   });
 });

@@ -186,17 +186,30 @@ const periodsTableSchema = z.object({
       subjectId: z.string().uuid(),
       existingId: z.string().uuid().nullable(),
       weeklyPeriods: z.number().int().min(0, 'Periods cannot be negative').max(12, 'At most 12 periods a week'),
+      electiveBucket: z.number().int().min(1).max(9).nullable(),
     }),
   ),
 });
 
 // The Subjects & Periods table saves only the cells that changed: a number writes the class's
-// plain (no stream, no elective) mapping, and 0 or blank removes it.
+// stream-less mapping, required or in its elective group, and 0 or blank removes it. Whatever else a
+// mapping already has (marks, how many of a group a student picks) is kept.
 export async function saveWeeklyPeriods(input: z.input<typeof periodsTableSchema>): Promise<{ error: string | null }> {
   const parsed = periodsTableSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the numbers.' };
   const { campusId, sessionId, cells } = parsed.data;
   const supabase = await supabaseServer();
+  const ids = cells.flatMap((c) => (c.existingId ? [c.existingId] : []));
+  const { data: existing } = ids.length
+    ? await supabase.from('class_subject').select('id, choose_n, max_marks').in('id', ids)
+    : { data: [] };
+  const { data: groupPicks } = await supabase
+    .from('class_subject')
+    .select('class_level_id, elective_bucket, choose_n')
+    .eq('campus_id', campusId)
+    .eq('session_id', sessionId)
+    .is('stream_id', null)
+    .not('elective_bucket', 'is', null);
   for (const c of cells) {
     if (c.weeklyPeriods === 0) {
       if (!c.existingId) continue;
@@ -210,7 +223,15 @@ export async function saveWeeklyPeriods(input: z.input<typeof periodsTableSchema
       p_class_level_id: c.classLevelId,
       p_subject_id: c.subjectId,
       p_weekly_periods: c.weeklyPeriods,
-      p_is_compulsory: true,
+      p_is_compulsory: c.electiveBucket === null,
+      p_elective_bucket: c.electiveBucket ?? undefined,
+      p_choose_n:
+        c.electiveBucket === null
+          ? undefined
+          : (existing?.find((e) => e.id === c.existingId)?.choose_n ??
+            groupPicks?.find((g) => g.class_level_id === c.classLevelId && g.elective_bucket === c.electiveBucket)?.choose_n ??
+            1),
+      p_max_marks: existing?.find((e) => e.id === c.existingId)?.max_marks ?? undefined,
     });
     if (error) {
       if (error.message.includes('FORBIDDEN')) return { error: 'You do not have permission to edit the curriculum for this campus.' };
@@ -288,7 +309,7 @@ export async function setStageSubjects(stageId: string, input: StageSubjectsInpu
   const parsed = stageSubjectsSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
   const supabase = await supabaseServer();
-  const items = parsed.data.items.map((i) => ({ subject_id: i.subjectId, weekly_periods: i.weeklyPeriods }));
+  const items = parsed.data.items.map((i) => ({ subject_id: i.subjectId, weekly_periods: i.weeklyPeriods, elective_bucket: i.electiveBucket }));
   return done((await supabase.rpc('set_curriculum_stage_subjects', { p_stage_id: stageId, p_items: items })).error);
 }
 

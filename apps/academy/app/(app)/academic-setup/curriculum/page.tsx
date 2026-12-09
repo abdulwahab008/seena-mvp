@@ -4,7 +4,7 @@ import { PeriodsTable } from './periods-table';
 import { StagesPanel, type Stage } from './stages-panel';
 import { PageHeader } from '@/components/ui/page-header';
 import { pickActiveCampus } from '@/lib/campus-context';
-import { electivePeriodsByClass, weeklyTeachingPeriods } from '@/lib/weekly-periods';
+import { weeklyTeachingPeriods } from '@/lib/weekly-periods';
 import { schoolDays } from '@/lib/school-days';
 
 export default async function CurriculumPage() {
@@ -67,7 +67,7 @@ export default async function CurriculumPage() {
       ? supabase.from('class_section').select('class_level_id, shift').eq('campus_id', campusId).eq('is_active', true)
       : Promise.resolve({ data: [] as never[] }),
     supabase.from('curriculum_stage').select('id, name, created_at').order('created_at'),
-    supabase.from('curriculum_stage_subject').select('stage_id, subject_id, weekly_periods'),
+    supabase.from('curriculum_stage_subject').select('stage_id, subject_id, weekly_periods, elective_bucket'),
   ]);
 
   // Stages in the order of their youngest class; empty ones last.
@@ -79,16 +79,20 @@ export default async function CurriculumPage() {
       name: st.name,
       subjects: (stageSubjects ?? [])
         .filter((x) => x.stage_id === st.id && nameOfSubject.has(x.subject_id))
-        .map((x) => ({ subjectId: x.subject_id, weeklyPeriods: x.weekly_periods }))
+        .map((x) => ({ subjectId: x.subject_id, weeklyPeriods: x.weekly_periods, electiveBucket: x.elective_bucket }))
         .sort((a, b) => nameOfSubject.get(a.subjectId)!.localeCompare(nameOfSubject.get(b.subjectId)!)),
     }))
     .sort((a, b) => firstOrdinal(a.id) - firstOrdinal(b.id));
 
-  // How many teaching periods each class has in a week, from the campus's bell timings.
+  // How many teaching periods each class has in a week, from the campus's bell timings. A class with
+  // sections in both shifts gets the shorter week, so its subjects fit either.
   const days = schoolDays(campus?.working_days);
-  const shiftOf = new Map((sections ?? []).map((s) => [s.class_level_id, s.shift]));
   const weeklyPeriods = Object.fromEntries(
-    (classLevels ?? []).map((c) => [c.id, weeklyTeachingPeriods(shiftOf.get(c.id) ?? 'MORNING', days, templates ?? [], rules ?? [])]),
+    (classLevels ?? []).map((c) => {
+      const shifts = [...new Set((sections ?? []).filter((s) => s.class_level_id === c.id).map((s) => s.shift))];
+      const weeks = (shifts.length ? shifts : ['MORNING']).flatMap((sh) => weeklyTeachingPeriods(sh, days, templates ?? [], rules ?? []) ?? []);
+      return [c.id, weeks.length ? Math.min(...weeks) : null];
+    }),
   );
 
   return (
@@ -108,8 +112,7 @@ export default async function CurriculumPage() {
             sessionId={sessionId}
             classLevels={classLevels ?? []}
             subjects={subjects ?? []}
-            mappings={(mappings ?? []).filter((m) => m.elective_bucket === null && m.stream_id === null)}
-            electivePeriods={electivePeriodsByClass((mappings ?? []).filter((m) => m.stream_id === null))}
+            mappings={(mappings ?? []).filter((m) => m.stream_id === null)}
             weeklyPeriods={weeklyPeriods}
             stages={stages}
           />

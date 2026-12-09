@@ -3592,6 +3592,7 @@ export const stageSubjectsSchema = z.object({
       z.object({
         subjectId: z.string().uuid(),
         weeklyPeriods: z.number({ invalid_type_error: 'Enter a number' }).int().min(1, 'At least 1').max(12, 'At most 12'),
+        electiveBucket: z.number().int().min(1).max(9).nullable(),
       }),
     )
     .refine((items) => new Set(items.map((i) => i.subjectId)).size === items.length, 'A subject is listed twice.'),
