@@ -106,11 +106,11 @@ test('an owner builds a bell template, sees correct period numbering, and overla
   await page.getByTestId('add-segment-button').click();
   await fillSegment(page, 2, 'Period', '10:00', '10:40');
   await page.getByTestId('create-bell-template-button').click();
-  await expect(page.getByText('Segments 2 and 3 overlap.')).toBeVisible();
+  await expect(page.getByText('Rows 2 and 3 overlap.')).toBeVisible();
   await expect(page.getByTestId('bell-template-row-OVERLAP_TEMPLATE')).not.toBeVisible();
 });
 
-test('an owner shortens Friday with a calendar rule, and a duplicate weekday+precedence rule is rejected', async ({ page }) => {
+test('an owner shortens Friday by turning on Friday for a shorter timing, and turns it off again', async ({ page }) => {
   const { email, password } = await seedOwner();
 
   await page.goto('/login');
@@ -138,36 +138,16 @@ test('an owner shortens Friday with a calendar rule, and a duplicate weekday+pre
   await page.getByTestId('create-bell-template-button').click();
   await expect(page.getByText('Friday Shortened created.')).toBeVisible();
 
-  await page.getByText('Special days').click();
-  await expect(page.getByText('No calendar rules yet')).toBeVisible();
+  // AC: Friday uses the shortened timing, picked on the timing itself.
+  await page.getByTestId('use-on-FRIDAY_SHORTENED-5').click();
+  await expect(page.getByText('Friday Shortened is used on Friday.')).toBeVisible();
+  await expect(page.getByTestId('use-on-FRIDAY_SHORTENED-5')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('bell-template-row-REGULAR_MORNING')).toContainText('every school day except Friday');
 
-  // AC: nominate Friday to resolve to the shortened template.
-  await page.getByTestId('rule-weekday-trigger').click();
-  await page.getByRole('option', { name: 'Friday', exact: true }).click();
-  await page.getByTestId('rule-template-trigger').click();
-  await page.getByRole('option', { name: 'Friday Shortened' }).click();
-  await page.getByLabel('Note (optional)').fill('Jumma break');
-  await page.getByTestId('create-bell-rule-button').click();
-  await expect(page.getByText('Rule created.')).toBeVisible();
-
-  const ruleRow = page.locator('[data-testid^="bell-rule-row-"]');
-  await expect(ruleRow).toBeVisible();
-  await expect(ruleRow).toContainText('Friday');
-  await expect(ruleRow).toContainText('Friday Shortened');
-  await expect(ruleRow).toContainText('precedence 50');
-
-  // AC: a second rule at the same weekday + precedence is ambiguous and rejected.
-  await page.getByTestId('rule-weekday-trigger').click();
-  await page.getByRole('option', { name: 'Friday', exact: true }).click();
-  await page.getByTestId('rule-template-trigger').click();
-  await page.getByRole('option', { name: 'Regular Morning' }).click();
-  await page.getByTestId('create-bell-rule-button').click();
-  await expect(page.getByText('A rule already exists for this weekday and precedence.')).toBeVisible();
-
-  // Removing the rule reverts to "no calendar rules".
-  await ruleRow.getByRole('button', { name: 'Remove' }).click();
-  await expect(page.getByText('Rule removed.')).toBeVisible();
-  await expect(page.getByText('No calendar rules yet')).toBeVisible();
+  // Turning it off gives Friday back to the main timing.
+  await page.getByTestId('use-on-FRIDAY_SHORTENED-5').click();
+  await expect(page.getByText('Friday uses the main timing again.')).toBeVisible();
+  await expect(page.getByTestId('bell-template-row-REGULAR_MORNING')).toContainText('Used on every school day');
 });
 
 test('a new owner sets standard school timings in one click', async ({ page }) => {

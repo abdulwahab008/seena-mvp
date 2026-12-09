@@ -3,10 +3,9 @@ import { PageHeader } from '@/components/ui/page-header';
 import { CreateBellTemplateForm, StandardTimingsCard } from './create-bell-template-form';
 import { BellTemplateList, type BellTemplateRow } from './bell-template-list';
 import { SHIFT_LABELS } from './labels';
-import { BellCalendarRules, type CalendarRuleRow } from './bell-calendar-rules';
 import { RamadanOverrides, type DateRangeRuleRow } from './ramadan-overrides';
 import { pickActiveCampus } from '@/lib/campus-context';
-import { schoolDays } from '@/lib/school-days';
+import { lessonDays, schoolDays } from '@/lib/school-days';
 import { SchoolDaysForm } from './school-days-form';
 import { SetupChecklist } from '../timetable/setup-checklist';
 
@@ -39,7 +38,7 @@ export default async function BellTemplatesPage() {
   const { data: rules } = campusId
     ? await supabase
         .from('bell_calendar_rule')
-        .select('id, shift, weekday, date_from, date_to, precedence, note, bell_template(code, name)')
+        .select('id, shift, weekday, date_from, date_to, precedence, note, bell_template_id, bell_template(code, name)')
         .eq('campus_id', campusId)
         .order('shift')
         .order('weekday')
@@ -54,10 +53,11 @@ export default async function BellTemplatesPage() {
     : { data: [] as never[] };
 
   const rows = (templates ?? []) as unknown as BellTemplateRow[];
-  // A rule with a date_from is FR-F03's date-range override; everything
-  // else is FR-F02's plain weekday rule. Two lists, one table.
-  const allRules = (rules ?? []) as unknown as (CalendarRuleRow & { date_from: string | null; date_to: string | null })[];
-  const ruleRows = allRules.filter((r) => r.date_from === null) as CalendarRuleRow[];
+  // A rule with a date_from is a date-range (Ramadan) rule; the rest pick a weekday's timing ("Use on").
+  const allRules = (rules ?? []) as unknown as (Omit<DateRangeRuleRow, 'date_from'> & { date_from: string | null; bell_template_id: string })[];
+  const dayRules = allRules
+    .filter((r) => r.date_from === null && r.weekday !== null)
+    .map((r) => ({ bell_template_id: r.bell_template_id, weekday: r.weekday!, shift: r.shift }));
   const dateRuleRows = allRules.filter((r) => r.date_from !== null) as DateRangeRuleRow[];
   // Only shifts the campus actually runs: a morning-only school was told forever that its
   // afternoon shift had no bell timings.
@@ -80,7 +80,7 @@ export default async function BellTemplatesPage() {
         <p className="text-sm text-muted-foreground">No active campus found.</p>
       ) : rows.length === 0 ? (
         <>
-          {canEdit && <StandardTimingsCard campusId={campusId} />}
+          {canEdit && <StandardTimingsCard campusId={campusId} afternoon={shiftsInUse.has('AFTERNOON')} />}
           <details className="rounded-lg border bg-card p-4" data-testid="custom-timing">
             <summary className={summaryClass}>Or set your own timings</summary>
             <div className="pt-4">
@@ -96,11 +96,11 @@ export default async function BellTemplatesPage() {
               &ldquo;Make main timing&rdquo; on one below. The timetable needs it.
             </p>
           )}
-          <BellTemplateList templates={rows} campusId={campusId} canEdit={canEdit} />
+          <BellTemplateList templates={rows} campusId={campusId} canEdit={canEdit} days={lessonDays(campus?.working_days)} dayRules={dayRules} />
           <details className="rounded-lg border bg-card p-4" data-testid="custom-timing">
-            <summary className={summaryClass}>Add another timing, for example a shorter Friday</summary>
+            <summary className={summaryClass}>Add another timing, for example a shorter Friday (then pick its days with &ldquo;Use on&rdquo;)</summary>
             <div className="space-y-6 pt-4">
-              {canEdit && <StandardTimingsCard campusId={campusId} first={false} makeDefault={shiftsWithoutDefault.includes('MORNING')} />}
+              {canEdit && <StandardTimingsCard campusId={campusId} first={false} defaultShifts={shiftsWithoutDefault} afternoon={shiftsInUse.has('AFTERNOON')} />}
               <div className="space-y-3 border-t pt-4">
                 <h3 className="font-semibold">Or set your own</h3>
                 <CreateBellTemplateForm campusId={campusId} makeDefault={shiftsWithoutDefault.includes('MORNING')} />
@@ -108,9 +108,8 @@ export default async function BellTemplatesPage() {
             </div>
           </details>
           <details className="rounded-lg border bg-card p-4" data-testid="special-days">
-            <summary className={summaryClass}>Special days: use a different timing on Fridays or during Ramadan</summary>
+            <summary className={summaryClass}>Ramadan and other date ranges</summary>
             <div className="space-y-6 pt-4">
-              <BellCalendarRules campusId={campusId} templates={rows} rules={ruleRows} />
               <RamadanOverrides campusId={campusId} templates={rows} rules={dateRuleRows} />
             </div>
           </details>

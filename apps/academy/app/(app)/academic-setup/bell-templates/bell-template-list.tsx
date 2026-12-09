@@ -3,7 +3,9 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { setBellTemplateDefault } from './actions';
+import { setBellTemplateDefault, setTimingDay } from './actions';
+import { dayName } from '@/lib/school-days';
+import { cn } from '@/lib/utils';
 import { CreateBellTemplateForm } from './create-bell-template-form';
 import type { CreateBellTemplateInput } from '@/lib/validation';
 import { KIND_LABELS, SHIFT_LABELS } from './labels';
@@ -61,7 +63,49 @@ function PeriodRow({ period }: { period: BellPeriodRow }) {
   );
 }
 
-function TimingCard({ t, campusId, canEdit }: { t: BellTemplateRow; campusId: string; canEdit: boolean }) {
+export type DayRule = { bell_template_id: string; weekday: number };
+
+/** "Use on" buttons: which school days this timing is used on instead of the main timing. */
+function UseOnDays({ t, campusId, canEdit, days, dayRules }: { t: BellTemplateRow; campusId: string; canEdit: boolean; days: number[]; dayRules: DayRule[] }) {
+  const [pending, startTransition] = useTransition();
+  if (t.is_default) {
+    const elsewhere = days.filter((d) => dayRules.some((r) => r.weekday === d));
+    return (
+      <p className="text-xs text-muted-foreground" data-testid={`used-on-${t.code}`}>
+        Used on {elsewhere.length ? `every school day except ${elsewhere.map(dayName).join(', ')}` : 'every school day'}
+      </p>
+    );
+  }
+  const toggle = (d: number, on: boolean) =>
+    startTransition(async () => {
+      const r = await setTimingDay(campusId, t.id, t.shift, d, on);
+      if (r.error) toast.error(r.error);
+      else toast.success(on ? `${t.name} is used on ${dayName(d)}.` : `${dayName(d)} uses the main timing again.`);
+    });
+  return (
+    <div className="flex flex-wrap items-center gap-1 text-xs" data-testid={`used-on-${t.code}`}>
+      <span className="mr-1 text-muted-foreground">Use on:</span>
+      {days.map((d) => {
+        const on = dayRules.some((r) => r.bell_template_id === t.id && r.weekday === d);
+        return (
+          <button
+            key={d}
+            type="button"
+            aria-pressed={on}
+            disabled={!canEdit || pending}
+            onClick={() => toggle(d, !on)}
+            data-testid={`use-on-${t.code}-${d}`}
+            className={cn('rounded border px-2 py-0.5', on ? 'border-primary bg-primary text-primary-foreground' : 'hover:bg-muted')}
+          >
+            {dayName(d).slice(0, 3)}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function TimingCard({ t, campusId, canEdit, days, dayRules }: { t: BellTemplateRow; campusId: string; canEdit: boolean; days: number[]; dayRules: DayRule[] }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const periods = [...t.bell_period].sort((a, b) => a.segment_ordinal - b.segment_ordinal);
@@ -81,6 +125,7 @@ function TimingCard({ t, campusId, canEdit }: { t: BellTemplateRow; campusId: st
               )}
               {t.is_locked && <span className="text-amber-700"> · Locked by a published timetable</span>}
             </p>
+            <UseOnDays t={t} campusId={campusId} canEdit={canEdit} days={days} dayRules={dayRules} />
           </div>
           {!editing && (
             <div className="flex gap-2">
@@ -123,11 +168,23 @@ function TimingCard({ t, campusId, canEdit }: { t: BellTemplateRow; campusId: st
   );
 }
 
-export function BellTemplateList({ templates, campusId, canEdit }: { templates: BellTemplateRow[]; campusId: string; canEdit: boolean }) {
+export function BellTemplateList({
+  templates,
+  campusId,
+  canEdit,
+  days,
+  dayRules,
+}: {
+  templates: BellTemplateRow[];
+  campusId: string;
+  canEdit: boolean;
+  days: number[];
+  dayRules: (DayRule & { shift: string })[];
+}) {
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       {templates.map((t) => (
-        <TimingCard key={t.id} t={t} campusId={campusId} canEdit={canEdit} />
+        <TimingCard key={t.id} t={t} campusId={campusId} canEdit={canEdit} days={days} dayRules={dayRules.filter((r) => r.shift === t.shift)} />
       ))}
     </div>
   );
