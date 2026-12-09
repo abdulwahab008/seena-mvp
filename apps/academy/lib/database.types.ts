@@ -52601,14 +52601,13 @@ export type Database = {
         }
         Returns: string
       }
-      section_week_times: {
-        Args: { p_section_id: string }
-        Returns: {
-          end_time: string | null
-          period_no: number | null
-          start_time: string | null
-          weekday: number
-        }[]
+      section_week: {
+        Args: { p_section_id: string; p_week_start: string }
+        Returns: Json
+      }
+      holidays_between: {
+        Args: { p_from: string; p_to: string }
+        Returns: { on_date: string; name: string }[]
       }
       resolve_bell_template_for_weekday: {
         Args: {

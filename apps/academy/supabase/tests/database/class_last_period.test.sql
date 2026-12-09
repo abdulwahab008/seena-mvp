@@ -42,8 +42,8 @@ select public.upsert_timetable_slot(:'v'::uuid, :'sec'::uuid, 1::smallint, 6::sm
 select is((select detail from public.validate_timetable_version(:'v') where code = 'OUTSIDE_TIMING' and period_no = 6),
   'Class 1 goes home after period 4', 'a lesson after the class goes home is flagged');
 
-select is((select count(*)::int from public.section_week_times(:'sec') where weekday = 1), 4, 'the class''s week shows four periods a day');
-select is((select end_time from public.section_week_times(:'sec') where weekday = 1 order by period_no desc limit 1), '11:40'::time, 'ending at period 4''s time');
+select is((select count(*)::int from jsonb_to_recordset(public.section_week(:'sec', current_date) -> 'times') t(weekday int, period_no int, start_time time, end_time time) where weekday = 1), 4, 'the class''s week shows four periods a day');
+select is((select end_time from jsonb_to_recordset(public.section_week(:'sec', current_date) -> 'times') t(weekday int, period_no int, start_time time, end_time time) where weekday = 1 order by period_no desc limit 1), '11:40'::time, 'ending at period 4''s time');
 
 select set_config('request.jwt.claims', json_build_object('tenant_id', :'tenant_id', 'app_role', 'subject_teacher', 'sub', :'t_uid')::text, true);
 select throws_ok(format('select public.set_class_level_last_period(%L, null)', :'kg'), '42501', 'FORBIDDEN', 'a teacher cannot change it');

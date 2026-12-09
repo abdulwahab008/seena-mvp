@@ -25,7 +25,7 @@ test('a teacher marks their own period and is refused another', async ({ page })
   const { data: subject } = await db.from('subject').insert({ tenant_id: tenant, code: 'PHY', name_en: 'Physics', name_ur: 'طبیعیات' }).select('id').single();
   const { data: version } = await db
     .from('timetable_version')
-    .insert({ tenant_id: tenant, campus_id: campusId, session_id: session!.id, shift: 'MORNING', name: 'E2E', status: 'PUBLISHED', published_at: new Date().toISOString(), version_no: 1 })
+    .insert({ tenant_id: tenant, campus_id: campusId, session_id: session!.id, shift: 'MORNING', name: 'E2E', status: 'PUBLISHED', published_at: new Date().toISOString(), version_no: 1, effective_from: '2026-01-01' })
     .select('id')
     .single();
   const slotBase = { tenant_id: tenant, campus_id: campusId, timetable_version_id: version!.id, section_id: section!.id, weekday, subject_id: subject!.id };

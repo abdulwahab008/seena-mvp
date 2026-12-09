@@ -16,6 +16,7 @@ export default async function PeriodAttendancePage({ searchParams }: { searchPar
   const date = /^\d{4}-\d{2}-\d{2}$/.test(sp.date ?? '') ? (sp.date as string) : today();
   const supabase = await supabaseServer();
   const { data: slots } = await supabase.rpc('period_attendance_slots', { p_date: date });
+  const { data: holiday } = await supabase.rpc('holidays_between', { p_from: date, p_to: date });
 
   let roster: { enrolmentId: string; name: string; grNumber: string; status: (typeof STATUS)[number] | null }[] = [];
   let rosterError: string | null = null;
@@ -45,7 +46,9 @@ export default async function PeriodAttendancePage({ searchParams }: { searchPar
       </form>
 
       <div className="space-y-1 text-sm" data-testid="period-slots">
-        {(slots ?? []).length === 0 && <p className="text-muted-foreground">No periods of yours run on this date.</p>}
+        {(slots ?? []).length === 0 && (
+          <p className="text-muted-foreground">{holiday?.[0] ? `Holiday: ${holiday[0].name}. No periods to mark.` : 'No periods of yours run on this date.'}</p>
+        )}
         {(slots ?? []).map((s) => (
           <Link key={s.slot_id} href={`/attendance/periods?date=${date}&slot=${s.slot_id}`} className="flex justify-between rounded-md border px-3 py-2 hover:bg-muted" data-testid="period-slot">
             <span>

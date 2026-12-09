@@ -39,9 +39,9 @@ insert into public.timetable_export_job (tenant_id, campus_id, timetable_version
 values (:'tenant_id', :'campus_id', :'v_am', 'section', :'owner_uid') returning id as job \gset
 set local role authenticated;
 
-select is((select count(*)::int from public.section_week_times(:'s_a') where weekday = 5), 2, 'Friday has its own two periods');
-select is((select end_time from public.section_week_times(:'s_a') where weekday = 5 and period_no = 1), '08:30'::time, 'at Friday''s own times');
-select is((select count(*)::int from public.section_week_times(:'s_a') where weekday = 1), 3, 'and Monday its three');
+select is((select count(*)::int from jsonb_to_recordset(public.section_week(:'s_a', current_date) -> 'times') t(weekday int, period_no int, start_time time, end_time time) where weekday = 5), 2, 'Friday has its own two periods');
+select is((select end_time from jsonb_to_recordset(public.section_week(:'s_a', current_date) -> 'times') t(weekday int, period_no int, start_time time, end_time time) where weekday = 5 and period_no = 1), '08:30'::time, 'at Friday''s own times');
+select is((select count(*)::int from jsonb_to_recordset(public.section_week(:'s_a', current_date) -> 'times') t(weekday int, period_no int, start_time time, end_time time) where weekday = 1), 3, 'and Monday its three');
 
 select is((select count(*)::int from jsonb_array_elements(public.timetable_export_payload(:'job') -> 'day_periods') d where (d ->> 'weekday')::int = 5), 2,
   'the print carries Friday''s own periods');
@@ -55,8 +55,8 @@ update public.guardian set auth_user_id = :'parent_uid'::uuid where id = :'guard
 set local role authenticated;
 select set_config('request.jwt.claims', json_build_object('tenant_id', :'tenant_id', 'app_role', 'parent', 'sub', :'parent_uid')::text, true);
 
-select is((select count(*)::int from public.section_week_times(:'s_a')), 14, 'a parent gets their child''s week');
-select is((select count(*)::int from public.section_week_times(:'s_b')), 0, 'and nothing for another class');
+select is((select count(*)::int from jsonb_to_recordset(public.section_week(:'s_a', current_date) -> 'times') t(weekday int, period_no int, start_time time, end_time time)), 14, 'a parent gets their child''s week');
+select is((select count(*)::int from jsonb_to_recordset(public.section_week(:'s_b', current_date) -> 'times') t(weekday int, period_no int, start_time time, end_time time)), 0, 'and nothing for another class');
 
 select * from finish();
 rollback;
