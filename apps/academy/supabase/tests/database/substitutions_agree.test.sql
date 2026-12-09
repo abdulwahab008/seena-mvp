@@ -1,7 +1,7 @@
 -- Substitution suggestions leave out teachers who are away or gone, saving follows the same rules
 -- and refuses holidays, and only the substitute marks a covered period.
 begin;
-select plan(10);
+select plan(12);
 
 select public.provision_tenant('test-subs-agree', 'Subs Co', 'owner@subsagree.test') as tenant_id \gset
 select id as campus_id from public.campus where tenant_id = :'tenant_id' \gset
@@ -60,6 +60,8 @@ select ok(not app.fn_teaches_slot(:'slot'::uuid, :'mon'::date), 'the absent teac
 select ok(app.fn_teaches_slot(:'slot'::uuid, :'mon'::date + 7), 'but marks it on days without cover');
 select set_config('request.jwt.claims', json_build_object('tenant_id', :'tenant_id', 'app_role', 'subject_teacher', 'campus_ids', json_build_array(:'campus_id'), 'sub', :'b_uid')::text, true);
 select ok(app.fn_teaches_slot(:'slot'::uuid, :'mon'::date), 'the substitute marks it');
+select ok(exists (select 1 from public.user_notification where user_id = :'b_uid' and kind = 'cover' and title like 'You are covering %'),
+  'the substitute is told about the cover');
 
 select set_config('request.jwt.claims', json_build_object('tenant_id', :'tenant_id', 'app_role', 'owner', 'campus_ids', json_build_array(:'campus_id'), 'sub', :'owner_uid')::text, true);
 reset role;
@@ -78,6 +80,9 @@ select throws_ok(format('select public.set_substitution_outcome(%L, false)', :'s
 select set_config('request.jwt.claims', json_build_object('tenant_id', :'tenant_id', 'app_role', 'owner', 'campus_ids', json_build_array(:'campus_id'), 'sub', :'owner_uid')::text, true);
 select public.set_substitution_outcome(:'sub_id'::uuid, false);
 select is((select count(*)::int from public.timetable_substitution where id = :'sub_id'), 0, 'and the owner can remove it');
+reset role;
+select ok(exists (select 1 from public.user_notification where user_id = :'b_uid' and title like 'Cover cancelled: %'),
+  'and told when it is taken away');
 
 select * from finish();
 rollback;

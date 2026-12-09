@@ -1,5 +1,6 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { SubstitutionBoard } from './substitution-board';
+import { CoverHistory } from './cover-history';
 import { pickActiveCampus } from '@/lib/campus-context';
 
 export default async function SubstitutionsPage() {
@@ -13,7 +14,14 @@ export default async function SubstitutionsPage() {
         <h1 className="text-2xl font-semibold">Substitutions</h1>
         <p className="text-sm text-muted-foreground">Mark who is away and give their periods to teachers who are free.</p>
       </div>
-      {!campusId ? <p className="text-sm text-muted-foreground">No active campus found.</p> : <SubstitutionBoard campusId={campusId} />}
+      {!campusId ? (
+        <p className="text-sm text-muted-foreground">No active campus found.</p>
+      ) : (
+        <>
+          <SubstitutionBoard campusId={campusId} />
+          <CoverHistory campusId={campusId} />
+        </>
+      )}
     </div>
   );
 }

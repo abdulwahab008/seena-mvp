@@ -235,11 +235,12 @@ async function seedTenant() {
     leaveAppId: leaveApp.id as string,
     absentSlotSectionId: sectionA.id as string,
     absentUserId: absentUser.user.id,
+    freeUserId: freeUser.user.id,
   };
 }
 
 test('an owner covers an absent teacher\'s period, then a cancelled leave flags it for review', async ({ page, browser }) => {
-  const { ownerEmail, absentEmail, password, absentName, busyName, freeName, leaveAppId, absentSlotSectionId, absentUserId } = await seedTenant();
+  const { ownerEmail, absentEmail, password, absentName, busyName, freeName, leaveAppId, absentSlotSectionId, absentUserId, freeUserId } = await seedTenant();
 
   await page.goto('/login');
   await page.waitForLoadState('networkidle');
@@ -291,6 +292,19 @@ test('an owner covers an absent teacher\'s period, then a cancelled leave flags 
     .eq('period_no', 1)
     .single();
   expect(masterSlot?.staff_id).toBe(absentUserId);
+
+  // The substitute is told in the app.
+  const { data: told } = await admin.from('user_notification').select('title').eq('user_id', freeUserId).eq('kind', 'cover');
+  expect(told?.[0]?.title).toMatch(/^You are covering .+ period 1 on /);
+
+  // The cover shows in the history, and counts towards the teacher's share.
+  const history = page.getByTestId('cover-history');
+  await history.getByTestId('history-from').fill(SUB_DATE);
+  await expect(history.getByTestId('history-table')).toContainText(freeName);
+  await expect(history.getByTestId('cover-ranking')).toContainText(`${freeName} · 1`);
+  const csv = page.waitForEvent('download');
+  await history.getByTestId('history-csv').click();
+  expect((await csv).suggestedFilename()).toMatch(/^covers-.+\.csv$/);
 
   // AC #4: the absent teacher, in a separate browser context, cancels
   // their own already-approved leave for this date.
