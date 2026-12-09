@@ -81,9 +81,9 @@ test('a published timetable keeps its number of periods, and Fill all leaves the
 
 test('a shorter Friday shows only its own periods in the grid', async ({ page }) => {
   const { db, tenant_id, campus_id, owner, secA, version } = await seed();
-  // Friday runs on a two-period timing.
+  // Friday runs on a two-period timing, each period starting a quarter past.
   const { data: fri } = await db.from('bell_template').insert({ tenant_id, campus_id, shift: 'MORNING', code: 'FRI', name: 'Friday', is_default: false }).select('id').single();
-  await db.from('bell_period').insert([1, 2].map((n) => ({ bell_template_id: fri!.id, segment_ordinal: n, period_no: n, kind: 'TEACHING', start_time: `0${7 + n}:00`.slice(-5), end_time: `0${7 + n}:40`.slice(-5) })));
+  await db.from('bell_period').insert([1, 2].map((n) => ({ bell_template_id: fri!.id, segment_ordinal: n, period_no: n, kind: 'TEACHING', start_time: `0${7 + n}:15`.slice(-5), end_time: `0${7 + n}:55`.slice(-5) })));
   await db.from('bell_calendar_rule').insert({ tenant_id, campus_id, shift: 'MORNING', bell_template_id: fri!.id, weekday: 5 });
 
   await signInAs(page, owner.email);
@@ -92,6 +92,9 @@ test('a shorter Friday shows only its own periods in the grid', async ({ page })
   await expect(page.getByTestId('grid-cell-5-3')).toHaveAttribute('data-no-period', '');
   await expect(page.getByTestId('grid-cell-5-3')).toHaveAttribute('title', 'Friday has no period 3');
   await expect(page.getByTestId('grid-cell-4-3')).toContainText('Free');
+  // Friday's cells show Friday's own times; other days use the row's.
+  await expect(page.getByTestId('grid-time-5-1')).toHaveText('08:15–08:55');
+  await expect(page.getByTestId('grid-time-4-1')).toHaveCount(0);
 
   // Clicking it does not open it for editing, as a real period does.
   await page.getByTestId('grid-cell-5-3').click();

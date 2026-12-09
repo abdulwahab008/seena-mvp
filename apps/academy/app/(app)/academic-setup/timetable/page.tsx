@@ -82,13 +82,15 @@ export default async function TimetablePage({
   const bell = (templates ?? []).find((t) => t.is_default);
   const teachingOf = <P extends { period_no: number | null; kind: string }>(t: { bell_period: P[] } | undefined) =>
     (t?.bell_period ?? []).filter((p) => p.kind === 'TEACHING' && p.period_no !== null);
-  const periodTimes = teachingOf(bell).map((p) => ({ periodNo: p.period_no as number, start: p.start_time.slice(0, 5), end: p.end_time.slice(0, 5) }));
+  const timesOf = (t: { bell_period: { period_no: number | null; kind: string; start_time: string; end_time: string }[] } | undefined) =>
+    teachingOf(t).map((p) => ({ periodNo: p.period_no as number, start: p.start_time.slice(0, 5), end: p.end_time.slice(0, 5) }));
+  const periodTimes = timesOf(bell);
   const days = lessonDays(campus?.working_days);
   const dayPeriods = bell && selectedVersion
     ? Object.fromEntries(
         days.map((d) => {
           const id = dayTemplateId(selectedVersion.shift, d, templates ?? [], rules ?? []);
-          return [d, teachingOf((templates ?? []).find((t) => t.id === id)).map((p) => p.period_no as number)];
+          return [d, timesOf((templates ?? []).find((t) => t.id === id))];
         }),
       )
     : undefined;
