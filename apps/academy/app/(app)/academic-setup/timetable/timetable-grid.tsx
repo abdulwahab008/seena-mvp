@@ -216,7 +216,8 @@ function WriteSlotForm({
       if (values.roomId) fd.set('roomId', values.roomId);
       if (needsOverride && overrideReason.trim()) fd.set('overrideReason', overrideReason.trim());
       if (effectiveIsElective && groupId) {
-        fd.set('electiveBucket', String(bucket));
+        // An alternate pair's block (Islamiyat with Ethics) has no elective group.
+        if (!existingGroup || existingGroup.elective_bucket !== null) fd.set('electiveBucket', String(bucket));
         fd.set('parallelGroupId', groupId);
       }
 
@@ -365,10 +366,10 @@ function WriteSlotForm({
             <Label htmlFor="slot-elective-bucket">Bucket</Label>
             <Input
               id="slot-elective-bucket"
-              type="number"
+              type={existingGroup?.elective_bucket === null ? 'text' : 'number'}
               min={1}
               data-testid="slot-elective-bucket-input"
-              value={existingGroup ? String(existingGroup.elective_bucket) : electiveBucket}
+              value={existingGroup ? String(existingGroup.elective_bucket ?? 'Alternate subjects') : electiveBucket}
               disabled={!!existingGroup}
               onChange={(e) => setElectiveBucket(e.target.value)}
             />
@@ -675,6 +676,7 @@ export function TimetableGrid({
                                   <p className="font-medium" title={slot.subject?.code}>
                                     {slot.subject?.name_en ?? '—'}
                                     {slot.elective_bucket !== null && <span className="ml-1 text-xs text-blue-600">(group {slot.elective_bucket})</span>}
+                                    {slot.elective_bucket === null && slot.parallel_group_id && <span className="ml-1 text-xs text-blue-600">(alternate)</span>}
                                   </p>
                                   {teacherName(slot.staff_id) && <p className="text-xs text-muted-foreground">{teacherName(slot.staff_id)}</p>}
                                   {slot.room && <p className="text-xs text-muted-foreground">Room {slot.room.code}</p>}

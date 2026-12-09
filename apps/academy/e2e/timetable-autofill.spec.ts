@@ -131,3 +131,21 @@ test('a class that goes home early has only its own periods, and autofill stops 
   const { data: slots } = await db.from('timetable_slot').select('period_no').eq('section_id', secA.id);
   expect(Math.max(...slots!.map((s) => s.period_no))).toBeLessThanOrEqual(2);
 });
+
+test('autofill puts Islamiyat and its alternate Ethics side by side', async ({ page }) => {
+  const { db, tenant_id, campus_id, session, level, owner, secA, version } = await seed();
+  await db.from('class_subject').delete().eq('class_level_id', level.id);
+  const { data: isl } = await db.from('subject').insert({ tenant_id, code: `IS${secA.id.slice(0, 6)}`, name_en: 'Islamiyat' }).select('id').single();
+  const { data: eth } = await db.from('subject').insert({ tenant_id, code: `ET${secA.id.slice(0, 6)}`, name_en: 'Ethics', alternate_of_subject_id: isl!.id }).select('id').single();
+  await db.from('class_subject').insert(
+    [isl!.id, eth!.id].map((subject_id) => ({ tenant_id, campus_id, session_id: session.id, class_level_id: level.id, subject_id, weekly_periods: 2 })),
+  );
+
+  await signInAs(page, owner.email);
+  await page.goto(`/academic-setup/timetable?version=${version.id}&section=${secA.id}`);
+  await page.getByRole('button', { name: 'Fill this class only' }).click();
+  await expect(page.getByText('Placed 2 periods.')).toBeVisible();
+  const cell = page.locator('[data-testid^="grid-cell-"]', { hasText: 'Islamiyat' }).first();
+  await expect(cell).toContainText('Ethics');
+  await expect(cell).toContainText('(alternate)');
+});
