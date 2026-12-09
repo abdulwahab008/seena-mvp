@@ -2,6 +2,8 @@
 
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
+import { runMessageWorker, type MessageWorkerSummary } from '@/lib/comm/worker';
+import { LEADERSHIP } from '@/lib/navigation';
 
 export type OutboxMessageRow = {
   id: string;
@@ -173,28 +175,31 @@ export async function createOutboundMessage(input: {
   }
 }
 
-export async function processOutboxBatch(
-  workerId: string,
-  limit: number = 10,
-  channel?: 'sms' | 'whatsapp' | 'email' | 'push'
-): Promise<{ success: boolean; claimedCount: number; error?: string }> {
+// Roles that can open the Outbox (the same list as its menu entry in lib/navigation.ts).
+const OUTBOX_ROLES: readonly string[] = [...LEADERSHIP, 'admissions_officer', 'receptionist'];
+
+// "Send queued messages now" on the Outbox screen. It runs the same worker the scheduler runs
+// every minute. (It used to claim 25 messages under the user's own session and send nothing,
+// which left them stuck in "claimed".)
+export async function sendQueuedMessagesNow(): Promise<{ success: boolean; summary?: MessageWorkerSummary; error?: string }> {
   try {
     const supabase = await supabaseServer();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data, error } = await (supabase as any).rpc('claim_message_batch', {
-      p_worker_id: workerId,
-      p_limit: limit,
-      p_channel: channel || null,
-    });
-
-    if (error) {
-      return { success: false, claimedCount: 0, error: error.message };
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return { success: false, error: 'Please sign in again.' };
+    const { data: me } = await supabase.from('app_user').select('app_role, status').eq('user_id', user.id).maybeSingle();
+    if (!me || me.status !== 'active' || !OUTBOX_ROLES.includes(me.app_role)) {
+      return { success: false, error: 'Your role cannot send from the Outbox.' };
     }
 
+    // A short budget: this runs inside a button press. Whatever is left goes with the next
+    // scheduled run, a minute later.
+    const summary = await runMessageWorker({ budgetMs: 8_000, batchSize: 25 });
     revalidatePath('/communication/outbox');
-    return { success: true, claimedCount: (data || []).length };
+    return { success: true, summary };
   } catch (err: unknown) {
-    return { success: false, claimedCount: 0, error: err instanceof Error ? err.message : String(err) };
+    return { success: false, error: err instanceof Error ? err.message : String(err) };
   }
 }
 

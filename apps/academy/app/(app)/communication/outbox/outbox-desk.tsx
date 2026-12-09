@@ -19,7 +19,7 @@ import {
   OutboxMessageRow,
   OutboxStats,
   createOutboundMessage,
-  processOutboxBatch,
+  sendQueuedMessagesNow,
   resolveUnknownOutboxAttempt,
 } from '../actions';
 import { formatDatePk, formatTimePk } from '@/lib/dates';
@@ -60,6 +60,7 @@ export function OutboxDesk({
 
   // Batch Processing
   const [isDispatching, setIsDispatching] = React.useState<boolean>(false);
+  const [dispatchNote, setDispatchNote] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     setMessages(initialMessages);
@@ -141,13 +142,21 @@ export function OutboxDesk({
 
   const handleDispatchBatch = async () => {
     setIsDispatching(true);
-    const workerId = crypto.randomUUID();
-    const res = await processOutboxBatch(workerId, 25);
+    setDispatchNote(null);
+    const res = await sendQueuedMessagesNow();
     setIsDispatching(false);
-    if (res.success) {
+    if (res.success && res.summary) {
+      const s = res.summary;
+      const parts = [`${s.sent} sent`];
+      if (s.retrying) parts.push(`${s.retrying} will be retried`);
+      if (s.failed) parts.push(`${s.failed} failed`);
+      if (s.noProvider) parts.push(`${s.noProvider} had no gateway set up`);
+      setDispatchNote(
+        s.claimed === 0 ? 'Nothing was waiting to be sent.' : `${parts.join(', ')}.${s.drained ? '' : ' More are waiting and go out within a minute.'}`,
+      );
       router.refresh();
     } else {
-      alert(`Dispatch error: ${res.error}`);
+      setDispatchNote(`Could not send: ${res.error}`);
     }
   };
 
@@ -200,7 +209,7 @@ export function OutboxDesk({
             className="gap-1.5"
           >
             <RefreshCw className={`h-4 w-4 ${isDispatching ? 'animate-spin' : ''}`} />
-            Claim &amp; Dispatch Batch
+            {isDispatching ? 'Sending…' : 'Send queued messages now'}
           </Button>
 
           <Button
@@ -213,6 +222,12 @@ export function OutboxDesk({
           </Button>
         </div>
       </div>
+
+      {dispatchNote && (
+        <p role="status" data-testid="outbox-dispatch-note" className="rounded-md border bg-muted/40 px-3 py-2 text-sm text-foreground">
+          {dispatchNote}
+        </p>
+      )}
 
       {/* Metrics Row */}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">

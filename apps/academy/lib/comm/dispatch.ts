@@ -24,10 +24,35 @@ export type DispatchDeps = {
 
 export const MAX_ATTEMPTS = 3;
 
+/** A provider that has not answered in this long is treated as a failed, retryable send. */
+export const SEND_TIMEOUT_MS = 10_000;
+
+// One slow gateway must not hold the rest of the batch: without a limit, every message claimed
+// after it stays "claimed" until the whole request is killed.
+async function sendWithTimeout(transport: DigestTransport, message: Parameters<DigestTransport['send']>[0], timeoutMs: number): Promise<SendResult> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timedOut = new Promise<SendResult>((resolve) => {
+    timer = setTimeout(
+      () => resolve({ ok: false, transient: true, errorCode: 'SEND_TIMEOUT', errorText: `The provider did not answer within ${Math.round(timeoutMs / 1000)} seconds` }),
+      timeoutMs,
+    );
+  });
+  try {
+    return await Promise.race([
+      transport.send(message).catch(
+        (e: unknown): SendResult => ({ ok: false, transient: true, errorCode: 'SEND_ERROR', errorText: e instanceof Error ? e.message : 'send failed' }),
+      ),
+      timedOut,
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 // Claims a batch from the outbox and sends each message. The database decides
 // what is due and to whom (scheduling, quiet hours, opt-outs, fallback chains);
 // this only carries it to the provider and records what the provider said.
-export async function dispatchOutbox(deps: DispatchDeps, limit = 100) {
+export async function dispatchOutbox(deps: DispatchDeps, limit = 100, sendTimeoutMs = SEND_TIMEOUT_MS) {
   const messages = await deps.claim(limit);
   const summary = { claimed: messages.length, sent: 0, failed: 0, retrying: 0, noProvider: 0 };
   const cache = new Map<string, Resolved>();
@@ -41,17 +66,21 @@ export async function dispatchOutbox(deps: DispatchDeps, limit = 100) {
       summary.noProvider++;
       continue;
     }
-    const result = await resolved.transport.send({
-      deliveryId: m.id,
-      channel: m.channel === 'push' ? 'sms' : m.channel,
-      languageCode: 'en',
-      toMsisdn: m.recipient_phone,
-      toEmail: m.recipient_email,
-      title: m.subject ?? '',
-      body: m.body,
-      variables: [],
-      templateName: null,
-    });
+    const result = await sendWithTimeout(
+      resolved.transport,
+      {
+        deliveryId: m.id,
+        channel: m.channel === 'push' ? 'sms' : m.channel,
+        languageCode: 'en',
+        toMsisdn: m.recipient_phone,
+        toEmail: m.recipient_email,
+        title: m.subject ?? '',
+        body: m.body,
+        variables: [],
+        templateName: null,
+      },
+      sendTimeoutMs,
+    );
     await deps.record(m.id, resolved.providerId, result);
     if (result.ok) summary.sent++;
     else if (result.transient && m.attempts + 1 < MAX_ATTEMPTS) {
@@ -60,4 +89,40 @@ export async function dispatchOutbox(deps: DispatchDeps, limit = 100) {
     } else summary.failed++;
   }
   return summary;
+}
+
+export type DrainSummary = Awaited<ReturnType<typeof dispatchOutbox>> & {
+  batches: number;
+  /** False when the time budget ran out with messages still waiting; the next run continues. */
+  drained: boolean;
+};
+
+// Keeps claiming and sending batches until the queue is empty or the time budget is used. One
+// call used to send one batch of 100 for all schools together, so a 1,000-parent broadcast
+// needed ten calls. Batches are kept small so that a run that is cut off strands few claims
+// (release_stale_message_claims() puts those back).
+export async function drainOutbox(
+  deps: DispatchDeps,
+  opts: { batchSize?: number; budgetMs?: number; sendTimeoutMs?: number; now?: () => number } = {},
+): Promise<DrainSummary> {
+  const batchSize = opts.batchSize ?? 50;
+  const budgetMs = opts.budgetMs ?? 90_000;
+  const now = opts.now ?? Date.now;
+  const started = now();
+  const total: DrainSummary = { claimed: 0, sent: 0, failed: 0, retrying: 0, noProvider: 0, batches: 0, drained: false };
+
+  for (;;) {
+    const batch = await dispatchOutbox(deps, batchSize, opts.sendTimeoutMs ?? SEND_TIMEOUT_MS);
+    total.claimed += batch.claimed;
+    total.sent += batch.sent;
+    total.failed += batch.failed;
+    total.retrying += batch.retrying;
+    total.noProvider += batch.noProvider;
+    if (batch.claimed > 0) total.batches++;
+    if (batch.claimed < batchSize) {
+      total.drained = true;
+      return total;
+    }
+    if (now() - started >= budgetMs) return total;
+  }
 }

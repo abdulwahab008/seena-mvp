@@ -26,6 +26,9 @@ export function formatPkMobile(raw: string, format: 'intl' | 'local' = 'intl'): 
   return format === 'local' ? `0${local}` : `92${local}`;
 }
 
+/** A gateway that has not answered in this long is given up on; the message is retried later. */
+const HTTP_SMS_TIMEOUT_MS = 9_000;
+
 export class HttpSmsTransport implements DigestTransport {
   readonly name = 'http-sms';
   constructor(
@@ -49,8 +52,13 @@ export class HttpSmsTransport implements DigestTransport {
     try {
       res =
         this.config.method === 'GET'
-          ? await this.fetchImpl(`${this.config.url}${this.config.url.includes('?') ? '&' : '?'}${params}`, { method: 'GET' })
-          : await this.fetchImpl(this.config.url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: params });
+          ? await this.fetchImpl(`${this.config.url}${this.config.url.includes('?') ? '&' : '?'}${params}`, { method: 'GET', signal: AbortSignal.timeout(HTTP_SMS_TIMEOUT_MS) })
+          : await this.fetchImpl(this.config.url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+              body: params,
+              signal: AbortSignal.timeout(HTTP_SMS_TIMEOUT_MS),
+            });
     } catch (e) {
       return { ok: false, transient: true, errorCode: null, errorText: e instanceof Error ? e.message : 'network error' };
     }

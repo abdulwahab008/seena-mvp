@@ -26,10 +26,10 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 | | Critical | High | Medium | Low | Total |
 | --- | --- | --- | --- | --- | --- |
 | Findings | 4 | 41 | 65 | 28 | 138 |
-| Fixed | 2 | 5 | 6 | 2 | 15 |
+| Fixed | 2 | 8 | 6 | 2 | 18 |
 | Partial | 0 | 0 | 0 | 0 | 0 |
-| Needs owner | 0 | 0 | 1 | 0 | 1 |
-| Open | 2 | 36 | 58 | 26 | 122 |
+| Needs owner | 1 | 1 | 1 | 0 | 3 |
+| Open | 1 | 32 | 58 | 26 | 117 |
 
 ## Phase 0: stop-ship fixes
 
@@ -73,11 +73,11 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 
 | # | Id | Sev. | Finding | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 4 | PLAT-01 (DB-03, FIN-12) | Critical | Scheduled work probably does not run in production; SMS leaves once a day | Open |  |
-| 28 | API-02 (COMM-04) | High | Outbound messages run once a day, 100 per run, for all schools | Open |  |
-| 29 | API-03 (COMM-05) | High | Messages can be stuck in "claimed" forever | Open |  |
-| 35 | DB-02 | High | GPS and audit partitions run out; no default partition for GPS | Open |  |
-| 39 | REL-03 (API-07) | High | Background nudges are fire-and-forget; exports and paper requests have no schedule | Open |  |
+| 4 | PLAT-01 (DB-03, FIN-12) | Critical | Scheduled work probably does not run in production; SMS leaves once a day | Needs owner | Repo side done and tested: all 41 jobs that earlier migrations registered only "if pg_cron is installed", plus 5 new ones, are now rows in `app.scheduled_job`; `app.ensure_schedules()` makes pg_cron match the list (idempotent; registers, updates, removes, never duplicates) and the migration calls it; `app.schedule_health()` and `GET /api/internal/health/schedules` report any job that is missing or failed. Migration `20270105040000`, test `audit_schedules` (46 checks). **Owner action (once, in production):** make sure `pg_cron` and `pg_net` are on, deploy, then run `select public.configure_worker_endpoint(site address, worker secret)`. Steps and the list of jobs that will start doing visible things (fee reminders, monthly transport/hostel fees, library fines, purges) are in `apps/academy/docs/background-jobs.md`. |
+| 28 | API-02 (COMM-04) | High | Outbound messages run once a day, 100 per run, for all schools | Needs owner | The worker now keeps sending, batch after batch, until the queue is empty or 90 seconds have passed (it used to send one batch of 100 per call). Verified on the running app: 130 queued messages went out in one call. The once-a-minute trigger is the `worker_messages` job, which starts working after the one-time setup under PLAT-01; the daily hosting cron stays as a fallback. |
+| 29 | API-03 (COMM-05) | High | Messages can be stuck in "claimed" forever | Fixed | A claim older than 10 minutes is given up and the message goes back to the queue (`release_stale_message_claims`, run by every worker call and every 5 minutes); after five give-ups it is marked failed. Each send has a 10-second limit, so one slow gateway no longer strands the rest of the batch. The Outbox button that claimed 25 messages and sent nothing now runs the real worker and says what was sent ("Send queued messages now"). Unit tests in `lib/comm/dispatch.test.ts`, pgTAP in `audit_schedules`, browser test `communication-outbox-e2e`. |
+| 35 | DB-02 | High | GPS and audit partitions run out; no default partition for GPS | Fixed | Correction to the audit: GPS pings would not have failed. The ingest function creates the day partition it needs before every insert, so the missing default partition was not a failure waiting to happen. What was real: nothing created partitions ahead of time. Now `transport_partition_create_ahead` and a new monthly `audit_partition_create_ahead` are on the job list, and the audit log has its next two months already. |
+| 39 | REL-03 (API-07) | High | Background nudges are fire-and-forget; exports and paper requests have no schedule | Fixed | Nudges are sent with `after()`, so the platform keeps the request alive until the nudge has gone out instead of dropping an un-awaited fetch. Exports and exam-paper requests now also have a schedule (`worker_exports`, `worker_exam_papers`, every 2 minutes) once the PLAT-01 setup is done. |
 
 ### Step 0.6: Promotion closes last year's enrolment
 

@@ -15,6 +15,17 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      configure_worker_endpoint: {
+        Args: { p_base_url: string; p_worker_secret: string }
+        Returns: string
+      }
+      ensure_schedules: {
+        Args: never
+        Returns: {
+          action: string
+          jobname: string
+        }[]
+      }
       graphql: {
         Args: {
           extensions?: Json
@@ -47249,6 +47260,10 @@ export type Database = {
         Args: { p_token: string }
         Returns: boolean
       }
+      release_stale_message_claims: {
+        Args: { p_older_than?: unknown }
+        Returns: number
+      }
       remove_staff_department: {
         Args: { p_department_id: string; p_staff_id: string }
         Returns: undefined
@@ -50819,6 +50834,20 @@ export type Database = {
       remove_structure_line: {
         Args: { p_line_id: string }
         Returns: undefined
+      }
+      schedule_health: {
+        Args: never
+        Returns: {
+          effect: string
+          enabled: boolean
+          jobname: string
+          last_message: string
+          last_run_at: string
+          last_status: string
+          problem: string
+          registered: boolean
+          schedule: string
+        }[]
       }
       set_class_level_last_period: {
         Args: { p_id: string; p_last_period: number | null }

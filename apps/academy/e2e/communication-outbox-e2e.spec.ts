@@ -36,10 +36,11 @@ test.describe('FR-M01: Unified Outbound Message Outbox End-to-End Flow', () => {
     await expect(page.getByText(uniquePhone)).toBeVisible({ timeout: 10000 });
     await expect(page.getByText(testBody)).toBeVisible();
 
-    // 6. Test Batch Dispatch Worker Action
-    const dispatchBtn = page.getByRole('button', { name: /Claim & Dispatch Batch/i });
+    // 6. "Send queued messages now" runs the real worker and says what happened
+    const dispatchBtn = page.getByRole('button', { name: /Send queued messages now/i });
     await expect(dispatchBtn).toBeVisible();
     await dispatchBtn.click();
+    await expect(page.getByTestId('outbox-dispatch-note')).toBeVisible({ timeout: 20000 });
     await page.waitForLoadState('networkidle');
 
     // 7. Inspect the message details

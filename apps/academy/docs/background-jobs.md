@@ -1,0 +1,97 @@
+# Background jobs (Academy)
+
+Late-fee reminders, defaulter lists, monthly transport and hostel fees, library fines, mark
+re-locking, complaint escalation, purges, and the sending of SMS and email all happen in the
+background. This page says how they are scheduled, what has to be set up once in production, and
+how to check that they are running.
+
+## How it works
+
+- **One list.** Every job is a row in the table `app.scheduled_job`: its name, its schedule (UTC),
+  the SQL it runs, what it is for, and whether it is switched on.
+- **One function makes the database match the list.** `app.ensure_schedules()` registers every
+  switched-on job with `pg_cron`, updates jobs whose schedule or command changed, and removes jobs
+  that were switched off. It is safe to run any number of times. Every migration that adds a job
+  ends by calling it.
+- **The database asks the app to do queued work.** Three jobs (`worker_messages` every minute,
+  `worker_exports` and `worker_exam_papers` every two minutes) call the app's worker endpoints
+  through `pg_net`. This does not depend on the hosting plan's cron, which runs once a day and
+  stays as a fallback (`vercel.json`).
+- **Stuck messages are released.** A message a worker claimed and never sent goes back to the queue
+  after 10 minutes (`release_stale_message_claims`, every 5 minutes and at the start of each
+  worker run). After five such give-ups it is marked failed.
+
+On a developer machine and in CI `pg_cron` is off on purpose, so nothing fires during test runs.
+`app.ensure_schedules()` then does nothing and says so.
+
+## One-time setup in production
+
+1. In the Supabase dashboard, **Database > Extensions**, make sure `pg_cron` and `pg_net` are on.
+2. Deploy the migrations. The last statement of `20270105040000_audit_schedules.sql` registers
+   every job on the list.
+3. Tell the database where the app is and what the worker secret is. Run this once in the SQL
+   editor, with the site's real address and the value of the app's `EXPORT_WORKER_SECRET`
+   environment variable:
+
+   ```sql
+   select public.configure_worker_endpoint('https://<site address>', '<EXPORT_WORKER_SECRET>');
+   ```
+
+   Both values are stored in Supabase Vault, not in a table. Until this has been run, the three
+   worker jobs do nothing (they report "skipped").
+4. Check the result:
+
+   ```sql
+   select * from app.ensure_schedules();   -- every row should say "unchanged"
+   select * from app.schedule_health() where problem is not null;   -- should return no rows
+   ```
+
+## Checking that it is running
+
+- `GET /api/internal/health/schedules` with the header `x-worker-secret: <EXPORT_WORKER_SECRET>`
+  answers 200 when every switched-on job is registered and its last run did not fail, and 503
+  with the list of problems otherwise. Point an uptime monitor at it.
+- In SQL: `select * from app.schedule_health();`
+
+## Switching a job off or on
+
+```sql
+update app.scheduled_job set enabled = false where jobname = 'library_fine_accrual';
+select * from app.ensure_schedules();
+```
+
+Set `enabled = true` and run `app.ensure_schedules()` again to switch it back on.
+
+## Jobs that do something people will notice
+
+These were defined long ago but were not running where `pg_cron` was switched on after their
+migrations had been applied. They start running when step 2 above is done. Switch off any that
+the school is not ready for **before** deploying, or straight after.
+
+| Job | When (Pakistan time) | What it does |
+| --- | --- | --- |
+| `fees_reminder_escalation` | daily 09:00 | Queues fee reminders to parents by the reminder rules |
+| `digest_dispatcher` | every 5 minutes | Queues the digests that are due |
+| `hostel_fee_monthly_post` | 2nd of the month 01:20 | Posts the monthly hostel fee to each boarder |
+| `transport_fee_monthly_post` | 2nd of the month 01:15 | Posts the monthly transport fee to each rider |
+| `library_fine_accrual` | daily 02:00 | Adds the daily fine on overdue library books |
+| `asset_depreciation_run` | 3rd of the month 01:30 | Posts the monthly depreciation of fixed assets |
+| `contract-expiry-exit` | daily 04:00 | Starts the exit process for staff whose contract has ended |
+| `student-account-sync` | daily 02:00 | Switches off the login of students who have left |
+| `retention-purge` | daily 03:30 | Deletes records past the school's retention policy |
+
+The full list, with every job's purpose: `select jobname, schedule, effect, purpose from app.scheduled_job order by effect, jobname;`
+
+## Adding a job in a migration
+
+```sql
+insert into app.scheduled_job (jobname, schedule, command, purpose, effect)
+values ('my_job', '0 21 * * *', 'select public.my_function();', 'What it is for, in plain words', 'cleanup')
+on conflict (jobname) do update
+  set schedule = excluded.schedule, command = excluded.command, purpose = excluded.purpose, effect = excluded.effect;
+
+select * from app.ensure_schedules();
+```
+
+Do not call `cron.schedule()` directly, and do not wrap it in "if pg_cron is installed": a job
+registered that way is silently missing wherever the extension was switched on later.
