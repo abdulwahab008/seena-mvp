@@ -4,7 +4,7 @@ import { useState, useTransition, useMemo } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { createRoom, batchCreateClassrooms, seedStandardFacilities } from './actions';
+import { createRoom, batchCreateClassrooms, seedStandardFacilities, classroomsForAllSections } from './actions';
 import { createRoomSchema, ROOM_TYPES, type CreateRoomInput } from '@/lib/validation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -302,6 +302,26 @@ export function CreateRoomForm({
       )}
 
       {/* --- MODE 2: BATCH CLASSROOM GENERATOR (FOR CLASS 10 JINNAH, IQBAL, FATIMA) --- */}
+      {mode === 'batch' && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-dashed p-3 text-sm">
+          <span className="text-muted-foreground">Every section gets its own classroom, set as its home room.</span>
+          <Button
+            type="button"
+            size="sm"
+            disabled={pending}
+            data-testid="rooms-for-all-sections"
+            onClick={() =>
+              startTransition(async () => {
+                const r = await classroomsForAllSections(campusId);
+                if (r.error) toast.error(r.error);
+                else toast.success(`${r.count} new ${r.count === 1 ? 'classroom' : 'classrooms'} for ${r.classes} classes. Every section has a home room.`);
+              })
+            }
+          >
+            Rooms for all classes
+          </Button>
+        </div>
+      )}
       {mode === 'batch' && (
         <form onSubmit={handleBatchGenerate} className="space-y-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

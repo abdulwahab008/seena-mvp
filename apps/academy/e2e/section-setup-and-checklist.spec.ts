@@ -43,3 +43,19 @@ test("a section's shift, medium and home room change, classes reorder, and the s
   await page.goto('/academic-setup/timetable');
   await expect(page.getByTestId('setup-checklist').getByTestId('setup-step-5')).toContainText('1 of 1 sections have a home room');
 });
+
+test('every section gets a classroom as its home room in one click', async ({ page }) => {
+  const { db, tenantId: tenant_id, campusId: campus_id, owner } = await seedHrTenant('rooms-all');
+  const { data: session } = await db.from('academic_session').select('id').eq('tenant_id', tenant_id).single();
+  const { data: levels } = await db.from('class_level').select('id').eq('tenant_id', tenant_id).in('code', ['3', '4']);
+  await db.from('class_section').insert(levels!.flatMap((l) => ['A', 'B'].map((name) => ({ tenant_id, campus_id, session_id: session!.id, class_level_id: l.id, name, capacity: 35 }))));
+
+  await signInAs(page, owner.email);
+  await page.goto('/academic-setup/rooms');
+  await page.getByRole('button', { name: 'Batch Classrooms' }).click();
+  await page.getByTestId('rooms-for-all-sections').click();
+  await expect(page.getByText('4 new classrooms for 2 classes. Every section has a home room.')).toBeVisible();
+
+  const { data: homed } = await db.from('class_section').select('home_room_id').eq('campus_id', campus_id).not('home_room_id', 'is', null);
+  expect(homed).toHaveLength(4);
+});
