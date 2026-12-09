@@ -32,6 +32,13 @@ test.describe('Teacher Departments End-to-End Flow', () => {
     await expect(page.getByTestId('department-card-MATH')).toBeVisible();
     await expect(page.getByTestId('department-card-CS_IT')).toBeVisible();
 
+    // A teacher in Sciences joins Mathematics too, and stays in Sciences.
+    await page.getByTestId('assign-faculty-btn-MATH').first().click();
+    await page.getByTestId('assign-faculty-select').getByText('Prof. Zafar Iqbal').click();
+    await page.getByTestId('confirm-assign-faculty-button').click();
+    await expect(page.getByTestId('department-card-MATH')).toContainText('Prof. Zafar Iqbal');
+    await expect(page.getByTestId('department-card-SCI')).toContainText('Prof. Zafar Iqbal');
+
     // 4. Create a new custom department (Sports & Physical Education)
     const addDeptBtn = page.getByTestId('add-department-button');
     await expect(addDeptBtn).toBeVisible();
@@ -141,7 +148,7 @@ test.describe('Teacher Departments End-to-End Flow', () => {
     await assignBtn.click();
 
     // Verify modal description immediately shows the UPDATED name, NOT the previous initial name
-    const modalDesc = page.getByText(`Select an unassigned teacher to assign to ${updatedName}.`);
+    const modalDesc = page.getByText(`Select a teacher to add to ${updatedName}. Teachers can be in more than one department.`);
     await expect(modalDesc).toBeVisible({ timeout: 5000 });
     await expect(page.getByText(initialName)).not.toBeVisible();
 

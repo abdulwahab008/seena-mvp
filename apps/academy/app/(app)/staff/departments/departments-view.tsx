@@ -10,7 +10,6 @@ import {
   GraduationCap,
   AlertCircle,
   X,
-  Loader2,
   Search,
   LayoutGrid,
   List,
@@ -23,8 +22,7 @@ import { Modal, ConfirmDialog } from '@/components/ui/modal';
 import {
   upsertDepartmentAction,
   deleteDepartmentAction,
-  assignStaffDepartmentAction,
-  getUnassignedStaffAction,
+  setStaffDepartmentAction,
 } from './actions';
 
 function getInitials(name: string): string {
@@ -53,15 +51,13 @@ export type UnassignedStaffItem = {
 
 export function DepartmentsView({
   departments,
-  unassignedStaff,
+  allStaff,
 }: {
   departments: DepartmentItem[];
-  unassignedStaff: UnassignedStaffItem[];
+  allStaff: UnassignedStaffItem[];
 }) {
   const router = useRouter();
   const [deptList, setDeptList] = useState<DepartmentItem[]>(departments);
-  const [unassignedList, setUnassignedList] = useState<UnassignedStaffItem[]>(unassignedStaff);
-  const [loadingUnassigned, setLoadingUnassigned] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
   const [facultySearch, setFacultySearch] = useState('');
@@ -71,7 +67,7 @@ export function DepartmentsView({
   const [assignModalDept, setAssignModalDept] = useState<DepartmentItem | null>(null);
   const [selectedStaffId, setSelectedStaffId] = useState('');
   const [deptToDelete, setDeptToDelete] = useState<DepartmentItem | null>(null);
-  const [staffToUnassign, setStaffToUnassign] = useState<{ id: string; name: string } | null>(null);
+  const [staffToUnassign, setStaffToUnassign] = useState<{ id: string; name: string; deptId: string } | null>(null);
   const [pending, startTransition] = useTransition();
 
   // Sync state whenever server props revalidate
@@ -79,46 +75,23 @@ export function DepartmentsView({
     setDeptList(departments);
   }, [departments]);
 
+  // Staff created or updated elsewhere in the app show up here.
   useEffect(() => {
-    setUnassignedList(unassignedStaff);
-  }, [unassignedStaff]);
-
-  // Listen for staff created / updated events across the app and refresh live unassigned faculty
-  useEffect(() => {
-    const handleStaffUpdated = async () => {
-      router.refresh();
-      try {
-        const res = await getUnassignedStaffAction();
-        if (res.data) {
-          setUnassignedList(res.data);
-        }
-      } catch (err) {
-        console.error('Failed to reload unassigned staff:', err);
-      }
-    };
-
+    const handleStaffUpdated = () => router.refresh();
     window.addEventListener('staff-directory-updated', handleStaffUpdated);
-    return () => {
-      window.removeEventListener('staff-directory-updated', handleStaffUpdated);
-    };
+    return () => window.removeEventListener('staff-directory-updated', handleStaffUpdated);
   }, [router]);
 
-  // Open Assign Modal and fetch real-time fresh unassigned faculty
-  const openAssignModal = async (dept: DepartmentItem) => {
+  // A teacher can be in several departments, so anyone not yet in one isn't "unassigned".
+  const inAnyDept = new Set(deptList.flatMap((d) => d.teachers.map((t) => t.id)));
+  const unassignedCount = allStaff.filter((s) => !inAnyDept.has(s.id)).length;
+  const assignDept = assignModalDept ? (deptList.find((d) => d.id === assignModalDept.id) ?? assignModalDept) : null;
+  const candidates = assignDept ? allStaff.filter((s) => !assignDept.teachers.some((t) => t.id === s.id)) : [];
+
+  const openAssignModal = (dept: DepartmentItem) => {
     setAssignModalDept(dept);
     setSelectedStaffId('');
     setFacultySearch('');
-    setLoadingUnassigned(true);
-    try {
-      const res = await getUnassignedStaffAction();
-      if (res.data) {
-        setUnassignedList(res.data);
-      }
-    } catch (err) {
-      console.error('Failed to load fresh unassigned staff:', err);
-    } finally {
-      setLoadingUnassigned(false);
-    }
   };
 
   // Create or Update Department (in-app modal form with instant state update)
@@ -204,10 +177,10 @@ export function DepartmentsView({
     const currentDept = deptList.find((d) => d.id === assignModalDept.id) ?? assignModalDept;
     const targetDeptId = currentDept.id;
     const targetDeptName = currentDept.name_en;
-    const staffObj = unassignedList.find((s) => s.id === selectedStaffId);
+    const staffObj = allStaff.find((s) => s.id === selectedStaffId);
 
     startTransition(async () => {
-      const res = await assignStaffDepartmentAction(selectedStaffId, targetDeptId);
+      const res = await setStaffDepartmentAction(selectedStaffId, targetDeptId, true);
       if (res.error) {
         toast.error(res.error);
       } else {
@@ -231,7 +204,6 @@ export function DepartmentsView({
                 : d
             )
           );
-          setUnassignedList((prev) => prev.filter((s) => s.id !== selectedStaffId));
         }
         setAssignModalDept(null);
         setSelectedStaffId('');
@@ -241,43 +213,27 @@ export function DepartmentsView({
   };
 
   // Unassign Staff from Department - opens in-app confirmation modal
-  const handleUnassignStaff = (staffId: string, staffName: string) => {
-    setStaffToUnassign({ id: staffId, name: staffName });
+  const handleUnassignStaff = (staffId: string, staffName: string, deptId: string) => {
+    setStaffToUnassign({ id: staffId, name: staffName, deptId });
   };
 
   const confirmUnassignStaff = () => {
     if (!staffToUnassign) return;
 
-    const unassignId = staffToUnassign.id;
-    const unassignName = staffToUnassign.name;
+    const { id: unassignId, name: unassignName, deptId } = staffToUnassign;
 
     startTransition(async () => {
-      const res = await assignStaffDepartmentAction(unassignId, null);
+      const res = await setStaffDepartmentAction(unassignId, deptId, false);
       if (res.error) {
         toast.error(res.error);
       } else {
-        toast.success(`${unassignName} unassigned from department.`);
+        toast.success(`${unassignName} removed from the department.`);
         setDeptList((prev) =>
-          prev.map((d) => {
-            const hasTeacher = d.teachers.some((t) => t.id === unassignId);
-            if (!hasTeacher) return d;
-            const teacher = d.teachers.find((t) => t.id === unassignId);
-            if (teacher) {
-              setUnassignedList((uPrev) => [
-                ...uPrev,
-                {
-                  id: teacher.id,
-                  employee_code: teacher.employee_code,
-                  full_name: teacher.full_name,
-                },
-              ]);
-            }
-            return {
-              ...d,
-              teacherCount: Math.max(0, d.teacherCount - 1),
-              teachers: d.teachers.filter((t) => t.id !== unassignId),
-            };
-          })
+          prev.map((d) =>
+            d.id === deptId
+              ? { ...d, teacherCount: Math.max(0, d.teacherCount - 1), teachers: d.teachers.filter((t) => t.id !== unassignId) }
+              : d,
+          ),
         );
         setStaffToUnassign(null);
         router.refresh();
@@ -301,7 +257,7 @@ export function DepartmentsView({
     );
   });
 
-  const filteredUnassigned = unassignedList.filter((s) => {
+  const filteredUnassigned = candidates.filter((s) => {
     if (!facultySearch.trim()) return true;
     const q = facultySearch.toLowerCase();
     return (
@@ -329,7 +285,7 @@ export function DepartmentsView({
             <span className="text-muted-foreground/40">•</span>
             <span className="inline-flex items-center gap-1.5 font-medium text-foreground/80">
               <span className="h-2 w-2 rounded-full bg-amber-500" />
-              {unassignedList.length} Unassigned Staff
+              {unassignedCount} Unassigned Staff
             </span>
           </div>
         </div>
@@ -470,7 +426,7 @@ export function DepartmentsView({
                             </div>
                             <button
                               type="button"
-                              onClick={() => handleUnassignStaff(t.id, t.full_name)}
+                              onClick={() => handleUnassignStaff(t.id, t.full_name, dept.id)}
                               className="ml-2 text-muted-foreground hover:text-destructive text-sm leading-none"
                               title="Remove from Department"
                             >
@@ -536,7 +492,7 @@ export function DepartmentsView({
                               <span className="truncate max-w-[140px]">{t.full_name}</span>
                               <button
                                 type="button"
-                                onClick={() => handleUnassignStaff(t.id, t.full_name)}
+                                onClick={() => handleUnassignStaff(t.id, t.full_name, dept.id)}
                                 className="ml-0.5 text-muted-foreground hover:text-destructive"
                                 title="Remove"
                               >
@@ -657,7 +613,7 @@ export function DepartmentsView({
         title="Assign Faculty Member"
         description={
           assignModalDept
-            ? `Select an unassigned teacher to assign to ${(deptList.find((d) => d.id === assignModalDept.id) ?? assignModalDept).name_en}.`
+            ? `Select a teacher to add to ${(deptList.find((d) => d.id === assignModalDept.id) ?? assignModalDept).name_en}. Teachers can be in more than one department.`
             : ''
         }
         size="md"
@@ -676,7 +632,7 @@ export function DepartmentsView({
 
           <div data-testid="assign-faculty-select" className="space-y-1.5">
             <div className="flex items-center justify-between text-xs font-medium text-muted-foreground px-0.5">
-              <span>Available Unassigned Faculty ({filteredUnassigned.length})</span>
+              <span>Available Faculty ({filteredUnassigned.length})</span>
               {selectedStaffId && (
                 <button
                   type="button"
@@ -688,12 +644,7 @@ export function DepartmentsView({
               )}
             </div>
 
-            {loadingUnassigned ? (
-              <div className="flex items-center justify-center gap-2 py-8 text-xs text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin text-primary" />
-                <span>Fetching latest faculty...</span>
-              </div>
-            ) : filteredUnassigned.length > 0 ? (
+            {filteredUnassigned.length > 0 ? (
               <div className="max-h-56 overflow-y-auto space-y-1 rounded-lg border p-1">
                 {filteredUnassigned.map((s) => {
                   const isSelected = selectedStaffId === s.id;
@@ -734,9 +685,9 @@ export function DepartmentsView({
               </div>
             ) : (
               <div className="rounded-lg border border-dashed p-6 text-center text-xs text-muted-foreground">
-                {unassignedList.length === 0
-                  ? 'All active teachers are already assigned to departments.'
-                  : 'No unassigned teachers match your search.'}
+                {candidates.length === 0
+                  ? 'Every active teacher is already in this department.'
+                  : 'No teachers match your search.'}
               </div>
             )}
           </div>
@@ -757,7 +708,7 @@ export function DepartmentsView({
             <Button
               type="button"
               onClick={handleAssignStaff}
-              disabled={!selectedStaffId || pending || loadingUnassigned}
+              disabled={!selectedStaffId || pending}
               data-testid="confirm-assign-faculty-button"
             >
               {pending ? 'Assigning…' : 'Assign to Department'}
@@ -791,7 +742,7 @@ export function DepartmentsView({
         title="Remove Faculty Member"
         description={
           staffToUnassign
-            ? `Are you sure you want to remove ${staffToUnassign.name} from this department? They will become unassigned faculty.`
+            ? `Are you sure you want to remove ${staffToUnassign.name} from this department? Their other departments stay as they are.`
             : ''
         }
         confirmLabel="Remove Faculty"

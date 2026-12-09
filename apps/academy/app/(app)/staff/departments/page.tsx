@@ -24,7 +24,7 @@ export default async function DepartmentsPage() {
   // 2. Fetch active staff with their department assignments
   const { data: staffRows, error: staffError } = await supabase
     .from('staff')
-    .select('id, employee_code, full_name, department_id')
+    .select('id, employee_code, full_name')
     .eq('employment_status', 'active')
     .order('full_name', { ascending: true });
 
@@ -33,16 +33,19 @@ export default async function DepartmentsPage() {
   }
 
   const staffList = staffRows ?? [];
+  const { data: memberRows } = await supabase.from('staff_department').select('staff_id, department_id');
+  const members = memberRows ?? [];
+  const byId = new Map(staffList.map((s) => [s.id, s]));
 
-  // 3. Map staff to departments
+  // 3. Map staff to departments; a teacher can be in several.
   const departments: DepartmentItem[] = (deptRows ?? []).map((d) => {
-    const assignedTeachers = staffList
-      .filter((s) => s.department_id === d.id)
-      .map((s) => ({
-        id: s.id,
-        employee_code: s.employee_code,
-        full_name: s.full_name,
-      }));
+    const assignedTeachers = members
+      .filter((m) => m.department_id === d.id)
+      .flatMap((m) => {
+        const s = byId.get(m.staff_id);
+        return s ? [{ id: s.id, employee_code: s.employee_code, full_name: s.full_name }] : [];
+      })
+      .sort((a, b) => a.full_name.localeCompare(b.full_name));
 
     return {
       id: d.id,
@@ -54,18 +57,11 @@ export default async function DepartmentsPage() {
     };
   });
 
-  // 4. Identify unassigned staff
-  const unassignedStaff: UnassignedStaffItem[] = staffList
-    .filter((s) => !s.department_id)
-    .map((s) => ({
-      id: s.id,
-      employee_code: s.employee_code,
-      full_name: s.full_name,
-    }));
+  const allStaff: UnassignedStaffItem[] = staffList.map((s) => ({ id: s.id, employee_code: s.employee_code, full_name: s.full_name }));
 
   return (
     <div className="space-y-6">
-      <DepartmentsView departments={departments} unassignedStaff={unassignedStaff} />
+      <DepartmentsView departments={departments} allStaff={allStaff} />
     </div>
   );
 }
