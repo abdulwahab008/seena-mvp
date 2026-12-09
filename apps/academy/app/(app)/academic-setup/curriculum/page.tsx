@@ -72,11 +72,19 @@ export default async function CurriculumPage({ searchParams }: { searchParams: P
     supabase.from('curriculum_stage').select('id, name, created_at').order('created_at'),
     supabase.from('curriculum_stage_subject').select('stage_id, subject_id, weekly_periods, elective_bucket'),
   ]);
+  // This campus's own class settings: classes it doesn't teach are left out, and its own "goes home after".
+  const { data: campusClasses } = campusId
+    ? await supabase.from('campus_class_level').select('class_level_id, last_period, is_offered').eq('campus_id', campusId)
+    : { data: [] };
+  const own = new Map((campusClasses ?? []).map((r) => [r.class_level_id, r]));
+  const taught = (classLevels ?? [])
+    .filter((c) => own.get(c.id)?.is_offered !== false)
+    .map((c) => ({ ...c, last_period: own.has(c.id) ? own.get(c.id)!.last_period : c.last_period }));
   const { data: streams } = await supabase.from('stream').select('id, name_en, applies_from_ordinal').eq('is_active', true).order('name_en');
   const group = (streams ?? []).find((s) => s.id === groupParam) ?? null;
   // A group's own subjects come on top of the ones every group takes, so its week counts both.
   const commonTotals = Object.fromEntries(
-    (classLevels ?? []).map((c) => [
+    taught.map((c) => [
       c.id,
       weekPeriods((mappings ?? []).filter((m) => m.stream_id === null && m.class_level_id === c.id).map((m) => ({ weeklyPeriods: m.weekly_periods, electiveBucket: m.elective_bucket }))),
     ]),
@@ -100,7 +108,7 @@ export default async function CurriculumPage({ searchParams }: { searchParams: P
   // sections in both shifts gets the shorter week, so its subjects fit either.
   const days = schoolDays(campus?.working_days);
   const weeklyPeriods = Object.fromEntries(
-    (classLevels ?? []).map((c) => {
+    taught.map((c) => {
       const shifts = [...new Set((sections ?? []).filter((s) => s.class_level_id === c.id).map((s) => s.shift))];
       const weeks = (shifts.length ? shifts : ['MORNING']).flatMap((sh) => weeklyTeachingPeriods(sh, days, templates ?? [], rules ?? [], c.last_period) ?? []);
       return [c.id, weeks.length ? Math.min(...weeks) : null];
@@ -140,7 +148,7 @@ export default async function CurriculumPage({ searchParams }: { searchParams: P
             campusId={campusId}
             sessionId={sessionId}
             streamId={group?.id ?? null}
-            classLevels={(classLevels ?? []).filter((c) => !group || c.ordinal >= (group.applies_from_ordinal ?? 0))}
+            classLevels={taught.filter((c) => !group || c.ordinal >= (group.applies_from_ordinal ?? 0))}
             subjects={subjects ?? []}
             mappings={(mappings ?? []).filter((m) => m.stream_id === (group?.id ?? null))}
             weeklyPeriods={weeklyPeriods}
@@ -153,7 +161,7 @@ export default async function CurriculumPage({ searchParams }: { searchParams: P
               <CurriculumMapper
                 campusId={campusId}
                 sessionId={sessionId}
-                classLevels={classLevels ?? []}
+                classLevels={taught}
                 subjects={subjects ?? []}
                 mappings={mappings ?? []}
                 weeklyLoad={weeklyLoad ?? []}

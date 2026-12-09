@@ -77,21 +77,43 @@ export async function renameClassLevel(id: string, name: string): Promise<{ erro
   return { error: null };
 }
 
-export async function setClassLastPeriod(id: string, lastPeriod: number | null): Promise<{ error: string | null }> {
-  const parsed = z.object({ id: z.string().uuid(), lastPeriod: z.number().int().min(1).max(15).nullable() }).safeParse({ id, lastPeriod });
+const campusClassSchema = z.object({
+  campusId: z.string().uuid(),
+  id: z.string().uuid(),
+  lastPeriod: z.number().int().min(1).max(15).nullable(),
+  offered: z.boolean(),
+});
+
+async function saveCampusClass(input: z.input<typeof campusClassSchema>): Promise<{ error: string | null }> {
+  const parsed = campusClassSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input' };
-
   const supabase = await supabaseServer();
-  const { error } = await supabase.rpc('set_class_level_last_period', { p_id: parsed.data.id, p_last_period: parsed.data.lastPeriod });
+  const { error } = await supabase.rpc('set_campus_class_level', {
+    p_campus_id: parsed.data.campusId,
+    p_class_level_id: parsed.data.id,
+    p_last_period: parsed.data.lastPeriod,
+    p_is_offered: parsed.data.offered,
+  });
   if (error) {
-    if (error.message.includes('FORBIDDEN')) return { error: 'Only an Owner or Principal can change when a class goes home.' };
-    return { error: 'Could not save when this class goes home.' };
+    if (error.message.includes('FORBIDDEN')) return { error: 'Only an Owner or this campus\'s Principal can change its classes.' };
+    if (error.message.includes('CLASS_HAS_SECTIONS')) return { error: 'This class has sections here. Remove them first.' };
+    return { error: 'Could not save this class.' };
   }
-
   revalidatePath('/academic-setup/classes-sections');
   revalidatePath('/academic-setup/timetable');
   revalidatePath('/academic-setup/curriculum');
   return { error: null };
+}
+
+/** Whether a campus teaches a class. Its "goes home after" setting is kept as it is. */
+export async function setClassTaughtHere(campusId: string, id: string, lastPeriod: number | null, offered: boolean) {
+  return saveCampusClass({ campusId, id, lastPeriod, offered });
+}
+
+export async function setClassLastPeriod(campusId: string, id: string, lastPeriod: number | null): Promise<{ error: string | null }> {
+  const r = await saveCampusClass({ campusId, id, lastPeriod, offered: true });
+  if (r.error?.startsWith('Only')) return { error: 'Only an Owner or Principal can change when a class goes home.' };
+  return r;
 }
 
 const AssignTeacherSchema = z.object({

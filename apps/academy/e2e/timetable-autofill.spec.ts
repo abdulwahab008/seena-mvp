@@ -120,7 +120,7 @@ test('a class that goes home early has only its own periods, and autofill stops 
   await page.getByTestId('select-last-period').selectOption('2');
   await page.getByTestId('save-last-period').click();
   await expect(page.getByTestId('class-card-1')).toContainText('Home after period 2');
-  const { data: row } = await db.from('class_level').select('last_period').eq('id', level.id).single();
+  const { data: row } = await db.from('campus_class_level').select('last_period').eq('class_level_id', level.id).single();
   expect(row!.last_period).toBe(2);
 
   await page.goto(`/academic-setup/timetable?version=${version.id}&section=${secA.id}`);
