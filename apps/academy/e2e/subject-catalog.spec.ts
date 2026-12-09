@@ -42,6 +42,7 @@ test('Subject catalog, adding new subject, and verifying competency & class curr
   await page.locator('#defaultMarks').fill('100');
   // Robotics is taught in the computer lab.
   await page.getByLabel('Taught in').selectOption('COMPUTER_LAB');
+  await page.getByLabel('Double periods a week').selectOption('1');
 
   // Submit form
   await page.getByRole('button', { name: 'Add Subject' }).last().click();
@@ -51,8 +52,8 @@ test('Subject catalog, adding new subject, and verifying competency & class curr
   await expect(page.getByRole('cell', { name: newName, exact: true })).toBeVisible();
   const { createClient } = await import('@supabase/supabase-js');
   const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
-  const { data: saved } = await admin.from('subject').select('needs_room_type').eq('name_en', newName).single();
-  expect(saved?.needs_room_type).toBe('COMPUTER_LAB');
+  const { data: saved } = await admin.from('subject').select('needs_room_type, double_periods').eq('name_en', newName).single();
+  expect(saved).toEqual({ needs_room_type: 'COMPUTER_LAB', double_periods: 1 });
 
   // 4. Verify Teacher Competency page has active subjects in dropdown
   await page.goto('/academic-setup/competency');

@@ -21,7 +21,7 @@ export default async function SubjectsPage() {
 
   const { data: subjects } = await supabase
     .from('subject')
-    .select('id, code, name_en, subject_type, is_examinable, default_max_marks, is_active, needs_room_type')
+    .select('id, code, name_en, subject_type, is_examinable, default_max_marks, is_active, needs_room_type, double_periods')
     .order('name_en');
 
   return (
