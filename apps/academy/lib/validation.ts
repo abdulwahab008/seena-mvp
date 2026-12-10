@@ -135,6 +135,7 @@ export const createStudentSchema = z.object({
     .max(20)
     .refine((v) => v.trim() === '' || v.replace(/\D/g, '').length === 13, 'B-Form number must have 13 digits.')
     .optional(),
+  sectionId: z.string().uuid().optional().or(z.literal('')),
 });
 export type CreateStudentInput = z.infer<typeof createStudentSchema>;
 
