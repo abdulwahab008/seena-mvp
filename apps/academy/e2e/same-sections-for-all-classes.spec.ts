@@ -14,7 +14,6 @@ test('an owner gives several classes the same sections in one go, and running it
   await form.getByRole('checkbox', { name: 'Class 1', exact: true }).check();
   await form.getByRole('checkbox', { name: 'Class 2', exact: true }).check();
   await expect(form.getByTestId('same-sections-summary')).toHaveText('8 new sections across 2 classes');
-  await page.screenshot({ path: '/private/tmp/claude-501/-Users-apple--claude-spares-spare-XZmcF4/d709385a-2a46-46c7-be60-b2257a87c709/scratchpad/same-sections.png' });
   await form.getByTestId('same-sections-submit').click();
   await expect(page.getByText('Created 8 sections.')).toBeVisible();
 

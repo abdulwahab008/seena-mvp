@@ -124,7 +124,8 @@ test('records a qualification with attached degree document and verifies it afte
   // The copy opens in a new tab from a signed link.
   const popup = page.waitForEvent('popup');
   await phdRow.getByRole('button', { name: 'View copy' }).click();
-  expect((await popup).url()).toContain('staff-docs');
+  const copy = await popup;
+  await expect.poll(() => copy.url()).toContain('staff-docs');
 
   await phdRow.getByRole('button', { name: 'Verify' }).click();
   await expect(page.getByText('Qualification verified.')).toBeVisible();
