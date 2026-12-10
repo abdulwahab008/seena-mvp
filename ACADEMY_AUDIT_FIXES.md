@@ -26,10 +26,10 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 | | Critical | High | Medium | Low | Total |
 | --- | --- | --- | --- | --- | --- |
 | Findings | 4 | 41 | 65 | 28 | 138 |
-| Fixed | 3 | 29 | 12 | 3 | 47 |
-| Partial | 0 | 3 | 1 | 0 | 4 |
+| Fixed | 3 | 30 | 12 | 3 | 48 |
+| Partial | 0 | 4 | 1 | 0 | 5 |
 | Needs owner | 1 | 1 | 1 | 0 | 3 |
-| Open | 0 | 8 | 51 | 25 | 84 |
+| Open | 0 | 6 | 51 | 25 | 82 |
 
 ## Phase 0: stop-ship fixes
 
@@ -185,8 +185,8 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 
 | # | Id | Sev. | Finding | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 41 | UX-02 | High | The menu does not fit the product: 185 items for a principal, nothing remembered | Open |  |
-| 43 | UX-04 | High | Dashboards do not lead to the work; approvals scattered over 20 screens | Open | Started in step 1.8: the teacher dashboard rows now open the register and the mark sheet directly. The approvals inbox and the other role home pages are still to do. |
+| 41 | UX-02 | High | The menu does not fit the product: 185 items for a principal, nothing remembered | Partial | Step 2.19. Done: a section opened by hand stays open and is remembered; pages can be pinned (up to 8) and the last 6 opened are listed under Recent, per person per device; class and subject teachers no longer see Mark Review, Consent, Rooms, Subjects, School Timings, Subjects & Periods or Exam Terms (51 and 49 sidebar items, from 55 and 54). Not done: regrouping the menu from 22 sections to 9, separating set-up pages from daily ones, and merging duplicate pages. That is a product decision in a file the team changes almost daily. See apps/academy/docs/navigation-and-approvals.md. |
+| 43 | UX-04 | High | Dashboards do not lead to the work; approvals scattered over 20 screens | Fixed | Step 2.19 (teacher dashboard rows in step 1.8). New Approvals Inbox at /approvals counts 21 queues for the signed-in person, with the total in the header on every page and a tile on the dashboard; counts follow the same role, campus, not-your-own and whose-turn rules as the deciding functions. Dashboard figures, fee promises due today, unmarked sections and absentees are links; quick actions put each role’s daily work first. The decision itself is still taken on each queue’s own screen, one click from the inbox. Also: an owner whose sign-in carries no campus can now open the Today lists. |
 
 ### Step 2.21: Lists, forms, design consistency
 
