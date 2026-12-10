@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { initiatePayment } from './actions';
 import type { Checkout } from '@/lib/payments/gateways';
 import { t, type Lang } from '@/lib/i18n/messages';
+import { formatPkr } from '@/lib/format-money';
 
 const LABEL: Record<string, string> = { jazzcash: 'JazzCash', easypaisa: 'EasyPaisa', onelink: '1LINK' };
 
@@ -18,7 +19,7 @@ export type PayPanelProps = {
   lang: Lang;
 };
 
-const pkr = (paisa: number) => `PKR ${(paisa / 100).toLocaleString('en-PK', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+const pkr = (paisa: number) => formatPkr(paisa);
 
 function submitRedirect(checkout: Extract<Checkout, { kind: 'redirect' }>) {
   const form = document.createElement('form');

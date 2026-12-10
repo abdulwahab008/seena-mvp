@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Card, CardContent } from '@/components/ui/card';
 import { ActionButton } from '@/components/spec-form';
 import { markAllNotificationsRead } from './actions';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export default async function NotificationsPage() {
   const supabase = await supabaseServer();
@@ -50,6 +51,7 @@ export default async function NotificationsPage() {
           </CardContent>
         </Card>
       )}
+      <LatestOnlyNote shown={notes.length} limit={100} what="notifications" />
     </div>
   );
 }

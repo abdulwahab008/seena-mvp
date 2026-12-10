@@ -4,6 +4,7 @@ import { readMarkEntryOptions } from '@/lib/exams/mark-query';
 import { groupTrend } from '@/lib/exams/trend';
 import { SubjectTrendChart } from '@/components/subject-trend-chart';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { AutoSubmit } from '@/components/ui/auto-submit';
 
 /**
  * FR-J06 for staff. A section's average per subject and term, and any one
@@ -126,6 +127,7 @@ export default async function SubjectAnalyticsPage({ searchParams }: { searchPar
         <button type="submit" className="h-9 rounded-md border px-3" data-testid="analytics-show">
           Show
         </button>
+        <AutoSubmit />
       </form>
 
       <section className="space-y-2" data-testid="section-averages">

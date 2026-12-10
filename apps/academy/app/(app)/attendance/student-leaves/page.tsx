@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DecideButtons } from '@/components/decide-buttons';
 import { decideStudentLeave } from './actions';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const dynamic = 'force-dynamic';
 
@@ -87,6 +88,7 @@ export default async function StudentLeavesPage({ searchParams }: { searchParams
           </TableBody>
         </Table>
       )}
+      <LatestOnlyNote shown={(leaves ?? []).length} limit={200} what="leave requests" first={status === 'pending'} />
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AutoAssignPanel, DeleteHouseButton, HouseForm, MoveForm, PointsForm } from './house-forms';
 import { pickActiveCampus, pickSessionForCampus } from '@/lib/campus-context';
 import { DatePicker } from '@/components/ui/date-picker';
+import { AutoSubmit } from '@/components/ui/auto-submit';
 
 type SearchParams = { from?: string; to?: string };
 const isoDate = /^\d{4}-\d{2}-\d{2}$/;
@@ -63,6 +64,7 @@ export default async function HousesPage({ searchParams }: { searchParams: Promi
             <button type="submit" className="h-9 rounded-md border px-3">
               Show
             </button>
+            <AutoSubmit />
           </form>
           <table className="w-full text-left" data-testid="house-table">
             <thead>

@@ -1,13 +1,14 @@
 import { redirect } from 'next/navigation';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import { FEES_DENIED_HOME, hasFeeAccess } from '@/lib/auth/fee-access';
-import { formatPct } from '@/lib/format-money';
+import { formatPct, formatPkr } from '@/lib/format-money';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ExportCollectionButton } from './export-button';
 import { formatDateTimePk } from '@/lib/dates';
+import { AutoSubmit } from '@/components/ui/auto-submit';
 
-const pkr = (paisa: number) => `PKR ${(paisa / 100).toLocaleString('en-PK')}`;
+const pkr = (paisa: number) => formatPkr(paisa);
 const efficiency = (billed: number, collected: number) => (billed > 0 ? Math.round((1000 * collected) / billed) / 10 : null);
 type SearchParams = { campus?: string; month?: string; class?: string };
 
@@ -97,6 +98,7 @@ export default async function CollectionDashboardPage({ searchParams }: { search
         <button type="submit" className="h-9 rounded-md border px-3">
           Show
         </button>
+        <AutoSubmit />
       </form>
 
       <div className="grid gap-4 sm:grid-cols-4" data-testid="collection-kpis">

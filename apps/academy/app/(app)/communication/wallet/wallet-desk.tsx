@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { topUpWalletAction, checkCampaignCreditGuardAction } from './actions';
 import { formatDateTimePk, formatTimePk } from '@/lib/dates';
+import { formatPkr } from '@/lib/format-money';
 
 interface RateCardItem {
   id: string;
@@ -72,10 +73,7 @@ export function WalletDesk({
   // Mirrors top_up_comm_wallet(): only the owner (or the school's super admin) adds credit.
   const canTopUp = role === 'owner' || role === 'super_admin';
 
-  const balancePkr = (balancePaisa / 100).toLocaleString('en-PK', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+  const balancePkr = formatPkr(balancePaisa, { paisa: 'always', bare: true });
 
   const handleTopUp = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -101,7 +99,7 @@ export function WalletDesk({
           ...prev,
         ]);
         setNotice({
-          text: `Wallet credited with PKR ${amount.toLocaleString()}. New Balance: PKR ${(newBalance / 100).toLocaleString()}`,
+          text: `Wallet credited with ${formatPkr(amount * 100)}. New balance: ${formatPkr(newBalance, { paisa: 'always' })}`,
           type: 'success',
         });
         router.refresh();
@@ -154,7 +152,7 @@ export function WalletDesk({
               <span>{balancePkr}</span>
             </div>
             <div className="text-xs text-muted-foreground mt-2">
-              Exact ledger: <span className="font-mono">{balancePaisa.toLocaleString()} paisa</span>
+              Exact ledger: <span className="font-mono">{balancePaisa.toLocaleString('en-PK')} paisa</span>
             </div>
           </div>
           <div className="mt-6 pt-4 border-t flex items-center justify-between text-xs">
@@ -198,7 +196,7 @@ export function WalletDesk({
                       : 'bg-background hover:bg-muted text-foreground'
                   }`}
                 >
-                  PKR {amt.toLocaleString()}
+                  {formatPkr(amt * 100)}
                 </button>
               ))}
             </div>
@@ -411,10 +409,10 @@ export function WalletDesk({
                       </span>
                     </td>
                     <td className="p-3 font-mono font-bold">
-                      {t.txn_type === 'top_up' ? '+' : '-'} PKR {(t.amount_paisa / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      {t.txn_type === 'top_up' ? '+' : '-'} {formatPkr(t.amount_paisa, { paisa: 'always' })}
                     </td>
                     <td className="p-3 font-mono text-muted-foreground">
-                      PKR {(t.balance_after_paisa / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      {formatPkr(t.balance_after_paisa, { paisa: 'always' })}
                     </td>
                     <td className="p-3 text-foreground">{t.reference}</td>
                   </tr>
@@ -451,7 +449,7 @@ export function WalletDesk({
                     <td className="p-3 uppercase font-semibold">{ms.channel}</td>
                     <td className="p-3 font-mono">{ms.total_units}</td>
                     <td className="p-3 font-mono font-bold text-foreground">
-                      PKR {ms.total_spend_pkr.toLocaleString()}
+                      {formatPkr(ms.total_spend_pkr * 100)}
                     </td>
                   </tr>
                 ))

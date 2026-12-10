@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AccountForm, BackfillButton, CloseYearForm, HeadAccountSelect, OpeningBalancesForm, ReverseButton, SetupChartButton, VoucherForm } from './ledger-forms';
 import { DatePicker } from '@/components/ui/date-picker';
+import { AutoSubmit } from '@/components/ui/auto-submit';
 
 export const dynamic = 'force-dynamic';
 
@@ -177,6 +178,7 @@ async function TrialTab({ asOf }: { asOf: string }) {
         <button type="submit" className="h-9 rounded-md border px-3">
           Show
         </button>
+        <AutoSubmit />
       </form>
       <Table>
         <TableHeader>
@@ -231,6 +233,7 @@ function DateForm({ tab, fields }: { tab: string; fields: { name: string; label:
       <button type="submit" className="h-9 rounded-md border px-3">
         Show
       </button>
+      <AutoSubmit />
     </form>
   );
 }

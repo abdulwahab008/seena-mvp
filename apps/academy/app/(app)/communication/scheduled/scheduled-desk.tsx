@@ -379,7 +379,7 @@ export function ScheduledDesk({ initialData }: Props) {
           <button
             type="button"
             onClick={() => { if (draftId) { setDraftId(null); setTitle(''); setBody(''); } setIsScheduleOpen(true); }}
-            className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 transition-colors shadow-sm"
+            className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors shadow-sm"
           >
             <Plus className="h-4 w-4" />
             Schedule Campaign
@@ -763,7 +763,7 @@ export function ScheduledDesk({ initialData }: Props) {
             <button
               type="button"
               onClick={() => setIsOverrideOpen(true)}
-              className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-indigo-500 transition-colors"
+              className="inline-flex items-center gap-2 rounded-lg bg-primary px-3.5 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
             >
               <Plus className="h-3.5 w-3.5" />
               Add Seasonal Override
@@ -1005,7 +1005,7 @@ export function ScheduledDesk({ initialData }: Props) {
                 <button
                   type="submit"
                   disabled={isPending}
-                  className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-medium text-white hover:bg-indigo-500 transition-colors disabled:opacity-50"
+                  className="rounded-lg bg-primary px-4 py-2 text-xs font-medium text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50"
                 >
                   {isPending ? 'Scheduling...' : 'Save & Register Campaign'}
                 </button>
@@ -1107,7 +1107,7 @@ export function ScheduledDesk({ initialData }: Props) {
                 <button
                   type="submit"
                   disabled={isPending}
-                  className="rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-indigo-500 disabled:opacity-50"
+                  className="rounded-lg bg-primary px-3.5 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
                 >
                   Save Override
                 </button>
@@ -1201,7 +1201,7 @@ export function ScheduledDesk({ initialData }: Props) {
                 <button
                   type="submit"
                   disabled={isPending}
-                  className="rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-indigo-500 disabled:opacity-50"
+                  className="rounded-lg bg-primary px-3.5 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
                 >
                   Update Policy
                 </button>

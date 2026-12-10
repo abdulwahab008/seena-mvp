@@ -16,6 +16,7 @@ import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { CheckCircle2, AlertTriangle } from 'lucide-react';
 import { formatDatePk, todayPk } from '@/lib/dates';
+import { formatPkr } from '@/lib/format-money';
 
 export type CandidateRow = {
   id: string;
@@ -203,7 +204,7 @@ export function IssueTransferCertificate({
                       <span className="text-muted-foreground">Checking dues…</span>
                     ) : hasDues ? (
                       <Badge variant="destructive" dot data-testid="clearance-status-dues">
-                        Dues Outstanding (PKR {totalDuesAmount.toLocaleString()})
+                        Dues Outstanding ({formatPkr(totalDuesAmount * 100)})
                       </Badge>
                     ) : (
                       <Badge variant="success" dot data-testid="clearance-status-cleared">
@@ -232,7 +233,7 @@ export function IssueTransferCertificate({
                                 {clearanceItems.map((item, idx) => (
                                   <tr key={idx} className="text-foreground">
                                     <td className="p-1.5">{item.description}</td>
-                                    <td className="p-1.5 font-mono font-medium">PKR {item.amount.toLocaleString()}</td>
+                                    <td className="p-1.5 font-mono font-medium">{formatPkr(item.amount * 100)}</td>
                                     <td className="p-1.5 text-muted-foreground">{item.days_outstanding} day(s)</td>
                                   </tr>
                                 ))}

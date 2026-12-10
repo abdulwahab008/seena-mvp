@@ -5,6 +5,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CopyStatusButtons, ImportCopiesForm, RegisterCopyForm } from './copy-forms';
+import { AutoSubmit } from '@/components/ui/auto-submit';
 
 type SearchParams = { q?: string; title?: string };
 
@@ -50,6 +51,7 @@ export default async function LibraryCopiesPage({ searchParams }: { searchParams
         <button type="submit" className="h-9 rounded-md border px-3">
           Search
         </button>
+        <AutoSubmit />
       </form>
       {q && (
         <ul className="space-y-1 text-sm" data-testid="copy-title-results">

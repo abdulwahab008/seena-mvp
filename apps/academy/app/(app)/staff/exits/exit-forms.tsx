@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Modal } from '@/components/ui/modal';
+import { SelectFinder } from '@/components/ui/select-finder';
 
 const initial: ExitState = { error: null };
 
@@ -136,6 +137,7 @@ export function StartExitButton({ staff }: { staff: { id: string; name: string }
                 </option>
               ))}
             </select>
+            <SelectFinder />
           </div>
           {staffId && <InitiateExitForm key={staffId} staffId={staffId} />}
         </div>

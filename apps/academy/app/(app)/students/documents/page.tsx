@@ -4,6 +4,8 @@ import { certificateDownloadPath } from '@/lib/certificates/issue';
 import { formatDatePk } from '@/lib/dates';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { AutoSubmit } from '@/components/ui/auto-submit';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const dynamic = 'force-dynamic';
 
@@ -74,6 +76,7 @@ export default async function StudentDocumentsPage({ searchParams }: { searchPar
             <button type="submit" className="h-9 rounded-md border px-3">
               Show
             </button>
+            <AutoSubmit />
           </form>
         </div>
         {(issued ?? []).length === 0 ? (
@@ -121,6 +124,7 @@ export default async function StudentDocumentsPage({ searchParams }: { searchPar
             </TableBody>
           </Table>
         )}
+        <LatestOnlyNote shown={(issued ?? []).length} limit={100} what="certificates" />
       </section>
     </div>
   );

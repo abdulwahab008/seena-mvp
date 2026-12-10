@@ -6,6 +6,9 @@ import { StudentList, type StudentRow } from './student-list';
 import { getCurrentActor } from '@/lib/hr/current-role';
 import { activeCampusFirst } from '@/lib/campus-context';
 import { canReadGuardianIdentity } from '@/lib/students/guardian-identity';
+import { AutoSubmit } from '@/components/ui/auto-submit';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref, pageWindow, parseSort, sortParam } from '@/lib/list-controls';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,7 +18,11 @@ const PAGE_SIZE = 50;
 const SEARCH_BY = { name: 'Student name', father: 'Father name', gr: 'GR number', phone: 'Parent phone', cnic: 'Parent CNIC' } as const;
 type SearchBy = keyof typeof SEARCH_BY;
 
-type Filters = { q?: string; by?: string; cls?: string; gender?: string; category?: string; status?: string; page?: string };
+type Filters = { q?: string; by?: string; cls?: string; gender?: string; category?: string; status?: string; page?: string; sort?: string };
+
+// The columns a heading can order by, and the database column behind each.
+const SORT_COLUMNS = { gr: 'gr_number', name: 'name_en', father: 'father_name_en' } as const;
+const DEFAULT_SORT = { key: 'gr', dir: 'asc' } as const;
 
 const one = <T,>(v: T | T[] | null | undefined) => (Array.isArray(v) ? v[0] : v) ?? null;
 const likeEscape = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
@@ -23,7 +30,8 @@ const likeEscape = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 export default async function StudentsPage({ searchParams }: { searchParams: Promise<Filters> }) {
   const f = await searchParams;
   const status = f.status ?? 'active';
-  const page = Math.max(1, Number(f.page) || 1);
+  const requestedPage = Math.max(1, Number(f.page) || 1);
+  const sort = parseSort(f.sort, ['gr', 'name', 'father'], DEFAULT_SORT);
   const supabase = await supabaseServer();
   const actor = await getCurrentActor();
   // A parent's CNIC is searched only by the roles that handle identity papers. Everyone else is
@@ -68,10 +76,13 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
     }
   }
 
-  const from = (page - 1) * PAGE_SIZE;
+  const from = (requestedPage - 1) * PAGE_SIZE;
+  // The GR number breaks ties, so two students with the same name keep their places from one page to the next.
+  let ordered = query.order(SORT_COLUMNS[sort.key], { ascending: sort.dir === 'asc', nullsFirst: false });
+  if (sort.key !== 'gr') ordered = ordered.order('gr_number');
   const [{ data: campuses }, { data, count }, { data: sections }, { data: categories }] = await Promise.all([
     supabase.from('campus').select('id, code, name').eq('status', 'active').order('code'),
-    query.order('gr_number').range(from, from + PAGE_SIZE - 1),
+    ordered.range(from, from + PAGE_SIZE - 1),
     supabase.from('class_section').select('id, name, campus:campus_id(code), class_level:class_level_id(id, name_en, ordinal)').eq('is_active', true).eq('is_current', true),
     supabase.from('student_lookup').select('id, name').eq('kind', 'category').eq('is_active', true).order('name'),
   ]);
@@ -105,8 +116,11 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
   const classOptions = [...classes.entries()].sort((a, b) => a[1].ordinal - b[1].ordinal);
 
   const total = count ?? 0;
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const hrefFor = (p: number) => `/students?${new URLSearchParams({ ...Object.fromEntries(Object.entries(f).filter((e): e is [string, string] => Boolean(e[1]))), page: String(p) })}`;
+  const pager = pageWindow(total, PAGE_SIZE, requestedPage);
+  const hrefFor = (p: number) => listHref('/students', f, { page: p > 1 ? String(p) : undefined });
+  // A new order starts again from the first page.
+  const sortHref = (order: string) => listHref('/students', f, { sort: order === sortParam(DEFAULT_SORT) ? undefined : order, page: undefined });
+  const isFiltered = Object.entries(f).some(([key, value]) => key !== 'sort' && key !== 'page' && Boolean(value));
   const select = 'h-9 rounded-md border bg-background px-2';
 
   return (
@@ -119,7 +133,10 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
 
       <form method="get" className="space-y-3 rounded-lg border p-4 text-sm print:hidden" data-testid="student-filters">
         <div className="flex flex-wrap items-end gap-2">
-          <select name="by" defaultValue={by} aria-label="Search by" className={select}>
+          {/* Kept across a search or a filter change, so the list stays in the order chosen. */}
+          {f.sort && <input type="hidden" name="sort" value={sortParam(sort)} />}
+          {/* What to search by means nothing until there is something to search for. */}
+          <select name="by" defaultValue={by} aria-label="Search by" className={select} data-no-auto-submit>
             {Object.entries(SEARCH_BY).filter(([k]) => k !== 'cnic' || canSearchCnic).map(([k, label]) => (
               <option key={k} value={k}>
                 {label}
@@ -166,38 +183,21 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
             <option value="left">Left</option>
             <option value="all">All statuses</option>
           </select>
-          {Object.values(f).some(Boolean) && (
+          {isFiltered && (
             <Link href="/students" className="h-9 px-2 leading-9 text-muted-foreground underline">
               Clear
             </Link>
           )}
+          <AutoSubmit />
         </div>
         <p className="text-muted-foreground">
           {total === 1 ? 'There is' : 'There are'} <span className="tabular font-medium text-foreground">{total}</span> {total === 1 ? 'student' : 'students'} matching.
         </p>
       </form>
 
-      <StudentList students={students} offset={from} filtered={Object.values(f).some(Boolean)} />
+      <StudentList students={students} offset={from} filtered={isFiltered} sort={sort} sortHref={sortHref} />
 
-      {pages > 1 && (
-        <nav className="flex items-center justify-between text-sm print:hidden" aria-label="Pages">
-          <span className="text-muted-foreground">
-            Page {page} of {pages}
-          </span>
-          <div className="flex gap-2">
-            {page > 1 && (
-              <Button asChild size="sm" variant="outline">
-                <Link href={hrefFor(page - 1)}>Previous</Link>
-              </Button>
-            )}
-            {page < pages && (
-              <Button asChild size="sm" variant="outline">
-                <Link href={hrefFor(page + 1)}>Next</Link>
-              </Button>
-            )}
-          </div>
-        </nav>
-      )}
+      <Pager window={pager} hrefFor={hrefFor} what={total === 1 ? 'student' : 'students'} />
     </div>
   );
 }

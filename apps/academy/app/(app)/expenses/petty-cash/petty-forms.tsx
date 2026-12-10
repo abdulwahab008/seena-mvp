@@ -17,6 +17,7 @@ import { changeCustodian, createAccount, decideReplenishment, payFromPettyCash, 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { SelectFinder } from '@/components/ui/select-finder';
 
 const selectClass = 'h-10 w-full rounded-md border bg-background px-3 text-sm';
 type Option = { id: string; label: string };
@@ -157,6 +158,7 @@ export function CreateAccountForm({ campuses, staff }: { campuses: Option[]; sta
             </option>
           ))}
         </select>
+        <SelectFinder />
       </div>
       {error && <p role="alert" className="text-sm text-destructive sm:col-span-4">{error}</p>}
       <div className="sm:col-span-4">
@@ -181,6 +183,7 @@ export function CustodianForm({ accountId, staff, current }: { accountId: string
             </option>
           ))}
         </select>
+        <SelectFinder />
         <Button size="sm" variant="outline" disabled={pending || value === current} onClick={() => run(() => changeCustodian(accountId, value), 'Custodian changed.')}>
           Hand over
         </Button>

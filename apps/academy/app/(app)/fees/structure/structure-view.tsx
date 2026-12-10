@@ -12,6 +12,7 @@ import { FEE_FREQUENCIES, MONTH_LABELS } from '@/lib/validation';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
+import { formatPkr } from '@/lib/format-money';
 
 type ClassLevel = { id: string; name_en: string };
 type FeeHead = { id: string; code: string; name_en: string };
@@ -222,7 +223,7 @@ function LinesTable({ lines, editable }: { lines: StructureLineRow[]; editable: 
               <TableCell colSpan={5} className="py-2 font-medium">
                 {className}
                 <span className="ml-2 text-xs font-normal text-muted-foreground">
-                  PKR {(classLines.filter((l) => l.frequency === 'monthly').reduce((t, l) => t + l.amountPaisa, 0) / 100).toLocaleString()} a month
+                  {formatPkr(classLines.filter((l) => l.frequency === 'monthly').reduce((t, l) => t + l.amountPaisa, 0))} a month
                 </span>
               </TableCell>
             </TableRow>,
@@ -235,7 +236,7 @@ function LinesTable({ lines, editable }: { lines: StructureLineRow[]; editable: 
                         {l.headName}
                         {l.groupCode && <span className="ml-1 text-xs text-muted-foreground">({l.groupCode})</span>}
                       </TableCell>
-                      <TableCell className="text-right tabular-nums">PKR {(l.amountPaisa / 100).toLocaleString()}</TableCell>
+                      <TableCell className="text-right tabular-nums">{formatPkr(l.amountPaisa)}</TableCell>
                       <TableCell className="capitalize">{frequencyLabel(l.frequency)}</TableCell>
                       <TableCell className="text-muted-foreground">{monthsLabel(l.billingMonthMask)}</TableCell>
                       <TableCell>

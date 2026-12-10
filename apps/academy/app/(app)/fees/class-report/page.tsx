@@ -9,11 +9,13 @@ import { Button } from '@/components/ui/button';
 import { Stat } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DatePicker } from '@/components/ui/date-picker';
+import { AutoSubmit } from '@/components/ui/auto-submit';
+import { formatRupees } from '@/lib/format-money';
 
 export const dynamic = 'force-dynamic';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const pkr = (paisa: number) => new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 }).format(paisa / 100);
+const pkr = (paisa: number) => formatRupees(paisa);
 const OTHER = [
   { href: '/fees/reports', label: 'Daily collection and closing report' },
   { href: '/fees/defaulters', label: 'Fee defaulter report' },
@@ -66,6 +68,7 @@ export default async function FeeClassReportPage({ searchParams }: { searchParam
         <Button type="submit" size="sm" variant="outline">
           Show
         </Button>
+        <AutoSubmit />
       </form>
       <section aria-label="Summary" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Billed after concessions" value={`PKR ${pkr(billed)}`} />

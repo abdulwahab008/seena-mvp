@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/date-picker';
 import { todayPk } from '@/lib/dates';
+import { formatPkr } from '@/lib/format-money';
 
 type Scheme = { id: string; code: string; name_en: string; calc_type: string; value: number | string };
 
@@ -183,7 +184,7 @@ export function ConcessionAwardView({
             <CardContent className="flex items-center justify-between gap-3 p-3 text-sm">
               <div>
                 <p className="font-medium">
-                  {a.schemeName} — {a.calcType === 'percentage' ? `${a.value}%` : `PKR ${a.value.toLocaleString()}`}{' '}
+                  {a.schemeName} — {a.calcType === 'percentage' ? `${a.value}%` : `${formatPkr(a.value * 100)}`}{' '}
                   <span className="text-muted-foreground" data-testid={`award-status-${a.id}`}>
                     ({a.status})
                   </span>

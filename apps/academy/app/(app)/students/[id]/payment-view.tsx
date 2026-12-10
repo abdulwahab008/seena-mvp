@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { formatPkr } from '@/lib/format-money';
 
 export type PaymentAllocationRow = { challanNo: string; feeHeadCode: string; amountPaisa: number };
 export type PaymentRow = {
@@ -178,7 +179,7 @@ export function PaymentView({
             <div key={p.id} data-testid={`payment-row-${p.id}`} className="rounded-md border space-y-1 p-3 text-sm">
                 <div className="flex items-center justify-between">
                   <span className={reversed ? 'text-muted-foreground line-through' : undefined}>
-                    {p.mode.replace(/_/g, ' ')} · PKR {(p.amountPaisa / 100).toLocaleString()} · {p.valueDate}
+                    {p.mode.replace(/_/g, ' ')} · {formatPkr(p.amountPaisa)} · {p.valueDate}
                     {p.referenceNo && ` · ${p.referenceNo}`}
                   </span>
                   {canReverse && !reversed && <ReversePaymentControl studentId={studentId} paymentId={p.id} />}
@@ -191,12 +192,12 @@ export function PaymentView({
                 )}
                 {p.allocations.length > 0 && (
                   <p className="text-xs text-muted-foreground">
-                    Applied to: {p.allocations.map((a) => `${a.challanNo} (${a.feeHeadCode} PKR ${(a.amountPaisa / 100).toLocaleString()})`).join(', ')}
+                    Applied to: {p.allocations.map((a) => `${a.challanNo} (${a.feeHeadCode} ${formatPkr(a.amountPaisa)})`).join(', ')}
                   </p>
                 )}
                 {unallocated > 0 && (
                   <p className="text-xs text-muted-foreground" data-testid={`payment-credit-${p.id}`}>
-                    PKR {(unallocated / 100).toLocaleString()} held as advance credit, applied automatically to the next challan.
+                    {formatPkr(unallocated)} held as advance credit, applied automatically to the next challan.
                   </p>
                 )}
               </div>

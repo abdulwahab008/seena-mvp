@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DatePicker } from '@/components/ui/date-picker';
 import { allRows } from '@/lib/supabase/all-rows';
+import { AutoSubmit } from '@/components/ui/auto-submit';
 
 export const dynamic = 'force-dynamic';
 
@@ -55,6 +56,7 @@ export default async function WithdrawalRegisterPage({ searchParams }: { searchP
         <button type="submit" className="h-9 rounded-md border px-3">
           Show
         </button>
+        <AutoSubmit />
       </form>
       <div className="grid gap-4 sm:grid-cols-3">
         {[

@@ -44,7 +44,7 @@ export default async function EnquiriesPage() {
           <h1 className="text-2xl font-semibold">Admissions enquiries</h1>
           <p className="text-sm text-muted-foreground">Capture every walk-in, phone, web and referral enquiry.</p>
         </div>
-        <Button asChild size="sm" className="gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm" data-testid="goto-walkin-desk-button">
+        <Button asChild size="sm" className="gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm" data-testid="goto-walkin-desk-button">
           <Link href="/admissions/walk-in">
             <Zap className="h-4 w-4" />
             <span>Go to Walk-in Desk</span>

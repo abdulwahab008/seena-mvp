@@ -12,6 +12,7 @@ import { Modal } from '@/components/ui/modal';
 import { endEnrolment, enrolInBatch, postCoachingCharges, saveBatch } from './actions';
 import { batchSchema, coachingEnrolSchema, postMonthSchema, type BatchInput, type CoachingEnrolInput, type PostMonthInput } from './schema';
 import { DatePicker } from '@/components/ui/date-picker';
+import { SelectFinder } from '@/components/ui/select-finder';
 
 const select = 'h-10 w-full rounded-md border bg-background px-3 text-sm';
 
@@ -56,6 +57,7 @@ export function BatchForm({ campusId, staff, batch, onDone }: { campusId: string
             </option>
           ))}
         </select>
+        <SelectFinder />
       </div>
       <div className="space-y-1">
         <Label htmlFor={id('fee')}>Monthly fee (PKR)</Label>

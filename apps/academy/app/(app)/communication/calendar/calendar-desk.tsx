@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatTimePk, formatDatePk, toPkDate } from '@/lib/dates';
+import { toast } from 'sonner';
 
 interface CampusItem {
   id: string;
@@ -212,10 +213,10 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
       if (res.success) {
         setRecomputeResult(res.result);
       } else {
-        alert(res.error);
+        toast.error(res.error || 'The attendance effect could not be worked out again.');
       }
     } catch (err: any) {
-      alert(err.message);
+      toast.error(err.message || 'The attendance effect could not be worked out again.');
     } finally {
       setIsRecomputing(false);
     }
@@ -704,7 +705,7 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
                         navigator.clipboard.writeText(
                           `${window.location.origin}/api/calendar/feed/${generatedToken}`
                         );
-                        alert('Feed URL copied to clipboard!');
+                        toast.success('Calendar link copied.');
                       }}
                       className="text-xs"
                     >

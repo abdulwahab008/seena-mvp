@@ -2,6 +2,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { GatewayForm } from './gateway-form';
 import { formatDateTimePk } from '@/lib/dates';
+import { formatPkr } from '@/lib/format-money';
 
 export default async function PaymentGatewaysPage() {
   const supabase = await supabaseServer();
@@ -59,7 +60,7 @@ export default async function PaymentGatewaysPage() {
           {(alertRes.data ?? []).map((a) => (
             <div key={a.id} className="flex justify-between border-b py-1" data-testid="payment-alert">
               <span>
-                {a.kind.replace('_', ' ')} — expected {((a.expected_paisa ?? 0) / 100).toLocaleString()} PKR, received {((a.received_paisa ?? 0) / 100).toLocaleString()} PKR
+                {a.kind.replace('_', ' ')} — expected {formatPkr(a.expected_paisa ?? 0)}, received {formatPkr(a.received_paisa ?? 0)}
               </span>
               <span className="text-muted-foreground">{formatDateTimePk(a.created_at)}</span>
             </div>

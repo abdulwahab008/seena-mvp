@@ -6,6 +6,8 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { AutoSubmit } from '@/components/ui/auto-submit';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const dynamic = 'force-dynamic';
 
@@ -43,6 +45,7 @@ export default async function AlumniPage({ searchParams }: { searchParams: Promi
         <Button type="submit" variant="outline">
           Search
         </Button>
+        <AutoSubmit />
       </form>
       {rows.length === 0 ? (
         <EmptyState title="No alumni found" description="Students appear here once their status is graduated or left." />
@@ -76,6 +79,7 @@ export default async function AlumniPage({ searchParams }: { searchParams: Promi
           </TableBody>
         </Table>
       )}
+      <LatestOnlyNote shown={rows.length} limit={300} what="former students by name" first />
     </>
   );
 }

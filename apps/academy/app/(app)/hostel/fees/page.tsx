@@ -5,6 +5,7 @@ import { ActionButton, SpecForm } from '@/components/spec-form';
 import { currentRole, loose, pickCampus, pkr, todayPk } from '@/lib/transport/rpc';
 import { postCharges, receiveDeposit, refundDeposit, saveTariff } from './actions';
 import { DatePicker } from '@/components/ui/date-picker';
+import { AutoSubmit } from '@/components/ui/auto-submit';
 
 export const dynamic = 'force-dynamic';
 
@@ -127,6 +128,7 @@ export default async function HostelFeesPage({ searchParams }: { searchParams: P
             <button type="submit" className="h-9 rounded-md border px-3" data-testid="explain-submit">
               Show
             </button>
+            <AutoSubmit />
           </form>
           {explainError && <p role="alert" className="text-destructive">{explainError}</p>}
           {explain && (

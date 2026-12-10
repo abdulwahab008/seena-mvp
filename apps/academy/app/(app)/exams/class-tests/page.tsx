@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { NewTestForm } from './new-test-form';
 import { CLASS_TEST_ROLES } from './schemas';
+import { AutoSubmit } from '@/components/ui/auto-submit';
 
 export const dynamic = 'force-dynamic';
 
@@ -57,6 +58,7 @@ export default async function ClassTestsPage({ searchParams }: { searchParams: P
         <button type="submit" className="h-9 rounded-md border px-3">
           Show
         </button>
+        <AutoSubmit />
       </form>
       {error ? (
         <p className="text-sm text-destructive">Could not load tests. Try again.</p>

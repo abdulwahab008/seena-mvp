@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { formatPkr } from '@/lib/format-money';
 
 export type ExceptionRow = {
   id: string;
@@ -24,7 +25,7 @@ export type ExceptionRow = {
   date: string | null;
 };
 
-const pkr = (paisa: number | null) => (paisa === null ? '—' : `PKR ${(paisa / 100).toLocaleString('en-PK', { minimumFractionDigits: 2 })}`);
+const pkr = (paisa: number | null) => formatPkr(paisa, { paisa: 'always' });
 
 function ExceptionCard({ importId, row }: { importId: string; row: ExceptionRow }) {
   const router = useRouter();

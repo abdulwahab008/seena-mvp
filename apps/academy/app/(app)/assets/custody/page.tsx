@@ -7,6 +7,7 @@ import { acknowledgeCustodyAction, issueCustodyAction, returnCustodyAction } fro
 import { ClearanceChecker, RequestOtpButton } from './custody-widgets';
 import { DatePicker } from '@/components/ui/date-picker';
 import { allRows } from '@/lib/supabase/all-rows';
+import { AutoSubmit } from '@/components/ui/auto-submit';
 
 type SearchParams = { asof?: string };
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
@@ -137,6 +138,7 @@ export default async function CustodyPage({ searchParams }: { searchParams: Prom
             <button type="submit" className="h-9 rounded-md border px-3" data-testid="asof-show">
               Show
             </button>
+            <AutoSubmit />
           </form>
           {asOf && (
             <div data-testid="asof-result">

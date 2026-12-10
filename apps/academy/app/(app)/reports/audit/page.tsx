@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { formatDateTimePk } from '@/lib/dates';
 import { DatePicker } from '@/components/ui/date-picker';
+import { AutoSubmit } from '@/components/ui/auto-submit';
 
 type SearchParams = { user?: string; from?: string; to?: string };
 
@@ -67,6 +68,7 @@ export default async function ReportAuditPage({ searchParams }: { searchParams: 
         <a href={exportHref} className="inline-flex h-9 items-center rounded-md border px-3 hover:bg-accent" data-testid="export-audit">
           Export this list (CSV)
         </a>
+        <AutoSubmit />
       </form>
 
       {error ? (

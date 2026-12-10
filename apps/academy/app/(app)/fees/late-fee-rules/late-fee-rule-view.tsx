@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/date-picker';
+import { formatPkr } from '@/lib/format-money';
 
 export type RuleRow = {
   id: string;
@@ -164,7 +165,7 @@ function PreviewPanel({ challans }: { challans: ChallanOption[] }) {
       </div>
       {amountPaisa !== null && (
         <p data-testid="late-fee-preview-result" className="text-sm">
-          Late fee: PKR {(amountPaisa / 100).toLocaleString()}
+          Late fee: {formatPkr(amountPaisa)}
         </p>
       )}
     </div>
@@ -202,8 +203,8 @@ export function LateFeeRuleView({
                   )}
                 </span>
                 <span className="text-muted-foreground">
-                  {r.basis === 'percentage' ? `${r.percentage}%` : `PKR ${((r.amountPaisa ?? 0) / 100).toLocaleString()}`}
-                  {r.capPaisa !== null && ` · capped at PKR ${(r.capPaisa / 100).toLocaleString()}`}
+                  {r.basis === 'percentage' ? `${r.percentage}%` : formatPkr(r.amountPaisa ?? 0)}
+                  {r.capPaisa !== null && ` · capped at ${formatPkr(r.capPaisa)}`}
                 </span>
               </CardContent>
             </Card>

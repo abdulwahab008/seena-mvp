@@ -2,8 +2,9 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CreateAccountForm, CustodianForm, DecideButtons, PayForm, ReplenishForm } from './petty-forms';
+import { formatPkr } from '@/lib/format-money';
 
-const pkr = (paisa: number) => `PKR ${(paisa / 100).toLocaleString('en-PK')}`;
+const pkr = (paisa: number) => formatPkr(paisa);
 
 export default async function PettyCashPage() {
   const supabase = await supabaseServer();

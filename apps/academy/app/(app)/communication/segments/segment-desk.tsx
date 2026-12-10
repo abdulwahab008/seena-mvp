@@ -43,6 +43,8 @@ import {
 import { formatDateTimePk, formatDatePk } from '@/lib/dates';
 import { useConfirm } from '@/components/use-confirm';
 import { stripLeadingZeros } from '@/components/ui/input';
+import { toast } from 'sonner';
+import { formatPkr } from '@/lib/format-money';
 
 interface Props {
   initialSegments: MessageSegmentRow[];
@@ -260,7 +262,7 @@ export function DynamicSegmentDesk({
       setSegments((prev) => prev.filter((s) => s.id !== id));
       setStats((prev) => ({ ...prev, totalSegments: prev.totalSegments - 1 }));
     } else {
-      alert(res.error || 'Failed to delete segment');
+      toast.error(res.error || 'The segment could not be deleted.');
     }
   };
 
@@ -464,7 +466,7 @@ export function DynamicSegmentDesk({
                             <div className="flex justify-between">
                               <span className="text-muted-foreground">Threshold:</span>
                               <span className="font-semibold text-foreground">
-                                &gt; PKR {(segment.definition?.min_dues_pkr || 5000).toLocaleString()}
+                                &gt; {formatPkr((segment.definition?.min_dues_pkr || 5000) * 100)}
                               </span>
                             </div>
                             <div className="flex justify-between">
@@ -590,7 +592,7 @@ export function DynamicSegmentDesk({
                         <td className="px-4 py-3 text-foreground font-medium">{snap.recipient_name}</td>
                         <td className="px-4 py-3 font-mono text-muted-foreground">{snap.recipient_phone}</td>
                         <td className="px-4 py-3 font-semibold text-foreground">
-                          {snap.dues_pkr ? `PKR ${Number(snap.dues_pkr).toLocaleString()}` : '—'}
+                          {snap.dues_pkr ? `${formatPkr(Number(snap.dues_pkr) * 100)}` : '—'}
                         </td>
                         <td className="px-4 py-3">
                           {snap.attendance_status ? (
@@ -727,7 +729,7 @@ export function DynamicSegmentDesk({
               <div className="rounded-md border bg-card p-3">
                 <span className="text-muted-foreground">Total Balance Due:</span>
                 <div className="text-lg font-bold text-amber-600 mt-0.5">
-                  PKR {resolveTotalDues.toLocaleString()}
+                  {formatPkr(resolveTotalDues * 100)}
                 </div>
               </div>
             </div>
@@ -752,7 +754,7 @@ export function DynamicSegmentDesk({
                   </div>
                   <div className="text-right">
                     {r.dues_pkr ? (
-                      <div className="font-bold text-amber-600">PKR {Number(r.dues_pkr).toLocaleString()}</div>
+                      <div className="font-bold text-amber-600">{formatPkr(Number(r.dues_pkr) * 100)}</div>
                     ) : r.attendance_status ? (
                       <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase bg-rose-100 text-rose-800">
                         {r.attendance_status}

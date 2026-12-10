@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DatePicker } from '@/components/ui/date-picker';
 import { allRows } from '@/lib/supabase/all-rows';
+import { AutoSubmit } from '@/components/ui/auto-submit';
 
 export const dynamic = 'force-dynamic';
 
@@ -65,6 +66,7 @@ export default async function SalesReportPage({ searchParams }: { searchParams: 
         <button type="submit" className="h-9 rounded-md border px-3">
           Show
         </button>
+        <AutoSubmit />
       </form>
       <div className="mb-6 grid gap-4 sm:grid-cols-4" data-testid="sales-summary">
         <Stat label="Net sales" value={formatPkr(summary.net)} />

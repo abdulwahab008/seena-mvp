@@ -3,8 +3,9 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { RefreshButton, ResolveForm, ThresholdForm } from './controls';
 import { allRows, allRowsFor } from '@/lib/supabase/all-rows';
+import { formatPkr } from '@/lib/format-money';
 
-const pkr = (paisa: number) => `PKR ${(paisa / 100).toLocaleString('en-PK')}`;
+const pkr = (paisa: number) => formatPkr(paisa);
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 const REASON: Record<string, string> = { meets_threshold: 'meets the threshold', below_threshold: 'below the threshold', no_attendance_data: 'no attendance data yet' };
 

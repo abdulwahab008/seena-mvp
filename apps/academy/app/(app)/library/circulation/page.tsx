@@ -7,6 +7,7 @@ import { ReturnDesk } from './return-desk';
 import { RenewButton } from '../reservations/reservation-forms';
 import { RemindOverdueButton } from './remind-overdue-button';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 const todayIso = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
@@ -102,6 +103,7 @@ export default async function LibraryCirculationPage() {
               )}
             </tbody>
           </table>
+          <LatestOnlyNote shown={(loans ?? []).length} limit={200} what="books on loan, soonest due first" first />
         </CardContent>
       </Card>
     </div>

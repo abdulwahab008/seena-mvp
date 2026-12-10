@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Modal } from '@/components/ui/modal';
 import { Textarea } from '@/components/ui/textarea';
+import { SelectFinder } from '@/components/ui/select-finder';
 
 type Option = { id: string; name: string };
 const selectCls = 'h-10 w-full rounded-md border bg-background px-2 text-sm';
@@ -153,6 +154,7 @@ export function AssignControl({ ticketId, assignedTo, staff }: { ticketId: strin
           </option>
         ))}
       </select>
+      <SelectFinder />
     </div>
   );
 }

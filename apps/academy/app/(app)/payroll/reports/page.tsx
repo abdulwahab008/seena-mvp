@@ -7,11 +7,14 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { getStaffOptions } from '../actions';
+import { AutoSubmit } from '@/components/ui/auto-submit';
+import { SelectFinder } from '@/components/ui/select-finder';
+import { formatRupees } from '@/lib/format-money';
 
 export const dynamic = 'force-dynamic';
 
 const ROLES = ['super_admin', 'owner', 'principal', 'hr_manager', 'accountant'];
-const pkr = (paisa: number) => new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 }).format(paisa / 100);
+const pkr = (paisa: number) => formatRupees(paisa);
 const month = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
 const LINKS = [
   { href: '/payroll/runs', label: 'Salary register, pay slips and bank transfer file (open a month)' },
@@ -121,9 +124,11 @@ export default async function PayrollReportsPage({ searchParams }: { searchParam
               </option>
             ))}
           </select>
+          <SelectFinder />
           <Button type="submit" size="sm" variant="outline">
             Show
           </Button>
+          <AutoSubmit />
         </form>
         {staffId &&
           (statement.length === 0 ? (

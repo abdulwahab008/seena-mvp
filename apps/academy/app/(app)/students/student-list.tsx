@@ -1,6 +1,10 @@
 import Link from '@/components/app-link';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { SortableHead } from '@/components/ui/list-controls';
+import type { Sort } from '@/lib/list-controls';
+
+export type StudentSort = Sort<'gr' | 'name' | 'father'>;
 
 export type StudentRow = {
   id: string;
@@ -17,7 +21,20 @@ function localPhone(e164: string) {
   return e164.startsWith('+92') ? `0${e164.slice(3)}` : e164;
 }
 
-export function StudentList({ students, offset, filtered = true }: { students: StudentRow[]; offset: number; filtered?: boolean }) {
+export function StudentList({
+  students,
+  offset,
+  filtered = true,
+  sort,
+  sortHref,
+}: {
+  students: StudentRow[];
+  offset: number;
+  filtered?: boolean;
+  /** Leave both out for a list that is not sortable (a fixed selection, a print view). */
+  sort?: StudentSort;
+  sortHref?: (order: string) => string;
+}) {
   if (students.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
@@ -31,12 +48,12 @@ export function StudentList({ students, offset, filtered = true }: { students: S
       <TableHeader>
         <TableRow>
           <TableHead className="w-10">#</TableHead>
-          <TableHead>Name</TableHead>
-          <TableHead>Father name</TableHead>
+          {sort && sortHref ? <SortableHead label="Name" column="name" sort={sort} href={sortHref} /> : <TableHead>Name</TableHead>}
+          {sort && sortHref ? <SortableHead label="Father name" column="father" sort={sort} href={sortHref} /> : <TableHead>Father name</TableHead>}
           <TableHead>WhatsApp</TableHead>
           <TableHead>Class</TableHead>
           <TableHead>Category</TableHead>
-          <TableHead>GR no.</TableHead>
+          {sort && sortHref ? <SortableHead label="GR no." column="gr" sort={sort} href={sortHref} /> : <TableHead>GR no.</TableHead>}
           <TableHead className="print:hidden">Actions</TableHead>
         </TableRow>
       </TableHeader>

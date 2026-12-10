@@ -10,8 +10,9 @@ import { setUnsettledDays, uploadGatewaySettlement } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { formatPkr } from '@/lib/format-money';
 
-const pkr = (paisa: number) => `PKR ${(paisa / 100).toLocaleString('en-PK')}`;
+const pkr = (paisa: number) => formatPkr(paisa);
 
 export function SettlementUploadForm() {
   const router = useRouter();

@@ -7,6 +7,8 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ExportDrilldownButton } from '../export-button';
 import { formatDateTimePk } from '@/lib/dates';
 import { DatePicker } from '@/components/ui/date-picker';
+import { AutoSubmit } from '@/components/ui/auto-submit';
+import { formatPkr } from '@/lib/format-money';
 
 // FR-S04: the rows behind a dashboard number. Reads the live drill-down views
 // (security_invoker, so the base tables' RLS bounds what comes back).
@@ -22,7 +24,7 @@ type Bucket = (typeof BUCKETS)[number];
 const BUCKET_LABEL: Record<Bucket, string> = { '0_30': '0–30 days', '31_60': '31–60 days', '60_plus': '60+ days' };
 const LIMIT = 5000;
 
-const pkr = (paisa: number) => `PKR ${(paisa / 100).toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const pkr = (paisa: number) => formatPkr(paisa, { paisa: 'always' });
 const todayIso = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
 
 export default async function DrilldownPage({ params, searchParams }: { params: Promise<{ metric: string }>; searchParams: Promise<{ campus?: string; bucket?: string; day?: string }> }) {
@@ -134,6 +136,7 @@ export default async function DrilldownPage({ params, searchParams }: { params: 
               <button type="submit" className="h-9 rounded-md border px-3">
                 Show
               </button>
+              <AutoSubmit />
             </form>
           )}
         </div>

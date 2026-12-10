@@ -4,6 +4,7 @@ import { LibraryEntryForm, RemarkSheet, RemarksRequiredToggle, type SheetRow } f
 import { ActionButton } from '@/components/spec-form';
 import { deleteLibraryEntry } from './actions';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { AutoSubmit } from '@/components/ui/auto-submit';
 
 type SearchParams = { section?: string; term?: string };
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
@@ -72,6 +73,7 @@ export default async function RemarksPage({ searchParams }: { searchParams: Prom
         <button type="submit" className="h-9 rounded-md border px-3">
           Show
         </button>
+        <AutoSubmit />
       </form>
 
       {campusId && <RemarksRequiredToggle campusId={campusId} required={required} />}

@@ -9,6 +9,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { BudgetForm } from './forms';
+import { AutoSubmit } from '@/components/ui/auto-submit';
 
 export const dynamic = 'force-dynamic';
 
@@ -94,6 +95,7 @@ export default async function BudgetsPage({ searchParams }: { searchParams: Prom
           <button type="submit" className="h-9 rounded-md border px-3">
             Show
           </button>
+          <AutoSubmit />
         </form>
 
         {lines.size === 0 ? (

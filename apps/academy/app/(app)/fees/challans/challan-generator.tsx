@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { formatPkr } from '@/lib/format-money';
+import { todayPk } from '@/lib/dates';
 
 export type ChallanRow = {
   id: string;
@@ -53,7 +55,7 @@ function ResultSummary({ result }: { result: GenerateResult }) {
         <ul className="text-muted-foreground">
           {Object.entries(result.previewByClass).map(([className, netPaisa]) => (
             <li key={className}>
-              {className}: PKR {(netPaisa / 100).toLocaleString()}
+              {className}: {formatPkr(netPaisa)}
             </li>
           ))}
         </ul>
@@ -80,7 +82,8 @@ export function ChallanGenerator({
   printPlan?: PrintPlan;
 }) {
   const [pending, startTransition] = useTransition();
-  const [period, setPeriod] = useState(printPlan?.period ?? '');
+  // Starts on this month (school time): the month being billed nine times out of ten.
+  const [period, setPeriod] = useState(printPlan?.period ?? todayPk().slice(0, 7));
   const [result, setResult] = useState<GenerateResult>({ error: null });
   // Audit FIN-13: '' means every class / every section of the chosen class.
   const [classId, setClassId] = useState(printPlan?.classLevelId ?? '');
@@ -264,19 +267,18 @@ export function ChallanGenerator({
                     </span>
                   </span>
                   <span className="text-muted-foreground" data-testid={`challan-net-${c.challanNo}`}>
-                    Net PKR {(c.netPaisa / 100).toLocaleString()} · {c.status.replace('_', ' ')}
+                    Net {formatPkr(c.netPaisa)} · {c.status.replace('_', ' ')}
                   </span>
                 </div>
                 {c.arrearsPaisa > 0 && (
                   <p className="text-xs text-muted-foreground" data-testid={`challan-arrears-${c.challanNo}`}>
-                    Current PKR {((c.grossPaisa - c.concessionPaisa) / 100).toLocaleString()} + Arrears PKR{' '}
-                    {(c.arrearsPaisa / 100).toLocaleString()}
+                    Current {formatPkr(c.grossPaisa - c.concessionPaisa)} + Arrears {formatPkr(c.arrearsPaisa)}
                     {c.arrearsFrom.length > 0 && (
                       <span data-testid={`challan-arrears-source-${c.challanNo}`}>
                         {' '}
                         (incl.{' '}
                         {c.arrearsFrom
-                          .map((s) => `PKR ${(s.amountPaisa / 100).toLocaleString()} from ${s.sessionName}`)
+                          .map((s) => `${formatPkr(s.amountPaisa)} from ${s.sessionName}`)
                           .join(', ')}
                         )
                       </span>

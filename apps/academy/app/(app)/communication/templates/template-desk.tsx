@@ -342,7 +342,7 @@ export function TemplateDesk({
       router.refresh();
       setIsVersionDrawerOpen(false);
     } else {
-      alert(`Publish rejected: ${res.error}`);
+      toast.error(`The template was not published: ${res.error}`);
     }
   };
 

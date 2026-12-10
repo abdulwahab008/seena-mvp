@@ -222,7 +222,7 @@ export function TriggerRulesDesk({ initialData }: Props) {
           <button
             type="button"
             onClick={() => setIsCreateOpen(true)}
-            className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 transition-colors shadow-sm"
+            className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors shadow-sm"
           >
             <Plus className="h-4 w-4" />
             New Trigger Rule
@@ -575,7 +575,7 @@ export function TriggerRulesDesk({ initialData }: Props) {
                   type="button"
                   onClick={handleProcessFires}
                   disabled={isPending}
-                  className="rounded-lg bg-indigo-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-indigo-500 transition-colors disabled:opacity-50"
+                  className="rounded-lg bg-primary px-4 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50"
                 >
                   Dispatch Pending Queue
                 </button>
@@ -697,7 +697,7 @@ export function TriggerRulesDesk({ initialData }: Props) {
                 <button
                   type="submit"
                   disabled={isPending}
-                  className="rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-indigo-500 disabled:opacity-50"
+                  className="rounded-lg bg-primary px-3.5 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
                 >
                   Save Trigger Rule
                 </button>

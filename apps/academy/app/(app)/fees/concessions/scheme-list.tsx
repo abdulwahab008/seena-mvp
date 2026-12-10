@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { setConcessionSchemeActive } from './actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { formatPkr } from '@/lib/format-money';
 
 export type SchemeRow = {
   id: string;
@@ -53,7 +54,7 @@ export function SchemeList({ schemes }: { schemes: SchemeRow[] }) {
                 {!s.is_active && <span className="ml-2 rounded-full border px-2 py-0.5 text-xs text-muted-foreground">inactive</span>}
               </p>
               <p className="text-sm text-muted-foreground">
-                {s.calc_type === 'percentage' ? `${s.value}%` : `PKR ${s.value.toLocaleString()}`} off {s.headNames.join(', ')}
+                {s.calc_type === 'percentage' ? `${s.value}%` : `${formatPkr(s.value * 100)}`} off {s.headNames.join(', ')}
               </p>
             </div>
             <ToggleActiveButton id={s.id} isActive={s.is_active} />

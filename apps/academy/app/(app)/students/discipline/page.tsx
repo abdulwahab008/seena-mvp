@@ -5,6 +5,8 @@ import { PrintButton } from '@/components/print-button';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { AutoSubmit } from '@/components/ui/auto-submit';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const dynamic = 'force-dynamic';
 
@@ -66,6 +68,7 @@ export default async function DisciplineRegisterPage({ searchParams }: { searchP
         <p className="w-full text-muted-foreground">
           There are <span className="tabular font-medium text-foreground">{incidents?.length ?? 0}</span> incidents.
         </p>
+        <AutoSubmit />
       </form>
       {error ? (
         <p className="text-sm text-destructive">Could not load incidents. Try again.</p>
@@ -112,6 +115,7 @@ export default async function DisciplineRegisterPage({ searchParams }: { searchP
           </TableBody>
         </Table>
       )}
+      <LatestOnlyNote shown={(incidents ?? []).length} limit={300} what="incidents" />
     </div>
   );
 }

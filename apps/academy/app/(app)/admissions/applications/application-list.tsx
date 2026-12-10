@@ -35,6 +35,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { DatePicker } from '@/components/ui/date-picker';
 import { ConfirmDialog } from '@/components/ui/modal';
 import { formatDatePk } from '@/lib/dates';
+import { formatPkr } from '@/lib/format-money';
 
 export type DocumentRow = {
   id: string;
@@ -807,7 +808,7 @@ function EnrolmentPanel({
   enrolled: boolean;
   parentName: string | null;
 }) {
-  const feeRupees = (offer.admission_fee_amount).toLocaleString();
+  const feeRupees = (offer.admission_fee_amount).toLocaleString('en-PK');
   const totalReconciledRupees = payments
     .filter((p) => p.status === 'reconciled')
     .reduce((sum, p) => sum + p.amountPaisa / 100, 0);
@@ -816,10 +817,10 @@ function EnrolmentPanel({
   const fundingOptions = [
     ...payments
       .filter((p) => !p.consumed && p.status === 'reconciled')
-      .map((p) => ({ value: `payment:${p.id}`, label: `Payment PKR ${(p.amountPaisa / 100).toLocaleString()} (${p.mode}, reconciled)` })),
+      .map((p) => ({ value: `payment:${p.id}`, label: `Payment ${formatPkr(p.amountPaisa)} (${p.mode}, reconciled)` })),
     ...payments
       .filter((p) => !p.consumed && p.status !== 'reconciled')
-      .map((p) => ({ value: `payment:${p.id}`, label: `Payment PKR ${(p.amountPaisa / 100).toLocaleString()} (${p.mode}, ${p.status})` })),
+      .map((p) => ({ value: `payment:${p.id}`, label: `Payment ${formatPkr(p.amountPaisa)} (${p.mode}, ${p.status})` })),
     ...waivers.filter((w) => !w.consumed).map((w) => ({ value: `waiver:${w.id}`, label: `Waiver — ${w.reason}` })),
   ];
 
@@ -829,11 +830,11 @@ function EnrolmentPanel({
         <p className="text-xs text-muted-foreground">Admission fee: PKR {feeRupees}</p>
         {isFullyCovered ? (
           <span className="inline-flex items-center gap-1 rounded bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
-            ✓ Fee Covered ({totalReconciledRupees >= offer.admission_fee_amount ? `Paid PKR ${totalReconciledRupees.toLocaleString()}` : 'Waived'})
+            ✓ Fee Covered ({totalReconciledRupees >= offer.admission_fee_amount ? `Paid ${formatPkr(totalReconciledRupees * 100)}` : 'Waived'})
           </span>
         ) : (
           <span className="text-xs text-amber-600">
-            Outstanding: PKR {Math.max(0, offer.admission_fee_amount - totalReconciledRupees).toLocaleString()}
+            Outstanding: {formatPkr(Math.max(0, offer.admission_fee_amount - totalReconciledRupees) * 100)}
           </span>
         )}
       </div>
@@ -847,7 +848,7 @@ function EnrolmentPanel({
           {payments.map((p) => (
             <li key={p.id} className="flex items-center gap-2" data-testid={`payment-row-${p.id}`}>
               <span>
-                PKR {(p.amountPaisa / 100).toLocaleString()} · {p.mode} ·{' '}
+                {formatPkr(p.amountPaisa)} · {p.mode} ·{' '}
                 <span data-testid={`payment-status-${p.id}`}>{p.status}</span>
                 {p.consumed && ' · used'}
               </span>
@@ -973,7 +974,7 @@ function CloseApplicationControl({
       if (mode === 'reject') toast.success('Application rejected.');
       else if (result.feeReceivedRupees > 0)
         toast.success(
-          `Application withdrawn. PKR ${result.feeReceivedRupees.toLocaleString()} admission fee was already received: settle it with the family.`
+          `Application withdrawn. ${formatPkr(result.feeReceivedRupees * 100)} admission fee was already received: settle it with the family.`
         );
       else toast.success('Application withdrawn.');
       cancel();
@@ -1093,7 +1094,7 @@ export function ApplicationList({ applications }: { applications: ApplicationRow
             )}
             {a.status === 'withdrawn' && a.payments.length > 0 && (
               <p className="mt-2 border-t pt-2 text-xs text-amber-700 dark:text-amber-400" data-testid={`withdrawn-fee-${a.applicationNo}`}>
-                PKR {(a.payments.reduce((sum, p) => sum + p.amountPaisa, 0) / 100).toLocaleString()} admission fee was received before the
+                {formatPkr(a.payments.reduce((sum, p) => sum + p.amountPaisa, 0))} admission fee was received before the
                 withdrawal. It is still in the accounts as received: settle it with the family.
               </p>
             )}

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Stat } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { AutoSubmit } from '@/components/ui/auto-submit';
 
 export const dynamic = 'force-dynamic';
 
@@ -68,6 +69,7 @@ export default async function ExamFailuresPage({ searchParams }: { searchParams:
         <Button type="submit" size="sm" variant="outline">
           Show
         </Button>
+        <AutoSubmit />
       </form>
       {!term ? (
         <p className="text-sm text-muted-foreground">No exams have been set up yet.</p>

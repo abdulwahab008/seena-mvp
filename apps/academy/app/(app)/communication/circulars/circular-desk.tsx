@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatDatePk, formatTimePk } from '@/lib/dates';
+import { toast } from 'sonner';
 
 interface MessageSegment {
   id: string;
@@ -251,12 +252,12 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
     if (circular.status === 'published') {
       const res = await unpublishCircularAction(circular.id);
       if (!res.success) {
-        alert(res.error);
+        toast.error(res.error || 'The circular could not be taken down.');
       }
     } else {
       const res = await publishCircularAction(circular.id);
       if (!res.success) {
-        alert(res.error);
+        toast.error(res.error || 'The circular could not be published.');
       }
     }
   };

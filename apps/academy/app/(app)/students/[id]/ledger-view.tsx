@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { formatPkr } from '@/lib/format-money';
 
 export type LedgerEntryRow = {
   id: string;
@@ -170,7 +171,7 @@ export function LedgerView({
   return (
     <div className="space-y-2">
       <p className="text-sm font-medium" data-testid="ledger-balance">
-        Balance: PKR {(balancePaisa / 100).toLocaleString()}
+        Balance: {formatPkr(balancePaisa)}
       </p>
       {entries.length === 0 ? (
         <p className="text-sm text-muted-foreground">No ledger entries yet.</p>
@@ -178,7 +179,7 @@ export function LedgerView({
         entries.map((e) => (
           <div key={e.id} data-testid={`ledger-row-${e.id}`} className="rounded-md border flex items-center justify-between p-3 text-sm">
               <span>
-                {e.entryType.replace(/_/g, ' ')} · {e.direction} PKR {(e.amountPaisa / 100).toLocaleString()} · {e.valueDate}
+                {e.entryType.replace(/_/g, ' ')} · {e.direction} {formatPkr(e.amountPaisa)} · {e.valueDate}
                 {e.reversalOfId && ' (reversal)'}
                 {e.isReversed && ' — reversed'}
               </span>

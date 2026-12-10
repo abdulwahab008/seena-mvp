@@ -10,6 +10,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { CostCenterActiveButton, CostCenterForm } from './forms';
 import { DatePicker } from '@/components/ui/date-picker';
+import { AutoSubmit } from '@/components/ui/auto-submit';
 
 export const dynamic = 'force-dynamic';
 
@@ -96,6 +97,7 @@ export default async function CostCentresPage({ searchParams }: { searchParams: 
             <button type="submit" className="h-9 rounded-md border px-3">
               Show
             </button>
+            <AutoSubmit />
           </form>
           {rows.length === 0 ? (
             <p className="text-sm text-muted-foreground">No income or expenses posted in this period.</p>

@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { getExamOfficeScope, one } from '@/lib/exams/office-scope';
 import type { SeatingChart } from '@/lib/exams/seating-html';
 import { SlotPlanner } from './seating-planner';
+import { AutoSubmit } from '@/components/ui/auto-submit';
 
 /**
  * FR-I09. Seating plans for a term's datesheet. Pick a paper, generate its plan
@@ -91,6 +92,7 @@ export default async function SeatingPage({ searchParams }: { searchParams: Prom
         <button type="submit" className="h-9 rounded-md border px-3">
           Show
         </button>
+        <AutoSubmit />
       </form>
 
       {!datesheet ? (

@@ -6,10 +6,11 @@ import { PrintButton } from '@/components/print-button';
 import { Stat } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { allRows } from '@/lib/supabase/all-rows';
+import { formatRupees } from '@/lib/format-money';
 
 export const dynamic = 'force-dynamic';
 
-const pkr = (paisa: number) => new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 }).format(paisa / 100);
+const pkr = (paisa: number) => formatRupees(paisa);
 const OTHER = [
   { href: '/transport/allocations', label: 'Passengers list' },
   { href: '/transport/fleet', label: 'Vehicles report' },

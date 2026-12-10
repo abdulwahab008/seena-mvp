@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { RollCallForm, type Resident } from './roll-call-form';
 import { ROLL_SESSIONS } from './statuses';
 import { DatePicker } from '@/components/ui/date-picker';
+import { AutoSubmit } from '@/components/ui/auto-submit';
 
 export const dynamic = 'force-dynamic';
 
@@ -70,6 +71,7 @@ export default async function HostelRollCallPage({ searchParams }: { searchParam
           <Button type="submit" size="sm" variant="outline">
             Show
           </Button>
+          <AutoSubmit />
         </form>
       </div>
       <section aria-label="Summary" className="grid gap-3 sm:grid-cols-4">

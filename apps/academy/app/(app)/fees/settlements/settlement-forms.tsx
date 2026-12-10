@@ -11,8 +11,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
+import { formatPkr } from '@/lib/format-money';
 
-const pkr = (paisa: number) => `PKR ${(paisa / 100).toLocaleString('en-PK')}`;
+const pkr = (paisa: number) => formatPkr(paisa);
 const selectClass = 'h-10 w-full rounded-md border bg-background px-3 text-sm';
 
 export function ProposeForm() {

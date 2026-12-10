@@ -7,6 +7,9 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DatePicker } from '@/components/ui/date-picker';
+import { AutoSubmit } from '@/components/ui/auto-submit';
+import { formatPkr } from '@/lib/format-money';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const dynamic = 'force-dynamic';
 
@@ -87,6 +90,7 @@ export default async function StockMovementsPage({ searchParams }: { searchParam
         <p className="w-full text-muted-foreground">
           In: <span className="tabular font-medium text-foreground">{totalIn}</span> · Out: <span className="tabular font-medium text-foreground">{totalOut}</span>
         </p>
+        <AutoSubmit />
       </form>
       {error ? (
         <p className="text-sm text-destructive">Could not load stock movements. Try again.</p>
@@ -122,7 +126,7 @@ export default async function StockMovementsPage({ searchParams }: { searchParam
                     {m.qty > 0 ? '+' : ''}
                     {Number(m.qty)} {item?.uom}
                   </TableCell>
-                  <TableCell className="tabular text-right">{m.unit_cost === null ? '' : (m.unit_cost / 100).toLocaleString('en-PK')}</TableCell>
+                  <TableCell className="tabular text-right">{formatPkr(m.unit_cost, { bare: true, empty: '' })}</TableCell>
                   <TableCell>{m.reason_code ?? ''}</TableCell>
                 </TableRow>
               );
@@ -130,6 +134,7 @@ export default async function StockMovementsPage({ searchParams }: { searchParam
           </TableBody>
         </Table>
       )}
+      <LatestOnlyNote shown={(moves ?? []).length} limit={500} what="stock movements in these dates" />
     </div>
   );
 }

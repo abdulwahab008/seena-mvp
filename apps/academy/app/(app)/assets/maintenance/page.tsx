@@ -7,6 +7,7 @@ import { pkr } from '@/lib/rpc-action';
 import { createVendorAction, logMaintenanceAction, setThresholdAction } from './actions';
 import { CloseRepairButton } from './close-button';
 import { allRows } from '@/lib/supabase/all-rows';
+import { formatPkr } from '@/lib/format-money';
 
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 
@@ -85,7 +86,7 @@ export default async function MaintenancePage() {
                 { name: 'fault', label: 'Fault or work done', type: 'textarea' },
                 { name: 'vendorId', label: 'Vendor', type: 'select', options: (vendors.data ?? []).map((v) => ({ value: v.id, label: v.name })) },
                 { name: 'costPkr', label: 'Cost (PKR)', type: 'number', defaultValue: '0' },
-                { name: 'isCapitalised', label: `Capital improvement (above PKR ${(threshold / 100).toLocaleString('en-PK')})`, type: 'checkbox' },
+                { name: 'isCapitalised', label: `Capital improvement (above ${formatPkr(threshold)})`, type: 'checkbox' },
                 { name: 'downtimeFrom', label: 'Downtime from', type: 'date' },
                 { name: 'downtimeTo', label: 'Downtime to', type: 'date' },
                 { name: 'nextServiceDue', label: 'Next service due', type: 'date' },

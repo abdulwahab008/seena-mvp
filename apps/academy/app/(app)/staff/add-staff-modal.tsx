@@ -198,7 +198,7 @@ export function AddStaffModal({
             setOpen(true);
           }}
           data-testid="open-add-staff-modal"
-          className="gap-2 bg-indigo-600 hover:bg-indigo-700 text-white"
+          className="gap-2 bg-primary hover:bg-primary/90 text-primary-foreground"
         >
           <UserPlus className="h-4 w-4" />
           <span>Add staff</span>
@@ -478,7 +478,7 @@ export function AddStaffModal({
                           onClick={() => toggleSubject(sub.id)}
                           className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors cursor-pointer ${
                             isSelected
-                              ? 'bg-indigo-600 text-white border-indigo-600'
+                              ? 'bg-primary text-primary-foreground border-primary'
                               : 'bg-card text-foreground hover:bg-muted border-border'
                           }`}
                         >
@@ -578,7 +578,7 @@ export function AddStaffModal({
                 type="submit"
                 disabled={pending}
                 data-testid="submit-staff-registration"
-                className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground"
               >
                 {pending ? 'Saving…' : 'Add staff'}
               </Button>

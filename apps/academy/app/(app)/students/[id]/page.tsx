@@ -20,6 +20,7 @@ import { formatDatePk } from '@/lib/dates';
 import { PhotoUpload } from '@/components/photo-upload';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { formatPkr } from '@/lib/format-money';
 
 // supabase-js types every embedded to-one relation as a possible array —
 // the FK is unique per enrolment/section row, so it's really ever 0 or 1.
@@ -359,8 +360,8 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
 
       {enrolment && showFees && (
         <div className="grid gap-4 sm:grid-cols-3">
-          <Stat label="Balance due" value={`PKR ${(balancePaisa / 100).toLocaleString()}`} tone={balancePaisa > 0 ? 'text-destructive' : 'text-success'} />
-          <Stat label="Monthly fee" value={feePlanLines.length ? `PKR ${(monthlyPaisa / 100).toLocaleString()}` : 'No fee plan'} />
+          <Stat label="Balance due" value={`${formatPkr(balancePaisa)}`} tone={balancePaisa > 0 ? 'text-destructive' : 'text-success'} />
+          <Stat label="Monthly fee" value={feePlanLines.length ? `${formatPkr(monthlyPaisa)}` : 'No fee plan'} />
           <Stat label="Guardians" value={String((guardianLinks ?? []).length)} />
         </div>
       )}

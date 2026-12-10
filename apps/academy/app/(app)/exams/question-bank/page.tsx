@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ActiveToggle, BankQuestionForm } from './bank-forms';
+import { AutoSubmit } from '@/components/ui/auto-submit';
 
 const TYPE_LABEL: Record<string, string> = { mcq: 'MCQ', short: 'Short', long: 'Long' };
 
@@ -75,6 +76,7 @@ export default async function QuestionBankPage({ searchParams }: { searchParams:
         <Button type="submit" variant="outline">
           Show
         </Button>
+        <AutoSubmit />
       </form>
 
       <Card>

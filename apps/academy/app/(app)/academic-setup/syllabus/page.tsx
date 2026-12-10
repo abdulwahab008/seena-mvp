@@ -3,6 +3,7 @@ import { BOARDS } from '@/lib/validation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CloneForm, UnitForm, UnitList, type UnitRow } from './syllabus-editor';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { AutoSubmit } from '@/components/ui/auto-submit';
 
 type SearchParams = { class?: string; subject?: string; board?: string; session?: string };
 
@@ -65,6 +66,7 @@ export default async function SyllabusPage({ searchParams }: { searchParams: Pro
         <button type="submit" className="h-9 rounded-md border px-3">
           Show
         </button>
+        <AutoSubmit />
       </form>
 
       {campusId && classId && subjectId && sessionId ? (

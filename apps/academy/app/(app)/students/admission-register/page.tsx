@@ -6,6 +6,7 @@ import { PrintButton } from '@/components/print-button';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { loadAdmissionRegister, parseRegisterFilters } from './register';
+import { AutoSubmit } from '@/components/ui/auto-submit';
 
 export const dynamic = 'force-dynamic';
 
@@ -66,6 +67,7 @@ export default async function AdmissionRegisterPage({ searchParams }: { searchPa
             Clear
           </Link>
         )}
+        <AutoSubmit />
       </form>
       {error ? (
         <p className="text-sm text-destructive">{error.message.includes('FORBIDDEN') ? 'You do not have access to the admission register.' : 'Could not load the register. Try again.'}</p>

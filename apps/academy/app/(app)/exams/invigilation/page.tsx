@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { getExamOfficeScope, one } from '@/lib/exams/office-scope';
 import { AddDutyForm, ExclusionForm, RemoveDutyButton, RemoveExclusionButton, RunPanel } from './invigilation-board';
+import { AutoSubmit } from '@/components/ui/auto-submit';
 
 /**
  * FR-I10. Invigilation duties for a term's datesheet: auto-assignment (fewest
@@ -126,6 +127,7 @@ export default async function InvigilationPage({ searchParams }: { searchParams:
           Show
         </button>
         <span className="text-muted-foreground">{campus.name}</span>
+        <AutoSubmit />
       </form>
 
       {!datesheet ? (

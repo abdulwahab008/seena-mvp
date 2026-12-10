@@ -9,6 +9,7 @@ import { ContactForm, DoneButton, TaskForm } from './office-forms';
 import { CATEGORY_LABEL, type ContactInput } from './schema';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { AutoSubmit } from '@/components/ui/auto-submit';
 
 export const dynamic = 'force-dynamic';
 
@@ -68,6 +69,7 @@ export default async function OfficePage({ searchParams }: { searchParams: Promi
               <Button type="submit" variant="outline">
                 Search
               </Button>
+              <AutoSubmit />
             </form>
             {(contactRows ?? []).length === 0 ? (
               <p className="text-sm text-muted-foreground">{q ? 'No contact matches.' : 'No contacts yet.'}</p>

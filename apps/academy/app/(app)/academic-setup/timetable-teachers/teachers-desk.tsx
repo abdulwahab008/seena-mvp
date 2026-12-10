@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Modal } from '@/components/ui/modal';
 import { dayName } from '@/lib/school-days';
 import { cn } from '@/lib/utils';
+import { SelectFinder } from '@/components/ui/select-finder';
 
 export type Section = { id: string; label: string; className: string; classLevelId: string; subjectIds: string[] };
 export type Option = { id: string; label: string };
@@ -99,6 +100,7 @@ export function SectionTeachersGrid({ sections, subjects, teachers, current, can
                   </option>
                 ))}
               </select>
+              <SelectFinder />
             </div>
           ))}
         </div>
@@ -166,6 +168,7 @@ export function BulkAssign({ sections, subjects, teachers }: { sections: Section
               </option>
             ))}
           </select>
+          <SelectFinder />
         </div>
         <div className="space-y-1">
           <Label htmlFor="bulk-subject">Subject</Label>

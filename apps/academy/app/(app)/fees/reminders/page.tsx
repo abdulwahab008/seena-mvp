@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { RuleToggle, SeedButton } from './rule-controls';
 import { formatDateTimePk } from '@/lib/dates';
+import { formatPkr } from '@/lib/format-money';
 
 export default async function RemindersPage() {
   const supabase = await supabaseServer();
@@ -54,7 +55,7 @@ export default async function RemindersPage() {
           {(taskRes.data ?? []).length === 0 && <p className="text-muted-foreground">No calls to make.</p>}
           {(taskRes.data ?? []).map((t) => (
             <p key={t.id}>
-              {t.summary} — PKR {(Number(t.total_due_paisa) / 100).toLocaleString('en-PK')}
+              {t.summary} — {formatPkr(Number(t.total_due_paisa))}
             </p>
           ))}
         </CardContent>

@@ -2,6 +2,7 @@ import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { sessionStatusText, type TranscriptSnapshot } from '@/lib/transcripts/html';
 import { IssueForm } from './issue-form';
+import { AutoSubmit } from '@/components/ui/auto-submit';
 
 /**
  * FR-J13. Find a student, review the cumulative history the transcript will
@@ -58,6 +59,7 @@ export default async function TranscriptsPage({ searchParams }: { searchParams: 
         <button type="submit" className="h-9 rounded-md border px-3" data-testid="transcript-search-go">
           Search
         </button>
+        <AutoSubmit />
       </form>
 
       {q && (

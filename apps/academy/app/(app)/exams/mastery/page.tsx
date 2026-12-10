@@ -3,6 +3,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { readMarkEntryOptions } from '@/lib/exams/mark-query';
 import { summaryLine, uncapturedMessage, type MasterySheet } from '@/lib/exams/mastery';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { AutoSubmit } from '@/components/ui/auto-submit';
 
 /**
  * FR-J07. Which chapters a section, or one student, has not mastered.
@@ -117,6 +118,7 @@ export default async function MasteryPage({ searchParams }: { searchParams: Prom
         <button type="submit" className="h-9 rounded-md border px-3" data-testid="mastery-show">
           Show
         </button>
+        <AutoSubmit />
       </form>
 
       <section className="space-y-4" data-testid="section-mastery">

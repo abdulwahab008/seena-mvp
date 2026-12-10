@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Stat } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DatePicker } from '@/components/ui/date-picker';
+import { AutoSubmit } from '@/components/ui/auto-submit';
 
 export const dynamic = 'force-dynamic';
 
@@ -96,6 +97,7 @@ export default async function LibraryReportsPage({ searchParams }: { searchParam
             <Button type="submit" size="sm" variant="outline">
               Show
             </Button>
+            <AutoSubmit />
           </form>
           {(loans ?? []).length === 0 ? (
             <p className="text-sm text-muted-foreground">No books were issued in this period.</p>

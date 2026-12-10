@@ -2,6 +2,7 @@ import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { PeriodForm } from './period-form';
 import { DatePicker } from '@/components/ui/date-picker';
+import { AutoSubmit } from '@/components/ui/auto-submit';
 
 type SearchParams = { date?: string; slot?: string };
 const STATUS = ['present', 'absent', 'late', 'half_day', 'excused'] as const;
@@ -43,6 +44,7 @@ export default async function PeriodAttendancePage({ searchParams }: { searchPar
         <button type="submit" className="h-9 rounded-md border px-3">
           Show my periods
         </button>
+        <AutoSubmit />
       </form>
 
       <div className="space-y-1 text-sm" data-testid="period-slots">

@@ -5,6 +5,7 @@ import { getCurrentActor } from '@/lib/hr/current-role';
 import { canReadGuardianIdentity } from '@/lib/students/guardian-identity';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { AutoSubmit } from '@/components/ui/auto-submit';
 
 export const dynamic = 'force-dynamic';
 
@@ -66,6 +67,7 @@ export default async function FamilyListPage({ searchParams }: { searchParams: P
           There are <span className="tabular font-medium text-foreground">{rows.length}</span> families
           {q ? ' matching' : ''}.
         </p>
+        <AutoSubmit />
       </form>
       {error ? (
         <p className="text-sm text-destructive">Could not load families. Try again.</p>

@@ -6,6 +6,7 @@ import { ChallanActionsClient } from './challan-actions-client';
 import { PayPanel } from './pay-panel';
 import { getLang } from '@/lib/i18n/server';
 import { t, type MessageKey } from '@/lib/i18n/messages';
+import { formatPkr as formatExactPkr } from '@/lib/format-money';
 
 /**
  * FR-N04: Fee dues view with pay action for parents/guardians.
@@ -211,9 +212,8 @@ export default async function PortalFeesPage({
     .filter((c) => c.status === 'unpaid' || c.status === 'part_paid')
     .reduce((most, c) => Math.max(most, dues.get(c.id)?.payNow ?? c.net_paisa ?? 0), 0);
 
-  const formatPkr = (paisa: number) => {
-    return `PKR ${(paisa / 100).toLocaleString('en-PK', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
-  };
+  // Parents are shown whole rupees.
+  const formatPkr = (paisa: number) => formatExactPkr(paisa, { paisa: 'never' });
 
   return (
     <div className="space-y-6" data-testid="portal-fees-page">

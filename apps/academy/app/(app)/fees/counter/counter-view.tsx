@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ThermalReceipt } from './thermal-receipt';
 import { useConfirm } from '@/components/use-confirm';
+import { formatPkr } from '@/lib/format-money';
 
 type LookupState = {
   challanId: string;
@@ -117,8 +118,8 @@ export function CounterView({ initialChallanNo = '' }: { initialChallanNo?: stri
     if (
       extraPaisa > 0 &&
       !(await ask({
-        title: `Collect PKR ${Number(amount).toLocaleString()}?`,
-        description: `This is PKR ${(extraPaisa / 100).toLocaleString()} more than the PKR ${(lookup.outstandingPaisa / 100).toLocaleString()} due. The extra is kept as advance for this student.`,
+        title: `Collect ${formatPkr(Number(amount) * 100)}?`,
+        description: `This is ${formatPkr(extraPaisa)} more than the ${formatPkr(lookup.outstandingPaisa)} due. The extra is kept as advance for this student.`,
         confirmLabel: 'Collect',
       }))
     )
@@ -269,15 +270,14 @@ export function CounterView({ initialChallanNo = '' }: { initialChallanNo?: stri
               {lookup.studentName} · GR {lookup.grNumber}
             </p>
             <p className="text-muted-foreground">
-              Total PKR {(lookup.netPaisa / 100).toLocaleString()} · Still due PKR{' '}
-              {(lookup.outstandingPaisa / 100).toLocaleString()} · {lookup.status.replace('_', ' ')}
+              Total {formatPkr(lookup.netPaisa)} · Still due {formatPkr(lookup.outstandingPaisa)} · {lookup.status.replace('_', ' ')}
             </p>
             {/* Audit FIN-04: "Still due" is worked out today. When it is more than this challan, say why. */}
             {(lookup.arrearsDuePaisa > 0 || lookup.lateFeePaisa > 0) && (
               <p className="text-xs text-muted-foreground" data-testid="counter-due-breakdown">
-                Still due is this challan PKR {(Math.max(lookup.outstandingPaisa - lookup.arrearsDuePaisa, 0) / 100).toLocaleString()}
-                {lookup.arrearsDuePaisa > 0 && <> + earlier dues PKR {(lookup.arrearsDuePaisa / 100).toLocaleString()}</>}
-                {lookup.lateFeePaisa > 0 && <> (late fee PKR {(lookup.lateFeePaisa / 100).toLocaleString()} included)</>}
+                Still due is this challan {formatPkr(Math.max(lookup.outstandingPaisa - lookup.arrearsDuePaisa, 0))}
+                {lookup.arrearsDuePaisa > 0 && <> + earlier dues {formatPkr(lookup.arrearsDuePaisa)}</>}
+                {lookup.lateFeePaisa > 0 && <> (late fee {formatPkr(lookup.lateFeePaisa)} included)</>}
               </p>
             )}
             <form
@@ -342,7 +342,7 @@ export function CounterView({ initialChallanNo = '' }: { initialChallanNo?: stri
                 </p>
                 <p>{printResult.amountWords}</p>
                 <p className="text-muted-foreground">
-                  Still due after this payment: PKR {(printResult.postPaymentOutstandingPaisa! / 100).toLocaleString()}
+                  Still due after this payment: {formatPkr(printResult.postPaymentOutstandingPaisa!)}
                 </p>
               </div>
             )}

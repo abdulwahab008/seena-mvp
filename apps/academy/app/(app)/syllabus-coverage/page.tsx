@@ -1,6 +1,7 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CoverageRow, type CoverageUnit } from './coverage-row';
+import { AutoSubmit } from '@/components/ui/auto-submit';
 
 type SearchParams = { assignment?: string };
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
@@ -91,6 +92,7 @@ export default async function SyllabusCoveragePage({ searchParams }: { searchPar
           <button type="submit" className="h-9 rounded-md border px-3">
             Show
           </button>
+          <AutoSubmit />
         </form>
       )}
 

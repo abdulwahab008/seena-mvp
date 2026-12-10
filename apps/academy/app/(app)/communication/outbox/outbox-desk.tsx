@@ -24,6 +24,7 @@ import {
 } from '../actions';
 import { formatDatePk, formatTimePk } from '@/lib/dates';
 import { outboxNote } from '@/lib/comm/outbox-note';
+import { toast } from 'sonner';
 
 type Campus = { id: string; code: string; name: string };
 
@@ -137,7 +138,7 @@ export function OutboxDesk({
       setComposeBody('');
       router.refresh();
     } else {
-      alert(`Error creating message: ${res.error}`);
+      toast.error(`The message was not created: ${res.error}`);
     }
   };
 
@@ -172,7 +173,7 @@ export function OutboxDesk({
       setSelectedMessage(null);
       router.refresh();
     } else {
-      alert(`Resolution error: ${res.error}`);
+      toast.error(`The attempt was not resolved: ${res.error}`);
     }
   };
 

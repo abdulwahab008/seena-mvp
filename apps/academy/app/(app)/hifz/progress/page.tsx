@@ -7,6 +7,7 @@ import { PrintButton } from '@/components/print-button';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DatePicker } from '@/components/ui/date-picker';
+import { AutoSubmit } from '@/components/ui/auto-submit';
 
 export const dynamic = 'force-dynamic';
 
@@ -73,6 +74,7 @@ export default async function HifzProgressPage({ searchParams }: { searchParams:
         <Button type="submit" size="sm">
           Search
         </Button>
+        <AutoSubmit />
       </form>
       {error ? (
         <p className="text-sm text-destructive">Could not load lessons. Try again.</p>

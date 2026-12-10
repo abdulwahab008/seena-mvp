@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { createSaleAction } from './actions';
+import { formatPkr } from '@/lib/format-money';
 
 export type SaleItem = { id: string; code: string; name: string; size: string | null; pricePaisa: number; packageRemaining: number };
 
@@ -52,7 +53,7 @@ export function SaleForm({ studentId, items }: { studentId: string; items: SaleI
                 {i.code} · {i.name}
                 {i.size ? ` (${i.size})` : ''}
               </td>
-              <td>PKR {(i.pricePaisa / 100).toLocaleString('en-PK')}</td>
+              <td>{formatPkr(i.pricePaisa)}</td>
               <td>
                 <input
                   aria-label={`Quantity of ${i.code}`}
@@ -86,7 +87,7 @@ export function SaleForm({ studentId, items }: { studentId: string; items: SaleI
           </select>
         </div>
         <p className="text-sm font-medium" data-testid="sale-total">
-          Total PKR {(total / 100).toLocaleString('en-PK')}
+          Total {formatPkr(total)}
         </p>
         <Button type="button" disabled={pending || lines.length === 0} onClick={submit} data-testid="sale-submit">
           Record sale

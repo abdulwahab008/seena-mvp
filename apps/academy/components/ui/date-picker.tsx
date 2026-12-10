@@ -79,7 +79,16 @@ export function DatePicker({
 }: DatePickerProps) {
   const [internalValue, setInternalValue] = React.useState<string>(controlledValue ?? defaultValue ?? '');
   const [open, setOpen] = React.useState(false);
+  const [focused, setFocused] = React.useState(false);
   const containerRef = React.useRef<HTMLDivElement>(null);
+  const inputRef = React.useRef<HTMLInputElement>(null);
+
+  // A date picked from the calendar (or cleared) is set by the component, so the browser raises
+  // no change event for it. Raise one once the new value is in the box: a filter bar listening
+  // on its form (see AutoSubmit) then applies a picked date the same way as a typed one.
+  const announceChange = () => {
+    setTimeout(() => inputRef.current?.dispatchEvent(new Event('change', { bubbles: true })), 0);
+  };
 
   const selectedDate = parseISODate(controlledValue !== undefined ? controlledValue : internalValue);
 
@@ -124,6 +133,7 @@ export function DatePicker({
     }
     onChange?.(iso);
     setOpen(false);
+    announceChange();
   };
 
   const handleClear = (e: React.MouseEvent) => {
@@ -132,6 +142,7 @@ export function DatePicker({
       setInternalValue('');
     }
     onChange?.('');
+    announceChange();
   };
 
   const handleToday = () => {
@@ -147,6 +158,7 @@ export function DatePicker({
     }
     onChange?.(iso);
     setOpen(false);
+    announceChange();
   };
 
   // Calendar calculations
@@ -163,15 +175,29 @@ export function DatePicker({
   }
 
   const currentValue = controlledValue !== undefined ? controlledValue : internalValue;
+  // The box holds 2026-12-10, which is what the forms send. While nobody is typing in it, it
+  // reads "10 Dec 2026" instead; a click or a Tab into it shows the plain value again to edit.
+  const readable = !focused && /^\d{4}-\d{2}-\d{2}$/.test(currentValue) ? formatDisplayDate(currentValue) : '';
 
   return (
     <div ref={containerRef} className={cn('relative inline-block w-full', className)}>
-      <div className="relative flex items-center w-full">
+      <div
+        className={cn(
+          'relative flex items-center w-full',
+          // Drawn by the style sheet, not as page text, so it is never mistaken for a second copy of the value.
+          readable && 'after:pointer-events-none after:absolute after:left-3 after:text-sm after:content-[attr(data-readable)]',
+          readable && disabled && 'after:opacity-50',
+        )}
+        data-readable={readable || undefined}
+      >
         {/* Real input for automation, direct typing, and form submissions */}
         <input
+          ref={inputRef}
           id={id}
           name={name}
           type="text"
+          data-date-field=""
+          title={readable ? `${readable}. Type a date as 15/03/2020, or pick one.` : 'Type a date as 15/03/2020, or pick one.'}
           value={currentValue}
           onChange={(e) => {
             // People here type 15/03/1990; the form wants 1990-03-15.
@@ -188,7 +214,22 @@ export function DatePicker({
             }
           }}
           onClick={() => !disabled && setOpen(true)}
-          onBlur={onBlur}
+          onFocus={() => setFocused(true)}
+          onBlur={() => {
+            setFocused(false);
+            onBlur?.();
+          }}
+          onKeyDown={(e) => {
+            // The calendar is a help, not a trap: Escape puts it away, the down arrow brings it back.
+            if (e.key === 'Escape' && open) {
+              e.stopPropagation();
+              setOpen(false);
+            }
+            if (e.key === 'ArrowDown' && !open && !disabled) {
+              e.preventDefault();
+              setOpen(true);
+            }
+          }}
           placeholder={placeholder}
           disabled={disabled}
           required={required}
@@ -199,7 +240,8 @@ export function DatePicker({
             'file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
             disabled && 'cursor-not-allowed opacity-50',
-            currentValue ? 'font-mono' : ''
+            currentValue ? 'font-mono' : '',
+            readable && 'text-transparent',
           )}
         />
 
@@ -241,6 +283,7 @@ export function DatePicker({
               variant="outline"
               size="sm"
               className="h-7 w-7 p-0 cursor-pointer"
+              aria-label="Previous month"
               onClick={() => {
                 if (viewMonth === 0) {
                   setViewMonth(11);
@@ -256,6 +299,7 @@ export function DatePicker({
             <div className="flex items-center gap-1">
               <select
                 className="h-7 rounded border border-input bg-background px-1.5 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
+                title="Month shown"
                 value={viewMonth}
                 onChange={(e) => setViewMonth(parseInt(e.target.value, 10))}
               >
@@ -268,6 +312,7 @@ export function DatePicker({
 
               <select
                 className="h-7 rounded border border-input bg-background px-1.5 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
+                title="Year shown"
                 value={viewYear}
                 onChange={(e) => setViewYear(parseInt(e.target.value, 10))}
               >
@@ -284,6 +329,7 @@ export function DatePicker({
               variant="outline"
               size="sm"
               className="h-7 w-7 p-0 cursor-pointer"
+              aria-label="Next month"
               onClick={() => {
                 if (viewMonth === 11) {
                   setViewMonth(0);
@@ -332,13 +378,14 @@ export function DatePicker({
                   key={`day-${day}`}
                   type="button"
                   disabled={outOfRange}
+                  aria-pressed={Boolean(isSelected)}
                   onClick={() => handleSelectDay(day)}
                   className={cn(
                     'h-8 w-8 rounded-md text-xs font-medium transition-colors flex items-center justify-center mx-auto cursor-pointer disabled:cursor-not-allowed disabled:opacity-30',
                     isSelected
-                      ? 'bg-indigo-600 text-white font-bold hover:bg-indigo-700'
+                      ? 'bg-primary text-primary-foreground font-bold hover:bg-primary/90'
                       : 'hover:bg-accent hover:text-accent-foreground',
-                    isToday && !isSelected && 'border border-indigo-600 text-indigo-600 font-semibold'
+                    isToday && !isSelected && 'border border-primary text-primary font-semibold'
                   )}
                 >
                   {day}
@@ -352,7 +399,7 @@ export function DatePicker({
             <button
               type="button"
               onClick={handleToday}
-              className="text-indigo-600 dark:text-indigo-400 hover:underline font-medium cursor-pointer"
+              className="text-primary hover:underline font-medium cursor-pointer"
             >
               Today
             </button>

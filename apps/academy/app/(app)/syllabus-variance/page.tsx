@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AckControl, ParentVisibilityToggle, RefreshButton } from './variance-controls';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { allRows } from '@/lib/supabase/all-rows';
+import { AutoSubmit } from '@/components/ui/auto-submit';
 
 type SearchParams = { status?: string };
 const LABEL: Record<string, string> = { behind: 'Behind', on_track: 'On track', no_plan: 'No plan' };
@@ -76,6 +77,7 @@ export default async function SyllabusVariancePage({ searchParams }: { searchPar
         <button type="submit" className="h-9 rounded-md border px-3">
           Filter
         </button>
+        <AutoSubmit />
       </form>
 
       <Card>

@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { formatPkr } from '@/lib/format-money';
 
 export type StudentFeeRow = {
   lineId: string;
@@ -26,7 +27,7 @@ export type StudentFeeRow = {
   reason: string | null;
 };
 
-const pkr = (paisa: number) => `PKR ${(paisa / 100).toLocaleString()}`;
+const pkr = (paisa: number) => formatPkr(paisa);
 
 export function StudentFeesDesk({
   rows,

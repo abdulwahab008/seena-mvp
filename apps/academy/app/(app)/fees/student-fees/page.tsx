@@ -4,6 +4,7 @@ import { getCurrentActor, one } from '@/lib/hr/current-role';
 import { hasFeeAccess } from '@/lib/auth/fee-access';
 import { pickActiveCampus, pickSessionForCampus } from '@/lib/campus-context';
 import { StudentFeesDesk, type StudentFeeRow } from './student-fees-desk';
+import { AutoSubmit } from '@/components/ui/auto-submit';
 
 export const dynamic = 'force-dynamic';
 
@@ -95,6 +96,7 @@ export default async function StudentFeesPage({ searchParams }: { searchParams: 
         <button type="submit" className="h-9 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground">
           Show students
         </button>
+        <AutoSubmit />
       </form>
       {!campus || !session ? (
         <p className="text-sm text-muted-foreground">No active campus or current session found.</p>

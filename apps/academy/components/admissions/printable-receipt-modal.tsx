@@ -5,6 +5,7 @@ import { Printer, CheckCircle2, Building2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
 import { Badge } from '@/components/ui/badge';
+import { formatPkr } from '@/lib/format-money';
 
 export interface PrintableReceiptModalProps {
   open: boolean;
@@ -91,7 +92,7 @@ export function PrintableReceiptModal({ open, onClose, receiptData }: PrintableR
           <div className="border-t border-b py-2 text-xs space-y-1">
             <div className="flex justify-between font-medium">
               <span>Admission & Enrolment Charges</span>
-              <span>PKR {receiptData.feeAmount.toLocaleString()}</span>
+              <span>{formatPkr(receiptData.feeAmount * 100)}</span>
             </div>
             <div className="flex justify-between text-muted-foreground">
               <span>Payment Mode:</span>
@@ -100,7 +101,7 @@ export function PrintableReceiptModal({ open, onClose, receiptData }: PrintableR
             <div className="flex justify-between items-center pt-2 border-t font-bold text-sm">
               <span>Total Received:</span>
               <span className="text-green-700 dark:text-green-400">
-                PKR {receiptData.feeAmount.toLocaleString()}
+                {formatPkr(receiptData.feeAmount * 100)}
               </span>
             </div>
           </div>
@@ -129,7 +130,7 @@ export function PrintableReceiptModal({ open, onClose, receiptData }: PrintableR
           <Button variant="outline" size="sm" onClick={onClose}>
             Close
           </Button>
-          <Button size="sm" onClick={handlePrint} className="gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white">
+          <Button size="sm" onClick={handlePrint} className="gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground">
             <Printer className="h-4 w-4" />
             Print Receipt
           </Button>

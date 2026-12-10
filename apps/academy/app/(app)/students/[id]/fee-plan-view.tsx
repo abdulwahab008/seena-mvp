@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { proposeFeePlanOverride, decideFeePlanOverride, removeFeePlanLine } from '../actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { formatPkr } from '@/lib/format-money';
 
 export type FeePlanLineRow = {
   id: string;
@@ -128,11 +129,11 @@ export function FeePlanView({
           <div key={l.id} data-testid={`fee-plan-line-${l.headCode}`} className="rounded-md border flex items-center justify-between gap-3 p-3 text-sm">
               <div>
                 <p className="font-medium">
-                  {l.headName} — PKR {(l.amountPaisa / 100).toLocaleString()} <span className="text-muted-foreground">({l.frequency})</span>
+                  {l.headName} — {formatPkr(l.amountPaisa)} <span className="text-muted-foreground">({l.frequency})</span>
                 </p>
                 {l.overrideStatus === 'pending_approval' && (
                   <p className="text-xs text-muted-foreground" data-testid={`fee-plan-line-status-${l.headCode}`}>
-                    Pending: PKR {((l.pendingAmountPaisa ?? 0) / 100).toLocaleString()} — {l.overrideReason}
+                    Pending: {formatPkr(l.pendingAmountPaisa ?? 0)} — {l.overrideReason}
                   </p>
                 )}
               </div>

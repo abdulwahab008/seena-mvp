@@ -4,6 +4,7 @@ import { formatInt, formatPaisa } from '@/lib/reports/pdf-layout';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
+import { AutoSubmit } from '@/components/ui/auto-submit';
 
 // FR-S10: this session against a previous one, aligned on month-of-session (index 1 is
 // the month the session starts), with "no data" kept distinct from zero.
@@ -108,6 +109,7 @@ export default async function YearOnYearPage({ searchParams }: { searchParams: P
         <button type="submit" className="h-9 rounded-md border px-3">
           Compare
         </button>
+        <AutoSubmit />
       </form>
 
       {!current || !prior ? (

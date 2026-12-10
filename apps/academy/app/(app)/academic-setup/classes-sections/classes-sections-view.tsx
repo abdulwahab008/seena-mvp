@@ -589,7 +589,7 @@ export function ClassesSectionsView({
             <Button
               type="submit"
               disabled={isCreating}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white"
+              className="bg-primary hover:bg-primary/90 text-primary-foreground"
               data-testid="submit-create-section"
             >
               {isCreating ? 'Adding…' : 'Add section'}
@@ -633,7 +633,7 @@ export function ClassesSectionsView({
             <Button type="button" variant="outline" onClick={() => setClassModalOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={isCreatingClass} className="bg-indigo-600 hover:bg-indigo-700 text-white">
+            <Button type="submit" disabled={isCreatingClass} className="bg-primary hover:bg-primary/90 text-primary-foreground">
               {isCreatingClass ? 'Adding…' : 'Add class'}
             </Button>
           </div>
@@ -667,7 +667,7 @@ export function ClassesSectionsView({
             <Button type="button" variant="outline" onClick={() => setRenaming(null)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={isRenaming} className="bg-indigo-600 hover:bg-indigo-700 text-white">
+            <Button type="submit" disabled={isRenaming} className="bg-primary hover:bg-primary/90 text-primary-foreground">
               {isRenaming ? 'Saving…' : 'Save'}
             </Button>
           </div>
@@ -702,7 +702,7 @@ export function ClassesSectionsView({
             <Button type="button" variant="outline" onClick={() => setDayEnd(null)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={isSavingDayEnd} className="bg-indigo-600 hover:bg-indigo-700 text-white" data-testid="save-last-period">
+            <Button type="submit" disabled={isSavingDayEnd} className="bg-primary hover:bg-primary/90 text-primary-foreground" data-testid="save-last-period">
               {isSavingDayEnd ? 'Saving…' : 'Save'}
             </Button>
           </div>
@@ -733,7 +733,7 @@ export function ClassesSectionsView({
             <Button type="button" variant="outline" onClick={() => setCapacityEdit(null)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={isSavingCapacity} className="bg-indigo-600 hover:bg-indigo-700 text-white" data-testid="save-capacity">
+            <Button type="submit" disabled={isSavingCapacity} className="bg-primary hover:bg-primary/90 text-primary-foreground" data-testid="save-capacity">
               {isSavingCapacity ? 'Saving…' : 'Save'}
             </Button>
           </div>
@@ -787,7 +787,7 @@ export function ClassesSectionsView({
             <Button
               type="submit"
               disabled={isAssigning}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white"
+              className="bg-primary hover:bg-primary/90 text-primary-foreground"
               data-testid="submit-assign-teacher"
             >
               {isAssigning ? 'Saving…' : 'Save'}

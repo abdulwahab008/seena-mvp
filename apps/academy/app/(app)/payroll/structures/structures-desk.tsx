@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { todayPk } from '@/lib/dates';
 import { DatePicker } from '@/components/ui/date-picker';
+import { SelectFinder } from '@/components/ui/select-finder';
 
 interface Props {
   initialStructures: EmployeeSalaryStructureRow[];
@@ -205,6 +206,7 @@ export function StructuresDesk({ initialStructures, staffList, payScales }: Prop
                 </option>
               ))}
             </select>
+            <SelectFinder />
           </div>
 
           <div className="space-y-1.5">

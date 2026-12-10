@@ -9,6 +9,11 @@ import { Button } from '@/components/ui/button';
  * Built on the native <dialog> element rather than a portal + overlay library:
  * showModal() gives focus trapping, ESC-to-close, inert background and the
  * top-layer stacking for free, which is most of what a dialog dependency sells.
+ *
+ * A slip must not throw work away. Once something has been typed or chosen inside the dialog, a
+ * click outside it or the Escape key asks "Close without saving?" first. The close button in
+ * the corner and a form's own Cancel are deliberate, so they close straight away. Pass
+ * `guardUnsaved={false}` for a dialog whose fields are not work to lose (a search, a yes/no).
  */
 export function Modal({
   open,
@@ -21,6 +26,7 @@ export function Modal({
   className,
   hideHeader = false,
   rawChildren = false,
+  guardUnsaved = true,
 }: {
   open: boolean;
   onClose: () => void;
@@ -32,15 +38,33 @@ export function Modal({
   className?: string;
   hideHeader?: boolean;
   rawChildren?: boolean;
+  guardUnsaved?: boolean;
 }) {
   const ref = React.useRef<HTMLDialogElement>(null);
+  // Whether anything has been typed or chosen since the dialog opened.
+  const touched = React.useRef(false);
+  const [asking, setAsking] = React.useState(false);
+  const askingRef = React.useRef(false);
+  askingRef.current = asking;
 
   React.useEffect(() => {
     const el = ref.current;
     if (!el) return;
     if (open && !el.open) el.showModal();
     if (!open && el.open) el.close();
+    // Every opening starts clean, and a dialog that was closed forgets the question.
+    touched.current = false;
+    setAsking(false);
   }, [open]);
+
+  // A slip (outside click, Escape) asks first when there is work to lose; asked twice, it closes.
+  const closeBySlip = React.useCallback(() => {
+    if (guardUnsaved && touched.current && !askingRef.current) {
+      setAsking(true);
+      return;
+    }
+    onClose();
+  }, [guardUnsaved, onClose]);
 
   // ESC fires the dialog's own `cancel`; keep React state in step with it.
   React.useEffect(() => {
@@ -48,11 +72,18 @@ export function Modal({
     if (!el) return;
     const handleCancel = (e: Event) => {
       e.preventDefault();
-      onClose();
+      closeBySlip();
     };
     el.addEventListener('cancel', handleCancel);
     return () => el.removeEventListener('cancel', handleCancel);
-  }, [onClose]);
+  }, [closeBySlip]);
+
+  const markTouched = (e: React.SyntheticEvent) => {
+    const el = e.target as HTMLElement;
+    if (!el.matches?.('input, textarea, select')) return;
+    if (el.closest('[data-not-work]')) return;
+    touched.current = true;
+  };
 
   const width = {
     sm: 'max-w-sm',
@@ -72,8 +103,10 @@ export function Modal({
       )}
       // Clicking the backdrop lands on the dialog element itself, never a child.
       onClick={(e) => {
-        if (e.target === ref.current) onClose();
+        if (e.target === ref.current) closeBySlip();
       }}
+      onInput={markTouched}
+      onChange={markTouched}
     >
       {!hideHeader && (
         <div className="flex shrink-0 items-start justify-between gap-4 border-b px-5 py-4">
@@ -105,6 +138,24 @@ export function Modal({
         >
           <X className="h-4 w-4" />
         </Button>
+      )}
+
+      {asking && (
+        <div
+          role="alert"
+          className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b bg-warning-muted px-5 py-3 text-sm"
+          data-testid="modal-unsaved"
+        >
+          <span>Close without saving? What you entered here will be lost.</span>
+          <span className="flex gap-2">
+            <Button type="button" size="sm" variant="outline" autoFocus onClick={() => setAsking(false)} data-testid="modal-keep-editing">
+              Keep editing
+            </Button>
+            <Button type="button" size="sm" variant="destructive" onClick={onClose} data-testid="modal-discard">
+              Discard changes
+            </Button>
+          </span>
+        </div>
       )}
 
       {children ? (
@@ -167,6 +218,8 @@ export function ConfirmDialog({
       title={title}
       description={description}
       size="sm"
+      // The only thing typed here is the confirmation word, which is not work to lose.
+      guardUnsaved={false}
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose} disabled={pending}>

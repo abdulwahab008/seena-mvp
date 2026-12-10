@@ -253,7 +253,7 @@ export function WalkInForm({
       {/* Top Breadcrumb & Minimal Context */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b pb-3">
         <div className="flex items-center gap-3">
-          <div className="h-9 w-9 rounded-lg bg-indigo-600 flex items-center justify-center text-white shadow-sm shrink-0">
+          <div className="h-9 w-9 rounded-lg bg-primary flex items-center justify-center text-primary-foreground shadow-sm shrink-0">
             <Zap className="h-5 w-5 fill-white" />
           </div>
           <div>
@@ -430,7 +430,7 @@ export function WalkInForm({
                             aria-pressed={gender === g}
                             data-testid={`walkin-gender-${g}`}
                             className={`flex-1 h-8 text-xs capitalize ${
-                              gender === g ? 'bg-indigo-600 text-white' : ''
+                              gender === g ? 'bg-primary text-primary-foreground' : ''
                             }`}
                           >
                             {g}
@@ -678,7 +678,7 @@ export function WalkInForm({
                   <Button
                     type="submit"
                     disabled={pending || !sectionId || !dob || !childName || !parentName || !phone || admissionFee === '' || (paymentMode !== 'cash' && !paymentReference.trim()) || (needsFatherName && !fatherName.trim())}
-                    className="bg-indigo-600 hover:bg-indigo-700 text-white min-w-[220px]"
+                    className="bg-primary hover:bg-primary/90 text-primary-foreground min-w-[220px]"
                     data-testid="walkin-submit-btn"
                   >
                     {pending ? (

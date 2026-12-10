@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import type { Database } from '@/lib/database.types';
 import { DatePicker } from '@/components/ui/date-picker';
+import { AutoSubmit } from '@/components/ui/auto-submit';
 
 export const dynamic = 'force-dynamic';
 
@@ -78,6 +79,7 @@ export default async function EmailLogPage({ searchParams }: { searchParams: Pro
         <Button type="submit" variant="outline">
           Filter
         </Button>
+        <AutoSubmit />
       </form>
       {error ? (
         <EmptyState title="Could not load the email log" description="Refresh the page to try again." />

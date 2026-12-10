@@ -6,6 +6,7 @@ import { pkr } from '@/lib/rpc-action';
 import { PrintButton } from '@/components/print-button';
 import { Stat } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { AutoSubmit } from '@/components/ui/auto-submit';
 
 export const dynamic = 'force-dynamic';
 
@@ -129,6 +130,7 @@ export default async function HostelReportsPage({ searchParams }: { searchParams
             <button type="submit" className="h-8 rounded-md border px-3">
               Show
             </button>
+            <AutoSubmit />
           </form>
         </div>
         {shown.length === 0 ? (

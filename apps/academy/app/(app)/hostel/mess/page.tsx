@@ -6,6 +6,7 @@ import { loose, pickCampus, todayPk } from '@/lib/transport/rpc';
 import { decideAway, recordAway } from './actions';
 import { MenuEditor, type MenuSlot } from './menu-editor';
 import { DatePicker } from '@/components/ui/date-picker';
+import { AutoSubmit } from '@/components/ui/auto-submit';
 
 export const dynamic = 'force-dynamic';
 
@@ -64,6 +65,7 @@ export default async function MessPage({ searchParams }: { searchParams: Promise
               Show
             </button>
             {publishedAt ? <Badge variant="success">published {new Date(publishedAt).toLocaleString('en-GB', { timeZone: 'Asia/Karachi' })}</Badge> : <Badge variant="outline">draft</Badge>}
+            <AutoSubmit />
           </form>
           <MenuEditor key={week + String(!!publishedAt)} campusId={campus.id} weekStart={week} initial={slots} published={!!publishedAt} />
         </CardContent>

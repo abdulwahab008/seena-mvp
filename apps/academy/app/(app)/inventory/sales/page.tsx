@@ -7,6 +7,7 @@ import { ActionForm } from '@/components/action-form';
 import { pkr } from '@/lib/rpc-action';
 import { SaleForm, type SaleItem } from './sale-form';
 import { grantPackageItem, returnItemAction } from './actions';
+import { AutoSubmit } from '@/components/ui/auto-submit';
 
 type SearchParams = { gr?: string };
 
@@ -54,6 +55,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
             <button type="submit" className="h-9 rounded-md border px-3" data-testid="find-student">
               Find student
             </button>
+            <AutoSubmit />
           </form>
           {gr && !student && <p className="text-sm text-muted-foreground">No student with that GR number at your campus.</p>}
           {student && (

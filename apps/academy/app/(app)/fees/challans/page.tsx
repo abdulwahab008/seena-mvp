@@ -3,6 +3,7 @@ import { ChallanGenerator, type ChallanRow, type BatchErrorRow, type BatchRow, t
 import { planChallanPrint } from '@/lib/challan/print-plan';
 import { ChallanTemplateForm, type ChallanTemplateData } from './challan-template-form';
 import { pickActiveCampus, pickSessionForCampus } from '@/lib/campus-context';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 type ChallanQueryRow = {
   id: string;
@@ -181,6 +182,7 @@ export default async function ChallansPage({ searchParams }: { searchParams: Pro
             </div>
           )}
           <ChallanGenerator campusId={campus.id} sessionId={session.id} batch={batch} batchErrors={batchErrors} challans={challans} classes={classes} printPlan={printPlan} />
+          <LatestOnlyNote shown={challans.length} limit={100} what="challans. Find any other from the student's page or the fee counter" />
         </>
       ) : (
         <p className="text-sm text-muted-foreground">No active campus or current session found.</p>

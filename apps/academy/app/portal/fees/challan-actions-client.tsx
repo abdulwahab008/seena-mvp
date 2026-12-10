@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { formatPkr as formatExactPkr } from '@/lib/format-money';
 
 type ChallanLine = {
   id: string;
@@ -38,9 +39,8 @@ type ChallanModalProps = {
 export function ChallanActionsClient({ challan }: ChallanModalProps) {
   const [showSlip, setShowSlip] = useState(false);
 
-  const formatPkr = (paisa: number) => {
-    return `PKR ${(paisa / 100).toLocaleString('en-PK', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
-  };
+  // Parents are shown whole rupees.
+  const formatPkr = (paisa: number) => formatExactPkr(paisa, { paisa: 'never' });
 
   const isOverdue =
     challan.status !== 'paid' &&

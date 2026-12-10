@@ -3,6 +3,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CoverUpload, TitleForm } from './title-forms';
 import { ReserveSelfButton } from '../reservations/reservation-forms';
+import { AutoSubmit } from '@/components/ui/auto-submit';
 
 type SearchParams = { q?: string; edit?: string };
 
@@ -40,6 +41,7 @@ export default async function LibraryTitlesPage({ searchParams }: { searchParams
         <button type="submit" className="h-9 rounded-md border px-3">
           Search
         </button>
+        <AutoSubmit />
       </form>
 
       {isStaff && (

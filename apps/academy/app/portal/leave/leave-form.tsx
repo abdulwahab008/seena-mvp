@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
+import { SelectFinder } from '@/components/ui/select-finder';
 
 const CATEGORIES = ['medical', 'family', 'travel', 'religious', 'other'] as const;
 const selectClass = 'h-10 w-full rounded-md border bg-background px-3 text-sm';
@@ -64,6 +65,7 @@ export function LeaveForm({ lang, students }: { lang: Lang; students: { enrolmen
             </option>
           ))}
         </select>
+        <SelectFinder />
         {errors.enrolmentId && <p className="text-sm text-destructive">{msg(errors.enrolmentId.message)}</p>}
       </div>
       <div className="grid gap-4 sm:grid-cols-2">

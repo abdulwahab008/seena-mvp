@@ -3,6 +3,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PaperForm, type ScopeUnit } from './paper-form';
+import { AutoSubmit } from '@/components/ui/auto-submit';
 
 type SearchParams = { class?: string; subject?: string };
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
@@ -70,6 +71,7 @@ export default async function PapersPage({ searchParams }: { searchParams: Promi
             <button type="submit" className="h-9 rounded-md border px-3">
               Show chapters
             </button>
+            <AutoSubmit />
           </form>
           <PaperForm key={`${classId}-${subjectId}`} units={units} sections={sections} />
         </CardContent>

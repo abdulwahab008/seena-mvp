@@ -226,7 +226,7 @@ export function TaxSlabsDesk({ initialSlabs }: Props) {
                           <span className="text-slate-400">&rarr;</span>
                           <span>{s.upper_bound_paisa ? formatPkr(s.upper_bound_paisa) : 'Above'}</span>
                           {isActive && (
-                            <Badge className="ml-2 bg-blue-600 text-white text-[10px] px-1.5 py-0">
+                            <Badge className="ml-2 bg-primary text-primary-foreground text-[10px] px-1.5 py-0">
                               Active Bracket
                             </Badge>
                           )}

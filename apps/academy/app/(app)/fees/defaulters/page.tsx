@@ -7,23 +7,33 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ExportDefaultersButton } from './export-button';
 import { PromiseButton, WriteOffButton } from '../commitments/commitment-forms';
 import { formatDateTimePk } from '@/lib/dates';
+import { AutoSubmit } from '@/components/ui/auto-submit';
+import { Pager, SortLink } from '@/components/ui/list-controls';
+import { ariaSort, listHref, pageWindow, parseSort, sortParam } from '@/lib/list-controls';
 
 const PAGE = 50;
 const BUCKETS = ['1-30', '31-60', '61-90', '90+'] as const;
 type Bucket = (typeof BUCKETS)[number];
-type SearchParams = { bucket?: string; class?: string; hardship?: string; offset?: string };
+type SearchParams = { bucket?: string; class?: string; hardship?: string; offset?: string; sort?: string };
+
+// The columns a heading can order by, and the view column behind each.
+const SORT_COLUMNS = { days: 'days_overdue', outstanding: 'outstanding_paisa', student: 'student_name', gr: 'gr_number', due: 'oldest_due_date' } as const;
+const DEFAULT_SORT = { key: 'days', dir: 'desc' } as const;
 
 export default async function DefaultersPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const sp = await searchParams;
   const bucket = BUCKETS.find((b) => b === sp.bucket) as Bucket | undefined;
   const includeHardship = sp.hardship === 'show';
   const offset = Math.max(0, Number(sp.offset ?? 0) || 0);
+  const sort = parseSort(sp.sort, ['days', 'outstanding', 'student', 'gr', 'due'], DEFAULT_SORT);
   const supabase = await supabaseServer();
 
   let q = supabase
     .from('v_fee_defaulter')
     .select('enrolment_id, gr_number, student_name, guardian_phone, outstanding_paisa, oldest_due_date, days_overdue, bucket, has_active_concession, refreshed_at, class_id', { count: 'exact' })
-    .order('days_overdue', { ascending: false })
+    .order(SORT_COLUMNS[sort.key], { ascending: sort.dir === 'asc' })
+    // The enrolment breaks ties, so rows keep their places from one page to the next.
+    .order('enrolment_id')
     .range(offset, offset + PAGE - 1);
   if (bucket) q = q.eq('bucket', bucket);
   if (sp.class) q = q.eq('class_id', sp.class);
@@ -39,11 +49,12 @@ export default async function DefaultersPage({ searchParams }: { searchParams: P
 
   const receivable = (totals ?? []).reduce((s, t) => s + Number(t.outstanding_paisa), 0);
   const refreshed = rows?.[0]?.refreshed_at ?? null;
-  const qs = (extra: Record<string, string | undefined>) => {
-    const p = new URLSearchParams({ ...(bucket ? { bucket } : {}), ...(sp.class ? { class: sp.class } : {}), ...(includeHardship ? { hardship: 'show' } : {}), ...extra } as Record<string, string>);
-    for (const [k, v] of [...p.entries()]) if (!v) p.delete(k);
-    return p.toString();
-  };
+  const current = { bucket, class: sp.class, hardship: includeHardship ? 'show' : undefined, sort: sp.sort ? sortParam(sort) : undefined };
+  const qs = (extra: Record<string, string | undefined>) => listHref('', current, extra).replace(/^\?/, '');
+  const pager = pageWindow(count ?? 0, PAGE, Math.floor(offset / PAGE) + 1);
+  const pageHref = (p: number) => listHref('/fees/defaulters', current, { offset: p > 1 ? String((p - 1) * PAGE) : undefined });
+  // A new order starts again from the first page.
+  const sortHref = (order: string) => listHref('/fees/defaulters', current, { sort: order === sortParam(DEFAULT_SORT) ? undefined : order, offset: undefined });
 
   return (
     <div className="space-y-6">
@@ -77,6 +88,7 @@ export default async function DefaultersPage({ searchParams }: { searchParams: P
       </div>
 
       <form method="get" className="flex flex-wrap items-end gap-3 text-sm">
+        {sp.sort && <input type="hidden" name="sort" value={sortParam(sort)} />}
         <label className="space-y-1">
           <span>Class</span>
           <select name="class" defaultValue={sp.class ?? ''} className="h-9 rounded-md border bg-background px-2">
@@ -101,6 +113,7 @@ export default async function DefaultersPage({ searchParams }: { searchParams: P
           <input type="checkbox" name="hardship" value="show" defaultChecked={includeHardship} /> Include hardship
         </label>
         <button className="h-9 rounded-md border px-3 hover:bg-accent">Apply</button>
+        <AutoSubmit />
       </form>
 
       {(rows ?? []).length === 0 ? (
@@ -110,11 +123,21 @@ export default async function DefaultersPage({ searchParams }: { searchParams: P
           <table className="w-full min-w-[900px] text-sm">
             <thead className="bg-muted/50 text-left">
               <tr>
-                <th className="p-2">GR</th>
-                <th className="p-2">Student</th>
-                <th className="p-2">Outstanding</th>
-                <th className="p-2">Oldest due</th>
-                <th className="p-2">Days</th>
+                <th className="p-2" aria-sort={ariaSort(sort, 'gr')}>
+                  <SortLink label="GR" column="gr" sort={sort} href={sortHref} />
+                </th>
+                <th className="p-2" aria-sort={ariaSort(sort, 'student')}>
+                  <SortLink label="Student" column="student" sort={sort} href={sortHref} />
+                </th>
+                <th className="p-2" aria-sort={ariaSort(sort, 'outstanding')}>
+                  <SortLink label="Outstanding" column="outstanding" sort={sort} href={sortHref} firstDir="desc" />
+                </th>
+                <th className="p-2" aria-sort={ariaSort(sort, 'due')}>
+                  <SortLink label="Oldest due" column="due" sort={sort} href={sortHref} />
+                </th>
+                <th className="p-2" aria-sort={ariaSort(sort, 'days')}>
+                  <SortLink label="Days" column="days" sort={sort} href={sortHref} firstDir="desc" />
+                </th>
                 <th className="p-2">Bucket</th>
                 <th className="p-2">Guardian</th>
                 <th className="p-2" />
@@ -147,15 +170,7 @@ export default async function DefaultersPage({ searchParams }: { searchParams: P
         </div>
       )}
 
-      <div className="flex items-center justify-between text-sm">
-        <span className="text-muted-foreground">
-          {count ? `Showing ${offset + 1}–${offset + (rows ?? []).length} of ${count}` : 'No students'}
-        </span>
-        <span className="flex gap-3">
-          {offset > 0 && <Link href={`?${qs({ offset: String(Math.max(0, offset - PAGE)) })}`}>Previous</Link>}
-          {offset + PAGE < (count ?? 0) && <Link href={`?${qs({ offset: String(offset + PAGE) })}`}>Next</Link>}
-        </span>
-      </div>
+      <Pager window={pager} hrefFor={pageHref} what={count === 1 ? 'student' : 'students'} />
 
       <ExportDefaultersButton classId={sp.class || undefined} bucket={bucket} hideHardship={!includeHardship} />
     </div>

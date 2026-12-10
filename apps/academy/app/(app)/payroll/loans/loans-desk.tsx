@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { todayPk } from '@/lib/dates';
 import { DatePicker } from '@/components/ui/date-picker';
+import { SelectFinder } from '@/components/ui/select-finder';
 
 interface Props {
   initialLoans: StaffLoanSummaryRow[];
@@ -257,6 +258,7 @@ export function LoansDesk({ initialLoans, staffList }: Props) {
                 </option>
               ))}
             </select>
+            <SelectFinder />
           </div>
 
           <div className="grid grid-cols-2 gap-4">

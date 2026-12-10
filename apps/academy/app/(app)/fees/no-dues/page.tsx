@@ -3,8 +3,9 @@ import { allRowsFor } from '@/lib/supabase/all-rows';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ClearanceActions, ItemControls, RecordDepositForm, StartClearanceForm } from './forms';
+import { formatPkr } from '@/lib/format-money';
 
-const pkr = (paisa: number) => `PKR ${(paisa / 100).toLocaleString('en-PK')}`;
+const pkr = (paisa: number) => formatPkr(paisa);
 const DOMAIN_LABEL: Record<string, string> = { fees: 'Fees', library: 'Library', transport: 'Transport', hostel: 'Hostel', inventory: 'Inventory' };
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 

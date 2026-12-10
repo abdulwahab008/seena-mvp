@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { getExamOfficeScope, one } from '@/lib/exams/office-scope';
 import type { SlotWarning } from './actions';
 import { CreateDatesheetForm, ExamSettingsForm, HallForm, PublishPanel, RemoveSlotButton, SlotForm, WarningList } from './datesheet-editor';
+import { AutoSubmit } from '@/components/ui/auto-submit';
 
 /**
  * FR-I03. Build the datesheet of one exam term. Every save runs the clash
@@ -107,6 +108,7 @@ export default async function DatesheetPage({ searchParams }: { searchParams: Pr
           Show
         </button>
         <span className="text-muted-foreground">{campus.name} · {scope.session.name}</span>
+        <AutoSubmit />
       </form>
 
       {!term && <p className="text-sm text-muted-foreground">No exam terms are defined for this session yet.</p>}

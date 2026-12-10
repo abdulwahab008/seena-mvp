@@ -174,7 +174,7 @@ export function RunsDesk({ initialRuns, campuses, selectedCampusId }: Props) {
             Generate monthly payrolls, audit component breakdowns, enforce approval policies, and lock payslips.
           </p>
         </div>
-        <Button onClick={() => setGenerateModalOpen(true)} className="gap-2 shadow-sm bg-blue-600 hover:bg-blue-700 text-white">
+        <Button onClick={() => setGenerateModalOpen(true)} className="gap-2 shadow-sm bg-primary hover:bg-primary/90 text-primary-foreground">
           <Play className="w-4 h-4" />
           Generate Payroll Run
         </Button>
@@ -406,7 +406,7 @@ export function RunsDesk({ initialRuns, campuses, selectedCampusId }: Props) {
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isPending} className="bg-blue-600 hover:bg-blue-700 text-white">
+            <Button type="submit" disabled={isPending} className="bg-primary hover:bg-primary/90 text-primary-foreground">
               {isPending ? 'Calculating...' : 'Run Payroll Engine'}
             </Button>
           </div>

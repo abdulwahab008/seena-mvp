@@ -1,0 +1,88 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest';
+import { readFileSync, readdirSync } from 'node:fs';
+import path from 'node:path';
+
+/**
+ * The house rules for screens, checked against the source (audit UX-07, UX-08, UX-09).
+ *
+ * The app has no lint step, so the patterns that were cleaned out are kept out here: each test
+ * reads every screen and fails with the file and line of anything that has come back. The
+ * message says what to use instead.
+ */
+
+const ROOT = path.resolve(__dirname, '..');
+
+function sources(dir: string): string[] {
+  const found: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) found.push(...sources(full));
+    else if (entry.name.endsWith('.tsx') && !entry.name.endsWith('.test.tsx')) found.push(full);
+  }
+  return found;
+}
+
+const files = [...sources(path.join(ROOT, 'app')), ...sources(path.join(ROOT, 'components'))].map((file) => ({
+  name: path.relative(ROOT, file),
+  text: readFileSync(file, 'utf8'),
+}));
+
+/** Every line that matches, as "file:line", skipping comment lines. */
+function hits(pattern: RegExp, keep: (line: string, file: string) => boolean = () => true): string[] {
+  const found: string[] = [];
+  for (const { name, text } of files) {
+    text.split('\n').forEach((line, i) => {
+      const trimmed = line.trim();
+      if (trimmed.startsWith('//') || trimmed.startsWith('*') || trimmed.startsWith('/*')) return;
+      if (pattern.test(line) && keep(line, name)) found.push(`${name}:${i + 1}`);
+    });
+  }
+  return found;
+}
+
+describe('screens follow the house rules', () => {
+  it('reads the screens it is checking', () => {
+    expect(files.length).toBeGreaterThan(500);
+  });
+
+  it("says things in the app's own messages, never the browser's alert box", () => {
+    // Use toast.error / toast.success from 'sonner', or an <Alert> on the page.
+    expect(hits(/(^|[^.\w])alert\(/)).toEqual([]);
+  });
+
+  it('writes numbers the same on the server and in the browser', () => {
+    // .toLocaleString() with no language follows the device, so the page the server wrote and
+    // the page the browser redraws can disagree. Use formatPkr for money, or pass 'en-PK'.
+    expect(hits(/\.toLocaleString\(\)/)).toEqual([]);
+  });
+
+  it('writes money with the shared formatter', () => {
+    // Use formatPkr / formatRupees / formatPkrCompact from '@/lib/format-money'.
+    expect(hits(/PKR\s*\$?\{[^}]*\/ ?100\)?\.toLocaleString\(/)).toEqual([]);
+    expect(hits(/\/ ?100\)\.toLocaleString\(/)).toEqual([]);
+  });
+
+  it('colours a main button with the brand colour, not a brighter blue of its own', () => {
+    // Use <Button> (or bg-primary text-primary-foreground hover:bg-primary/90).
+    expect(hits(/\bbg-(indigo|blue)-600\b(?!\/)/, (line) => line.includes('text-white'))).toEqual([]);
+  });
+
+  it('applies a filter bar as it is changed', () => {
+    // Every <form method="get"> is a filter bar and carries <AutoSubmit />, except the two that
+    // are actions in disguise: printing admit cards, and copying criteria into a draft.
+    const exempt = new Set(['app/(app)/exams/datesheet/page.tsx#/api/exams/admit-cards', 'app/(app)/staff/appraisals/cycles/[cycleId]/page.tsx#copyFrom', 'components/ui/auto-submit.tsx#']);
+    const missing: string[] = [];
+    for (const { name, text } of files) {
+      for (const match of text.matchAll(/<form\b[^>]*method="(?:get|GET)"[^>]*>/g)) {
+        const end = text.indexOf('</form>', match.index);
+        const whole = text.slice(match.index, end);
+        if (whole.includes('<AutoSubmit')) continue;
+        const marker = whole.includes('/api/exams/admit-cards') ? '/api/exams/admit-cards' : whole.includes('name="copyFrom"') ? 'copyFrom' : '';
+        if (exempt.has(`${name}#${marker}`)) continue;
+        missing.push(`${name}:${text.slice(0, match.index).split('\n').length}`);
+      }
+    }
+    expect(missing).toEqual([]);
+  });
+});

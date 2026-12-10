@@ -3,6 +3,8 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PlanForm, StatusButtons, type TopicGroup } from './plan-forms';
 import { DatePicker } from '@/components/ui/date-picker';
+import { AutoSubmit } from '@/components/ui/auto-submit';
+import { SelectFinder } from '@/components/ui/select-finder';
 
 type SearchParams = { week?: string; assignment?: string; teacher?: string };
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
@@ -93,11 +95,13 @@ export default async function LessonPlansPage({ searchParams }: { searchParams: 
                 </option>
               ))}
             </select>
+            <SelectFinder />
           </label>
         )}
         <button type="submit" className="h-9 rounded-md border px-3">
           Show
         </button>
+        <AutoSubmit />
       </form>
 
       {chosen && (

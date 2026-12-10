@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { AutoSubmit } from '@/components/ui/auto-submit';
 
 export const dynamic = 'force-dynamic';
 
@@ -59,6 +60,7 @@ export default async function StatutoryPage({ searchParams }: { searchParams: Pr
             <a href={`/api/payroll/statutory?run=${run.id}`} className="h-9 rounded-md border px-3 py-2">
               Download CSV
             </a>
+            <AutoSubmit />
           </form>
           <Table>
             <TableHeader>

@@ -7,6 +7,7 @@ import { dayName, lessonDays } from '@/lib/school-days';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { AutoSubmit } from '@/components/ui/auto-submit';
 
 export const dynamic = 'force-dynamic';
 
@@ -94,6 +95,7 @@ export default async function FreePeriodsPage({ searchParams }: { searchParams: 
         <button type="submit" className="h-9 rounded-md border px-3">
           Show
         </button>
+        <AutoSubmit />
       </form>
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
