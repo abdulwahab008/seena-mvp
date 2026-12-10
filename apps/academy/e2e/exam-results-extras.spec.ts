@@ -30,6 +30,8 @@ async function seedTermResults(label: string) {
     await one(db.from('subject_result').insert({ tenant_id, campus_id, exam_term_id: term.id, section_id: section.id, exam_subject_id: examSubject.id, enrolment_id: enrol.id, subject_id: subject.id, obtained: k.marks, max_marks: 100, is_pass: k.marks >= 33 }).select('id').single(), 'result');
     await one(db.from('result_position').insert({ tenant_id, campus_id, exam_term_id: term.id, class_level_id: level.id, section_id: section.id, enrolment_id: enrol.id, total_obtained: k.marks, total_max: 100, rank_in_section: k.rank, rank_in_class: k.rank, ranked_out_of: 2, ranked_out_of_class: 2, is_ranked: true, rank_policy: 'include_all' }).select('id').single(), 'position');
   }
+  // Audit ACAD-04: families see a term's results, and a result goes out by SMS, only once the section is released.
+  await one(db.from('exam_result_release').insert({ tenant_id, campus_id, exam_term_id: term.id, section_id: section.id }).select('id').single(), 'release');
   return { ...seed, sectionId: section.id, termId: term.id, runId };
 }
 

@@ -320,6 +320,63 @@ test('a teacher enters a column of Physics marks, is refused an over-max and a f
   await expect(page.getByTestId('mark-cell-1-practical')).toHaveValue('18');
 });
 
+// Audit ACAD-05: the request that carries the marks never comes back, while the browser still
+// believes it is online. The marks used to leave the queue as the request was sent and were lost
+// without a word. Now they stay, the page says so and keeps trying, and they land once the
+// connection is back.
+test('marks typed while the connection is dropping are kept, warned about and saved once it is back', async ({ page }) => {
+  const { email, password, examSubjectId } = await seed();
+  const db = admin();
+
+  await signIn(page, email, password);
+  await openGrid(page);
+
+  // Every save from this page is cut off mid-air. Reads are left alone.
+  let cut = true;
+  await page.route('**/exams/marks**', async (route) => {
+    if (cut && route.request().method() === 'POST') await route.abort('connectionreset');
+    else await route.continue();
+  });
+
+  await page.getByTestId('mark-cell-1-theory').fill('41');
+  await page.getByTestId('mark-cell-2-theory').fill('42');
+
+  const banner = page.getByTestId('mark-entry-unsaved-banner');
+  await expect(banner).toBeVisible({ timeout: 5000 });
+  await expect(banner).toContainText('2 marks are not saved yet');
+  await expect(page.getByTestId('mark-entry-queued-count')).toHaveText('2 waiting');
+  await expect(page.getByTestId('mark-entry-save-status')).toHaveText('Not saved — trying again');
+  const { count: none } = await db.from('mark_entry').select('id', { count: 'exact', head: true }).eq('exam_subject_id', examSubjectId);
+  expect(none).toBe(0);
+
+  // The teacher carries on typing, and tries to move to another subject: the sheet is not thrown away.
+  await page.getByTestId('mark-cell-3-theory').fill('43');
+  await expect(page.getByTestId('mark-entry-queued-count')).toHaveText('3 waiting');
+  await page.getByTestId('mark-subject-select').selectOption({ index: 0 });
+  await expect(page.getByText(/not saved yet\. Wait for/)).toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId('mark-entry-grid')).toBeVisible();
+  await expect(page.getByTestId('mark-cell-1-theory')).toHaveValue('41');
+
+  // The connection is back. Nobody presses anything: the page was trying by itself.
+  cut = false;
+  await expect(banner).toHaveCount(0, { timeout: 40000 });
+  await expect(page.getByTestId('mark-entry-save-status')).toHaveText(/^Saved/);
+  await expect(page.getByTestId('mark-entry-queued-count')).toHaveCount(0);
+
+  const { data: saved } = await db
+    .from('mark_entry')
+    .select('marks_obtained, component_code, enrolment:enrolment_id(roll_no)')
+    .eq('exam_subject_id', examSubjectId)
+    .order('marks_obtained');
+  expect(saved!.map((m) => Number(m.marks_obtained))).toEqual([41, 42, 43]);
+
+  // And they are what the next visit shows.
+  await page.reload();
+  await page.waitForLoadState('networkidle');
+  await expect(page.getByTestId('mark-cell-1-theory')).toHaveValue('41');
+  await expect(page.getByTestId('mark-cell-3-theory')).toHaveValue('43');
+});
+
 test('a teacher who does not teach the class subject gets a read-only grid', async ({ page }) => {
   const { examSubjectId } = await seed();
   const db = admin();
@@ -342,6 +399,19 @@ test('a teacher who does not teach the class subject gets a read-only grid', asy
 
   await expect(page.getByTestId('mark-entry-readonly')).toBeVisible();
   await expect(page.getByTestId('mark-cell-1-theory')).toBeDisabled();
+
+  // Audit ACAD-02: and the marks themselves are not sent to them. The roster is there, every
+  // cell is blank, although the subject's teacher has entered a mark.
+  const { data: enr } = await db.from('enrolment').select('id, tenant_id, campus_id').eq('tenant_id', es!.tenant_id).eq('roll_no', 1).single();
+  const { error: markErr } = await db.from('mark_entry').insert({
+    tenant_id: enr!.tenant_id, campus_id: enr!.campus_id, exam_subject_id: examSubjectId, enrolment_id: enr!.id, component_code: 'theory', marks_obtained: 57,
+  });
+  expect(markErr).toBeNull();
+  await page.reload();
+  await page.waitForLoadState('networkidle');
+  await expect(page.getByTestId('mark-entry-readonly')).toBeVisible();
+  await expect(page.getByTestId('mark-cell-1-theory')).toHaveValue('');
+  await expect(page.getByTestId('mark-entry-readonly')).toContainText('not shown');
 });
 
 // Audit fix UX-03: the sheet opened last is open again on return, without choosing the section and

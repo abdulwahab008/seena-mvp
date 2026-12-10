@@ -565,8 +565,8 @@ select throws_ok(
 
 select is(
   (select count(*)::int from public.impersonation_blocked_tables()),
-  14,
-  'fourteen tables carry the block: the FR''s financial and result-publishing categories'
+  15,
+  'fifteen tables carry the block: the FR''s financial and result-publishing categories (releasing results to parents joined them in audit step 1.15)'
 );
 select ok(
   (select count(*) = 2 from public.impersonation_blocked_tables() t

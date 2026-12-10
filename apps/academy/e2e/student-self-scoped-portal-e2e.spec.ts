@@ -257,6 +257,8 @@ test.describe('FR-N09: Student self-scoped portal', () => {
         is_pass: true,
       },
     ]);
+    // Audit ACAD-04: families see a term's results, and a result goes out by SMS, only once the section is released.
+    await db.from('exam_result_release').insert({ tenant_id: tenant, campus_id: campus!.id, exam_term_id: examTerm!.id, section_id: section!.id });
 
     // Result positions: Bilal = Rank 1, Zainab Peer = Rank 2
     await db.from('result_position').insert([

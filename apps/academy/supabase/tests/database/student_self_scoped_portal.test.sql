@@ -206,6 +206,14 @@ select set_config('request.jwt.claims', jsonb_build_object(
   'tenant_id', '88888888-8888-8888-8888-888888888888',
   'campus_ids', jsonb_build_array('99999999-9999-9999-9999-999999999999')
 )::text, true);
+reset role;
+-- Audit ACAD-04: families see a term's results only once the school has released them, so the
+-- fixture releases every section of every term before anyone signs in as a parent or student.
+insert into public.exam_result_release (tenant_id, campus_id, exam_term_id, section_id)
+select t.tenant_id, t.campus_id, t.id, cs.id
+  from public.exam_term t
+  join public.class_section cs on cs.campus_id = t.campus_id and cs.session_id = t.session_id
+on conflict do nothing;
 set local role authenticated;
 
 select is(

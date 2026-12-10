@@ -178,6 +178,14 @@ delete from public.result_withhold where enrolment_id = :'e_farhan';
 select public.fn_refresh_subject_averages(:'term_1'::uuid) as _rf4 \gset
 
 -- ── AC3: the parent ───────────────────────────────────────────────────────
+reset role;
+-- Audit ACAD-04: families see a term's results only once the school has released them, so the
+-- fixture releases every section of every term before anyone signs in as a parent or student.
+insert into public.exam_result_release (tenant_id, campus_id, exam_term_id, section_id)
+select t.tenant_id, t.campus_id, t.id, cs.id
+  from public.exam_term t
+  join public.class_section cs on cs.campus_id = t.campus_id and cs.session_id = t.session_id
+on conflict do nothing;
 set local role authenticated;
 select set_config('request.jwt.claims', json_build_object('tenant_id', :'tenant_id', 'app_role', 'parent', 'campus_ids', json_build_array(:'campus_id'), 'sub', :'parent_uid')::text, true);
 select is((select array_agg(pct order by term_sequence) from public.v_student_subject_trend), array[62.00, 55.00, 71.00]::numeric[],

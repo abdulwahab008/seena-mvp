@@ -416,6 +416,14 @@ values (:'tenant_id', :'campus_a', :'unlock_req', :'chandni_mark', :'es_mth', :'
 select is((select count(*)::int from public.report_card where status = 'stale'), 2, 'and a real change stales both again');
 
 -- ── parent view ───────────────────────────────────────────────────────────
+reset role;
+-- Audit ACAD-04: families see a term's results only once the school has released them, so the
+-- fixture releases every section of every term before anyone signs in as a parent or student.
+insert into public.exam_result_release (tenant_id, campus_id, exam_term_id, section_id)
+select t.tenant_id, t.campus_id, t.id, cs.id
+  from public.exam_term t
+  join public.class_section cs on cs.campus_id = t.campus_id and cs.session_id = t.session_id
+on conflict do nothing;
 set local role authenticated;
 select set_config('request.jwt.claims', json_build_object('sub', :'par_a', 'tenant_id', :'tenant_id', 'app_role', 'parent')::text, true);
 select is((select count(*)::int from public.report_card), 1, 'J15 AC4: a parent still sees their child''s previous card — it does not disappear');

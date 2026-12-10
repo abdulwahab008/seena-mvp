@@ -65,6 +65,11 @@ test('a parent sees their child against the section average; a small section is 
   );
   const { error: insertError } = await db.from('subject_result').insert(rows);
   expect(insertError).toBeNull();
+  // Audit ACAD-04: families see a term's results, and a result goes out by SMS, only once the section is released.
+  const { error: releaseError } = await db
+    .from('exam_result_release')
+    .insert(terms.map((t) => ({ tenant_id: tenant, campus_id: campusId, exam_term_id: t.termId, section_id: section!.id })));
+  expect(releaseError).toBeNull();
   const { error: refreshError } = await db.rpc('fn_refresh_subject_averages', { p_exam_term_id: terms[0]!.termId });
   expect(refreshError).toBeNull();
 

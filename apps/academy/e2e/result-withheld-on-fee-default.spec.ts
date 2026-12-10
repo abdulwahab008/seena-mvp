@@ -241,6 +241,11 @@ async function seed() {
       p_section_id: sectionA!.id,
     });
     if (error) throw error;
+    // Audit ACAD-04: families see a term's results, and a result goes out by SMS, only once the section is released.
+    const { error: releaseError } = await db
+      .from('exam_result_release')
+      .upsert({ tenant_id: tenant, campus_id: campus!.id, exam_term_id: term!.id, section_id: sectionA!.id }, { onConflict: 'exam_term_id,section_id' });
+    if (releaseError) throw releaseError;
   };
 
   return {

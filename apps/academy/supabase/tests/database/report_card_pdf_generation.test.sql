@@ -336,6 +336,14 @@ insert into public.branding_asset (tenant_id, campus_id, asset_type, storage_pat
                                   width_px, height_px, bytes, version, is_current, uploaded_by)
 values (:'tenant_id', :'campus_a', 'logo', 'logo/crest.png', 600, 600, 40000, 1, true, :'owner_uid'),
        (:'tenant_id', :'campus_a', 'signature', 'sig/principal.png', 900, 300, 30000, 1, true, :'owner_uid');
+reset role;
+-- Audit ACAD-04: families see a term's results only once the school has released them, so the
+-- fixture releases every section of every term before anyone signs in as a parent or student.
+insert into public.exam_result_release (tenant_id, campus_id, exam_term_id, section_id)
+select t.tenant_id, t.campus_id, t.id, cs.id
+  from public.exam_term t
+  join public.class_section cs on cs.campus_id = t.campus_id and cs.session_id = t.session_id
+on conflict do nothing;
 set local role authenticated;
 select set_config(
   'request.jwt.claims',

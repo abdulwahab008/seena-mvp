@@ -199,7 +199,7 @@ export function SubjectSetup({
         title="Remove Exam Subject Setup"
         description={
           subjectToRemove
-            ? `Are you sure you want to remove the exam setup for "${subjectToRemove.subjectName}" (${subjectToRemove.className})? Any unentered marks configuration for this term will be removed.`
+            ? `Are you sure you want to remove the exam setup for "${subjectToRemove.subjectName}" (${subjectToRemove.className})? This removes the paper's maximum and pass marks for this term. A paper that already has marks or absences recorded cannot be removed.`
             : undefined
         }
         confirmLabel={pending ? 'Removing…' : 'Remove Subject'}
