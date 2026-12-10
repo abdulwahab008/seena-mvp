@@ -5,6 +5,12 @@
 begin;
 select plan(65);
 
+-- The "simulate" tools on the messaging screens work on a test server only (audit step 2.23:
+-- app.assert_provider_or_test_tools, switched with public.set_test_tools). These tests are about
+-- which school a signed-in caller can reach, so they run with the switch on; the switch itself is
+-- tested in audit_security_guard.test.sql.
+select public.set_test_tools(true);
+
 -- ── fixtures, as the database owner ──────────────────────────────────────────
 select public.provision_tenant('test-audit03-a', 'Audit Three A', 'owner@audit03-a.test');
 select public.provision_tenant('test-audit03-b', 'Audit Three B', 'owner@audit03-b.test');

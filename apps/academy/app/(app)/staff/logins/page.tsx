@@ -56,6 +56,7 @@ export default async function StaffLoginsPage() {
                   schoolCode={school?.slug ?? null}
                   compact
                   defaultRole={s.login_role}
+                  actorRole={actor.role}
                   pending={invite ? { id: invite.id, email: invite.email } : null}
                 />
               </li>

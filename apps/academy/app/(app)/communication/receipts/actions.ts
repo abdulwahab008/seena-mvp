@@ -2,6 +2,7 @@
 
 import { supabaseServer } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
+import { testToolsMessage, testToolsRefusal } from '@/lib/test-tools';
 
 export async function fetchDeliveryDashboardData() {
   const supabase = await supabaseServer();
@@ -80,6 +81,8 @@ export async function runStaleSweeperAction(cutoffHours: number = 24) {
 }
 
 export async function submitSimulatedReceiptAction(provider: string, providerRef: string, status: string) {
+  const refused = testToolsRefusal();
+  if (refused) return refused;
   const supabase = await supabaseServer();
 
   const { data: { user } } = await supabase.auth.getUser();
@@ -100,7 +103,7 @@ export async function submitSimulatedReceiptAction(provider: string, providerRef
   });
 
   if (error) {
-    return { success: false, error: error.message };
+    return { success: false, error: testToolsMessage(error.message) };
   }
 
   revalidatePath('/communication/receipts');

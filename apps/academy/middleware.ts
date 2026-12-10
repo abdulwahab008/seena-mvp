@@ -68,6 +68,9 @@ const PUBLIC_PREFIXES = [
   '/verify/',
 ];
 
+/** What an account still on a temporary password may reach. */
+const PASSWORD_CHANGE_PATHS = new Set(['/change-password', '/api/auth/sign-out']);
+
 function isPublic(pathname: string) {
   if (PUBLIC_PATHS.has(pathname)) return true;
   return PUBLIC_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(prefix));
@@ -123,12 +126,27 @@ export async function middleware(request: NextRequest) {
   }
 
   // An account given a temporary password by an Owner/Principal (or after a
-  // reset) must choose its own before going anywhere else.
-  if (
-    user?.app_metadata?.must_change_password === true &&
-    pathname !== '/change-password' &&
-    !pathname.startsWith('/api/')
-  ) {
+  // reset) must choose its own before going anywhere else. That covers pages,
+  // server actions and API routes alike; the only things left open are the
+  // screen that changes the password, signing out, and the API routes that
+  // never use a session in the first place (the uptime check, provider
+  // webhooks and the like answer the same with or without one). The database gives the
+  // same answer on its own: while the flag is set, app.auth_tenant_id() is
+  // null and app.auth_role() is 'none' (20270108010000_audit_security_guard.sql).
+  const sessionlessApi = pathname.startsWith('/api/') && isPublic(pathname);
+  if (user?.app_metadata?.must_change_password === true && !PASSWORD_CHANGE_PATHS.has(pathname) && !sessionlessApi) {
+    if (pathname.startsWith('/api/')) {
+      return NextResponse.json(
+        { error: 'Choose your own password before doing anything else.' },
+        { status: 403, headers: { 'Cache-Control': 'no-store' } },
+      );
+    }
+    if (request.headers.has('next-action')) {
+      return new NextResponse(null, {
+        status: 200,
+        headers: { 'x-action-redirect': '/change-password;replace', 'Cache-Control': 'no-store' },
+      });
+    }
     return NextResponse.redirect(new URL('/change-password', request.url));
   }
 

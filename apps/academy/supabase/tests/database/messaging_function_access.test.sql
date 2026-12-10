@@ -7,6 +7,12 @@
 begin;
 select plan(37);
 
+-- The "simulate" tools on the messaging screens work on a test server only (audit step 2.23:
+-- app.assert_provider_or_test_tools, switched with public.set_test_tools). These tests are about
+-- which school a signed-in caller can reach, so they run with the switch on; the switch itself is
+-- tested in audit_security_guard.test.sql.
+select public.set_test_tools(true);
+
 select public.provision_tenant('test-msg-access-a', 'Messaging Access A', 'owner@msgaccess-a.test');
 select public.provision_tenant('test-msg-access-b', 'Messaging Access B', 'owner@msgaccess-b.test');
 select id as tenant_a from public.tenant where slug = 'test-msg-access-a' \gset

@@ -3,6 +3,7 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { allRows } from '@/lib/supabase/all-rows';
+import { testToolsMessage, testToolsRefusal } from '@/lib/test-tools';
 
 export async function fetchOptOutDashboardData() {
   const supabase = await supabaseServer();
@@ -119,6 +120,8 @@ export async function resubscribeAction(phone: string, channel: string = 'sms', 
 }
 
 export async function simulateInboundStopAction(phone: string, keyword: string) {
+  const refused = testToolsRefusal();
+  if (refused) return refused;
   const supabase = await supabaseServer();
 
   const { data: { user } } = await supabase.auth.getUser();
@@ -144,7 +147,7 @@ export async function simulateInboundStopAction(phone: string, keyword: string) 
     .single();
 
   if (error) {
-    return { success: false, error: error.message };
+    return { success: false, error: testToolsMessage(error.message) };
   }
 
   revalidatePath('/communication/opt-outs');

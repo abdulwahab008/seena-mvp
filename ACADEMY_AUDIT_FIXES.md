@@ -26,10 +26,10 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 | | Critical | High | Medium | Low | Total |
 | --- | --- | --- | --- | --- | --- |
 | Findings | 4 | 41 | 65 | 28 | 138 |
-| Fixed | 3 | 30 | 12 | 3 | 48 |
+| Fixed | 3 | 31 | 14 | 5 | 53 |
 | Partial | 0 | 5 | 5 | 0 | 10 |
 | Needs owner | 1 | 1 | 1 | 0 | 3 |
-| Open | 0 | 5 | 47 | 25 | 77 |
+| Open | 0 | 4 | 45 | 23 | 72 |
 
 ## Phase 0: stop-ship fixes
 
@@ -207,11 +207,11 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 
 | # | Id | Sev. | Finding | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 112 | SEC-15 | Low | Anonymous role holds grants on about 524 tables and 30 privileged functions | Open |  |
-| 13 | AUTH-14 (HR-01) | High | A school-level super admin can change plan and modules of any school | Open |  |
-| 114 | AUTH-09 | Low | HR manager can pre-set a staff login role of owner | Open |  |
-| 57 | AUTH-07 | Medium | Forced password change enforced on pages only | Open |  |
-| 55 | AUTH-05 | Medium | Test simulators are live in production | Open |  |
+| 112 | SEC-15 | Low | Anonymous role holds grants on about 524 tables and 30 privileged functions | Fixed | Step 2.23: the visitor (anon) role holds no table or sequence rights and can run only 13 listed functions; new tables are closed by default; six messaging policies moved from "everyone" to signed-in users. A guard test (audit_security_guard.test.sql) fails if a new function is open to visitors or a full-rights function has no caller check. See docs/security-guard.md. |
+| 13 | AUTH-14 (HR-01) | High | A school-level super admin can change plan and modules of any school | Fixed | Step 2.23: plan and modules can be changed only by the platform team (platform_admin table), from Platform, school card, Plan and modules. A school sees its modules read-only; its own Super Admin is refused at the database. |
+| 114 | AUTH-09 | Low | HR manager can pre-set a staff login role of owner | Fixed | Step 2.23: noting a role on a staff record is checked like giving it: HR cannot note Principal, Owner or Super Admin (register, role change, bulk role, import). Forms offer only allowed roles. Existing Owner or Super Admin notes on records with no login were cleared. |
+| 57 | AUTH-07 | Medium | Forced password change enforced on pages only | Fixed | Step 2.23: on a temporary password the middleware refuses API routes (403) and server actions, and the database treats the session as belonging to no school, so direct requests get nothing. Students: the portal lookup returns nothing until the password is changed. |
+| 55 | AUTH-05 | Medium | Test simulators are live in production | Fixed | Step 2.23: simulated receipts, inbound WhatsApp messages and template status need a database switch only the service key can turn on (off by default) as well as ACADEMY_TEST_TOOLS=1; the server actions also refuse outside a test server. |
 
 ### Step 2.24: Two-factor, lockout in auth, security headers
 

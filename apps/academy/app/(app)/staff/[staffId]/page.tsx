@@ -232,6 +232,7 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
                     suggestedUsername={staffUsername(staff.full_name)}
                     schoolCode={school?.slug ?? null}
                     defaultRole={staff.login_role}
+                    actorRole={actor?.role ?? ''}
                     pending={invite ? { id: invite.id, email: invite.email } : null}
                   />
                 )}

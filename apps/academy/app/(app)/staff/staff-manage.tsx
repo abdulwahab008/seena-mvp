@@ -12,7 +12,7 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Modal } from '@/components/ui/modal';
-import { STAFF_ROLE_OPTIONS, roleLabel } from '@/lib/staff-roles';
+import { roleLabel, rolesToGrant, rolesToNote } from '@/lib/staff-roles';
 import { staffDetailsSchema, type StaffDetails } from '@/lib/staff-details';
 import { changeStaffRole, changeStaffUsername, deleteStaffAddedByMistake, getStaffDetails, setStaffLoginActive, updateStaffDetails } from './manage-actions';
 import { ResetStaffPassword } from './login-slip';
@@ -158,7 +158,7 @@ export function StaffActionsMenu({
       )}
 
       {dialog === 'edit' && <EditDetailsDialog staff={staff} departments={departments} designations={designations} onClose={() => setDialog(null)} />}
-      {dialog === 'role' && <RoleDialog staff={staff} onClose={() => setDialog(null)} />}
+      {dialog === 'role' && <RoleDialog staff={staff} actorRole={actorRole} onClose={() => setDialog(null)} />}
       {dialog === 'login' && <LoginDialog staff={staff} onClose={() => setDialog(null)} />}
       {dialog === 'delete' && <DeleteDialog staff={staff} onClose={() => setDialog(null)} />}
     </div>
@@ -304,7 +304,9 @@ function EditDetailsDialog({ staff, departments, designations, onClose }: { staf
   );
 }
 
-function RoleDialog({ staff, onClose }: { staff: ManagedStaff; onClose: () => void }) {
+function RoleDialog({ staff, actorRole, onClose }: { staff: ManagedStaff; actorRole: string; onClose: () => void }) {
+  // With a login the role is handed out now; without one it is a note for later. The database checks both.
+  const options = staff.login ? rolesToGrant(actorRole) : rolesToNote(actorRole);
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [role, setRole] = useState(staff.role ?? '');
@@ -327,7 +329,7 @@ function RoleDialog({ staff, onClose }: { staff: ManagedStaff; onClose: () => vo
       <div className="space-y-4">
         <select aria-label="Role" className={SELECT} value={role} onChange={(e) => setRole(e.target.value)} data-testid="change-staff-role-select">
           <option value="">Choose a role</option>
-          {STAFF_ROLE_OPTIONS.map((o) => (
+          {options.map((o) => (
             <option key={o.value} value={o.value}>
               {o.label}
             </option>

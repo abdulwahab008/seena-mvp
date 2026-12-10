@@ -35,6 +35,10 @@ insert into public.app_user (user_id, tenant_id, app_role, full_name) values
   (:'super_uid', :'tenant_id', 'super_admin', 'Platform Admin'),
   (:'owner_uid', :'tenant_id', 'owner',       'Flags Owner');
 
+-- Plans and modules are changed by the platform team (public.platform_admin), not by a role inside a
+-- school: a school's own Super Admin is refused (supabase/tests/database/audit_security_guard.test.sql).
+insert into public.platform_admin (user_id) values (:'super_uid');
+
 select public.seed_default_expense_heads(:'tenant_id');
 select count(*)::int as head_count_before from public.expense_head where tenant_id = :'tenant_id' \gset
 

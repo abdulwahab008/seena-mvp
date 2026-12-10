@@ -128,7 +128,8 @@ select throws_ok(
 -- ── the attempt log has no read API — invisible even to a tenant's own
 --    staff, only ever written by submit_public_enquiry() itself ──────
 
-select is((select count(*)::int from public.public_enquiry_attempt), 0, 'the rate-limit log is invisible to anon');
+-- anon holds no grant on any table (audit step 2.23), so this is a refusal, not an empty answer
+select throws_ok($$ select count(*) from public.public_enquiry_attempt $$, '42501', null, 'the rate-limit log cannot be read by anon');
 
 reset role;
 set local role authenticated;

@@ -48,7 +48,8 @@ select gen_random_uuid() as stu_e \gset
 insert into auth.users (id, phone, phone_confirmed_at, encrypted_password, aud, role) values (:'par_a', '923006660001', now(), 'x', 'authenticated', 'authenticated');
 insert into auth.users (id, email, aud, role, encrypted_password) values (:'stu_e', 'e@libres.test', 'authenticated', 'authenticated', 'x');
 update public.guardian set auth_user_id = :'par_a' where id = :'ga'::uuid;
-insert into public.student_portal_account (tenant_id, campus_id, student_id, user_id) values (:'tenant_id', :'campus_id', :'ke', :'stu_e');
+-- must_change_password false: a student still on the first password reads nothing (audit step 2.23)
+insert into public.student_portal_account (tenant_id, campus_id, student_id, user_id, must_change_password) values (:'tenant_id', :'campus_id', :'ke', :'stu_e', false);
 insert into public.library_title (tenant_id, title) values (:'tenant_id', 'Physics X') returning id as tx \gset
 insert into public.library_title (tenant_id, title) values (:'tenant_id', 'Maths Z') returning id as tz \gset
 insert into public.library_title (tenant_id, title) values (:'tenant_id', 'Spare Y') returning id as ty \gset

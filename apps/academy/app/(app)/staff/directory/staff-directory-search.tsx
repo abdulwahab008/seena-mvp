@@ -9,7 +9,7 @@ import { toast } from 'sonner';
 import { Search, X } from 'lucide-react';
 import { StaffActionsMenu, type Option } from '../staff-manage';
 import { assignDepartmentToStaff, searchStaffDirectory, setRoleForStaff, type StaffDirectoryRow } from './actions';
-import { roleLabel, STAFF_ROLE_OPTIONS } from '@/lib/staff-roles';
+import { roleLabel, rolesToNote } from '@/lib/staff-roles';
 import { searchStaffSchema, type SearchStaffInput } from '@/lib/validation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -205,7 +205,7 @@ export function StaffDirectorySearch({
           <span className="mx-1 h-5 w-px bg-border" aria-hidden />
           <select aria-label="Role for the selected staff" value={bulkRole} onChange={(e) => setBulkRole(e.target.value)} className={SELECT} data-testid="bulk-role-select">
             <option value="">Role…</option>
-            {STAFF_ROLE_OPTIONS.map((o) => (
+            {rolesToNote(actorRole).map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}
               </option>

@@ -47705,6 +47705,8 @@ export type Database = {
       }
       archive_campus: { Args: { p_campus_id: string }; Returns: undefined }
       restore_campus: { Args: { p_campus_id: string }; Returns: undefined }
+      set_test_tools: { Args: { p_enabled: boolean }; Returns: boolean }
+      test_tools_enabled: { Args: never; Returns: boolean }
       update_campus: { Args: { p_campus_id: string; p_city?: string; p_code: string; p_name: string }; Returns: undefined }
       assert_asset_available: {
         Args: { p_asset_id: string; p_on?: string }

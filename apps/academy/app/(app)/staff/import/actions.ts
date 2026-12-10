@@ -6,6 +6,7 @@ import { parseCsv } from '@/lib/student-import';
 import { todayPk } from '@/lib/dates';
 import { deliverInvitation } from '@/lib/staff-invite';
 import { createStaffLoginFor, type LoginSlip } from '@/lib/staff-login';
+import { isRoleRefusal } from '@/lib/staff-roles';
 import { getCurrentActor } from '@/lib/hr/current-role';
 import { MAX_STAFF_IMPORT_ROWS, markExistingStaff, mapStaffHeader, staffImportValuesSchema, validateStaffRows, type StaffImportRow } from '@/lib/staff-import';
 
@@ -116,7 +117,8 @@ export async function importStaff(campusId: string, rows: StaffImportRow[], give
         if (r.slip) slips.push(r.slip);
         else failed.push({ rowNo, name, error: `Added, but no login: ${r.error}` });
       }
-    } else if (error.message.includes('FORBIDDEN')) return { error: 'You do not have permission to register staff.', created, failed, slips, invites, notes };
+    } else if (isRoleRefusal(error)) failed.push({ rowNo, name, error: 'Your role cannot choose the role on this row. Change it, or ask the principal or owner to add this person.' });
+    else if (error.message.includes('FORBIDDEN')) return { error: 'You do not have permission to register staff.', created, failed, slips, invites, notes };
     else failed.push({ rowNo, name, error: error.message.includes('CNIC_CONFLICT') ? 'Already on staff (same CNIC).' : 'Could not be saved. Try this row again.' });
   }
   revalidatePath('/staff');

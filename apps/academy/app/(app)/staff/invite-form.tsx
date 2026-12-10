@@ -9,12 +9,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { STAFF_ROLE_OPTIONS as ROLE_OPTIONS, type StaffRole as RoleValue } from '@/lib/staff-roles';
+import { rolesToGrant, type StaffRole as RoleValue } from '@/lib/staff-roles';
 import type { InviteDelivery } from '@/lib/staff-invite';
 import { InviteLinkPanel } from './invite-link-panel';
 type FormValues = { email: string; role: RoleValue | '' };
 
-export function InviteForm({ campusId }: { campusId: string }) {
+export function InviteForm({ campusId, actorRole }: { campusId: string; actorRole: string }) {
+  const roleOptions = rolesToGrant(actorRole);
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [last, setLast] = useState<{ email: string; delivery: InviteDelivery } | null>(null);
@@ -75,7 +76,7 @@ export function InviteForm({ campusId }: { campusId: string }) {
                 <SelectValue placeholder="Choose a role" />
               </SelectTrigger>
               <SelectContent>
-                {ROLE_OPTIONS.map((opt) => (
+                {roleOptions.map((opt) => (
                   <SelectItem key={opt.value} value={opt.value}>
                     {opt.label}
                   </SelectItem>

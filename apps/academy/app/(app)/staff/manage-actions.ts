@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
-import { STAFF_ROLES } from '@/lib/staff-roles';
+import { ROLE_REFUSED, STAFF_ROLES, isRoleRefusal } from '@/lib/staff-roles';
 import { staffDetailsSchema, type StaffDetails } from '@/lib/staff-details';
 
 type Result = { error: string | null };
@@ -86,7 +86,7 @@ export async function changeStaffRole(id: string, role: string): Promise<Result>
   if (!staffId.safeParse(id).success || !r.success) return { error: 'Choose a role.' };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_staff_role', { p_staff_id: id, p_role: r.data });
-  if (error) return { error: message(error.message, 'Could not change the role. Try again.') };
+  if (error) return { error: isRoleRefusal(error) ? ROLE_REFUSED : message(error.message, 'Could not change the role. Try again.') };
   refresh(id);
   return { error: null };
 }

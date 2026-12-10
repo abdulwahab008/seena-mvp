@@ -15,6 +15,8 @@ const PORT = process.env.E2E_PORT ?? '3011';
 
 export default defineConfig({
   testDir: './e2e',
+  // Tells the local database it is a test database, so the messaging simulators answer (e2e/global-setup.ts).
+  globalSetup: './e2e/global-setup.ts',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,

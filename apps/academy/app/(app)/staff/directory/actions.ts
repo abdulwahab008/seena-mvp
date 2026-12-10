@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { withLoginRoles } from '@/lib/staff-directory';
-import { STAFF_ROLES } from '@/lib/staff-roles';
+import { ROLE_REFUSED, STAFF_ROLES, isRoleRefusal } from '@/lib/staff-roles';
 
 export type StaffDirectoryRow = {
   staff_id: string;
@@ -89,7 +89,7 @@ export async function setRoleForStaff(input: unknown): Promise<{ error: string |
     else if (error.message.includes('STAFF_NOT_FOUND')) skipped++;
     else {
       revalidatePath('/staff/directory');
-      return { error: error.message.includes('FORBIDDEN') ? 'Only HR, the principal or the owner can set roles.' : `Saved ${done}; the rest could not be changed. Try again.`, done, skipped };
+      return { error: isRoleRefusal(error) ? ROLE_REFUSED : error.message.includes('FORBIDDEN') ? 'Only HR, the principal or the owner can set roles.' : `Saved ${done}; the rest could not be changed. Try again.`, done, skipped };
     }
   }
   revalidatePath('/staff/directory');

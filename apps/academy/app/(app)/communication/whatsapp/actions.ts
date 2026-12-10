@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
+import { testToolsMessage, testToolsRefusal } from '@/lib/test-tools';
 
 export type WaTemplateStatus = 'APPROVED' | 'PENDING' | 'REJECTED' | 'PAUSED';
 export type WaTemplateCategory = 'UTILITY' | 'MARKETING' | 'AUTHENTICATION' | 'SERVICE';
@@ -199,6 +200,8 @@ export async function simulateInboundMessage(input: {
   phone: string;
   body?: string;
 }): Promise<{ success: boolean; inboundId?: string; error?: string }> {
+  const refused = testToolsRefusal();
+  if (refused) return refused;
   try {
     const { client, tenantId } = await resolveTenantAndCampus();
     if (!tenantId) {
@@ -220,7 +223,7 @@ export async function simulateInboundMessage(input: {
     });
 
     if (error) {
-      return { success: false, error: error.message };
+      return { success: false, error: testToolsMessage(error.message) };
     }
 
     revalidatePath('/communication/whatsapp');
@@ -287,6 +290,8 @@ export async function syncMetaTemplateStatus(input: {
   newStatus: WaTemplateStatus;
   rejectionReason?: string;
 }): Promise<{ success: boolean; error?: string }> {
+  const refused = testToolsRefusal();
+  if (refused) return refused;
   try {
     const { client } = await resolveTenantAndCampus();
 
@@ -297,7 +302,7 @@ export async function syncMetaTemplateStatus(input: {
     });
 
     if (error) {
-      return { success: false, error: error.message };
+      return { success: false, error: testToolsMessage(error.message) };
     }
 
     revalidatePath('/communication/whatsapp');
@@ -336,6 +341,8 @@ export async function testWhatsAppDispatch(input: {
   }>;
   error?: string;
 }> {
+  const refused = testToolsRefusal();
+  if (refused) return refused;
   try {
     const { client, tenantId, campusId } = await resolveTenantAndCampus();
     if (!tenantId || !campusId) {

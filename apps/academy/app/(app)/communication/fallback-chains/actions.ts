@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { allRows } from '@/lib/supabase/all-rows';
+import { testToolsMessage, testToolsRefusal } from '@/lib/test-tools';
 
 export type CommChannel = 'sms' | 'whatsapp' | 'email' | 'push';
 
@@ -269,6 +270,8 @@ export async function simulateReceiptWebhook(input: {
   receipt_status: 'delivered' | 'undelivered' | 'sent' | 'failed';
   error_code?: string;
 }): Promise<{ success: boolean; new_status?: string; error?: string }> {
+  const refused = testToolsRefusal();
+  if (refused) return refused;
   const supabase = await supabaseServer();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const client = supabase as any;
@@ -282,7 +285,7 @@ export async function simulateReceiptWebhook(input: {
 
   if (error) {
     console.error('simulateReceiptWebhook error:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: testToolsMessage(error.message) };
   }
 
   revalidatePath('/communication/fallback-chains');

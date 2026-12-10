@@ -10,11 +10,9 @@ export default async function FeatureFlagsPage() {
   } = await supabase.auth.getUser();
   const { data: appUser } = await supabase
     .from('app_user')
-    .select('app_role, tenant_id')
+    .select('tenant_id')
     .eq('user_id', user!.id)
     .single();
-
-  const isSuperAdmin = appUser?.app_role === 'super_admin';
 
   const [{ data: catalogue }, { data: resolved }, { data: plans }, { data: subscription }, { data: overrides }] =
     await Promise.all([
@@ -48,13 +46,9 @@ export default async function FeatureFlagsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Modules"
-        description={
-          isSuperAdmin
-            ? 'Switch a module on or off for this school. Turning one off hides it and refuses writes at the database — it never deletes anything, so switching it back on restores everything as it was.'
-            : 'What this school’s plan includes. Only the platform team can change these.'
-        }
+        description="What this school’s plan includes. Only the platform team can change these; ask them if a module you need is off."
         actions={
-          <Badge variant={isSuperAdmin ? 'default' : 'outline'} data-testid="plan-badge">
+          <Badge variant="outline" data-testid="plan-badge">
             {plans?.find((p) => p.code === subscription?.plan_code)?.name ?? 'No plan'}
           </Badge>
         }
@@ -64,7 +58,7 @@ export default async function FeatureFlagsPage() {
         rows={rows}
         plans={(plans ?? []) as PlanOption[]}
         planCode={(subscription?.plan_code as string | undefined) ?? ''}
-        canEdit={isSuperAdmin}
+        canEdit={false}
       />
     </div>
   );

@@ -36,7 +36,7 @@ export default async function StaffInvitationsPage() {
           <p className="text-xs text-muted-foreground">
             For someone who needs a login but is not on the staff records, such as a visiting examiner. Staff are registered under All Staff.
           </p>
-          <InviteForm campusId={firstCampus.id} />
+          <InviteForm campusId={firstCampus.id} actorRole={actor.role} />
         </div>
       )}
       <div className="space-y-2">

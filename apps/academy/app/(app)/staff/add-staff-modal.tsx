@@ -15,7 +15,7 @@ import { Modal } from '@/components/ui/modal';
 import { DatePicker } from '@/components/ui/date-picker';
 import { useRouter } from 'next/navigation';
 import { registerStaffMember } from './actions';
-import { STAFF_ROLE_OPTIONS } from '@/lib/staff-roles';
+import { rolesToNote } from '@/lib/staff-roles';
 import type { InviteDelivery } from '@/lib/staff-invite';
 import { InviteLinkPanel } from './invite-link-panel';
 import { todayPk } from '@/lib/dates';
@@ -27,6 +27,8 @@ export interface AddStaffModalProps {
   subjects?: { id: string; name_en: string; code: string }[];
   departments?: { id: string; name_en: string; code: string; name_ur?: string | null }[];
   triggerButton?: React.ReactNode;
+  /** The signed-in person's role: the role list offers only what they may choose for a new member. */
+  actorRole: string;
 }
 
 export function AddStaffModal({
@@ -35,7 +37,9 @@ export function AddStaffModal({
   subjects = [],
   departments = [],
   triggerButton,
+  actorRole,
 }: AddStaffModalProps) {
+  const roleOptions = rolesToNote(actorRole);
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
   const [pending, startTransition] = React.useTransition();
@@ -413,7 +417,7 @@ export function AddStaffModal({
                       onChange={(e) => setRole(e.target.value)}
                       className="flex h-10 w-full appearance-none items-center justify-between rounded-md border border-input bg-background px-3 py-2 pr-8 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
                     >
-                      {STAFF_ROLE_OPTIONS.map((opt) => (
+                      {roleOptions.map((opt) => (
                         <option key={opt.value} value={opt.value}>
                           {opt.label}
                         </option>

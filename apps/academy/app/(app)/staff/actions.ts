@@ -3,7 +3,7 @@
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
-import { STAFF_ROLES, roleLabel } from '@/lib/staff-roles';
+import { ROLE_REFUSED, STAFF_ROLES, isRoleRefusal, roleLabel } from '@/lib/staff-roles';
 import { deliverInvitation, type InviteDelivery } from '@/lib/staff-invite';
 import { siteUrl } from '@/lib/auth/recovery';
 import { todayPk } from '@/lib/dates';
@@ -184,6 +184,7 @@ export async function registerStaffMember(formData: FormData): Promise<{
     if (error.message.includes('CNIC_REQUIRED')) {
       return { error: 'National ID Card (CNIC) is required.' };
     }
+    if (isRoleRefusal(error)) return { error: ROLE_REFUSED };
     if (error.message.includes('FORBIDDEN')) {
       return { error: 'You do not have permission to register staff.' };
     }
@@ -243,7 +244,7 @@ export async function createStaffLogin(input: unknown): Promise<{ error: string 
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the form.' };
   const supabase = await supabaseServer();
   const { error: roleError } = await supabase.rpc('set_staff_login_role', { p_staff_id: parsed.data.staffId, p_role: parsed.data.role });
-  if (roleError) return { error: roleError.message.includes('FORBIDDEN') ? 'Only the owner or principal can give logins.' : 'This person already has a login.' };
+  if (roleError) return { error: isRoleRefusal(roleError) ? ROLE_REFUSED : roleError.message.includes('FORBIDDEN') ? 'Only the owner or principal can give logins.' : 'This person already has a login.' };
   // No revalidatePath: it re-renders the open page, which drops this person and the one-time password slip.
   // The pages that show logins are dynamic, so they are fresh on the next visit anyway.
   return createStaffLoginFor(parsed.data.staffId, parsed.data.username);

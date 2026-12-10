@@ -88,8 +88,9 @@ select public.link_guardian(:'student_b'::uuid, :'guardian_b'::uuid, 'father'::p
 reset role;
 
 update public.guardian set auth_user_id = :'parent_uid' where id = :'guardian_a';
-insert into public.student_portal_account (tenant_id, campus_id, student_id, user_id, status)
-values (:'tenant_id', :'campus_id', :'student_a', :'stu_uid', 'active'), (:'tenant_id', :'campus_id', :'student_b', :'stu_b_uid', 'active');
+-- must_change_password false: a student still on the first password reads nothing (audit step 2.23)
+insert into public.student_portal_account (tenant_id, campus_id, student_id, user_id, status, must_change_password)
+values (:'tenant_id', :'campus_id', :'student_a', :'stu_uid', 'active', false), (:'tenant_id', :'campus_id', :'student_b', :'stu_b_uid', 'active', false);
 insert into public.staff (tenant_id, campus_id, employee_code, full_name, gender, id_document_type, cnic, doj, employment_status)
 values (:'tenant_id', :'campus_id', 'EMP-PB1', 'Boundary Teacher', 'male', 'cnic', '35201-5555555-5', '2026-01-01', 'active')
 returning id as staff_id \gset

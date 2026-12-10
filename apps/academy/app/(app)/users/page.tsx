@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import { activeCampusFirst } from '@/lib/campus-context';
 import { supabaseServer } from '@/lib/supabase/server';
 import { getCurrentActor } from '@/lib/hr/current-role';
-import { STAFF_ROLE_OPTIONS } from '@/lib/staff-roles';
+import { rolesToGrant } from '@/lib/staff-roles';
 import { Alert } from '@/components/ui/alert';
 import { PageHeader } from '@/components/ui/page-header';
 import { NewAccountButton } from './new-account-form';
@@ -13,11 +13,6 @@ import { allRows } from '@/lib/supabase/all-rows';
 export const dynamic = 'force-dynamic';
 
 const MANAGERS = ['super_admin', 'owner', 'principal'];
-
-// Mirrors app.fn_can_grant_role so the role picker only offers what the database will accept.
-function grantableRoles(actorRole: string) {
-  return STAFF_ROLE_OPTIONS.filter((o) => actorRole === 'super_admin' || o.value !== 'super_admin');
-}
 
 export default async function UsersPage() {
   const actor = await getCurrentActor();
@@ -53,7 +48,8 @@ export default async function UsersPage() {
       id: s.id,
       label: `${level?.name_en ?? ''} ${s.name}${multiCampus ? ` (${campusCode.get(s.campus_id) ?? ''})` : ''}`.trim(),
     }));
-  const roles = grantableRoles(actor.role);
+  // Only what the database will accept from this person (app.fn_can_grant_role).
+  const roles = rolesToGrant(actor.role);
 
   return (
     <>

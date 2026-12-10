@@ -45,6 +45,7 @@ export default async function StaffPage() {
             campusName={firstCampus.name}
             subjects={subjects ?? []}
             departments={departments ?? []}
+            actorRole={actor.role}
           />
           </div>
         )}
