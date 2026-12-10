@@ -68,5 +68,5 @@ test('the owner names the school and uploads its logo, and both show in the app,
   await page.goto('/branding');
   await expect(page).toHaveURL(/\/dashboard$/);
   await page.goto('/onboarding');
-  await expect(page.getByRole('link', { name: 'Branding', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Name & logo', exact: true })).toHaveCount(0);
 });
