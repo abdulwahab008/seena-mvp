@@ -27,7 +27,7 @@ export default async function ApplicationsPage() {
       supabase
         .from('admission_application')
         .select(
-          'id, application_no, status, campus_id, session_id, class_applied_id, checklist_snapshot, admission_enquiry(child_name), class_level(name_en)'
+          'id, application_no, status, close_reason, campus_id, session_id, class_applied_id, checklist_snapshot, admission_enquiry(child_name, parent_name), class_level(name_en)'
         )
         .order('submitted_at', { ascending: false })
         .order('id')
@@ -61,7 +61,10 @@ export default async function ApplicationsPage() {
     if (!latestOfferByApp.has(o.application_id)) latestOfferByApp.set(o.application_id, o);
   }
 
-  const acceptedOfferIds = (offers ?? []).filter((o) => o.status === 'accepted').map((o) => o.id);
+  // Payments and waivers are shown for an accepted offer, and for a withdrawn application too: an
+  // admission fee received before the family pulled out is money the office still has to settle.
+  const withdrawnAppIds = new Set((apps ?? []).filter((a) => a.status === 'withdrawn').map((a) => a.id));
+  const acceptedOfferIds = (offers ?? []).filter((o) => o.status === 'accepted' || withdrawnAppIds.has(o.application_id)).map((o) => o.id);
   const [{ data: paymentRows }, { data: waiverRows }, { data: sectionRows }] = await Promise.all([
     allRowsFor(acceptedOfferIds, (ids, from, to) =>
       supabase
@@ -127,7 +130,9 @@ export default async function ApplicationsPage() {
         id: a.id,
         applicationNo: a.application_no,
         status: a.status,
+        closeReason: a.close_reason,
         childName: one(a.admission_enquiry)?.child_name ?? 'Unknown',
+        parentName: one(a.admission_enquiry)?.parent_name ?? null,
         className: one(a.class_level)?.name_en ?? 'Unknown',
         offer,
         availableSeats,
@@ -149,7 +154,7 @@ export default async function ApplicationsPage() {
         <div>
           <h1 className="text-2xl font-semibold">Applications</h1>
           <p className="text-sm text-muted-foreground">
-            Issue offers against live seat availability and record responses.
+            Issue offers against live seat availability, record responses, and reject or withdraw an application that will not go ahead.
           </p>
         </div>
         <Button asChild size="sm" className="gap-1.5">

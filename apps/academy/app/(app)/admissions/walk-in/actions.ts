@@ -42,3 +42,26 @@ export async function createSectionAction(
   revalidatePath('/academic-setup/curriculum');
   return { error: null, sectionId: data as string, name };
 }
+
+export type WalkInChecklistItem = { docType: string; isMandatory: boolean };
+
+// The documents this campus asks for when admitting into this class, so the desk can tick the ones
+// it actually saw. The rules (class range, dates) live in the database; this only reads them.
+export async function loadWalkInChecklist(
+  campusId: string,
+  classLevelId: string
+): Promise<{ error: string | null; items: WalkInChecklistItem[] }> {
+  if (!campusId || !classLevelId) return { error: null, items: [] };
+  const supabase = await supabaseServer();
+  const { data, error } = await supabase.rpc('fn_preview_checklist', { p_campus_id: campusId, p_class_level_id: classLevelId });
+  if (error) return { error: 'Could not load the document checklist for this class.', items: [] };
+  const items: WalkInChecklistItem[] = [];
+  for (const row of data ?? []) {
+    // A board-specific rule and a general one can name the same document: show it once, as
+    // mandatory if either says so.
+    const existing = items.find((i) => i.docType === row.doc_type);
+    if (existing) existing.isMandatory = existing.isMandatory || row.is_mandatory;
+    else items.push({ docType: row.doc_type, isMandatory: row.is_mandatory });
+  }
+  return { error: null, items };
+}

@@ -23,9 +23,19 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { DatePicker } from '@/components/ui/date-picker';
+import { Checkbox } from '@/components/ui/checkbox';
 import { quickAdmission } from '@/app/(app)/admissions/applications/actions';
+import { loadWalkInChecklist, type WalkInChecklistItem } from './actions';
+import { GUARDIAN_RELATIONSHIPS } from '@/lib/validation';
+import {
+  DOCUMENTS_DUE_DEFAULT_DAYS,
+  DOCUMENTS_DUE_MAX_DAYS,
+  GUARDIAN_RELATIONSHIP_LABELS,
+  documentTypeLabel,
+  pkDateInDays,
+} from '@/lib/admissions/labels';
 import { PrintableReceiptModal } from '@/components/admissions/printable-receipt-modal';
-import { formatDatePk, formatDateTimePk } from '@/lib/dates';
+import { formatDatePk, formatDateTimePk, todayPk } from '@/lib/dates';
 import { admissionFeeKey } from '@/lib/admissions/admission-fee-defaults';
 
 export interface WalkInFormProps {
@@ -77,7 +87,16 @@ export function WalkInForm({
   const [dob, setDob] = React.useState('');
   const [gender, setGender] = React.useState<'male' | 'female' | 'other' | ''>('');
   const [parentName, setParentName] = React.useState('');
+  // Who the adult at the desk is to the child. When it is the father, his name is the father's name
+  // on the student's record; anyone else is asked for it, so it is not typed again on a later screen.
+  const [relationship, setRelationship] = React.useState<(typeof GUARDIAN_RELATIONSHIPS)[number]>('father');
+  const [fatherName, setFatherName] = React.useState('');
   const [phone, setPhone] = React.useState('');
+  // The documents this class asks for, and the ones the officer actually saw today. Nothing is ticked
+  // to begin with: the record says "verified" only for a document someone looked at.
+  const [checklist, setChecklist] = React.useState<WalkInChecklistItem[]>([]);
+  const [docsSeen, setDocsSeen] = React.useState<string[]>([]);
+  const [docsDue, setDocsDue] = React.useState(() => pkDateInDays(DOCUMENTS_DUE_DEFAULT_DAYS));
   const [bFormNo, setBFormNo] = React.useState('');
   const [admissionFee, setAdmissionFee] = React.useState('');
   const [paymentMode, setPaymentMode] = React.useState('cash');
@@ -94,6 +113,8 @@ export function WalkInForm({
     sectionName: string;
     fee: number;
     mode: string;
+    outstandingDocs: string[];
+    docsDue: string;
   } | null>(null);
 
   // Printable receipt modal state
@@ -126,6 +147,25 @@ export function WalkInForm({
     setAdmissionFee(fee !== undefined ? String(fee) : '');
   }, [admissionFeeDefaults, campusId, sessionId, classLevelId]);
 
+  // The checklist depends on the campus and the class; a new one starts with nothing ticked.
+  React.useEffect(() => {
+    let stale = false;
+    setChecklist([]);
+    setDocsSeen([]);
+    if (!campusId || !classLevelId) return;
+    loadWalkInChecklist(campusId, classLevelId).then((res) => {
+      if (stale) return;
+      if (res.error) toast.error(res.error);
+      setChecklist(res.items);
+    });
+    return () => {
+      stale = true;
+    };
+  }, [campusId, classLevelId]);
+
+  const outstandingDocs = checklist.filter((d) => d.isMandatory && !docsSeen.includes(d.docType)).map((d) => d.docType);
+  const needsFatherName = relationship !== 'father';
+
   const selectedClass = classLevels.find((c) => c.id === classLevelId);
   const selectedSection = availableSections.find((s) => s.id === sectionId);
   const selectedCampus = campuses.find((c) => c.id === campusId);
@@ -137,6 +177,14 @@ export function WalkInForm({
       toast.error("Choose the child's gender.");
       return;
     }
+    if (needsFatherName && !fatherName.trim()) {
+      toast.error("Enter the father's name.");
+      return;
+    }
+    if (outstandingDocs.length > 0 && !docsDue) {
+      toast.error('Choose the date the remaining documents are due.');
+      return;
+    }
     const fd = new FormData();
     fd.set('campusId', campusId);
     fd.set('sessionId', sessionId);
@@ -146,8 +194,12 @@ export function WalkInForm({
     fd.set('dob', dob);
     fd.set('gender', gender);
     fd.set('parentName', parentName);
+    fd.set('guardianRelationship', relationship);
+    if (needsFatherName) fd.set('fatherNameEn', fatherName);
     fd.set('phone', phone);
     fd.set('bFormNo', bFormNo);
+    for (const d of docsSeen) fd.append('documentsSeen', d);
+    if (outstandingDocs.length > 0) fd.set('documentsDue', docsDue);
     fd.set('admissionFee', admissionFee);
     fd.set('paymentMode', paymentMode);
     if (paymentMode !== 'cash') fd.set('paymentReference', paymentReference);
@@ -171,6 +223,8 @@ export function WalkInForm({
           sectionName: selectedSection?.name ?? '',
           fee: Number(admissionFee) || 0,
           mode: paymentMode,
+          outstandingDocs,
+          docsDue,
         });
         router.refresh();
       }
@@ -183,9 +237,13 @@ export function WalkInForm({
     setDob('');
     setGender('');
     setParentName('');
+    setRelationship('father');
+    setFatherName('');
     setPhone('');
     setBFormNo('');
     setPaymentReference('');
+    setDocsSeen([]);
+    setDocsDue(pkDateInDays(DOCUMENTS_DUE_DEFAULT_DAYS));
   };
 
 
@@ -271,6 +329,12 @@ export function WalkInForm({
                     Placed in <strong>{admittedRecord.className} · Section {admittedRecord.sectionName}</strong> · Receipt: <span className="font-mono">{admittedRecord.receiptNo}</span>
                     {admittedRecord.mode === 'cash' ? ' (cash received)' : ' (pending bank clearance)'}
                   </p>
+                  {admittedRecord.outstandingDocs.length > 0 && (
+                    <p className="text-xs text-amber-800 dark:text-amber-300 mt-0.5" data-testid="walkin-outstanding-docs">
+                      Still to bring by {formatDatePk(admittedRecord.docsDue)}: {admittedRecord.outstandingDocs.map(documentTypeLabel).join(', ')}. A
+                      follow-up call is in the diary for that day.
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -470,6 +534,46 @@ export function WalkInForm({
                     </div>
                   </div>
 
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <Label className="text-xs font-medium">
+                        This person is the child&apos;s <span className="text-destructive">*</span>
+                      </Label>
+                      <Select value={relationship} onValueChange={(v) => setRelationship(v as (typeof GUARDIAN_RELATIONSHIPS)[number])}>
+                        <SelectTrigger className="h-9" data-testid="walkin-relationship">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {GUARDIAN_RELATIONSHIPS.map((r) => (
+                            <SelectItem key={r} value={r}>
+                              {GUARDIAN_RELATIONSHIP_LABELS[r] ?? r}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    {needsFatherName ? (
+                      <div className="space-y-1">
+                        <Label htmlFor="walkin-fatherName" className="text-xs font-medium">
+                          Father&apos;s Name <span className="text-destructive">*</span>
+                        </Label>
+                        <Input
+                          id="walkin-fatherName"
+                          value={fatherName}
+                          onChange={(e) => setFatherName(e.target.value)}
+                          required
+                          placeholder="As on the B-Form"
+                          className="h-9"
+                        />
+                      </div>
+                    ) : (
+                      <p className="text-xs text-muted-foreground sm:pt-6" data-testid="walkin-father-note">
+                        {parentName.trim() ? `${parentName.trim()} is recorded as the father's name.` : "This name is recorded as the father's name."}
+                      </p>
+                    )}
+                  </div>
+
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end pt-1">
                     <div className="space-y-1">
                       <Label htmlFor="walkin-admissionFee" className="text-xs font-medium">
@@ -524,11 +628,56 @@ export function WalkInForm({
                   </div>
                 </div>
 
+                {/* 4. Documents seen at the desk */}
+                {checklist.length > 0 && (
+                  <div className="border-t pt-4 space-y-2" data-testid="walkin-documents">
+                    <div>
+                      <p className="text-xs font-medium">Documents seen at the desk</p>
+                      <p className="text-xs text-muted-foreground">
+                        Tick only what you have looked at. A required document left unticked is recorded as still to bring.
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {checklist.map((d) => {
+                        const seen = docsSeen.includes(d.docType);
+                        return (
+                          <div key={d.docType} className="flex items-center gap-2 text-xs">
+                            <Checkbox
+                              checked={seen}
+                              onCheckedChange={(v) => setDocsSeen((cur) => (v ? [...cur, d.docType] : cur.filter((x) => x !== d.docType)))}
+                              aria-label={`${documentTypeLabel(d.docType)} seen`}
+                              data-testid={`walkin-doc-${d.docType}`}
+                            />
+                            <span>
+                              {documentTypeLabel(d.docType)}
+                              <span className="text-muted-foreground"> · {d.isMandatory ? 'required' : 'optional'}</span>
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    {outstandingDocs.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-2 rounded-md border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+                        <span data-testid="walkin-docs-outstanding">Still to bring: {outstandingDocs.map(documentTypeLabel).join(', ')}.</span>
+                        <span>Due by</span>
+                        <DatePicker
+                          value={docsDue}
+                          onChange={setDocsDue}
+                          min={todayPk()}
+                          max={pkDateInDays(DOCUMENTS_DUE_MAX_DAYS)}
+                          className="h-8 w-40"
+                          data-testid="walkin-docs-due"
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {/* Submit Action */}
                 <div className="flex items-center justify-end gap-3 pt-3 border-t">
                   <Button
                     type="submit"
-                    disabled={pending || !sectionId || !dob || !childName || !parentName || !phone || admissionFee === '' || (paymentMode !== 'cash' && !paymentReference.trim())}
+                    disabled={pending || !sectionId || !dob || !childName || !parentName || !phone || admissionFee === '' || (paymentMode !== 'cash' && !paymentReference.trim()) || (needsFatherName && !fatherName.trim())}
                     className="bg-indigo-600 hover:bg-indigo-700 text-white min-w-[220px]"
                     data-testid="walkin-submit-btn"
                   >

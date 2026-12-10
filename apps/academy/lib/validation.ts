@@ -999,12 +999,27 @@ export const enrolFromOfferSchema = z
     gender: z.enum(['male', 'female', 'other']),
     paymentId: z.string().uuid().optional(),
     waiverId: z.string().uuid().optional(),
+    // Who the parent on the enquiry is to the child. When it is the father his name is the
+    // father's name; for anyone else the father's name is asked for.
+    guardianRelationship: z.enum(GUARDIAN_RELATIONSHIPS).optional(),
+    fatherNameEn: z.string().max(200).optional(),
   })
   .refine((v) => Boolean(v.paymentId) !== Boolean(v.waiverId), {
     message: 'Choose exactly one payment or waiver to enrol with',
     path: ['paymentId'],
+  })
+  .refine((v) => !v.guardianRelationship || v.guardianRelationship === 'father' || Boolean(v.fatherNameEn?.trim()), {
+    message: "Enter the father's name",
+    path: ['fatherNameEn'],
   });
 export type EnrolFromOfferInput = z.infer<typeof enrolFromOfferSchema>;
+
+// Mirrors app.fn_close_application()'s own checks in
+// supabase/migrations/20270106020000_audit_admissions.sql.
+export const closeApplicationSchema = z.object({
+  applicationId: z.string().uuid(),
+  reason: z.string().trim().min(3, 'Give a reason (at least 3 characters)').max(500),
+});
 
 // Mirrors create_branding_asset()'s own checks in
 // supabase/migrations/20260731470000_tenant_branding_assets.sql.

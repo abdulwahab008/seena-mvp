@@ -12,6 +12,9 @@ import {
   recordAdmissionFeePaymentSchema,
   waiveAdmissionFeeSchema,
   enrolFromOfferSchema,
+  closeApplicationSchema,
+  DOCUMENT_TYPES,
+  GUARDIAN_RELATIONSHIPS,
 } from '@/lib/validation';
 import { supabaseServer } from '@/lib/supabase/server';
 import { toPkMobile } from '@/lib/student-import';
@@ -360,6 +363,8 @@ export async function enrolFromOffer(_prev: EnrolFromOfferState, formData: FormD
     gender: formData.get('gender'),
     paymentId: formData.get('paymentId') || undefined,
     waiverId: formData.get('waiverId') || undefined,
+    guardianRelationship: formData.get('guardianRelationship') || undefined,
+    fatherNameEn: formData.get('fatherNameEn')?.toString().trim() || undefined,
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', grNumber: null };
 
@@ -370,6 +375,8 @@ export async function enrolFromOffer(_prev: EnrolFromOfferState, formData: FormD
     p_section_id: parsed.data.sectionId,
     p_payment_id: parsed.data.paymentId,
     p_waiver_id: parsed.data.waiverId,
+    p_guardian_relationship: parsed.data.guardianRelationship,
+    p_father_name_en: parsed.data.fatherNameEn,
   });
   if (error) {
     if (error.message.startsWith('OUTSTANDING_BALANCE:')) return { error: `Outstanding PKR ${error.message.split(':')[1]}.`, grNumber: null };
@@ -421,13 +428,29 @@ export async function quickAdmission(
   const rawReceipt = formData.get('paymentReference')?.toString()?.trim();
   const paymentReference = rawReceipt || undefined;
   const bFormNo = formData.get('bFormNo')?.toString() || undefined;
-  const fatherNameEn = formData.get('fatherNameEn')?.toString() || undefined;
+  const fatherNameEn = formData.get('fatherNameEn')?.toString().trim() || undefined;
+  // Who the adult at the desk is. An older form that does not say leaves the database to work it
+  // out from the names, as before.
+  const rawRelationship = formData.get('guardianRelationship')?.toString() || '';
+  const guardianRelationship = (GUARDIAN_RELATIONSHIPS as readonly string[]).includes(rawRelationship)
+    ? (rawRelationship as (typeof GUARDIAN_RELATIONSHIPS)[number])
+    : undefined;
+  // Only the documents the officer ticked as seen. Anything required and not in this list is
+  // recorded as promised by documentsDue, never as verified.
+  const documentsSeen = formData
+    .getAll('documentsSeen')
+    .map((d) => d.toString())
+    .filter((d): d is (typeof DOCUMENT_TYPES)[number] => (DOCUMENT_TYPES as readonly string[]).includes(d));
+  const rawDue = formData.get('documentsDue')?.toString() || '';
+  const documentsDue = /^\d{4}-\d{2}-\d{2}$/.test(rawDue) ? rawDue : undefined;
 
   if (!childName.trim()) return { error: "Child's name is required.", grNumber: null, studentId: null, applicationNo: null, receiptNo: null };
   if (!dob) return { error: 'Date of birth is required.', grNumber: null, studentId: null, applicationNo: null, receiptNo: null };
   if (!classLevelId) return { error: 'Please choose a class.', grNumber: null, studentId: null, applicationNo: null, receiptNo: null };
   if (!sectionId) return { error: 'Please choose a section.', grNumber: null, studentId: null, applicationNo: null, receiptNo: null };
   if (!parentName.trim()) return { error: 'Parent name is required.', grNumber: null, studentId: null, applicationNo: null, receiptNo: null };
+  if (guardianRelationship && guardianRelationship !== 'father' && !fatherNameEn)
+    return { error: "Enter the father's name.", grNumber: null, studentId: null, applicationNo: null, receiptNo: null };
   if (!phone.trim()) return { error: 'Phone number is required.', grNumber: null, studentId: null, applicationNo: null, receiptNo: null };
   // An unreadable number used to admit the child with no guardian at all, and the fee still taken.
   if (!toPkMobile(phone)) return { error: 'Enter a Pakistani mobile number, e.g. 0300 1234567.', grNumber: null, studentId: null, applicationNo: null, receiptNo: null };
@@ -450,7 +473,7 @@ export async function quickAdmission(
       applicationNo: null,
       receiptNo: null,
     };
-  const { data, error } = await (supabase.rpc as any)('fn_quick_admission', {
+  const { data, error } = await supabase.rpc('fn_quick_admission', {
     p_campus_id: campusId,
     p_session_id: sessionId,
     p_child_name: childName.trim(),
@@ -465,6 +488,9 @@ export async function quickAdmission(
     p_payment_reference: paymentReference,
     p_b_form_no: bFormNo,
     p_father_name_en: fatherNameEn,
+    p_guardian_relationship: guardianRelationship,
+    p_documents_seen: documentsSeen,
+    p_documents_due: documentsDue,
   });
 
   if (error) {
@@ -478,6 +504,8 @@ export async function quickAdmission(
       return { error: 'No cash counter shift is open. Open one under Fees, then Cash Counter, before taking cash, or record a bank transfer or cheque instead.', grNumber: null, studentId: null, applicationNo: null, receiptNo: null };
     if (error.message.includes('BFORM_DUPLICATE'))
       return { error: 'A student with this B-Form is already enrolled.', grNumber: null, studentId: null, applicationNo: null, receiptNo: null };
+    if (error.message.includes('DOCUMENTS_DUE_OUT_OF_RANGE'))
+      return { error: 'The date for the remaining documents must be between today and 30 days from now.', grNumber: null, studentId: null, applicationNo: null, receiptNo: null };
     return { error: error.message || 'Could not complete quick admission.', grNumber: null, studentId: null, applicationNo: null, receiptNo: null };
   }
 
@@ -529,4 +557,47 @@ export async function reinstateOffer(offerId: string): Promise<{ error: string |
   }
   revalidatePath('/admissions/applications');
   return { error: null };
+}
+
+export type CloseApplicationState = { error: string | null; feeReceivedRupees: number };
+
+// Audit ACAD-13: an application can end by the school's decision (rejected) or the family's
+// (withdrawn). Who may do it, at which stage, and what is released with it (the offer's seat, the
+// waitlist place, the interview and test seat still to come) is decided in the database.
+async function closeApplication(kind: 'reject' | 'withdraw', applicationId: string, reason: string): Promise<CloseApplicationState> {
+  const parsed = closeApplicationSchema.safeParse({ applicationId, reason });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', feeReceivedRupees: 0 };
+
+  const supabase = await supabaseServer();
+  const { data, error } = await supabase.rpc(kind === 'reject' ? 'reject_application' : 'withdraw_application', {
+    p_application_id: parsed.data.applicationId,
+    p_reason: parsed.data.reason,
+  });
+  if (error) {
+    const fail = (message: string): CloseApplicationState => ({ error: message, feeReceivedRupees: 0 });
+    if (error.message.includes('REASON_REQUIRED')) return fail('Give a reason.');
+    if (error.message.includes('OFFER_ALREADY_MADE'))
+      return fail("An offer has already been made. Record the family's answer on the offer, or withdraw the application.");
+    if (error.message.includes('APPLICATION_ALREADY_ENROLLED'))
+      return fail('This child is already enrolled. Withdraw the student from the student profile instead.');
+    if (error.message.includes('APPLICATION_ALREADY_CLOSED')) return fail('This application is already closed.');
+    if (error.message.includes('APPLICATION_NOT_FOUND')) return fail('Application not found.');
+    if (error.message.includes('FORBIDDEN'))
+      return fail(`You do not have permission to ${kind} applications at this campus.`);
+    return fail(`Could not ${kind} the application.`);
+  }
+
+  revalidatePath('/admissions/applications');
+  revalidatePath('/admissions/interviews');
+  revalidatePath('/admissions/test-sittings');
+  const result = data as { fee_received_paisa?: number } | null;
+  return { error: null, feeReceivedRupees: Math.round(result?.fee_received_paisa ?? 0) / 100 };
+}
+
+export async function rejectApplication(applicationId: string, reason: string): Promise<CloseApplicationState> {
+  return closeApplication('reject', applicationId, reason);
+}
+
+export async function withdrawApplication(applicationId: string, reason: string): Promise<CloseApplicationState> {
+  return closeApplication('withdraw', applicationId, reason);
 }

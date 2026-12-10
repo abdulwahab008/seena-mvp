@@ -21,9 +21,12 @@ import {
   enrolFromOffer,
   extendOffer,
   reinstateOffer,
+  rejectApplication,
+  withdrawApplication,
   type MissingItem,
 } from './actions';
-import { OFFER_DECLINE_REASONS, DOC_STATUSES, DOCUMENT_TYPES, COUNTER_PAYMENT_MODES } from '@/lib/validation';
+import { OFFER_DECLINE_REASONS, DOC_STATUSES, DOCUMENT_TYPES, COUNTER_PAYMENT_MODES, GUARDIAN_RELATIONSHIPS } from '@/lib/validation';
+import { GUARDIAN_RELATIONSHIP_LABELS, canRejectApplication, canWithdrawApplication } from '@/lib/admissions/labels';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -49,7 +52,9 @@ export type ApplicationRow = {
   id: string;
   applicationNo: string | null;
   status: string;
+  closeReason: string | null;
   childName: string;
+  parentName: string | null;
   className: string;
   offer: {
     id: string;
@@ -656,15 +661,21 @@ function EnrolForm({
   sections,
   fundingOptions,
   isFullyCovered,
+  parentName,
 }: {
   offerId: string;
   sections: SectionOption[];
   fundingOptions: { value: string; label: string }[];
   isFullyCovered?: boolean;
+  parentName: string | null;
 }) {
   const [pending, startTransition] = useTransition();
   const [sectionId, setSectionId] = useState(sections[0]?.id ?? '');
   const [gender, setGender] = useState<'male' | 'female' | 'other' | ''>('');
+  // Who the parent on the enquiry is to the child. The father's name on the student's record comes
+  // from here, so it is not left empty to be typed on the profile later.
+  const [relationship, setRelationship] = useState<(typeof GUARDIAN_RELATIONSHIPS)[number]>('father');
+  const [fatherName, setFatherName] = useState('');
   const [funding, setFunding] = useState(fundingOptions[0]?.value ?? '');
 
   useEffect(() => {
@@ -683,12 +694,18 @@ function EnrolForm({
       toast.error("Choose the student's gender.");
       return;
     }
+    if (relationship !== 'father' && !fatherName.trim()) {
+      toast.error("Enter the father's name.");
+      return;
+    }
     const [kind, ...idParts] = selectedFunding.split(':');
     const id = idParts.join(':');
     const fd = new FormData();
     fd.set('offerId', offerId);
     fd.set('sectionId', sectionId);
     fd.set('gender', gender);
+    fd.set('guardianRelationship', relationship);
+    if (relationship !== 'father') fd.set('fatherNameEn', fatherName);
     if (kind === 'payment') fd.set('paymentId', id);
     else fd.set('waiverId', id);
     startTransition(async () => {
@@ -722,6 +739,31 @@ function EnrolForm({
           <SelectItem value="other">Other</SelectItem>
         </SelectContent>
       </Select>
+      <div className="flex items-center gap-1 text-xs text-muted-foreground">
+        <span>{parentName ? `${parentName} is the child's` : "The parent is the child's"}</span>
+        <Select value={relationship} onValueChange={(v) => setRelationship(v as (typeof GUARDIAN_RELATIONSHIPS)[number])}>
+          <SelectTrigger className="h-8 w-36" aria-label="Relationship to the child" data-testid={`enrol-relationship-trigger-${offerId}`}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {GUARDIAN_RELATIONSHIPS.map((r) => (
+              <SelectItem key={r} value={r}>
+                {GUARDIAN_RELATIONSHIP_LABELS[r] ?? r}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      {relationship !== 'father' && (
+        <Input
+          placeholder="Father's name"
+          aria-label="Father's name"
+          className="h-8 w-44"
+          value={fatherName}
+          onChange={(e) => setFatherName(e.target.value)}
+          data-testid={`enrol-father-name-${offerId}`}
+        />
+      )}
       <Select value={funding || fundingOptions[0]?.value || ''} onValueChange={setFunding}>
         <SelectTrigger className="h-8 w-56" data-testid={`enrol-funding-trigger-${offerId}`}>
           <SelectValue placeholder="Fund with…" />
@@ -755,6 +797,7 @@ function EnrolmentPanel({
   waivers,
   sections,
   enrolled,
+  parentName,
 }: {
   applicationId: string;
   offer: NonNullable<ApplicationRow['offer']>;
@@ -762,6 +805,7 @@ function EnrolmentPanel({
   waivers: WaiverRow[];
   sections: SectionOption[];
   enrolled: boolean;
+  parentName: string | null;
 }) {
   const feeRupees = (offer.admission_fee_amount).toLocaleString();
   const totalReconciledRupees = payments
@@ -823,7 +867,7 @@ function EnrolmentPanel({
               <WaiveFeeForm offerId={offer.id} />
             </div>
           )}
-          <EnrolForm offerId={offer.id} sections={sections} fundingOptions={fundingOptions} isFullyCovered={isFullyCovered} />
+          <EnrolForm offerId={offer.id} sections={sections} fundingOptions={fundingOptions} isFullyCovered={isFullyCovered} parentName={parentName} />
         </>
       )}
     </div>
@@ -889,6 +933,95 @@ function ReinstateOfferButton({ offerId }: { offerId: string }) {
   );
 }
 
+// Audit ACAD-13: an application that will not go ahead is closed here, with the reason, instead of
+// staying "submitted" for good. Reject is the school's decision and is offered until an offer is
+// made; withdraw is the family's and is offered until the child is enrolled.
+function CloseApplicationControl({
+  applicationId,
+  applicationNo,
+  status,
+  hasOffer,
+}: {
+  applicationId: string;
+  applicationNo: string | null;
+  status: string;
+  hasOffer: boolean;
+}) {
+  const [pending, startTransition] = useTransition();
+  const [mode, setMode] = useState<'reject' | 'withdraw' | null>(null);
+  const [reason, setReason] = useState('');
+  const canReject = canRejectApplication(status);
+  const canWithdraw = canWithdrawApplication(status);
+  if (!canReject && !canWithdraw) return null;
+
+  const cancel = () => {
+    setMode(null);
+    setReason('');
+  };
+
+  const onConfirm = () => {
+    if (reason.trim().length < 3) {
+      toast.error('Give a reason.');
+      return;
+    }
+    startTransition(async () => {
+      const result = mode === 'reject' ? await rejectApplication(applicationId, reason) : await withdrawApplication(applicationId, reason);
+      if (result.error) {
+        toast.error(result.error);
+        return;
+      }
+      if (mode === 'reject') toast.success('Application rejected.');
+      else if (result.feeReceivedRupees > 0)
+        toast.success(
+          `Application withdrawn. PKR ${result.feeReceivedRupees.toLocaleString()} admission fee was already received: settle it with the family.`
+        );
+      else toast.success('Application withdrawn.');
+      cancel();
+    });
+  };
+
+  if (!mode) {
+    return (
+      <div className="mt-2 flex flex-wrap items-center gap-2 border-t pt-2">
+        {canReject && (
+          <Button type="button" size="sm" variant="outline" onClick={() => setMode('reject')} data-testid={`reject-application-${applicationNo}`}>
+            Reject
+          </Button>
+        )}
+        {canWithdraw && (
+          <Button type="button" size="sm" variant="outline" onClick={() => setMode('withdraw')} data-testid={`withdraw-application-${applicationNo}`}>
+            Withdraw
+          </Button>
+        )}
+        <span className="text-xs text-muted-foreground">
+          {canReject ? "Reject is the school's decision; withdraw is the family's." : 'Use withdraw if the family is no longer coming.'}
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2 border-t pt-2" data-testid={`close-application-form-${applicationNo}`}>
+      <Input
+        placeholder={mode === 'reject' ? 'Reason for rejecting' : 'Reason the family gave'}
+        aria-label={mode === 'reject' ? 'Reason for rejecting' : 'Reason the family gave'}
+        className="h-8 w-64"
+        value={reason}
+        onChange={(e) => setReason(e.target.value)}
+        autoFocus
+        data-testid={`close-application-reason-${applicationNo}`}
+      />
+      <Button type="button" size="sm" variant="destructive" disabled={pending} onClick={onConfirm} data-testid={`close-application-confirm-${applicationNo}`}>
+        {pending ? 'Saving…' : mode === 'reject' ? 'Reject application' : 'Withdraw application'}
+      </Button>
+      <Button type="button" size="sm" variant="ghost" disabled={pending} onClick={cancel}>
+        Cancel
+      </Button>
+      {mode === 'withdraw' && hasOffer && <span className="text-xs text-muted-foreground">The offer is closed and its seat is released.</span>}
+    </div>
+  );
+}
+
 export function ApplicationList({ applications }: { applications: ApplicationRow[] }) {
   if (applications.length === 0) {
     return <p className="text-sm text-muted-foreground">No applications yet.</p>;
@@ -908,6 +1041,11 @@ export function ApplicationList({ applications }: { applications: ApplicationRow
                   {a.className} · <span data-testid={`application-status-${a.applicationNo}`}>{a.status}</span>
                   {a.offer && a.offer.status === 'issued' && ` · offer expires ${formatDatePk(a.offer.expires_at)}`}
                 </p>
+                {a.closeReason && (
+                  <p className="text-xs text-muted-foreground" data-testid={`application-close-reason-${a.applicationNo}`}>
+                    Reason: {a.closeReason}
+                  </p>
+                )}
               </div>
               {a.offer && a.offer.status === 'issued' ? (
                 <div className="flex items-center gap-2">
@@ -943,8 +1081,23 @@ export function ApplicationList({ applications }: { applications: ApplicationRow
             <ChecklistPanel applicationId={a.id} docTypes={a.checklistSnapshot.map((d) => d.doc_type)} savedStatuses={a.savedStatuses} />
             <DocumentsPanel applicationId={a.id} documents={a.documents} />
             {a.offer && a.offer.status === 'accepted' && (
-              <EnrolmentPanel applicationId={a.id} offer={a.offer} payments={a.payments} waivers={a.waivers} sections={a.sections} enrolled={a.status === 'enrolled'} />
+              <EnrolmentPanel
+                applicationId={a.id}
+                offer={a.offer}
+                payments={a.payments}
+                waivers={a.waivers}
+                sections={a.sections}
+                enrolled={a.status === 'enrolled'}
+                parentName={a.parentName}
+              />
             )}
+            {a.status === 'withdrawn' && a.payments.length > 0 && (
+              <p className="mt-2 border-t pt-2 text-xs text-amber-700 dark:text-amber-400" data-testid={`withdrawn-fee-${a.applicationNo}`}>
+                PKR {(a.payments.reduce((sum, p) => sum + p.amountPaisa, 0) / 100).toLocaleString()} admission fee was received before the
+                withdrawal. It is still in the accounts as received: settle it with the family.
+              </p>
+            )}
+            <CloseApplicationControl applicationId={a.id} applicationNo={a.applicationNo} status={a.status} hasOffer={a.offer !== null} />
           </CardContent>
         </Card>
       ))}

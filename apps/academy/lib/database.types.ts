@@ -272,6 +272,9 @@ export type Database = {
           campus_id: string
           checklist_snapshot: Json
           class_applied_id: string
+          close_reason: string | null
+          closed_at: string | null
+          closed_by: string | null
           created_at: string
           enquiry_id: string
           group_applied: Database['public']['Enums']['academic_group'] | null
@@ -289,6 +292,9 @@ export type Database = {
           campus_id: string
           checklist_snapshot?: Json
           class_applied_id: string
+          close_reason?: string | null
+          closed_at?: string | null
+          closed_by?: string | null
           created_at?: string
           enquiry_id: string
           group_applied?: Database['public']['Enums']['academic_group'] | null
@@ -306,6 +312,9 @@ export type Database = {
           campus_id?: string
           checklist_snapshot?: Json
           class_applied_id?: string
+          close_reason?: string | null
+          closed_at?: string | null
+          closed_by?: string | null
           created_at?: string
           enquiry_id?: string
           group_applied?: Database['public']['Enums']['academic_group'] | null
@@ -367,6 +376,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: 'v_session_month_index'
             referencedColumns: ['session_id']
+          },
+          {
+            foreignKeyName: 'admission_application_closed_by_fkey'
+            columns: ['closed_by']
+            isOneToOne: false
+            referencedRelation: 'app_user'
+            referencedColumns: ['user_id']
           },
           {
             foreignKeyName: 'admission_application_submitted_by_fkey'
@@ -49769,6 +49785,7 @@ export type Database = {
           p_father_name_en?: string
           p_father_name_ur?: string
           p_gender: Database['public']['Enums']['gender']
+          p_guardian_relationship?: Database['public']['Enums']['guardian_relationship']
           p_name_ur?: string
           p_nationality?: string
           p_offer_id: string
@@ -50237,8 +50254,11 @@ export type Database = {
           p_child_name: string
           p_class_level_id: string
           p_dob: string
+          p_documents_due?: string
+          p_documents_seen?: Database['public']['Enums']['document_type'][]
           p_father_name_en?: string
           p_gender: Database['public']['Enums']['gender']
+          p_guardian_relationship?: Database['public']['Enums']['guardian_relationship']
           p_parent_name: string
           p_payment_mode?: string
           p_payment_reference?: string
@@ -52567,6 +52587,10 @@ export type Database = {
         Args: { p_document_id: string; p_reason: string }
         Returns: undefined
       }
+      reject_application: {
+        Args: { p_application_id: string; p_reason: string }
+        Returns: Json
+      }
       reject_attendance_correction: {
         Args: { p_correction_id: string; p_note: string }
         Returns: undefined
@@ -52605,6 +52629,10 @@ export type Database = {
       release_result_withhold: {
         Args: { p_reason: string; p_withhold_id: string }
         Returns: undefined
+      }
+      withdraw_application: {
+        Args: { p_application_id: string; p_reason: string }
+        Returns: Json
       }
       withdraw_exam_result_release: {
         Args: { p_exam_term_id: string; p_section_id: string }
@@ -54822,6 +54850,7 @@ export type Database = {
         | 'enrolled'
         | 'rejected'
         | 'test_absent'
+        | 'withdrawn'
       appraisal_cycle_status: 'draft' | 'published' | 'closed'
       appraisal_status:
         | 'in_progress'
@@ -55420,6 +55449,7 @@ export const Constants = {
         'enrolled',
         'rejected',
         'test_absent',
+        'withdrawn',
       ],
       appraisal_cycle_status: ['draft', 'published', 'closed'],
       appraisal_status: [
