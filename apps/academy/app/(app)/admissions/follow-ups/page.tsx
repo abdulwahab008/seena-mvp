@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { formatDateTimePk } from '@/lib/dates';
 import { FOLLOWUP_CHANNEL_LABEL, FOLLOWUP_OUTCOME_LABEL } from '@/lib/validation';

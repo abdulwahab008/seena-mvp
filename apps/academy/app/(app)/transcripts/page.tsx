@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { sessionStatusText, type TranscriptSnapshot } from '@/lib/transcripts/html';
 import { IssueForm } from './issue-form';

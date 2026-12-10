@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { ResitBoard } from './resit-board';
 import { pickActiveCampus } from '@/lib/campus-context';

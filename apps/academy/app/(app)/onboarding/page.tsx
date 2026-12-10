@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { PageHeader } from '@/components/ui/page-header';
 import { pickActiveCampus, pickSessionForCampus } from '@/lib/campus-context';

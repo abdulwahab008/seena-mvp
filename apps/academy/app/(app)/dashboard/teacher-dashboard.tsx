@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { BadgeCheck, BookOpen, CalendarClock, CalendarDays, ClipboardList, GraduationCap, NotebookPen } from 'lucide-react';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Button } from '@/components/ui/button';

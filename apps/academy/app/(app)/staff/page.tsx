@@ -1,5 +1,5 @@
 import { supabaseServer } from '@/lib/supabase/server';
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { Button } from '@/components/ui/button';
 import { StaffDirectorySearch } from './directory/staff-directory-search';
 import { AddStaffModal } from './add-staff-modal';

@@ -5,6 +5,7 @@ import { PATHNAME_HEADER } from '../auth/redirect';
 import { env } from '../env';
 import type { Database } from '../database.types';
 import { backendFetch } from './backend-fetch';
+import { withRequestMemo } from './request-memo';
 import { failLoudly, type BackendReadError } from './strict-reads';
 import { logEvent } from '@/lib/observability/log';
 
@@ -49,7 +50,8 @@ export async function supabaseServer(options: { failedReads?: 'throw' | 'return'
     env().NEXT_PUBLIC_SUPABASE_URL,
     env().NEXT_PUBLIC_SUPABASE_ANON_KEY,
     {
-      global: { fetch: backendFetch({ rendering }) },
+      // While a page is rendering, an identical read is made once and reused (request-memo.ts).
+      global: { fetch: rendering ? withRequestMemo(backendFetch({ rendering })) : backendFetch({ rendering }) },
       cookies: {
         getAll: () => cookieStore.getAll(),
         setAll: (cookiesToSet) => {

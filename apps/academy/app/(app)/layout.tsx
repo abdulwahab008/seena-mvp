@@ -8,7 +8,7 @@ import { logFeatureResolveFailure, resolveFeatureSet } from '@/lib/features';
 import { isImpersonationSessionEnded, parseImpersonationClaim } from '@/lib/impersonation';
 import { EmptyState } from '@/components/ui/empty-state';
 import { AppHeader } from './app-header';
-import { schoolBrand } from '@/lib/school-brand';
+import { signedLogo } from '@/lib/school-brand';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { ImpersonationBanner } from './impersonation-banner';
 import { ImpersonationEnded } from './impersonation-ended';
@@ -22,14 +22,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // FR-A16. Read off the verified token rather than off a route or a cookie:
   // this is the same claim the database is reading when it decides what the
   // request may see, so the banner cannot disagree with the enforcement.
-  const { data: verified } = await supabase.auth.getClaims();
+  const [{ data: verified }, { data: appUser, error: appUserError }] = await Promise.all([
+    supabase.auth.getClaims(),
+    supabase.from('app_user').select('app_role, tenant_id').eq('user_id', user.id).maybeSingle(),
+  ]);
   const imp = parseImpersonationClaim(verified?.claims);
-
-  const { data: appUser, error: appUserError } = await supabase
-    .from('app_user')
-    .select('app_role, tenant_id')
-    .eq('user_id', user.id)
-    .maybeSingle();
 
   // AC4: app.auth_tenant_id() re-checks the session and the consent on every
   // RLS-mediated read, so a withdrawal lands here — on the next request —
@@ -65,27 +62,44 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     redirect(guardian ? '/portal/homework' : '/no-school');
   }
 
+  // Everything else the frame needs is asked for together (audit fix ARCH-01): these used to be
+  // nine calls one after another before the page itself could start.
+  //
+  // The feature read may fail without taking the page down: resolveFeatureSet() falls back to the
+  // last set that was read successfully, so it is made with a client that hands the failure back.
+  const featureClient = await supabaseServer({ failedReads: 'return' });
+  const [
+    { data: target },
+    { data: activeCampuses },
+    { data: tenant },
+    { data: logo },
+    { data: campusRows },
+    { count: unreadCount },
+    { data: resolved, error: featureError },
+    { data: myStaff },
+  ] = await Promise.all([
+    imp ? supabase.from('app_user').select('full_name').eq('user_id', imp.sub).maybeSingle() : Promise.resolve({ data: null }),
+    supabase.from('user_campus').select('campus_id').eq('user_id', user.id).eq('is_active', true),
+    supabase.from('tenant').select('name, name_ur, setup_finished_at').limit(1).maybeSingle(),
+    supabase.from('branding_asset').select('storage_path').eq('asset_type', 'logo').eq('is_current', true).is('campus_id', null).limit(1).maybeSingle(),
+    supabase.from('campus').select('id, name').eq('status', 'active').order('code'),
+    supabase.from('user_notification').select('id', { count: 'exact', head: true }).is('read_at', null),
+    featureClient.rpc('resolved_features'),
+    supabase.from('staff').select('id').eq('user_id', user.id).maybeSingle(),
+  ]);
+
   // The banner is built before the campus gate below so it renders on that
   // screen too — an engineer who lands on a dead end must still be told, and
   // still be given the way out.
-  let banner: React.ReactNode = null;
-  if (imp) {
-    const { data: target } = await supabase
-      .from('app_user')
-      .select('full_name')
-      .eq('user_id', imp.sub)
-      .maybeSingle();
-
-    banner = (
-      <ImpersonationBanner
-        sessionId={imp.sid}
-        targetName={target?.full_name ?? 'this user'}
-        targetRole={String(verified?.claims.app_role ?? appUser.app_role)}
-        engineerEmail={user.email ?? 'your support account'}
-        endsAt={imp.exp}
-      />
-    );
-  }
+  const banner: React.ReactNode = imp ? (
+    <ImpersonationBanner
+      sessionId={imp.sid}
+      targetName={target?.full_name ?? 'this user'}
+      targetRole={String(verified?.claims.app_role ?? appUser.app_role)}
+      engineerEmail={user.email ?? 'your support account'}
+      endsAt={imp.exp}
+    />
+  ) : null;
 
   // FR-A12 AC4: a campus-scoped role (i.e. not owner/super_admin, whose
   // access is role-based, not user_campus-based) with zero active
@@ -93,12 +107,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // policy already returns zero rows for them (campus_id = any('{}') is
   // never true), so this is purely a friendlier "why is everything empty"
   // screen, not an additional access-control layer.
-  const { data: activeCampuses } = await supabase
-    .from('user_campus')
-    .select('campus_id')
-    .eq('user_id', user.id)
-    .eq('is_active', true);
-
   if (hasNoCampusAssigned(appUser.app_role, activeCampuses?.length ?? 0)) {
     return (
       <div className={cn('flex min-h-screen items-center justify-center p-6', imp && 'pt-16')}>
@@ -116,25 +124,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     );
   }
 
-  const brand = await schoolBrand();
-  const { data: campusRows } = await supabase.from('campus').select('id, name').eq('status', 'active').order('code');
-  const activeCampus = await pickActiveCampus(campusRows);
-  const schoolName = brand?.name ?? 'Your school';
-  const schoolLogoUrl = brand?.logoUrl ?? null;
+  const [schoolLogoUrl, activeCampus] = await Promise.all([signedLogo(logo?.storage_path), pickActiveCampus(campusRows)]);
+  const schoolName = tenant?.name ?? 'Your school';
 
   // FR-A17: the resolved flag set travels with the session bootstrap, and a
   // failed resolve falls back to the last-known-good set rather than blacking
   // out every optional module. Hiding a nav item is presentation only — each
   // gated module is enforced by its own RLS policy and write trigger.
-  const { count: unreadCount } = await supabase.from('user_notification').select('id', { count: 'exact', head: true }).is('read_at', null);
-  // This one read may fail without taking the page down: resolveFeatureSet() falls back to the last set
-  // that was read successfully, so it is made with a client that hands the failure back.
-  const { data: resolved, error: featureError } = await (await supabaseServer({ failedReads: 'return' })).rpc('resolved_features');
-  const [{ data: setup }, { data: myStaff }] = await Promise.all([
-    supabase.from('tenant').select('setup_finished_at').maybeSingle(),
-    supabase.from('staff').select('id').eq('user_id', user.id).maybeSingle(),
-  ]);
-  const navState = { setupFinished: !!setup?.setup_finished_at, hasStaffRecord: !!myStaff };
+  const navState = { setupFinished: !!tenant?.setup_finished_at, hasStaffRecord: !!myStaff };
   const { features, stale } = resolveFeatureSet(appUser.tenant_id, resolved, featureError);
   if (stale) logFeatureResolveFailure(appUser.tenant_id, featureError);
 

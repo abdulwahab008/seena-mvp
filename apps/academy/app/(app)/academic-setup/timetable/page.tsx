@@ -8,7 +8,7 @@ import { dayTemplateId } from '@/lib/weekly-periods';
 import { ActionForm } from '@/components/action-form';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { currentRole, loose } from '@/lib/transport/rpc';
 import { saveTimetableRules } from './rules-actions';
 import { teachingStaff } from '@/lib/teaching-staff';

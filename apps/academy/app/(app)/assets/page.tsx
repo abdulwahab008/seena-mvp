@@ -1,5 +1,5 @@
 import { ASSET_CATEGORIES, assetCategoryLabel } from '@/lib/asset-category';
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';

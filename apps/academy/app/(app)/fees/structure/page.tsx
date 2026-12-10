@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { StructureView, type StructureRow, type StructureLineRow, type StructureHistoryRow } from './structure-view';
 import { pickActiveCampus, pickSessionForCampus } from '@/lib/campus-context';

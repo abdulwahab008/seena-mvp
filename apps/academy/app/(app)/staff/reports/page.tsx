@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { ChevronRight } from 'lucide-react';
 import { supabaseServer } from '@/lib/supabase/server';
 import { todayPk, toPkDate } from '@/lib/dates';

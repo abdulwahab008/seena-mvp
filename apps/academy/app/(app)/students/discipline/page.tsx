@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { formatDatePk } from '@/lib/dates';
 import { PrintButton } from '@/components/print-button';

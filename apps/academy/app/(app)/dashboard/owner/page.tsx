@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { formatPct, formatPkrCompact } from '@/lib/format-money';
 import { Badge } from '@/components/ui/badge';

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { ListChecks } from 'lucide-react';
 import { supabaseServer } from '@/lib/supabase/server';
 import { EmptyState } from '@/components/ui/empty-state';

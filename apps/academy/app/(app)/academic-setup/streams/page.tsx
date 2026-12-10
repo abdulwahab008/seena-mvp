@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { BOARD_LABEL } from '@/lib/validation';
 import { ActionForm } from '@/components/action-form';

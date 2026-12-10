@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { BookOpen, Calendar, Clock, AlertCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';

@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import {
   CalendarDays,
   Users,

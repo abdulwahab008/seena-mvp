@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { requireSession } from '@/lib/auth/require-session';
 import { supabaseServer } from '@/lib/supabase/server';
 import { schoolBrand } from '@/lib/school-brand';

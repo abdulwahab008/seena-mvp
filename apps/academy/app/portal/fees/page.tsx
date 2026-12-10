@@ -1,5 +1,5 @@
 import { NoChild } from '../no-child';
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChallanActionsClient } from './challan-actions-client';

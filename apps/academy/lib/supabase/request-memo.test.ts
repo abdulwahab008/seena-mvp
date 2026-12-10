@@ -15,28 +15,34 @@ function backend() {
 }
 
 describe('which requests are reused', () => {
-  it('the "who is this user" call and the set-up tables, read-only', () => {
-    expect(reusable('GET', `${BASE}/auth/v1/user`)).toEqual({ kind: 'auth-user' });
-    expect(reusable('GET', `${BASE}/rest/v1/app_user?select=app_role&user_id=eq.1`)).toEqual({ kind: 'table', table: 'app_user' });
-    expect(reusable('HEAD', `${BASE}/rest/v1/campus?select=id`)).toEqual({ kind: 'table', table: 'campus' });
+  it('the "who is this user" call and every plain read of the database', () => {
+    expect(reusable('GET', `${BASE}/auth/v1/user`)).toBe('auth-user');
+    expect(reusable('GET', `${BASE}/rest/v1/app_user?select=app_role&user_id=eq.1`)).toBe('database-read');
+    expect(reusable('HEAD', `${BASE}/rest/v1/campus?select=id`)).toBe('database-read');
+    expect(reusable('GET', `${BASE}/rest/v1/student?select=id`)).toBe('database-read');
+    expect(reusable('GET', `${BASE}/rest/v1/rpc/health_ping`)).toBe('database-read');
   });
 
-  it('nothing else: not other tables, not functions, not writes', () => {
-    expect(reusable('GET', `${BASE}/rest/v1/student?select=id`)).toBeNull();
-    expect(reusable('GET', `${BASE}/rest/v1/fee_payment?select=id`)).toBeNull();
+  it('nothing else: not writes, not functions called by POST, not storage, not other sign-in calls', () => {
     expect(reusable('POST', `${BASE}/rest/v1/rpc/resolved_features`)).toBeNull();
     expect(reusable('POST', `${BASE}/rest/v1/app_user`)).toBeNull();
+    expect(reusable('PATCH', `${BASE}/rest/v1/student?id=eq.1`)).toBeNull();
     expect(reusable('GET', `${BASE}/auth/v1/settings`)).toBeNull();
+    expect(reusable('HEAD', `${BASE}/auth/v1/user`)).toBeNull();
+    expect(reusable('GET', `${BASE}/storage/v1/object/sign/branding/logo.png`)).toBeNull();
     expect(reusable('GET', 'not a url')).toBeNull();
   });
 
-  it('a sign-in, a sign-out or a write to a set-up table throws the answers away', () => {
+  it('a sign-in, a sign-out or a write to any table throws the answers away; a function call does not', () => {
     expect(invalidates('POST', `${BASE}/auth/v1/token?grant_type=password`)).toBe(true);
     expect(invalidates('POST', `${BASE}/auth/v1/logout`)).toBe(true);
     expect(invalidates('PATCH', `${BASE}/rest/v1/app_user?user_id=eq.1`)).toBe(true);
+    expect(invalidates('POST', `${BASE}/rest/v1/student`)).toBe(true);
+    expect(invalidates('DELETE', `${BASE}/rest/v1/homework?id=eq.1`)).toBe(true);
     expect(invalidates('POST', `${BASE}/rest/v1/rpc/record_payment`)).toBe(false);
-    expect(invalidates('POST', `${BASE}/rest/v1/student`)).toBe(false);
+    expect(invalidates('POST', `${BASE}/storage/v1/object/sign/branding/logo.png`)).toBe(false);
     expect(invalidates('GET', `${BASE}/rest/v1/app_user`)).toBe(false);
+    expect(invalidates('POST', 'not a url')).toBe(true);
   });
 });
 
@@ -86,25 +92,47 @@ describe('withRequestMemo', () => {
     expect(count()).toBe(3);
   });
 
-  it('does not touch anything that is not a set-up read', async () => {
+  it('does not touch a function call, a write or a storage request', async () => {
+    const { fetcher, count } = backend();
+    const memo = new Map();
+    const f = withRequestMemo(fetcher, () => memo);
+    await f(`${BASE}/rest/v1/rpc/dashboard_summary`, { method: 'POST', ...asUser('t') });
+    await f(`${BASE}/rest/v1/rpc/dashboard_summary`, { method: 'POST', ...asUser('t') });
+    await f(`${BASE}/storage/v1/object/sign/branding/logo.png`, asUser('t'));
+    await f(`${BASE}/storage/v1/object/sign/branding/logo.png`, asUser('t'));
+    expect(count()).toBe(4);
+    expect(memo.size).toBe(0);
+  });
+
+  it('reuses any identical database read, not only the set-up tables', async () => {
     const { fetcher, count } = backend();
     const memo = new Map();
     const f = withRequestMemo(fetcher, () => memo);
     await f(`${BASE}/rest/v1/student?select=id`, asUser('t'));
     await f(`${BASE}/rest/v1/student?select=id`, asUser('t'));
     await f(`${BASE}/rest/v1/rpc/dashboard_summary`, { method: 'POST', ...asUser('t') });
-    await f(`${BASE}/rest/v1/rpc/dashboard_summary`, { method: 'POST', ...asUser('t') });
-    expect(count()).toBe(4);
+    await f(`${BASE}/rest/v1/student?select=id`, asUser('t'));
+    expect(count()).toBe(2); // one read, one function call
+  });
+
+  it('leaves a request alone when the caller can cancel it', async () => {
+    const { fetcher, count } = backend();
+    const memo = new Map();
+    const f = withRequestMemo(fetcher, () => memo);
+    const mine = new AbortController();
+    await f(`${BASE}/rest/v1/student?select=id`, { ...asUser('t'), signal: mine.signal });
+    await f(`${BASE}/rest/v1/student?select=id`, { ...asUser('t'), signal: mine.signal });
+    expect(count()).toBe(2);
     expect(memo.size).toBe(0);
   });
 
-  it('asks again after a sign-in or a write to a set-up table', async () => {
+  it('asks again after a sign-in or a write to a table', async () => {
     const { fetcher, count } = backend();
     const memo = new Map();
     const f = withRequestMemo(fetcher, () => memo);
     await f(`${BASE}/auth/v1/user`, asUser('t'));
     await f(`${BASE}/rest/v1/app_user?select=app_role`, asUser('t'));
-    await f(`${BASE}/rest/v1/app_user?user_id=eq.1`, { method: 'PATCH', ...asUser('t') });
+    await f(`${BASE}/rest/v1/homework?id=eq.1`, { method: 'PATCH', ...asUser('t') });
     await f(`${BASE}/auth/v1/user`, asUser('t'));
     await f(`${BASE}/rest/v1/app_user?select=app_role`, asUser('t'));
     expect(count()).toBe(5);

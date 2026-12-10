@@ -1,6 +1,6 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { ApplicationList, type ApplicationRow } from './application-list';
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { admissionFeeKey, loadAdmissionFeeDefaults } from '@/lib/admissions/admission-fee-defaults';

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { toast } from 'sonner';
 import { computeSubjectResults, readResultSheet } from './actions';
 import type { MarkSectionOption } from '@/lib/exams/mark-query';

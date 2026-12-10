@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { withCampusLabel } from '@/lib/campus-context';
 import { getCurrentActor, isHrWriter, one } from '@/lib/hr/current-role';

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { Bell } from 'lucide-react';
 import { supabaseServer } from '@/lib/supabase/server';
 import { formatDateTimePk } from '@/lib/dates';

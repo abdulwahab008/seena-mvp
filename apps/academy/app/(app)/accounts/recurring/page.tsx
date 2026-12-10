@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { Repeat } from 'lucide-react';
 import { supabaseServer } from '@/lib/supabase/server';

@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { usePathname } from 'next/navigation';
 import { ChevronDown, Search } from 'lucide-react';
 import { BrandMark } from '@/components/brand';

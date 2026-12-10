@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { describeIssue, type CheckGroup, type CheckIssue } from '@/lib/timetable-check';
 
 type Shortfall = { section_id: string; subject_code: string; required_periods: number; scheduled_periods: number };

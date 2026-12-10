@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, useTransition } from 'react';
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { useForm } from 'react-hook-form';
 import { startQuiz, submitQuiz, type StartedQuiz } from '../actions';
 import { Button } from '@/components/ui/button';

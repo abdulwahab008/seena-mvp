@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { loadTermSection, TermSectionForm } from '@/lib/exams/term-section';
 import { cn } from '@/lib/utils';

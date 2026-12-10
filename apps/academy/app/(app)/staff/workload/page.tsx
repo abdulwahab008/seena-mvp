@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { todayKarachi } from '@/lib/hr/current-role';
 import { formatVariance, isoWeekOf, mondayOfIsoWeek, shiftIsoWeek, workloadFlag, type WorkloadRow } from '@/lib/reports/teacher-workload';

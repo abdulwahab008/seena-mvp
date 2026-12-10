@@ -27,9 +27,9 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 | --- | --- | --- | --- | --- | --- |
 | Findings | 4 | 41 | 65 | 28 | 138 |
 | Fixed | 3 | 11 | 7 | 3 | 24 |
-| Partial | 0 | 1 | 1 | 0 | 2 |
+| Partial | 0 | 2 | 1 | 0 | 3 |
 | Needs owner | 1 | 1 | 1 | 0 | 3 |
-| Open | 0 | 28 | 56 | 25 | 109 |
+| Open | 0 | 27 | 56 | 25 | 108 |
 
 ## Phase 0: stop-ship fixes
 
@@ -118,7 +118,7 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 
 | # | Id | Sev. | Finding | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 32 | ARCH-01 (PERF-02) | High | 18 to 29 sequential back-end calls per page; nothing cached | Open |  |
+| 32 | ARCH-01 (PERF-02) | High | 18 to 29 sequential back-end calls per page; nothing cached | Partial | The repeated sign-in checks are gone; the 3-to-5-call target is not reached. Measured on the built app, the 17 identical "who is this user" calls on `/students` were the sign-in check in `middleware.ts` running once for every link the page fetched ahead of time (15 links, each a full request). Links in the signed-in areas now use `components/app-link.tsx`, which does not fetch ahead; a guard test keeps new pages on it. A click is as fast as before (124 ms against 135 ms, median of 5 clicks on 4 links). The frame around every page now makes its reads together in two rounds instead of about ten one after another, the school logo link is reused for 45 minutes, and an identical read within one page is made once (`lib/supabase/request-memo.ts`, which also restores what the framework stopped doing when reads got a time limit in step 1.9). Back-end calls per page view, before and after: `/students` 31 to 15, `/attendance/register` 28 to 18, `/staff` 26 to 17, `/exams/marks` 21 to 12, `/fees/counter` 21 to 16, owner dashboard 45 to 37, teacher homework 27 to 14. Still to do: one database function that returns the whole frame in one call (about 8 fewer calls a page), and the pages that look up the user and the campus again with their own column lists (1 to 3 calls a page). |
 
 ### Step 1.12: Messaging correctness
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useTransition } from 'react';
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { toast } from 'sonner';
 import { formatDatePk } from '@/lib/dates';
 import { setRegistrationStatus } from './actions';

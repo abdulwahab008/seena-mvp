@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { Button } from '@/components/ui/button';
 import { PageHeader, Stat } from '@/components/ui/page-header';
 import { humanize } from '@/lib/utils';
