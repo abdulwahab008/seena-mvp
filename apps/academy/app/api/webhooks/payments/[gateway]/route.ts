@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { supabaseServiceRole } from '@/lib/supabase/server';
 import { isGateway, verifySignature } from '@/lib/payments/gateways';
+import { paymentSecret } from '@/lib/payments/secret';
 import { failed } from '@/lib/observability/api';
 
 const MAX_BODY_BYTES = 64 * 1024;
@@ -9,7 +10,8 @@ const NIL_UUID = '00000000-0000-0000-0000-000000000000';
 
 const payloadSchema = z.object({
   merchant_id: z.string().min(1).max(100),
-  gateway_txn_id: z.string().min(1).max(100),
+  // Trimmed: " T1 " and "T1" are one transaction, and an id of spaces is no id.
+  gateway_txn_id: z.string().trim().min(1).max(100),
   gateway_ref: z.string().min(1).max(100),
   status: z.string().max(30),
   amount_paisa: z.number().int().positive().optional(),
@@ -46,7 +48,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ gat
       .eq('merchant_id', parsed.data.merchant_id)
       .maybeSingle();
     if (cfg?.is_enabled) {
-      secret = process.env[cfg.secret_ref];
+      // Only a variable under the prefix kept for gateway keys is read (lib/payments/secret.ts).
+      secret = paymentSecret(cfg.secret_ref);
       tenantId = cfg.tenant_id;
     }
   }
@@ -66,6 +69,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ gat
   const result = (data as { result?: string } | null)?.result;
   if (result === 'signature_invalid' || result === 'rate_limited') {
     return NextResponse.json({ error: 'invalid signature' }, { status: result === 'rate_limited' ? 429 : 401 });
+  }
+  if (result === 'rejected') {
+    // Signed correctly, but it cannot be acted on: "paid" with no amount. Nothing was posted and
+    // the accountant has an alert. The gateway is told, so that it does not take this as delivered
+    // and can send the notice again with the amount.
+    return NextResponse.json({ error: 'a paid notice must carry amount_paisa' }, { status: 422 });
   }
   return new NextResponse(result === 'duplicate' ? 'duplicate' : 'ok', { status: 200 });
 }

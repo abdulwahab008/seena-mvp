@@ -9650,6 +9650,7 @@ export type Database = {
           id: string
           is_active: boolean
           provider_id: string
+          receipt_key_set_at: string | null
           sender_id: string | null
           tenant_id: string
           updated_at: string
@@ -9661,6 +9662,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           provider_id: string
+          receipt_key_set_at?: string | null
           sender_id?: string | null
           tenant_id: string
           updated_at?: string
@@ -9672,6 +9674,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           provider_id?: string
+          receipt_key_set_at?: string | null
           sender_id?: string | null
           tenant_id?: string
           updated_at?: string
@@ -52555,6 +52558,7 @@ export type Database = {
         Returns: undefined
       }
       rollover_run_summary: { Args: { p_run_id: string }; Returns: Json }
+      rotate_sms_receipt_key: { Args: never; Returns: string }
       rpc_bulk_mark_attendance: {
         Args: {
           p_captured_at?: string
@@ -53627,6 +53631,8 @@ export type Database = {
         Returns: { api_key: string; config: Json; provider_id: string; sender_id: string | null }[]
       }
       sms_gateway_settings: { Args: never; Returns: { config: Json; has_key: boolean; is_active: boolean; sender_id: string | null }[] }
+      sms_receipt_key_for: { Args: { p_tenant_id: string }; Returns: string }
+      sms_receipt_key_status: { Args: never; Returns: string }
       sms_segment_count: {
         Args: { p_body: string; p_encoding?: string }
         Returns: number

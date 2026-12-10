@@ -68,6 +68,8 @@ their next request.
 
 The first row is the one people forget. [security-guard.md](security-guard.md) lists the rules
 every new table and function must follow, and a database test fails when one does not.
+[webhooks.md](webhooks.md) lists every route a provider or a device calls with no session, the key
+each one checks, and the rules a new one must follow.
 
 ## The service key
 

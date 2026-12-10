@@ -124,7 +124,7 @@ One note per area:
 - Screens: [navigation and approvals](docs/navigation-and-approvals.md),
   [lists, forms and design](docs/lists-forms-and-design.md), [long lists](docs/long-lists.md)
 - Running it: [background jobs](docs/background-jobs.md), [monitoring](docs/monitoring.md),
-  [PDFs](docs/pdf.md)
+  [PDFs](docs/pdf.md), [webhooks and public endpoints](docs/webhooks.md)
 
 The audit of 9 December 2026 and the state of each finding are at the top of the repository:
 `ACADEMY_AUDIT.md` and `ACADEMY_AUDIT_FIXES.md`.

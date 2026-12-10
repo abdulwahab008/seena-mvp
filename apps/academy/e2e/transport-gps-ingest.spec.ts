@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { createHmac } from 'node:crypto';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-P06: the ingest hook answers 404 while transport_gps is off, accepts pings once it is on, and the office sees the position.
@@ -20,6 +21,20 @@ test('GPS pings are refused while the flag is off and land once it is on', async
   expect(none.data).toHaveLength(0);
 
   expect((await request.post('/api/webhooks/transport/gps', { data: ping })).status()).toBe(401);
+
+  // Audit API-12: there used to be a second way in, one key shared by every school's tracker vendor
+  // with the school named in the address. It is gone: a signature made with any server key, plus a
+  // school id in the address, opens nothing.
+  const raw = JSON.stringify(ping);
+  for (const secret of [process.env.TRANSPORT_GPS_WEBHOOK_SECRET, process.env.COMM_WEBHOOK_SECRET, process.env.EXPORT_WORKER_SECRET].filter((v): v is string => Boolean(v))) {
+    const shared = await request.post(`/api/webhooks/transport/gps?tenant_id=${tenant}`, {
+      data: raw,
+      headers: { 'content-type': 'application/json', 'x-signature': createHmac('sha256', secret).update(raw, 'utf8').digest('hex') },
+    });
+    expect(shared.status()).toBe(401);
+  }
+  // And a device key that is not a device key is refused without a lookup that could be abused.
+  expect((await request.post('/api/webhooks/transport/gps', { headers: { 'x-device-key': 'x'.repeat(300) }, data: ping })).status()).toBe(401);
 
   await db.from('tenant_feature_override').insert({ tenant_id: tenant, feature_code: 'transport_gps', enabled: true });
   const on = await request.post('/api/webhooks/transport/gps', { headers, data: ping });

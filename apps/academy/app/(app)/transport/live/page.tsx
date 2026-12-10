@@ -116,7 +116,7 @@ export default async function LiveTrackingPage() {
             <details className="text-muted-foreground">
               <summary className="cursor-pointer">Technical details for your tracker supplier</summary>
               <p className="mt-2">
-                Trackers or the vendor&apos;s cloud post batches of up to 100 pings to <code>/api/webhooks/transport/gps</code> with the key below in the <code>x-device-key</code> header (or an HMAC <code>x-signature</code> with <code>?tenant_id=</code>). Pings may arrive out of order; repeats are ignored.
+                Trackers or the vendor&apos;s cloud post batches of up to 100 pings to <code>/api/webhooks/transport/gps</code> with the key below in the <code>x-device-key</code> header. The key is the only way in, and it names your school. Pings may arrive out of order; repeats are ignored.
               </p>
             </details>
             <KeyForm />

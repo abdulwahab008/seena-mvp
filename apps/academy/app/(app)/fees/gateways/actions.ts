@@ -16,7 +16,13 @@ export async function saveGatewayConfig(input: PaymentGatewayConfigInput): Promi
     p_is_live: parsed.data.isLive,
     p_is_enabled: parsed.data.isEnabled,
   });
-  if (error) return { error: error.message.includes('FORBIDDEN') ? 'Only the owner can change payment gateways.' : 'Could not save the gateway.' };
+  if (error) {
+    if (error.message.includes('FORBIDDEN')) return { error: 'Only the owner can change payment gateways.' };
+    if (error.message.includes('SECRET_REF_MUST_START_WITH_PAY_SECRET')) {
+      return { error: 'The name of the server variable starts with PAY_SECRET_, for example PAY_SECRET_JAZZCASH.' };
+    }
+    return { error: 'Could not save the gateway.' };
+  }
 
   revalidatePath('/fees/gateways');
   return { error: null };

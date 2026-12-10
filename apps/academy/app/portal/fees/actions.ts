@@ -5,6 +5,7 @@ import { headers } from 'next/headers';
 import { z } from 'zod';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import { buildCheckout, GATEWAYS, type Checkout } from '@/lib/payments/gateways';
+import { paymentSecret } from '@/lib/payments/secret';
 
 const inputSchema = z.object({ challanId: z.string().uuid(), gateway: z.enum(GATEWAYS) });
 const intentSchema = z.object({
@@ -46,7 +47,7 @@ export async function initiatePayment(input: z.input<typeof inputSchema>): Promi
     .eq('tenant_id', row?.tenant_id ?? '')
     .eq('gateway', parsed.data.gateway)
     .maybeSingle();
-  const secret = cfg ? process.env[cfg.secret_ref] : undefined;
+  const secret = paymentSecret(cfg?.secret_ref);
   // A 1LINK voucher is just the challan number — it needs no signing secret.
   if (!cfg || (parsed.data.gateway !== 'onelink' && !secret)) return { error: 'This payment method is not available right now.' };
 

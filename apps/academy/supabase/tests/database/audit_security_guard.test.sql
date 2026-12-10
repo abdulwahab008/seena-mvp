@@ -292,7 +292,6 @@ select set_eq(
         and has_function_privilege('anon', p.oid, 'execute') $$,
   array[
     'fn_public_school_info',          -- the public admissions form: a school's name and classes, by its code
-    'submit_public_enquiry',          -- the public admissions form: rate limited by phone and address
     'get_invitation_preview',         -- accepting a staff invitation: needs the invitation's token
     'get_guardian_invite_preview',    -- activating a parent account: needs the invitation's token
     'request_claim_manual_review',    -- activating a parent account: needs the invitation's token
@@ -302,8 +301,9 @@ select set_eq(
     'classify_password_reset_token',  -- resetting a password: needs the token's hash
     'submit_school_registration',     -- asking to join: rate limited by phone
     'health_ping',                    -- the uptime check
-    'normalize_pk_phone',             -- the phone-number format: text in, text out
-    'verify_certificate'              -- checking a certificate: needs its token, answers with the masked name
+    'normalize_pk_phone'              -- the phone-number format: text in, text out
+    -- Not here since audit step 2.29: submit_public_enquiry and verify_certificate. Both count a
+    -- rate limit on an address passed in as an argument, so they are called by our server only.
   ],
   'SEC-15: the anonymous role can run exactly the functions written for signed-out visitors');
 
@@ -387,9 +387,9 @@ select set_eq(
         and not exists (select 1 from zz_checked c where c.name = 'public.' || f.proname) $$,
   array[
     -- for signed-out visitors (the list above): the token or the rate limit is the check
-    'fn_public_school_info', 'submit_public_enquiry', 'get_invitation_preview', 'get_guardian_invite_preview',
+    'fn_public_school_info', 'get_invitation_preview', 'get_guardian_invite_preview',
     'request_claim_manual_review', 'is_login_locked', 'is_otp_locked', 'issue_otp',
-    'classify_password_reset_token', 'submit_school_registration', 'verify_certificate',
+    'classify_password_reset_token', 'submit_school_registration',
     -- arithmetic and the national tax table: the same answer for every caller
     'amount_in_words', 'fn_annual_tax_paisa', 'fn_monthly_withholding_paisa',
     -- yes or no about a teacher and a subject named by their ids; the timetable builder calls it

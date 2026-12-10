@@ -43,9 +43,11 @@ export function GatewayForm({ defaults }: { defaults?: Partial<PaymentGatewayCon
         {form.formState.errors.merchantId && <p className="text-sm text-destructive">{form.formState.errors.merchantId.message}</p>}
       </div>
       <div className="space-y-2 sm:col-span-2">
-        <Label htmlFor="secretRef">Secret environment variable name</Label>
+        <Label htmlFor="secretRef">Name of the server variable that holds the signing key</Label>
         <Input id="secretRef" placeholder="PAY_SECRET_JAZZCASH" {...form.register('secretRef')} />
-        <p className="text-xs text-muted-foreground">The signing secret itself is set in the server environment, never here.</p>
+        <p className="text-xs text-muted-foreground">
+          The name starts with PAY_SECRET_. The key itself is set on the server, never here.
+        </p>
         {form.formState.errors.secretRef && <p className="text-sm text-destructive">{form.formState.errors.secretRef.message}</p>}
       </div>
       <label className="flex items-center gap-2 text-sm">

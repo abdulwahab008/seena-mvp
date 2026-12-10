@@ -11,13 +11,19 @@ run only this short list of functions:
 
 | Function | Why a visitor needs it |
 |---|---|
-| `fn_public_school_info`, `submit_public_enquiry` | The public admissions form |
+| `fn_public_school_info` | The public admissions form: a school's name and classes, by its code |
 | `submit_school_registration` | The "register your school" form |
 | `get_invitation_preview`, `get_guardian_invite_preview` | Opening an invite link before an account exists |
 | `request_claim_manual_review` | "Claim your account" when the automatic check fails |
 | `is_login_locked`, `is_otp_locked`, `issue_otp`, `classify_password_reset_token` | Signing in and resetting a password |
-| `verify_certificate` | Checking a certificate from its QR code |
 | `health_ping`, `normalize_pk_phone` | The uptime check and phone formatting; neither reads school data |
+
+Two functions that serve signed-out visitors are **not** on this list: `submit_public_enquiry`
+(the admissions form) and `verify_certificate` (the QR check). Each counts a rate limit on the
+visitor's address, which it receives as an argument; a visitor who could call it directly would
+choose that value. They are run by the server only, which reads the address from the request
+([webhooks.md](webhooks.md)). A function whose limit rests on something the caller passes in
+belongs behind the server, not on this list.
 
 A table created by a later migration is closed to visitors automatically. A function is not:
 Postgres lets everyone run a new function unless the migration says otherwise. So **every new

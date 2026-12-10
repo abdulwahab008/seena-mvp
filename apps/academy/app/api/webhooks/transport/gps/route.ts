@@ -1,33 +1,35 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseServiceRole } from '@/lib/supabase/server';
 import { GpsPayloadError, adapterFor } from '@/lib/transport/gps-adapter';
-import { verifyHmacSignature } from '@/lib/transport/gps-auth';
 import { loose } from '@/lib/transport/rpc';
 
-// FR-P06 ingest hook. Two ways in, both fail closed:
-//   * x-device-key: "<credential id>.<secret>" issued from the Live tracking page
-//     (only a hash is stored); it names the school.
-//   * x-signature: HMAC-SHA256 of the raw body with TRANSPORT_GPS_WEBHOOK_SECRET,
-//     for a vendor cloud forwarding batches, plus ?tenant_id=.
+// FR-P06 ingest hook. One way in, and it fails closed:
+//   x-device-key: "<credential id>.<secret>", made on the Live tracking page (only a hash is
+//   stored). The key names the school; nothing the caller writes in the address does.
+// There used to be a second way: one key shared by every school's tracker vendor
+// (TRANSPORT_GPS_WEBHOOK_SECRET) with the school named in the address, outside what the key
+// covered, so whoever held it could post positions for any school. It is gone; a vendor's cloud
+// that forwards batches uses the school's own device key like a tracker does.
 // ?vendor= selects the payload adapter (default: the documented generic format).
 // When the school's transport_gps flag is off the answer is 404 and nothing is
 // written. Batches are capped at 100 pings.
 export const dynamic = 'force-dynamic';
 
+const MAX_BODY_BYTES = 256 * 1024;
+
 const json = (body: unknown, status: number) => NextResponse.json(body, { status });
 
 export async function POST(req: NextRequest) {
   const raw = await req.text();
+  // 100 pings are a few kilobytes; anything near this size is not a batch of pings.
+  if (Buffer.byteLength(raw, 'utf8') > MAX_BODY_BYTES) return json({ error: 'payload too large' }, 413);
   const db = loose(supabaseServiceRole());
 
   let tenantId: string | null = null;
   const deviceKey = req.headers.get('x-device-key');
-  if (deviceKey) {
+  if (deviceKey && deviceKey.length <= 200) {
     const { data } = await db.rpc('verify_gps_credential', { p_key: deviceKey });
     tenantId = (data as string | null) ?? null;
-  } else if (verifyHmacSignature(process.env.TRANSPORT_GPS_WEBHOOK_SECRET, raw, req.headers.get('x-signature'))) {
-    const claimed = req.nextUrl.searchParams.get('tenant_id');
-    tenantId = claimed && /^[0-9a-f-]{36}$/i.test(claimed) ? claimed : null;
   }
   if (!tenantId) return json({ error: 'unauthorized' }, 401);
 

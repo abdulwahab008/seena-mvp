@@ -49,3 +49,16 @@ export async function sendTestSms(to: string): Promise<{ error: string | null }>
   });
   return result.ok ? { error: null } : { error: `The gateway said: ${result.errorText}` };
 }
+
+// Makes (or replaces) the key the school's SMS company uses to report delivery. The key is
+// returned once, to be shown to the owner; it is kept in the vault and never read back to a screen.
+export async function createReceiptKey(): Promise<{ error: string; key?: undefined } | { error: null; key: string }> {
+  const supabase = await supabaseServer();
+  const { data, error } = await supabase.rpc('rotate_sms_receipt_key');
+  if (error || typeof data !== 'string') {
+    if (error?.message.includes('GATEWAY_NOT_SAVED')) return { error: 'Save the SMS settings first.' };
+    if (error?.message.includes('FORBIDDEN')) return { error: 'Only the owner can make this key.' };
+    return { error: 'Could not make the key.' };
+  }
+  return { error: null, key: data };
+}

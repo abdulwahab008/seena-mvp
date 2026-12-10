@@ -2280,7 +2280,8 @@ export type ResolveGuardianClaimInput = z.infer<typeof resolveGuardianClaimSchem
 export const paymentGatewayConfigSchema = z.object({
   gateway: z.enum(['jazzcash', 'easypaisa', 'onelink']),
   merchantId: z.string().trim().min(1, 'Required').max(100),
-  secretRef: z.string().trim().regex(/^[A-Z][A-Z0-9_]{2,63}$/, 'An environment variable name, e.g. PAY_SECRET_JAZZCASH'),
+  // Only names under this prefix are read by the server (lib/payments/secret.ts).
+  secretRef: z.string().trim().regex(/^PAY_SECRET_[A-Z0-9_]{1,52}$/, 'The name starts with PAY_SECRET_, in capitals, for example PAY_SECRET_JAZZCASH'),
   isLive: z.boolean(),
   isEnabled: z.boolean(),
 });
