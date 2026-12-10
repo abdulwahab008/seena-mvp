@@ -46,6 +46,9 @@ test('batch classroom generation for Class 10 (Jinnah, Iqbal, Fatima) and standa
   await page.getByRole('button', { name: 'Many rooms' }).click();
   await expect(page.getByText('A classroom for each section')).toBeVisible();
 
+  await page.getByLabel('Class', { exact: true }).click();
+  await page.getByRole('option', { name: /^Class 10\b/ }).click();
+
   // 2. Use quick preset "Jinnah, Iqbal, Fatima"
   await page.getByRole('button', { name: 'Jinnah, Iqbal, Fatima' }).click();
   await page.getByLabel('Seats in each room').fill('38');

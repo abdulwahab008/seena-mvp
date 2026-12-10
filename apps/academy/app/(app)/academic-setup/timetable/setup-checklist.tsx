@@ -40,7 +40,7 @@ export async function SetupChecklist({ campusId, sessionId }: { campusId: string
   return (
     <details className="rounded-lg border bg-card p-4" open={left > 0} data-testid="setup-checklist">
       <summary className="cursor-pointer select-none text-sm font-medium">
-        Timetable setup: {left === 0 ? <span className="text-emerald-700">ready</span> : <span className="text-amber-700">{left} steps to go</span>}
+        Timetable setup: {left === 0 ? <span className="text-emerald-700">ready</span> : <span className="text-amber-700">{left} {left === 1 ? 'step' : 'steps'} to go</span>}
       </summary>
       <ol className="mt-3 grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
         {steps.map((s, i) => (

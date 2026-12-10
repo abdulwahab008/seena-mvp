@@ -49,7 +49,7 @@ test('room management: add rooms, KPI metrics, edit modal, filtering, and search
   await page.getByLabel('Code').fill('CR-101');
   await page.getByLabel('Name').fill('General Classroom 101');
   await page.getByTestId('room-type-trigger').click();
-  await page.getByRole('option', { name: 'CLASSROOM', exact: true }).click();
+  await page.getByRole('option', { name: 'Classroom', exact: true }).click();
   await page.getByLabel('Capacity').fill('35');
   await page.getByLabel('Block (optional)').fill('Block A');
   await page.getByRole('button', { name: 'Add room' }).click();
@@ -59,7 +59,7 @@ test('room management: add rooms, KPI metrics, edit modal, filtering, and search
   await page.getByLabel('Code').fill('SL-PHY');
   await page.getByLabel('Name').fill('Physics Laboratory');
   await page.getByTestId('room-type-trigger').click();
-  await page.getByRole('option', { name: 'SCIENCE LAB', exact: true }).click();
+  await page.getByRole('option', { name: 'Science lab', exact: true }).click();
   await page.getByLabel('Capacity').fill('25');
   await page.getByLabel('Block (optional)').fill('Science Wing');
   await page.getByRole('button', { name: 'Add room' }).click();
