@@ -279,7 +279,7 @@ export function RoomList({
                     {/* Room Type badge */}
                     <span className="inline-flex items-center gap-1 rounded-md border border-border/70 bg-muted/40 px-2 py-0.5 text-[11px] font-medium text-foreground">
                       {getRoomTypeIcon(r.room_type)}
-                      <span>{r.room_type.replace(/_/g, ' ')}</span>
+                      <span>{r.room_type.charAt(0) + r.room_type.slice(1).toLowerCase().replace(/_/g, ' ')}</span>
                     </span>
 
                     {/* Block label badge */}

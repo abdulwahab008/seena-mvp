@@ -56,12 +56,14 @@ export default async function TimetablePage({
     campusId && sessionId
       ? await supabase
           .from('class_section')
-          .select('id, name, shift, class_level_id, stream_id, class_level:class_level_id(name_en, code, last_period)')
+          .select('id, name, shift, class_level_id, stream_id, class_level:class_level_id(name_en, code, last_period, ordinal)')
           .eq('campus_id', campusId)
           .eq('session_id', sessionId)
           .eq('is_active', true)
           .order('name')
       : { data: [] as never[] };
+  const ordinalOf = (s: NonNullable<typeof allSections>[number]) => (Array.isArray(s.class_level) ? s.class_level[0] : s.class_level)?.ordinal ?? 0;
+  allSections?.sort((a, b) => ordinalOf(a) - ordinalOf(b) || a.name.localeCompare(b.name));
 
   // A timetable is for one shift, so only that shift's classes can be picked and filled.
   const sections = selectedVersion ? (allSections ?? []).filter((s) => s.shift === selectedVersion.shift) : allSections;
@@ -189,9 +191,11 @@ export default async function TimetablePage({
         supabase.from('v_scheduled_vs_required_periods').select('section_id, subject_code, required_periods, scheduled_periods').eq('timetable_version_id', versionId),
       ])
     : [{ data: [], error: null }, { data: [] }];
+  const subjectName = new Map((allSubjects ?? []).map((s) => [s.code, s.name_en]));
   const tally = (tallyRows ?? []).map((t) => ({
     section_id: t.section_id ?? '',
     subject_code: t.subject_code ?? '',
+    subject_name: subjectName.get(t.subject_code ?? '') ?? t.subject_code ?? '',
     required_periods: t.required_periods ?? 0,
     scheduled_periods: t.scheduled_periods ?? 0,
   }));

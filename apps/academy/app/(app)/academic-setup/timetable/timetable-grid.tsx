@@ -409,7 +409,6 @@ function WriteSlotForm({
 function PublishVersionForm({ versionId }: { versionId: string }) {
   const [pending, startTransition] = useTransition();
   const [needsOverride, setNeedsOverride] = useState(false);
-  const [shortfallMessage, setShortfallMessage] = useState('');
   const {
     register,
     control,
@@ -429,7 +428,6 @@ function PublishVersionForm({ versionId }: { versionId: string }) {
       const result = await publishTimetable(versionId, { error: null }, fd);
       if (result.error?.startsWith('QUOTA_SHORTFALL')) {
         setNeedsOverride(true);
-        setShortfallMessage(result.error.replace('QUOTA_SHORTFALL: ', ''));
         toast.error("Some subjects do not have all their periods yet.");
       } else if (result.error) {
         toast.error(result.error);
@@ -468,7 +466,7 @@ function PublishVersionForm({ versionId }: { versionId: string }) {
       {needsOverride && (
         <div className="w-full space-y-1 rounded-md border border-amber-400 bg-amber-50 p-3">
           <p className="text-sm text-amber-900" data-testid="quota-shortfall-message">
-            Some subjects have fewer periods than planned: {shortfallMessage}
+            Some subjects have fewer periods than planned. They are listed under “Periods still to place” above.
           </p>
           <Label htmlFor="publish-override-reason" className="text-amber-900">
             Publish anyway — give a reason (at least 10 characters)

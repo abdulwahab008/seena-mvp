@@ -1,7 +1,7 @@
 import Link from '@/components/app-link';
 import { describeIssue, type CheckGroup, type CheckIssue } from '@/lib/timetable-check';
 
-type Shortfall = { section_id: string; subject_code: string; required_periods: number; scheduled_periods: number };
+type Shortfall = { section_id: string; subject_code: string; subject_name: string; required_periods: number; scheduled_periods: number };
 type Named = { id: string; label: string };
 
 const GROUPS: { key: CheckGroup | 'missing'; title: string; must: boolean }[] = [
@@ -44,7 +44,7 @@ export function CheckPanel({
     })),
     ...shortfalls.map((s) => ({
       group: 'missing' as const,
-      text: `${label(sections, s.section_id)} ${s.subject_code}: ${s.scheduled_periods} of ${s.required_periods} periods`,
+      text: `${label(sections, s.section_id)} ${s.subject_name}: ${s.scheduled_periods} of ${s.required_periods} periods`,
       sectionId: s.section_id,
     })),
   ];
@@ -102,7 +102,7 @@ export function ClassTally({ rows }: { rows: Shortfall[] }) {
   return (
     <div className="flex flex-wrap gap-1.5 text-xs" data-testid="class-tally">
       <span className="py-0.5 text-muted-foreground">Periods placed in this class:</span>
-      {[...rows].sort((a, b) => a.subject_code.localeCompare(b.subject_code)).map((r) => {
+      {[...rows].sort((a, b) => a.subject_name.localeCompare(b.subject_name)).map((r) => {
         const short = r.scheduled_periods < r.required_periods;
         return (
           <span
@@ -110,7 +110,7 @@ export function ClassTally({ rows }: { rows: Shortfall[] }) {
             className={`rounded-full border px-2 py-0.5 tabular-nums ${short ? 'border-amber-400 bg-amber-50 text-amber-900' : 'text-muted-foreground'}`}
             data-testid={`tally-${r.subject_code}`}
           >
-            {r.subject_code} {r.scheduled_periods}/{r.required_periods}
+            {r.subject_name} {r.scheduled_periods}/{r.required_periods}
           </span>
         );
       })}

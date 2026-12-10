@@ -43,14 +43,14 @@ test('an owner adds a room, a duplicate code at the same campus is rejected, and
   await page.getByLabel('Code').fill('SL-1');
   await page.getByLabel('Name').fill('Science Lab 1');
   await page.getByTestId('room-type-trigger').click();
-  await page.getByRole('option', { name: 'SCIENCE LAB', exact: true }).click();
+  await page.getByRole('option', { name: 'Science lab', exact: true }).click();
   await page.getByLabel('Capacity').fill('30');
   await page.getByRole('button', { name: 'Add room' }).click();
 
   await expect(page.getByText('Science Lab 1 added.')).toBeVisible();
   const row = page.getByTestId('room-row-SL-1');
   await expect(row).toBeVisible();
-  await expect(row).toContainText('SCIENCE LAB');
+  await expect(row).toContainText('Science lab');
   await expect(row).toContainText('capacity 30');
 
   // AC: a second room at the same campus with the same code is rejected.
