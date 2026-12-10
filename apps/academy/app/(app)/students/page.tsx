@@ -83,7 +83,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
   const [{ data: campuses }, { data, count }, { data: sections }, { data: categories }] = await Promise.all([
     supabase.from('campus').select('id, code, name').eq('status', 'active').order('code'),
     ordered.range(from, from + PAGE_SIZE - 1),
-    supabase.from('class_section').select('id, name, campus:campus_id(code), class_level:class_level_id(id, name_en, ordinal)').eq('is_active', true).eq('is_current', true),
+    supabase.from('class_section').select('id, name, campus_id, campus:campus_id(code), class_level:class_level_id(id, name_en, ordinal)').eq('is_active', true).eq('is_current', true),
     supabase.from('student_lookup').select('id, name').eq('kind', 'category').eq('is_active', true).order('name'),
   ]);
 
@@ -113,6 +113,12 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
     classes.set(cl.id, entry);
   }
   const admitCampuses = await activeCampusFirst(campuses);
+  const admitSections = (sections ?? [])
+    .flatMap((s) => {
+      const cl = one(s.class_level);
+      return cl ? [{ id: s.id, campusId: s.campus_id, label: `${cl.name_en} ${s.name}`, ordinal: cl.ordinal }] : [];
+    })
+    .sort((a, b) => a.ordinal - b.ordinal || a.label.localeCompare(b.label));
   const classOptions = [...classes.entries()].sort((a, b) => a[1].ordinal - b[1].ordinal);
 
   const total = count ?? 0;
@@ -129,7 +135,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
         <h1 className="text-2xl font-semibold">Students</h1>
         <p className="text-sm text-muted-foreground">Find a student or admit a new one. Each student gets a GR number that never changes.</p>
       </div>
-      {actor && ADMITTING_ROLES.includes(actor.role) && <NewStudentForm campuses={admitCampuses} />}
+      {actor && ADMITTING_ROLES.includes(actor.role) && <NewStudentForm campuses={admitCampuses} sections={admitSections} />}
 
       <form method="get" className="space-y-3 rounded-lg border p-4 text-sm print:hidden" data-testid="student-filters">
         <div className="flex flex-wrap items-end gap-2">

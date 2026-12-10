@@ -553,22 +553,21 @@ export function DepartmentsView({
           setEditingDept(null);
         }}
         title={editingDept ? `Edit department: ${editingDept.code}` : 'New department'}
-        description="Give the department a short code and a name."
+        description="Give the department a name. A short code is made from it unless you type one."
         size="md"
       >
-        <form onSubmit={handleSaveDepartment} className="space-y-4 py-1">
+        <form key={isCreateOpen ? (editingDept?.id ?? 'new') : 'closed'} onSubmit={handleSaveDepartment} className="space-y-4 py-1">
           <div className="space-y-1.5">
-            <Label htmlFor="code">Department code *</Label>
+            <Label htmlFor="code">Short code (optional)</Label>
             <Input
               id="code"
               name="code"
               defaultValue={editingDept?.code ?? ''}
               placeholder="e.g. SCI, MATH, CS_IT, COMMERCE"
-              required
               className="uppercase font-mono"
               data-testid="department-code-input"
             />
-            <p className="text-[11px] text-muted-foreground">2 to 10 letters or numbers. Each department needs its own.</p>
+            <p className="text-[11px] text-muted-foreground">Leave blank to make one from the name. 2 to 10 letters or numbers.</p>
           </div>
 
           <div className="space-y-1.5">

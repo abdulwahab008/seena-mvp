@@ -405,9 +405,9 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       {
         href: '/fees/heads',
-        label: 'Fee Heads',
+        label: 'Fee types',
         tabs: [
-          { href: '/fees/heads', label: 'Fee Heads', roles: FEE_STAFF_ROLES },
+          { href: '/fees/heads', label: 'Fee types', roles: FEE_STAFF_ROLES },
           { href: '/fees/late-fee-rules', label: 'Late Fee Rules', roles: FEE_STAFF_ROLES },
         ],
       },

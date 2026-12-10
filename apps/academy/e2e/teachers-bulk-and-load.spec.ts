@@ -28,8 +28,7 @@ test('one teacher is given a subject in every section of several classes, and th
   const bulk = page.getByTestId('bulk-assign');
   await bulk.getByLabel('Teacher').selectOption({ label: 'sana user' });
   await bulk.getByLabel('Subject').selectOption({ label: 'English' });
-  await bulk.getByLabel('Class 6').check();
-  await bulk.getByLabel('Class 7').check();
+  await bulk.getByLabel('All classes').check();
   await bulk.getByTestId('bulk-assign-save').click();
   await expect(page.getByText('sana user teaches English in 4 sections.')).toBeVisible();
 

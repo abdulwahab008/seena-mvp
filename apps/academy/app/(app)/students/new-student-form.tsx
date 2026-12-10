@@ -14,19 +14,25 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { DatePicker } from '@/components/ui/date-picker';
 
 type Campus = { id: string; code: string; name: string };
+type Section = { id: string; campusId: string; label: string };
 
-export function NewStudentForm({ campuses }: { campuses: Campus[] }) {
+export function NewStudentForm({ campuses, sections }: { campuses: Campus[]; sections: Section[] }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const {
     register,
     handleSubmit,
     control,
+    watch,
+    setValue,
     formState: { errors },
   } = useForm<CreateStudentInput>({
     resolver: zodResolver(createStudentSchema),
     defaultValues: { campusId: campuses[0]?.id ?? '' },
   });
+
+  const campusId = watch('campusId');
+  const campusSections = sections.filter((s) => s.campusId === campusId);
 
   const onSubmit = handleSubmit((values) => {
     const fd = new FormData();
@@ -38,6 +44,7 @@ export function NewStudentForm({ campuses }: { campuses: Campus[] }) {
     if (values.fatherNameEn) fd.set('fatherNameEn', values.fatherNameEn);
     if (values.fatherNameUr) fd.set('fatherNameUr', values.fatherNameUr);
     if (values.bFormNo) fd.set('bFormNo', values.bFormNo);
+    if (values.sectionId) fd.set('sectionId', values.sectionId);
 
     startTransition(async () => {
       const result = await createStudent({ error: null, studentId: null }, fd);
@@ -45,7 +52,8 @@ export function NewStudentForm({ campuses }: { campuses: Campus[] }) {
         toast.error(result.error ?? 'Could not save the student.');
         return;
       }
-      toast.success(`${values.nameEn} admitted.`);
+      if (result.enrolError) toast.warning(`${values.nameEn} admitted, but not placed in the class: ${result.enrolError}`);
+      else toast.success(`${values.nameEn} admitted.`);
       router.push(`/students/${result.studentId}`);
     });
   });
@@ -58,7 +66,13 @@ export function NewStudentForm({ campuses }: { campuses: Campus[] }) {
           control={control}
           name="campusId"
           render={({ field }) => (
-            <Select value={field.value} onValueChange={field.onChange}>
+            <Select
+              value={field.value}
+              onValueChange={(v) => {
+                field.onChange(v);
+                setValue('sectionId', '');
+              }}
+            >
               <SelectTrigger id="campusId" data-testid="student-campus-trigger">
                 <SelectValue placeholder="Choose a campus" />
               </SelectTrigger>
@@ -130,6 +144,27 @@ export function NewStudentForm({ campuses }: { campuses: Campus[] }) {
         <Label htmlFor="bFormNo">B-Form number (optional)</Label>
         <Input id="bFormNo" placeholder="3520212345678" {...register('bFormNo')} />
         {errors.bFormNo && <p className="text-xs text-destructive">{errors.bFormNo.message}</p>}
+      </div>
+      <div className="space-y-1">
+        <Label htmlFor="sectionId">Class (optional)</Label>
+        <Controller
+          control={control}
+          name="sectionId"
+          render={({ field }) => (
+            <Select value={field.value ?? ''} onValueChange={field.onChange}>
+              <SelectTrigger id="sectionId" data-testid="student-section-trigger">
+                <SelectValue placeholder={campusSections.length ? 'Choose a class' : 'No classes yet'} />
+              </SelectTrigger>
+              <SelectContent>
+                {campusSections.map((sec) => (
+                  <SelectItem key={sec.id} value={sec.id}>
+                    {sec.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        />
       </div>
 
       <Button type="submit" disabled={pending} className="col-span-full w-fit">

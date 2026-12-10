@@ -195,6 +195,14 @@ export function BulkAssign({ sections, subjects, teachers }: { sections: Section
       {subjectId && (
         <fieldset className="flex flex-wrap items-center gap-3 text-sm">
           <legend className="mb-1 text-sm font-medium">In every section of</legend>
+          <label className="flex items-center gap-1.5 font-medium">
+            <input
+              type="checkbox"
+              checked={classes.length > 0 && classIds.length === classes.length}
+              onChange={(e) => setClassIds(e.target.checked ? classes.map(([id]) => id) : [])}
+            />
+            All classes
+          </label>
           {classes.map(([id, name]) => (
             <label key={id} className="flex items-center gap-1.5">
               <input type="checkbox" checked={classIds.includes(id)} onChange={(e) => setClassIds(e.target.checked ? [...classIds, id] : classIds.filter((x) => x !== id))} />

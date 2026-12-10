@@ -22,7 +22,7 @@ import { IMPERSONATION_WRITE_BLOCKED_MESSAGE, isImpersonationWriteBlocked } from
 import { supabaseServer } from '@/lib/supabase/server';
 import { toPkMobile } from '@/lib/student-import';
 
-export type CreateStudentState = { error: string | null; studentId: string | null };
+export type CreateStudentState = { error: string | null; studentId: string | null; enrolError?: string | null };
 
 // FR-C04: create a student profile. GR allocation (FR-C01), B-Form
 // normalization and duplicate detection all happen inside create_student()
@@ -37,6 +37,7 @@ export async function createStudent(_prev: CreateStudentState, formData: FormDat
     fatherNameEn: formData.get('fatherNameEn') || undefined,
     fatherNameUr: formData.get('fatherNameUr') || undefined,
     bFormNo: formData.get('bFormNo') || undefined,
+    sectionId: formData.get('sectionId') || undefined,
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', studentId: null };
 
@@ -62,7 +63,9 @@ export async function createStudent(_prev: CreateStudentState, formData: FormDat
   }
 
   revalidatePath('/students');
-  return { error: null, studentId };
+  if (!parsed.data.sectionId) return { error: null, studentId };
+  const enrolled = await enrolStudentIntoSection(studentId, { error: null }, formData);
+  return { error: null, studentId, enrolError: enrolled.error };
 }
 
 export type LinkGuardianState = { error: string | null };
