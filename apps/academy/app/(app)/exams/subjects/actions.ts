@@ -41,7 +41,7 @@ export async function upsertExamSubject(_prev: ExamSubjectState, formData: FormD
       pass_marks: c.passMarks,
     })),
   });
-  if (error) return { error: examSubjectError(error.message) };
+  if (error) return { error: examSubjectError(error.message, error.details) };
 
   revalidatePath(PATH);
   return { error: null };
@@ -53,7 +53,7 @@ export async function deleteExamSubject(formData: FormData): Promise<ExamSubject
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('delete_exam_subject', { p_exam_subject_id: parsed.data.examSubjectId });
-  if (error) return { error: examSubjectError(error.message) };
+  if (error) return { error: examSubjectError(error.message, error.details) };
 
   revalidatePath(PATH);
   return { error: null };

@@ -7,7 +7,7 @@ import {
   isImpersonationWriteBlocked,
   recordBlockedWrite,
 } from '@/lib/impersonation';
-import { positionError, reportCardError, subjectResultError, withholdError } from '@/lib/exams/errors';
+import { positionError, reportCardError, resultReleaseError, subjectResultError, withholdError } from '@/lib/exams/errors';
 import type { SubjectResultSheet } from '@/lib/exams/result-query';
 import type { PositionSheet } from '@/lib/exams/position-query';
 import type { WithholdSheet, WithholdSyncResult } from '@/lib/exams/withhold-query';
@@ -31,6 +31,55 @@ import {
   syncFeeWithholdsSchema,
   withholdSheetSchema,
 } from '@/lib/validation';
+
+/**
+ * Audit ACAD-04. Results reach parents and students only once a section is released.
+ * The database decides who may release and which sections are ready.
+ */
+export type ReleaseRow = {
+  section_id: string;
+  class_name: string;
+  section_name: string;
+  candidates: number;
+  with_result: number;
+  is_ready: boolean;
+  is_stale: boolean;
+  released_at: string | null;
+  released_by_name: string | null;
+};
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function readReleaseBoard(examTermId: string): Promise<{ error: string | null; rows?: ReleaseRow[] }> {
+  if (!UUID.test(examTermId)) return { error: 'Invalid input.' };
+  const supabase = await supabaseServer();
+  const { data, error } = await supabase.rpc('exam_result_release_board', { p_exam_term_id: examTermId });
+  if (error) return { error: resultReleaseError(error.message, error.details) };
+  return { error: null, rows: (data ?? []) as ReleaseRow[] };
+}
+
+export async function releaseResults(examTermId: string, sectionIds: string[] | null): Promise<{ error: string | null; released?: number }> {
+  if (!UUID.test(examTermId) || (sectionIds !== null && (sectionIds.length === 0 || !sectionIds.every((id) => UUID.test(id))))) {
+    return { error: 'Invalid input.' };
+  }
+  const supabase = await supabaseServer();
+  const { data, error } = await supabase.rpc('release_exam_results', {
+    p_exam_term_id: examTermId,
+    ...(sectionIds ? { p_section_ids: sectionIds } : {}),
+  });
+  if (error) return { error: resultReleaseError(error.message, error.details) };
+  revalidatePath('/exams/results');
+  return { error: null, released: (data as number | null) ?? 0 };
+}
+
+export async function withdrawResultRelease(examTermId: string, sectionId: string): Promise<{ error: string | null }> {
+  if (!UUID.test(examTermId) || !UUID.test(sectionId)) return { error: 'Invalid input.' };
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc('withdraw_exam_result_release', { p_exam_term_id: examTermId, p_section_id: sectionId });
+  if (error) return { error: resultReleaseError(error.message, error.details) };
+  revalidatePath('/exams/results');
+  return { error: null };
+}
 
 /**
  * FR-J02. Two calls, and the split is the requirement's:

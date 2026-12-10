@@ -52,9 +52,24 @@ export function examTermError(message: string): string {
  */
 const SUBJECT_PASS_THROUGH = ['pass marks cannot exceed maximum marks', 'exam setup is locked by approved marks'];
 
-export function examSubjectError(message: string): string {
+export function examSubjectError(message: string, detail?: string | null): string {
   const verbatim = SUBJECT_PASS_THROUGH.find((p) => message.includes(p));
   if (verbatim) return message.slice(message.indexOf(verbatim));
+
+  // Audit ACAD-03: a paper that already has marks. The database's detail says how many, or which part.
+  const why = detail ? ` ${detail}` : '';
+  if (message.includes('PAPER_HAS_APPROVED_MARKS')) {
+    return `This paper cannot be changed or deleted: its marks are approved.${why} Ask the exam office to unlock the marks first.`;
+  }
+  if (message.includes('PAPER_HAS_MARKS')) {
+    return `This paper cannot be deleted: deleting it would delete what teachers have entered.${why}`;
+  }
+  if (message.includes('COMPONENT_HAS_MARKS')) {
+    return `A part of the paper that already has marks cannot be removed.${why}`;
+  }
+  if (message.includes('MAX_BELOW_ENTERED_MARKS')) {
+    return `The maximum cannot go below a mark that is already entered.${why}`;
+  }
 
   if (message.includes('COMPONENTS_REQUIRED')) {
     return 'Add at least one component — a subject with no components has no denominator.';
@@ -292,6 +307,17 @@ const RESULT_PASS_THROUGH = [
   /^no grading scheme is configured for /,
   /^marks are open under a break-glass window on /,
 ];
+
+/** Audit ACAD-04: releasing a term's results to parents and students. */
+export function resultReleaseError(message: string, detail?: string | null): string {
+  if (message.includes('RESULTS_NOT_READY')) return detail ?? 'Results are not worked out yet. They appear once every paper of the section is approved.';
+  if (message.includes('RESULTS_UNDER_CORRECTION')) return detail ?? 'Marks were corrected after these results were worked out. Recompute the results first.';
+  if (message.includes('RELEASE_NOT_FOUND')) return 'These results are not released.';
+  if (message.includes('EXAM_TERM_NOT_FOUND')) return 'Exam term not found.';
+  if (message.includes('SECTION_NOT_FOUND')) return 'Section not found.';
+  if (message.includes('FORBIDDEN')) return 'Only the principal, the vice principal, the exam controller or the owner can release results.';
+  return 'Could not complete that action.';
+}
 
 export function subjectResultError(message: string): string {
   const line = message.split('\n')[0]?.trim() ?? message;

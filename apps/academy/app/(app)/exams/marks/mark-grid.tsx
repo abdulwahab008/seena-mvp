@@ -19,6 +19,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useConfirm } from '@/components/use-confirm';
 
 /**
  * FR-I12's grid.
@@ -108,8 +109,17 @@ export function MarkGrid({ examTermId, sections, subjects, initialSectionId, ini
   >({});
   const [status, setStatus] = useState('');
   const [queued, setQueued] = useState(0);
+  // Audit ACAD-05. Set once a save has failed and marks are still waiting: 'connection' while the
+  // page keeps trying by itself, or the server's own refusal. The warning stays up until they land.
+  const [saveProblem, setSaveProblem] = useState<string | null>(null);
+  const [ask, confirmDialog] = useConfirm();
 
   const pendingRef = useRef<Map<string, PendingCell>>(new Map());
+  // The batch on the wire, or one whose request never came back and is waiting to be sent again
+  // exactly as it was. Cells leave it only when the server has confirmed them.
+  const sendingRef = useRef<{ cells: PendingCell[]; batchId: string | undefined } | null>(null);
+  const busyRef = useRef(false);
+  const retryRef = useRef<{ timer: ReturnType<typeof setTimeout> | null; attempt: number }>({ timer: null, attempt: 0 });
   const batchIdRef = useRef<string | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inputsRef = useRef<Record<string, HTMLInputElement | null>>({});
@@ -120,39 +130,126 @@ export function MarkGrid({ examTermId, sections, subjects, initialSectionId, ini
     (s) => s.classLevelId === sections.find((sec) => sec.id === sectionId)?.classLevelId,
   );
 
-  const flush = useCallback(async () => {
+  /** Every cell typed and not yet confirmed by the server, counted once. */
+  const countWaiting = () => {
+    const keys = new Set(pendingRef.current.keys());
+    for (const c of sendingRef.current?.cells ?? []) keys.add(cellKey(c.enrolmentId, c.component));
+    return keys.size;
+  };
+
+  // Audit ACAD-05. One request at a time, and a cell is forgotten only when the server has
+  // answered for it. Before this, cells left the queue as the request was sent: a request that
+  // never came back (the connection dropped while the browser still thought it was online) lost
+  // them without a word, and nothing tried again.
+  const flush = useCallback(async (): Promise<void> => {
     const examSubjectId = sheetRef.current?.exam_subject_id;
-    if (!examSubjectId || pendingRef.current.size === 0) return;
+    if (!examSubjectId) return;
+    // The request on the wire calls flush again when it comes back.
+    if (busyRef.current) return;
+    if (!sendingRef.current && pendingRef.current.size === 0) return;
 
     // AC4. Offline is checked here rather than caught as a failure, because a
     // request that never leaves the device is not an error to report — it is
     // a queue to hold, under one batch id so the eventual flush is replayable.
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       batchIdRef.current ??= crypto.randomUUID();
-      setQueued(pendingRef.current.size);
+      setQueued(countWaiting());
       setStatus('Offline — held for sending');
       return;
     }
+    if (retryRef.current.timer) {
+      clearTimeout(retryRef.current.timer);
+      retryRef.current.timer = null;
+    }
 
-    const cells = [...pendingRef.current.values()];
-    pendingRef.current.clear();
-    const batchId = batchIdRef.current ?? undefined;
+    // A batch whose request never came back goes again as it was (the server may have saved it,
+    // and under its batch id a second copy is recognised). What was typed since is the next batch.
+    if (!sendingRef.current) {
+      sendingRef.current = { cells: [...pendingRef.current.values()], batchId: batchIdRef.current ?? undefined };
+      pendingRef.current.clear();
+      batchIdRef.current = null;
+    }
+    const batch = sendingRef.current;
+    busyRef.current = true;
     setStatus('Saving…');
 
-    const result = await saveMarks({ examSubjectId, cells, clientBatchId: batchId });
+    let result: Awaited<ReturnType<typeof saveMarks>>;
+    let dropped = false;
+    try {
+      result = await saveMarks({ examSubjectId, cells: batch.cells, clientBatchId: batch.batchId });
+    } catch {
+      // No answer at all: the connection dropped, or the server could not be reached.
+      dropped = true;
+      result = { error: 'The connection dropped before these marks were saved.' };
+    }
+    busyRef.current = false;
+
     if (result.error) {
-      // Put them back: a round trip that did not land must not lose work.
-      for (const c of cells) pendingRef.current.set(cellKey(c.enrolmentId, c.component), c);
-      setQueued(pendingRef.current.size);
-      setStatus('Not saved');
-      toast.error(result.error);
+      if (dropped) {
+        // Keep the batch and try again by itself, a little later each time (2s, 4s … 30s).
+        const attempt = ++retryRef.current.attempt;
+        retryRef.current.timer = setTimeout(() => void flush(), Math.min(30000, 1000 * 2 ** Math.min(attempt, 5)));
+        setSaveProblem('connection');
+        setStatus('Not saved — trying again');
+      } else {
+        // The server answered and refused, so sending the same thing again will not help. The
+        // cells go back to the queue, never over something typed since, and wait for the teacher.
+        for (const c of batch.cells) {
+          const key = cellKey(c.enrolmentId, c.component);
+          if (!pendingRef.current.has(key)) pendingRef.current.set(key, c);
+        }
+        sendingRef.current = null;
+        setSaveProblem(result.error);
+        setStatus('Not saved');
+        toast.error(result.error);
+      }
+      setQueued(countWaiting());
       return;
     }
 
-    batchIdRef.current = null;
-    setQueued(pendingRef.current.size);
+    sendingRef.current = null;
+    retryRef.current.attempt = 0;
+    setQueued(countWaiting());
     setStatus(result.replayed ? 'Already saved' : `Saved ${result.saved}`);
+    if (pendingRef.current.size > 0) void flush();
+    else setSaveProblem(null);
   }, []);
+
+  /** Send what is waiting and wait for the answer. Used before leaving the sheet. */
+  const settle = useCallback(async () => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    const until = Date.now() + 8000;
+    for (let round = 0; round < 3; round += 1) {
+      await flush();
+      while (busyRef.current && Date.now() < until) await new Promise((r) => setTimeout(r, 50));
+      // Done, or a batch is waiting for its retry and another round will not change that.
+      if (countWaiting() === 0 || sendingRef.current) break;
+    }
+  }, [flush]);
+
+  const unsavedMessage = () => {
+    const n = countWaiting();
+    return `${n} ${n === 1 ? 'mark on this sheet is' : 'marks on this sheet are'} not saved yet. Wait for "Saved", or discard ${n === 1 ? 'it' : 'them'} in the red box.`;
+  };
+
+  /** Leaving the sheet (another section or subject) waits for what was typed to be saved. */
+  const leaveSheet = (apply: () => void) => {
+    if (countWaiting() === 0) {
+      apply();
+      return;
+    }
+    void (async () => {
+      await settle();
+      if (countWaiting() > 0) {
+        toast.error(unsavedMessage());
+        return;
+      }
+      apply();
+    })();
+  };
 
   const schedule = useCallback(() => {
     if (timerRef.current) clearTimeout(timerRef.current);
@@ -165,11 +262,27 @@ export function MarkGrid({ examTermId, sections, subjects, initialSectionId, ini
       void flush();
     };
     const onOffline = () => setStatus('Offline — held for sending');
+    // Audit ACAD-05: closing or leaving the page with marks still waiting asks first, and a tab
+    // being put away sends what it has straight away instead of waiting for the timer.
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (pendingRef.current.size === 0 && !sendingRef.current) return;
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    const onHidden = () => {
+      if (document.visibilityState === 'hidden') void flush();
+    };
+    const retry = retryRef.current;
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
+    window.addEventListener('beforeunload', onBeforeUnload);
+    document.addEventListener('visibilitychange', onHidden);
     return () => {
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
+      window.removeEventListener('beforeunload', onBeforeUnload);
+      document.removeEventListener('visibilitychange', onHidden);
+      if (retry.timer) clearTimeout(retry.timer);
     };
   }, [flush]);
 
@@ -199,10 +312,18 @@ export function MarkGrid({ examTermId, sections, subjects, initialSectionId, ini
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [examTermId]);
 
-  const open = async () => {
+  const open = async (opts?: { discard?: boolean }) => {
     if (!sectionId || !subjectId) {
       toast.error('Choose a section and a subject.');
       return;
+    }
+    // Audit ACAD-05: opening a sheet replaces what is on screen, so what was typed is saved first.
+    if (!opts?.discard && sheetRef.current) {
+      await settle();
+      if (countWaiting() > 0) {
+        toast.error(unsavedMessage());
+        return;
+      }
     }
     try {
       window.localStorage.setItem(lastChoiceKey(examTermId), JSON.stringify({ sectionId, subjectId }));
@@ -228,13 +349,29 @@ export function MarkGrid({ examTermId, sections, subjects, initialSectionId, ini
       nextAttendance[s.enrolment_id] = { status: s.attendance_status, reason: s.absence_reason };
     }
     pendingRef.current.clear();
+    sendingRef.current = null;
     batchIdRef.current = null;
+    if (retryRef.current.timer) clearTimeout(retryRef.current.timer);
+    retryRef.current = { timer: null, attempt: 0 };
     setAttendance(nextAttendance);
     setValues(next);
     setErrors({});
     setQueued(0);
+    setSaveProblem(null);
     setStatus('');
     setSheet(result.sheet);
+  };
+
+  const discardUnsaved = async () => {
+    const n = countWaiting();
+    const ok = await ask({
+      title: `Discard ${n} unsaved ${n === 1 ? 'mark' : 'marks'}?`,
+      description: 'The sheet goes back to what is saved. What you typed and could not be saved is lost.',
+      confirmLabel: 'Discard',
+      cancelLabel: 'Keep trying',
+      destructive: true,
+    });
+    if (ok) await open({ discard: true });
   };
 
   useEffect(() => {
@@ -259,7 +396,7 @@ export function MarkGrid({ examTermId, sections, subjects, initialSectionId, ini
     // AC1: an invalid value is never queued, so nothing is persisted.
     if (message) {
       pendingRef.current.delete(key);
-      setQueued(pendingRef.current.size);
+      setQueued(countWaiting());
       return;
     }
 
@@ -269,7 +406,7 @@ export function MarkGrid({ examTermId, sections, subjects, initialSectionId, ini
       component,
       marksObtained: trimmed === '' ? null : Number(trimmed),
     });
-    setQueued(pendingRef.current.size);
+    setQueued(countWaiting());
     schedule();
   };
 
@@ -301,7 +438,12 @@ export function MarkGrid({ examTermId, sections, subjects, initialSectionId, ini
       for (const key of [...pendingRef.current.keys()]) {
         if (key.startsWith(`${enrolmentId}:`)) pendingRef.current.delete(key);
       }
-      setQueued(pendingRef.current.size);
+      // A batch waiting for its retry would be refused for this candidate now.
+      if (sendingRef.current && !busyRef.current) {
+        const rest = sendingRef.current.cells.filter((c) => c.enrolmentId !== enrolmentId);
+        sendingRef.current = rest.length > 0 ? { ...sendingRef.current, cells: rest } : null;
+      }
+      setQueued(countWaiting());
     }
     setStatus(`Marked ${status}`);
   };
@@ -331,6 +473,7 @@ export function MarkGrid({ examTermId, sections, subjects, initialSectionId, ini
 
   return (
     <div className="space-y-6">
+      {confirmDialog}
       <section className="flex flex-wrap items-end gap-3 rounded-lg border p-4">
         <div className="space-y-1">
           <Label htmlFor="section">Section</Label>
@@ -340,9 +483,12 @@ export function MarkGrid({ examTermId, sections, subjects, initialSectionId, ini
             value={sectionId}
             data-testid="mark-section-select"
             onChange={(e) => {
-              setSectionId(e.target.value);
-              setSubjectId('');
-              setSheet(null);
+              const next = e.target.value;
+              leaveSheet(() => {
+                setSectionId(next);
+                setSubjectId('');
+                setSheet(null);
+              });
             }}
           >
             <option value="">Choose a section…</option>
@@ -361,8 +507,11 @@ export function MarkGrid({ examTermId, sections, subjects, initialSectionId, ini
             value={subjectId}
             data-testid="mark-subject-select"
             onChange={(e) => {
-              setSubjectId(e.target.value);
-              setSheet(null);
+              const next = e.target.value;
+              leaveSheet(() => {
+                setSubjectId(next);
+                setSheet(null);
+              });
             }}
           >
             <option value="">Choose a subject…</option>
@@ -436,6 +585,29 @@ export function MarkGrid({ examTermId, sections, subjects, initialSectionId, ini
             )}
           </div>
 
+          {/* Audit ACAD-05. Marks that could not be saved are never a small grey word in the
+              corner: the box stays until every one of them has landed or been discarded. */}
+          {saveProblem && queued > 0 && (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center gap-3 rounded-md border border-destructive bg-destructive/5 p-3 text-sm"
+              data-testid="mark-entry-unsaved-banner"
+            >
+              <p className="font-medium text-destructive">
+                {queued} {queued === 1 ? 'mark is' : 'marks are'} not saved yet.{' '}
+                {saveProblem === 'connection'
+                  ? 'The connection dropped. This page keeps trying by itself. Keep it open until this box goes away.'
+                  : saveProblem}
+              </p>
+              <Button type="button" size="sm" variant="outline" onClick={() => void flush()} data-testid="mark-entry-save-now">
+                Save now
+              </Button>
+              <Button type="button" size="sm" variant="ghost" onClick={() => void discardUnsaved()} data-testid="mark-entry-discard">
+                Discard {queued === 1 ? 'it' : 'them'}
+              </Button>
+            </div>
+          )}
+
           {/* FR-I17. A window being open is the loudest thing on this screen
               on purpose: the marks under the caret are already signed off, the
               minutes are running, and every keystroke is recorded against the
@@ -475,7 +647,7 @@ export function MarkGrid({ examTermId, sections, subjects, initialSectionId, ini
               maxMarks={sheet.components.find((c) => c.component === sheet.ocr!.component)?.max_marks ?? 0}
               precision={sheet.mark_precision}
               canEnter={sheet.can_enter}
-              onChanged={open}
+              onChanged={() => open()}
             />
           )}
 
@@ -491,7 +663,8 @@ export function MarkGrid({ examTermId, sections, subjects, initialSectionId, ini
           ) : (
             !sheet.can_enter && (
               <p className="text-sm text-destructive" data-testid="mark-entry-readonly">
-                You do not teach this class subject — these marks are read-only for you.
+                You do not teach this class subject, so its marks are not shown to you. The subject&rsquo;s teacher
+                and the exam office can open them.
               </p>
             )
           )}

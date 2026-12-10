@@ -107,6 +107,11 @@ export type MarkEntrySheet = ExamEntryReadiness & {
    * question rather than two.
    */
   can_enter: boolean;
+  /**
+   * Audit ACAD-02. False for a campus user who is neither the subject's teacher nor the exam
+   * office: they get the roster with every mark blank.
+   */
+  can_read_marks?: boolean;
   /** FR-I11: an exemption and a debarment are the exam office's to record. */
   can_exempt: boolean;
   mark_precision: number;

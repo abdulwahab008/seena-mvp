@@ -12528,6 +12528,65 @@ export type Database = {
           },
         ]
       }
+      exam_result_release: {
+        Row: {
+          campus_id: string
+          exam_term_id: string
+          id: string
+          released_at: string
+          released_by: string | null
+          section_id: string
+          tenant_id: string
+        }
+        Insert: {
+          campus_id: string
+          exam_term_id: string
+          id?: string
+          released_at?: string
+          released_by?: string | null
+          section_id: string
+          tenant_id: string
+        }
+        Update: {
+          campus_id?: string
+          exam_term_id?: string
+          id?: string
+          released_at?: string
+          released_by?: string | null
+          section_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'exam_result_release_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'campus'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'exam_result_release_exam_term_id_fkey'
+            columns: ['exam_term_id']
+            isOneToOne: false
+            referencedRelation: 'exam_term'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'exam_result_release_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'class_section'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'exam_result_release_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       exam_seat_allocation: {
         Row: {
           campus_id: string
@@ -52495,8 +52554,30 @@ export type Database = {
         Returns: undefined
       }
       release_appraisal: { Args: { p_appraisal_id: string }; Returns: number }
+      exam_result_release_board: {
+        Args: { p_exam_term_id: string }
+        Returns: {
+          candidates: number
+          class_name: string
+          is_ready: boolean
+          is_stale: boolean
+          released_at: string | null
+          released_by_name: string | null
+          section_id: string
+          section_name: string
+          with_result: number
+        }[]
+      }
+      release_exam_results: {
+        Args: { p_exam_term_id: string; p_section_ids?: string[] }
+        Returns: number
+      }
       release_result_withhold: {
         Args: { p_reason: string; p_withhold_id: string }
+        Returns: undefined
+      }
+      withdraw_exam_result_release: {
+        Args: { p_exam_term_id: string; p_section_id: string }
         Returns: undefined
       }
       remove_fee_plan_line: {
