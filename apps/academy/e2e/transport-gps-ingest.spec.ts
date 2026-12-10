@@ -46,6 +46,16 @@ test('GPS pings are refused while the flag is off and land once it is on', async
   const big = { pings: Array.from({ length: 101 }, (_, i) => ({ reg_no: 'TRK-1', lat: 31.5, lng: 74.3, ts: Date.now() - i * 1000 })) };
   expect((await request.post('/api/webhooks/transport/gps', { headers, data: big })).status()).toBe(413);
 
+  // Audit HR-17. While the school is suspended its tracker key opens nothing, and the answer is the
+  // same one a wrong key gets. Once the school is active again the same key works.
+  const later = { pings: [{ reg_no: 'TRK-1', lat: 31.6, lng: 74.4, speed: 30, ts: new Date(Date.now() + 1000).toISOString() }] };
+  await db.from('tenant').update({ status: 'suspended' }).eq('id', tenant);
+  expect((await request.post('/api/webhooks/transport/gps', { headers, data: later })).status()).toBe(401);
+  await db.from('tenant').update({ status: 'active' }).eq('id', tenant);
+  const back = await request.post('/api/webhooks/transport/gps', { headers, data: later });
+  expect(back.status()).toBe(200);
+  expect(await back.json()).toMatchObject({ accepted: 1 });
+
   await page.goto('/login');
   await page.waitForLoadState('networkidle');
   await page.getByLabel('Email').fill(email);

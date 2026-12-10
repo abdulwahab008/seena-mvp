@@ -101,4 +101,19 @@ test('two schools register devices with the same serial, and each device\'s punc
     headers: { 'content-type': 'application/json', 'x-device-serial': serial, 'x-signature': signBody(deriveSigningSecret('f'.repeat(48)), body) },
   });
   expect(stranger.status()).toBe(401);
+
+  // Audit HR-17. A suspended school's device is refused, with a correctly signed batch; the other
+  // school's device, with the same serial, goes on working. Once the school is active again so does its own.
+  const later = JSON.stringify({ punches: [{ code: '101', time: '2026-08-05T07:50:00+05:00', direction: 'in' }] });
+  const send = (key: string) =>
+    request.post('/api/webhooks/biometric', { data: later, headers: { 'content-type': 'application/json', 'x-device-serial': serial, 'x-signature': signBody(deriveSigningSecret(key), later) } });
+  await b.db.from('tenant').update({ status: 'suspended' }).eq('id', b.tenantId);
+  const refused = await send(b.key);
+  expect(refused.status()).toBe(403);
+  expect((await b.db.from('staff_biometric_punch').select('id').eq('tenant_id', b.tenantId)).data).toHaveLength(1);
+  expect((await send(a.key)).status()).toBe(200);
+  await b.db.from('tenant').update({ status: 'active' }).eq('id', b.tenantId);
+  const back = await send(b.key);
+  expect(back.status()).toBe(200);
+  expect((await back.json()).result).toMatchObject({ inserted: 1 });
 });

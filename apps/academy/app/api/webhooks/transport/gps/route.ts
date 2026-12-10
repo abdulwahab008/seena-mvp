@@ -48,6 +48,9 @@ export async function POST(req: NextRequest) {
   const { data, error } = await db.rpc('ingest_vehicle_pings', { p_tenant_id: tenantId, p_pings: pings });
   if (error) {
     if (error.message.includes('FEATURE_OFF')) return json({ error: 'not found' }, 404);
+    // Not reached through this route (a key of a school that is not active opens nothing, so the
+    // answer above was 401), but the function refuses too.
+    if (error.message.includes('TENANT_NOT_ACTIVE')) return json({ error: 'unauthorized' }, 401);
     if (error.message.includes('BATCH_TOO_LARGE')) return json({ error: 'at most 100 pings per request' }, 413);
     return json({ error: 'ingest failed' }, 500);
   }

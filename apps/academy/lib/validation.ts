@@ -3630,6 +3630,25 @@ export const retentionPolicySchema = z.object({
 });
 export type RetentionPolicyInput = z.infer<typeof retentionPolicySchema>;
 
+// Audit HR-03: a legal hold keeps one student's records out of every purge until it is released.
+export const retentionHoldSchema = z.object({
+  grNumber: z.string().trim().min(1, 'Enter the GR number.').max(40, 'That GR number is too long.'),
+  reason: z.string().trim().min(10, 'Say why these records must be kept (at least 10 characters).').max(500, 'Use at most 500 characters.'),
+});
+export type RetentionHoldInput = z.infer<typeof retentionHoldSchema>;
+
+export const retentionReleaseSchema = z.object({
+  holdId: z.string().uuid(),
+  note: z.string().trim().min(10, 'Say why the hold can end (at least 10 characters).').max(500, 'Use at most 500 characters.'),
+});
+export type RetentionReleaseInput = z.infer<typeof retentionReleaseSchema>;
+
+export const retentionCancelSchema = z.object({
+  runId: z.string().uuid(),
+  reason: z.string().trim().min(5, 'Say why the list is being cancelled.').max(300, 'Use at most 300 characters.'),
+});
+export type RetentionCancelInput = z.infer<typeof retentionCancelSchema>;
+
 export const stageNameSchema = z.object({ name: z.string().trim().min(1, 'Give the stage a name.').max(60, 'Use at most 60 characters.') });
 export type StageNameInput = z.infer<typeof stageNameSchema>;
 

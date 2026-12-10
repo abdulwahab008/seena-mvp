@@ -7,8 +7,11 @@ import { must, runJob } from '@/lib/observability/job';
 export const maxDuration = 300;
 
 // FR-T16: nightly at 03:30 Asia/Karachi from the scheduler (pg_cron runs the same function where
-// available). Runs the batched, resumable purge, then deletes the photo blobs named on the purge
-// items through the storage API (bucket lifecycle rules cannot be set from SQL).
+// available). Carries out, in resumable batches, the purge lists that an owner has approved, for
+// schools that turned purging on and are active; on the 1st of the month it prepares the next
+// list for approval (audit HR-03: it removes nothing a school has not asked for and approved).
+// Then deletes the photo blobs named on the purge items through the storage API (bucket lifecycle
+// rules cannot be set from SQL).
 export async function POST(req: NextRequest) {
   if (!verifyWorkerSecret(req.headers.get('x-worker-secret'))) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   return run();

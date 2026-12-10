@@ -26,10 +26,10 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 | | Critical | High | Medium | Low | Total |
 | --- | --- | --- | --- | --- | --- |
 | Findings | 4 | 41 | 67 | 28 | 140 |
-| Fixed | 3 | 32 | 33 | 10 | 78 |
-| Partial | 0 | 6 | 7 | 0 | 13 |
+| Fixed | 3 | 33 | 34 | 10 | 80 |
+| Partial | 0 | 6 | 8 | 0 | 14 |
 | Needs owner | 1 | 2 | 2 | 0 | 5 |
-| Open | 0 | 1 | 25 | 18 | 44 |
+| Open | 0 | 0 | 23 | 18 | 41 |
 
 ## Phase 0: stop-ship fixes
 
@@ -279,7 +279,7 @@ Everything not named in a roadmap step above. Worked through after Phases 0 to 2
 
 | # | Id | Sev. | Finding | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 23 | HR-03 (DB-12) | High | Retention purge has no hold, approval or opt-in | Open |  |
+| 23 | HR-03 (DB-12) | High | Retention purge has no hold, approval or opt-in | Fixed | Purging is off for every school until an owner or super admin turns it on. Nothing is removed without a purge list that a person approved by typing PURGE; a list lapses after 21 days; a legal hold keeps a student out; fee history goes only for students who left and only as a whole ledger; every item is checked again at the moment of removal. Runs that were in progress are cancelled by the migration. Migrations 20270114010000 to 20270114030000; tests audit_retention_controls (100) and student_data_retention_purge (48); browser test student-data-retention; docs/data-retention.md. |
 | 65 | HR-08 | Medium | Report previews and a CSV route export personal data without audit | Open |  |
 | 66 | HR-11 | Medium | Grievance handlers can close complaints about themselves; table not audited | Open |  |
 | 67 | ACAD-07 | Medium | Attendance percentage: fixed Sunday weekend, counts future days, two formulas | Open |  |
@@ -295,8 +295,8 @@ Everything not named in a roadmap step above. Worked through after Phases 0 to 2
 | 83 | HR-12 | Medium | Leave balances: no automatic grants, lifetime carry-forward, editable ledger | Open |  |
 | 84 | HR-13 | Medium | Staff exit does not check library loans or timetable | Open |  |
 | 85 | HR-14 | Medium | Library fines are a separate, unreconciled cash record | Open |  |
-| 87 | HR-16 | Medium | "Export school data" is incomplete and not restorable | Open |  |
-| 88 | HR-17 | Medium | Suspending a school does not stop its background processing | Open |  |
+| 87 | HR-16 | Medium | "Export school data" is incomplete and not restorable | Partial | The archive now holds every table of school records (445 files under data, every id resolves inside the archive), 14 readable files with names in place of ids, a README and a manifest listing what is left out and why. A test fails when a new table is on neither list, and secret columns never leave. Still open: uploaded files (photographs, documents, PDFs) are not in the archive, and there is no tool that loads an archive back in. Migration 20270114050000; tests audit_school_export (44), tenant_data_export (34), 16 unit tests; browser test tenant-data-export; docs/data-export.md. |
+| 88 | HR-17 | Medium | Suspending a school does not stop its background processing | Fixed | A suspended or closed school is skipped by the charge, message, purge, record and deadline jobs; its fingerprint devices get 403 and its trackers 401; its outbox is cancelled on each change of status; library fines leave out the days it was suspended. Payment notices are still accepted on purpose. Migration 20270114040000; test audit_suspended_school (40); browser checks in biometric-punch-ingestion and transport-gps-ingest; docs/background-jobs.md. |
 | 92 | ARCH-07 (REL-04) | Medium | Multi-step saves from TypeScript can half-apply | Open |  |
 | 93 | ARCH-08 | Medium | App hosted in Tokyo for users in Pakistan | Open |  |
 | 94 | DB-05 (PERF-04) | Medium | 924 foreign keys without an index; none on `guardian.auth_user_id` | Open |  |

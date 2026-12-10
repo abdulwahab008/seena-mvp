@@ -82,9 +82,39 @@ the school is not ready for **before** deploying, or straight after.
 | `asset_depreciation_run` | 3rd of the month 01:30 | Posts the monthly depreciation of fixed assets |
 | `contract-expiry-exit` | daily 04:00 | Starts the exit process for staff whose contract has ended |
 | `student-account-sync` | daily 02:00 | Switches off the login of students who have left |
-| `retention-purge` | daily 03:30 | Deletes records past the school's retention policy |
+| `retention-purge` | daily 03:30 | Only for schools that turned purging on: carries out the purge lists an owner approved, and on the 1st prepares the next list for approval ([data-retention.md](data-retention.md)) |
 
 The full list, with every job's purpose: `select jobname, schedule, effect, purpose from app.scheduled_job order by effect, jobname;`
+
+## A suspended or closed school
+
+When the platform suspends or closes a school (Platform console → the school → Status), the
+jobs leave it alone until it is active again. Nothing has to be switched off by hand.
+
+| Kind of job | What happens for a suspended or closed school |
+| --- | --- |
+| Charges | No library fines are added, no monthly hostel or transport fees are posted, no depreciation is booked. |
+| Messages | Nothing is sent and nothing new is queued (fee reminders, digests). Messages waiting in the outbox are cancelled at the moment of the change, in both directions, so nothing stale goes out when the school returns. |
+| Devices | Fingerprint devices get `403` and vehicle trackers get `401` ([webhooks.md](webhooks.md)). |
+| Purges | Nothing of the school's is purged: retention lists, deleted records, hostel visitor logs. |
+| Records and deadlines | No staff exit is started for an expired contract. Complaints and show-cause notices are not marked late. |
+
+Still done, on purpose: payment notices from a gateway are accepted (a parent's money has
+moved, and the record of it must not be lost); delivery receipts are recorded; figures are
+recomputed, links and payment attempts expire, and in-app alerts (a document about to expire,
+stock running low) are raised, because they charge nobody and send nothing.
+
+The days a school was not served are kept in `tenant_inactive_period`. Library fines are worked
+out per day overdue and leave those days out: a book that could not be returned during a
+three-week suspension does not come back with three weeks of fines.
+
+Monthly hostel and transport fees are not posted for a month that passed while the school was
+suspended, and the job does not go back for it once the school is active. Whether the school
+is charged for that month is a decision for the school and the platform, not for a job.
+
+A school that is still being set up is served like an active one. The rule is "not suspended
+and not closed" (`app.fn_tenant_is_served`). A new job that charges, sends, purges or changes
+records must carry it; `audit_suspended_school.test.sql` lists the functions that do.
 
 ## Adding a job in a migration
 

@@ -30789,6 +30789,71 @@ export type Database = {
         }
         Relationships: []
       }
+      retention_hold: {
+        Row: {
+          id: string
+          placed_at: string
+          placed_by: string | null
+          reason: string
+          release_note: string | null
+          released_at: string | null
+          released_by: string | null
+          student_id: string
+          tenant_id: string
+        }
+        Insert: {
+          id?: string
+          placed_at?: string
+          placed_by?: string | null
+          reason: string
+          release_note?: string | null
+          released_at?: string | null
+          released_by?: string | null
+          student_id: string
+          tenant_id: string
+        }
+        Update: {
+          id?: string
+          placed_at?: string
+          placed_by?: string | null
+          reason?: string
+          release_note?: string | null
+          released_at?: string | null
+          released_by?: string | null
+          student_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'retention_hold_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'student'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'retention_hold_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'v_guardian_children'
+            referencedColumns: ['student_id']
+          },
+          {
+            foreignKeyName: 'retention_hold_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'v_sibling_rank'
+            referencedColumns: ['student_id']
+          },
+          {
+            foreignKeyName: 'retention_hold_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       retention_policy: {
         Row: {
           action: string
@@ -30885,37 +30950,64 @@ export type Database = {
       }
       retention_purge_run: {
         Row: {
+          approved_at: string | null
+          approved_by: string | null
           as_of: string
+          cancel_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
           candidates_count: number
           dry_run: boolean
           exempted_count: number
+          expires_at: string | null
           finished_at: string | null
           id: string
+          last_error: string | null
+          prepared_by: string | null
           purged_count: number
+          skipped_count: number
           started_at: string
           status: string
           tenant_id: string
         }
         Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
           as_of: string
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           candidates_count?: number
           dry_run: boolean
           exempted_count?: number
+          expires_at?: string | null
           finished_at?: string | null
           id?: string
+          last_error?: string | null
+          prepared_by?: string | null
           purged_count?: number
+          skipped_count?: number
           started_at?: string
           status?: string
           tenant_id: string
         }
         Update: {
+          approved_at?: string | null
+          approved_by?: string | null
           as_of?: string
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           candidates_count?: number
           dry_run?: boolean
           exempted_count?: number
+          expires_at?: string | null
           finished_at?: string | null
           id?: string
+          last_error?: string | null
+          prepared_by?: string | null
           purged_count?: number
+          skipped_count?: number
           started_at?: string
           status?: string
           tenant_id?: string
@@ -30925,6 +31017,38 @@ export type Database = {
             foreignKeyName: 'retention_purge_run_tenant_id_fkey'
             columns: ['tenant_id']
             isOneToOne: false
+            referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      retention_setting: {
+        Row: {
+          changed_at: string
+          changed_by: string | null
+          id: string
+          purge_enabled: boolean
+          tenant_id: string
+        }
+        Insert: {
+          changed_at?: string
+          changed_by?: string | null
+          id?: string
+          purge_enabled?: boolean
+          tenant_id: string
+        }
+        Update: {
+          changed_at?: string
+          changed_by?: string | null
+          id?: string
+          purge_enabled?: boolean
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'retention_setting_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: true
             referencedRelation: 'tenant'
             referencedColumns: ['id']
           },
@@ -37392,24 +37516,54 @@ export type Database = {
           },
         ]
       }
+      tenant_export_exclusion: {
+        Row: {
+          reason: string
+          source_table: string
+        }
+        Insert: {
+          reason: string
+          source_table: string
+        }
+        Update: {
+          reason?: string
+          source_table?: string
+        }
+        Relationships: []
+      }
       tenant_export_source: {
         Row: {
           file_name: string
+          folder: string
+          key_column: string | null
+          omit_columns: string[]
           order_by: string
           source_table: string
           table_key: string
+          tenant_filter: string | null
+          title: string | null
         }
         Insert: {
           file_name: string
+          folder?: string
+          key_column?: string | null
+          omit_columns?: string[]
           order_by: string
           source_table: string
           table_key: string
+          tenant_filter?: string | null
+          title?: string | null
         }
         Update: {
           file_name?: string
+          folder?: string
+          key_column?: string | null
+          omit_columns?: string[]
           order_by?: string
           source_table?: string
           table_key?: string
+          tenant_filter?: string | null
+          title?: string | null
         }
         Relationships: []
       }
@@ -37445,6 +37599,35 @@ export type Database = {
           },
           {
             foreignKeyName: 'tenant_feature_override_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      tenant_inactive_period: {
+        Row: {
+          from_at: string
+          id: string
+          tenant_id: string
+          to_at: string | null
+        }
+        Insert: {
+          from_at: string
+          id?: string
+          tenant_id: string
+          to_at?: string | null
+        }
+        Update: {
+          from_at?: string
+          id?: string
+          tenant_id?: string
+          to_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'tenant_inactive_period_tenant_id_fkey'
             columns: ['tenant_id']
             isOneToOne: false
             referencedRelation: 'tenant'
@@ -47241,6 +47424,7 @@ export type Database = {
         Args: { p_remarks?: string; p_req_id: string }
         Returns: Database['public']['Enums']['purchase_req_status']
       }
+      approve_retention_run: { Args: { p_run_id: string }; Returns: undefined }
       approve_settlement: {
         Args: { p_settlement_id: string }
         Returns: undefined
@@ -47545,6 +47729,10 @@ export type Database = {
       cancel_ptm_booking: { Args: { p_booking_id: string }; Returns: undefined }
       cancel_reservation: {
         Args: { p_reservation_id: string }
+        Returns: undefined
+      }
+      cancel_retention_run: {
+        Args: { p_reason: string; p_run_id: string }
         Returns: undefined
       }
       cancel_student_leave: { Args: { p_leave_id: string }; Returns: undefined }
@@ -51362,6 +51550,10 @@ export type Database = {
         Args: { p_guardian_id: string; p_version_id: string }
         Returns: string
       }
+      place_retention_hold: {
+        Args: { p_reason: string; p_student_id: string }
+        Returns: string
+      }
       platform_list_tenants: {
         Args: never
         Returns: {
@@ -52051,6 +52243,10 @@ export type Database = {
         Args: { p_reason: string; p_withhold_id: string }
         Returns: undefined
       }
+      release_retention_hold: {
+        Args: { p_hold_id: string; p_note: string }
+        Returns: undefined
+      }
       release_stale_message_claims: {
         Args: { p_older_than?: unknown }
         Returns: number
@@ -52487,6 +52683,28 @@ export type Database = {
       retention_purge_nightly: {
         Args: { p_time_budget?: string }
         Returns: number
+      }
+      retention_run_students: {
+        Args: { p_limit?: number; p_run_id: string }
+        Returns: {
+          fee_entries: number
+          fee_state: string
+          gr_number: string
+          identifiers: string
+          kept_because: string
+          name_and_gr: string
+          name_en: string
+          student_id: string
+        }[]
+      }
+      retention_run_summary: {
+        Args: { p_run_id: string }
+        Returns: {
+          action_taken: string
+          data_category: string
+          exemption_reason: string
+          items: number
+        }[]
       }
       retire_signing_identity: {
         Args: { p_identity_id: string; p_valid_to?: string }
@@ -53407,6 +53625,7 @@ export type Database = {
         Args: { p_action?: string; p_category: string; p_years: number }
         Returns: undefined
       }
+      set_retention_purge: { Args: { p_enabled: boolean }; Returns: undefined }
       set_rollover_decision: {
         Args: {
           p_decision: Database['public']['Enums']['rollover_decision']
@@ -53936,10 +54155,23 @@ export type Database = {
           weekday: number
         }[]
       }
+      tenant_export_nonempty: {
+        Args: { p_request_id: string }
+        Returns: string[]
+      }
       tenant_export_page: {
         Args: {
           p_limit: number
           p_offset: number
+          p_request_id: string
+          p_table_key: string
+        }
+        Returns: Json
+      }
+      tenant_export_rows: {
+        Args: {
+          p_after?: string
+          p_limit: number
           p_request_id: string
           p_table_key: string
         }

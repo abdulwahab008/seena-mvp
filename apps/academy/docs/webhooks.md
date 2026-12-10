@@ -95,11 +95,18 @@ cloud that forwards batches for a school uses that school's key like a tracker d
 shared key (`TRANSPORT_GPS_WEBHOOK_SECRET`, with the school named in the address) is gone; remove
 the variable from the server if it is set.
 
+While a school is suspended or closed its key opens nothing: the answer is `401`, the same as
+for a wrong key. The key works again, unchanged, when the school is active.
+
 ## Fingerprint devices
 
 A device serial is unique within a school, not across schools: cheap devices ship with repeated
 serials. The route uses the serial to narrow the search and accepts the device whose own key
 signed the body. An unknown serial and a wrong signature get the same `401`.
+
+A correctly signed batch from a device of a suspended or closed school gets `403` with
+"This school is not active." and nothing is stored. Most devices keep their punches and send
+them again; once the school is active the same device and key work as before.
 
 ## Exam papers
 

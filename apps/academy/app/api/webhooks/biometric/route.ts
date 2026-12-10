@@ -48,6 +48,9 @@ export async function POST(req: NextRequest) {
 
   const { data, error } = await admin.rpc('ingest_biometric_punches', { p_device_id: device.id, p_punches: batch.punches });
   if (error) {
+    // A suspended or closed school's devices are refused (audit HR-17). The device proved who it
+    // is with its own key, so saying why tells a stranger nothing.
+    if (error.message.includes('TENANT_NOT_ACTIVE')) return NextResponse.json({ error: 'This school is not active.' }, { status: 403 });
     const status = error.message.includes('BATCH_TOO_LARGE') ? 413 : 500;
     return NextResponse.json({ error: status === 413 ? 'Batch too large.' : 'Could not ingest the batch.' }, { status });
   }

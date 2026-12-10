@@ -97,13 +97,19 @@ test('an unknown school slug is refused with a real HTTP 404, and a 6th rapid su
   // phone number's rate-limit counter left over from an earlier run
   // against this same local database.
   const phone = `0300${Math.floor(1000000 + Math.random() * 8999999)}`;
+  // An address of its own for each run as well. The form also counts enquiries per sending
+  // address, and a request with no address shares one bucket with every other such request:
+  // repeated runs against the same local database fill it, and this test is about the phone.
+  const headers = { 'x-forwarded-for': `198.51.${Math.floor(Math.random() * 256)}.${1 + Math.floor(Math.random() * 254)}` };
   for (let i = 0; i < 5; i++) {
     const response = await page.request.post(`/api/public-enquiry/${slug}`, {
+      headers,
       data: { childName: `Sib ${i}`, dob: `2020-01-0${i + 1}`, classCode: '1', parentName: 'Rate Parent', phone },
     });
     expect(response.status()).toBe(200);
   }
   const sixthResponse = await page.request.post(`/api/public-enquiry/${slug}`, {
+    headers,
     data: { childName: 'Sib 6', dob: '2020-01-06', classCode: '1', parentName: 'Rate Parent', phone },
   });
   expect(sixthResponse.status()).toBe(429);

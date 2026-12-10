@@ -58,7 +58,11 @@ select is(
     where n.nspname = 'public' and c.relkind in ('r', 'p')
       and not exists (select 1 from pg_inherits i where i.inhrelid = c.oid)
       and not exists (select 1 from pg_trigger t join pg_proc p on p.oid = t.tgfoid where t.tgrelid = c.oid and p.proname in ('tg_audit_row', 'tg_platform_audit_row'))),
-  225, 'the number of tables without an audit trigger is the known one (see the comment above this test)');
+  -- 226 since step 3.30: tenant_inactive_period is a log of when a school was suspended; the
+  -- change of status itself is written to the audit log by platform_set_tenant_status.
+  -- 227 with tenant_export_exclusion: a fixed list, the same for every school, written by
+  -- migrations only (like tenant_export_source beside it).
+  227, 'the number of tables without an audit trigger is the known one (see the comment above this test)');
 
 -- ── a table with a tenant_id ──────────────────────────────────────────────
 insert into public.user_campus (user_id, tenant_id, campus_id) values (:'teacher_uid', :'tenant_id', :'campus_id');
