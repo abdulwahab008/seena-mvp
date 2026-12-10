@@ -8,12 +8,17 @@ const DepartmentSchema = z.object({
   id: z.string().uuid().optional().or(z.literal('')),
   code: z
     .string()
+    .trim()
     .min(2, 'Code must be at least 2 characters (e.g. SCI, MATH)')
     .max(10, 'Code max 10 characters')
     .regex(/^[A-Za-z0-9_]+$/, 'Code can only contain letters, numbers, and underscores'),
   nameEn: z.string().min(2, 'English name must be at least 2 characters').max(100),
   nameUr: z.string().max(100).optional(),
 });
+
+function codeFromName(name: string): string {
+  return name.toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 10).replace(/_+$/, '');
+}
 
 export async function upsertDepartmentAction(formData: FormData): Promise<{
   error: string | null;
@@ -22,7 +27,7 @@ export async function upsertDepartmentAction(formData: FormData): Promise<{
   const idVal = formData.get('id');
   const parsed = DepartmentSchema.safeParse({
     id: idVal ? String(idVal) : undefined,
-    code: formData.get('code'),
+    code: String(formData.get('code') ?? '').trim() || codeFromName(String(formData.get('nameEn') ?? '')),
     nameEn: formData.get('nameEn'),
     nameUr: formData.get('nameUr') || undefined,
   });

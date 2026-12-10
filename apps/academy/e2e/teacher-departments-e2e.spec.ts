@@ -159,5 +159,12 @@ test.describe('Teacher Departments End-to-End Flow', () => {
     // Close modal
     await page.getByRole('button', { name: 'Cancel' }).click();
     await expect(select).not.toBeVisible();
+
+    // No code typed: one is made from the name.
+    const n = Math.floor(100 + Math.random() * 900);
+    await page.getByTestId('add-department-button').click();
+    await page.getByTestId('department-name-en-input').fill(`Art ${n}`);
+    await page.getByTestId('save-department-button').click();
+    await expect(page.getByTestId(`department-card-ART_${n}`)).toBeVisible({ timeout: 10000 });
   });
 });

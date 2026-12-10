@@ -118,7 +118,7 @@ export function FeeHeadList({ tenantId, feeHeads }: { tenantId: string; feeHeads
           <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
             <div>
               <p className="font-medium">
-                {h.name_en} <span className="text-muted-foreground">({h.code})</span>
+                {h.name_en}
                 {h.is_refundable && <span className="ml-2 rounded-full border px-2 py-0.5 text-xs text-muted-foreground">refundable</span>}
                 {!h.is_active && <span className="ml-2 rounded-full border px-2 py-0.5 text-xs text-muted-foreground">turned off</span>}
               </p>

@@ -27,7 +27,7 @@ test('the student list filters by class, gender and parent phone', async ({ page
   await expect(page.getByTestId(`student-row-L1-${runId}`)).toContainText('Class 5 A');
   await expect(page.getByTestId(`student-row-L1-${runId}`)).toContainText('03001112233');
 
-  await page.getByLabel('Class').selectOption({ label: 'Class 5 A' });
+  await page.getByLabel('Class', { exact: true }).selectOption({ label: 'Class 5 A' });
   await page.getByTestId('student-filters').getByRole('button', { name: 'Search' }).click();
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toContainText('Ali Raza');
