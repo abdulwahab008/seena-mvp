@@ -120,13 +120,13 @@ export const NAV_SECTIONS: NavSection[] = [
         label: 'Setup',
         // The pages a new school fills in first, as tabs behind one always-visible link.
         tabs: [
-          { href: '/onboarding', label: 'Checklist', roles: SCHOOL_ADMIN },
+          { href: '/onboarding', label: 'Steps', roles: SCHOOL_ADMIN },
           { href: '/onboarding/move', label: 'Move your school', roles: SCHOOL_ADMIN },
-          { href: '/campuses', label: 'Campuses', roles: SCHOOL_ADMIN },
-          { href: '/sessions', label: 'Academic Sessions', roles: SCHOOL_ADMIN },
+          { href: '/campuses', label: 'Branches', roles: SCHOOL_ADMIN },
+          { href: '/sessions', label: 'School years', roles: SCHOOL_ADMIN },
           // The school's name, logo, signature and stamp are the owner's to set.
-          { href: '/branding', label: 'Branding', roles: ['super_admin', 'owner'] },
-          { href: '/users', label: 'User Accounts', roles: SCHOOL_ADMIN },
+          { href: '/branding', label: 'Name & logo', roles: ['super_admin', 'owner'] },
+          { href: '/users', label: 'User accounts', roles: SCHOOL_ADMIN },
         ],
       },
     ],
@@ -506,7 +506,7 @@ export const NAV_SECTIONS: NavSection[] = [
         tabs: [
           { href: '/staff', label: 'All Staff' },
           { href: '/staff/import', label: 'Import Staff', roles: SCHOOL_ADMIN_HR },
-          { href: '/staff/logins', label: 'Logins', roles: SCHOOL_ADMIN },
+          { href: '/staff/logins', label: 'User accounts', roles: SCHOOL_ADMIN },
           { href: '/staff/invitations', label: 'Invitations', roles: HR_ROLES },
         ],
       },
