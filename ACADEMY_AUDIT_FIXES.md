@@ -26,10 +26,10 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 | | Critical | High | Medium | Low | Total |
 | --- | --- | --- | --- | --- | --- |
 | Findings | 4 | 41 | 65 | 28 | 138 |
-| Fixed | 3 | 31 | 14 | 5 | 53 |
-| Partial | 0 | 5 | 5 | 0 | 10 |
+| Fixed | 3 | 31 | 16 | 5 | 55 |
+| Partial | 0 | 5 | 6 | 0 | 11 |
 | Needs owner | 1 | 1 | 1 | 0 | 3 |
-| Open | 0 | 4 | 45 | 23 | 72 |
+| Open | 0 | 4 | 42 | 23 | 69 |
 
 ## Phase 0: stop-ship fixes
 
@@ -217,9 +217,9 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 
 | # | Id | Sev. | Finding | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 56 | AUTH-06 | Medium | No two-factor sign-in; password policy is length only | Open |  |
-| 49 | SEC-11 (AUTH-03) | Medium | Login lockout is bypassed by calling the auth API directly | Open |  |
-| 64 | PLAT-04 | Medium | No security headers | Open |  |
+| 56 | AUTH-06 | Medium | No two-factor sign-in; password policy is length only | Fixed | Step 2.24: any staff account can add an authenticator app from Profile (two-step sign-in). A school owner can require it for owner, principal, accountant, HR manager and super admin on the Users page; the platform team can require it for platform admins (set_platform_two_step). Until the code is typed, the session is answered by the database as a stranger and by API routes with 403. Lost phone: "Reset two-step" on the Users page (audited). It is optional until an owner switches the rule on. Passwords stay at 10+ characters plus a banned list; leaked-password protection is a Supabase dashboard option. See docs/sign-in-security.md. |
+| 49 | SEC-11 (AUTH-03) | Medium | Login lockout is bypassed by calling the auth API directly | Partial | Step 2.24: the lockout count is now kept by the sign-in service itself (hook_password_verification_attempt, hook_mfa_verification_attempt), so guesses sent straight to it lock the account; verified on the local stack (e2e/sign-in-lockout-direct.spec.ts). Owner action: on the hosted project these two hooks must be switched on in the dashboard (Authentication, Hooks) and Supabase offers them only on Team and Enterprise plans. On Free or Pro the gap stays open; the alternative there is Supabase CAPTCHA protection, which is not built into the sign-in forms yet. |
+| 64 | PLAT-04 | Medium | No security headers | Fixed | Step 2.24: every response carries nosniff, referrer policy, frame denial, HSTS and a permissions policy (next.config.mjs); every page carries a per-request content security policy with a one-time script value (middleware.ts, lib/security-headers.ts). Sign-out now redirects to a same-site relative address. Every page is now built per request. See docs/sign-in-security.md. |
 
 ### Step 2.25: PDF pipeline
 

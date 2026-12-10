@@ -47706,6 +47706,17 @@ export type Database = {
       archive_campus: { Args: { p_campus_id: string }; Returns: undefined }
       restore_campus: { Args: { p_campus_id: string }; Returns: undefined }
       set_test_tools: { Args: { p_enabled: boolean }; Returns: boolean }
+      set_two_step_required: { Args: { p_required: boolean }; Returns: boolean }
+      set_platform_two_step: { Args: { p_required: boolean }; Returns: boolean }
+      my_two_step_required: { Args: never; Returns: boolean }
+      note_two_step_reset: { Args: { p_user_id: string }; Returns: string }
+      list_two_step_status: {
+        Args: never
+        Returns: {
+          user_id: string
+          enabled: boolean
+        }[]
+      }
       test_tools_enabled: { Args: never; Returns: boolean }
       update_campus: { Args: { p_campus_id: string; p_city?: string; p_code: string; p_name: string }; Returns: undefined }
       assert_asset_available: {

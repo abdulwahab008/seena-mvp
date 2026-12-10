@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
-import { resetAccountPassword, setAccountActive, setAccountRole } from './actions';
+import { resetAccountPassword, resetAccountTwoStep, setAccountActive, setAccountRole } from './actions';
 import type { RoleOption } from './new-account-form';
 import type { Database } from '@/lib/database.types';
 import { passwordSchema } from '@/lib/auth/password';
@@ -98,7 +98,19 @@ function RoleModal({ account, roles, onClose }: { account: Account; roles: reado
   );
 }
 
-export function UserList({ accounts, roles, currentUserId }: { accounts: Account[]; roles: readonly RoleOption[]; currentUserId: string }) {
+export function UserList({
+  accounts,
+  roles,
+  currentUserId,
+  twoStepUserIds = [],
+}: {
+  accounts: Account[];
+  roles: readonly RoleOption[];
+  currentUserId: string;
+  /** The accounts that have two-step sign-in on. */
+  twoStepUserIds?: readonly string[];
+}) {
+  const twoStep = new Set(twoStepUserIds);
   const [pending, startTransition] = useTransition();
   const [resetting, setResetting] = useState<Account | null>(null);
   const [changingRole, setChangingRole] = useState<Account | null>(null);
@@ -113,6 +125,15 @@ export function UserList({ accounts, roles, currentUserId }: { accounts: Account
       if (r.error) return void toast.error(r.error);
       toast.success(`${a.full_name}'s login is ${a.active ? 'off' : 'on'}.`);
     });
+
+  const resetTwoStep = (a: Account) => {
+    if (!window.confirm(`Reset two-step sign-in for ${a.full_name}? Do this only when they have lost the phone with their authenticator app. They will sign in with their password alone until they set it up again.`)) return;
+    startTransition(async () => {
+      const r = await resetAccountTwoStep(a.user_id);
+      if (r.error) return void toast.error(r.error);
+      toast.success(`Two-step sign-in is reset for ${a.full_name}.`);
+    });
+  };
 
   return (
     <>
@@ -140,6 +161,9 @@ export function UserList({ accounts, roles, currentUserId }: { accounts: Account
                 <TableCell>{a.last_sign_in_at ? formatDateTimePk(a.last_sign_in_at) : 'Never'}</TableCell>
                 <TableCell>
                   <Badge variant={a.active ? 'success' : 'outline'} data-testid="account-status">{a.active ? 'Active' : 'Off'}</Badge>
+                  {twoStep.has(a.user_id) && (
+                    <Badge variant="info" className="ms-1" data-testid="account-two-step">Two-step</Badge>
+                  )}
                 </TableCell>
                 <TableCell className="text-right">
                   {!self && (
@@ -147,6 +171,9 @@ export function UserList({ accounts, roles, currentUserId }: { accounts: Account
                       <Button variant="outline" size="sm" onClick={() => setResetting(a)}>Reset password</Button>
                       {a.kind === 'staff' && (
                         <Button variant="outline" size="sm" onClick={() => setChangingRole(a)}>Change role</Button>
+                      )}
+                      {twoStep.has(a.user_id) && (
+                        <Button variant="outline" size="sm" disabled={pending} onClick={() => resetTwoStep(a)} data-testid="reset-two-step">Reset two-step</Button>
                       )}
                       {a.kind !== 'parent' && (
                         <Button variant="outline" size="sm" disabled={pending} onClick={() => toggle(a)}>

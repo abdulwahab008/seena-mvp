@@ -1,7 +1,25 @@
+// Kept in step with lib/security-headers.ts (FIXED_SECURITY_HEADERS), which documents each one and
+// which lib/security-headers.test.ts compares against this list. Repeated here because this file is
+// plain JavaScript read before the TypeScript sources are compiled.
+const SECURITY_HEADERS = [
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  { key: 'X-Frame-Options', value: 'DENY' },
+  { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
+  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()' },
+];
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   distDir: process.env.NEXT_DIST_DIR || '.next',
   reactStrictMode: true,
+  // Do not advertise the framework and its version.
+  poweredByHeader: false,
+  // On every response: pages, API routes and static files. The content security policy is added
+  // per page by middleware.ts, because it carries a one-time value.
+  async headers() {
+    return [{ source: '/:path*', headers: SECURITY_HEADERS }];
+  },
   images: {
     remotePatterns: [{ protocol: 'https', hostname: '**.supabase.co' }],
   },

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Geist, Geist_Mono, Noto_Nastaliq_Urdu } from 'next/font/google';
+import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { Toaster } from 'sonner';
 import { NavigationProgress } from '@/components/navigation-progress';
@@ -31,7 +32,12 @@ export const metadata: Metadata = {
 // The colour a phone gives its own bars around the app.
 export const viewport: Viewport = { themeColor: '#2E44B8' };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Every page is built for its own request. The content security policy (middleware.ts) lets a
+  // page run only the scripts marked with that request's one-time value, and Next.js can mark them
+  // only while it is building the page for that request: a page built once at deploy time would
+  // carry no mark and its scripts would be refused.
+  await connection();
   return (
     <html lang="en" className={`${sans.variable} ${mono.variable} ${urdu.variable} ${latinInUrdu.variable}`} suppressHydrationWarning>
       <body className="min-h-screen bg-background font-sans antialiased">

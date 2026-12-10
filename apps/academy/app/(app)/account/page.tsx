@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
 import { Button } from '@/components/ui/button';
 import { roleLabel } from '@/lib/staff-roles';
+import { TwoStepCard } from './two-step-card';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,6 +28,9 @@ export default async function AccountPage() {
     .select('campus:campus_id(name, code)')
     .eq('user_id', user.id)
     .eq('is_active', true);
+
+  const twoStepOn = (user.factors ?? []).some((f) => f.status === 'verified');
+  const { data: twoStepRequired } = await supabase.rpc('my_two_step_required');
 
   return (
     <>
@@ -89,6 +93,8 @@ export default async function AccountPage() {
             )}
           </CardContent>
         </Card>
+
+        <TwoStepCard enabled={twoStepOn} required={twoStepRequired === true} />
 
         <Card className="lg:col-span-2">
           <CardHeader className="pb-3">

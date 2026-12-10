@@ -284,6 +284,18 @@ max_frequency = "5s"
 enabled = true
 uri = "pg-functions://postgres/public/custom_access_token_hook"
 
+# Audit step 2.24 (SEC-11): the sign-in service itself counts wrong passwords and wrong second-step
+# codes, so ten failures lock the account even when they are sent straight to it and not through
+# the app's sign-in form. On the hosted project these two are switched on in the dashboard
+# (Authentication, Hooks) and need a plan that offers them; see docs/sign-in-security.md.
+[auth.hook.password_verification_attempt]
+enabled = true
+uri = "pg-functions://postgres/public/hook_password_verification_attempt"
+
+[auth.hook.mfa_verification_attempt]
+enabled = true
+uri = "pg-functions://postgres/public/hook_mfa_verification_attempt"
+
 # Configure one of the supported SMS providers: `twilio`, `twilio_verify`, `messagebird`, `textlocal`, `vonage`.
 # Local dev has no real aggregator account (see FR-A08's migration header) —
 # this is enabled with placeholder credentials purely so GoTrue treats phone
@@ -301,9 +313,10 @@ auth_token = "local-dev-placeholder-unused-test-otp-intercepts"
 max_enrolled_factors = 10
 
 # Control MFA via App Authenticator (TOTP)
+# Audit step 2.24 (AUTH-06): two-step sign-in with an authenticator app.
 [auth.mfa.totp]
-enroll_enabled = false
-verify_enabled = false
+enroll_enabled = true
+verify_enabled = true
 
 # Configure MFA via Phone Messaging
 [auth.mfa.phone]

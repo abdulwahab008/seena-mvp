@@ -1,0 +1,132 @@
+# Sign-in security: lockout, two-step sign-in and browser headers
+
+This page covers three things added in audit step 2.24 (migration
+`20270109010000_audit_sign_in_hardening.sql`, tests in
+`supabase/tests/database/audit_sign_in_hardening.test.sql` and the browser specs named below).
+
+## 1. Lockout after wrong passwords
+
+Ten wrong passwords in 15 minutes lock an account for 15 minutes. While it is locked, the right
+password is refused too.
+
+The count used to be kept only by the app's own sign-in form. A script that sent guesses straight
+to the sign-in service (its address and public key are in every browser) was never counted. Now the
+sign-in service keeps the count itself, by calling two database functions:
+
+| When the sign-in service has checked… | It calls | Counted under |
+|---|---|---|
+| a password | `hook_password_verification_attempt` | the account's email |
+| a second-step code | `hook_mfa_verification_attempt` | `two-step:<user id>` |
+
+Both write to `login_attempt` with `source = 'auth'`. The app's form still writes its own row
+(`source = 'app'`); `register_login_attempt()` drops that row when the sign-in service has just
+written the same attempt, so a wrong password counts once, not twice.
+
+**Switching the hooks on**
+
+- Local stack and CI: `supabase/config.toml` switches both on. After changing that file, run
+  `supabase stop` and `supabase start`; a plain `db reset` does not re-read it.
+- Hosted project: Dashboard → Authentication → Hooks → enable "Password verification attempt" and
+  "MFA verification attempt" and point each at the function above. **Supabase offers these two
+  hooks on its Team and Enterprise plans only.** On Free or Pro they cannot be switched on. The
+  app's own form still locks accounts there; guesses sent straight to the sign-in service are then
+  slowed only by Supabase's own rate limits. The option on those plans is Supabase's CAPTCHA
+  protection (Dashboard → Authentication → Attack Protection), which makes every sign-in request
+  carry a token from a challenge widget. It is not built into the sign-in forms yet: it needs an
+  account with a CAPTCHA provider and a small change to each form.
+
+The lockout is checked by `e2e/login-lockout.spec.ts` (through the form) and
+`e2e/sign-in-lockout-direct.spec.ts` (straight to the sign-in service).
+
+To unlock someone early, delete their rows:
+
+```sql
+delete from public.login_attempt where identifier = lower('person@school.example');
+```
+
+## 2. Two-step sign-in
+
+After the password, a 6-digit code from an authenticator app on the person's phone (Google
+Authenticator, Microsoft Authenticator or any other app that reads the standard QR code).
+
+**Who can use it.** Any staff account, from Profile → "Two-step sign-in". Parent and student
+accounts cannot.
+
+**Who must use it.** Nobody, until someone says so:
+
+- A school's owner can require it on the Users page ("Require it"). It then covers the owner,
+  principal, accountant, HR manager and super admin. Each of them is taken to a set-up screen at
+  their next sign-in (within 15 minutes if they are signed in when the rule is switched on).
+- The platform team can require it for platform admins, with the service key:
+  `select public.set_platform_two_step(true);`
+
+**What a half-finished sign-in can reach.** Nothing. When someone has two-step sign-in on (or it is
+required of them) and has typed only their password, the token they hold is marked
+`two_step_pending`. Until the code is typed:
+
+- the database answers as it would for a person who belongs to no school, has no role and is not a
+  platform admin (`app.sign_in_incomplete()`; a temporary password is treated the same way);
+- every API route answers 403;
+- every page leads to the code screen (`/login/two-step`) or the set-up screen
+  (`/login/two-step/setup`).
+
+So a stolen password, used in the app or sent straight to the database, opens nothing.
+
+**Wrong codes.** Ten wrong codes in 15 minutes lock the second step for 15 minutes. The person
+stays signed in at the first step and can try again afterwards.
+
+**Turning it off.** From Profile, with a code. Not possible while it is required for the person's
+role.
+
+**A lost phone.** Someone who may reset that person's password (ranked above them: owner over
+principal, principal over other staff) opens Users and presses "Reset two-step" on their row. The
+person then signs in with the password alone, and sets it up again at once if it is required.
+Resets and changes to the school's rule are written to the audit trail.
+
+An owner who loses their own phone cannot be reset from inside the school, because nobody there
+ranks above them. A super admin can do it from the Users page; otherwise remove the factor in the
+Supabase dashboard (Authentication → Users → the person → remove the MFA factor).
+
+**Hosted project.** Authenticator-app factors are on by default on hosted Supabase (Dashboard →
+Authentication → Multi-Factor). The token mark is added by `custom_access_token_hook`, which the
+project already uses.
+
+Checked by `e2e/two-step-sign-in.spec.ts`.
+
+## 3. Browser security headers
+
+Every response carries:
+
+| Header | Value | What it stops |
+|---|---|---|
+| `X-Content-Type-Options` | `nosniff` | A browser treating an uploaded file as a script |
+| `Referrer-Policy` | `strict-origin-when-cross-origin` | Page addresses leaking to other sites |
+| `X-Frame-Options` | `DENY` | The app being shown inside another site's frame |
+| `Strict-Transport-Security` | two years, with subdomains | A downgrade from https to http |
+| `Permissions-Policy` | camera, microphone, location, payment, USB all off | A script using device features the app never uses |
+
+These are set in `next.config.mjs`; `lib/security-headers.ts` holds the same list for the tests.
+
+Every page also carries a **content security policy**, built per request in `middleware.ts`:
+scripts run only if they are the app's own and carry that response's one-time value, nothing may be
+framed or embedded, forms post only to the app, and the page may talk only to the app and to the
+database service. Script written into a page by an attacker (for example through a name or a note
+that some screen failed to escape) does not run.
+
+Two consequences for developers:
+
+- Every page is now built per request (the root layout calls `connection()`), because a one-time
+  value cannot be baked into a page built ahead of time.
+- An inline `<script>` needs the value: read it with `(await headers()).get('x-nonce')` and pass it
+  as `nonce`. Scripts loaded with `next/script` and the framework's own get it automatically. A new
+  outside service (a map, a chat widget, an error tracker's browser script) must be added to the
+  policy in `lib/security-headers.ts` or the browser will block it.
+
+Checked by `lib/security-headers.test.ts` and `e2e/security-headers.spec.ts`.
+
+## Passwords
+
+The rule is unchanged: at least the minimum length in `supabase/config.toml`, and not one of the
+obvious ones (`lib/auth/password.ts`). On the hosted project the owner can also switch on Supabase's
+"leaked password protection" (Dashboard → Authentication → Attack Protection; Pro plan and above),
+which refuses passwords known from published breaches.

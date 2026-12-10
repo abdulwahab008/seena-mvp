@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { NewAccountButton } from './new-account-form';
 import { UserList } from './user-list';
 import { BulkPasswordReset } from './bulk-reset';
+import { TwoStepRule } from './two-step-rule';
 import { allRows } from '@/lib/supabase/all-rows';
 
 export const dynamic = 'force-dynamic';
@@ -19,7 +20,7 @@ export default async function UsersPage() {
   if (!actor || !MANAGERS.includes(actor.role)) notFound();
 
   const supabase = await supabaseServer();
-  const [{ data: accounts, error }, { data: campuses }, { data: tenant }, { data: sections }, { data: portalPolicies }] =
+  const [{ data: accounts, error }, { data: campuses }, { data: tenant }, { data: sections }, { data: portalPolicies }, { data: twoStepRows }, { data: twoStepRule }] =
     await Promise.all([
       // Every account, a page at a time. Parents and students have accounts too, so the list passes
       // 1,000 in an ordinary school, and it is sorted students first: the accounts that fell off the
@@ -33,7 +34,10 @@ export default async function UsersPage() {
         .eq('is_active', true)
         .eq('is_current', true),
       supabase.from('campus_portal_policy').select('campus_id, min_class_for_student_login'),
+      supabase.rpc('list_two_step_status'),
+      supabase.from('tenant_setting').select('value').eq('key', 'security.two_step_required').maybeSingle(),
     ]);
+  const twoStepUserIds = (twoStepRows ?? []).filter((r) => r.enabled).map((r) => r.user_id);
   const campusCode = new Map((campuses ?? []).map((c) => [c.id, c.code]));
   const multiCampus = (campuses ?? []).length > 1;
   const loginClass = new Map((portalPolicies ?? []).map((p) => [p.campus_id, p.min_class_for_student_login]));
@@ -70,7 +74,10 @@ export default async function UsersPage() {
             Reload the page to try again.
           </Alert>
         ) : (
-          <UserList accounts={accounts ?? []} roles={roles} currentUserId={actor.userId} />
+          <>
+            <TwoStepRule required={twoStepRule?.value === true} canChange={actor.role === 'owner' || actor.role === 'super_admin'} />
+            <UserList accounts={accounts ?? []} roles={roles} currentUserId={actor.userId} twoStepUserIds={twoStepUserIds} />
+          </>
         )}
       </div>
       <BulkPasswordReset sections={sectionOptions} campuses={loginCampuses} />

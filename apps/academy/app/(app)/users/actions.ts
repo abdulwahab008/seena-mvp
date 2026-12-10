@@ -107,3 +107,36 @@ export async function setAccountRole(userId: string, role: string): Promise<Resu
   revalidatePath('/users');
   return { error: null };
 }
+
+/**
+ * Removes a person's two-step sign-in, for someone who has lost the phone their authenticator app was
+ * on. The same people who may reset that person's password may do this (user_account_kind() refuses
+ * everyone else, and anyone acting on their own account). Their next sign-in is by password alone
+ * until they set it up again, which they must do at once if their role requires it.
+ */
+export async function resetAccountTwoStep(userId: string): Promise<Result> {
+  if (!z.string().uuid().safeParse(userId).success) return { error: 'Account not found.' };
+  const supabase = await supabaseServer();
+  // The gate and the audit-trail entry in one call; it raises for anyone who may not do this.
+  const { error } = await supabase.rpc('note_two_step_reset', { p_user_id: userId });
+  if (error) return { error: rpcError(error.message) };
+
+  const admin = supabaseServiceRole();
+  const { data, error: listError } = await admin.auth.admin.mfa.listFactors({ userId });
+  if (listError) return { error: 'Could not reset two-step sign-in. Try again.' };
+  for (const factor of data?.factors ?? []) {
+    const { error: removeError } = await admin.auth.admin.mfa.deleteFactor({ id: factor.id, userId });
+    if (removeError) return { error: 'Could not reset two-step sign-in. Try again.' };
+  }
+  revalidatePath('/users');
+  return { error: null };
+}
+
+/** The school's rule: must the people who run it, and handle its money and staff records, use two-step sign-in? */
+export async function setTwoStepRequired(required: boolean): Promise<Result> {
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc('set_two_step_required', { p_required: required === true });
+  if (error) return { error: error.message.includes('FORBIDDEN') ? 'Only the owner can change this rule.' : rpcError(error.message) };
+  revalidatePath('/users');
+  return { error: null };
+}
