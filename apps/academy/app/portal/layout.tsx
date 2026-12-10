@@ -5,7 +5,8 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { schoolBrand } from '@/lib/school-brand';
 import { getLang } from '@/lib/i18n/server';
 import { dirFor, t } from '@/lib/i18n/messages';
-import { PORTAL_HOME, PORTAL_PAGES } from '@/lib/portal/pages';
+import { PORTAL_HOME, PORTAL_PAGES, portalPagesFor } from '@/lib/portal/pages';
+import { schoolFeatureState } from '@/lib/features-server';
 import { LanguageToggle } from '@/components/language-toggle';
 import { Button } from '@/components/ui/button';
 import { LogOut } from 'lucide-react';
@@ -46,6 +47,9 @@ export default async function PortalLayout({ children }: { children: React.React
 
   const lang = await getLang();
   const brand = await schoolBrand();
+  // A module the school has switched off is left out of the menu (its pages are closed anyway).
+  const switches = await schoolFeatureState();
+  const pages = switches.known ? portalPagesFor(switches.features) : PORTAL_PAGES;
 
   return (
     <div className="mx-auto max-w-2xl p-4 sm:p-6" dir={dirFor(lang)} lang={lang}>
@@ -68,7 +72,7 @@ export default async function PortalLayout({ children }: { children: React.React
         </div>
       </div>
       <PortalNav
-        links={[{ href: PORTAL_HOME, label: t(lang, 'nav.home'), primary: true }, ...PORTAL_PAGES.map((l) => ({ href: l.href, label: t(lang, l.label), primary: l.primary }))]}
+        links={[{ href: PORTAL_HOME, label: t(lang, 'nav.home'), primary: true }, ...pages.map((l) => ({ href: l.href, label: t(lang, l.label), primary: l.primary }))]}
         moreLabel={t(lang, 'nav.more')}
         menuLabel={t(lang, 'nav.menu')}
       />

@@ -5,7 +5,7 @@ import { failed } from './api';
 import { JobStepFailed, must, runJob } from './job';
 import { logEvent, messageOf, pathOnly, redact } from './log';
 import { reportRequestError } from './request-error';
-import { registerKeepAlive, unexpected } from './unexpected';
+import { MODULE_SWITCHED_OFF_SENTENCE, registerKeepAlive, unexpected } from './unexpected';
 
 let errors: ReturnType<typeof vi.spyOn>;
 let warnings: ReturnType<typeof vi.spyOn>;
@@ -135,6 +135,15 @@ describe('unexpected', () => {
       { level: 'error', event: 'unexpected_error', source: 'communication/segments', message: 'column "snapshotted_at" does not exist' },
       { level: 'error', event: 'unexpected_error', source: 'fees/counter', message: 'deadlock detected' },
     ]);
+  });
+
+  it('says a module is switched off in plain words, and pages nobody about it', () => {
+    const kept: Promise<unknown>[] = [];
+    registerKeepAlive((work) => void kept.push(work));
+    expect(unexpected({ message: 'FEATURE_DISABLED', details: 'module.transport' }, 'transport/routes')).toBe(MODULE_SWITCHED_OFF_SENTENCE);
+    expect(unexpected('FEATURE_DISABLED', 'homework', 'Could not save the homework.')).toBe(MODULE_SWITCHED_OFF_SENTENCE);
+    expect(kept).toHaveLength(0);
+    expect(logged(errors)).toEqual([]);
   });
 
   it('asks the server to stay alive until the alert has gone out, and survives when it cannot', () => {

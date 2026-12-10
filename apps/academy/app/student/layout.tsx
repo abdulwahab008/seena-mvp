@@ -2,6 +2,9 @@ import Link from '@/components/app-link';
 import { requireSession } from '@/lib/auth/require-session';
 import { supabaseServer } from '@/lib/supabase/server';
 import { schoolBrand } from '@/lib/school-brand';
+import { isFeatureEnabled } from '@/lib/features';
+import { schoolFeatureState } from '@/lib/features-server';
+import { switchFor } from '@/lib/module-switches';
 import { ForcePasswordChange } from './force-password-change';
 import { Button } from '@/components/ui/button';
 import { Calendar, BookOpen, Clock, Award, LogOut, GraduationCap, ListChecks, Video } from 'lucide-react';
@@ -54,6 +57,9 @@ export default async function StudentPortalLayout({
   }
 
   const brand = await schoolBrand();
+  // A module the school has switched off is left out of the menu (its pages are closed anyway).
+  const switches = await schoolFeatureState();
+  const links = switches.known ? STUDENT_NAV_LINKS.filter((link) => isFeatureEnabled(switches.features, switchFor(link.href))) : STUDENT_NAV_LINKS;
 
   return (
     <div className="min-h-screen bg-background">
@@ -86,7 +92,7 @@ export default async function StudentPortalLayout({
 
         <div className="mx-auto max-w-5xl px-4 sm:px-6">
           <nav className="-mx-4 flex gap-6 overflow-x-auto whitespace-nowrap px-4 text-sm sm:mx-0 sm:px-0">
-            {STUDENT_NAV_LINKS.map((link) => {
+            {links.map((link) => {
               const Icon = link.icon;
               return (
                 <Link

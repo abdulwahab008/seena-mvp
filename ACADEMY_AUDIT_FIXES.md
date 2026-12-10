@@ -26,10 +26,10 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 | | Critical | High | Medium | Low | Total |
 | --- | --- | --- | --- | --- | --- |
 | Findings | 4 | 41 | 66 | 28 | 139 |
-| Fixed | 3 | 32 | 19 | 7 | 61 |
+| Fixed | 3 | 32 | 20 | 7 | 62 |
 | Partial | 0 | 6 | 6 | 0 | 12 |
 | Needs owner | 1 | 1 | 1 | 0 | 3 |
-| Open | 0 | 2 | 40 | 21 | 63 |
+| Open | 0 | 2 | 39 | 21 | 62 |
 
 ## Phase 0: stop-ship fixes
 
@@ -241,7 +241,7 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 
 | # | Id | Sev. | Finding | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 80 | HR-06 (ARCH-05) | Medium | Module switches hide menus but enforce almost nothing | Open |  |
+| 80 | HR-06 (ARCH-05) | Medium | Module switches hide menus but enforce almost nothing | Fixed | Step 2.27. Every table of Transport, Expenses and Homework (36 tables, was 4) now hides its rows and refuses a signed-in user's writes while the module is off, through the API and through the functions behind the screens (`20270112010000_audit_module_switches.sql`, `app.gate_module_tables()`). Each module's pages show a "switched off" screen for staff, parents and students (`<FeatureGate>`, `lib/module-switches.ts`); the parent and student menus leave the module out. Transport reminders, the not-dropped check and the monthly transport fee skip a switched-off school. Withdrawal, year rollover, merging duplicate students and setting up the chart of accounts are not blocked by a switched-off module (the last two were, before). Nothing is deleted. Tests: `audit_module_switches.test.sql` (46), `lib/module-switches.test.ts`, `e2e/module-switched-off.spec.ts`. Guide: `apps/academy/docs/modules.md`. Not changed, owner decision: a school with no plan still has all three modules on. |
 | 81 | HR-07 | Medium | Custom roles do nothing and cannot be assigned | Open |  |
 | 86 | HR-15 | Medium | Menu and function roles disagree; no storekeeper or warden role | Open |  |
 

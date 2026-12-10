@@ -1,5 +1,5 @@
 import Link from '@/components/app-link';
-import { FileQuestion, Lock } from 'lucide-react';
+import { FileQuestion, Lock, PowerOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 /**
@@ -84,6 +84,33 @@ export function NoAccess({
       homeHref={homeHref}
       homeLabel={homeLabel}
       testId="no-access-screen"
+    />
+  );
+}
+
+/**
+ * The module this page belongs to is switched off for the school (audit finding HR-06). Shown in
+ * place of the page, so nobody works on a screen whose every save would be refused.
+ */
+export function ModuleOff({
+  module,
+  message,
+  secondary,
+  homeHref = '/dashboard',
+  homeLabel = 'Back to the dashboard',
+}: Partial<ScreenProps> & { module: string; message?: string }) {
+  return (
+    <Screen
+      icon={PowerOff}
+      title={`${module} is switched off`}
+      message={
+        message ??
+        `${module} is not part of your school's plan at the moment, so its pages are closed. Nothing has been deleted: the records are kept and come back when it is switched on. To switch it on, the school owner can ask Classora support.`
+      }
+      secondary={secondary}
+      homeHref={homeHref}
+      homeLabel={homeLabel}
+      testId="module-off-screen"
     />
   );
 }

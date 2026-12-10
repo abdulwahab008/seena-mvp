@@ -1,4 +1,6 @@
 import type { MessageKey } from '@/lib/i18n/messages';
+import { isFeatureEnabled, type FeatureSet } from '@/lib/features';
+import { switchFor } from '@/lib/module-switches';
 
 /**
  * Every page of the parent portal, once.
@@ -49,3 +51,12 @@ export const PORTAL_PAGES: PortalPage[] = [
   { href: '/portal/certificates', label: 'nav.certificates', hint: 'home.hint.certificates', group: 'requests' },
   { href: '/portal/link-child', label: 'nav.linkChild', hint: 'home.hint.linkChild', group: 'requests' },
 ];
+
+/**
+ * The pages to offer a parent at this school: every page except those of a module the school has
+ * switched off (lib/module-switches.ts). The page itself is closed by its layout; this only keeps
+ * the menu and the home screen from offering a tile that leads to a "switched off" screen.
+ */
+export function portalPagesFor(features: FeatureSet): PortalPage[] {
+  return PORTAL_PAGES.filter((page) => isFeatureEnabled(features, switchFor(page.href)));
+}

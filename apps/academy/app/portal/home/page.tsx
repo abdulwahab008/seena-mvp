@@ -25,7 +25,8 @@ import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { getLang } from '@/lib/i18n/server';
 import { t } from '@/lib/i18n/messages';
-import { PORTAL_GROUPS, PORTAL_PAGES } from '@/lib/portal/pages';
+import { PORTAL_GROUPS, PORTAL_PAGES, portalPagesFor } from '@/lib/portal/pages';
+import { schoolFeatureState } from '@/lib/features-server';
 import { pickChild } from '@/lib/portal/children';
 import { rememberedChildId } from '@/lib/portal/children-server';
 import { RememberChild } from '@/components/portal/remember-child';
@@ -60,7 +61,9 @@ const ICONS: Record<string, LucideIcon> = {
 const one = <T,>(v: T | T[] | null | undefined) => (Array.isArray(v) ? v[0] : v) ?? null;
 
 export default async function PortalHomePage({ searchParams }: { searchParams: Promise<{ child?: string }> }) {
-  const [{ child: asked }, lang, supabase, remembered] = await Promise.all([searchParams, getLang(), supabaseServer(), rememberedChildId()]);
+  const [{ child: asked }, lang, supabase, remembered, switches] = await Promise.all([searchParams, getLang(), supabaseServer(), rememberedChildId(), schoolFeatureState()]);
+  // A module the school has switched off gets no tile (the layout leaves it out of the menu too).
+  const pages = switches.known ? portalPagesFor(switches.features) : PORTAL_PAGES;
 
   // The parent's own children in school now (their access rules return nobody else's).
   const { data: enrolments } = await supabase
@@ -121,11 +124,11 @@ export default async function PortalHomePage({ searchParams }: { searchParams: P
       )}
 
       <div id="all" className="scroll-mt-4 space-y-5">
-        {PORTAL_GROUPS.map((group) => (
+        {PORTAL_GROUPS.filter((group) => pages.some((page) => page.group === group.id)).map((group) => (
           <section key={group.id} aria-label={t(lang, group.title)} className="space-y-2">
             <h3 className="text-sm font-medium text-muted-foreground">{t(lang, group.title)}</h3>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {PORTAL_PAGES.filter((page) => page.group === group.id).map((page) => {
+              {pages.filter((page) => page.group === group.id).map((page) => {
                 const Icon = ICONS[page.href] ?? LayoutGrid;
                 return (
                   <Link key={page.href} href={page.href} data-testid="home-tile" className="flex min-h-20 flex-col gap-1 rounded-lg border p-3 hover:bg-muted active:bg-muted">

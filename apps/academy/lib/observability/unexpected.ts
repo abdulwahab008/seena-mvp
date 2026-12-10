@@ -11,6 +11,10 @@ export function registerKeepAlive(keepAlive: KeepAlive): void {
   (globalThis as Record<symbol, unknown>)[KEEP_ALIVE] = keepAlive;
 }
 
+/** What the database raises when a write belongs to a module the school has switched off. */
+const MODULE_SWITCHED_OFF = 'FEATURE_DISABLED';
+export const MODULE_SWITCHED_OFF_SENTENCE = 'This module is switched off for your school, so nothing was saved. The school owner can ask Classora support to switch it on.';
+
 /**
  * For the last line of an error mapper: the error was not one the screen has words for.
  *
@@ -23,6 +27,13 @@ export function registerKeepAlive(keepAlive: KeepAlive): void {
  */
 export function unexpected(original: unknown, source: string, shown = 'Something went wrong. Please try again.'): string {
   const message = messageOf(original);
+  // The database refused a write because the school's plan has this module switched off. That is a
+  // rule working, not a fault: the user gets a plain sentence and nobody is paged. It is handled
+  // here, once, because any action that touches a module's table can meet it.
+  if (message.includes(MODULE_SWITCHED_OFF)) {
+    logEvent('info', 'module_switched_off', { source });
+    return MODULE_SWITCHED_OFF_SENTENCE;
+  }
   logEvent('error', 'unexpected_error', { source, message });
   alertInBackground(`unexpected:${source}:${message.slice(0, 80)}`, 'An action failed with an error the screen has no words for', { source, message });
   return shown;
