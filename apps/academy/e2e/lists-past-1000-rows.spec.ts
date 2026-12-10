@@ -103,3 +103,28 @@ test('a library stock audit compares against the whole register, not the first 1
   await page.getByRole('button', { name: 'Compare with register' }).click();
   await expect(page.getByTestId('audit-summary')).toContainText(`2 on the shelf as expected · ${COPIES - 2} missing · 0 out on the register · 0 unknown codes`, { timeout: 60000 });
 });
+
+test('the Outbox figures count every message, not the first 1,000', async ({ page }) => {
+  test.setTimeout(180000);
+  const s = await seedHrTenant('rowcap-outbox');
+  const DELIVERED = 1100;
+  const FAILED = 50;
+  const messages = Array.from({ length: DELIVERED + FAILED }, (_, i) => ({
+    tenant_id: s.tenantId,
+    campus_id: s.campusId,
+    recipient_phone: `+92300${pad(1000000 + i, 7)}`,
+    body: `Rowcap notice ${i + 1}`,
+    status: i < DELIVERED ? 'delivered' : 'failed',
+  }));
+  for (let at = 0; at < messages.length; at += 500) {
+    const { error } = await s.db.from('message').insert(messages.slice(at, at + 500));
+    if (error) throw new Error(`message: ${error.message}`);
+  }
+
+  await signInAs(page, s.owner.email);
+  await page.goto('/communication/outbox');
+  const figure = (label: string) => page.locator('div.rounded-lg', { has: page.getByText(label, { exact: true }) }).locator('p').first();
+  await expect(figure('Delivered')).toHaveText(String(DELIVERED));
+  await expect(figure('Failed')).toHaveText(String(FAILED));
+  await expect(figure('Queued')).toHaveText('0');
+});

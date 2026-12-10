@@ -26,10 +26,10 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 | | Critical | High | Medium | Low | Total |
 | --- | --- | --- | --- | --- | --- |
 | Findings | 4 | 41 | 65 | 28 | 138 |
-| Fixed | 3 | 27 | 10 | 3 | 43 |
+| Fixed | 3 | 28 | 10 | 3 | 44 |
 | Partial | 0 | 3 | 1 | 0 | 4 |
 | Needs owner | 1 | 1 | 1 | 0 | 3 |
-| Open | 0 | 10 | 53 | 25 | 88 |
+| Open | 0 | 9 | 53 | 25 | 87 |
 
 ## Phase 0: stop-ship fixes
 
@@ -169,7 +169,7 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 
 | # | Id | Sev. | Finding | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 36 | DB-04 (REL-02) | High | Lists and totals silently stop at 1,000 rows | Open |  |
+| 36 | DB-04 (REL-02) | High | Lists and totals silently stop at 1,000 rows | Fixed | The API returns 1,000 rows for one request and does not say when it stops. Fixed in three parts. (1) Totals are counted by the database: the dashboard attendance figure and the Outbox figures (the Outbox "Delivered" count froze at 1,000). (2) Lists that must be complete are read a page at a time (`lib/supabase/all-rows.ts`, new `allRowsFor` for long id lists): section strengths and "unplaced" students, the monthly staff attendance and leave reports, admissions (applications, offers, documents, enquiries, interviews, test sittings), student pickers (tickets, notes, hifz), the admission register and its CSV, the Users list (it was sorted students first, so the accounts cut off were the staff), message segments, the audit-trail export (the file held 1,000 rows while the record said all had left), timetable clash data, exam re-checks, seating and behaviour, curriculum reports, library (stock audit, fines, dashboard, reports), shop stock and sales, assets, transport, homework, parent meetings, deposits, withdrawals, recycle bin, vaccinations, import reports, certificate register. Three reads asked for 5,000 to 20,000 rows in one request and got 1,000 (library stock audit, shop sales report, syllabus variance). Parents were also listed in five staff pickers (interview panel, petty-cash custodian, maintenance owner, ticket assignee, qualifications); those now list staff only. (3) Every other read on the server is watched: an answer of exactly the cap to a request with no limit is logged as `read_cut_off_at_row_limit` and sent to the alert channel (`lib/supabase/backend-fetch.ts`), so a list that outgrows one request is no longer silent. No database change. Tests: `e2e/lists-past-1000-rows.spec.ts` (1,080 marks, 1,205 copies, 1,150 messages), unit tests for the helpers and the detector. Notes: `docs/long-lists.md`. Not done, on purpose: no lint rule (the app has no ESLint config; the run-time check stands in for it); about 740 other reads have no limit and were left as they are because they are small by nature (one section, one student, set-up tables) and are now watched; long lists still load in full rather than page by page on screen, which is a speed matter for very large schools, not a correctness one. |
 
 ### Step 1.18: Admissions
 
