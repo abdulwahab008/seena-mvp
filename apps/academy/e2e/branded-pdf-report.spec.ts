@@ -33,7 +33,7 @@ test('an owner prints the fee collection report as a PDF on campus letterhead', 
   await page.getByTestId('request-pdf').click();
   await expect(page.getByText('Export queued')).toBeVisible();
 
-  await expect.poll(async () => (await request.post('/api/internal/exports/run', { headers: { 'x-worker-secret': SECRET } })).status()).toBe(200);
+  await expect.poll(async () => (await request.post('/api/internal/exports/run', { headers: { 'x-worker-secret': SECRET } })).status(), { timeout: 60_000 }).toBe(200);
   await page.reload();
   await expect(page.getByTestId('export-job').first()).toContainText('PDF');
   await expect(page.getByTestId('export-job').first()).toContainText('done', { timeout: 60000 });

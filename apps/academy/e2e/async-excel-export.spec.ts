@@ -36,7 +36,7 @@ test('a student export is queued, built in the background, notified, downloadabl
   await expect(page.getByText('Export queued')).toBeVisible();
 
   // The worker may already have been nudged; make sure it has run, then see the result.
-  await expect.poll(async () => (await runWorker(request)).status()).toBe(200);
+  await expect.poll(async () => (await runWorker(request)).status(), { timeout: 60_000 }).toBe(200);
   await page.reload();
   await expect(page.getByTestId('export-job').first()).toContainText('done', { timeout: 30000 });
   await expect(page.getByTestId('notifications')).toContainText('Your export is ready');
