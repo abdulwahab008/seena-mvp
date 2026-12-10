@@ -244,11 +244,9 @@ export async function createStaffLogin(input: unknown): Promise<{ error: string 
   const supabase = await supabaseServer();
   const { error: roleError } = await supabase.rpc('set_staff_login_role', { p_staff_id: parsed.data.staffId, p_role: parsed.data.role });
   if (roleError) return { error: roleError.message.includes('FORBIDDEN') ? 'Only the owner or principal can give logins.' : 'This person already has a login.' };
-  const r = await createStaffLoginFor(parsed.data.staffId, parsed.data.username);
-  revalidatePath('/staff');
-  revalidatePath(`/staff/${parsed.data.staffId}`);
-  revalidatePath('/academic-setup/timetable-teachers');
-  return r;
+  // No revalidatePath: it re-renders the open page, which drops this person and the one-time password slip.
+  // The pages that show logins are dynamic, so they are fresh on the next visit anyway.
+  return createStaffLoginFor(parsed.data.staffId, parsed.data.username);
 }
 
 /** A new temporary password for a staff member who signs in with a username; they choose their own at next sign-in. */

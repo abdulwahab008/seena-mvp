@@ -82,7 +82,7 @@ export function CreateRoomForm({
   });
 
   // --- BATCH CLASSROOM GENERATOR STATE ---
-  const defaultClass = classes.find((c) => c.name_en.toLowerCase().includes('10')) || classes[0];
+  const defaultClass = classes[0];
   const sectionNamesFor = (classId: string) =>
     sections
       .filter((s) => s.class_level_id === classId)
@@ -266,7 +266,7 @@ export function CreateRoomForm({
                   <SelectContent>
                     {ROOM_TYPES.map((t) => (
                       <SelectItem key={t} value={t}>
-                        {t.replace(/_/g, ' ')}
+                        {t.charAt(0) + t.slice(1).toLowerCase().replace(/_/g, ' ')}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -327,7 +327,7 @@ export function CreateRoomForm({
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {/* Class Dropdown */}
             <div className="space-y-1.5">
-              <Label className="flex items-center gap-1.5 text-xs font-semibold text-foreground/80">
+              <Label htmlFor="batch-class" className="flex items-center gap-1.5 text-xs font-semibold text-foreground/80">
                 <GraduationCap className="h-3.5 w-3.5 text-primary" />
                 Class
               </Label>
@@ -338,7 +338,7 @@ export function CreateRoomForm({
                   setSectionNamesInput(sectionNamesFor(id));
                 }}
               >
-                <SelectTrigger className="h-9">
+                <SelectTrigger id="batch-class" className="h-9">
                   <SelectValue placeholder="Choose class" />
                 </SelectTrigger>
                 <SelectContent>
@@ -466,7 +466,7 @@ export function CreateRoomForm({
           {/* Live Preview of Rooms to be Created */}
           <div className="space-y-1.5">
             <p className="text-xs font-semibold text-muted-foreground">
-              Preview ({parsedSectionNames.length} classrooms will be added):
+              Preview ({parsedSectionNames.length} {parsedSectionNames.length === 1 ? 'classroom' : 'classrooms'} will be added):
             </p>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               {parsedSectionNames.map((sec) => {
@@ -496,7 +496,7 @@ export function CreateRoomForm({
             </Button>
             <Button type="submit" disabled={pending || parsedSectionNames.length === 0} className="gap-2 px-6">
               <Zap className="h-4 w-4" />
-              {pending ? 'Adding…' : `Add ${parsedSectionNames.length} classrooms`}
+              {pending ? 'Adding…' : `Add ${parsedSectionNames.length} ${parsedSectionNames.length === 1 ? 'classroom' : 'classrooms'}`}
             </Button>
           </div>
         </form>

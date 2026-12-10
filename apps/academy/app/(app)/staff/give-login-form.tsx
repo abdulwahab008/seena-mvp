@@ -74,8 +74,8 @@ export function GiveLoginForm({
         const r = await createStaffLogin({ staffId, role: v.role, username: v.username });
         if (r.error || !r.slip) return void toast.error(r.error ?? 'Could not create the login.');
         toast.success('Login created. Give them the slip now. The password shows only once.');
+        // No refresh: it would drop this person from the list, and the one-time password with them.
         setSlip(r.slip);
-        router.refresh();
         return;
       }
       const r = await inviteStaffLogin({ email: v.email, role: v.role, staffId });

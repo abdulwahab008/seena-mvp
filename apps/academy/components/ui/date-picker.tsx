@@ -174,7 +174,9 @@ export function DatePicker({
           type="text"
           value={currentValue}
           onChange={(e) => {
-            const val = e.target.value;
+            // People here type 15/03/1990; the form wants 1990-03-15.
+            const dmy = e.target.value.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/);
+            const val = dmy ? `${dmy[3]}-${dmy[2]!.padStart(2, '0')}-${dmy[1]!.padStart(2, '0')}` : e.target.value;
             if (controlledValue === undefined) {
               setInternalValue(val);
             }
