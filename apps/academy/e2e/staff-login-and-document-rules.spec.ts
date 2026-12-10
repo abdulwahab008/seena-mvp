@@ -12,9 +12,12 @@ test('HR links a login to a staff record and makes a new document required', asy
   await signInAs(page, hr.email);
   await page.goto(`/staff/${clerk.staffId}`);
   await expect(page.getByTestId('linked-login')).toContainText('No login yet');
+  await page.getByText('Already has a login? Link it').click();
   await page.getByTestId('link-login-form').getByLabel('Login').selectOption({ label: 'clerk user (accountant)' });
   await page.getByTestId('link-login-form-submit').click();
-  await expect(page.getByTestId('linked-login')).toContainText('Signs in as clerk user (accountant)');
+  // The profile now shows the login as a small table: who, role, status.
+  await expect(page.getByTestId('linked-login')).toContainText('clerk user');
+  await expect(page.getByTestId('linked-login')).toContainText('Accountant');
   const { data: linked } = await db.from('staff').select('user_id').eq('id', clerk.staffId!).single();
   expect(linked!.user_id).toBe(clerk.userId);
 

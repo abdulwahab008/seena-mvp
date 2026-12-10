@@ -30,7 +30,7 @@ the `event` name. Vercel keeps logs for a short time only, so add a log drain if
 
 | `event` | Written when |
 | --- | --- |
-| `request_failed` | A page, a route or a server action threw. `reference` is the number the user saw on the error screen ("Reference: 3991491555"), so a screenshot from a school leads straight to this line. |
+| `request_failed` | A page, a route or a server action threw. `reference` is the number the user saw on the error screen ("Reference: 3991491555"), so a screenshot from a school leads straight to this line. One failed page can write two lines with two references (the frame and the page inside it each report); search for the number on the user's screen. |
 | `backend_read_failed` | A page asked the database for something and got no usable answer (no reply, a time-out, or a query that no longer fits the tables). |
 | `unexpected_error` | An action failed with a database error the screen has no sentence for, so the user saw "Something went wrong". `message` is the original error; `source` is the screen. |
 | `api_request_failed` | An API route answered 500, 502 or 503. `message` is the cause; the user only saw a short sentence. |

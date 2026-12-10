@@ -68,6 +68,10 @@ test('a class teacher who types a payroll or user-admin address is told they hav
   await expect(page).toHaveURL(/\/dashboard$/);
   await page.goto('/homework');
   await expect(page.getByTestId('no-access-screen')).toHaveCount(0);
+  // Campuses stays open to every member of staff: it is where a teacher sees the campus they were given.
+  await page.goto('/campuses');
+  await expect(page.getByTestId('no-access-screen')).toHaveCount(0);
+  await expect(page.getByTestId('campus-card-MAIN')).toBeVisible();
 });
 
 test('the people those areas belong to still open them', async ({ page, browser }) => {

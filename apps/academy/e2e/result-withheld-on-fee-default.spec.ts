@@ -192,12 +192,13 @@ async function seed() {
     });
     if (error) throw error;
   };
+  // A payment is recorded the way the cash counter records it. Writing a credit straight onto the
+  // ledger is owner-only since audit fix SEC-05, so an accountant can no longer clear dues by hand.
   const pay = async (enrolmentId: string, paisa: number) => {
-    const { error } = await accountantClient.rpc('post_ledger_entry', {
+    const { error } = await accountantClient.rpc('record_payment', {
       p_enrolment_id: enrolmentId,
-      p_entry_type: 'payment',
       p_amount_paisa: paisa,
-      p_direction: 'credit',
+      p_mode: 'cash',
     });
     if (error) throw error;
   };

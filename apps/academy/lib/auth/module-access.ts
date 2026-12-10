@@ -30,7 +30,8 @@ export const RESTRICTED_MODULES: Record<string, RestrictedModule> = {
   '/expenses': { area: 'Expenses', roles: ['super_admin', 'owner', 'principal', 'vice_principal', 'accountant'] },
   '/users': { area: 'User accounts', roles: SCHOOL_ADMIN },
   '/roles': { area: 'Roles and permissions', roles: SCHOOL_ADMIN },
-  '/campuses': { area: 'Campus set-up', roles: SCHOOL_ADMIN },
+  // /campuses is deliberately not here: every member of staff may open it to see the campus they
+  // were given (e2e/staff-invitation.spec.ts). Editing a campus is checked on the page itself.
   '/feature-flags': { area: 'The feature list', roles: SCHOOL_ADMIN },
   '/impersonation': { area: 'Support access', roles: SCHOOL_ADMIN },
   '/audit-export': { area: 'The audit trail export', roles: SCHOOL_ADMIN },
