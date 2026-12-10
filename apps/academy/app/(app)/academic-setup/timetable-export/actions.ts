@@ -6,7 +6,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { checkGlyphCoverage, parseCmapRanges, resolveNastaliqFont, NASTALIQ_FONT_FAMILY } from '@/lib/pdf/font';
 import { buildExportHtml } from '@/lib/timetable-export/html';
 import { collectUrduStrings, type ExportPayload } from '@/lib/timetable-export/layout';
-import { RendererUnavailableError, pdfPageCount, renderPdf } from '@/lib/pdf/render';
+import { BATCH_RENDER_TIMEOUT_MS, RendererUnavailableError, pdfPageCount, renderPdf } from '@/lib/pdf/render';
 
 export type TimetableExportState = {
   error: string | null;
@@ -82,7 +82,7 @@ export async function triggerTimetableExport(_prev: TimetableExportState, formDa
 
   let pdf: Buffer;
   try {
-    pdf = await renderPdf(doc);
+    pdf = await renderPdf(doc, { timeoutMs: BATCH_RENDER_TIMEOUT_MS });
   } catch (cause) {
     if (cause instanceof RendererUnavailableError) {
       return fail('RENDERER_UNAVAILABLE', 'No PDF renderer is available on this server.');

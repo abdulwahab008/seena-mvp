@@ -1,6 +1,6 @@
 -- pgTAP tests for FR-L08: payslips for a locked payroll run.
 begin;
-select plan(21);
+select plan(27);
 
 select public.provision_tenant('test-payslip-a', 'Payslip A', 'owner@payslip-a.test');
 select public.provision_tenant('test-payslip-b', 'Payslip B', 'owner@payslip-b.test');
@@ -81,6 +81,27 @@ reset role;
 select ok(public.register_payslip(:'line1'::uuid, 1, :'tenant_a' || '/' || :'run_a' || '/' || :'staff1' || '-v1.pdf', repeat('a', 64), null) is not null, 'the first payslip version is recorded');
 select ok(public.register_payslip(:'line1'::uuid, 2, :'tenant_a' || '/' || :'run_a' || '/' || :'staff1' || '-v2.pdf', repeat('b', 64), null) is not null, 'AC: a regeneration adds version 2');
 select public.register_payslip(:'line2'::uuid, 1, :'tenant_a' || '/' || :'run_a' || '/' || :'staff2' || '-v1.pdf', repeat('c', 64), null);
+
+-- What a stored slip was built from, so an unchanged slip is not printed again.
+select is((select source_sha256 from public.payslip where run_line_id = :'line1' and version = 1), null, 'a slip registered without a print source keeps none');
+select lives_ok(
+  format($$ select public.note_payslip_source((select id from public.payslip where run_line_id = %L and version = 2), %L) $$, :'line1', repeat('F', 64)),
+  'the server can note what a stored slip was built from'
+);
+select is(
+  (select source_sha256 || '/' || sha256 || '/' || version from public.payslip where run_line_id = :'line1' and version = 2),
+  repeat('f', 64) || '/' || repeat('b', 64) || '/2',
+  'noting the source changes nothing else about the slip'
+);
+select throws_ok(
+  format($$ select public.note_payslip_source((select id from public.payslip where run_line_id = %L and version = 2), 'not-a-hash') $$, :'line1'),
+  '22023',
+  'INVALID_SOURCE_HASH',
+  'a malformed print source is refused'
+);
+select public.register_payslip(:'line2'::uuid, 2, :'tenant_a' || '/' || :'run_a' || '/' || :'staff2' || '-v2.pdf', repeat('9', 64), null, repeat('A', 64));
+select is((select source_sha256 from public.payslip where run_line_id = :'line2' and version = 2), repeat('a', 64), 'a new version records its print source');
+
 select throws_ok(
   format($$ select public.register_payslip(%L, 2, 'x', %L, null) $$, :'line1', repeat('d', 64)),
   '23505',
@@ -93,6 +114,12 @@ select throws_ok(
   '42501',
   null,
   'only the server writes to the payslip ledger'
+);
+select throws_ok(
+  format($$ select public.note_payslip_source(gen_random_uuid(), %L) $$, repeat('a', 64)),
+  '42501',
+  null,
+  'and only the server notes a print source'
 );
 
 -- ── reads, and the audit of a refused request ────────────────────────────────

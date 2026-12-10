@@ -7,7 +7,7 @@ import {
   setCertificateReplacementSchema,
 } from '@/lib/validation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { RendererUnavailableError, renderPdf } from '@/lib/pdf/render';
+import { BATCH_RENDER_TIMEOUT_MS, RendererUnavailableError, renderPdf } from '@/lib/pdf/render';
 import { buildRegisterHtml, registerDate } from '@/lib/certificates/register-html';
 import { CERTIFICATE_TYPE_LABELS, readRegister } from '@/lib/certificates/register-query';
 
@@ -149,7 +149,7 @@ export async function exportCertificateRegister(formData: FormData): Promise<Reg
 
   let pdf: Buffer;
   try {
-    pdf = await renderPdf(doc);
+    pdf = await renderPdf(doc, { timeoutMs: BATCH_RENDER_TIMEOUT_MS });
   } catch (cause) {
     return {
       error:

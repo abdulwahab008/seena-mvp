@@ -3,6 +3,10 @@ import { allRows } from '@/lib/supabase/all-rows';
 import { certificateDownloadPath } from '@/lib/certificates/issue';
 import { IssueCharacterCertificate, type IssuedRow, type StudentRow, type TemplateOption } from './issue-character-certificate';
 
+// A PDF is printed from here, by a browser the server starts: allow it more than the platform's
+// default time limit (pdf-routes.mjs).
+export const maxDuration = 60;
+
 // Matches cert_issue_campus_scope and issue_character_certificate()'s own
 // role gate in 20260731890000_character_certificate_issuance.sql; the
 // database is what actually enforces it.

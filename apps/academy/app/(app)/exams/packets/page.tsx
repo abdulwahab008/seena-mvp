@@ -4,6 +4,10 @@ import { readMarkEntryOptions } from '@/lib/exams/mark-query';
 import { PacketBoard } from './packet-board';
 import { pickActiveCampus } from '@/lib/campus-context';
 
+// Whole batches of PDFs are printed from here, by a browser the server starts: allow it the
+// longest time limit (pdf-routes.mjs).
+export const maxDuration = 300;
+
 /**
  * FR-J11. The report card handed over with next term's fee challan.
  *

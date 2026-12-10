@@ -45,13 +45,14 @@ test('payslips are generated for a locked run and guarded for everyone else', as
 
   const gen = await page.request.post(`/api/payroll/runs/${runId}/payslips`);
   expect(gen.status()).toBe(200);
-  expect(await gen.json()).toEqual({ total: 2, created: 2 });
+  expect(await gen.json()).toEqual({ total: 2, created: 2, printed: 2 });
   const { data: slips } = await db.from('payslip').select('storage_path, version').eq('tenant_id', tenantId).order('storage_path');
   expect(slips).toHaveLength(2);
   expect(slips![0]!.storage_path).toBe(`${tenantId}/${runId}/${[a.staffId, b.staffId].sort()[0]}-v1.pdf`);
 
   const again = await page.request.post(`/api/payroll/runs/${runId}/payslips`);
-  expect(await again.json()).toEqual({ total: 2, created: 0 });
+  // Nothing changed, so nothing is stored and nothing is even printed the second time.
+  expect(await again.json()).toEqual({ total: 2, created: 0, printed: 0 });
 
   const pdf = await page.request.get(`/api/payroll/payslips/${lineOf(a.staffId!)}`);
   expect(pdf.status()).toBe(200);

@@ -2,6 +2,10 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { certificateDownloadPath } from '@/lib/certificates/issue';
 import { IssueLeavingCertificate, type LeaverOption, type LeavingIssued, type LeavingTemplate } from './leaving-form';
 
+// A PDF is printed from here, by a browser the server starts: allow it more than the platform's
+// default time limit (pdf-routes.mjs).
+export const maxDuration = 60;
+
 // Mirrors issue_leaving_certificate()'s own role gate; the database enforces it.
 const ISSUE_ROLES = ['super_admin', 'owner', 'principal', 'admissions_officer', 'exam_controller'];
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);

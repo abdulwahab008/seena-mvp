@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { CHALLAN_CSS, challanCopiesHtml, challanPayloadSchema } from '@/lib/challan/html';
-import { renderPdf, RendererUnavailableError } from '@/lib/pdf/render';
+import { BATCH_RENDER_TIMEOUT_MS, renderPdf, RendererUnavailableError } from '@/lib/pdf/render';
 import { failed } from '@/lib/observability/api';
 import { MAX_CHALLANS_PER_FILE as MAX_CHALLANS } from '@/lib/challan/print-plan';
 
@@ -78,7 +78,7 @@ export async function GET(req: NextRequest) {
 .challan-page { break-after: page; }
 .challan-page:last-child { break-after: auto; }</style></head><body>${pages.join('')}</body></html>`;
   try {
-    const pdf = await renderPdf({ html, pageFormat: 'A4', landscape: false });
+    const pdf = await renderPdf({ html, pageFormat: 'A4', landscape: false }, { timeoutMs: BATCH_RENDER_TIMEOUT_MS });
     return new NextResponse(new Uint8Array(pdf), {
       headers: {
         'content-type': 'application/pdf',

@@ -3,6 +3,10 @@ import { teachingStaff } from '@/lib/teaching-staff';
 import type { TimetableExportLayout } from '@/lib/validation';
 import { TimetableExportView, type ExportJobRow, type StaffOption, type VersionOption } from './timetable-export-view';
 
+// Whole batches of PDFs are printed from here, by a browser the server starts: allow it the
+// longest time limit (pdf-routes.mjs).
+export const maxDuration = 300;
+
 const ADMIN_ROLES = ['super_admin', 'owner', 'principal', 'vice_principal', 'exam_controller'];
 const TEACHING_ROLES = ['class_teacher', 'subject_teacher', 'head_of_department'];
 

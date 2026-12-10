@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 /**
  * FR-F15 AC4: "subject names print in Urdu with an embedded Nastaliq font
@@ -21,11 +22,16 @@ import { existsSync, readFileSync } from 'node:fs';
 export const NASTALIQ_FONT_FAMILY = 'Noto Nastaliq Urdu';
 
 /**
- * No font binary is committed to this repo (a ~500KB blob, and the OFL
- * copy on any given machine is packaged differently). The font is resolved
- * from the render host instead: an explicit env override first, then the
- * standard locations the OFL Noto Nastaliq Urdu build lands in on macOS
- * and on Debian/Ubuntu (fonts-noto-core).
+ * The copy that ships with the app (assets/fonts, SIL Open Font License). The hosting platform has
+ * no fonts of its own, so a font looked for only on the machine meant Urdu printed as empty boxes
+ * in production while every developer's laptop and the CI machine printed it correctly.
+ * next.config.mjs ships this file with every route that can produce a PDF.
+ */
+export const BUNDLED_FONT_PATH = join(process.cwd(), 'assets', 'fonts', 'NotoNastaliqUrdu-Regular.ttf');
+
+/**
+ * Where else the face may be found: the standard locations the OFL Noto Nastaliq Urdu build lands
+ * in on macOS and on Debian/Ubuntu (fonts-noto-core). Tried only if the bundled copy is missing.
  */
 const SYSTEM_FONT_PATHS = [
   '/System/Library/Fonts/NotoNastaliq.ttc',
@@ -44,15 +50,27 @@ export type ResolvedFont = {
   isCollection: boolean;
 };
 
+// A batch prints hundreds of documents; the half-megabyte file is read once, not once per document.
+let resolved: { key: string; font: ResolvedFont | null } | null = null;
+
+/**
+ * The Urdu face to print with: an explicit override first (ACADEMY_NASTALIQ_FONT_PATH), then the
+ * copy that ships with the app, then a copy installed on the machine.
+ */
 export function resolveNastaliqFont(): ResolvedFont | null {
   const override = process.env.ACADEMY_NASTALIQ_FONT_PATH;
-  const candidates = override ? [override, ...SYSTEM_FONT_PATHS] : SYSTEM_FONT_PATHS;
+  const key = override ?? '';
+  if (resolved && resolved.key === key) return resolved.font;
+  const candidates = [...(override ? [override] : []), BUNDLED_FONT_PATH, ...SYSTEM_FONT_PATHS];
+  let font: ResolvedFont | null = null;
   for (const path of candidates) {
     if (!existsSync(path)) continue;
     const bytes = readFileSync(path);
-    return { path, bytes, isCollection: bytes.length >= 4 && bytes.toString('latin1', 0, 4) === 'ttcf' };
+    font = { path, bytes, isCollection: bytes.length >= 4 && bytes.toString('latin1', 0, 4) === 'ttcf' };
+    break;
   }
-  return null;
+  resolved = { key, font };
+  return font;
 }
 
 function u16(b: Uint8Array, at: number): number {
@@ -156,6 +174,17 @@ function coalesce(ranges: Array<[number, number]>): CodepointRange[] {
  * is genuinely renderable.
  */
 export function parseCmapRanges(bytes: Uint8Array): CodepointRange[] {
+  const known = parsedCmaps.get(bytes);
+  if (known) return known;
+  const ranges = readCmapRanges(bytes);
+  parsedCmaps.set(bytes, ranges);
+  return ranges;
+}
+
+// The same font bytes are checked before every document; the character map is read from them once.
+const parsedCmaps = new WeakMap<Uint8Array, CodepointRange[]>();
+
+function readCmapRanges(bytes: Uint8Array): CodepointRange[] {
   const out: Array<[number, number]> = [];
   for (const fontOffset of sfntOffsets(bytes)) {
     const cmapAt = cmapTableOffset(bytes, fontOffset);

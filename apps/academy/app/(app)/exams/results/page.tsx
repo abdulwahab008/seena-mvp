@@ -9,6 +9,10 @@ import { ReleaseBoard } from './release-board';
 import { readReleaseBoard } from './actions';
 import { pickActiveCampus } from '@/lib/campus-context';
 
+// Whole batches of PDFs are printed from here, by a browser the server starts: allow it the
+// longest time limit (pdf-routes.mjs).
+export const maxDuration = 300;
+
 /**
  * FR-J02. The computed per-subject results for one section of one term.
  *

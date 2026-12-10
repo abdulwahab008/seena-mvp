@@ -25,11 +25,11 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 
 | | Critical | High | Medium | Low | Total |
 | --- | --- | --- | --- | --- | --- |
-| Findings | 4 | 41 | 65 | 28 | 138 |
-| Fixed | 3 | 31 | 16 | 5 | 55 |
-| Partial | 0 | 5 | 6 | 0 | 11 |
+| Findings | 4 | 41 | 66 | 28 | 139 |
+| Fixed | 3 | 31 | 19 | 7 | 60 |
+| Partial | 0 | 6 | 6 | 0 | 12 |
 | Needs owner | 1 | 1 | 1 | 0 | 3 |
-| Open | 0 | 4 | 42 | 23 | 69 |
+| Open | 0 | 3 | 40 | 21 | 64 |
 
 ## Phase 0: stop-ship fixes
 
@@ -225,9 +225,10 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 
 | # | Id | Sev. | Finding | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 37 | PERF-03 (ARCH-06) | High | PDFs rendered by a browser inside the request; Urdu PDF font missing | Open |  |
-| 127 | API-15 | Low | PDF cost: no browser pool, re-rendering, missing time limits | Open |  |
-| 137 | PLAT-06 | Low | PDF browser packages pinned and untested as a pair | Open |  |
+| 37 | PERF-03 (ARCH-06) | High | PDFs rendered by a browser inside the request; Urdu PDF font missing | Partial | Step 2.25: the Urdu font is now in the repository (assets/fonts, 527 KB, open licence) and is used before any system font. The PDF browser is shipped only with the routes that print: 27 of 404 route bundles instead of all (pdf-routes.mjs, checked by lib/pdf/routes.test.ts against the real import graph). Every printing route has a time limit (60 s single, 300 s batch) and every render has its own clock, so a stuck page is abandoned instead of holding the request. One browser is kept and shared, at most 2 prints at a time (ACADEMY_PDF_CONCURRENCY). Not done: batches (a section of challans, ID cards, admit cards, report cards) are still printed while the person waits, bounded by the existing caps and the 300 s limit; only printable reports go through the background queue. Moving the other batches to the queue changes how staff receive the file (a download that arrives later), so it is left as a product decision. See docs/pdf.md. |
+| 127 | API-15 | Low | PDF cost: no browser pool, re-rendering, missing time limits | Fixed | Step 2.25: one shared browser instead of a new one per document (lib/pdf/render.ts), with a limit on parallel prints, a time limit per document and one automatic retry if the browser died. Payslips are no longer printed again when nothing changed: each stored slip remembers what it was built from (payslip.source_sha256), "Generate payslips" on a finished run prints 0, and a download serves the stored file after checking it against the ledger hash. ID cards, admit cards and the other batch routes have time limits. Tests: lib/pdf/render-browser.test.ts (real browser), lib/payroll/payslip-store.test.ts, e2e/payslip-pdf.spec.ts. |
+| 137 | PLAT-06 | Low | PDF browser packages pinned and untested as a pair | Fixed | Step 2.25: `pnpm run test:pdf-production` prints PDFs with the exact production pair (playwright-core 1.62.0 and @sparticuz/chromium 152.0.0), including Urdu with the bundled font, 8 documents through one browser, and the script and network blocks. It passes here. A CI step runs it on every push (.github/workflows/ci.yml); that workflow change could not be run from this session, so its first run on GitHub is the confirmation. Upgrade steps are in docs/pdf.md. The test also found that the production browser dies when a browser context is closed, which shaped the shared-browser design. |
+| 139 | FIN-17 (new) | Medium | "Export defaulters" and the collection dashboard's monthly export are queued and then always fail | Fixed | Found while testing step 2.25 (not in the original audit of 138). Fees > Defaulters "Export" and the collection dashboard "Export to Excel" showed "Export queued", then the worker failed the job three times with DATASET_NOT_IMPLEMENTED and the person was told the export could not be generated: a later database change had replaced the by-name lookup of export builders with a fixed list that left both out. Restored the by-name lookup (20270110010000_audit_export_dispatch.sql), so a new dataset cannot be forgotten there again. Also fixed: a failing job was retried at once and used all three claims of a worker run, making every newer export wait; jobs with fewer attempts are now claimed first. Tests: audit_export_dispatch.test.sql (17), and both browser specs now wait for the worker to finish the file. |
 
 ### Step 2.26: Audit trigger and audit coverage
 
@@ -261,7 +262,7 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 
 | # | Id | Sev. | Finding | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 58 | API-05 | Medium | School-written certificate HTML runs in a headless browser with scripts and network | Open |  |
+| 58 | API-05 | Medium | School-written certificate HTML runs in a headless browser with scripts and network | Fixed | Done in step 2.25: every PDF is printed in a sealed page with scripts off, the network off and every request refused (lib/pdf/render.ts), and this is the only place a browser is started. A school-written template can no longer run script or pull an internal or outside address into a PDF; lib/pdf/render-browser.test.ts proves both with a real browser and a local server that counts requests. Behaviour change: a picture referenced by web address in a template no longer appears; logos, signatures and stamps were already embedded by the app. |
 | 59 | API-06 | Medium | SMS gateway address allows requests to internal hosts | Open |  |
 | 60 | API-08 (AUTH-08, FIN-16) | Medium | Payment webhook: owner-named signing key, global transaction ids, swallowed bad amounts | Open |  |
 | 63 | API-12 (COMM-08, HR-09) | Medium | Receipt and GPS webhooks: one shared secret, school id unsigned; WhatsApp payload not handled | Open |  |
@@ -288,7 +289,7 @@ Everything not named in a roadmap step above. Worked through after Phases 0 to 2
 | 75 | FIN-10 | Medium | Bad-debt write-off has no campus check and no second approver | Open |  |
 | 76 | FIN-11 | Medium | General ledger drifts from the fee ledger; accountant alone closes the year | Open |  |
 | 78 | FIN-14 | Medium | Staff loans are self-approved; payoff is racy | Open |  |
-| 79 | FIN-17 | Medium | Back-dated payments alter closed days | Open |  |
+| 79 | FIN-17 | Medium | Back-dated payments alter closed days | Fixed | Found while testing step 2.25 (not in the original audit of 138). Fees > Defaulters "Export" and the collection dashboard "Export to Excel" showed "Export queued", then the worker failed the job three times with DATASET_NOT_IMPLEMENTED and the person was told the export could not be generated: a later database change had replaced the by-name lookup of export builders with a fixed list that left both out. Restored the by-name lookup (20270110010000_audit_export_dispatch.sql), so a new dataset cannot be forgotten there again. Also fixed: a failing job was retried at once and used all three claims of a worker run, making every newer export wait; jobs with fewer attempts are now claimed first. Tests: audit_export_dispatch.test.sql (17), and both browser specs now wait for the worker to finish the file. |
 | 82 | HR-10 | Medium | HR manager's Add Staff fails when an email is entered | Open |  |
 | 83 | HR-12 | Medium | Leave balances: no automatic grants, lifetime carry-forward, editable ledger | Open |  |
 | 84 | HR-13 | Medium | Staff exit does not check library loans or timetable | Open |  |

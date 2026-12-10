@@ -27575,6 +27575,7 @@ export type Database = {
           id: string
           run_line_id: string
           sha256: string
+          source_sha256: string | null
           staff_id: string
           storage_path: string
           tenant_id: string
@@ -27587,6 +27588,7 @@ export type Database = {
           id?: string
           run_line_id: string
           sha256: string
+          source_sha256?: string | null
           staff_id: string
           storage_path: string
           tenant_id: string
@@ -27599,6 +27601,7 @@ export type Database = {
           id?: string
           run_line_id?: string
           sha256?: string
+          source_sha256?: string | null
           staff_id?: string
           storage_path?: string
           tenant_id?: string
@@ -48546,8 +48549,12 @@ export type Database = {
         }[]
       }
       register_payslip: {
-        Args: { p_generated_by?: string; p_run_line_id: string; p_sha256: string; p_storage_path: string; p_version: number }
+        Args: { p_generated_by?: string; p_run_line_id: string; p_sha256: string; p_source_sha256?: string; p_storage_path: string; p_version: number }
         Returns: string
+      }
+      note_payslip_source: {
+        Args: { p_payslip_id: string; p_source_sha256: string }
+        Returns: undefined
       }
       countersign_counter_session: {
         Args: { p_remark: string; p_session_id: string }

@@ -5,6 +5,10 @@ import { NASTALIQ_FONT_FAMILY, checkGlyphCoverage, parseCmapRanges, resolveNasta
 import { RendererUnavailableError, renderPdf } from '@/lib/pdf/render';
 import { failed } from '@/lib/observability/api';
 
+// A PDF is printed from here, by a browser the server starts: allow it more than the platform's
+// default time limit (pdf-routes.mjs).
+export const maxDuration = 60;
+
 /**
  * FR-I09 (the render-seating-chart-pdf function): the hall map (?kind=chart,
  * the default) or one slip per candidate (?kind=slips). Rendered on demand from

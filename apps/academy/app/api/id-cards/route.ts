@@ -4,9 +4,13 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { getCurrentActor, one } from '@/lib/hr/current-role';
 import { buildIdCardsHtml, ID_CARD_ROLES, type IdCard } from '@/lib/id-cards/html';
 import { assetDataUri } from '@/lib/report-cards/render';
-import { renderPdf, RendererUnavailableError } from '@/lib/pdf/render';
+import { BATCH_RENDER_TIMEOUT_MS, renderPdf, RendererUnavailableError } from '@/lib/pdf/render';
 import { formatDatePk } from '@/lib/dates';
 import { failed } from '@/lib/observability/api';
+
+// Whole batches of PDFs are printed from here, by a browser the server starts: allow it the
+// longest time limit (pdf-routes.mjs).
+export const maxDuration = 300;
 
 const MAX_CARDS = 500;
 
@@ -109,7 +113,7 @@ export async function GET(req: NextRequest) {
       }),
       pageFormat: 'A4',
       landscape: false,
-    });
+    }, { timeoutMs: BATCH_RENDER_TIMEOUT_MS });
     return new NextResponse(new Uint8Array(pdf), {
       headers: {
         'content-type': 'application/pdf',

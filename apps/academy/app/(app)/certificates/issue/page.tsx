@@ -2,6 +2,10 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { certificateDownloadPath } from '@/lib/certificates/issue';
 import { IssueTransferCertificate, type CandidateRow, type IssuedRow, type TemplateOption } from './issue-transfer-certificate';
 
+// A PDF is printed from here, by a browser the server starts: allow it more than the platform's
+// default time limit (pdf-routes.mjs).
+export const maxDuration = 60;
+
 // Matches cert_issue_campus_scope and issue_transfer_certificate()'s own
 // role gate in 20260731880000_transfer_certificate_issuance.sql; the
 // database is what actually enforces it.

@@ -17,6 +17,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ lin
   const { data: auth } = await supabase.auth.getUser();
   try {
     const f = await generatePayslip(supabase, supabaseServiceRole(), lineId, auth.user?.id ?? null);
+    if (!f.bytes) throw new Error('PAYSLIP_BYTES_MISSING');
     return new NextResponse(Buffer.from(f.bytes), {
       status: 200,
       headers: {

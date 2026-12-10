@@ -3,6 +3,10 @@ import { CERTIFICATE_TYPES, type CertificateType } from '@/lib/validation';
 import { readRegister } from '@/lib/certificates/register-query';
 import { CertificateRegisterView } from './certificate-register-view';
 
+// Whole batches of PDFs are printed from here, by a browser the server starts: allow it the
+// longest time limit (pdf-routes.mjs).
+export const maxDuration = 300;
+
 /**
  * FR-T08. The register is what a Principal produces during an inspection,
  * so the UI is theirs: cert_issue_campus_scope also lets an Admissions

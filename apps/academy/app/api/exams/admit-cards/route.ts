@@ -2,8 +2,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { admitCardBatchSchema, buildAdmitCardsHtml } from '@/lib/exams/admit-card-html';
-import { renderPdf, RendererUnavailableError } from '@/lib/pdf/render';
+import { BATCH_RENDER_TIMEOUT_MS, renderPdf, RendererUnavailableError } from '@/lib/pdf/render';
 import { failed } from '@/lib/observability/api';
+
+// Whole batches of PDFs are printed from here, by a browser the server starts: allow it the
+// longest time limit (pdf-routes.mjs).
+export const maxDuration = 300;
 
 const QuerySchema = z.object({ termId: z.string().uuid(), sectionId: z.string().uuid() });
 
@@ -27,7 +31,7 @@ export async function GET(req: NextRequest) {
   const campus = Array.isArray(section?.campus) ? section?.campus[0] : section?.campus;
 
   try {
-    const pdf = await renderPdf({ html: buildAdmitCardsHtml(batch.data, campus?.name ?? ''), pageFormat: 'A4', landscape: false });
+    const pdf = await renderPdf({ html: buildAdmitCardsHtml(batch.data, campus?.name ?? ''), pageFormat: 'A4', landscape: false }, { timeoutMs: BATCH_RENDER_TIMEOUT_MS });
     return new NextResponse(new Uint8Array(pdf), {
       headers: { 'content-type': 'application/pdf', 'content-disposition': 'inline; filename="admit-cards.pdf"', 'cache-control': 'private, no-store' },
     });

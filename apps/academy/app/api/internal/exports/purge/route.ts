@@ -6,6 +6,9 @@ import { verifyCronSecret } from '@/lib/comm/cron-auth';
 import { purgeExpiredTenantExports } from '@/lib/tenant-export/process';
 import { runJob } from '@/lib/observability/job';
 
+// Shares code with the export worker, which prints PDFs; it does not print any itself.
+export const maxDuration = 120;
+
 // Daily at 02:00 Asia/Karachi from the scheduler: deletes export files older
 // than 30 days through the storage API and marks the jobs expired.
 export async function POST(req: NextRequest) {

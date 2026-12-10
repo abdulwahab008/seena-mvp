@@ -6,6 +6,10 @@ import { checkGlyphCoverage, parseCmapRanges, resolveNastaliqFont } from '@/lib/
 import { RendererUnavailableError, renderPdf, stampPdfTimestamps } from '@/lib/pdf/render';
 import { failed } from '@/lib/observability/api';
 
+// A PDF is printed from here, by a browser the server starts: allow it more than the platform's
+// default time limit (pdf-routes.mjs).
+export const maxDuration = 60;
+
 /**
  * FR-I07: renders a paper and ITS OWN answer key into the private exam-papers
  * bucket. The two storage paths come from the database

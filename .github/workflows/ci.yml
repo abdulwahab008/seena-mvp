@@ -79,17 +79,23 @@ jobs:
         working-directory: apps/academy
         run: pnpm run db:test
 
-      # The Urdu PDF checks need the Noto Nastaliq Urdu face on the render host
-      # (lib/pdf/font.ts looks for it in the standard Debian/Ubuntu location).
-      - name: Install Urdu fonts
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y fonts-noto-core
-          ls /usr/share/fonts/truetype/noto/ | grep -i nastaliq
+      # The Urdu face that PDFs are printed with ships with the app (apps/academy/assets/fonts),
+      # exactly as in production, so no font is installed here: a font present only on this
+      # machine would let the tests pass while production has none.
 
       - name: Install Playwright browsers
         working-directory: apps/academy
         run: npx playwright install --with-deps chromium
+
+      # Production prints PDFs with playwright-core driving @sparticuz/chromium; the end-to-end
+      # tests below use Playwright's own browser. The two packages are pinned and must be upgraded
+      # as a pair, and this is the step that proves the pair still works: it starts the production
+      # browser and prints real documents with it (Urdu, a batch, a sealed page, a time limit).
+      # Runs after the browser install above because that also installs the system libraries
+      # a browser needs.
+      - name: PDF renderer with the production browser
+        working-directory: apps/academy
+        run: pnpm run test:pdf-production
 
       # --workers=2: this suite is proven to produce mass spurious sign-in
       # failures under default (CPU-count) parallelism against a single

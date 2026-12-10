@@ -1,3 +1,5 @@
+import { PDF_ROUTES, PDF_RUNTIME_FILES, pdfRouteGlob } from './pdf-routes.mjs';
+
 // Kept in step with lib/security-headers.ts (FIXED_SECURITY_HEADERS), which documents each one and
 // which lib/security-headers.test.ts compares against this list. Repeated here because this file is
 // plain JavaScript read before the TypeScript sources are compiled.
@@ -34,10 +36,9 @@ const nextConfig = {
   // silently lost its tail. Both limits must stay equal.
   experimental: { serverActions: { bodySizeLimit: '12mb' }, middlewareClientMaxBodySize: '12mb' },
   serverExternalPackages: ['@playwright/test', 'playwright', 'playwright-core', '@sparticuz/chromium'],
-  // @sparticuz/chromium unpacks its browser from bin/*.br at runtime; the tracer can't see those
-  // files through a computed path, so ship them with every function that may render a PDF.
-  // pnpm's real store path, not the node_modules symlink: Vercel rejects functions containing symlinked directories.
-  outputFileTracingIncludes: { '/**': ['../../node_modules/.pnpm/@sparticuz+chromium@*/node_modules/@sparticuz/chromium/bin/**'] },
+  // The PDF browser and the Urdu font go with the routes that can print a PDF, and with no others
+  // (pdf-routes.mjs has the list and says how it is kept up to date).
+  outputFileTracingIncludes: Object.fromEntries(PDF_ROUTES.map((route) => [pdfRouteGlob(route), PDF_RUNTIME_FILES])),
 };
 
 export default nextConfig;

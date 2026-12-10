@@ -5,6 +5,10 @@ import { buildChallanHtml, challanPayloadSchema } from '@/lib/challan/html';
 import { renderPdf, RendererUnavailableError } from '@/lib/pdf/render';
 import { failed } from '@/lib/observability/api';
 
+// A PDF is printed from here, by a browser the server starts: allow it more than the platform's
+// default time limit (pdf-routes.mjs).
+export const maxDuration = 60;
+
 // Parents download their own child's challan; staff any challan in their
 // scope. Who may see it is decided in the database (portal_challan_payload),
 // not here — this route only renders what the caller was allowed to read.

@@ -22,15 +22,18 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
   const { data: auth } = await supabase.auth.getUser();
   const admin = supabaseServiceRole();
   let created = 0;
+  let printed = 0;
   try {
     for (const l of lines ?? []) {
-      const f = await generatePayslip(supabase, admin, l.line_id, auth.user?.id ?? null);
+      // Only the ledger matters here, not the files: a slip that is already stored and unchanged is not printed again.
+      const f = await generatePayslip(supabase, admin, l.line_id, auth.user?.id ?? null, { needBytes: false });
       if (f.created) created += 1;
+      if (f.rendered) printed += 1;
     }
   } catch (e) {
     if (e instanceof RendererUnavailableError) return failed('api/payroll/runs/[id]/payslips', e, { error: 'No PDF renderer is available on this server.' }, 503);
     if (e instanceof MissingGlyphsError) return NextResponse.json({ error: 'The Urdu font is missing characters used in a payslip.', missing: e.missing }, { status: 422 });
     return failed('api/payroll/runs/[id]/payslips', e, { error: 'Could not produce the payslips.' }, 500);
   }
-  return NextResponse.json({ total: lines?.length ?? 0, created });
+  return NextResponse.json({ total: lines?.length ?? 0, created, printed });
 }

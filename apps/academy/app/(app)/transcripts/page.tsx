@@ -4,6 +4,10 @@ import { sessionStatusText, type TranscriptSnapshot } from '@/lib/transcripts/ht
 import { IssueForm } from './issue-form';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 
+// A PDF is printed from here, by a browser the server starts: allow it more than the platform's
+// default time limit (pdf-routes.mjs).
+export const maxDuration = 60;
+
 /**
  * FR-J13. Find a student, review the cumulative history the transcript will
  * carry, and issue it. The history is read through fn_student_transcript, which
