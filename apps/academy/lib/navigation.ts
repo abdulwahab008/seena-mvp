@@ -75,6 +75,16 @@ const ACADEMIC_LEADS = [...LEADERSHIP, 'head_of_department', 'hr_manager'] as co
 // The teaching sections are for the people who teach, run exams or lead the school; the finance, front-desk, library,
 // health, transport and HR roles open the few pages they use from their own sections.
 const TEACHING_ROLES = [...LEADERSHIP, 'head_of_department', 'class_teacher', 'subject_teacher', 'exam_controller'] as const;
+// Set-up lists the two teacher roles can only look at (the pages themselves say who may change them): the
+// people who keep them, without the class and subject teachers, whose menu is for daily work (audit UX-02).
+const TEACHING_SETUP_ROLES = [...LEADERSHIP, 'head_of_department', 'exam_controller'] as const;
+// The exam office, as the mark review pages check it (EXAM_OFFICE_ROLES and MARK_APPROVER_ROLES). Everyone else
+// was shown three screens that each open with "this is the exam office's". navigation.test.ts keeps the lists in step.
+const EXAM_OFFICE = ['super_admin', 'owner', 'principal', 'exam_controller'] as const;
+// Who may raise or decide a break-glass unlock (MARK_UNLOCK_REQUESTER_ROLES).
+const MARK_UNLOCK_ROLES = [...EXAM_OFFICE, 'vice_principal'] as const;
+// Who the consent page opens for (its own CONSENT_ROLES).
+const CONSENT_ROLES = ['super_admin', 'owner', 'principal', 'admissions_officer', 'receptionist'] as const;
 /** Gives every item of a section that names no roles of its own the section's roles. */
 const forRoles = (roles: readonly string[], items: NavItem[]): NavItem[] => items.map((i) => (i.roles ? i : { ...i, roles }));
 
@@ -138,8 +148,8 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: BookOpen,
     items: forRoles(TEACHING_ROLES, [
       { href: '/academic-setup/classes-sections', label: 'Classes & Sections', roles: [...TEACHING_ROLES, 'admissions_officer'] },
-      { href: '/academic-setup/subjects', label: 'Subjects', roles: [...TEACHING_ROLES, 'admissions_officer'] },
-      { href: '/academic-setup/rooms', label: 'Rooms' },
+      { href: '/academic-setup/subjects', label: 'Subjects', roles: [...TEACHING_SETUP_ROLES, 'admissions_officer'] },
+      { href: '/academic-setup/rooms', label: 'Rooms', roles: TEACHING_SETUP_ROLES },
       { href: '/academic-setup/streams', label: 'Board, Groups & Rules', roles: ['super_admin', 'owner', 'principal'] },
       {
         href: '/academic-setup/competency',
@@ -155,8 +165,8 @@ export const NAV_SECTIONS: NavSection[] = [
         label: 'Timetable',
         // Left to right is the order a new school sets a timetable up in.
         tabs: [
-          { href: '/academic-setup/bell-templates', label: 'School Timings' },
-          { href: '/academic-setup/curriculum', label: 'Subjects & Periods' },
+          { href: '/academic-setup/bell-templates', label: 'School Timings', roles: TEACHING_SETUP_ROLES },
+          { href: '/academic-setup/curriculum', label: 'Subjects & Periods', roles: TEACHING_SETUP_ROLES },
           { href: '/academic-setup/timetable-teachers', label: 'Teachers', roles: ACADEMIC_LEADS },
           { href: '/academic-setup/timetable', label: 'Timetable' },
           { href: '/academic-setup/substitutions', label: 'Substitutions' },
@@ -231,7 +241,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { href: '/students/documents', label: 'Student Documents', roles: FRONT_OFFICE },
       { href: '/id-cards', label: 'Student & Staff ID Cards', roles: [...FRONT_OFFICE, 'hr_manager'] },
       { href: '/houses', label: 'Houses' },
-      { href: '/consent', label: 'Consent' },
+      { href: '/consent', label: 'Consent', roles: CONSENT_ROLES },
       { href: '/ptm', label: 'Parent-Teacher Meetings' },
       { href: '/students/coaching', label: 'Extra Coaching', roles: [...LEADERSHIP, 'accountant'] },
       { href: '/students/vaccinations', label: 'Vaccinations', roles: [...LEADERSHIP, 'nurse'] },
@@ -320,7 +330,7 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: GraduationCap,
     items: forRoles(TEACHING_ROLES, [
       { href: '/exams/dashboard', label: 'Exams Dashboard', roles: [...LEADERSHIP, 'exam_controller', 'head_of_department'] },
-      { href: '/exams/terms', label: 'Exam Terms' },
+      { href: '/exams/terms', label: 'Exam Terms', roles: TEACHING_SETUP_ROLES },
       { href: '/exams/subjects', label: 'Subjects & Components' },
       { href: '/exams/paper-scope', label: 'Syllabus Paper Scope' },
       {
@@ -340,10 +350,11 @@ export const NAV_SECTIONS: NavSection[] = [
       {
         href: '/exams/moderation',
         label: 'Mark Review',
+        roles: MARK_UNLOCK_ROLES,
         tabs: [
-          { href: '/exams/moderation', label: 'Moderation' },
-          { href: '/exams/approvals', label: 'Mark Approval' },
-          { href: '/exams/unlocks', label: 'Break-Glass Unlocks' },
+          { href: '/exams/moderation', label: 'Moderation', roles: EXAM_OFFICE },
+          { href: '/exams/approvals', label: 'Mark Approval', roles: EXAM_OFFICE },
+          { href: '/exams/unlocks', label: 'Break-Glass Unlocks', roles: MARK_UNLOCK_ROLES },
         ],
       },
     ]),

@@ -7,6 +7,7 @@ import { NAV_SECTIONS, breadcrumbsFor, isPageHiddenFromRole, navSectionsForRole,
 /** Every page an item opens: its tabs, or the item itself. */
 const pages = (items: NavItem[]) => items.flatMap((i) => (i.tabs ? i.tabs.map((t) => t.href) : [i.href]));
 import { canOpenFeesPath } from './auth/fee-access';
+import { MARK_APPROVER_ROLES, MARK_UNLOCK_REQUESTER_ROLES } from './validation';
 
 const APP_DIR = path.resolve(__dirname, '../app/(app)');
 
@@ -119,6 +120,39 @@ describe('pages outside a role', () => {
     expect(isPageHiddenFromRole('/exams/marks', 'class_teacher')).toBe(false);
     expect(isPageHiddenFromRole('/students/some-id', 'subject_teacher')).toBe(false);
     expect(isPageHiddenFromRole('/not-in-the-sidebar', 'subject_teacher')).toBe(false);
+  });
+});
+
+describe('a teacher is not shown screens that only refuse them (audit UX-02)', () => {
+  const hrefs = (role: string) => navSectionsForRole(NAV_SECTIONS, role).flatMap((s) => s.items.flatMap((i) => [i.href, ...(i.tabs?.map((t) => t.href) ?? [])]));
+
+  it('keeps mark review to the roles its three pages accept', () => {
+    // The sidebar's lists are written out there so the menu does not pull the whole validation file into every page.
+    for (const role of ['class_teacher', 'subject_teacher', 'head_of_department']) {
+      for (const href of ['/exams/moderation', '/exams/approvals', '/exams/unlocks']) expect(hrefs(role), `${role} ${href}`).not.toContain(href);
+    }
+    for (const role of MARK_APPROVER_ROLES) expect(hrefs(role), role).toEqual(expect.arrayContaining(['/exams/moderation', '/exams/approvals']));
+    for (const role of MARK_UNLOCK_REQUESTER_ROLES) expect(hrefs(role), role).toContain('/exams/unlocks');
+    // A vice principal may raise an unlock but neither moderates nor approves marks: the item opens on the one page they can use.
+    expect(hrefs('vice_principal')).not.toContain('/exams/moderation');
+    expect(navSectionsForRole(NAV_SECTIONS, 'vice_principal').find((s) => s.id === 'exams')!.items.find((i) => i.label === 'Mark Review')!.href).toBe('/exams/unlocks');
+  });
+
+  it('keeps set-up lists a teacher can only read out of the two teacher menus, and daily work in', () => {
+    for (const role of ['class_teacher', 'subject_teacher']) {
+      for (const href of ['/academic-setup/rooms', '/academic-setup/subjects', '/academic-setup/bell-templates', '/academic-setup/curriculum', '/exams/terms', '/consent']) {
+        expect(hrefs(role), `${role} ${href}`).not.toContain(href);
+      }
+      for (const href of ['/attendance/register', '/exams/marks', '/homework', '/my-timetable', '/academic-setup/timetable', '/exams/datesheet', '/exams/subjects']) {
+        expect(hrefs(role), `${role} ${href}`).toContain(href);
+      }
+      // With the two set-up tabs gone the Timetable item opens on the timetable itself.
+      expect(navSectionsForRole(NAV_SECTIONS, role).find((s) => s.id === 'academics')!.items.find((i) => i.label === 'Timetable')!.href).toBe('/academic-setup/timetable');
+    }
+    for (const role of ['principal', 'head_of_department', 'exam_controller']) {
+      expect(hrefs(role), role).toEqual(expect.arrayContaining(['/academic-setup/rooms', '/academic-setup/subjects', '/academic-setup/bell-templates', '/exams/terms']));
+    }
+    expect(hrefs('receptionist')).toContain('/consent');
   });
 });
 
