@@ -26,10 +26,10 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 | | Critical | High | Medium | Low | Total |
 | --- | --- | --- | --- | --- | --- |
 | Findings | 4 | 41 | 65 | 28 | 138 |
-| Fixed | 3 | 28 | 10 | 3 | 44 |
+| Fixed | 3 | 29 | 12 | 3 | 47 |
 | Partial | 0 | 3 | 1 | 0 | 4 |
 | Needs owner | 1 | 1 | 1 | 0 | 3 |
-| Open | 0 | 9 | 53 | 25 | 87 |
+| Open | 0 | 8 | 51 | 25 | 84 |
 
 ## Phase 0: stop-ship fixes
 
@@ -175,9 +175,9 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 
 | # | Id | Sev. | Finding | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 27 | ACAD-06 | High | A principal cannot complete a walk-in admission or enrol from an offer | Open |  |
-| 72 | ACAD-13 | Medium | Applications cannot be rejected or withdrawn | Open |  |
-| 73 | ACAD-14 | Medium | Walk-in admission records unverified documents as verified; no father's name | Open |  |
+| 27 | ACAD-06 | High | A principal cannot complete a walk-in admission or enrol from an offer | Fixed | Step 1.18. The principal is added to fn_enrol_from_offer and record_admission_fee_payment, so a walk-in admission by a principal no longer fails at the last step and a principal can take the fee and press Enrol on an accepted offer. Reconciling a cheque stays with the owner and accountant. Proved by pgTAP (principal walk-in, fee, enrol; teacher still refused) and a browser test where a principal admits a walk-in child. See apps/academy/docs/admissions.md. |
+| 72 | ACAD-13 | Medium | Applications cannot be rejected or withdrawn | Fixed | Step 1.18. New status withdrawn, new functions reject_application and withdraw_application with a required reason kept on the application (who, when, why). Reject is offered until an offer is made, withdraw until enrolment. Closing releases the offer's seat (the waitlist is promoted), the waitlist place, a coming interview and an unsat test seat. A rejected or withdrawn application no longer blocks re-applying and cannot be given an offer. Reject and Withdraw buttons with a reason on the applications list. Left for the owner: an admission fee already received is not reversed by a withdrawal; the amount is shown and there is no admission-fee refund screen yet. |
+| 73 | ACAD-14 | Medium | Walk-in admission records unverified documents as verified; no father's name | Fixed | Step 1.18. The Walk-in Desk lists the class's documents with nothing ticked: a ticked one is recorded as verified, a required one left unticked as promised by a date (14 days by default, 30 at most) with a follow-up call in the diary, an optional one not at all. The form asks who the adult is (father, mother, ...) and, unless it is the father, the father's name; the guardian is linked with that relationship and the student has a father's name. The same two questions are on the Enrol row of an accepted offer. Not changed: a zero-fee walk-in is still recorded as a waiver approved by whoever is at the desk. |
 
 ## Phase 2: structure
 
