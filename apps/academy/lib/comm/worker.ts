@@ -4,7 +4,7 @@ import { drainOutbox, type DrainSummary, type OutboxMessage } from '@/lib/comm/d
 import { HttpSmsTransport, type HttpSmsConfig } from '@/lib/comm/http-sms';
 import { ResendEmailTransport } from '@/lib/comm/email-transport';
 import { emailConfigured } from '@/lib/email/send';
-import { DevTransport } from '@/lib/digests/transport';
+import { DevTransport, isLiveSite } from '@/lib/digests/transport';
 
 export type MessageWorkerSummary = DrainSummary & {
   /** Messages a previous run had claimed and never sent, put back in the queue by this run. */
@@ -15,8 +15,12 @@ export type MessageWorkerSummary = DrainSummary & {
 // (API key from Vault) or email, batch after batch, until the queue is empty or the time budget
 // is used. Called by the scheduler every minute and by the Outbox screen's "send now" button.
 // MESSAGE_TRANSPORT=dev sends everything to the dev transport instead, for local work and CI.
+// It is refused on the live site: there it would mark every message as sent without sending it.
 export async function runMessageWorker(opts: { budgetMs?: number; batchSize?: number } = {}): Promise<MessageWorkerSummary> {
   const db = supabaseServiceRole();
+  if (process.env.MESSAGE_TRANSPORT === 'dev' && isLiveSite()) {
+    throw new Error('MESSAGE_TRANSPORT=dev is refused on the live site: it marks messages as sent without sending them. Remove the variable.');
+  }
   const dev = process.env.MESSAGE_TRANSPORT === 'dev' ? new DevTransport() : null;
   const workerId = randomUUID();
 

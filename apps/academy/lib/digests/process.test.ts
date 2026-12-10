@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { processDigestDeliveries, toMessage } from './process';
-import { DevTransport, transportFor, type DigestTransport } from './transport';
+import { DevTransport, NotConfiguredTransport, SchoolSmsTransport, transportFor, type DigestMessage, type DigestTransport } from './transport';
 
 const row = (over: Record<string, unknown> = {}) => ({
   delivery_id: '11111111-1111-4111-8111-111111111111',
@@ -58,8 +58,66 @@ describe('toMessage / transportFor', () => {
     const m = toMessage({ ...row(), channel: 'whatsapp', variables: null, body: null, template_name: 'daily_summary_v1' } as never);
     expect(m).toMatchObject({ channel: 'whatsapp', variables: [], body: '', templateName: 'daily_summary_v1' });
   });
+  it('carries the school through, so SMS can use the school own gateway', () => {
+    const tenant = '22222222-2222-4222-8222-222222222222';
+    expect(toMessage({ ...row(), tenant_id: tenant } as never).tenantId).toBe(tenant);
+    expect(toMessage(row() as never).tenantId).toBeNull();
+  });
   it('refuses an unknown transport rather than silently using the dev one', () => {
     expect(() => transportFor({ DIGEST_TRANSPORT: 'carrier-pigeon' })).toThrow(/Unknown DIGEST_TRANSPORT/);
-    expect(transportFor({}).name).toBe('dev');
+  });
+});
+
+// Audit fix API-01: email and SMS digests went to a development stub that answered "sent".
+describe('a digest is never marked sent without a provider', () => {
+  const message = (over: Partial<DigestMessage> = {}): DigestMessage => ({
+    deliveryId: '11111111-1111-4111-8111-111111111111',
+    channel: 'email',
+    languageCode: 'en',
+    toMsisdn: '+923001112233',
+    toEmail: 'owner@school.test',
+    title: 'Group daily summary',
+    body: 'collected PKR 1,800,000',
+    variables: [],
+    templateName: null,
+    tenantId: '22222222-2222-4222-8222-222222222222',
+    ...over,
+  });
+  const accepting = (name: string): DigestTransport => ({ name, send: async () => ({ ok: true, providerMsgId: `${name}-1` }) });
+
+  it('with nothing set up, every channel fails with the reason, permanently', async () => {
+    const t = transportFor({});
+    for (const channel of ['email', 'sms', 'whatsapp'] as const) {
+      const r = await t.send(message({ channel }));
+      expect(r).toMatchObject({ ok: false, transient: false, errorCode: 'NO_PROVIDER' });
+      expect(r.ok ? '' : r.errorText).toMatch(/is set up, so this was not sent/);
+    }
+    expect(new NotConfiguredTransport().name).toBe('not-configured');
+  });
+
+  it('a channel with a real provider uses it; the others still fail honestly', async () => {
+    const t = transportFor({}, { email: accepting('mail') });
+    expect(await t.send(message({ channel: 'email' }))).toEqual({ ok: true, providerMsgId: 'mail-1' });
+    expect(await t.send(message({ channel: 'sms' }))).toMatchObject({ ok: false, errorCode: 'NO_PROVIDER' });
+  });
+
+  it('the dev transport runs only when asked for, and never on the live site', async () => {
+    expect(transportFor({ DIGEST_TRANSPORT: 'dev' }).name).toBe('dev');
+    expect(() => transportFor({ DIGEST_TRANSPORT: 'dev', VERCEL_ENV: 'production' })).toThrow(/refused on the live site/);
+    expect(transportFor({ VERCEL_ENV: 'production' }).name).toBe('composite');
+  });
+
+  it('SMS goes through the school own gateway, looked up once per school', async () => {
+    const lookups: string[] = [];
+    const sms = new SchoolSmsTransport(async (tenantId) => {
+      lookups.push(tenantId);
+      return tenantId.startsWith('2') ? accepting('gateway') : null;
+    });
+    expect(await sms.send(message({ channel: 'sms' }))).toEqual({ ok: true, providerMsgId: 'gateway-1' });
+    expect(await sms.send(message({ channel: 'sms' }))).toEqual({ ok: true, providerMsgId: 'gateway-1' });
+    expect(lookups).toHaveLength(1);
+    // a school with no gateway, and a delivery whose school is unknown
+    expect(await sms.send(message({ channel: 'sms', tenantId: '33333333-3333-4333-8333-333333333333' }))).toMatchObject({ ok: false, transient: false, errorCode: 'NO_PROVIDER' });
+    expect(await sms.send(message({ channel: 'sms', tenantId: null }))).toMatchObject({ ok: false, errorCode: 'NO_PROVIDER' });
   });
 });

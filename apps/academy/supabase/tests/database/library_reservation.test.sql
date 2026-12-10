@@ -85,9 +85,11 @@ select is(:'ret'::jsonb ->> 'copy_status', 'reserved_hold', 'a returned copy wit
 select is((select status::text from public.library_reservation where id = (:'resa'::jsonb ->> 'reservation_id')::uuid), 'held', 'A''s reservation is held');
 select ok((select hold_expires_at between now() + interval '47 hours 55 minutes' and now() + interval '48 hours 5 minutes' from public.library_reservation where id = (:'resa'::jsonb ->> 'reservation_id')::uuid), 'the hold expires 48 hours later');
 select is((select status::text from public.library_reservation where id = (:'resb'::jsonb ->> 'reservation_id')::uuid), 'waiting', 'B keeps waiting');
+-- The outbox is read by the people who run communication, not by the librarian (audit fix COMM-02),
+-- so the queued message is checked from outside the librarian's session.
+reset role;
 select is((select count(*) from public.message where idempotency_key = 'library_hold:' || (:'resa'::jsonb ->> 'reservation_id')), 1::bigint, 'A is notified through the SMS outbox');
 select is((select recipient_phone from public.message where idempotency_key = 'library_hold:' || (:'resa'::jsonb ->> 'reservation_id')), '+923006660001', 'to the guardian''s phone');
-reset role;
 select is((select count(*) from public.user_notification where user_id = :'par_a'::uuid and kind = 'library_hold'), 1::bigint, 'and in the parent''s portal');
 set local role authenticated;
 select set_config('request.jwt.claims', json_build_object('sub', :'lib_uid', 'tenant_id', :'tenant_id', 'app_role', 'librarian', 'campus_ids', json_build_array(:'campus_id'))::text, true);

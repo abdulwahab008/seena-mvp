@@ -23,6 +23,7 @@ import {
   resolveUnknownOutboxAttempt,
 } from '../actions';
 import { formatDatePk, formatTimePk } from '@/lib/dates';
+import { outboxNote } from '@/lib/comm/outbox-note';
 
 type Campus = { id: string; code: string; name: string };
 
@@ -373,6 +374,11 @@ export function OutboxDesk({
                       >
                         {m.status}
                       </span>
+                      {outboxNote(m) && (
+                        <div className="mt-1 text-[11px] text-muted-foreground" data-testid="outbox-note">
+                          {outboxNote(m)}
+                        </div>
+                      )}
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap text-xs text-muted-foreground">
                       {m.attempts?.length || 0} attempt(s)

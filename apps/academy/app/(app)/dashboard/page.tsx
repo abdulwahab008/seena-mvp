@@ -30,6 +30,7 @@ import { loadSetupGuide, requiredSteps } from '@/lib/setup-guide';
 import { pickActiveCampus, pickSessionForCampus } from '@/lib/campus-context';
 import { TeacherDashboard } from './teacher-dashboard';
 import { isPageHiddenFromRole } from '@/lib/navigation';
+import { canOpenOutbox } from '@/lib/comm/outbox-roles';
 
 type Summary = {
   students_active: number;
@@ -89,6 +90,8 @@ export default async function DashboardPage() {
     return <TeacherDashboard userId={verified.claims.sub} />;
   }
   const showFees = hasFeeAccess(role);
+  // Only the roles that run communication can read the outbox, so only they get its count.
+  const showMessages = canOpenOutbox(role);
   const quickLinks = QUICK_LINKS.filter((l) => (!l.collectorsOnly || canCollectFees(role)) && !isPageHiddenFromRole(l.href, role)).slice(0, 6);
 
   // RLS scopes every one of these to the caller's tenant and campuses, so the
@@ -211,22 +214,24 @@ export default async function DashboardPage() {
         </div>
 
         <div className="grid content-start gap-4">
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-base">
-                <MessageSquare className="h-4 w-4 text-primary" aria-hidden />
-                Messages this month
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="grid grid-cols-3 gap-2 text-center">
-              {(['sms', 'whatsapp', 'email'] as const).map((c) => (
-                <div key={c} className="rounded-md border p-2">
-                  <p className="tabular text-xl font-semibold">{messages[c] ?? 0}</p>
-                  <p className="text-xs text-muted-foreground">{c === 'sms' ? 'SMS' : c === 'whatsapp' ? 'WhatsApp' : 'Email'}</p>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
+          {showMessages && (
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <MessageSquare className="h-4 w-4 text-primary" aria-hidden />
+                  Messages this month
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="grid grid-cols-3 gap-2 text-center">
+                {(['sms', 'whatsapp', 'email'] as const).map((c) => (
+                  <div key={c} className="rounded-md border p-2">
+                    <p className="tabular text-xl font-semibold">{messages[c] ?? 0}</p>
+                    <p className="text-xs text-muted-foreground">{c === 'sms' ? 'SMS' : c === 'whatsapp' ? 'WhatsApp' : 'Email'}</p>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          )}
 
           {showFees && (
             <Card>

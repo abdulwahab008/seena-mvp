@@ -26,10 +26,10 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 | | Critical | High | Medium | Low | Total |
 | --- | --- | --- | --- | --- | --- |
 | Findings | 4 | 41 | 65 | 28 | 138 |
-| Fixed | 3 | 11 | 7 | 3 | 24 |
-| Partial | 0 | 2 | 1 | 0 | 3 |
+| Fixed | 3 | 13 | 7 | 3 | 26 |
+| Partial | 0 | 3 | 1 | 0 | 4 |
 | Needs owner | 1 | 1 | 1 | 0 | 3 |
-| Open | 0 | 27 | 56 | 25 | 108 |
+| Open | 0 | 24 | 56 | 25 | 105 |
 
 ## Phase 0: stop-ship fixes
 
@@ -124,9 +124,9 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 
 | # | Id | Sev. | Finding | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 30 | COMM-03 | High | Opt-outs, quiet hours, wallet debit and fallback are never applied at send time | Open |  |
-| 31 | API-01 | High | Digests are marked sent by a development stub | Open |  |
-| 15 | COMM-02 | High | Any staff role can queue arbitrary SMS to any number and read the whole outbox, including activation links | Open |  |
+| 30 | COMM-03 | High | Opt-outs, quiet hours, wallet debit and fallback are never applied at send time | Partial | Opt-outs, quiet hours and the prepaid balance are now applied when a message is actually sent, in the database, at the two points every message passes (`claim_message_batch`, `record_message_attempt`). A message to a number or address that opted out is cancelled with the reason, and a STOP reply now matches however the gateway writes the number. A reminder or campaign message that falls due in quiet hours is held to the end of the window (a window inside one day used to be held a day too long). An accepted SMS is costed from the rate card and taken from the prepaid balance, and every attempt records the channel it really went out on. The Outbox says why a message did not go. Messages queued without a class are labelled from their template. The rules are written down in `docs/messaging.md`. Tests: `audit_message_rules` (49 checks), `e2e/message-rules.spec.ts`. Not done: falling back to the next channel when a send fails outright. Needs the owner: sending is never stopped by an empty balance (the cost is recorded as pending), because stopping absence alerts for a school that bought no credit would be worse; say if non-urgent messages should stop at zero. Found on the way: the message worker has no WhatsApp provider, so WhatsApp messages from the outbox (fee slips, certificate links) fail with "no provider". |
+| 31 | API-01 | High | Digests are marked sent by a development stub | Fixed | Report digests go to real providers: email through the mail service, SMS through the school own gateway, WhatsApp as before. A channel with no provider fails with that reason, and the Digests screen shows it. The development stub runs only when `DIGEST_TRANSPORT=dev` asks for it and is refused on the live site (the same now holds for `MESSAGE_TRANSPORT=dev`). Tests: `lib/digests/process.test.ts`, `e2e/report-digests.spec.ts`. |
+| 15 | COMM-02 | High | Any staff role can queue arbitrary SMS to any number and read the whole outbox, including activation links | Fixed | Only the roles that run communication (leadership, admissions officer, receptionist) can read, add or change outbox rows and batches; send attempts follow the same rule. A teacher, accountant or librarian sees nothing and cannot queue an SMS, including through the claim function, which handed back whole messages. The compose action says so in a sentence, and the dashboard shows its message count only to those roles. Two team tests that read the outbox as a teacher and as a librarian now read it from outside that session. Left as it is: the communication roles can still read an invitation link in a message (step 1.16 adds a second proof, so the link alone will not open the account), and the functions that apply a delivery receipt or resolve an attempt still accept any staff role of the school (they return no message text; step 2.23). |
 
 ### Step 1.13: Fee correctness
 

@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { runMessageWorker, type MessageWorkerSummary } from '@/lib/comm/worker';
-import { LEADERSHIP } from '@/lib/navigation';
+import { OUTBOX_ROLES } from '@/lib/comm/outbox-roles';
 
 export type OutboxMessageRow = {
   id: string;
@@ -133,6 +133,16 @@ export async function createOutboundMessage(input: {
 }): Promise<{ success: boolean; error?: string; messageId?: string }> {
   try {
     const supabase = await supabaseServer();
+    // The database refuses this for any other role (audit fix COMM-02); asking first gives a
+    // sentence instead of a row-security error.
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return { success: false, error: 'Please sign in again.' };
+    const { data: me } = await supabase.from('app_user').select('app_role, status').eq('user_id', user.id).maybeSingle();
+    if (!me || me.status !== 'active' || !OUTBOX_ROLES.includes(me.app_role)) {
+      return { success: false, error: 'Your role cannot send from the Outbox.' };
+    }
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data: campus } = await (supabase as any)
       .from('campus')
@@ -174,9 +184,6 @@ export async function createOutboundMessage(input: {
     return { success: false, error: err instanceof Error ? err.message : String(err) };
   }
 }
-
-// Roles that can open the Outbox (the same list as its menu entry in lib/navigation.ts).
-const OUTBOX_ROLES: readonly string[] = [...LEADERSHIP, 'admissions_officer', 'receptionist'];
 
 // "Send queued messages now" on the Outbox screen. It runs the same worker the scheduler runs
 // every minute. (It used to claim 25 messages under the user's own session and send nothing,
