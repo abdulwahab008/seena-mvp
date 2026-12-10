@@ -1,0 +1,165 @@
+# The parent portal: phone first, and in Urdu
+
+How the parent portal (`/portal`) is put together, and the rules a new portal page has to
+follow. This came out of audit step 2.22 (findings UX-11 and UX-06). Two tests hold the rules in
+place: `lib/portal/pages.test.ts` and `lib/i18n/messages.test.ts`.
+
+## What a parent sees
+
+### A home screen
+
+Signing in, activating an account and opening `/portal` all land on `/portal/home`. It shows:
+
+- a card for each child in school now, with the class;
+- a large tile for every page, with a picture and one line saying what is inside, in four
+  groups (Every day, Exams and studies, From the school, Requests and help).
+
+The address a parent is sent to is `PORTAL_HOME` in `lib/portal/pages.ts`. Use that constant,
+not the text.
+
+### A menu that fits a phone
+
+On a phone the menu is Home, four main pages (Attendance, Fees, Homework, Results), the page
+being looked at if it is another one, and **More**, which opens the home screen at the tiles.
+On a wider screen every page is listed. Each link is at least 40 pixels tall.
+
+### One list of pages
+
+`PORTAL_PAGES` in `lib/portal/pages.ts` is the only list. The menu and the home screen are both
+drawn from it.
+
+**To add a portal page:**
+
+1. Create `app/portal/<name>/page.tsx`.
+2. Add a row to `PORTAL_PAGES`: its address, a name key (`nav.<name>`), a hint key
+   (`home.hint.<name>`) and a group. Mark it `primary` only if it should replace one of the
+   four in the phone menu (the test allows four at most).
+3. Add both keys to `en` and `ur` in `lib/i18n/messages.ts`.
+4. Add a picture for it to `ICONS` in `app/portal/home/page.tsx` (it gets a plain grid icon
+   without one).
+
+The test fails if a page folder is not in the list, if a key is missing in either language, or
+if a group is left empty.
+
+### The child a parent chose stays chosen
+
+A parent with two children picks one on any page; the next page opens on the same child.
+
+- The pick is kept in a cookie, `portal_child`, holding the student's id, for the portal only.
+- A page decides with `pickChild` (`lib/portal/children.ts`): the child its address names, else
+  the one chosen last, else the first.
+- The cookie is a display preference, not a permission. Both it and the address are only ever
+  matched against the list of children the database returned for this parent, so neither can
+  open somebody else's child. Anything that is not a plain id is ignored.
+
+**On a page that shows one child at a time:**
+
+```tsx
+const child = pickChild(children, {
+  asked: params.enrolment,                 // what this page's address names
+  askedId: (c) => c.enrolmentId,
+  remembered: await rememberedChildId(),   // lib/portal/children-server.ts
+  studentId: (c) => c.studentId,
+});
+…
+<RememberChild studentId={child?.studentId} />   // components/portal/remember-child.tsx
+```
+
+Pages name the child in their address in three ways (`enrolment`, `section`, `child`). That is
+left as it is, so old links keep working. The timetable and homework links name the child as
+well as the section, because two children of one family can sit in the same section.
+
+### When there is no child to show
+
+`<NoChild />` (`app/portal/no-child.tsx`) tells three cases apart:
+
+| The parent has | They are told |
+| --- | --- |
+| no linked child | "No child is linked to this account yet", with a button to link one |
+| a child who has left, passed out or transferred | "No longer enrolled at the school: (name)", and to ask the office for certificates, past results or dues |
+| a child on the roll but not in a class this session | "Not placed in a class yet: (name)", and that the pages fill in once the school places them |
+
+### Adding the app to the phone's home screen
+
+`app/manifest.ts` gives the app a name, colours and icons, so a phone browser offers "Add to
+Home screen" and the app then opens full screen from its own icon.
+
+- The icons are in `public/icons/` (192 and 512 pixels, and a full-bleed one that Android cuts
+  to its own shape). `app/apple-icon.png` is the iPhone's.
+- It opens on `/dashboard`, which already sends each kind of user to their own place.
+- `/manifest.webmanifest` is in the public list in `middleware.ts`: a browser asks for it
+  without the session cookie. It holds nothing private.
+- **It does not work without a connection.** There is no offline copy of any page.
+
+## Urdu
+
+### Every page reads the parent's language
+
+```tsx
+const lang = await getLang();              // lib/i18n/server.ts, asked once per page load
+<h2>{t(lang, 'att.title')}</h2>            // lib/i18n/messages.ts
+```
+
+- English is the source and the fallback. A string with no Urdu shows in English, never as a
+  key.
+- A screen that runs in the browser gets `lang` handed to it from its page.
+- A stored code (a status, a teacher's grade, a ticket category) is shown with
+  `tCode(lang, 'att.status', code)`. A code the table does not know yet shows as readable
+  English instead of a blank.
+- A shared piece used by staff too (`SectionWeek`, `SubjectTrendChart`) takes its words as an
+  optional `words` value and is English without it.
+
+The tests fail if a key has no Urdu, if the two languages use different `{placeholders}`, or
+if a portal page never asks for the language.
+
+### Figures stay as they are printed
+
+Bank tellers read challan numbers and amounts off paper, so Urdu text keeps Latin figures.
+
+- No string may contain Eastern Arabic digits (tested).
+- Month and day names come from `localeFor(lang)`, which gives Urdu names with Latin figures.
+- Money goes through `formatPkr`, the same in both languages.
+
+### A value inside an Urdu sentence keeps its own direction
+
+A browser lays out each group of figures right to left when they follow Urdu letters, so
+`2026-12-10` would be shown as `10-12-2026`. Two things prevent that:
+
+- `t()` wraps every value it puts into an Urdu sentence in invisible direction marks
+  (`isolate`). Nothing to do when you use `{placeholders}`.
+- A date or number written straight into the page beside an Urdu label gets `dir="ltr"`:
+
+  ```tsx
+  <span>{t(lang, 'fees.dueDate')}</span> <span dir="ltr">{challan.due_date}</span>
+  ```
+
+Text a person typed (a remark, a ticket message, an answer) gets `dir="auto"`, so it runs the
+way it was written.
+
+### Sides, not left and right
+
+Portal pages use `ms-`, `me-`, `ps-`, `pe-`, `text-start` and `text-end`, never `ml-`, `mr-`,
+`pl-`, `pr-`, `text-left` or `text-right`, so spacing lands on the correct side in both
+directions (tested). An arrow that means "back" or "next" turns with `rtl:rotate-180`.
+
+### The typeface
+
+Urdu is set in Noto Nastaliq Urdu, served by the app (`app/layout.tsx`), so it no longer
+depends on what the phone has installed. It is downloaded the first time a page shows Urdu.
+
+The Urdu rule in `app/globals.css` asks for the app's own typeface first and the Urdu one
+second. The Urdu font has English letters of its own, in a different design; asking for the
+app's typeface first keeps names, amounts and dates looking as they do everywhere else, and
+every Urdu letter still falls through to the Urdu font. The same rule gives Urdu lines more
+height, because Nastaliq hangs well below the line.
+
+## What is still English
+
+- The staff app and the student pages: no translation and no right-to-left layout.
+- Messages that come back from the server when something is refused (for example a wrong CNIC
+  on "Add child").
+- Text written by the school or stored in English: subject names, class names, circular and
+  remark text (shown as written, Urdu first where the school wrote both), the reason a result
+  is withheld.
+- The titles on the browser tab.
+- The "page not found" and "something went wrong" screens show both languages together.

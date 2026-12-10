@@ -54,8 +54,7 @@ describe('the list of portal pages', () => {
 
 describe('every portal page', () => {
   // A page that never asks for the parent's language is a page that shows English to an Urdu reader.
-  // The two exceptions draw nothing of their own: one only redirects, one hands over to a shared screen
-  // (and passes the language on).
+  // The one exception draws nothing of its own: /portal only redirects to the home screen.
   it("reads the parent's language", () => {
     const untranslated = pageFiles(PORTAL_DIR)
       .filter((path) => path !== join(PORTAL_DIR, 'page.tsx'))

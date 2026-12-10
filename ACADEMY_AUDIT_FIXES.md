@@ -27,9 +27,9 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 | --- | --- | --- | --- | --- | --- |
 | Findings | 4 | 41 | 65 | 28 | 138 |
 | Fixed | 3 | 30 | 12 | 3 | 48 |
-| Partial | 0 | 4 | 4 | 0 | 8 |
+| Partial | 0 | 5 | 5 | 0 | 10 |
 | Needs owner | 1 | 1 | 1 | 0 | 3 |
-| Open | 0 | 6 | 48 | 25 | 79 |
+| Open | 0 | 5 | 47 | 25 | 77 |
 
 ## Phase 0: stop-ship fixes
 
@@ -200,8 +200,8 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 
 | # | Id | Sev. | Finding | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 45 | UX-06 | High | No Urdu or right-to-left in the staff app; portal Urdu on 8 of 25 pages | Open |  |
-| 108 | UX-11 (PORTAL-05) | Medium | Parent portal is hard to use on a small phone | Open |  |
+| 45 | UX-06 | High | No Urdu or right-to-left in the staff app; portal Urdu on 8 of 25 pages | Partial | Step 2.22. Done in the parent portal: every page now reads the parent's language (all 25 plus the new home screen, up from 8; 301 strings added in English and Urdu, 461 in all, each with an Urdu text); Noto Nastaliq Urdu is served by the app instead of depending on the phone; names, amounts and dates inside Urdu keep the app's typeface and Latin figures; a date after an Urdu label is no longer rearranged by the browser; month and day names are Urdu; spacing uses start and end instead of left and right; tests fail if a new portal page skips the language, a string has no Urdu, or a left/right class comes back. Left: the staff app and student pages are still English only with no right-to-left layout (the ten busiest staff screens were not translated); refusal messages from the server, browser-tab titles and text stored in English (subject names, withheld-result reasons) stay English; the left/right classes outside the portal were not converted. See docs/parent-portal.md. |
+| 108 | UX-11 (PORTAL-05) | Medium | Parent portal is hard to use on a small phone | Partial | Step 2.22. Done: the portal opens on a home screen with a card per child and a large tile for each of the 19 pages; on a phone the menu is Home, four main pages and More in place of 19 small pills in a sideways-scrolling row, and each link is at least 40px tall; the chosen child is remembered across the ten pages that show one child (kept as a display preference only, always matched against the parent's own children); a parent whose child has left is told so, and a child not yet placed in a class is told apart from both; an app manifest and icons let a phone add the app to its home screen. Left: nothing works without a connection (no offline copy of any page); pages still name the child three ways in their addresses, behind the one shared memory. Also fixed here though not in the audit: the parent's challan slip printed a made-up bank name and account number when the school had set none; it now shows only the school's own details or says to ask the office. See docs/parent-portal.md. |
 
 ### Step 2.23: Systematic security guard and grants
 
