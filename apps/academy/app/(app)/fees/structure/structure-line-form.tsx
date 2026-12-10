@@ -147,7 +147,7 @@ export function StructureLineForm({ structureId, classLevels, feeHeads }: { stru
                     <SelectContent>
                       {feeHeads.map((h) => (
                         <SelectItem key={h.id} value={h.id}>
-                          {h.name_en} ({h.code})
+                          {h.name_en}
                         </SelectItem>
                       ))}
                     </SelectContent>
