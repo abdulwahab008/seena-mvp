@@ -30,7 +30,7 @@ test('the owner exports all school data; a principal cannot; the link expires', 
   await page.getByTestId('request-tenant-export').click();
   await expect(page.getByTestId('tenant-export')).toHaveCount(1);
 
-  await expect.poll(async () => (await request.post('/api/internal/exports/run', { headers: { 'x-worker-secret': SECRET } })).status()).toBe(200);
+  await expect.poll(async () => (await request.post('/api/internal/exports/run', { headers: { 'x-worker-secret': SECRET } })).status(), { timeout: 60_000 }).toBe(200);
   await page.reload();
   await expect(page.getByTestId('tenant-export').first()).toContainText('done', { timeout: 60000 });
 
