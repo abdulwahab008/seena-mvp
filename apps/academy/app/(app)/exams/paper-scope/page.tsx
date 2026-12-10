@@ -4,12 +4,15 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PaperForm, type ScopeUnit } from './paper-form';
 import { AutoSubmit } from '@/components/ui/auto-submit';
+import { paperGeneratorAvailable } from '@/lib/exam-papers/generator';
+import { PAPERS_NOT_AVAILABLE_NOTICE } from './availability';
 
 type SearchParams = { class?: string; subject?: string };
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 
 export default async function PapersPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const sp = await searchParams;
+  const available = paperGeneratorAvailable();
   const supabase = await supabaseServer();
   const [{ data: classes }, { data: subjects }] = await Promise.all([
     supabase.from('class_level').select('id, name_en').eq('is_active', true).order('ordinal'),
@@ -73,7 +76,13 @@ export default async function PapersPage({ searchParams }: { searchParams: Promi
             </button>
             <AutoSubmit />
           </form>
-          <PaperForm key={`${classId}-${subjectId}`} units={units} sections={sections} />
+          {available ? (
+            <PaperForm key={`${classId}-${subjectId}`} units={units} sections={sections} />
+          ) : (
+            <p role="status" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" data-testid="papers-not-available">
+              {PAPERS_NOT_AVAILABLE_NOTICE} Papers requested earlier are listed below.
+            </p>
+          )}
         </CardContent>
       </Card>
 

@@ -10,7 +10,7 @@ import { buildStubPaperSets, type PaperPattern } from './paper-pattern';
  *   job queued in the database
  *     -> dispatchDueJobs() claims it and hands it to a PaperWorker
  *     -> the worker generates and POSTs a signed callback to
- *        /api/exam-paper/callback
+ *        /api/webhooks/exam-paper
  *     -> fn_ingest_generated_paper() validates and stores it (idempotent on job id)
  *
  * Implementations behind one interface, chosen in this order:
@@ -28,6 +28,9 @@ import { buildStubPaperSets, type PaperPattern } from './paper-pattern';
  * With neither available the worker is Unconfigured and every submit fails, which
  * the database turns into retries and finally a 'failed' job with a retry action.
  */
+/** Where the worker sends a finished paper. Under /api/webhooks/, which a caller with no session can reach. */
+export const PAPER_CALLBACK_PATH = '/api/webhooks/exam-paper';
+
 export type PaperJobPayload = {
   jobId: string;
   tenantId: string;
@@ -193,7 +196,7 @@ export class UnconfiguredPaperWorker implements PaperWorker {
 export function resolvePaperWorker(ingest: IngestFn, env: NodeJS.ProcessEnv = process.env): PaperWorker {
   if (env.EXAM_WORKER_URL && env.EXAM_WORKER_TOKEN) {
     const site = env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3011';
-    return new HttpPaperWorker(env.EXAM_WORKER_URL, env.EXAM_WORKER_TOKEN, `${site}/api/exam-paper/callback`);
+    return new HttpPaperWorker(env.EXAM_WORKER_URL, env.EXAM_WORKER_TOKEN, `${site}${PAPER_CALLBACK_PATH}`);
   }
   if (env.OPENROUTER_API_KEY) {
     return new AiPaperWorker(

@@ -1,5 +1,6 @@
 'use server';
 
+import { nudgeWorker } from '@/lib/worker-nudge';
 import { headers } from 'next/headers';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
@@ -32,11 +33,6 @@ export async function exportDrilldown(input: DrilldownExportInput): Promise<Dril
   const result = responseSchema.safeParse(data);
   if (!result.success) return { error: 'Unexpected response from the server.' };
 
-  const secret = process.env.EXPORT_WORKER_SECRET;
-  const host = h.get('host');
-  if (secret && host && !result.data.deduplicated) {
-    const proto = process.env.NODE_ENV === 'production' ? 'https' : 'http';
-    void fetch(`${proto}://${host}/api/internal/exports/run`, { method: 'POST', headers: { 'x-worker-secret': secret } }).catch(() => undefined);
-  }
+  if (!result.data.deduplicated) await nudgeWorker('/api/internal/exports/run');
   return { error: null, jobId: result.data.job_id };
 }

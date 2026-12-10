@@ -1,10 +1,14 @@
+import { createHmac, randomUUID } from 'node:crypto';
 import { test, expect } from '@playwright/test';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-I05: request a paper from a board pattern. The request is a job card at once; a worker result that matches the
 // pattern exactly becomes a paper, one that does not is rejected and nothing is stored; an unsigned callback is refused.
-// The worker itself is outside this stack, so the test plays the worker through the same database function the signed
-// callback route calls.
+// The worker itself is outside this stack, so the test plays the worker: it sends the first paper the way the real
+// worker does, to the callback address, signed and with no session.
+
+const CALLBACK = '/api/webhooks/exam-paper';
+const sign = (body: string) => createHmac('sha256', process.env.EXAM_PAPER_CALLBACK_SECRET as string).update(body, 'utf8').digest('hex');
 
 const questions = (longMarks: number) => [
   ...Array.from({ length: 12 }, (_, i) => ({ section_no: 1, question_no: i + 1, type: 'mcq', marks: 1, text: `MCQ ${i + 1}`, options: ['a', 'b', 'c', 'd'], answer: 'a', chapter: 'Ch.1', slo_code: `P-${i + 1}`, source_pages: [3], verbatim_ratio: 0 })),
@@ -50,9 +54,16 @@ test('request a paper, see the job card, accept a matching result and reject a m
   expect(job!.total_marks).toBe(65);
   expect(['queued', 'running']).toContain(job!.status);
 
-  // The worker answers with an exact 65-mark paper.
-  const ok = await db.rpc('fn_ingest_generated_paper', { p_job_id: job!.id, p_payload: { sets: [{ set_code: 'A', title: 'Physics IX', questions: questions(13) }] } });
-  expect(ok.error).toBeNull();
+  // The worker answers with an exact 65-mark paper. `request` carries no session, as the worker does not: the
+  // signature is the only key. (At its first address the callback sat behind the sign-in gate and no worker
+  // could have reached it; this is the check that it can now.)
+  expect(process.env.EXAM_PAPER_CALLBACK_SECRET, 'EXAM_PAPER_CALLBACK_SECRET must be in .env.local').toBeTruthy();
+  const paper = JSON.stringify({ job_id: job!.id, payload: { sets: [{ set_code: 'A', title: 'Physics IX', questions: questions(13) }] } });
+  const delivered = await request.post(CALLBACK, { data: paper, headers: { 'content-type': 'application/json', 'x-seena-signature': sign(paper) } });
+  expect(delivered.status(), await delivered.text()).toBe(200);
+  // The worker retries when it is unsure; the second delivery stores nothing new.
+  const again = await request.post(CALLBACK, { data: paper, headers: { 'content-type': 'application/json', 'x-seena-signature': `sha256=${sign(paper)}` } });
+  expect(again.status()).toBe(200);
   await page.reload();
   await expect(page.getByTestId('job-status')).toHaveText('ready');
   await page.getByTestId('paper-link').click();
@@ -71,7 +82,23 @@ test('request a paper, see the job card, accept a matching result and reject a m
   const { data: papers } = await db.from('exam_paper').select('id, job_id').eq('tenant_id', tenant);
   expect(papers!.length).toBe(1);
 
-  // An unsigned callback never reaches the database.
-  const unsigned = await request.post('/api/exam-paper/callback', { data: { job_id: second!.id, payload: { sets: [] } } });
+  // An unsigned callback, or one signed for a different body, never reaches the database. The refusal comes
+  // from the callback itself (it names the signature), not from the sign-in gate.
+  const forged = JSON.stringify({ job_id: second!.id, payload: { sets: [{ set_code: 'A', title: 'x', questions: questions(13) }] } });
+  const unsigned = await request.post(CALLBACK, { data: forged, headers: { 'content-type': 'application/json' } });
   expect(unsigned.status()).toBe(401);
+  expect(((await unsigned.json()) as { error: string }).error).toContain('signature');
+  const wrongBody = await request.post(CALLBACK, { data: forged, headers: { 'content-type': 'application/json', 'x-seena-signature': sign(paper) } });
+  expect(wrongBody.status()).toBe(401);
+  const { data: after } = await db.from('exam_paper').select('id').eq('tenant_id', tenant);
+  expect(after!.length).toBe(1);
+
+  // A signed callback for a job that does not exist is answered by the database: 404, not 401.
+  const unknown = JSON.stringify({ job_id: randomUUID(), payload: { sets: [] } });
+  const unknownJob = await request.post(CALLBACK, { data: unknown, headers: { 'content-type': 'application/json', 'x-seena-signature': sign(unknown) } });
+  expect(unknownJob.status()).toBe(404);
+
+  // The old address is gone, and without a session the sign-in gate still answers for it.
+  const old = await request.post('/api/exam-paper/callback', { data: paper, headers: { 'content-type': 'application/json', 'x-seena-signature': sign(paper) } });
+  expect(old.status()).toBe(401);
 });

@@ -1,5 +1,6 @@
 'use server';
 
+import { nudgeWorker } from '@/lib/worker-nudge';
 import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
@@ -52,12 +53,7 @@ export async function requestExport(input: ExportRequestInput): Promise<RequestE
 
   // Nudge the worker so the file usually arrives within seconds; the request
   // itself never waits for it. A scheduled caller is the real guarantee.
-  const secret = process.env.EXPORT_WORKER_SECRET;
-  const host = h.get('host');
-  if (secret && host && !result.data.deduplicated) {
-    const proto = process.env.NODE_ENV === 'production' ? 'https' : 'http';
-    void fetch(`${proto}://${host}/api/internal/exports/run`, { method: 'POST', headers: { 'x-worker-secret': secret } }).catch(() => undefined);
-  }
+  if (!result.data.deduplicated) await nudgeWorker('/api/internal/exports/run');
 
   revalidatePath('/reports/exports');
   return { error: null, jobId: result.data.job_id, deduplicated: result.data.deduplicated };

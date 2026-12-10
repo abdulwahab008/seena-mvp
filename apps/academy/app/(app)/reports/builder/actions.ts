@@ -1,5 +1,6 @@
 'use server';
 
+import { nudgeWorker } from '@/lib/worker-nudge';
 import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
@@ -107,12 +108,7 @@ export async function exportReport(input: ExportSavedReportInput): Promise<{ err
     p_ip: clientIpFromHeaders(h) ?? undefined,
   });
   if (error) return { error: mapError(error.message) };
-  const secret = process.env.EXPORT_WORKER_SECRET;
-  const host = h.get('host');
   const deduplicated = (data as { deduplicated?: boolean } | null)?.deduplicated;
-  if (secret && host && !deduplicated) {
-    const proto = process.env.NODE_ENV === 'production' ? 'https' : 'http';
-    void fetch(`${proto}://${host}/api/internal/exports/run`, { method: 'POST', headers: { 'x-worker-secret': secret } }).catch(() => undefined);
-  }
+  if (!deduplicated) await nudgeWorker('/api/internal/exports/run');
   return { error: null };
 }

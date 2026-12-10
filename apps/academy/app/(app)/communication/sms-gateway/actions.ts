@@ -4,10 +4,15 @@ import { z } from 'zod';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import { HttpSmsTransport, formatPkMobile, type HttpSmsConfig } from '@/lib/comm/http-sms';
 import { getCurrentActor } from '@/lib/hr/current-role';
+import { addressProblem } from '@/lib/net/public-address';
 
 const param = z.string().trim().regex(/^[A-Za-z0-9_.-]{1,40}$/, 'Letters, numbers, _ . - only');
 const schema = z.object({
-  url: z.string().trim().url().startsWith('https://', 'Use an https:// URL'),
+  // Our server calls this address, so it must be a public one (lib/net/public-address.ts).
+  url: z.string().trim().superRefine((value, ctx) => {
+    const problem = addressProblem(value);
+    if (problem) ctx.addIssue({ code: z.ZodIssueCode.custom, message: problem });
+  }),
   method: z.enum(['GET', 'POST']),
   keyParam: param,
   senderParam: param,

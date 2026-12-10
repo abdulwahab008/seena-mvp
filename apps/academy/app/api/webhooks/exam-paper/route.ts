@@ -10,6 +10,11 @@ import { verifyCallbackSignature } from '@/lib/exams/paper-worker';
  * The service-role call is idempotent on the job id inside
  * fn_ingest_generated_paper(), so a retried webhook answers 200 with the paper
  * already stored instead of making a second one.
+ *
+ * It lives under /api/webhooks/ because the worker has no session: only paths under that prefix
+ * (and a few others, see middleware.ts) get past the sign-in gate. At its first address,
+ * /api/exam-paper/callback, the gate answered 401 to every caller before this code ran, so no
+ * paper could ever arrive. The signature below is the whole of the authentication.
  */
 const Body = z.object({ job_id: z.string().uuid(), payload: z.unknown() });
 

@@ -5,6 +5,8 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { nudgeWorker } from '@/lib/worker-nudge';
 import { paperScopeRequestSchema, type PaperRequestInput } from '@/lib/validation';
 import { unexpected } from '@/lib/observability/unexpected';
+import { paperGeneratorAvailable } from '@/lib/exam-papers/generator';
+import { PAPERS_NOT_AVAILABLE } from './availability';
 
 type Result = { error: string | null; id?: string };
 
@@ -18,6 +20,8 @@ function mapError(message: string): string {
 }
 
 export async function requestPaper(input: PaperRequestInput): Promise<Result> {
+  // Asked for before anything is stored: a request that could only ever fail is not accepted.
+  if (!paperGeneratorAvailable()) return { error: PAPERS_NOT_AVAILABLE };
   const p = paperScopeRequestSchema.safeParse(input);
   if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
   const supabase = await supabaseServer();

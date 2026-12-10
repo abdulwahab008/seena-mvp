@@ -1,5 +1,6 @@
 'use server';
 
+import { ownOrigin } from '@/lib/own-origin';
 import { headers } from 'next/headers';
 import { z } from 'zod';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
@@ -49,7 +50,9 @@ export async function initiatePayment(input: z.input<typeof inputSchema>): Promi
   // A 1LINK voucher is just the challan number — it needs no signing secret.
   if (!cfg || (parsed.data.gateway !== 'onelink' && !secret)) return { error: 'This payment method is not available right now.' };
 
-  const origin = process.env.NEXT_PUBLIC_SITE_URL ?? `https://${(await headers()).get('host') ?? 'localhost'}`;
+  // Where the gateway sends the parent back to. Never a host name that only this request vouches for.
+  const origin = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, '') || ownOrigin((await headers()).get('host'));
+  if (!origin) return { error: 'This payment method is not available right now.' };
   const checkout = buildCheckout({
     gateway: parsed.data.gateway,
     baseUrl: process.env[`PAYMENT_CHECKOUT_URL_${parsed.data.gateway.toUpperCase()}`],

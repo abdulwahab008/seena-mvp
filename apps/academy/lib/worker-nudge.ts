@@ -1,5 +1,6 @@
 import { headers } from 'next/headers';
 import { after } from 'next/server';
+import { ownOrigin } from '@/lib/own-origin';
 
 // Kicks a worker endpoint once for responsiveness; the scheduled caller is the real guarantee, so
 // a failed nudge is ignored. The call is made with after(): the user's request does not wait for
@@ -7,10 +8,10 @@ import { after } from 'next/server';
 // can be dropped the moment the response is sent.
 export async function nudgeWorker(path: string): Promise<void> {
   const secret = process.env.EXPORT_WORKER_SECRET;
-  const host = (await headers()).get('host');
-  if (!secret || !host) return;
-  const proto = process.env.NODE_ENV === 'production' ? 'https' : 'http';
-  const url = `${proto}://${host}${path}`;
+  // Only an address known to be ours: the call below carries the worker secret (lib/own-origin.ts).
+  const origin = ownOrigin((await headers()).get('host'));
+  if (!secret || !origin) return;
+  const url = `${origin}${path}`;
   const send = () =>
     fetch(url, { method: 'POST', headers: { 'x-worker-secret': secret }, signal: AbortSignal.timeout(5_000) })
       .then(() => undefined)

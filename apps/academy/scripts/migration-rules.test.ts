@@ -50,6 +50,16 @@ describe('migration names and order', () => {
     // Today the newest file is dated a month ahead: the next one continues from it, by up to a day.
     expect(checkNames({ existing: [NEWEST], added: ['20270113020000_next.sql'], now })).toEqual([]);
     expect(checkNames({ existing: [NEWEST], added: ['20270301000000_far.sql'], now })[0]).toContain('more than a day ahead');
+  });
+
+  it('measures "ahead" from the branch\'s own earlier files too, not only from the target branch', () => {
+    // The target branch stops at the 7th; this branch already carries files up to the 12th that
+    // were written before the rules. One more, dated the 13th, follows the newest of those.
+    const onMain = ['20270107000100_fill_adds_missing_teachers.sql'];
+    const added = ['20270108010000_audit_security_guard.sql', NEWEST, '20270113010000_audit_webhook_txn_index.sql', '20270113040000_audit_webhooks_validate.sql'];
+    expect(checkNames({ existing: onMain, added, now })).toEqual([]);
+    // Without those earlier files the same name is too far ahead of the target branch.
+    expect(checkNames({ existing: onMain, added: ['20270113010000_audit_webhook_txn_index.sql'], now })[0]).toContain('more than a day ahead');
     // Once the calendar has passed the newest file, names carry the real time.
     const later = new Date('2027-03-01T10:00:00Z');
     expect(checkNames({ existing: [NEWEST], added: ['20270301093000_real_time.sql'], now: later })).toEqual([]);

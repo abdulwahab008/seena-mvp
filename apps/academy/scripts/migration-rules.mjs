@@ -60,7 +60,14 @@ export function checkNames({ existing, added, now }) {
 
   for (const file of [...added].sort()) {
     const version = versionOf(file);
-    if (version !== null && version <= RULES_SINCE) continue; // written before the rules
+    if (version !== null && version <= RULES_SINCE) {
+      // Written before the rules: not judged, but it still counts as the newest file so far. A
+      // branch that carries such files and adds one more is measured from them, not from the
+      // target branch alone.
+      if (version > newest) newest = version;
+      newestTime = Math.max(newestTime, versionDate(version)?.getTime() ?? 0);
+      continue;
+    }
     const m = NAME.exec(file);
     if (!m) {
       problems.push(`${file}: name it <14 digits>_<lower_case_words>.sql, for example 20270113091500_add_receipt_note.sql.`);
