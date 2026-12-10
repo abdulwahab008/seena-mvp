@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
 
 const STREAMS = ['hifz', 'nazra', 'qaida'] as const;
 
@@ -11,7 +12,7 @@ function message(m: string) {
   if (m.includes('NOT_IN_HALQA')) return 'That student is not in this halqa.';
   if (m.includes('DATE_INVALID')) return 'The date cannot be in the future.';
   if (m.includes('uq_halqa_name')) return 'A halqa with that name already exists.';
-  return 'Something went wrong. Try again.';
+  return unexpected(m, 'hifz', 'Something went wrong. Try again.');
 }
 
 const halqaSchema = z.object({

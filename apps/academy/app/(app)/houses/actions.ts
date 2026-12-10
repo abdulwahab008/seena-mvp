@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { houseMoveSchema, housePointsSchema, houseSchema, type HouseInput, type HouseMoveInput, type HousePointsInput } from '@/lib/validation';
+import { unexpected } from '@/lib/observability/unexpected';
 
 type Result = { error: string | null };
 export type AutoAssignResult = Result & { summary?: { assigned: number; siblingMatch: number; balanced: number; spread: number } };
@@ -18,7 +19,7 @@ function mapError(message: string): string {
     ['STUDENT_HAS_NO_HOUSE_ON_DATE', 'That student had no house on that date.'],
     ['STUDENT_NOT_FOUND', 'No student with that GR number on this campus.'],
   ];
-  return known.find(([k]) => message.includes(k))?.[1] ?? 'Something went wrong. Please try again.';
+  return known.find(([k]) => message.includes(k))?.[1] ?? unexpected(message, 'houses');
 }
 
 async function studentByGr(supabase: Awaited<ReturnType<typeof supabaseServer>>, gr: string) {

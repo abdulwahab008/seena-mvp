@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { coverageSchema, type CoverageInput } from '@/lib/validation';
+import { unexpected } from '@/lib/observability/unexpected';
 
 type Result = { error: string | null };
 
@@ -10,7 +11,7 @@ function mapError(message: string): string {
   if (message.includes('Completion date cannot precede start date')) return 'Completion date cannot precede start date';
   if (message.includes('FORBIDDEN')) return 'You are not assigned to this section and subject.';
   if (message.includes('UNIT_NOT_IN_SYLLABUS')) return 'That chapter is not in this class and subject\'s syllabus.';
-  return 'Something went wrong. Please try again.';
+  return unexpected(message, 'syllabus-coverage');
 }
 
 export async function saveCoverage(input: CoverageInput): Promise<Result> {

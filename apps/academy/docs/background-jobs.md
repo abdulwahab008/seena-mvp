@@ -15,8 +15,9 @@ how to check that they are running.
   ends by calling it.
 - **The database asks the app to do queued work.** Three jobs (`worker_messages` every minute,
   `worker_exports` and `worker_exam_papers` every two minutes) call the app's worker endpoints
-  through `pg_net`. This does not depend on the hosting plan's cron, which runs once a day and
-  stays as a fallback (`vercel.json`).
+  through `pg_net`. A fourth, `worker_health_watch`, has the app check this list every 15
+  minutes and raise an alert when a job is not running (`monitoring.md`). None of this depends
+  on the hosting plan's cron, which runs once a day and stays as a fallback (`vercel.json`).
 - **Stuck messages are released.** A message a worker claimed and never sent goes back to the queue
   after 10 minutes (`release_stale_message_claims`, every 5 minutes and at the start of each
   worker run). After five such give-ups it is marked failed.

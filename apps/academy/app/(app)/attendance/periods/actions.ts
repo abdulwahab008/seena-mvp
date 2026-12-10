@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { periodAttendanceSchema, type PeriodAttendanceInput } from '@/lib/validation';
+import { unexpected } from '@/lib/observability/unexpected';
 
 function mapError(message: string): string {
   const known: [string, string][] = [
@@ -15,7 +16,7 @@ function mapError(message: string): string {
     ['ATTENDANCE_LOCKED', 'Attendance for that day is locked.'],
     ['STUDENT_NOT_ON_THIS_ROSTER', 'A student in the list is not part of this class group.'],
   ];
-  return known.find(([k]) => message.includes(k))?.[1] ?? 'Something went wrong. Please try again.';
+  return known.find(([k]) => message.includes(k))?.[1] ?? unexpected(message, 'attendance/periods');
 }
 
 export async function savePeriodAttendance(input: PeriodAttendanceInput): Promise<{ error: string | null }> {

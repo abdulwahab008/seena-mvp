@@ -32,6 +32,8 @@ const PUBLIC_PATHS = new Set([
   '/forgot-password',
   '/reset-password',
   '/api/auth/sign-out',
+  // The uptime check: no session, no secret, and nothing private in its answer.
+  '/api/health',
 ]);
 
 /**

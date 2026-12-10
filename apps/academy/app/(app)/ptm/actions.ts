@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { karachiLocalToIso, ptmEventSchema, ptmSlotsSchema, type PtmEventInput, type PtmSlotsInput } from '@/lib/validation';
+import { unexpected } from '@/lib/observability/unexpected';
 
 type Result = { error: string | null; count?: number };
 
@@ -14,7 +15,7 @@ function mapError(message: string): string {
   if (message.includes('PTM_EVENT_DUPLICATE')) return 'A PTM with this title is already set up for that day.';
   if (message.includes('TEACHER_NOT_FOUND')) return 'One of the teachers could not be found.';
   if (message.includes('chk_ptm_window')) return 'Booking must open before it closes.';
-  return 'Something went wrong. Please try again.';
+  return unexpected(message, 'ptm');
 }
 
 export async function createEvent(campusId: string, input: PtmEventInput): Promise<Result> {

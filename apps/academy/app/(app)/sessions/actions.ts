@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { createSessionSchema, termsSchema } from '@/lib/validation';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
 
 export type ActionState = { error: string | null };
 
@@ -16,7 +17,7 @@ function mapError(message: string): string {
   if (message.includes('TERM_OVERLAP')) return 'Terms must not overlap.';
   if (message.includes('TERM_WEIGHTAGE_SUM')) return 'Term weightages must sum to exactly 100.';
   if (message.includes('FORBIDDEN')) return 'You do not have permission to do that.';
-  return 'Something went wrong.';
+  return unexpected(message, 'sessions', 'Something went wrong.');
 }
 
 export async function createSession(campusId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {

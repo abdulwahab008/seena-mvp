@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
 
 function message(m: string) {
   if (m.includes('FORBIDDEN')) return 'You cannot schedule or cancel classes for that section.';
@@ -10,7 +11,7 @@ function message(m: string) {
   if (m.includes('live_class_duration_min_check')) return 'A class lasts 5 to 240 minutes.';
   if (m.includes('START_IN_PAST')) return 'The start time has already passed.';
   if (m.includes('LIVE_CLASS_DUPLICATE')) return 'This class is already scheduled at that time.';
-  return 'Something went wrong. Try again.';
+  return unexpected(m, 'live-classes', 'Something went wrong. Try again.');
 }
 
 const schema = z.object({

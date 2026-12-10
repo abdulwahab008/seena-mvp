@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { externalResultSchema } from './schema';
+import { unexpected } from '@/lib/observability/unexpected';
 
 export async function saveExternalResult(input: unknown): Promise<{ error: string | null }> {
   const p = externalResultSchema.safeParse(input);
@@ -17,7 +18,7 @@ export async function saveExternalResult(input: unknown): Promise<{ error: strin
   if (error) {
     if (error.message.includes('FORBIDDEN')) return { error: 'Only the exam controller or Principal can enter board results.' };
     if (error.message.includes('chk_external_result_marks')) return { error: 'Obtained marks cannot be more than the total.' };
-    return { error: 'Something went wrong. Try again.' };
+    return { error: unexpected(error.message, 'exams/external-results', 'Something went wrong. Try again.') };
   }
   revalidatePath('/exams/external-results');
   return { error: null };

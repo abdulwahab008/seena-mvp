@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { clockOffsetSchema, mapDeviceCodeSchema, registerBiometricDeviceSchema, staffAttendanceRuleSchema } from '@/lib/validation';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
 
 export type BiometricState = { error: string | null; message?: string | null; apiKey?: string | null; serial?: string | null };
 
@@ -13,7 +14,7 @@ function mapError(message: string): string {
   if (message.includes('DEVICE_NOT_FOUND')) return 'Device not found.';
   if (message.includes('STAFF_NOT_FOUND')) return 'Staff member not found.';
   if (message.includes('CAMPUS_NOT_FOUND')) return 'Campus not found.';
-  return 'Something went wrong. Please try again.';
+  return unexpected(message, 'staff/biometric');
 }
 
 export async function registerDevice(_prev: BiometricState, formData: FormData): Promise<BiometricState> {

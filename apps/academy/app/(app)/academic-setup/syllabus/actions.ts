@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { BOARDS, syllabusTopicSchema, syllabusUnitSchema, type SyllabusTopicInput, type SyllabusUnitInput } from '@/lib/validation';
+import { unexpected } from '@/lib/observability/unexpected';
 
 type Result = { error: string | null };
 const scope = z.object({
@@ -24,7 +25,7 @@ function mapError(message: string): string {
     ['ORDER_MUST_LIST_EVERY_UNIT', 'The new order must list every unit.'],
     ['ORDER_MUST_LIST_EVERY_TOPIC_OF_THE_UNIT', 'The new order must list every topic of the chapter.'],
   ];
-  return known.find(([k]) => message.includes(k))?.[1] ?? 'Something went wrong. Please try again.';
+  return known.find(([k]) => message.includes(k))?.[1] ?? unexpected(message, 'academic-setup/syllabus');
 }
 const monthStart = (m: string | undefined) => (m ? `${m}-01` : undefined);
 

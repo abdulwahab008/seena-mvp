@@ -13,6 +13,7 @@ import {
   type ReportDefinitionInput,
   type SaveReportInput,
 } from '@/lib/validation';
+import { unexpected } from '@/lib/observability/unexpected';
 
 export type PreviewResult = {
   error: string | null;
@@ -32,7 +33,7 @@ function mapError(message: string): string {
   if (message.includes('REPORT_NOT_FOUND')) return 'That report does not exist or is not shared with you.';
   if (message.includes('REASON_REQUIRED_FOR_PII_EXPORT')) return 'This report contains personal data. Give a reason of at least 20 characters.';
   if (message.includes('invalid input syntax')) return 'One of the filter values does not match its column type (for example text in a number column).';
-  return 'Something went wrong. Please try again.';
+  return unexpected(message, 'reports/builder');
 }
 
 // The UI works with strings; the server's definition format uses typed JSON values.

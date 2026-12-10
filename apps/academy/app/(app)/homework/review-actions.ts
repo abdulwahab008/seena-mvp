@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { bulkCheckSchema, checkSubmissionSchema, type BulkCheckInput, type CheckSubmissionInput } from '@/lib/validation';
+import { unexpected } from '@/lib/observability/unexpected';
 
 export type ReviewResult = { error: string | null; count?: number };
 
@@ -16,7 +17,7 @@ function mapError(message: string, details: string | null | undefined): string {
   if (message.includes('SUBMISSION_NOT_SUBMITTED')) return 'This submission is not complete yet.';
   if (message.includes('EXISTING_SCORE_EXCEEDS_MAX')) return 'A score already given is higher than that maximum.';
   if (message.includes('FORBIDDEN')) return 'You are not assigned to this section and subject.';
-  return 'Something went wrong. Please try again.';
+  return unexpected(message, 'homework/review-actions');
 }
 
 export async function checkSubmission(input: CheckSubmissionInput): Promise<ReviewResult> {

@@ -4,13 +4,14 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { varianceAckSchema, type VarianceAckInput } from '@/lib/validation';
+import { unexpected } from '@/lib/observability/unexpected';
 
 type Result = { error: string | null };
 
 function mapError(message: string): string {
   if (message.includes('FORBIDDEN')) return 'Only the Principal, Exam Controller or Owner can do this for this campus.';
   if (message.includes('REASON_REQUIRED')) return 'Enter a reason of at least 3 characters.';
-  return 'Something went wrong. Please try again.';
+  return unexpected(message, 'syllabus-variance');
 }
 
 export async function refreshVariance(campusId: string): Promise<Result> {

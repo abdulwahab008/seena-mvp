@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
 
 function message(m: string) {
   if (m.includes('FORBIDDEN')) return 'Only the Principal or owner can build the timetable.';
@@ -10,7 +11,7 @@ function message(m: string) {
   if (m.includes('SECTION_SHIFT_MISMATCH')) return "This class is in the other shift. Open that shift's timetable to fill it.";
   if (m.includes('NO_BELL_TEMPLATE')) return 'Set a default bell template for this campus and shift first.';
   if (m.includes('SAME_SECTION')) return 'Choose a different section to copy from.';
-  return 'Something went wrong. Try again.';
+  return unexpected(m, 'academic-setup/timetable/autofill-actions', 'Something went wrong. Try again.');
 }
 
 const ids = z.object({ versionId: z.string().uuid(), sectionId: z.string().uuid() });

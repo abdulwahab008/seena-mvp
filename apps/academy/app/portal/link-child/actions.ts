@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { guardianClaimSchema } from '@/lib/validation';
+import { unexpected } from '@/lib/observability/unexpected';
 
 const siblingSchema = guardianClaimSchema.pick({ grNumber: true, cnicLast6: true });
 export type LinkChildInput = z.input<typeof siblingSchema>;
@@ -21,7 +22,7 @@ export async function linkAnotherChild(input: LinkChildInput): Promise<LinkChild
     p_cnic_last6: parsed.data.cnicLast6,
   });
   const result = resultSchema.safeParse(data);
-  if (error || !result.success) return { error: 'Something went wrong. Please try again.', linked: false };
+  if (error || !result.success) return { error: unexpected(error ?? 'claim_additional_student answered in a shape the page does not know', 'portal/link-child'), linked: false };
 
   if (result.data.status === 'locked') return { error: 'Too many attempts. Try again in 30 minutes.', linked: false };
   if (result.data.status === 'not_found') return { error: 'We could not match those details. Check them and try again.', linked: false };

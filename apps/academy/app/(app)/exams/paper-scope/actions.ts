@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { nudgeWorker } from '@/lib/worker-nudge';
 import { paperScopeRequestSchema, type PaperRequestInput } from '@/lib/validation';
+import { unexpected } from '@/lib/observability/unexpected';
 
 type Result = { error: string | null; id?: string };
 
@@ -13,7 +14,7 @@ function mapError(message: string): string {
   if (message.includes('OVERRIDE_REQUIRES_EXAM_CONTROLLER')) return 'Only an Exam Controller can include untaught chapters.';
   if (message.includes('UNITS_MUST_SHARE_ONE_SYLLABUS')) return 'Choose chapters of one class and subject.';
   if (message.includes('FORBIDDEN')) return 'You are not allowed to request papers for this campus.';
-  return 'Something went wrong. Please try again.';
+  return unexpected(message, 'exams/paper-scope');
 }
 
 export async function requestPaper(input: PaperRequestInput): Promise<Result> {

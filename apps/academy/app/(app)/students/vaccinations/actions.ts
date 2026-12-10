@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { vaccinationSchema } from './schema';
+import { unexpected } from '@/lib/observability/unexpected';
 
 export async function saveVaccination(input: unknown): Promise<{ error: string | null }> {
   const p = vaccinationSchema.safeParse(input);
@@ -17,7 +18,7 @@ export async function saveVaccination(input: unknown): Promise<{ error: string |
   if (error) {
     if (error.message.includes('FORBIDDEN')) return { error: 'Only the nurse or Principal can record vaccinations.' };
     if (error.message.includes('DATE_INVALID')) return { error: 'A dose cannot be given in the future.' };
-    return { error: 'Something went wrong. Try again.' };
+    return { error: unexpected(error.message, 'students/vaccinations', 'Something went wrong. Try again.') };
   }
   revalidatePath('/students/vaccinations');
   return { error: null };

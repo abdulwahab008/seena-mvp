@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { issueDisciplinarySchema, reinstateSchema, supersedeDisciplinarySchema } from '@/lib/validation';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
 
 export type DisciplineState = { error: string | null; message?: string | null };
 
@@ -15,7 +16,7 @@ function mapError(message: string): string {
   if (message.includes('RESPONSE_DAYS_REQUIRED')) return 'Enter the response deadline in days (1 to 60).';
   if (message.includes('SUSPENSION_DATES_INVALID')) return 'Enter a valid suspension start and end date.';
   if (message.includes('RESPONSE_EMPTY')) return 'The response cannot be empty.';
-  return 'Something went wrong. Please try again.';
+  return unexpected(message, 'staff/[staffId]/discipline-actions');
 }
 
 const blank = (v: FormDataEntryValue | null) => (typeof v === 'string' && v.trim() !== '' ? v : undefined);

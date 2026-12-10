@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseServiceRole } from '@/lib/supabase/server';
 import { verifyWorkerSecret } from '@/lib/exports/worker-secret';
 import { verifyCronSecret } from '@/lib/comm/cron-auth';
+import { must, runJob } from '@/lib/observability/job';
 
 export const maxDuration = 300;
 
@@ -19,18 +20,30 @@ export async function GET(req: NextRequest) {
   return run();
 }
 
-async function run() {
-  const db = supabaseServiceRole();
-  const { data: tenants } = await db.rpc('retention_purge_nightly');
-  const { data: blobs } = await db.rpc('retention_blobs_to_delete', { p_limit: 500 });
-  let deleted = 0;
-  for (const b of blobs ?? []) {
-    if (!b.storage_bucket) continue;
-    const { error } = await db.storage.from(b.storage_bucket).remove([b.storage_path]);
-    // a bucket that does not exist, or an object already gone, counts as deleted: there is nothing left to keep
-    if (error && !/not found|does not exist/i.test(error.message)) continue;
-    await db.rpc('mark_retention_blob_deleted', { p_item_id: b.item_id });
-    deleted++;
-  }
-  return NextResponse.json({ tenants: tenants ?? 0, blobsDeleted: deleted });
+function run() {
+  return runJob('retention/run', async () => {
+    const db = supabaseServiceRole();
+    // These two used to be read without looking at the error, so a purge that never ran still
+    // answered 200 with "tenants: 0".
+    const tenants = must('run the nightly purge', await db.rpc('retention_purge_nightly'));
+    const blobs = must('list the photos to delete', await db.rpc('retention_blobs_to_delete', { p_limit: 500 }));
+    let deleted = 0;
+    let failed = 0;
+    for (const b of blobs ?? []) {
+      if (!b.storage_bucket) continue;
+      const { error } = await db.storage.from(b.storage_bucket).remove([b.storage_path]);
+      // a bucket that does not exist, or an object already gone, counts as deleted: there is nothing left to keep
+      if (error && !/not found|does not exist/i.test(error.message)) {
+        failed++;
+        continue;
+      }
+      const marked = await db.rpc('mark_retention_blob_deleted', { p_item_id: b.item_id });
+      if (marked.error) {
+        failed++;
+        continue;
+      }
+      deleted++;
+    }
+    return { tenants: tenants ?? 0, blobsDeleted: deleted, failed };
+  });
 }

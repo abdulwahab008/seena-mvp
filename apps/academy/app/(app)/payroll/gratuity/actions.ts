@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { pfSchema } from './schema';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
 
 export async function addProvidentFund(input: unknown): Promise<{ error: string | null }> {
   const p = pfSchema.safeParse(input);
@@ -13,7 +14,7 @@ export async function addProvidentFund(input: unknown): Promise<{ error: string 
     if (error.message.includes('PF_EXISTS')) return { error: 'Provident fund is already set up; change it under Salary Components.' };
     if (error.message.includes('PCT_INVALID')) return { error: 'Shares are up to 20% of basic.' };
     if (error.message.includes('FORBIDDEN')) return { error: 'Only HR, the accountant or the owner can set this up.' };
-    return { error: 'Something went wrong. Try again.' };
+    return { error: unexpected(error.message, 'payroll/gratuity', 'Something went wrong. Try again.') };
   }
   revalidatePath('/payroll/gratuity');
   return { error: null };

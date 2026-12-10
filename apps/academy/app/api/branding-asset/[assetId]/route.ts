@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { supabaseServiceRole } from '@/lib/supabase/server';
+import { failed } from '@/lib/observability/api';
 
 // FR-A18 AC5: a parent with no session can still render a branding image
 // (the future report-card PDF viewer's use case) via a signed link — the
@@ -15,7 +16,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
   if (fetchError || !asset) return NextResponse.json({ error: 'Asset not found.' }, { status: 404 });
 
   const { data, error } = await admin.storage.from('branding').createSignedUrl(asset.storage_path, 900);
-  if (error || !data) return NextResponse.json({ error: 'Could not generate a signed URL.' }, { status: 500 });
+  if (error || !data) return failed('api/branding-asset/[assetId]', error, { error: 'Could not generate a signed URL.' }, 500);
 
   return NextResponse.json({ url: data.signedUrl }, { status: 200 });
 }

@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
 
 function message(m: string) {
   if (m.includes('FORBIDDEN')) return 'You cannot do this for that campus.';
@@ -11,7 +12,7 @@ function message(m: string) {
   if (m.includes('SECTION_NOT_FOUND')) return 'Choose an active section in the same session at the other campus.';
   if (m.includes('uq_campus_transfer_open')) return 'This student already has a transfer waiting.';
   if (m.includes('TRANSFER_DECIDED')) return 'This transfer is already decided.';
-  return 'Something went wrong. Try again.';
+  return unexpected(m, 'students/transfers', 'Something went wrong. Try again.');
 }
 
 const requestSchema = z.object({ grNumber: z.string().trim().min(1, 'Enter the GR number'), sectionId: z.string().uuid('Choose a section'), reason: z.string().trim().min(1, 'Give a reason').max(500) });

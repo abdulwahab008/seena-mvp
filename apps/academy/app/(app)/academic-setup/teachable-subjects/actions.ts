@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { createTeachableSubjectSchema } from '@/lib/validation';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
 
 export type ActionState = { error: string | null };
 
@@ -12,7 +13,7 @@ function mapError(message: string): string {
   if (message.includes('CLASS_LEVEL_NOT_FOUND')) return 'Class level not found.';
   if (message.includes('TEACHABLE_GRANT_NOT_FOUND')) return 'Approval not found.';
   if (message.includes('FORBIDDEN')) return 'You do not have permission to do that.';
-  return 'Something went wrong.';
+  return unexpected(message, 'academic-setup/teachable-subjects', 'Something went wrong.');
 }
 
 export async function createTeachableSubject(_prev: ActionState, formData: FormData): Promise<ActionState> {

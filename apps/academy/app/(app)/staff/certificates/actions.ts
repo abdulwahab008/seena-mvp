@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { certificateTemplateSchema, issueCertificateSchema } from '@/lib/validation';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
 
 export type CertificateState = { error: string | null; message?: string | null; certificateId?: string | null; needsOverride?: boolean };
 
@@ -13,7 +14,7 @@ function mapError(message: string): string {
   if (message.includes('STAFF_NOT_FOUND')) return 'Staff member not found.';
   if (message.includes('TEMPLATE_NOT_FOUND')) return 'The certificate template is missing.';
   if (message.includes('NUMBER_FORMAT_NEEDS_SEQ')) return 'The number format must contain {seq4}.';
-  return 'Something went wrong. Please try again.';
+  return unexpected(message, 'staff/certificates');
 }
 
 export async function issueCertificate(_prev: CertificateState, formData: FormData): Promise<CertificateState> {

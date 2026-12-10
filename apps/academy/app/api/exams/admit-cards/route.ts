@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { admitCardBatchSchema, buildAdmitCardsHtml } from '@/lib/exams/admit-card-html';
 import { renderPdf, RendererUnavailableError } from '@/lib/pdf/render';
+import { failed } from '@/lib/observability/api';
 
 const QuerySchema = z.object({ termId: z.string().uuid(), sectionId: z.string().uuid() });
 
@@ -19,7 +20,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Term or section not found.' }, { status: 404 });
   }
   const batch = admitCardBatchSchema.safeParse(data);
-  if (!batch.success) return NextResponse.json({ error: 'Admit card data is incomplete.' }, { status: 500 });
+  if (!batch.success) return failed('api/exams/admit-cards', batch.error, { error: 'Admit card data is incomplete.' }, 500);
   if (batch.data.students.length === 0) return NextResponse.json({ error: 'No students in this section.' }, { status: 404 });
 
   const { data: section } = await supabase.from('class_section').select('campus:campus_id(name)').eq('id', q.data.sectionId).maybeSingle();
@@ -31,7 +32,7 @@ export async function GET(req: NextRequest) {
       headers: { 'content-type': 'application/pdf', 'content-disposition': 'inline; filename="admit-cards.pdf"', 'cache-control': 'private, no-store' },
     });
   } catch (e) {
-    if (e instanceof RendererUnavailableError) return NextResponse.json({ error: 'PDF rendering is unavailable right now.' }, { status: 503 });
+    if (e instanceof RendererUnavailableError) return failed('api/exams/admit-cards', e, { error: 'PDF rendering is unavailable right now.' }, 503);
     throw e;
   }
 }

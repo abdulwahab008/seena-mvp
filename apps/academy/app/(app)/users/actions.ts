@@ -6,6 +6,7 @@ import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import { passwordSchema } from '@/lib/auth/password';
 import { STAFF_ROLES } from '@/lib/staff-roles';
 import { newAccountSchema, type NewAccountInput } from './schema';
+import { unexpected } from '@/lib/observability/unexpected';
 
 type Result = { error: string | null };
 
@@ -16,7 +17,7 @@ function rpcError(message: string): string {
   if (message.includes('ACCOUNT_TERMINATED')) return 'This person has left the school, so their login stays off.';
   if (message.includes('NOT_SUPPORTED')) return 'That cannot be done for this kind of account.';
   if (message.includes('FORBIDDEN')) return 'You are not allowed to do that for this account.';
-  return 'Something went wrong. Try again.';
+  return unexpected(message, 'users', 'Something went wrong. Try again.');
 }
 
 export async function createAccount(input: NewAccountInput): Promise<Result> {

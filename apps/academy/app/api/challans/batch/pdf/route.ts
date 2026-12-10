@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { CHALLAN_CSS, challanCopiesHtml, challanPayloadSchema } from '@/lib/challan/html';
 import { renderPdf, RendererUnavailableError } from '@/lib/pdf/render';
+import { failed } from '@/lib/observability/api';
 
 export const maxDuration = 300;
 
@@ -25,7 +26,7 @@ export async function GET(req: NextRequest) {
     .is('deleted_at', null)
     .order('challan_no')
     .limit(MAX_CHALLANS + 1);
-  if (error) return NextResponse.json({ error: 'Could not read the challans.' }, { status: 500 });
+  if (error) return failed('api/challans/batch/pdf', error, { error: 'Could not read the challans.' }, 500);
   if (!rows || rows.length === 0) return NextResponse.json({ error: 'No challans for that month.' }, { status: 404 });
   if (rows.length > MAX_CHALLANS) return NextResponse.json({ error: `More than ${MAX_CHALLANS} challans; print by section.` }, { status: 413 });
 
@@ -51,7 +52,7 @@ export async function GET(req: NextRequest) {
       },
     });
   } catch (e) {
-    if (e instanceof RendererUnavailableError) return NextResponse.json({ error: 'PDF rendering is unavailable right now.' }, { status: 503 });
+    if (e instanceof RendererUnavailableError) return failed('api/challans/batch/pdf', e, { error: 'PDF rendering is unavailable right now.' }, 503);
     throw e;
   }
 }

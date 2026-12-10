@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
 
 export async function addStandardTraits(): Promise<{ error: string | null }> {
   const supabase = await supabaseServer();
@@ -25,7 +26,7 @@ export async function saveRatings(input: unknown): Promise<{ error: string | nul
     p_exam_term_id: p.data.termId,
     p_ratings: p.data.ratings.map((r) => ({ enrolment_id: r.enrolmentId, trait_id: r.traitId, rating: r.rating })),
   });
-  if (error) return { error: error.message.includes('FORBIDDEN') ? 'You cannot rate students on this campus.' : 'Something went wrong. Try again.' };
+  if (error) return { error: error.message.includes('FORBIDDEN') ? 'You cannot rate students on this campus.' : unexpected(error.message, 'exams/behaviour', 'Something went wrong. Try again.') };
   revalidatePath('/exams/behaviour');
   return { error: null };
 }

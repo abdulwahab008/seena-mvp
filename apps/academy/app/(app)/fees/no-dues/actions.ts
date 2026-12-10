@@ -14,6 +14,7 @@ import {
   type RecordDepositInput,
   type StartClearanceInput,
 } from '@/lib/validation';
+import { unexpected } from '@/lib/observability/unexpected';
 
 type Result = { error: string | null };
 
@@ -36,7 +37,7 @@ const MESSAGES: [string, string][] = [
   ['INSTRUMENT_REFERENCE_REQUIRED', 'A cheque or transfer needs its reference number.'],
   ['FORBIDDEN', 'You do not have permission for this step.'],
 ];
-const mapError = (message: string) => MESSAGES.find(([k]) => message.includes(k))?.[1] ?? 'Something went wrong. Please try again.';
+const mapError = (message: string) => MESSAGES.find(([k]) => message.includes(k))?.[1] ?? unexpected(message, 'fees/no-dues');
 const toPaisa = (pkr: number) => Math.round(pkr * 100);
 const first = (z_: { error: z.ZodError | undefined }) => z_.error?.issues[0]?.message ?? 'Invalid input.';
 

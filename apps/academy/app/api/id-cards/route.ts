@@ -6,6 +6,7 @@ import { buildIdCardsHtml, ID_CARD_ROLES, type IdCard } from '@/lib/id-cards/htm
 import { assetDataUri } from '@/lib/report-cards/render';
 import { renderPdf, RendererUnavailableError } from '@/lib/pdf/render';
 import { formatDatePk } from '@/lib/dates';
+import { failed } from '@/lib/observability/api';
 
 const MAX_CARDS = 500;
 
@@ -42,7 +43,7 @@ export async function GET(req: NextRequest) {
     if (q.data.sectionId) query = query.eq('section_id', q.data.sectionId);
     if (q.data.gender) query = query.eq('student.gender', q.data.gender);
     const { data, error } = await query;
-    if (error) return NextResponse.json({ error: 'Could not load students.' }, { status: 500 });
+    if (error) return failed('api/id-cards', error, { error: 'Could not load students.' }, 500);
     cards = (data ?? []).flatMap((e) => {
       const s = one(e.student);
       if (!s) return [];
@@ -66,7 +67,7 @@ export async function GET(req: NextRequest) {
       .eq('employment_status', 'active')
       .order('full_name')
       .limit(MAX_CARDS);
-    if (error) return NextResponse.json({ error: 'Could not load staff.' }, { status: 500 });
+    if (error) return failed('api/id-cards', error, { error: 'Could not load staff.' }, 500);
     cards = (data ?? []).map((s) => ({
       name: s.full_name,
       code: s.employee_code,
@@ -117,7 +118,7 @@ export async function GET(req: NextRequest) {
       },
     });
   } catch (e) {
-    if (e instanceof RendererUnavailableError) return NextResponse.json({ error: 'PDF rendering is unavailable right now.' }, { status: 503 });
+    if (e instanceof RendererUnavailableError) return failed('api/id-cards', e, { error: 'PDF rendering is unavailable right now.' }, 503);
     throw e;
   }
 }

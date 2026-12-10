@@ -13,6 +13,7 @@ import {
   type CreateCashCounterInput,
   type OpenCounterSessionInput,
 } from '@/lib/validation';
+import { unexpected } from '@/lib/observability/unexpected';
 
 type Result = { error: string | null };
 export type CloseResult = Result & { varianceBlocked?: boolean };
@@ -28,7 +29,7 @@ const MESSAGES: [string, string][] = [
   ['DENOMINATIONS_INVALID', 'The count has an invalid entry.'],
   ['FORBIDDEN', 'You do not have permission for this step.'],
 ];
-const mapError = (message: string) => MESSAGES.find(([k]) => message.includes(k))?.[1] ?? 'Something went wrong. Please try again.';
+const mapError = (message: string) => MESSAGES.find(([k]) => message.includes(k))?.[1] ?? unexpected(message, 'fees/counter/shift-actions');
 const toPaisa = (pkr: number) => Math.round(pkr * 100);
 const first = (e: z.ZodError | undefined) => e?.issues[0]?.message ?? 'Invalid input.';
 

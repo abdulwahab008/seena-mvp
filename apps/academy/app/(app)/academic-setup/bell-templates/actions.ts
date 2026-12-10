@@ -8,6 +8,7 @@ import {
   setWorkingDaysSchema,
 } from '@/lib/validation';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
 
 export type ActionState = { error: string | null };
 
@@ -32,7 +33,7 @@ function mapError(message: string): string {
   if (message.includes('WORKING_DAYS_INVALID')) return 'Pick at least one school day.';
   if (message.includes('CAMPUS_NOT_FOUND')) return 'Campus not found.';
   if (message.includes('FORBIDDEN')) return 'You do not have permission to do that.';
-  return 'Something went wrong.';
+  return unexpected(message, 'academic-setup/bell-templates', 'Something went wrong.');
 }
 
 export async function createBellTemplate(campusId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {

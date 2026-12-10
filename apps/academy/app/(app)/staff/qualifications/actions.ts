@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { addStaffQualificationSchema, verifyStaffQualificationSchema } from '@/lib/validation';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import { contentMatchesType } from '@/lib/uploads/sniff';
+import { unexpected } from '@/lib/observability/unexpected';
 
 export type ActionState = { error: string | null };
 
@@ -12,7 +13,7 @@ function mapError(message: string): string {
   if (message.includes('STAFF_NOT_FOUND')) return 'Staff member not found.';
   if (message.includes('QUALIFICATION_NOT_FOUND')) return 'Qualification not found.';
   if (message.includes('chk_qualification_year_reasonable')) return 'Year completed is out of a reasonable range.';
-  return 'Something went wrong.';
+  return unexpected(message, 'staff/qualifications', 'Something went wrong.');
 }
 
 export async function addStaffQualification(_prev: ActionState, formData: FormData): Promise<ActionState> {

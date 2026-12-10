@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
 
 function message(m: string) {
   if (m.includes('FORBIDDEN')) return 'Only the exam controller or Principal can handle re-checks.';
@@ -11,7 +12,7 @@ function message(m: string) {
   if (m.includes('MARKS_REQUIRED')) return 'Enter the corrected marks.';
   if (m.includes('MARKS_OUT_OF_RANGE')) return 'The corrected marks must be between 0 and the paper\'s total.';
   if (m.includes('RECHECK_DECIDED')) return 'This re-check is already decided.';
-  return 'Something went wrong. Try again.';
+  return unexpected(m, 'exams/rechecks', 'Something went wrong. Try again.');
 }
 
 const requestSchema = z.object({

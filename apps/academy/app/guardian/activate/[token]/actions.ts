@@ -1,6 +1,7 @@
 'use server';
 
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
 
 function toGoTruePhone(phoneE164: string): string {
   return phoneE164.replace(/^\+/, '');
@@ -12,7 +13,7 @@ function mapActivateError(message: string): string {
   if (message.includes('INVITE_NOT_FOUND')) return 'This invite link is not valid.';
   if (message.includes('INVITE_PHONE_MISMATCH')) return 'This code was not sent to the phone number on this invite.';
   if (message.includes('GUARDIAN_ALREADY_ACTIVE')) return 'This account is already active. Try signing in instead.';
-  return 'Something went wrong. Please try again.';
+  return unexpected(message, 'guardian/activate/[token]');
 }
 
 export type RequestActivationCodeState = { error: string | null; phone: string | null };

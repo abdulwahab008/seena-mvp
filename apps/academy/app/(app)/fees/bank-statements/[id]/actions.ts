@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { resolveBankExceptionSchema, type ResolveBankExceptionInput } from '@/lib/validation';
+import { unexpected } from '@/lib/observability/unexpected';
 
 const idSchema = z.string().uuid();
 
@@ -13,7 +14,7 @@ function mapError(message: string): string {
   if (message.includes('CHALLAN_REQUIRED')) return 'Enter the challan number this payment belongs to.';
   if (message.includes('PAYMENT_ALREADY_POSTED')) return 'A payment with this bank reference is already posted.';
   if (message.includes('FORBIDDEN')) return 'You do not have permission for this.';
-  return 'Something went wrong. Please try again.';
+  return unexpected(message, 'fees/bank-statements/[id]');
 }
 
 export async function reconcileImport(importId: string): Promise<{ error: string | null; matched?: number; exceptions?: number }> {

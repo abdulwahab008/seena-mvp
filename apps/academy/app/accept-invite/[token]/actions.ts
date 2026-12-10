@@ -2,6 +2,7 @@
 
 import { z } from 'zod';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
 
 const AcceptSchema = z.object({
   token: z.string().min(1),
@@ -22,7 +23,7 @@ function mapError(message: string): string {
   if (message.includes('INVITE_NOT_FOUND')) return 'This invitation link is not valid.';
   if (message.includes('USERNAME_TAKEN')) return 'That username is already used in this school. Choose another.';
   if (message.includes('USERNAME_INVALID')) return 'Usernames are 3 to 32 letters, numbers, dots, dashes or underscores.';
-  return 'Something went wrong. Please try again.';
+  return unexpected(message, 'accept-invite/[token]');
 }
 
 // FR-A07: create the invitee's account and bind it to the inviting school in

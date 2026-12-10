@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
 
 const schema = z.object({ keepGr: z.string().trim().min(1, 'Enter the GR number to keep'), removeGr: z.string().trim().min(1, 'Enter the duplicate GR number') });
 
@@ -24,7 +25,7 @@ function message(m: string, detail?: string) {
   if (m.includes('FORBIDDEN')) return 'Only the owner or a principal can merge students.';
   if (m.includes('MERGE_CONFLICT')) return `Both records have ${detail ?? 'an entry'} that can exist only once (for example, an enrolment in the same session). Remove one first.`;
   if (m.includes('MERGE_BLOCKED')) return `A sealed record stops the merge: ${detail ?? ''}`;
-  return 'Something went wrong. Try again.';
+  return unexpected(m, 'students/merge', 'Something went wrong. Try again.');
 }
 
 export async function previewMerge(input: unknown): Promise<{ error: string | null; pair?: Pair; moves?: { table: string; rows: number }[] }> {

@@ -3,13 +3,14 @@
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { installmentFormSchema, splitPlan } from './plan';
+import { unexpected } from '@/lib/observability/unexpected';
 
 function message(m: string) {
   if (m.includes('FORBIDDEN')) return 'Only the accountant, Principal or owner can set installments.';
   if (m.includes('CHALLAN_CLOSED')) return 'Only an unpaid or part-paid challan can be split.';
   if (m.includes('PLAN_TOTAL_MISMATCH')) return 'The installments must add up to the challan amount.';
   if (m.includes('PLAN_DATES_ORDER')) return 'Each installment must fall due after the one before it.';
-  return 'Something went wrong. Try again.';
+  return unexpected(m, 'fees/installments', 'Something went wrong. Try again.');
 }
 
 export async function setInstallments(input: unknown): Promise<{ error: string | null; parts?: number }> {

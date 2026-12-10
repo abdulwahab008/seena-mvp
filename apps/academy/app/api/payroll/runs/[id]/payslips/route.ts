@@ -3,6 +3,7 @@ import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import { RendererUnavailableError } from '@/lib/pdf/render';
 import { MissingGlyphsError } from '@/lib/hr/render';
 import { generatePayslip } from '@/lib/payroll/payslip-store';
+import { failed } from '@/lib/observability/api';
 
 export const maxDuration = 300;
 
@@ -15,7 +16,7 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
     if (error.message.includes('run_not_locked')) return NextResponse.json({ error: 'run_not_locked' }, { status: 409 });
     if (error.message.includes('RUN_NOT_FOUND')) return NextResponse.json({ error: 'Run not found.' }, { status: 404 });
     if (error.message.includes('FORBIDDEN')) return NextResponse.json({ error: 'Forbidden.' }, { status: 403 });
-    return NextResponse.json({ error: 'Could not list the run.' }, { status: 500 });
+    return failed('api/payroll/runs/[id]/payslips', error, { error: 'Could not list the run.' }, 500);
   }
 
   const { data: auth } = await supabase.auth.getUser();
@@ -27,9 +28,9 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
       if (f.created) created += 1;
     }
   } catch (e) {
-    if (e instanceof RendererUnavailableError) return NextResponse.json({ error: 'No PDF renderer is available on this server.' }, { status: 503 });
+    if (e instanceof RendererUnavailableError) return failed('api/payroll/runs/[id]/payslips', e, { error: 'No PDF renderer is available on this server.' }, 503);
     if (e instanceof MissingGlyphsError) return NextResponse.json({ error: 'The Urdu font is missing characters used in a payslip.', missing: e.missing }, { status: 422 });
-    return NextResponse.json({ error: 'Could not produce the payslips.' }, { status: 500 });
+    return failed('api/payroll/runs/[id]/payslips', e, { error: 'Could not produce the payslips.' }, 500);
   }
   return NextResponse.json({ total: lines?.length ?? 0, created });
 }

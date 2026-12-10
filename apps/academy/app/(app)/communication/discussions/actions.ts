@@ -3,9 +3,10 @@
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { replySchema, threadSchema } from './schema';
+import { unexpected } from '@/lib/observability/unexpected';
 
 const message = (error: { message: string }) =>
-  error.message.includes('FORBIDDEN') ? 'Only staff can post here.' : error.message.includes('THREAD_NOT_FOUND') ? 'That thread no longer exists.' : 'Something went wrong. Try again.';
+  error.message.includes('FORBIDDEN') ? 'Only staff can post here.' : error.message.includes('THREAD_NOT_FOUND') ? 'That thread no longer exists.' : unexpected(error.message, 'communication/discussions', 'Something went wrong. Try again.');
 
 export async function postThread(input: unknown): Promise<{ error: string | null; id?: string }> {
   const p = threadSchema.safeParse(input);

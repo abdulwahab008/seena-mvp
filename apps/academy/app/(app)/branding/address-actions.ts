@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { campusAddressSchema, type CampusAddressInput } from '@/lib/validation';
+import { unexpected } from '@/lib/observability/unexpected';
 
 // FR-S09: the campus address printed under the school name on report letterhead.
 export async function saveCampusAddress(input: CampusAddressInput): Promise<{ error: string | null }> {
@@ -13,7 +14,7 @@ export async function saveCampusAddress(input: CampusAddressInput): Promise<{ er
   if (error) {
     if (error.message.includes('FORBIDDEN')) return { error: 'Only the owner or a principal can change a campus address.' };
     if (error.message.includes('CAMPUS_NOT_FOUND')) return { error: 'That campus is not available to you.' };
-    return { error: 'Something went wrong. Please try again.' };
+    return { error: unexpected(error.message, 'branding/address-actions') };
   }
   revalidatePath('/branding');
   return { error: null };

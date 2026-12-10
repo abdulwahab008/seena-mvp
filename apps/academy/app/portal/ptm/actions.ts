@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
 
 export type PtmSlot = { slot_id: string; teacher_id: string; teacher_name: string; starts_at: string; duration_min: number; available: boolean; mine: boolean };
 export type BookResult = { ok: boolean; message: string | null; code?: string; slots?: PtmSlot[]; error?: string | null };
@@ -15,7 +16,7 @@ export async function bookSlot(slotId: string, studentId: string): Promise<BookR
   const { data, error } = await supabase.rpc('book_ptm_slot', { p_slot_id: slotId, p_student_id: studentId });
   if (error) {
     if (error.message.includes('TEACHER_NOT_FOR_STUDENT') || error.message.includes('FORBIDDEN')) return { ok: false, message: 'You cannot book this slot for this child.' };
-    return { ok: false, message: 'Something went wrong. Please try again.' };
+    return { ok: false, message: unexpected(error.message, 'portal/ptm') };
   }
   const r = data as { ok: boolean; code?: string; message?: string; slots?: PtmSlot[] };
   revalidatePath('/portal/ptm');

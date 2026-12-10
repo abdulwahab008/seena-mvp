@@ -6,6 +6,7 @@ import { supabaseServiceRole } from '@/lib/supabase/server';
 import { guardianClaimSchema, type GuardianClaimInput } from '@/lib/validation';
 import { CLAIM_DEVICE_COOKIE, claimDeviceKey, claimResultSchema, newClaimDeviceId } from '@/lib/guardian-claim';
 import { clientIpFromHeaders } from '@/lib/request-ip';
+import { unexpected } from '@/lib/observability/unexpected';
 
 export type ClaimActionState = { error: string | null; notice: string | null };
 
@@ -32,7 +33,7 @@ export async function startGuardianClaim(input: GuardianClaimInput): Promise<Cla
     p_device_hash: claimDeviceKey(deviceId, ip),
   });
   const result = claimResultSchema.safeParse(data);
-  if (error || !result.success) return { error: 'Something went wrong. Please try again.', notice: null };
+  if (error || !result.success) return { error: unexpected(error ?? 'start_guardian_claim answered in a shape the page does not know', 'guardian/claim'), notice: null };
 
   switch (result.data.status) {
     case 'otp':

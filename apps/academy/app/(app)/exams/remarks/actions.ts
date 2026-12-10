@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { applyRemarkSchema, libraryEntrySchema, remarkSchema, type ApplyRemarkInput, type LibraryEntryInput, type RemarkInput } from '@/lib/validation';
+import { unexpected } from '@/lib/observability/unexpected';
 
 type Result = { error: string | null; count?: number };
 
@@ -12,7 +13,7 @@ function mapError(message: string): string {
   if (message.includes('REMARK_EMPTY')) return 'Write a remark first.';
   if (message.includes('FORBIDDEN')) return 'Only this section\'s class teacher or the Principal can write remarks.';
   if (message.includes('LIBRARY_ENTRY_NOT_FOUND')) return 'That library remark no longer exists.';
-  return 'Something went wrong. Please try again.';
+  return unexpected(message, 'exams/remarks');
 }
 
 export async function saveRemark(input: RemarkInput): Promise<Result> {

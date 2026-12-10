@@ -5,6 +5,7 @@ import { transportFor } from '@/lib/digests/transport';
 import { WhatsAppCloudTransport } from '@/lib/digests/whatsapp';
 import { verifyWorkerSecret } from '@/lib/exports/worker-secret';
 import { verifyCronSecret } from '@/lib/comm/cron-auth';
+import { must, runJob } from '@/lib/observability/job';
 
 export const maxDuration = 120;
 
@@ -23,13 +24,18 @@ export async function GET(req: NextRequest) {
   return run();
 }
 
-async function run() {
-  const db = supabaseServiceRole();
-  const [{ data: token }, { data: phoneId }] = await Promise.all([
-    db.rpc('digest_provider_secret', { p_name: 'whatsapp_waba_token' }),
-    db.rpc('digest_provider_secret', { p_name: 'whatsapp_phone_number_id' }),
-  ]);
-  const whatsapp = token && phoneId ? new WhatsAppCloudTransport({ accessToken: token, phoneNumberId: phoneId }) : undefined;
-  const result = await processDigestDeliveries(db, transportFor(process.env, whatsapp));
-  return NextResponse.json(result);
+function run() {
+  return runJob('digests/run', async () => {
+    const db = supabaseServiceRole();
+    const [tokenRead, phoneIdRead] = await Promise.all([
+      db.rpc('digest_provider_secret', { p_name: 'whatsapp_waba_token' }),
+      db.rpc('digest_provider_secret', { p_name: 'whatsapp_phone_number_id' }),
+    ]);
+    // If the vault cannot be read the job must stop: carrying on would quietly hand real digests
+    // to the dev transport, which sends nothing.
+    const token = must('read the WhatsApp token', tokenRead);
+    const phoneId = must('read the WhatsApp phone number id', phoneIdRead);
+    const whatsapp = token && phoneId ? new WhatsAppCloudTransport({ accessToken: token, phoneNumberId: phoneId }) : undefined;
+    return processDigestDeliveries(db, transportFor(process.env, whatsapp));
+  });
 }

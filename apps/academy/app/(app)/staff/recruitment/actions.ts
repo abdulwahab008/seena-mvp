@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { todayPk } from '@/lib/dates';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
 
 function message(m: string) {
   if (m.includes('FORBIDDEN')) return 'Only HR and leadership can manage recruitment.';
@@ -12,7 +13,7 @@ function message(m: string) {
   if (m.includes('INTERVIEW_TIME_REQUIRED')) return 'Choose an interview time.';
   if (m.includes('uq_job_application_cnic')) return 'This CNIC has already applied for this opening.';
   if (m.includes('POSITIONS_FILLED')) return 'Every post on this opening is already filled.';
-  return 'Something went wrong. Try again.';
+  return unexpected(m, 'staff/recruitment', 'Something went wrong. Try again.');
 }
 
 const openingSchema = z.object({

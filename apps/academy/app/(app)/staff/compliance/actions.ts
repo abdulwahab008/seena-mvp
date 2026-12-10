@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { complianceDocumentSchema, documentPolicySchema, renewDocumentSchema } from '@/lib/validation';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import { contentMatchesType } from '@/lib/uploads/sniff';
+import { unexpected } from '@/lib/observability/unexpected';
 
 export type ActionState = { error: string | null; message?: string | null };
 
@@ -12,7 +13,7 @@ function mapError(message: string): string {
   if (message.includes('STAFF_NOT_FOUND')) return 'That staff member has no login yet, so a document cannot be filed against them.';
   if (message.includes('DOCUMENT_TYPE_UNKNOWN')) return 'That document type is not configured for your school.';
   if (message.includes('DOCUMENT_NOT_FOUND')) return 'Document not found.';
-  return 'Something went wrong. Please try again.';
+  return unexpected(message, 'staff/compliance');
 }
 
 // FR-D06: file a mandatory-paperwork document (police verification, medical

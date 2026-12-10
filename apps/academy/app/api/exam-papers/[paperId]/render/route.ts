@@ -4,6 +4,7 @@ import { buildAnswerKeyHtml, buildQuestionPaperHtml, collectPaperStrings } from 
 import { loadPaperPrintPayload } from '@/lib/exams/paper-print-query';
 import { checkGlyphCoverage, parseCmapRanges, resolveNastaliqFont } from '@/lib/pdf/font';
 import { RendererUnavailableError, renderPdf, stampPdfTimestamps } from '@/lib/pdf/render';
+import { failed } from '@/lib/observability/api';
 
 /**
  * FR-I07: renders a paper and ITS OWN answer key into the private exam-papers
@@ -39,12 +40,12 @@ export async function POST(_request: NextRequest, { params }: { params: Promise<
     keyPdf = stampPdfTimestamps(new Uint8Array(await renderPdf(buildAnswerKeyHtml(payload, font))), stamp);
   } catch (cause) {
     const message = cause instanceof RendererUnavailableError ? 'No PDF renderer is available on this server.' : 'Could not render the paper.';
-    return NextResponse.json({ error: message }, { status: 503 });
+    return failed('api/exam-papers/[paperId]/render', cause, { error: message }, 503);
   }
 
   const admin = supabaseServiceRole();
   const up1 = await admin.storage.from('exam-papers').upload(where.paper_path, paperPdf, { contentType: 'application/pdf', upsert: true });
   const up2 = await admin.storage.from('exam-papers').upload(where.key_path, keyPdf, { contentType: 'application/pdf', upsert: true });
-  if (up1.error || up2.error) return NextResponse.json({ error: 'Could not store the rendered files.' }, { status: 502 });
+  if (up1.error || up2.error) return failed('api/exam-papers/[paperId]/render', up1.error ?? up2.error, { error: 'Could not store the rendered files.' }, 502);
   return NextResponse.json({ set_code: where.set_code, paper_path: where.paper_path, key_path: where.key_path, missing_glyphs: missing });
 }

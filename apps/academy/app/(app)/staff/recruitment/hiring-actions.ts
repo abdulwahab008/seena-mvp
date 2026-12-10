@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
 
 type Result = { error: string | null };
 
@@ -14,7 +15,7 @@ function message(m: string) {
   if (m.includes('chk_staff_cnic_format')) return 'Enter the CNIC as 12345-1234567-1.';
   if (m.includes('uq_staff_active_cnic')) return 'A current staff member already has this CNIC.';
   if (m.includes('employee_code')) return 'That employee code is already used.';
-  return 'Something went wrong. Try again.';
+  return unexpected(m, 'staff/recruitment/hiring-actions', 'Something went wrong. Try again.');
 }
 
 async function finish(error: { message: string } | null): Promise<Result> {

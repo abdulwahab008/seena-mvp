@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
 
 function message(m: string) {
   if (m.includes('FORBIDDEN')) return 'Only the accountant and owner can post to the ledger.';
@@ -22,7 +23,7 @@ function message(m: string) {
   if (m.includes('gl_cost_center_code_check')) return 'Cost centre codes are up to 12 letters, digits or dashes.';
   if (m.includes('TEMPLATE_NOT_FOUND')) return 'That recurring voucher no longer exists.';
   if (m.includes('AMOUNTS_INVALID')) return 'Enter twelve monthly amounts, none negative.';
-  return 'Something went wrong. Try again.';
+  return unexpected(m, 'accounts', 'Something went wrong. Try again.');
 }
 
 export async function ensureChart(): Promise<{ error: string | null }> {

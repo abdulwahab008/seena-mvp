@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
 
 export type RemarkResult = { error: string | null };
 
@@ -14,7 +15,7 @@ function message(m: string): string {
     return 'You are not allowed to change this note.';
   }
   if (m.includes('already been moderated')) return 'This note has already been checked.';
-  return 'Something went wrong. Try again.';
+  return unexpected(m, 'staff/remarks', 'Something went wrong. Try again.');
 }
 
 function done(): RemarkResult {

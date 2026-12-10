@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
+import { failed } from '@/lib/observability/api';
 
 // FR-A19: the signed download link. The database decides who may download and whether the
 // link is still alive (72 hours from completion); a lapsed link answers 410 EXPORT_LINK_EXPIRED
@@ -20,7 +21,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     if (error.message.includes('EXPORT_LINK_EXPIRED')) return NextResponse.json({ code: 'EXPORT_LINK_EXPIRED', message: 'This download link has expired. Request a new export.' }, { status: 410 });
     if (error.message.includes('EXPORT_NOT_FOUND')) return NextResponse.json({ code: 'EXPORT_NOT_FOUND' }, { status: 404 });
     if (error.message.includes('EXPORT_NOT_READY')) return NextResponse.json({ code: 'EXPORT_NOT_READY' }, { status: 409 });
-    return NextResponse.json({ code: 'ERROR' }, { status: 500 });
+    return failed('api/tenant-exports/[id]/download', error, { code: 'ERROR' }, 500);
   }
 
   const { data: signed, error: signError } = await supabaseServiceRole().storage.from('tenant-exports').createSignedUrl(path, 60, { download: `school-data-export-${id.slice(0, 8)}.zip` });

@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { settlementLineSchema } from '@/lib/validation';
 import { parseRupeesToPaisa } from '@/lib/settlements/statement';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
 
 export type SettlementState = { error: string | null; message?: string | null };
 
@@ -19,7 +20,7 @@ function mapError(message: string): string {
   if (message.includes('SETTLEMENT_NOT_PAYABLE')) return 'Only an approved, current statement can be marked paid.';
   if (message.includes('FORBIDDEN')) return 'You do not have permission to do that.';
   if (message.includes('EXIT_NOT_FOUND') || message.includes('SETTLEMENT_NOT_FOUND') || message.includes('LINE_NOT_FOUND')) return 'Record not found.';
-  return 'Something went wrong. Please try again.';
+  return unexpected(message, 'staff/exits/[exitId]/settlement');
 }
 
 function refresh(exitId: string) {

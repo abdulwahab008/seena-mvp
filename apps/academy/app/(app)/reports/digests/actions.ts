@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { digestSubscriptionSchema, type DigestSubscriptionInput } from '@/lib/validation';
+import { unexpected } from '@/lib/observability/unexpected';
 
 type Result = { error: string | null };
 
@@ -15,7 +16,7 @@ function mapError(message: string): string {
     const named = /WA_TEMPLATE_MISSING:\s*([^|\n]+)/.exec(message)?.[1]?.trim();
     return `WhatsApp is not set up for this report and language yet — no approved template${named ? ` (${named})` : ''}. Choose SMS or email, or ask the school owner to register the template.`;
   }
-  return 'Something went wrong. Please try again.';
+  return unexpected(message, 'reports/digests');
 }
 
 export async function subscribe(input: DigestSubscriptionInput): Promise<Result> {

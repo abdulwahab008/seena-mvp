@@ -8,6 +8,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { ZodTypeAny, z } from 'zod';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { unexpected } from '@/lib/observability/unexpected';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type LooseClient = SupabaseClient<any, 'public', any>;
@@ -28,7 +29,7 @@ export function rpcError(message: string, map: Record<string, string> = {}): str
   for (const [code, text] of Object.entries({ ...map, ...COMMON })) {
     if (message.includes(code)) return text;
   }
-  return 'Something went wrong. Please try again.';
+  return unexpected(message, 'lib/transport/rpc');
 }
 
 /** Parse form values with a zod schema; first issue becomes the error. */

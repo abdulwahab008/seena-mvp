@@ -3,13 +3,14 @@
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { retentionPolicySchema, type RetentionPolicyInput } from '@/lib/validation';
+import { unexpected } from '@/lib/observability/unexpected';
 
 type Result = { error: string | null };
 
 function mapError(message: string): string {
   if (message.includes('FORBIDDEN')) return 'Only a Super Admin can change retention or start a purge.';
   if (message.includes('RETENTION_YEARS_INVALID')) return 'Retention must be between 1 and 50 years.';
-  return 'Something went wrong. Please try again.';
+  return unexpected(message, 'settings/retention');
 }
 
 export async function savePolicy(input: RetentionPolicyInput): Promise<Result> {

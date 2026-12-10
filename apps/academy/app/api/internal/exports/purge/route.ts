@@ -4,6 +4,7 @@ import { purgeExpiredExports } from '@/lib/exports/process-jobs';
 import { verifyWorkerSecret } from '@/lib/exports/worker-secret';
 import { verifyCronSecret } from '@/lib/comm/cron-auth';
 import { purgeExpiredTenantExports } from '@/lib/tenant-export/process';
+import { runJob } from '@/lib/observability/job';
 
 // Daily at 02:00 Asia/Karachi from the scheduler: deletes export files older
 // than 30 days through the storage API and marks the jobs expired.
@@ -21,5 +22,5 @@ export async function GET(req: NextRequest) {
 async function run() {
   const db = supabaseServiceRole();
   // FR-A19: whole-school archives expire after 72 hours and are deleted here too.
-  return NextResponse.json({ purged: await purgeExpiredExports(db), tenantArchivesPurged: await purgeExpiredTenantExports(db) });
+  return runJob('exports/purge', async () => ({ purged: await purgeExpiredExports(db), tenantArchivesPurged: await purgeExpiredTenantExports(db) }));
 }

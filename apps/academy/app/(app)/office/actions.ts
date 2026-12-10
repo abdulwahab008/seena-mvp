@@ -4,10 +4,11 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { contactSchema, taskSchema } from './schema';
+import { unexpected } from '@/lib/observability/unexpected';
 
 type Result = { error: string | null };
 const done = (error: { message: string } | null): Result => {
-  if (error) return { error: error.message.includes('FORBIDDEN') ? 'You cannot do that.' : 'Something went wrong. Try again.' };
+  if (error) return { error: error.message.includes('FORBIDDEN') ? 'You cannot do that.' : unexpected(error.message, 'office', 'Something went wrong. Try again.') };
   revalidatePath('/office');
   return { error: null };
 };

@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { schemeThresholdSchema, type SchemeThresholdInput } from '@/lib/validation';
+import { unexpected } from '@/lib/observability/unexpected';
 
 type Result = { error: string | null };
 const refreshResultSchema = z.object({ evaluated: z.number(), flipped: z.number(), tasks: z.number() });
@@ -12,7 +13,7 @@ function mapError(message: string): string {
   if (message.includes('FORBIDDEN')) return 'You do not have permission for this step.';
   if (message.includes('TASK_NOT_FOUND')) return 'That task is already resolved.';
   if (message.includes('PERCENTAGE_OUT_OF_RANGE')) return 'The percentage must be above 0 and at most 100.';
-  return 'Something went wrong. Please try again.';
+  return unexpected(message, 'fees/attendance-concessions');
 }
 
 export async function setSchemeThreshold(input: SchemeThresholdInput): Promise<Result> {

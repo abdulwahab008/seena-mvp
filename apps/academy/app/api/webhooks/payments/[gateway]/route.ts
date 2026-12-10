@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { supabaseServiceRole } from '@/lib/supabase/server';
 import { isGateway, verifySignature } from '@/lib/payments/gateways';
+import { failed } from '@/lib/observability/api';
 
 const MAX_BODY_BYTES = 64 * 1024;
 const NIL_UUID = '00000000-0000-0000-0000-000000000000';
@@ -60,7 +61,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ gat
     p_raw: raw,
     p_signature_valid: valid,
   });
-  if (error) return NextResponse.json({ error: 'processing failed' }, { status: 500 });
+  if (error) return failed('api/webhooks/payments/[gateway]', error, { error: 'processing failed' }, 500);
 
   const result = (data as { result?: string } | null)?.result;
   if (result === 'signature_invalid' || result === 'rate_limited') {

@@ -3,6 +3,7 @@ import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import { RendererUnavailableError } from '@/lib/pdf/render';
 import { MissingGlyphsError } from '@/lib/hr/render';
 import { generatePayslip, PayslipError } from '@/lib/payroll/payslip-store';
+import { failed } from '@/lib/observability/api';
 
 export const maxDuration = 60;
 
@@ -31,8 +32,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ lin
       return NextResponse.json({ error: 'Forbidden.' }, { status: 403 });
     }
     if (e instanceof PayslipError && e.code === 'run_not_locked') return NextResponse.json({ error: 'run_not_locked' }, { status: 409 });
-    if (e instanceof RendererUnavailableError) return NextResponse.json({ error: 'No PDF renderer is available on this server.' }, { status: 503 });
+    if (e instanceof RendererUnavailableError) return failed('api/payroll/payslips/[lineId]', e, { error: 'No PDF renderer is available on this server.' }, 503);
     if (e instanceof MissingGlyphsError) return NextResponse.json({ error: 'The Urdu font is missing characters used in this payslip.', missing: e.missing }, { status: 422 });
-    return NextResponse.json({ error: 'Could not produce the payslip.' }, { status: 500 });
+    return failed('api/payroll/payslips/[lineId]', e, { error: 'Could not produce the payslip.' }, 500);
   }
 }

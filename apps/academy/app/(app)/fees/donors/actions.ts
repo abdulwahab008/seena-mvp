@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { donationSchema, donorSchema, sponsorshipSchema } from './schema';
+import { unexpected } from '@/lib/observability/unexpected';
 
 type Result = { error: string | null };
 const paisa = (rupees: string) => Math.round(Number(rupees) * 100);
@@ -14,7 +15,7 @@ function message(m: string) {
   if (m.includes('DONOR_DUPLICATE')) return 'A donor with this name and phone already exists.';
   if (m.includes('amount_paisa')) return 'The amount must be more than zero.';
   if (m.includes('NOT_FOUND')) return 'Check the donor and the student.';
-  return 'Something went wrong. Try again.';
+  return unexpected(m, 'fees/donors', 'Something went wrong. Try again.');
 }
 
 async function done(error: { message: string } | null): Promise<Result> {

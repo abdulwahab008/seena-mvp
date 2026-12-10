@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import { sniffMime } from '@/lib/uploads/sniff';
+import { unexpected } from '@/lib/observability/unexpected';
 
 const MAX_FILES = 5;
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -17,7 +18,7 @@ function mapError(message: string): string {
   if (message.includes('MAX_5_FILES')) return 'Maximum 5 files per submission';
   if (message.includes('EMPTY_SUBMISSION')) return 'Add some text or at least one file';
   if (message.includes('FORBIDDEN') || message.includes('42501')) return 'You cannot submit work for this assignment.';
-  return 'Something went wrong. Please try again.';
+  return unexpected(message, 'portal/homework/submit');
 }
 
 export async function submitHomework(formData: FormData): Promise<SubmitResult> {

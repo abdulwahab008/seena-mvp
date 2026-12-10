@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { closeShortageSchema, type CloseShortageInput } from '@/lib/validation';
+import { unexpected } from '@/lib/observability/unexpected';
 
 const resultSchema = z.object({ raised: z.number(), escalated: z.number(), recovered: z.number(), skipped: z.number() });
 
@@ -11,7 +12,7 @@ function mapError(message: string): string {
   if (message.includes('FORBIDDEN')) return 'You do not have permission for this step.';
   if (message.includes('WARNING_NOT_FOUND')) return 'That warning is already closed.';
   if (message.includes('REASON_MIN_LENGTH_10')) return 'Give a reason of at least 10 characters.';
-  return 'Something went wrong. Please try again.';
+  return unexpected(message, 'attendance/shortage');
 }
 
 export async function runEvaluation(): Promise<{ error: string | null; summary?: string }> {

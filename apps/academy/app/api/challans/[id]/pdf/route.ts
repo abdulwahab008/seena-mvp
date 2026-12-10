@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { buildChallanHtml, challanPayloadSchema } from '@/lib/challan/html';
 import { renderPdf, RendererUnavailableError } from '@/lib/pdf/render';
+import { failed } from '@/lib/observability/api';
 
 // Parents download their own child's challan; staff any challan in their
 // scope. Who may see it is decided in the database (portal_challan_payload),
@@ -15,7 +16,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   const { data, error } = await supabase.rpc('portal_challan_payload', { p_challan_id: id });
   if (error) return NextResponse.json({ error: 'Challan not found.' }, { status: 404 });
   const payload = challanPayloadSchema.safeParse(data);
-  if (!payload.success) return NextResponse.json({ error: 'Challan data is incomplete.' }, { status: 500 });
+  if (!payload.success) return failed('api/challans/[id]/pdf', payload.error, { error: 'Challan data is incomplete.' }, 500);
 
   try {
     const pdf = await renderPdf({ html: buildChallanHtml(payload.data), pageFormat: 'A4', landscape: false });
@@ -27,7 +28,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
       },
     });
   } catch (e) {
-    if (e instanceof RendererUnavailableError) return NextResponse.json({ error: 'PDF rendering is unavailable right now. Use the printable slip.' }, { status: 503 });
+    if (e instanceof RendererUnavailableError) return failed('api/challans/[id]/pdf', e, { error: 'PDF rendering is unavailable right now. Use the printable slip.' }, 503);
     throw e;
   }
 }

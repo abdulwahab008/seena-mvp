@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { disburseSettlementSchema, proposeSettlementSchema, type DisburseSettlementInput, type ProposeSettlementInput } from '@/lib/validation';
+import { unexpected } from '@/lib/observability/unexpected';
 
 const previewSchema = z.object({
   ledger_balance_paisa: z.number(),
@@ -25,7 +26,7 @@ function mapError(message: string): string {
     ['ALREADY_DECIDED', 'You already decided this settlement.'],
     ['FORBIDDEN', 'You do not have permission for this step.'],
   ];
-  return known.find(([k]) => message.includes(k))?.[1] ?? 'Something went wrong. Please try again.';
+  return known.find(([k]) => message.includes(k))?.[1] ?? unexpected(message, 'fees/settlements');
 }
 
 async function enrolmentForGr(grNumber: string): Promise<string | null> {

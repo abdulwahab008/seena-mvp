@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { clearItemSchema, initiateExitSchema, waiveItemSchema } from '@/lib/validation';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
 
 export type ExitState = { error: string | null; message?: string | null; exitId?: string | null };
 
@@ -22,7 +23,7 @@ function mapError(message: string): string {
   if (message.includes('LAST_WORKING_DATE_BEFORE_NOTICE')) return 'The last working date is before the notice date.';
   if (message.includes('FORBIDDEN')) return 'You do not have permission to do that.';
   if (message.includes('EXIT_NOT_FOUND') || message.includes('ITEM_NOT_FOUND') || message.includes('STAFF_NOT_FOUND')) return 'Record not found.';
-  return 'Something went wrong. Please try again.';
+  return unexpected(message, 'staff/exits');
 }
 
 const blank = (v: FormDataEntryValue | null) => (typeof v === 'string' && v.trim() !== '' ? v : undefined);

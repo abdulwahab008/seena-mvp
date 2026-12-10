@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { managerSchema } from './schema';
+import { unexpected } from '@/lib/observability/unexpected';
 
 export async function setManager(input: unknown): Promise<{ error: string | null }> {
   const p = managerSchema.safeParse(input);
@@ -13,7 +14,7 @@ export async function setManager(input: unknown): Promise<{ error: string | null
     if (error.message.includes('REPORTING_CYCLE')) return { error: 'That would make someone report to a person below them.' };
     if (error.message.includes('FORBIDDEN')) return { error: 'Only HR, the principal or the owner can change the org chart.' };
     if (error.message.includes('NOT_FOUND')) return { error: 'That staff member was not found.' };
-    return { error: 'Something went wrong. Try again.' };
+    return { error: unexpected(error.message, 'staff/org-chart', 'Something went wrong. Try again.') };
   }
   revalidatePath('/staff/org-chart');
   return { error: null };

@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
 
 function message(m: string) {
   if (m.includes('FORBIDDEN')) return 'You cannot change this quiz.';
@@ -10,7 +11,7 @@ function message(m: string) {
   if (m.includes('QUIZ_EMPTY')) return 'Add at least one question first.';
   if (m.includes('chk_quiz_window')) return 'The quiz must close after it opens.';
   if (m.includes('chk_quiz_question_correct')) return 'The correct option number is not one of the options.';
-  return 'Something went wrong. Try again.';
+  return unexpected(m, 'quizzes', 'Something went wrong. Try again.');
 }
 
 const quizSchema = z.object({

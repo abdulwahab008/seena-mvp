@@ -3,6 +3,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { buildSeatingChartHtml, buildSeatSlipsHtml, collectSeatingStrings, type SeatingChart } from '@/lib/exams/seating-html';
 import { NASTALIQ_FONT_FAMILY, checkGlyphCoverage, parseCmapRanges, resolveNastaliqFont } from '@/lib/pdf/font';
 import { RendererUnavailableError, renderPdf } from '@/lib/pdf/render';
+import { failed } from '@/lib/observability/api';
 
 /**
  * FR-I09 (the render-seating-chart-pdf function): the hall map (?kind=chart,
@@ -35,7 +36,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     pdf = await renderPdf(doc);
   } catch (cause) {
     const message = cause instanceof RendererUnavailableError ? 'No PDF renderer is available on this server.' : 'Could not render the seating plan.';
-    return NextResponse.json({ error: message }, { status: 503 });
+    return failed('api/seating/[slotId]/pdf', cause, { error: message }, 503);
   }
 
   return new NextResponse(new Uint8Array(pdf), {

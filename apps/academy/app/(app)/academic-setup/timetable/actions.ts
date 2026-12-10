@@ -8,6 +8,7 @@ import {
   createTimetableParallelGroupSchema,
 } from '@/lib/validation';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
 
 export type ActionState = { error: string | null };
 
@@ -35,7 +36,7 @@ function mapError(message: string): string {
   if (message.startsWith('TIMETABLE_HAS_CLASHES')) return `Fix these clashes before publishing: ${message.replace('TIMETABLE_HAS_CLASHES: ', '')}.`;
   if (message.includes('SECTION_SHIFT_MISMATCH')) return "This class is in the other shift. Open that shift's timetable to change it.";
   if (message.includes('FORBIDDEN')) return 'You do not have permission to do that.';
-  return 'Something went wrong.';
+  return unexpected(message, 'academic-setup/timetable', 'Something went wrong.');
 }
 
 export async function createTimetableVersion(

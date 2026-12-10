@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { appraisalCycleSchema, appraisalDisputeSchema, appraisalScoresSchema } from '@/lib/validation';
 import { parseCompetencies } from '@/lib/appraisal/scoring';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
 
 export type AppraisalState = { error: string | null; message?: string | null; id?: string | null };
 
@@ -22,7 +23,7 @@ function mapError(message: string): string {
   if (message.includes('FORBIDDEN')) return 'You do not have permission to do that.';
   if (message.includes('APPRAISAL_NOT_FOUND') || message.includes('CYCLE_NOT_FOUND')) return 'Record not found.';
   if (message.includes('SESSION_NOT_FOUND')) return 'Academic session not found.';
-  return 'Something went wrong. Please try again.';
+  return unexpected(message, 'staff/appraisals');
 }
 
 const blank = (v: FormDataEntryValue | null) => (typeof v === 'string' && v.trim() !== '' ? v : undefined);

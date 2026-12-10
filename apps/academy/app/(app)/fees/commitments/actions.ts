@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
 
 function message(m: string) {
   if (m.includes('FORBIDDEN')) return 'You do not have permission to do this.';
@@ -10,7 +11,7 @@ function message(m: string) {
   if (m.includes('MORE_THAN_OWED')) return 'That is more than the student owes.';
   if (m.includes('ENROLMENT_NOT_FOUND')) return 'That student has no enrolment here.';
   if (m.includes('COMMITMENT_NOT_FOUND')) return 'That promise no longer exists.';
-  return 'Something went wrong. Try again.';
+  return unexpected(m, 'fees/commitments', 'Something went wrong. Try again.');
 }
 
 function refresh() {

@@ -3,6 +3,7 @@ import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import { buildDatesheetHtml, collectDatesheetStrings, type DatesheetPdfRow } from '@/lib/datesheet/html';
 import { NASTALIQ_FONT_FAMILY, checkGlyphCoverage, parseCmapRanges, resolveNastaliqFont } from '@/lib/pdf/font';
 import { RendererUnavailableError, embeddedFontNames, renderPdf, stampPdfTimestamps } from '@/lib/pdf/render';
+import { failed } from '@/lib/observability/api';
 
 /**
  * FR-I04: the PDF of one published datesheet version.
@@ -73,7 +74,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       bytes = stampPdfTimestamps(new Uint8Array(pdf), new Date(version.published_at));
     } catch (cause) {
       const message = cause instanceof RendererUnavailableError ? 'No PDF renderer is available on this server.' : 'Could not render the datesheet.';
-      return NextResponse.json({ error: message }, { status: 503 });
+      return failed('api/datesheets/[versionId]/pdf', cause, { error: message }, 503);
     }
     fonts = embeddedFontNames(bytes);
     const { error: uploadError } = await admin.storage.from('datesheets').upload(path, bytes, { contentType: 'application/pdf', upsert: true });
@@ -85,7 +86,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
   if (wantLink) {
     const { data: signed, error } = await admin.storage.from('datesheets').createSignedUrl(version.pdf_path ?? path, SEVEN_DAYS);
-    if (error || !signed) return NextResponse.json({ error: 'Could not create a download link.' }, { status: 502 });
+    if (error || !signed) return failed('api/datesheets/[versionId]/pdf', error, { error: 'Could not create a download link.' }, 502);
     return NextResponse.json({ url: signed.signedUrl, expiresInSeconds: SEVEN_DAYS, versionNo: version.version_no });
   }
 

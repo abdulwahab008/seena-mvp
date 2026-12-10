@@ -11,6 +11,7 @@ import {
   type PettyCashPaymentInput,
   type PettyCashReplenishInput,
 } from '@/lib/validation';
+import { unexpected } from '@/lib/observability/unexpected';
 
 export type PettyResult = { error: string | null; useVoucher?: boolean };
 
@@ -27,7 +28,7 @@ const MESSAGES: [string, string][] = [
   ['EXPENSE_HEAD_NOT_FOUND', 'That expense head is not available.'],
   ['FORBIDDEN', 'You do not have permission for this step.'],
 ];
-const mapError = (message: string) => MESSAGES.find(([k]) => message.includes(k))?.[1] ?? 'Something went wrong. Please try again.';
+const mapError = (message: string) => MESSAGES.find(([k]) => message.includes(k))?.[1] ?? unexpected(message, 'expenses/petty-cash');
 const toPaisa = (pkr: number) => Math.round(pkr * 100);
 const firstIssue = (e: z.ZodError | undefined) => e?.issues[0]?.message ?? 'Invalid input.';
 

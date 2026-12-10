@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { lessonPlanSchema, type LessonPlanInput } from '@/lib/validation';
+import { unexpected } from '@/lib/observability/unexpected';
 
 type Result = { error: string | null };
 
@@ -12,7 +13,7 @@ function mapError(message: string): string {
   if (message.includes('TOPIC_NOT_IN_SYLLABUS')) return 'One of the topics is not in this subject\'s syllabus.';
   if (message.includes('FORBIDDEN')) return 'You are not assigned to this section and subject.';
   if (message.includes('TEXT_TOO_LONG')) return 'Objectives and resources can be at most 1000 characters.';
-  return 'Something went wrong. Please try again.';
+  return unexpected(message, 'lesson-plans');
 }
 
 export async function createPlan(input: LessonPlanInput): Promise<Result> {
