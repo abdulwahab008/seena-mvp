@@ -2,7 +2,7 @@
 -- the signed-in person's decision. A number is only shown to someone who can act on it: the role,
 -- the campus, "not your own request" and "whose turn is it" all follow the deciding functions.
 begin;
-select plan(27);
+select plan(31);
 
 select public.provision_tenant('test-audit-219-co', 'Audit Inbox 219 Co', 'owner@audit219.test');
 select id as tenant_id from public.tenant where slug = 'test-audit-219-co' \gset
@@ -151,6 +151,16 @@ select is(
   array['staff_leave', 'staff_qualification'],
   'an HR manager is given exactly the two queues they decide'
 );
+
+-- ── The Today lists let the owner in by role, as the figures above them already did ──────────
+select json_build_object('tenant_id', :'tenant_id', 'app_role', 'owner', 'sub', :'owner_uid')::text as owner_no_campus_claims \gset
+select set_config('request.jwt.claims', :'owner_no_campus_claims', true);
+select lives_ok(format($$ select * from public.fn_unmarked_sections(%L) $$, :'campus_a'), 'an owner whose sign-in carries no campus can still open the unmarked sections of their school');
+select lives_ok(format($$ select * from public.fn_today_absentees(%L) $$, :'campus_b'), 'and the absentees, at any of its campuses');
+select set_config('request.jwt.claims', :'principal_claims', true);
+select throws_ok(format($$ select * from public.fn_unmarked_sections(%L) $$, :'campus_b'), '42501', 'FORBIDDEN', 'a principal is still held to their own campus');
+select set_config('request.jwt.claims', json_build_object('tenant_id', gen_random_uuid(), 'app_role', 'owner', 'sub', gen_random_uuid())::text, true);
+select throws_ok(format($$ select * from public.fn_unmarked_sections(%L) $$, :'campus_a'), '42501', 'FORBIDDEN', 'the owner of another school is refused');
 
 -- ── It is not open to people who are not signed in ───────────────────────────────────────────
 reset role;

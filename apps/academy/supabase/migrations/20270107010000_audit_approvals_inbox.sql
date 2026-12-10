@@ -268,3 +268,20 @@ create index if not exists idx_staff_qualification_pending on public.staff_quali
 create index if not exists idx_timetable_substitution_review on public.timetable_substitution (campus_id) where status = 'review';
 create index if not exists idx_hostel_mess_off_pending on public.hostel_mess_off (campus_id, ends_on) where status = 'pending';
 create index if not exists idx_no_dues_clearance_cleared on public.no_dues_clearance (enrolment_id) where status = 'cleared';
+
+-- The leadership "Today" lists (sections that have not marked, students absent) refused an owner
+-- whose sign-in carried no campus: an owner created after their campus is not linked to it, and
+-- the page then showed its figures but "could not load" the two lists. Everywhere else the owner
+-- and the super admin are let in by their role for any campus of their own school, and the view
+-- behind the figures already does that. The check now does the same; principals and vice
+-- principals are still held to their own campuses.
+create or replace function app.fn_can_see_principal_today(p_campus_id uuid)
+returns boolean
+language sql
+stable
+set search_path = ''
+as $$
+  select app.auth_role() in ('owner', 'super_admin', 'principal', 'vice_principal')
+     and (app.auth_role() in ('owner', 'super_admin') or p_campus_id = any(app.auth_campus_ids()))
+     and exists (select 1 from public.campus c where c.id = p_campus_id and c.tenant_id = app.auth_tenant_id());
+$$;
