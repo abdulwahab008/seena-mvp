@@ -17,11 +17,143 @@ concurrency:
   group: ci-academy-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
+# Four kinds of check, run side by side so that the slowest one sets the waiting time and not the
+# sum of all of them. The last job, "academy", passes only when every other job has: require that
+# one in branch protection.
+
 jobs:
-  academy:
-    name: academy — typecheck, unit, db, e2e
+  static:
+    name: academy · types, lint, unit tests, migration rules
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
+    steps:
+      # The whole history: the migration check compares this branch with the one it will be merged into.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # apps/academy/docs/migrations.md. On a pull request it also checks that no merged migration
+      # was edited and that every new file sorts after the newest one on the target branch.
+      - name: Migration rules
+        working-directory: apps/academy
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ -n "$BASE_REF" ]; then
+            node scripts/check-migrations.mjs --base "origin/$BASE_REF"
+          else
+            node scripts/check-migrations.mjs
+          fi
+
+      - name: Typecheck
+        working-directory: apps/academy
+        run: pnpm run typecheck
+
+      - name: Lint
+        working-directory: apps/academy
+        run: pnpm run lint
+
+      - name: Unit tests (vitest)
+        working-directory: apps/academy
+        run: pnpm run test
+
+  database:
+    name: academy · database tests, database types
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.72.7
+
+      - name: Start local Supabase and apply migrations
+        working-directory: apps/academy
+        run: |
+          supabase start
+          supabase db reset
+
+      - name: Database tests (pgTAP)
+        working-directory: apps/academy
+        run: pnpm run db:test
+
+      # lib/database.types.ts tells TypeScript what the database looks like. When a migration
+      # changes a table or a function and the file is not brought up to date, the type check passes
+      # against a schema that no longer exists. This compares the file with the database just
+      # built: the same tables, columns, functions, arguments and enum values
+      # (apps/academy/docs/migrations.md, "The types file"). To fix: `pnpm db:types`, then commit.
+      - name: Database types match the database
+        working-directory: apps/academy
+        run: pnpm run check:db-types
+
+  pdf:
+    name: academy · PDFs with the production browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # The Urdu face that PDFs are printed with ships with the app (apps/academy/assets/fonts),
+      # exactly as in production, so no font is installed here: a font present only on this
+      # machine would let the tests pass while production has none.
+
+      # Installed for the system libraries a browser needs; the test below starts the production
+      # browser, not this one.
+      - name: Install Playwright browsers
+        working-directory: apps/academy
+        run: npx playwright install --with-deps chromium
+
+      # Production prints PDFs with playwright-core driving @sparticuz/chromium; the end-to-end
+      # tests use Playwright's own browser. The two packages are pinned and must be upgraded
+      # as a pair, and this is the step that proves the pair still works: it starts the production
+      # browser and prints real documents with it (Urdu, a batch, a sealed page, a time limit).
+      - name: PDF renderer with the production browser
+        working-directory: apps/academy
+        run: pnpm run test:pdf-production
+
+  e2e:
+    name: academy · browser tests (${{ matrix.shard }} of 4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      # One part failing must not hide what the others would have said.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
 
@@ -67,35 +199,9 @@ jobs:
           # A non-empty key makes the password-reset flow attempt a send (which fails neutrally with no network); unset it reports "not configured".
           echo "RESEND_API_KEY=ci-dummy-not-a-credential" >> .env.local
 
-      - name: Typecheck
-        working-directory: apps/academy
-        run: pnpm run typecheck
-
-      - name: Unit tests (vitest)
-        working-directory: apps/academy
-        run: pnpm run test
-
-      - name: Database tests (pgTAP)
-        working-directory: apps/academy
-        run: pnpm run db:test
-
-      # The Urdu face that PDFs are printed with ships with the app (apps/academy/assets/fonts),
-      # exactly as in production, so no font is installed here: a font present only on this
-      # machine would let the tests pass while production has none.
-
       - name: Install Playwright browsers
         working-directory: apps/academy
         run: npx playwright install --with-deps chromium
-
-      # Production prints PDFs with playwright-core driving @sparticuz/chromium; the end-to-end
-      # tests below use Playwright's own browser. The two packages are pinned and must be upgraded
-      # as a pair, and this is the step that proves the pair still works: it starts the production
-      # browser and prints real documents with it (Urdu, a batch, a sealed page, a time limit).
-      # Runs after the browser install above because that also installs the system libraries
-      # a browser needs.
-      - name: PDF renderer with the production browser
-        working-directory: apps/academy
-        run: pnpm run test:pdf-production
 
       # --workers=2: this suite is proven to produce mass spurious sign-in
       # failures under default (CPU-count) parallelism against a single
@@ -104,12 +210,42 @@ jobs:
       # locally.
       - name: End-to-end tests
         working-directory: apps/academy
-        run: pnpm run test:e2e -- --workers=2
+        run: pnpm run test:e2e -- --workers=2 --shard=${{ matrix.shard }}/4
+
+      # A failed test is retried (playwright.config.ts). One that then passes leaves the run green;
+      # this names it, as a warning on the run and in the run's summary.
+      - name: Tests that only passed on a retry
+        if: ${{ !cancelled() }}
+        working-directory: apps/academy
+        env:
+          FLAKY_LABEL: part ${{ matrix.shard }} of 4
+        run: node scripts/report-flaky.mjs playwright-results.json
 
       - name: Upload Playwright report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: apps/academy/playwright-report/
           retention-days: 7
+
+  # The one result to look at, and the one to require before a merge. It keeps the name the single
+  # job had before the checks were split.
+  academy:
+    name: academy — typecheck, unit, db, e2e
+    if: ${{ always() }}
+    needs: [static, database, pdf, e2e]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every check passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "static, database, pdf, e2e: $RESULTS"
+          for result in $RESULTS; do
+            if [ "$result" != "success" ]; then
+              echo "::error::At least one check did not pass ($RESULTS)."
+              exit 1
+            fi
+          done

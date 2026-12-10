@@ -15,17 +15,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      configure_worker_endpoint: {
-        Args: { p_base_url: string; p_worker_secret: string }
-        Returns: string
-      }
-      ensure_schedules: {
-        Args: never
-        Returns: {
-          action: string
-          jobname: string
-        }[]
-      }
       graphql: {
         Args: {
           extensions?: Json
@@ -5009,39 +4998,6 @@ export type Database = {
           },
         ]
       }
-      platform_audit_log: {
-        Row: {
-          action: Database['public']['Enums']['audit_action']
-          actor_user_id: string | null
-          after: Json | null
-          before: Json | null
-          db_role: string
-          id: string
-          occurred_at: string
-          table_name: string
-        }
-        Insert: {
-          action: Database['public']['Enums']['audit_action']
-          actor_user_id?: string | null
-          after?: Json | null
-          before?: Json | null
-          db_role?: string
-          id?: string
-          occurred_at?: string
-          table_name: string
-        }
-        Update: {
-          action?: Database['public']['Enums']['audit_action']
-          actor_user_id?: string | null
-          after?: Json | null
-          before?: Json | null
-          db_role?: string
-          id?: string
-          occurred_at?: string
-          table_name?: string
-        }
-        Relationships: []
-      }
       audit_chain_verification: {
         Row: {
           broken_audit_log_id: string | null
@@ -5238,177 +5194,6 @@ export type Database = {
         }
         Relationships: []
       }
-      audit_log_2026_10: {
-        Row: {
-          action: Database['public']['Enums']['audit_action']
-          actor_role: Database['public']['Enums']['app_role'] | null
-          actor_user_id: string | null
-          after: Json | null
-          before: Json | null
-          campus_id: string | null
-          changed_columns: string[] | null
-          effective_actor_user_id: string | null
-          id: string
-          impersonation_session_id: string | null
-          occurred_at: string
-          prev_hash: string | null
-          row_hash: string | null
-          row_id: string | null
-          table_name: string
-          tenant_id: string
-        }
-        Insert: {
-          action: Database['public']['Enums']['audit_action']
-          actor_role?: Database['public']['Enums']['app_role'] | null
-          actor_user_id?: string | null
-          after?: Json | null
-          before?: Json | null
-          campus_id?: string | null
-          changed_columns?: string[] | null
-          effective_actor_user_id?: string | null
-          id?: string
-          impersonation_session_id?: string | null
-          occurred_at?: string
-          prev_hash?: string | null
-          row_hash?: string | null
-          row_id?: string | null
-          table_name: string
-          tenant_id: string
-        }
-        Update: {
-          action?: Database['public']['Enums']['audit_action']
-          actor_role?: Database['public']['Enums']['app_role'] | null
-          actor_user_id?: string | null
-          after?: Json | null
-          before?: Json | null
-          campus_id?: string | null
-          changed_columns?: string[] | null
-          effective_actor_user_id?: string | null
-          id?: string
-          impersonation_session_id?: string | null
-          occurred_at?: string
-          prev_hash?: string | null
-          row_hash?: string | null
-          row_id?: string | null
-          table_name?: string
-          tenant_id?: string
-        }
-        Relationships: []
-      }
-      audit_log_2026_11: {
-        Row: {
-          action: Database['public']['Enums']['audit_action']
-          actor_role: Database['public']['Enums']['app_role'] | null
-          actor_user_id: string | null
-          after: Json | null
-          before: Json | null
-          campus_id: string | null
-          changed_columns: string[] | null
-          effective_actor_user_id: string | null
-          id: string
-          impersonation_session_id: string | null
-          occurred_at: string
-          prev_hash: string | null
-          row_hash: string | null
-          row_id: string | null
-          table_name: string
-          tenant_id: string
-        }
-        Insert: {
-          action: Database['public']['Enums']['audit_action']
-          actor_role?: Database['public']['Enums']['app_role'] | null
-          actor_user_id?: string | null
-          after?: Json | null
-          before?: Json | null
-          campus_id?: string | null
-          changed_columns?: string[] | null
-          effective_actor_user_id?: string | null
-          id?: string
-          impersonation_session_id?: string | null
-          occurred_at?: string
-          prev_hash?: string | null
-          row_hash?: string | null
-          row_id?: string | null
-          table_name: string
-          tenant_id: string
-        }
-        Update: {
-          action?: Database['public']['Enums']['audit_action']
-          actor_role?: Database['public']['Enums']['app_role'] | null
-          actor_user_id?: string | null
-          after?: Json | null
-          before?: Json | null
-          campus_id?: string | null
-          changed_columns?: string[] | null
-          effective_actor_user_id?: string | null
-          id?: string
-          impersonation_session_id?: string | null
-          occurred_at?: string
-          prev_hash?: string | null
-          row_hash?: string | null
-          row_id?: string | null
-          table_name?: string
-          tenant_id?: string
-        }
-        Relationships: []
-      }
-      audit_log_2026_12: {
-        Row: {
-          action: Database['public']['Enums']['audit_action']
-          actor_role: Database['public']['Enums']['app_role'] | null
-          actor_user_id: string | null
-          after: Json | null
-          before: Json | null
-          campus_id: string | null
-          changed_columns: string[] | null
-          effective_actor_user_id: string | null
-          id: string
-          impersonation_session_id: string | null
-          occurred_at: string
-          prev_hash: string | null
-          row_hash: string | null
-          row_id: string | null
-          table_name: string
-          tenant_id: string
-        }
-        Insert: {
-          action: Database['public']['Enums']['audit_action']
-          actor_role?: Database['public']['Enums']['app_role'] | null
-          actor_user_id?: string | null
-          after?: Json | null
-          before?: Json | null
-          campus_id?: string | null
-          changed_columns?: string[] | null
-          effective_actor_user_id?: string | null
-          id?: string
-          impersonation_session_id?: string | null
-          occurred_at?: string
-          prev_hash?: string | null
-          row_hash?: string | null
-          row_id?: string | null
-          table_name: string
-          tenant_id: string
-        }
-        Update: {
-          action?: Database['public']['Enums']['audit_action']
-          actor_role?: Database['public']['Enums']['app_role'] | null
-          actor_user_id?: string | null
-          after?: Json | null
-          before?: Json | null
-          campus_id?: string | null
-          changed_columns?: string[] | null
-          effective_actor_user_id?: string | null
-          id?: string
-          impersonation_session_id?: string | null
-          occurred_at?: string
-          prev_hash?: string | null
-          row_hash?: string | null
-          row_id?: string | null
-          table_name?: string
-          tenant_id?: string
-        }
-        Relationships: []
-      }
       audit_log_default: {
         Row: {
           action: Database['public']['Enums']['audit_action']
@@ -5417,6 +5202,7 @@ export type Database = {
           after: Json | null
           before: Json | null
           campus_id: string | null
+          chain_seq: number | null
           changed_columns: string[] | null
           effective_actor_user_id: string | null
           id: string
@@ -5435,6 +5221,7 @@ export type Database = {
           after?: Json | null
           before?: Json | null
           campus_id?: string | null
+          chain_seq?: number | null
           changed_columns?: string[] | null
           effective_actor_user_id?: string | null
           id?: string
@@ -5453,6 +5240,7 @@ export type Database = {
           after?: Json | null
           before?: Json | null
           campus_id?: string | null
+          chain_seq?: number | null
           changed_columns?: string[] | null
           effective_actor_user_id?: string | null
           id?: string
@@ -5860,6 +5648,88 @@ export type Database = {
             referencedColumns: ['id']
           },
         ]
+      }
+      behaviour_rating: {
+        Row: {
+          campus_id: string
+          enrolment_id: string
+          exam_term_id: string
+          id: string
+          rated_at: string
+          rated_by: string | null
+          rating: string
+          tenant_id: string
+          trait_id: string
+        }
+        Insert: {
+          campus_id: string
+          enrolment_id: string
+          exam_term_id: string
+          id?: string
+          rated_at?: string
+          rated_by?: string | null
+          rating: string
+          tenant_id: string
+          trait_id: string
+        }
+        Update: {
+          campus_id?: string
+          enrolment_id?: string
+          exam_term_id?: string
+          id?: string
+          rated_at?: string
+          rated_by?: string | null
+          rating?: string
+          tenant_id?: string
+          trait_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'behaviour_rating_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'enrolment'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'behaviour_rating_exam_term_id_fkey'
+            columns: ['exam_term_id']
+            isOneToOne: false
+            referencedRelation: 'exam_term'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'behaviour_rating_trait_id_fkey'
+            columns: ['trait_id']
+            isOneToOne: false
+            referencedRelation: 'behaviour_trait'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      behaviour_trait: {
+        Row: {
+          id: string
+          is_active: boolean
+          name: string
+          sort_order: number
+          tenant_id: string
+        }
+        Insert: {
+          id?: string
+          is_active?: boolean
+          name: string
+          sort_order?: number
+          tenant_id: string
+        }
+        Update: {
+          id?: string
+          is_active?: boolean
+          name?: string
+          sort_order?: number
+          tenant_id?: string
+        }
+        Relationships: []
       }
       bell_calendar_rule: {
         Row: {
@@ -6875,12 +6745,6 @@ export type Database = {
           },
         ]
       }
-      campus_class_level: {
-        Row: { campus_id: string; class_level_id: string; is_offered: boolean; last_period: number | null; tenant_id: string }
-        Insert: { campus_id: string; class_level_id: string; is_offered?: boolean; last_period?: number | null; tenant_id: string }
-        Update: { campus_id?: string; class_level_id?: string; is_offered?: boolean; last_period?: number | null; tenant_id?: string }
-        Relationships: []
-      }
       campus: {
         Row: {
           address_line: string | null
@@ -7068,6 +6932,12 @@ export type Database = {
             referencedColumns: ['user_id']
           },
         ]
+      }
+      campus_class_level: {
+        Row: { campus_id: string; class_level_id: string; is_offered: boolean; last_period: number | null; tenant_id: string }
+        Insert: { campus_id: string; class_level_id: string; is_offered?: boolean; last_period?: number | null; tenant_id: string }
+        Update: { campus_id?: string; class_level_id?: string; is_offered?: boolean; last_period?: number | null; tenant_id?: string }
+        Relationships: []
       }
       campus_event: {
         Row: {
@@ -7398,6 +7268,93 @@ export type Database = {
           },
         ]
       }
+      campus_transfer: {
+        Row: {
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+          enrolment_id: string
+          from_campus_id: string
+          id: string
+          reason: string
+          requested_at: string
+          requested_by: string | null
+          status: string
+          student_id: string
+          tenant_id: string
+          to_campus_id: string
+          to_section_id: string
+        }
+        Insert: {
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          enrolment_id: string
+          from_campus_id: string
+          id?: string
+          reason: string
+          requested_at?: string
+          requested_by?: string | null
+          status?: string
+          student_id: string
+          tenant_id: string
+          to_campus_id: string
+          to_section_id: string
+        }
+        Update: {
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          enrolment_id?: string
+          from_campus_id?: string
+          id?: string
+          reason?: string
+          requested_at?: string
+          requested_by?: string | null
+          status?: string
+          student_id?: string
+          tenant_id?: string
+          to_campus_id?: string
+          to_section_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'campus_transfer_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'enrolment'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'campus_transfer_from_campus_id_fkey'
+            columns: ['from_campus_id']
+            isOneToOne: false
+            referencedRelation: 'campus'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'campus_transfer_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'student'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'campus_transfer_to_campus_id_fkey'
+            columns: ['to_campus_id']
+            isOneToOne: false
+            referencedRelation: 'campus'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'campus_transfer_to_section_id_fkey'
+            columns: ['to_section_id']
+            isOneToOne: false
+            referencedRelation: 'class_section'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       cash_book_day: {
         Row: {
           book_date: string
@@ -7456,139 +7413,6 @@ export type Database = {
           },
           {
             foreignKeyName: 'cash_book_day_tenant_id_fkey'
-            columns: ['tenant_id']
-            isOneToOne: false
-            referencedRelation: 'tenant'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      census_cell: {
-        Row: {
-          dimension_key: Json
-          metric: string
-          run_id: string
-          value: number
-        }
-        Insert: {
-          dimension_key: Json
-          metric: string
-          run_id: string
-          value: number
-        }
-        Update: {
-          dimension_key?: Json
-          metric?: string
-          run_id?: string
-          value?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'census_cell_run_id_fkey'
-            columns: ['run_id']
-            isOneToOne: false
-            referencedRelation: 'census_return_run'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      census_framework_spec: {
-        Row: {
-          cell_spec: Json
-          display_name: string
-          framework: string
-          output_format: string
-        }
-        Insert: {
-          cell_spec: Json
-          display_name: string
-          framework: string
-          output_format: string
-        }
-        Update: {
-          cell_spec?: Json
-          display_name?: string
-          framework?: string
-          output_format?: string
-        }
-        Relationships: []
-      }
-      census_return_run: {
-        Row: {
-          campus_id: string
-          cells_digest: string | null
-          census_date: string
-          file_path: string | null
-          file_sha256: string | null
-          framework: string
-          generated_at: string
-          generated_by: string | null
-          id: string
-          incomplete: boolean
-          reconciliation_ok: boolean | null
-          status: string
-          tenant_id: string
-          total_students: number | null
-          unknown_age_count: number
-        }
-        Insert: {
-          campus_id: string
-          cells_digest?: string | null
-          census_date: string
-          file_path?: string | null
-          file_sha256?: string | null
-          framework: string
-          generated_at?: string
-          generated_by?: string | null
-          id?: string
-          incomplete?: boolean
-          reconciliation_ok?: boolean | null
-          status?: string
-          tenant_id: string
-          total_students?: number | null
-          unknown_age_count?: number
-        }
-        Update: {
-          campus_id?: string
-          cells_digest?: string | null
-          census_date?: string
-          file_path?: string | null
-          file_sha256?: string | null
-          framework?: string
-          generated_at?: string
-          generated_by?: string | null
-          id?: string
-          incomplete?: boolean
-          reconciliation_ok?: boolean | null
-          status?: string
-          tenant_id?: string
-          total_students?: number | null
-          unknown_age_count?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'census_return_run_campus_id_fkey'
-            columns: ['campus_id']
-            isOneToOne: false
-            referencedRelation: 'campus'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'census_return_run_campus_id_fkey'
-            columns: ['campus_id']
-            isOneToOne: false
-            referencedRelation: 'v_principal_today'
-            referencedColumns: ['campus_id']
-          },
-          {
-            foreignKeyName: 'census_return_run_framework_fkey'
-            columns: ['framework']
-            isOneToOne: false
-            referencedRelation: 'census_framework_spec'
-            referencedColumns: ['framework']
-          },
-          {
-            foreignKeyName: 'census_return_run_tenant_id_fkey'
             columns: ['tenant_id']
             isOneToOne: false
             referencedRelation: 'tenant'
@@ -7763,6 +7587,139 @@ export type Database = {
             columns: ['session_id']
             isOneToOne: false
             referencedRelation: 'cash_counter_session'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      census_cell: {
+        Row: {
+          dimension_key: Json
+          metric: string
+          run_id: string
+          value: number
+        }
+        Insert: {
+          dimension_key: Json
+          metric: string
+          run_id: string
+          value: number
+        }
+        Update: {
+          dimension_key?: Json
+          metric?: string
+          run_id?: string
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'census_cell_run_id_fkey'
+            columns: ['run_id']
+            isOneToOne: false
+            referencedRelation: 'census_return_run'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      census_framework_spec: {
+        Row: {
+          cell_spec: Json
+          display_name: string
+          framework: string
+          output_format: string
+        }
+        Insert: {
+          cell_spec: Json
+          display_name: string
+          framework: string
+          output_format: string
+        }
+        Update: {
+          cell_spec?: Json
+          display_name?: string
+          framework?: string
+          output_format?: string
+        }
+        Relationships: []
+      }
+      census_return_run: {
+        Row: {
+          campus_id: string
+          cells_digest: string | null
+          census_date: string
+          file_path: string | null
+          file_sha256: string | null
+          framework: string
+          generated_at: string
+          generated_by: string | null
+          id: string
+          incomplete: boolean
+          reconciliation_ok: boolean | null
+          status: string
+          tenant_id: string
+          total_students: number | null
+          unknown_age_count: number
+        }
+        Insert: {
+          campus_id: string
+          cells_digest?: string | null
+          census_date: string
+          file_path?: string | null
+          file_sha256?: string | null
+          framework: string
+          generated_at?: string
+          generated_by?: string | null
+          id?: string
+          incomplete?: boolean
+          reconciliation_ok?: boolean | null
+          status?: string
+          tenant_id: string
+          total_students?: number | null
+          unknown_age_count?: number
+        }
+        Update: {
+          campus_id?: string
+          cells_digest?: string | null
+          census_date?: string
+          file_path?: string | null
+          file_sha256?: string | null
+          framework?: string
+          generated_at?: string
+          generated_by?: string | null
+          id?: string
+          incomplete?: boolean
+          reconciliation_ok?: boolean | null
+          status?: string
+          tenant_id?: string
+          total_students?: number | null
+          unknown_age_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'census_return_run_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'campus'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'census_return_run_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
+            foreignKeyName: 'census_return_run_framework_fkey'
+            columns: ['framework']
+            isOneToOne: false
+            referencedRelation: 'census_framework_spec'
+            referencedColumns: ['framework']
+          },
+          {
+            foreignKeyName: 'census_return_run_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
             referencedColumns: ['id']
           },
         ]
@@ -8602,6 +8559,66 @@ export type Database = {
           },
         ]
       }
+      challan_series: {
+        Row: {
+          campus_id: string
+          created_at: string
+          series_no: number
+          session_id: string
+          tenant_id: string
+        }
+        Insert: {
+          campus_id: string
+          created_at?: string
+          series_no: number
+          session_id: string
+          tenant_id: string
+        }
+        Update: {
+          campus_id?: string
+          created_at?: string
+          series_no?: number
+          session_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'challan_series_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'campus'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'challan_series_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
+            foreignKeyName: 'challan_series_session_id_fkey'
+            columns: ['session_id']
+            isOneToOne: false
+            referencedRelation: 'academic_session'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'challan_series_session_id_fkey'
+            columns: ['session_id']
+            isOneToOne: false
+            referencedRelation: 'v_session_month_index'
+            referencedColumns: ['session_id']
+          },
+          {
+            foreignKeyName: 'challan_series_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       challan_template: {
         Row: {
           bank_account_no: string
@@ -8899,81 +8916,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: 'tenant'
             referencedColumns: ['id']
-          },
-        ]
-      }
-      curriculum_stage: {
-        Row: {
-          created_at: string
-          id: string
-          name: string
-          tenant_id: string
-        }
-        Insert: {
-          created_at?: string
-          id?: string
-          name: string
-          tenant_id: string
-        }
-        Update: {
-          created_at?: string
-          id?: string
-          name?: string
-          tenant_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "curriculum_stage_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenant"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      curriculum_stage_subject: {
-        Row: {
-          elective_bucket: number | null
-          stage_id: string
-          subject_id: string
-          tenant_id: string
-          weekly_periods: number
-        }
-        Insert: {
-          elective_bucket?: number | null
-          stage_id: string
-          subject_id: string
-          tenant_id: string
-          weekly_periods: number
-        }
-        Update: {
-          elective_bucket?: number | null
-          stage_id?: string
-          subject_id?: string
-          tenant_id?: string
-          weekly_periods?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "curriculum_stage_subject_stage_id_fkey"
-            columns: ["stage_id"]
-            isOneToOne: false
-            referencedRelation: "curriculum_stage"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "curriculum_stage_subject_subject_id_fkey"
-            columns: ["subject_id"]
-            isOneToOne: false
-            referencedRelation: "subject"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "curriculum_stage_subject_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenant"
-            referencedColumns: ["id"]
           },
         ]
       }
@@ -9276,6 +9218,112 @@ export type Database = {
           },
         ]
       }
+      class_test: {
+        Row: {
+          campus_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          results_sent_at: string | null
+          section_id: string
+          subject_id: string | null
+          tenant_id: string
+          test_date: string
+          title: string
+          total_marks: number
+        }
+        Insert: {
+          campus_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          results_sent_at?: string | null
+          section_id: string
+          subject_id?: string | null
+          tenant_id: string
+          test_date: string
+          title: string
+          total_marks: number
+        }
+        Update: {
+          campus_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          results_sent_at?: string | null
+          section_id?: string
+          subject_id?: string | null
+          tenant_id?: string
+          test_date?: string
+          title?: string
+          total_marks?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'class_test_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'campus'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'class_test_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'class_section'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'class_test_subject_id_fkey'
+            columns: ['subject_id']
+            isOneToOne: false
+            referencedRelation: 'subject'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      class_test_mark: {
+        Row: {
+          absent: boolean
+          marks: number | null
+          student_id: string
+          tenant_id: string
+          test_id: string
+          updated_at: string
+        }
+        Insert: {
+          absent?: boolean
+          marks?: number | null
+          student_id: string
+          tenant_id: string
+          test_id: string
+          updated_at?: string
+        }
+        Update: {
+          absent?: boolean
+          marks?: number | null
+          student_id?: string
+          tenant_id?: string
+          test_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'class_test_mark_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'student'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'class_test_mark_test_id_fkey'
+            columns: ['test_id']
+            isOneToOne: false
+            referencedRelation: 'class_test'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       clearance_item_template: {
         Row: {
           is_mandatory: boolean
@@ -9307,6 +9355,121 @@ export type Database = {
             columns: ['tenant_id']
             isOneToOne: false
             referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      coaching_batch: {
+        Row: {
+          campus_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          is_active: boolean
+          monthly_fee_paisa: number
+          name: string
+          schedule: string | null
+          subject: string | null
+          teacher_staff_id: string | null
+          tenant_id: string
+        }
+        Insert: {
+          campus_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean
+          monthly_fee_paisa?: number
+          name: string
+          schedule?: string | null
+          subject?: string | null
+          teacher_staff_id?: string | null
+          tenant_id: string
+        }
+        Update: {
+          campus_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean
+          monthly_fee_paisa?: number
+          name?: string
+          schedule?: string | null
+          subject?: string | null
+          teacher_staff_id?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'coaching_batch_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'campus'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'coaching_batch_teacher_staff_id_fkey'
+            columns: ['teacher_staff_id']
+            isOneToOne: false
+            referencedRelation: 'staff'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      coaching_enrolment: {
+        Row: {
+          batch_id: string
+          campus_id: string
+          created_at: string
+          created_by: string | null
+          ends_on: string | null
+          id: string
+          starts_on: string
+          student_id: string
+          tenant_id: string
+        }
+        Insert: {
+          batch_id: string
+          campus_id: string
+          created_at?: string
+          created_by?: string | null
+          ends_on?: string | null
+          id?: string
+          starts_on?: string
+          student_id: string
+          tenant_id: string
+        }
+        Update: {
+          batch_id?: string
+          campus_id?: string
+          created_at?: string
+          created_by?: string | null
+          ends_on?: string | null
+          id?: string
+          starts_on?: string
+          student_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'coaching_enrolment_batch_id_fkey'
+            columns: ['batch_id']
+            isOneToOne: false
+            referencedRelation: 'coaching_batch'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'coaching_enrolment_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'campus'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'coaching_enrolment_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'student'
             referencedColumns: ['id']
           },
         ]
@@ -10174,6 +10337,81 @@ export type Database = {
           },
         ]
       }
+      curriculum_stage: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          tenant_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "curriculum_stage_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      curriculum_stage_subject: {
+        Row: {
+          elective_bucket: number | null
+          stage_id: string
+          subject_id: string
+          tenant_id: string
+          weekly_periods: number
+        }
+        Insert: {
+          elective_bucket?: number | null
+          stage_id: string
+          subject_id: string
+          tenant_id: string
+          weekly_periods: number
+        }
+        Update: {
+          elective_bucket?: number | null
+          stage_id?: string
+          subject_id?: string
+          tenant_id?: string
+          weekly_periods?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "curriculum_stage_subject_stage_id_fkey"
+            columns: ["stage_id"]
+            isOneToOne: false
+            referencedRelation: "curriculum_stage"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "curriculum_stage_subject_subject_id_fkey"
+            columns: ["subject_id"]
+            isOneToOne: false
+            referencedRelation: "subject"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "curriculum_stage_subject_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       data_export_request: {
         Row: {
           attempts: number
@@ -10773,6 +11011,74 @@ export type Database = {
         }
         Relationships: []
       }
+      discussion_reply: {
+        Row: {
+          author_id: string
+          body: string
+          created_at: string
+          id: string
+          tenant_id: string
+          thread_id: string
+        }
+        Insert: {
+          author_id?: string
+          body: string
+          created_at?: string
+          id?: string
+          tenant_id: string
+          thread_id: string
+        }
+        Update: {
+          author_id?: string
+          body?: string
+          created_at?: string
+          id?: string
+          tenant_id?: string
+          thread_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'discussion_reply_thread_id_fkey'
+            columns: ['thread_id']
+            isOneToOne: false
+            referencedRelation: 'discussion_thread'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      discussion_thread: {
+        Row: {
+          author_id: string
+          body: string
+          created_at: string
+          id: string
+          last_activity_at: string
+          reply_count: number
+          tenant_id: string
+          title: string
+        }
+        Insert: {
+          author_id?: string
+          body: string
+          created_at?: string
+          id?: string
+          last_activity_at?: string
+          reply_count?: number
+          tenant_id: string
+          title: string
+        }
+        Update: {
+          author_id?: string
+          body?: string
+          created_at?: string
+          id?: string
+          last_activity_at?: string
+          reply_count?: number
+          tenant_id?: string
+          title?: string
+        }
+        Relationships: []
+      }
       document_type_policy: {
         Row: {
           applies_to_contract_types: string[]
@@ -10801,6 +11107,149 @@ export type Database = {
             columns: ['tenant_id']
             isOneToOne: false
             referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      donation: {
+        Row: {
+          amount_paisa: number
+          created_at: string
+          created_by: string | null
+          donor_id: string
+          id: string
+          mode: string
+          purpose: string
+          received_on: string
+          reference: string | null
+          tenant_id: string
+        }
+        Insert: {
+          amount_paisa: number
+          created_at?: string
+          created_by?: string | null
+          donor_id: string
+          id?: string
+          mode: string
+          purpose?: string
+          received_on?: string
+          reference?: string | null
+          tenant_id: string
+        }
+        Update: {
+          amount_paisa?: number
+          created_at?: string
+          created_by?: string | null
+          donor_id?: string
+          id?: string
+          mode?: string
+          purpose?: string
+          received_on?: string
+          reference?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'donation_donor_id_fkey'
+            columns: ['donor_id']
+            isOneToOne: false
+            referencedRelation: 'donor'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      donor: {
+        Row: {
+          cnic: string | null
+          created_at: string
+          email: string | null
+          id: string
+          name: string
+          notes: string | null
+          phone: string | null
+          tenant_id: string
+        }
+        Insert: {
+          cnic?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          name: string
+          notes?: string | null
+          phone?: string | null
+          tenant_id: string
+        }
+        Update: {
+          cnic?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          name?: string
+          notes?: string | null
+          phone?: string | null
+          tenant_id?: string
+        }
+        Relationships: []
+      }
+      download_item: {
+        Row: {
+          campus_id: string
+          category: string
+          class_level_id: string | null
+          created_at: string
+          id: string
+          mime_type: string
+          original_filename: string
+          section_id: string | null
+          size_bytes: number
+          storage_path: string
+          tenant_id: string
+          title: string
+          uploaded_by: string
+        }
+        Insert: {
+          campus_id: string
+          category: string
+          class_level_id?: string | null
+          created_at?: string
+          id?: string
+          mime_type: string
+          original_filename: string
+          section_id?: string | null
+          size_bytes: number
+          storage_path: string
+          tenant_id: string
+          title: string
+          uploaded_by?: string
+        }
+        Update: {
+          campus_id?: string
+          category?: string
+          class_level_id?: string | null
+          created_at?: string
+          id?: string
+          mime_type?: string
+          original_filename?: string
+          section_id?: string | null
+          size_bytes?: number
+          storage_path?: string
+          tenant_id?: string
+          title?: string
+          uploaded_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'download_item_class_level_id_fkey'
+            columns: ['class_level_id']
+            isOneToOne: false
+            referencedRelation: 'class_level'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'download_item_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'class_section'
             referencedColumns: ['id']
           },
         ]
@@ -13532,466 +13981,6 @@ export type Database = {
           },
         ]
       }
-      gl_account: {
-        Row: {
-          code: string
-          created_at: string
-          id: string
-          is_active: boolean
-          name: string
-          tenant_id: string
-          type: Database['public']['Enums']['gl_account_type']
-        }
-        Insert: {
-          code: string
-          created_at?: string
-          id?: string
-          is_active?: boolean
-          name: string
-          tenant_id: string
-          type: Database['public']['Enums']['gl_account_type']
-        }
-        Update: {
-          code?: string
-          created_at?: string
-          id?: string
-          is_active?: boolean
-          name?: string
-          tenant_id?: string
-          type?: Database['public']['Enums']['gl_account_type']
-        }
-        Relationships: []
-      }
-      fee_installment: {
-        Row: {
-          amount_paisa: number
-          campus_id: string
-          challan_id: string
-          created_at: string
-          created_by: string | null
-          due_date: string
-          id: string
-          seq: number
-          tenant_id: string
-        }
-        Insert: {
-          amount_paisa: number
-          campus_id: string
-          challan_id: string
-          created_at?: string
-          created_by?: string | null
-          due_date: string
-          id?: string
-          seq: number
-          tenant_id: string
-        }
-        Update: {
-          amount_paisa?: number
-          campus_id?: string
-          challan_id?: string
-          created_at?: string
-          created_by?: string | null
-          due_date?: string
-          id?: string
-          seq?: number
-          tenant_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'fee_installment_campus_id_fkey'
-            columns: ['campus_id']
-            isOneToOne: false
-            referencedRelation: 'campus'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'fee_installment_challan_id_fkey'
-            columns: ['challan_id']
-            isOneToOne: false
-            referencedRelation: 'fee_challan'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      campus_transfer: {
-        Row: {
-          decided_at: string | null
-          decided_by: string | null
-          decision_note: string | null
-          enrolment_id: string
-          from_campus_id: string
-          id: string
-          reason: string
-          requested_at: string
-          requested_by: string | null
-          status: string
-          student_id: string
-          tenant_id: string
-          to_campus_id: string
-          to_section_id: string
-        }
-        Insert: {
-          decided_at?: string | null
-          decided_by?: string | null
-          decision_note?: string | null
-          enrolment_id: string
-          from_campus_id: string
-          id?: string
-          reason: string
-          requested_at?: string
-          requested_by?: string | null
-          status?: string
-          student_id: string
-          tenant_id: string
-          to_campus_id: string
-          to_section_id: string
-        }
-        Update: {
-          decided_at?: string | null
-          decided_by?: string | null
-          decision_note?: string | null
-          enrolment_id?: string
-          from_campus_id?: string
-          id?: string
-          reason?: string
-          requested_at?: string
-          requested_by?: string | null
-          status?: string
-          student_id?: string
-          tenant_id?: string
-          to_campus_id?: string
-          to_section_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'campus_transfer_enrolment_id_fkey'
-            columns: ['enrolment_id']
-            isOneToOne: false
-            referencedRelation: 'enrolment'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'campus_transfer_from_campus_id_fkey'
-            columns: ['from_campus_id']
-            isOneToOne: false
-            referencedRelation: 'campus'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'campus_transfer_student_id_fkey'
-            columns: ['student_id']
-            isOneToOne: false
-            referencedRelation: 'student'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'campus_transfer_to_campus_id_fkey'
-            columns: ['to_campus_id']
-            isOneToOne: false
-            referencedRelation: 'campus'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'campus_transfer_to_section_id_fkey'
-            columns: ['to_section_id']
-            isOneToOne: false
-            referencedRelation: 'class_section'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      student_lookup: {
-        Row: {
-          area: string | null
-          created_at: string
-          created_by: string | null
-          id: string
-          is_active: boolean
-          kind: string
-          name: string
-          tenant_id: string
-        }
-        Insert: {
-          area?: string | null
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          is_active?: boolean
-          kind: string
-          name: string
-          tenant_id: string
-        }
-        Update: {
-          area?: string | null
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          is_active?: boolean
-          kind?: string
-          name?: string
-          tenant_id?: string
-        }
-        Relationships: [
-        ]
-      }
-      coaching_batch: {
-        Row: {
-          campus_id: string
-          created_at: string
-          created_by: string | null
-          id: string
-          is_active: boolean
-          monthly_fee_paisa: number
-          name: string
-          schedule: string | null
-          subject: string | null
-          teacher_staff_id: string | null
-          tenant_id: string
-        }
-        Insert: {
-          campus_id: string
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          is_active?: boolean
-          monthly_fee_paisa?: number
-          name: string
-          schedule?: string | null
-          subject?: string | null
-          teacher_staff_id?: string | null
-          tenant_id: string
-        }
-        Update: {
-          campus_id?: string
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          is_active?: boolean
-          monthly_fee_paisa?: number
-          name?: string
-          schedule?: string | null
-          subject?: string | null
-          teacher_staff_id?: string | null
-          tenant_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'coaching_batch_campus_id_fkey'
-            columns: ['campus_id']
-            isOneToOne: false
-            referencedRelation: 'campus'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'coaching_batch_teacher_staff_id_fkey'
-            columns: ['teacher_staff_id']
-            isOneToOne: false
-            referencedRelation: 'staff'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      coaching_enrolment: {
-        Row: {
-          batch_id: string
-          campus_id: string
-          created_at: string
-          created_by: string | null
-          ends_on: string | null
-          id: string
-          starts_on: string
-          student_id: string
-          tenant_id: string
-        }
-        Insert: {
-          batch_id: string
-          campus_id: string
-          created_at?: string
-          created_by?: string | null
-          ends_on?: string | null
-          id?: string
-          starts_on?: string
-          student_id: string
-          tenant_id: string
-        }
-        Update: {
-          batch_id?: string
-          campus_id?: string
-          created_at?: string
-          created_by?: string | null
-          ends_on?: string | null
-          id?: string
-          starts_on?: string
-          student_id?: string
-          tenant_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'coaching_enrolment_batch_id_fkey'
-            columns: ['batch_id']
-            isOneToOne: false
-            referencedRelation: 'coaching_batch'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'coaching_enrolment_campus_id_fkey'
-            columns: ['campus_id']
-            isOneToOne: false
-            referencedRelation: 'campus'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'coaching_enrolment_student_id_fkey'
-            columns: ['student_id']
-            isOneToOne: false
-            referencedRelation: 'student'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      student_vaccination: {
-        Row: {
-          campus_id: string
-          created_at: string
-          created_by: string | null
-          dose_no: number
-          due_on: string | null
-          given_on: string | null
-          id: string
-          notes: string | null
-          student_id: string
-          tenant_id: string
-          vaccine: string
-        }
-        Insert: {
-          campus_id: string
-          created_at?: string
-          created_by?: string | null
-          dose_no?: number
-          due_on?: string | null
-          given_on?: string | null
-          id?: string
-          notes?: string | null
-          student_id: string
-          tenant_id: string
-          vaccine: string
-        }
-        Update: {
-          campus_id?: string
-          created_at?: string
-          created_by?: string | null
-          dose_no?: number
-          due_on?: string | null
-          given_on?: string | null
-          id?: string
-          notes?: string | null
-          student_id?: string
-          tenant_id?: string
-          vaccine?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'student_vaccination_campus_id_fkey'
-            columns: ['campus_id']
-            isOneToOne: false
-            referencedRelation: 'campus'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'student_vaccination_student_id_fkey'
-            columns: ['student_id']
-            isOneToOne: false
-            referencedRelation: 'student'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      result_recheck: {
-        Row: {
-          campus_id: string
-          decided_at: string | null
-          decided_by: string | null
-          enrolment_id: string
-          exam_term_id: string
-          fee_paisa: number
-          id: string
-          marks_after: number | null
-          marks_before: number | null
-          outcome_note: string | null
-          reason: string
-          requested_at: string
-          requested_by: string | null
-          status: string
-          subject_id: string
-          tenant_id: string
-        }
-        Insert: {
-          campus_id: string
-          decided_at?: string | null
-          decided_by?: string | null
-          enrolment_id: string
-          exam_term_id: string
-          fee_paisa?: number
-          id?: string
-          marks_after?: number | null
-          marks_before?: number | null
-          outcome_note?: string | null
-          reason: string
-          requested_at?: string
-          requested_by?: string | null
-          status?: string
-          subject_id: string
-          tenant_id: string
-        }
-        Update: {
-          campus_id?: string
-          decided_at?: string | null
-          decided_by?: string | null
-          enrolment_id?: string
-          exam_term_id?: string
-          fee_paisa?: number
-          id?: string
-          marks_after?: number | null
-          marks_before?: number | null
-          outcome_note?: string | null
-          reason?: string
-          requested_at?: string
-          requested_by?: string | null
-          status?: string
-          subject_id?: string
-          tenant_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'result_recheck_campus_id_fkey'
-            columns: ['campus_id']
-            isOneToOne: false
-            referencedRelation: 'campus'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'result_recheck_enrolment_id_fkey'
-            columns: ['enrolment_id']
-            isOneToOne: false
-            referencedRelation: 'enrolment'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'result_recheck_exam_term_id_fkey'
-            columns: ['exam_term_id']
-            isOneToOne: false
-            referencedRelation: 'exam_term'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'result_recheck_subject_id_fkey'
-            columns: ['subject_id']
-            isOneToOne: false
-            referencedRelation: 'subject'
-            referencedColumns: ['id']
-          },
-        ]
-      }
       external_result: {
         Row: {
           board: string
@@ -14054,1978 +14043,6 @@ export type Database = {
             referencedColumns: ['id']
           },
         ]
-      }
-      behaviour_trait: {
-        Row: {
-          id: string
-          is_active: boolean
-          name: string
-          sort_order: number
-          tenant_id: string
-        }
-        Insert: {
-          id?: string
-          is_active?: boolean
-          name: string
-          sort_order?: number
-          tenant_id: string
-        }
-        Update: {
-          id?: string
-          is_active?: boolean
-          name?: string
-          sort_order?: number
-          tenant_id?: string
-        }
-        Relationships: []
-      }
-      behaviour_rating: {
-        Row: {
-          campus_id: string
-          enrolment_id: string
-          exam_term_id: string
-          id: string
-          rated_at: string
-          rated_by: string | null
-          rating: string
-          tenant_id: string
-          trait_id: string
-        }
-        Insert: {
-          campus_id: string
-          enrolment_id: string
-          exam_term_id: string
-          id?: string
-          rated_at?: string
-          rated_by?: string | null
-          rating: string
-          tenant_id: string
-          trait_id: string
-        }
-        Update: {
-          campus_id?: string
-          enrolment_id?: string
-          exam_term_id?: string
-          id?: string
-          rated_at?: string
-          rated_by?: string | null
-          rating?: string
-          tenant_id?: string
-          trait_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'behaviour_rating_enrolment_id_fkey'
-            columns: ['enrolment_id']
-            isOneToOne: false
-            referencedRelation: 'enrolment'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'behaviour_rating_exam_term_id_fkey'
-            columns: ['exam_term_id']
-            isOneToOne: false
-            referencedRelation: 'exam_term'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'behaviour_rating_trait_id_fkey'
-            columns: ['trait_id']
-            isOneToOne: false
-            referencedRelation: 'behaviour_trait'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      gl_cost_center: {
-        Row: { code: string; created_at: string; id: string; is_active: boolean; name: string; tenant_id: string }
-        Insert: { code: string; created_at?: string; id?: string; is_active?: boolean; name: string; tenant_id: string }
-        Update: { code?: string; created_at?: string; id?: string; is_active?: boolean; name?: string; tenant_id?: string }
-        Relationships: []
-      }
-      gl_recurring_journal: {
-        Row: {
-          anchor_date: string
-          created_at: string
-          created_by: string | null
-          frequency: string
-          id: string
-          is_active: boolean
-          name: string
-          narration: string
-          next_run: string
-          tenant_id: string
-        }
-        Insert: {
-          anchor_date: string
-          created_at?: string
-          created_by?: string | null
-          frequency: string
-          id?: string
-          is_active?: boolean
-          name: string
-          narration: string
-          next_run: string
-          tenant_id: string
-        }
-        Update: {
-          anchor_date?: string
-          created_at?: string
-          created_by?: string | null
-          frequency?: string
-          id?: string
-          is_active?: boolean
-          name?: string
-          narration?: string
-          next_run?: string
-          tenant_id?: string
-        }
-        Relationships: []
-      }
-      gl_recurring_journal_line: {
-        Row: {
-          account_id: string
-          cost_center_id: string | null
-          credit: number
-          debit: number
-          id: string
-          memo: string | null
-          template_id: string
-          tenant_id: string
-        }
-        Insert: {
-          account_id: string
-          cost_center_id?: string | null
-          credit?: number
-          debit?: number
-          id?: string
-          memo?: string | null
-          template_id: string
-          tenant_id: string
-        }
-        Update: {
-          account_id?: string
-          cost_center_id?: string | null
-          credit?: number
-          debit?: number
-          id?: string
-          memo?: string | null
-          template_id?: string
-          tenant_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'gl_recurring_journal_line_account_id_fkey'
-            columns: ['account_id']
-            isOneToOne: false
-            referencedRelation: 'gl_account'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'gl_recurring_journal_line_cost_center_id_fkey'
-            columns: ['cost_center_id']
-            isOneToOne: false
-            referencedRelation: 'gl_cost_center'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'gl_recurring_journal_line_template_id_fkey'
-            columns: ['template_id']
-            isOneToOne: false
-            referencedRelation: 'gl_recurring_journal'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      gl_recurring_journal_run: {
-        Row: { created_at: string; entry_id: string; run_date: string; template_id: string; tenant_id: string }
-        Insert: { created_at?: string; entry_id: string; run_date: string; template_id: string; tenant_id: string }
-        Update: { created_at?: string; entry_id?: string; run_date?: string; template_id?: string; tenant_id?: string }
-        Relationships: [
-          {
-            foreignKeyName: 'gl_recurring_journal_run_template_id_fkey'
-            columns: ['template_id']
-            isOneToOne: false
-            referencedRelation: 'gl_recurring_journal'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'gl_recurring_journal_run_entry_id_fkey'
-            columns: ['entry_id']
-            isOneToOne: false
-            referencedRelation: 'journal_entry'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      gl_budget: {
-        Row: { account_id: string; amount_paisa: number; id: string; month: string; tenant_id: string; updated_at: string; updated_by: string | null }
-        Insert: { account_id: string; amount_paisa: number; id?: string; month: string; tenant_id: string; updated_at?: string; updated_by?: string | null }
-        Update: { account_id?: string; amount_paisa?: number; id?: string; month?: string; tenant_id?: string; updated_at?: string; updated_by?: string | null }
-        Relationships: [
-          {
-            foreignKeyName: 'gl_budget_account_id_fkey'
-            columns: ['account_id']
-            isOneToOne: false
-            referencedRelation: 'gl_account'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      gl_setting: {
-        Row: { locked_through: string | null; tenant_id: string; updated_at: string }
-        Insert: { locked_through?: string | null; tenant_id: string; updated_at?: string }
-        Update: { locked_through?: string | null; tenant_id?: string; updated_at?: string }
-        Relationships: []
-      }
-      office_contact: {
-        Row: {
-          category: string
-          created_at: string
-          created_by: string | null
-          email: string | null
-          id: string
-          name: string
-          notes: string | null
-          organisation: string | null
-          phone: string | null
-          tenant_id: string
-        }
-        Insert: {
-          category?: string
-          created_at?: string
-          created_by?: string | null
-          email?: string | null
-          id?: string
-          name: string
-          notes?: string | null
-          organisation?: string | null
-          phone?: string | null
-          tenant_id: string
-        }
-        Update: {
-          category?: string
-          created_at?: string
-          created_by?: string | null
-          email?: string | null
-          id?: string
-          name?: string
-          notes?: string | null
-          organisation?: string | null
-          phone?: string | null
-          tenant_id?: string
-        }
-        Relationships: []
-      }
-      pay_scale: {
-        Row: {
-          annual_increment_paisa: number
-          code: string
-          created_at: string
-          id: string
-          max_basic_paisa: number
-          min_basic_paisa: number
-          name: string
-          tenant_id: string
-        }
-        Insert: {
-          annual_increment_paisa?: number
-          code: string
-          created_at?: string
-          id?: string
-          max_basic_paisa: number
-          min_basic_paisa: number
-          name: string
-          tenant_id: string
-        }
-        Update: {
-          annual_increment_paisa?: number
-          code?: string
-          created_at?: string
-          id?: string
-          max_basic_paisa?: number
-          min_basic_paisa?: number
-          name?: string
-          tenant_id?: string
-        }
-        Relationships: []
-      }
-      discussion_thread: {
-        Row: {
-          author_id: string
-          body: string
-          created_at: string
-          id: string
-          last_activity_at: string
-          reply_count: number
-          tenant_id: string
-          title: string
-        }
-        Insert: {
-          author_id?: string
-          body: string
-          created_at?: string
-          id?: string
-          last_activity_at?: string
-          reply_count?: number
-          tenant_id: string
-          title: string
-        }
-        Update: {
-          author_id?: string
-          body?: string
-          created_at?: string
-          id?: string
-          last_activity_at?: string
-          reply_count?: number
-          tenant_id?: string
-          title?: string
-        }
-        Relationships: []
-      }
-      discussion_reply: {
-        Row: {
-          author_id: string
-          body: string
-          created_at: string
-          id: string
-          tenant_id: string
-          thread_id: string
-        }
-        Insert: {
-          author_id?: string
-          body: string
-          created_at?: string
-          id?: string
-          tenant_id: string
-          thread_id: string
-        }
-        Update: {
-          author_id?: string
-          body?: string
-          created_at?: string
-          id?: string
-          tenant_id?: string
-          thread_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'discussion_reply_thread_id_fkey'
-            columns: ['thread_id']
-            isOneToOne: false
-            referencedRelation: 'discussion_thread'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      team_task: {
-        Row: {
-          assigned_to: string | null
-          created_at: string
-          created_by: string | null
-          done_at: string | null
-          due_on: string | null
-          id: string
-          tenant_id: string
-          title: string
-        }
-        Insert: {
-          assigned_to?: string | null
-          created_at?: string
-          created_by?: string | null
-          done_at?: string | null
-          due_on?: string | null
-          id?: string
-          tenant_id: string
-          title: string
-        }
-        Update: {
-          assigned_to?: string | null
-          created_at?: string
-          created_by?: string | null
-          done_at?: string | null
-          due_on?: string | null
-          id?: string
-          tenant_id?: string
-          title?: string
-        }
-        Relationships: []
-      }
-      interview_score: {
-        Row: {
-          application_id: string
-          attitude: number
-          campus_id: string
-          comment: string | null
-          communication: number
-          id: string
-          interviewer_id: string
-          recommendation: string
-          scored_at: string
-          subject_knowledge: number
-          teaching_demo: number
-          tenant_id: string
-        }
-        Insert: {
-          application_id: string
-          attitude: number
-          campus_id: string
-          comment?: string | null
-          communication: number
-          id?: string
-          interviewer_id?: string
-          recommendation: string
-          scored_at?: string
-          subject_knowledge: number
-          teaching_demo: number
-          tenant_id: string
-        }
-        Update: {
-          application_id?: string
-          attitude?: number
-          campus_id?: string
-          comment?: string | null
-          communication?: number
-          id?: string
-          interviewer_id?: string
-          recommendation?: string
-          scored_at?: string
-          subject_knowledge?: number
-          teaching_demo?: number
-          tenant_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'interview_score_application_id_fkey'
-            columns: ['application_id']
-            isOneToOne: false
-            referencedRelation: 'job_application'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      donor: {
-        Row: {
-          cnic: string | null
-          created_at: string
-          email: string | null
-          id: string
-          name: string
-          notes: string | null
-          phone: string | null
-          tenant_id: string
-        }
-        Insert: {
-          cnic?: string | null
-          created_at?: string
-          email?: string | null
-          id?: string
-          name: string
-          notes?: string | null
-          phone?: string | null
-          tenant_id: string
-        }
-        Update: {
-          cnic?: string | null
-          created_at?: string
-          email?: string | null
-          id?: string
-          name?: string
-          notes?: string | null
-          phone?: string | null
-          tenant_id?: string
-        }
-        Relationships: []
-      }
-      donation: {
-        Row: {
-          amount_paisa: number
-          created_at: string
-          created_by: string | null
-          donor_id: string
-          id: string
-          mode: string
-          purpose: string
-          received_on: string
-          reference: string | null
-          tenant_id: string
-        }
-        Insert: {
-          amount_paisa: number
-          created_at?: string
-          created_by?: string | null
-          donor_id: string
-          id?: string
-          mode: string
-          purpose?: string
-          received_on?: string
-          reference?: string | null
-          tenant_id: string
-        }
-        Update: {
-          amount_paisa?: number
-          created_at?: string
-          created_by?: string | null
-          donor_id?: string
-          id?: string
-          mode?: string
-          purpose?: string
-          received_on?: string
-          reference?: string | null
-          tenant_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'donation_donor_id_fkey'
-            columns: ['donor_id']
-            isOneToOne: false
-            referencedRelation: 'donor'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      sponsorship: {
-        Row: {
-          created_at: string
-          donor_id: string
-          id: string
-          is_active: boolean
-          monthly_paisa: number
-          student_id: string
-          tenant_id: string
-        }
-        Insert: {
-          created_at?: string
-          donor_id: string
-          id?: string
-          is_active?: boolean
-          monthly_paisa: number
-          student_id: string
-          tenant_id: string
-        }
-        Update: {
-          created_at?: string
-          donor_id?: string
-          id?: string
-          is_active?: boolean
-          monthly_paisa?: number
-          student_id?: string
-          tenant_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'sponsorship_donor_id_fkey'
-            columns: ['donor_id']
-            isOneToOne: false
-            referencedRelation: 'donor'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'sponsorship_student_id_fkey'
-            columns: ['student_id']
-            isOneToOne: false
-            referencedRelation: 'student'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      sponsorship_payment: {
-        Row: {
-          amount_paisa: number
-          created_at: string
-          fee_payment_id: string | null
-          month: string
-          sponsorship_id: string
-          tenant_id: string
-        }
-        Insert: {
-          amount_paisa: number
-          created_at?: string
-          fee_payment_id?: string | null
-          month: string
-          sponsorship_id: string
-          tenant_id: string
-        }
-        Update: {
-          amount_paisa?: number
-          created_at?: string
-          fee_payment_id?: string | null
-          month?: string
-          sponsorship_id?: string
-          tenant_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'sponsorship_payment_fee_payment_id_fkey'
-            columns: ['fee_payment_id']
-            isOneToOne: false
-            referencedRelation: 'fee_payment'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'sponsorship_payment_sponsorship_id_fkey'
-            columns: ['sponsorship_id']
-            isOneToOne: false
-            referencedRelation: 'sponsorship'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      live_class: {
-        Row: {
-          campus_id: string
-          cancelled_at: string | null
-          created_at: string
-          created_by: string | null
-          duration_min: number
-          id: string
-          meeting_url: string
-          section_id: string
-          starts_at: string
-          subject_id: string | null
-          tenant_id: string
-          title: string
-        }
-        Insert: {
-          campus_id: string
-          cancelled_at?: string | null
-          created_at?: string
-          created_by?: string | null
-          duration_min: number
-          id?: string
-          meeting_url: string
-          section_id: string
-          starts_at: string
-          subject_id?: string | null
-          tenant_id: string
-          title: string
-        }
-        Update: {
-          campus_id?: string
-          cancelled_at?: string | null
-          created_at?: string
-          created_by?: string | null
-          duration_min?: number
-          id?: string
-          meeting_url?: string
-          section_id?: string
-          starts_at?: string
-          subject_id?: string | null
-          tenant_id?: string
-          title?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'live_class_campus_id_fkey'
-            columns: ['campus_id']
-            isOneToOne: false
-            referencedRelation: 'campus'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'live_class_section_id_fkey'
-            columns: ['section_id']
-            isOneToOne: false
-            referencedRelation: 'class_section'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'live_class_subject_id_fkey'
-            columns: ['subject_id']
-            isOneToOne: false
-            referencedRelation: 'subject'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      live_class_attendance: {
-        Row: {
-          campus_id: string
-          joined_at: string
-          live_class_id: string
-          student_id: string
-          tenant_id: string
-        }
-        Insert: {
-          campus_id: string
-          joined_at?: string
-          live_class_id: string
-          student_id: string
-          tenant_id: string
-        }
-        Update: {
-          campus_id?: string
-          joined_at?: string
-          live_class_id?: string
-          student_id?: string
-          tenant_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'live_class_attendance_live_class_id_fkey'
-            columns: ['live_class_id']
-            isOneToOne: false
-            referencedRelation: 'live_class'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'live_class_attendance_student_id_fkey'
-            columns: ['student_id']
-            isOneToOne: false
-            referencedRelation: 'student'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      school_registration_request: {
-        Row: {
-          city: string | null
-          contact_name: string
-          created_at: string
-          email: string | null
-          id: string
-          message: string | null
-          phone: string
-          school_name: string
-          status: string
-          students: number | null
-          updated_at: string
-        }
-        Insert: {
-          city?: string | null
-          contact_name: string
-          created_at?: string
-          email?: string | null
-          id?: string
-          message?: string | null
-          phone: string
-          school_name: string
-          status?: string
-          students?: number | null
-          updated_at?: string
-        }
-        Update: {
-          city?: string | null
-          contact_name?: string
-          created_at?: string
-          email?: string | null
-          id?: string
-          message?: string | null
-          phone?: string
-          school_name?: string
-          status?: string
-          students?: number | null
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      fee_commitment: {
-        Row: {
-          amount_paisa: number
-          campus_id: string
-          created_at: string
-          created_by: string | null
-          enrolment_id: string
-          id: string
-          note: string | null
-          promised_date: string
-          status: Database['public']['Enums']['fee_commitment_status']
-          tenant_id: string
-        }
-        Insert: {
-          amount_paisa: number
-          campus_id: string
-          created_at?: string
-          created_by?: string | null
-          enrolment_id: string
-          id?: string
-          note?: string | null
-          promised_date: string
-          status?: Database['public']['Enums']['fee_commitment_status']
-          tenant_id: string
-        }
-        Update: {
-          amount_paisa?: number
-          campus_id?: string
-          created_at?: string
-          created_by?: string | null
-          enrolment_id?: string
-          id?: string
-          note?: string | null
-          promised_date?: string
-          status?: Database['public']['Enums']['fee_commitment_status']
-          tenant_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'fee_commitment_campus_id_fkey'
-            columns: ['campus_id']
-            isOneToOne: false
-            referencedRelation: 'campus'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'fee_commitment_enrolment_id_fkey'
-            columns: ['enrolment_id']
-            isOneToOne: false
-            referencedRelation: 'enrolment'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'fee_commitment_tenant_id_fkey'
-            columns: ['tenant_id']
-            isOneToOne: false
-            referencedRelation: 'tenant'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      fee_bad_debt: {
-        Row: {
-          amount_paisa: number
-          campus_id: string
-          created_at: string
-          created_by: string | null
-          enrolment_id: string
-          fee_ledger_id: string
-          id: string
-          reason: string
-          tenant_id: string
-          written_off_on: string
-        }
-        Insert: {
-          amount_paisa: number
-          campus_id: string
-          created_at?: string
-          created_by?: string | null
-          enrolment_id: string
-          fee_ledger_id: string
-          id?: string
-          reason: string
-          tenant_id: string
-          written_off_on?: string
-        }
-        Update: {
-          amount_paisa?: number
-          campus_id?: string
-          created_at?: string
-          created_by?: string | null
-          enrolment_id?: string
-          fee_ledger_id?: string
-          id?: string
-          reason?: string
-          tenant_id?: string
-          written_off_on?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'fee_bad_debt_campus_id_fkey'
-            columns: ['campus_id']
-            isOneToOne: false
-            referencedRelation: 'campus'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'fee_bad_debt_enrolment_id_fkey'
-            columns: ['enrolment_id']
-            isOneToOne: false
-            referencedRelation: 'enrolment'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'fee_bad_debt_fee_ledger_id_fkey'
-            columns: ['fee_ledger_id']
-            isOneToOne: false
-            referencedRelation: 'fee_ledger'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'fee_bad_debt_tenant_id_fkey'
-            columns: ['tenant_id']
-            isOneToOne: false
-            referencedRelation: 'tenant'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      hifz_lesson: {
-        Row: {
-          campus_id: string
-          created_at: string
-          grade: string | null
-          halqa_id: string
-          id: string
-          lesson_date: string
-          lesson_type: string
-          lines: number | null
-          mistakes: number
-          para_from: number | null
-          para_to: number | null
-          portion: string | null
-          recorded_by: string
-          student_id: string
-          tajweed_mistakes: number
-          tenant_id: string
-        }
-        Insert: {
-          campus_id: string
-          created_at?: string
-          grade?: string | null
-          halqa_id: string
-          id?: string
-          lesson_date: string
-          lesson_type: string
-          lines?: number | null
-          mistakes?: number
-          para_from?: number | null
-          para_to?: number | null
-          portion?: string | null
-          recorded_by?: string
-          student_id: string
-          tajweed_mistakes?: number
-          tenant_id: string
-        }
-        Update: {
-          campus_id?: string
-          created_at?: string
-          grade?: string | null
-          halqa_id?: string
-          id?: string
-          lesson_date?: string
-          lesson_type?: string
-          lines?: number | null
-          mistakes?: number
-          para_from?: number | null
-          para_to?: number | null
-          portion?: string | null
-          recorded_by?: string
-          student_id?: string
-          tajweed_mistakes?: number
-          tenant_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'hifz_lesson_campus_id_fkey'
-            columns: ['campus_id']
-            isOneToOne: false
-            referencedRelation: 'campus'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'hifz_lesson_halqa_id_fkey'
-            columns: ['halqa_id']
-            isOneToOne: false
-            referencedRelation: 'halqa'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'hifz_lesson_student_id_fkey'
-            columns: ['student_id']
-            isOneToOne: false
-            referencedRelation: 'student'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      hostel_roll_call: {
-        Row: {
-          campus_id: string
-          id: string
-          marked_at: string
-          marked_by: string | null
-          roll_date: string
-          session: string
-          status: string
-          student_id: string
-          tenant_id: string
-        }
-        Insert: {
-          campus_id: string
-          id?: string
-          marked_at?: string
-          marked_by?: string | null
-          roll_date: string
-          session: string
-          status: string
-          student_id: string
-          tenant_id: string
-        }
-        Update: {
-          campus_id?: string
-          id?: string
-          marked_at?: string
-          marked_by?: string | null
-          roll_date?: string
-          session?: string
-          status?: string
-          student_id?: string
-          tenant_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'hostel_roll_call_campus_id_fkey'
-            columns: ['campus_id']
-            isOneToOne: false
-            referencedRelation: 'campus'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'hostel_roll_call_student_id_fkey'
-            columns: ['student_id']
-            isOneToOne: false
-            referencedRelation: 'student'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      class_test: {
-        Row: {
-          campus_id: string
-          created_at: string
-          created_by: string | null
-          id: string
-          results_sent_at: string | null
-          section_id: string
-          subject_id: string | null
-          tenant_id: string
-          test_date: string
-          title: string
-          total_marks: number
-        }
-        Insert: {
-          campus_id: string
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          results_sent_at?: string | null
-          section_id: string
-          subject_id?: string | null
-          tenant_id: string
-          test_date: string
-          title: string
-          total_marks: number
-        }
-        Update: {
-          campus_id?: string
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          results_sent_at?: string | null
-          section_id?: string
-          subject_id?: string | null
-          tenant_id?: string
-          test_date?: string
-          title?: string
-          total_marks?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'class_test_campus_id_fkey'
-            columns: ['campus_id']
-            isOneToOne: false
-            referencedRelation: 'campus'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'class_test_section_id_fkey'
-            columns: ['section_id']
-            isOneToOne: false
-            referencedRelation: 'class_section'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'class_test_subject_id_fkey'
-            columns: ['subject_id']
-            isOneToOne: false
-            referencedRelation: 'subject'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      class_test_mark: {
-        Row: {
-          absent: boolean
-          marks: number | null
-          student_id: string
-          tenant_id: string
-          test_id: string
-          updated_at: string
-        }
-        Insert: {
-          absent?: boolean
-          marks?: number | null
-          student_id: string
-          tenant_id: string
-          test_id: string
-          updated_at?: string
-        }
-        Update: {
-          absent?: boolean
-          marks?: number | null
-          student_id?: string
-          tenant_id?: string
-          test_id?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'class_test_mark_student_id_fkey'
-            columns: ['student_id']
-            isOneToOne: false
-            referencedRelation: 'student'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'class_test_mark_test_id_fkey'
-            columns: ['test_id']
-            isOneToOne: false
-            referencedRelation: 'class_test'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      transport_request: {
-        Row: {
-          campus_id: string
-          created_at: string
-          decided_at: string | null
-          decided_by: string | null
-          decision_note: string | null
-          id: string
-          kind: string
-          note: string | null
-          requested_by: string | null
-          route_id: string | null
-          status: string
-          student_id: string
-          tenant_id: string
-        }
-        Insert: {
-          campus_id: string
-          created_at?: string
-          decided_at?: string | null
-          decided_by?: string | null
-          decision_note?: string | null
-          id?: string
-          kind: string
-          note?: string | null
-          requested_by?: string | null
-          route_id?: string | null
-          status?: string
-          student_id: string
-          tenant_id: string
-        }
-        Update: {
-          campus_id?: string
-          created_at?: string
-          decided_at?: string | null
-          decided_by?: string | null
-          decision_note?: string | null
-          id?: string
-          kind?: string
-          note?: string | null
-          requested_by?: string | null
-          route_id?: string | null
-          status?: string
-          student_id?: string
-          tenant_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'transport_request_campus_id_fkey'
-            columns: ['campus_id']
-            isOneToOne: false
-            referencedRelation: 'campus'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'transport_request_route_id_fkey'
-            columns: ['route_id']
-            isOneToOne: false
-            referencedRelation: 'transport_route'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'transport_request_student_id_fkey'
-            columns: ['student_id']
-            isOneToOne: false
-            referencedRelation: 'student'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      journal_entry: {
-        Row: {
-          created_at: string
-          created_by: string | null
-          entry_date: string
-          entry_no: string
-          id: string
-          narration: string
-          reversal_of: string | null
-          reversed_by: string | null
-          source_id: string | null
-          source_kind: string | null
-          tenant_id: string
-        }
-        Insert: {
-          created_at?: string
-          created_by?: string | null
-          entry_date: string
-          entry_no: string
-          id?: string
-          narration: string
-          reversal_of?: string | null
-          reversed_by?: string | null
-          source_id?: string | null
-          source_kind?: string | null
-          tenant_id: string
-        }
-        Update: {
-          created_at?: string
-          created_by?: string | null
-          entry_date?: string
-          entry_no?: string
-          id?: string
-          narration?: string
-          reversal_of?: string | null
-          reversed_by?: string | null
-          source_id?: string | null
-          source_kind?: string | null
-          tenant_id?: string
-        }
-        Relationships: []
-      }
-      journal_line: {
-        Row: {
-          account_id: string
-          cost_center_id: string | null
-          credit: number
-          debit: number
-          entry_id: string
-          id: string
-          memo: string | null
-          tenant_id: string
-        }
-        Insert: {
-          account_id: string
-          cost_center_id?: string | null
-          credit?: number
-          debit?: number
-          entry_id: string
-          id?: string
-          memo?: string | null
-          tenant_id: string
-        }
-        Update: {
-          account_id?: string
-          cost_center_id?: string | null
-          credit?: number
-          debit?: number
-          entry_id?: string
-          id?: string
-          memo?: string | null
-          tenant_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'journal_line_cost_center_id_fkey'
-            columns: ['cost_center_id']
-            isOneToOne: false
-            referencedRelation: 'gl_cost_center'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'journal_line_account_id_fkey'
-            columns: ['account_id']
-            isOneToOne: false
-            referencedRelation: 'gl_account'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'journal_line_entry_id_fkey'
-            columns: ['entry_id']
-            isOneToOne: false
-            referencedRelation: 'journal_entry'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      quiz: {
-        Row: {
-          campus_id: string
-          closes_at: string
-          created_at: string
-          created_by: string
-          duration_min: number
-          id: string
-          opens_at: string
-          section_id: string
-          status: string
-          tenant_id: string
-          title: string
-        }
-        Insert: {
-          campus_id: string
-          closes_at: string
-          created_at?: string
-          created_by?: string
-          duration_min: number
-          id?: string
-          opens_at: string
-          section_id: string
-          status?: string
-          tenant_id: string
-          title: string
-        }
-        Update: {
-          campus_id?: string
-          closes_at?: string
-          created_at?: string
-          created_by?: string
-          duration_min?: number
-          id?: string
-          opens_at?: string
-          section_id?: string
-          status?: string
-          tenant_id?: string
-          title?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'quiz_section_id_fkey'
-            columns: ['section_id']
-            isOneToOne: false
-            referencedRelation: 'class_section'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      quiz_question: {
-        Row: {
-          campus_id: string
-          correct_index: number
-          id: string
-          marks: number
-          options: string[]
-          position: number
-          prompt: string
-          quiz_id: string
-          tenant_id: string
-        }
-        Insert: {
-          campus_id: string
-          correct_index: number
-          id?: string
-          marks?: number
-          options: string[]
-          position: number
-          prompt: string
-          quiz_id: string
-          tenant_id: string
-        }
-        Update: {
-          campus_id?: string
-          correct_index?: number
-          id?: string
-          marks?: number
-          options?: string[]
-          position?: number
-          prompt?: string
-          quiz_id?: string
-          tenant_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'quiz_question_quiz_id_fkey'
-            columns: ['quiz_id']
-            isOneToOne: false
-            referencedRelation: 'quiz'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      quiz_attempt: {
-        Row: {
-          answers: number[] | null
-          campus_id: string
-          id: string
-          max_score: number | null
-          quiz_id: string
-          score: number | null
-          started_at: string
-          student_id: string
-          submitted_at: string | null
-          tenant_id: string
-        }
-        Insert: {
-          answers?: number[] | null
-          campus_id: string
-          id?: string
-          max_score?: number | null
-          quiz_id: string
-          score?: number | null
-          started_at?: string
-          student_id: string
-          submitted_at?: string | null
-          tenant_id: string
-        }
-        Update: {
-          answers?: number[] | null
-          campus_id?: string
-          id?: string
-          max_score?: number | null
-          quiz_id?: string
-          score?: number | null
-          started_at?: string
-          student_id?: string
-          submitted_at?: string | null
-          tenant_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'quiz_attempt_quiz_id_fkey'
-            columns: ['quiz_id']
-            isOneToOne: false
-            referencedRelation: 'quiz'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'quiz_attempt_student_id_fkey'
-            columns: ['student_id']
-            isOneToOne: false
-            referencedRelation: 'student'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      training_program: {
-        Row: {
-          campus_id: string
-          created_at: string
-          created_by: string
-          held_on: string
-          hours: number
-          id: string
-          is_mandatory: boolean
-          provider: string | null
-          tenant_id: string
-          title: string
-        }
-        Insert: {
-          campus_id: string
-          created_at?: string
-          created_by?: string
-          held_on: string
-          hours: number
-          id?: string
-          is_mandatory?: boolean
-          provider?: string | null
-          tenant_id: string
-          title: string
-        }
-        Update: {
-          campus_id?: string
-          created_at?: string
-          created_by?: string
-          held_on?: string
-          hours?: number
-          id?: string
-          is_mandatory?: boolean
-          provider?: string | null
-          tenant_id?: string
-          title?: string
-        }
-        Relationships: []
-      }
-      training_attendance: {
-        Row: {
-          campus_id: string
-          completed: boolean
-          program_id: string
-          staff_id: string
-          tenant_id: string
-        }
-        Insert: {
-          campus_id: string
-          completed?: boolean
-          program_id: string
-          staff_id: string
-          tenant_id: string
-        }
-        Update: {
-          campus_id?: string
-          completed?: boolean
-          program_id?: string
-          staff_id?: string
-          tenant_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'training_attendance_program_id_fkey'
-            columns: ['program_id']
-            isOneToOne: false
-            referencedRelation: 'training_program'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      staff_grievance: {
-        Row: {
-          category: string
-          created_at: string
-          description: string
-          handled_by: string | null
-          id: string
-          raised_by: string
-          resolution: string | null
-          resolved_at: string | null
-          status: string
-          subject: string
-          tenant_id: string
-        }
-        Insert: {
-          category: string
-          created_at?: string
-          description: string
-          handled_by?: string | null
-          id?: string
-          raised_by?: string
-          resolution?: string | null
-          resolved_at?: string | null
-          status?: string
-          subject: string
-          tenant_id: string
-        }
-        Update: {
-          category?: string
-          created_at?: string
-          description?: string
-          handled_by?: string | null
-          id?: string
-          raised_by?: string
-          resolution?: string | null
-          resolved_at?: string | null
-          status?: string
-          subject?: string
-          tenant_id?: string
-        }
-        Relationships: []
-      }
-      job_opening: {
-        Row: {
-          campus_id: string
-          closes_on: string | null
-          created_at: string
-          created_by: string
-          department_id: string | null
-          description: string | null
-          id: string
-          positions: number
-          salary_range: string | null
-          status: string
-          tenant_id: string
-          title: string
-        }
-        Insert: {
-          campus_id: string
-          closes_on?: string | null
-          created_at?: string
-          created_by?: string
-          department_id?: string | null
-          description?: string | null
-          id?: string
-          positions?: number
-          salary_range?: string | null
-          status?: string
-          tenant_id: string
-          title: string
-        }
-        Update: {
-          campus_id?: string
-          closes_on?: string | null
-          created_at?: string
-          created_by?: string
-          department_id?: string | null
-          description?: string | null
-          id?: string
-          positions?: number
-          salary_range?: string | null
-          status?: string
-          tenant_id?: string
-          title?: string
-        }
-        Relationships: []
-      }
-      job_application: {
-        Row: {
-          staff_id: string | null
-          offer_salary_paisa: number | null
-          offer_joining_on: string | null
-          campus_id: string
-          candidate_name: string
-          cnic: string | null
-          created_at: string
-          email: string | null
-          experience_yrs: number | null
-          id: string
-          interview_at: string | null
-          job_opening_id: string
-          phone: string | null
-          qualification: string | null
-          rating: number | null
-          source: string | null
-          stage: string
-          tenant_id: string
-          updated_at: string
-        }
-        Insert: {
-          staff_id?: string | null
-          offer_salary_paisa?: number | null
-          offer_joining_on?: string | null
-          campus_id: string
-          candidate_name: string
-          cnic?: string | null
-          created_at?: string
-          email?: string | null
-          experience_yrs?: number | null
-          id?: string
-          interview_at?: string | null
-          job_opening_id: string
-          phone?: string | null
-          qualification?: string | null
-          rating?: number | null
-          source?: string | null
-          stage?: string
-          tenant_id: string
-          updated_at?: string
-        }
-        Update: {
-          staff_id?: string | null
-          offer_salary_paisa?: number | null
-          offer_joining_on?: string | null
-          campus_id?: string
-          candidate_name?: string
-          cnic?: string | null
-          created_at?: string
-          email?: string | null
-          experience_yrs?: number | null
-          id?: string
-          interview_at?: string | null
-          job_opening_id?: string
-          phone?: string | null
-          qualification?: string | null
-          rating?: number | null
-          source?: string | null
-          stage?: string
-          tenant_id?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'job_application_job_opening_id_fkey'
-            columns: ['job_opening_id']
-            isOneToOne: false
-            referencedRelation: 'job_opening'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      job_application_event: {
-        Row: {
-          actor_id: string
-          application_id: string
-          campus_id: string
-          created_at: string
-          from_stage: string | null
-          id: string
-          note: string | null
-          tenant_id: string
-          to_stage: string
-        }
-        Insert: {
-          actor_id?: string
-          application_id: string
-          campus_id: string
-          created_at?: string
-          from_stage?: string | null
-          id?: string
-          note?: string | null
-          tenant_id: string
-          to_stage: string
-        }
-        Update: {
-          actor_id?: string
-          application_id?: string
-          campus_id?: string
-          created_at?: string
-          from_stage?: string | null
-          id?: string
-          note?: string | null
-          tenant_id?: string
-          to_stage?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'job_application_event_application_id_fkey'
-            columns: ['application_id']
-            isOneToOne: false
-            referencedRelation: 'job_application'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      halqa: {
-        Row: {
-          campus_id: string
-          created_at: string
-          id: string
-          is_active: boolean
-          name: string
-          stream: string
-          teacher_id: string | null
-          tenant_id: string
-        }
-        Insert: {
-          campus_id: string
-          created_at?: string
-          id?: string
-          is_active?: boolean
-          name: string
-          stream?: string
-          teacher_id?: string | null
-          tenant_id: string
-        }
-        Update: {
-          campus_id?: string
-          created_at?: string
-          id?: string
-          is_active?: boolean
-          name?: string
-          stream?: string
-          teacher_id?: string | null
-          tenant_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'halqa_teacher_id_fkey'
-            columns: ['teacher_id']
-            isOneToOne: false
-            referencedRelation: 'app_user'
-            referencedColumns: ['user_id']
-          },
-        ]
-      }
-      halqa_member: {
-        Row: {
-          campus_id: string
-          halqa_id: string
-          joined_on: string
-          left_on: string | null
-          student_id: string
-          tenant_id: string
-        }
-        Insert: {
-          campus_id: string
-          halqa_id: string
-          joined_on?: string
-          left_on?: string | null
-          student_id: string
-          tenant_id: string
-        }
-        Update: {
-          campus_id?: string
-          halqa_id?: string
-          joined_on?: string
-          left_on?: string | null
-          student_id?: string
-          tenant_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'halqa_member_halqa_id_fkey'
-            columns: ['halqa_id']
-            isOneToOne: false
-            referencedRelation: 'halqa'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      student_incident: {
-        Row: {
-          action_taken: string | null
-          campus_id: string
-          category: string
-          created_at: string
-          description: string
-          id: string
-          occurred_on: string
-          parent_informed: boolean
-          recorded_by: string
-          severity: string
-          student_id: string
-          tenant_id: string
-        }
-        Insert: {
-          action_taken?: string | null
-          campus_id: string
-          category: string
-          created_at?: string
-          description: string
-          id?: string
-          occurred_on: string
-          parent_informed?: boolean
-          recorded_by?: string
-          severity: string
-          student_id: string
-          tenant_id: string
-        }
-        Update: {
-          action_taken?: string | null
-          campus_id?: string
-          category?: string
-          created_at?: string
-          description?: string
-          id?: string
-          occurred_on?: string
-          parent_informed?: boolean
-          recorded_by?: string
-          severity?: string
-          student_id?: string
-          tenant_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'student_incident_student_id_fkey'
-            columns: ['student_id']
-            isOneToOne: false
-            referencedRelation: 'student'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      download_item: {
-        Row: {
-          campus_id: string
-          category: string
-          class_level_id: string | null
-          created_at: string
-          id: string
-          mime_type: string
-          original_filename: string
-          section_id: string | null
-          size_bytes: number
-          storage_path: string
-          tenant_id: string
-          title: string
-          uploaded_by: string
-        }
-        Insert: {
-          campus_id: string
-          category: string
-          class_level_id?: string | null
-          created_at?: string
-          id?: string
-          mime_type: string
-          original_filename: string
-          section_id?: string | null
-          size_bytes: number
-          storage_path: string
-          tenant_id: string
-          title: string
-          uploaded_by?: string
-        }
-        Update: {
-          campus_id?: string
-          category?: string
-          class_level_id?: string | null
-          created_at?: string
-          id?: string
-          mime_type?: string
-          original_filename?: string
-          section_id?: string | null
-          size_bytes?: number
-          storage_path?: string
-          tenant_id?: string
-          title?: string
-          uploaded_by?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'download_item_class_level_id_fkey'
-            columns: ['class_level_id']
-            isOneToOne: false
-            referencedRelation: 'class_level'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'download_item_section_id_fkey'
-            columns: ['section_id']
-            isOneToOne: false
-            referencedRelation: 'class_section'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      front_desk_entry: {
-        Row: {
-          campus_id: string
-          close_note: string | null
-          closed_at: string | null
-          closed_by: string | null
-          created_at: string
-          created_by: string
-          details: string | null
-          follow_up_on: string | null
-          host_name: string | null
-          id: string
-          kind: Database['public']['Enums']['front_desk_kind']
-          opened_at: string
-          person_name: string
-          phone: string | null
-          purpose: string | null
-          reference: string | null
-          tenant_id: string
-        }
-        Insert: {
-          campus_id: string
-          close_note?: string | null
-          closed_at?: string | null
-          closed_by?: string | null
-          created_at?: string
-          created_by?: string
-          details?: string | null
-          follow_up_on?: string | null
-          host_name?: string | null
-          id?: string
-          kind: Database['public']['Enums']['front_desk_kind']
-          opened_at?: string
-          person_name: string
-          phone?: string | null
-          purpose?: string | null
-          reference?: string | null
-          tenant_id: string
-        }
-        Update: {
-          campus_id?: string
-          close_note?: string | null
-          closed_at?: string | null
-          closed_by?: string | null
-          created_at?: string
-          created_by?: string
-          details?: string | null
-          follow_up_on?: string | null
-          host_name?: string | null
-          id?: string
-          kind?: Database['public']['Enums']['front_desk_kind']
-          opened_at?: string
-          person_name?: string
-          phone?: string | null
-          purpose?: string | null
-          reference?: string | null
-          tenant_id?: string
-        }
-        Relationships: []
       }
       family_group: {
         Row: {
@@ -16105,6 +14122,74 @@ export type Database = {
           label?: string
         }
         Relationships: []
+      }
+      fee_bad_debt: {
+        Row: {
+          amount_paisa: number
+          campus_id: string
+          created_at: string
+          created_by: string | null
+          enrolment_id: string
+          fee_ledger_id: string
+          id: string
+          reason: string
+          tenant_id: string
+          written_off_on: string
+        }
+        Insert: {
+          amount_paisa: number
+          campus_id: string
+          created_at?: string
+          created_by?: string | null
+          enrolment_id: string
+          fee_ledger_id: string
+          id?: string
+          reason: string
+          tenant_id: string
+          written_off_on?: string
+        }
+        Update: {
+          amount_paisa?: number
+          campus_id?: string
+          created_at?: string
+          created_by?: string | null
+          enrolment_id?: string
+          fee_ledger_id?: string
+          id?: string
+          reason?: string
+          tenant_id?: string
+          written_off_on?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'fee_bad_debt_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'campus'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'fee_bad_debt_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'enrolment'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'fee_bad_debt_fee_ledger_id_fkey'
+            columns: ['fee_ledger_id']
+            isOneToOne: false
+            referencedRelation: 'fee_ledger'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'fee_bad_debt_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
+        ]
       }
       fee_challan: {
         Row: {
@@ -16444,6 +14529,79 @@ export type Database = {
           },
         ]
       }
+      fee_challan_ledger_link: {
+        Row: {
+          amount_paisa: number
+          challan_id: string
+          created_at: string
+          direction: Database['public']['Enums']['fee_ledger_direction']
+          fee_head_id: string
+          ledger_id: string
+          tenant_id: string
+        }
+        Insert: {
+          amount_paisa: number
+          challan_id: string
+          created_at?: string
+          direction: Database['public']['Enums']['fee_ledger_direction']
+          fee_head_id: string
+          ledger_id: string
+          tenant_id: string
+        }
+        Update: {
+          amount_paisa?: number
+          challan_id?: string
+          created_at?: string
+          direction?: Database['public']['Enums']['fee_ledger_direction']
+          fee_head_id?: string
+          ledger_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'fee_challan_ledger_link_challan_id_fkey'
+            columns: ['challan_id']
+            isOneToOne: false
+            referencedRelation: 'fee_challan'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'fee_challan_ledger_link_challan_id_fkey'
+            columns: ['challan_id']
+            isOneToOne: false
+            referencedRelation: 'v_drilldown_outstanding'
+            referencedColumns: ['challan_id']
+          },
+          {
+            foreignKeyName: 'fee_challan_ledger_link_challan_id_fkey'
+            columns: ['challan_id']
+            isOneToOne: false
+            referencedRelation: 'v_portal_dues'
+            referencedColumns: ['challan_id']
+          },
+          {
+            foreignKeyName: 'fee_challan_ledger_link_fee_head_id_fkey'
+            columns: ['fee_head_id']
+            isOneToOne: false
+            referencedRelation: 'fee_head'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'fee_challan_ledger_link_ledger_id_fkey'
+            columns: ['ledger_id']
+            isOneToOne: false
+            referencedRelation: 'fee_ledger'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'fee_challan_ledger_link_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       fee_challan_line: {
         Row: {
           amount_paisa: number
@@ -16552,6 +14710,67 @@ export type Database = {
             isOneToOne: false
             referencedRelation: 'v_portal_dues'
             referencedColumns: ['challan_id']
+          },
+        ]
+      }
+      fee_commitment: {
+        Row: {
+          amount_paisa: number
+          campus_id: string
+          created_at: string
+          created_by: string | null
+          enrolment_id: string
+          id: string
+          note: string | null
+          promised_date: string
+          status: Database['public']['Enums']['fee_commitment_status']
+          tenant_id: string
+        }
+        Insert: {
+          amount_paisa: number
+          campus_id: string
+          created_at?: string
+          created_by?: string | null
+          enrolment_id: string
+          id?: string
+          note?: string | null
+          promised_date: string
+          status?: Database['public']['Enums']['fee_commitment_status']
+          tenant_id: string
+        }
+        Update: {
+          amount_paisa?: number
+          campus_id?: string
+          created_at?: string
+          created_by?: string | null
+          enrolment_id?: string
+          id?: string
+          note?: string | null
+          promised_date?: string
+          status?: Database['public']['Enums']['fee_commitment_status']
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'fee_commitment_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'campus'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'fee_commitment_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'enrolment'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'fee_commitment_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
+            referencedColumns: ['id']
           },
         ]
       }
@@ -16760,6 +14979,57 @@ export type Database = {
             columns: ['structure_id']
             isOneToOne: false
             referencedRelation: 'fee_structure'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      fee_installment: {
+        Row: {
+          amount_paisa: number
+          campus_id: string
+          challan_id: string
+          created_at: string
+          created_by: string | null
+          due_date: string
+          id: string
+          seq: number
+          tenant_id: string
+        }
+        Insert: {
+          amount_paisa: number
+          campus_id: string
+          challan_id: string
+          created_at?: string
+          created_by?: string | null
+          due_date: string
+          id?: string
+          seq: number
+          tenant_id: string
+        }
+        Update: {
+          amount_paisa?: number
+          campus_id?: string
+          challan_id?: string
+          created_at?: string
+          created_by?: string | null
+          due_date?: string
+          id?: string
+          seq?: number
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'fee_installment_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'campus'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'fee_installment_challan_id_fkey'
+            columns: ['challan_id']
+            isOneToOne: false
+            referencedRelation: 'fee_challan'
             referencedColumns: ['id']
           },
         ]
@@ -18100,6 +16370,66 @@ export type Database = {
           },
         ]
       }
+      front_desk_entry: {
+        Row: {
+          campus_id: string
+          close_note: string | null
+          closed_at: string | null
+          closed_by: string | null
+          created_at: string
+          created_by: string
+          details: string | null
+          follow_up_on: string | null
+          host_name: string | null
+          id: string
+          kind: Database['public']['Enums']['front_desk_kind']
+          opened_at: string
+          person_name: string
+          phone: string | null
+          purpose: string | null
+          reference: string | null
+          tenant_id: string
+        }
+        Insert: {
+          campus_id: string
+          close_note?: string | null
+          closed_at?: string | null
+          closed_by?: string | null
+          created_at?: string
+          created_by?: string
+          details?: string | null
+          follow_up_on?: string | null
+          host_name?: string | null
+          id?: string
+          kind: Database['public']['Enums']['front_desk_kind']
+          opened_at?: string
+          person_name: string
+          phone?: string | null
+          purpose?: string | null
+          reference?: string | null
+          tenant_id: string
+        }
+        Update: {
+          campus_id?: string
+          close_note?: string | null
+          closed_at?: string | null
+          closed_by?: string | null
+          created_at?: string
+          created_by?: string
+          details?: string | null
+          follow_up_on?: string | null
+          host_name?: string | null
+          id?: string
+          kind?: Database['public']['Enums']['front_desk_kind']
+          opened_at?: string
+          person_name?: string
+          phone?: string | null
+          purpose?: string | null
+          reference?: string | null
+          tenant_id?: string
+        }
+        Relationships: []
+      }
       gateway_commission: {
         Row: {
           amount_paisa: number
@@ -18385,6 +16715,177 @@ export type Database = {
             referencedColumns: ['id']
           },
         ]
+      }
+      gl_account: {
+        Row: {
+          code: string
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          tenant_id: string
+          type: Database['public']['Enums']['gl_account_type']
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          tenant_id: string
+          type: Database['public']['Enums']['gl_account_type']
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          tenant_id?: string
+          type?: Database['public']['Enums']['gl_account_type']
+        }
+        Relationships: []
+      }
+      gl_budget: {
+        Row: { account_id: string; amount_paisa: number; id: string; month: string; tenant_id: string; updated_at: string; updated_by: string | null }
+        Insert: { account_id: string; amount_paisa: number; id?: string; month: string; tenant_id: string; updated_at?: string; updated_by?: string | null }
+        Update: { account_id?: string; amount_paisa?: number; id?: string; month?: string; tenant_id?: string; updated_at?: string; updated_by?: string | null }
+        Relationships: [
+          {
+            foreignKeyName: 'gl_budget_account_id_fkey'
+            columns: ['account_id']
+            isOneToOne: false
+            referencedRelation: 'gl_account'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      gl_cost_center: {
+        Row: { code: string; created_at: string; id: string; is_active: boolean; name: string; tenant_id: string }
+        Insert: { code: string; created_at?: string; id?: string; is_active?: boolean; name: string; tenant_id: string }
+        Update: { code?: string; created_at?: string; id?: string; is_active?: boolean; name?: string; tenant_id?: string }
+        Relationships: []
+      }
+      gl_recurring_journal: {
+        Row: {
+          anchor_date: string
+          created_at: string
+          created_by: string | null
+          frequency: string
+          id: string
+          is_active: boolean
+          name: string
+          narration: string
+          next_run: string
+          tenant_id: string
+        }
+        Insert: {
+          anchor_date: string
+          created_at?: string
+          created_by?: string | null
+          frequency: string
+          id?: string
+          is_active?: boolean
+          name: string
+          narration: string
+          next_run: string
+          tenant_id: string
+        }
+        Update: {
+          anchor_date?: string
+          created_at?: string
+          created_by?: string | null
+          frequency?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          narration?: string
+          next_run?: string
+          tenant_id?: string
+        }
+        Relationships: []
+      }
+      gl_recurring_journal_line: {
+        Row: {
+          account_id: string
+          cost_center_id: string | null
+          credit: number
+          debit: number
+          id: string
+          memo: string | null
+          template_id: string
+          tenant_id: string
+        }
+        Insert: {
+          account_id: string
+          cost_center_id?: string | null
+          credit?: number
+          debit?: number
+          id?: string
+          memo?: string | null
+          template_id: string
+          tenant_id: string
+        }
+        Update: {
+          account_id?: string
+          cost_center_id?: string | null
+          credit?: number
+          debit?: number
+          id?: string
+          memo?: string | null
+          template_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'gl_recurring_journal_line_account_id_fkey'
+            columns: ['account_id']
+            isOneToOne: false
+            referencedRelation: 'gl_account'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'gl_recurring_journal_line_cost_center_id_fkey'
+            columns: ['cost_center_id']
+            isOneToOne: false
+            referencedRelation: 'gl_cost_center'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'gl_recurring_journal_line_template_id_fkey'
+            columns: ['template_id']
+            isOneToOne: false
+            referencedRelation: 'gl_recurring_journal'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      gl_recurring_journal_run: {
+        Row: { created_at: string; entry_id: string; run_date: string; template_id: string; tenant_id: string }
+        Insert: { created_at?: string; entry_id: string; run_date: string; template_id: string; tenant_id: string }
+        Update: { created_at?: string; entry_id?: string; run_date?: string; template_id?: string; tenant_id?: string }
+        Relationships: [
+          {
+            foreignKeyName: 'gl_recurring_journal_run_template_id_fkey'
+            columns: ['template_id']
+            isOneToOne: false
+            referencedRelation: 'gl_recurring_journal'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'gl_recurring_journal_run_entry_id_fkey'
+            columns: ['entry_id']
+            isOneToOne: false
+            referencedRelation: 'journal_entry'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      gl_setting: {
+        Row: { locked_through: string | null; tenant_id: string; updated_at: string }
+        Insert: { locked_through?: string | null; tenant_id: string; updated_at?: string }
+        Update: { locked_through?: string | null; tenant_id?: string; updated_at?: string }
+        Relationships: []
       }
       goods_receipt: {
         Row: {
@@ -19124,6 +17625,161 @@ export type Database = {
             columns: ['guardian_id']
             isOneToOne: false
             referencedRelation: 'guardian'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      halqa: {
+        Row: {
+          campus_id: string
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          stream: string
+          teacher_id: string | null
+          tenant_id: string
+        }
+        Insert: {
+          campus_id: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          stream?: string
+          teacher_id?: string | null
+          tenant_id: string
+        }
+        Update: {
+          campus_id?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          stream?: string
+          teacher_id?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'halqa_teacher_id_fkey'
+            columns: ['teacher_id']
+            isOneToOne: false
+            referencedRelation: 'app_user'
+            referencedColumns: ['user_id']
+          },
+        ]
+      }
+      halqa_member: {
+        Row: {
+          campus_id: string
+          halqa_id: string
+          joined_on: string
+          left_on: string | null
+          student_id: string
+          tenant_id: string
+        }
+        Insert: {
+          campus_id: string
+          halqa_id: string
+          joined_on?: string
+          left_on?: string | null
+          student_id: string
+          tenant_id: string
+        }
+        Update: {
+          campus_id?: string
+          halqa_id?: string
+          joined_on?: string
+          left_on?: string | null
+          student_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'halqa_member_halqa_id_fkey'
+            columns: ['halqa_id']
+            isOneToOne: false
+            referencedRelation: 'halqa'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      hifz_lesson: {
+        Row: {
+          campus_id: string
+          created_at: string
+          grade: string | null
+          halqa_id: string
+          id: string
+          lesson_date: string
+          lesson_type: string
+          lines: number | null
+          mistakes: number
+          para_from: number | null
+          para_to: number | null
+          portion: string | null
+          recorded_by: string
+          student_id: string
+          tajweed_mistakes: number
+          tenant_id: string
+        }
+        Insert: {
+          campus_id: string
+          created_at?: string
+          grade?: string | null
+          halqa_id: string
+          id?: string
+          lesson_date: string
+          lesson_type: string
+          lines?: number | null
+          mistakes?: number
+          para_from?: number | null
+          para_to?: number | null
+          portion?: string | null
+          recorded_by?: string
+          student_id: string
+          tajweed_mistakes?: number
+          tenant_id: string
+        }
+        Update: {
+          campus_id?: string
+          created_at?: string
+          grade?: string | null
+          halqa_id?: string
+          id?: string
+          lesson_date?: string
+          lesson_type?: string
+          lines?: number | null
+          mistakes?: number
+          para_from?: number | null
+          para_to?: number | null
+          portion?: string | null
+          recorded_by?: string
+          student_id?: string
+          tajweed_mistakes?: number
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'hifz_lesson_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'campus'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'hifz_lesson_halqa_id_fkey'
+            columns: ['halqa_id']
+            isOneToOne: false
+            referencedRelation: 'halqa'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'hifz_lesson_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'student'
             referencedColumns: ['id']
           },
         ]
@@ -20496,6 +19152,57 @@ export type Database = {
           },
         ]
       }
+      hostel_roll_call: {
+        Row: {
+          campus_id: string
+          id: string
+          marked_at: string
+          marked_by: string | null
+          roll_date: string
+          session: string
+          status: string
+          student_id: string
+          tenant_id: string
+        }
+        Insert: {
+          campus_id: string
+          id?: string
+          marked_at?: string
+          marked_by?: string | null
+          roll_date: string
+          session: string
+          status: string
+          student_id: string
+          tenant_id: string
+        }
+        Update: {
+          campus_id?: string
+          id?: string
+          marked_at?: string
+          marked_by?: string | null
+          roll_date?: string
+          session?: string
+          status?: string
+          student_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'hostel_roll_call_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'campus'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'hostel_roll_call_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'student'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       hostel_room: {
         Row: {
           bed_count: number
@@ -21480,6 +20187,59 @@ export type Database = {
           },
         ]
       }
+      interview_score: {
+        Row: {
+          application_id: string
+          attitude: number
+          campus_id: string
+          comment: string | null
+          communication: number
+          id: string
+          interviewer_id: string
+          recommendation: string
+          scored_at: string
+          subject_knowledge: number
+          teaching_demo: number
+          tenant_id: string
+        }
+        Insert: {
+          application_id: string
+          attitude: number
+          campus_id: string
+          comment?: string | null
+          communication: number
+          id?: string
+          interviewer_id?: string
+          recommendation: string
+          scored_at?: string
+          subject_knowledge: number
+          teaching_demo: number
+          tenant_id: string
+        }
+        Update: {
+          application_id?: string
+          attitude?: number
+          campus_id?: string
+          comment?: string | null
+          communication?: number
+          id?: string
+          interviewer_id?: string
+          recommendation?: string
+          scored_at?: string
+          subject_knowledge?: number
+          teaching_demo?: number
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'interview_score_application_id_fkey'
+            columns: ['application_id']
+            isOneToOne: false
+            referencedRelation: 'job_application'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       inv_item: {
         Row: {
           active: boolean
@@ -21674,6 +20434,7 @@ export type Database = {
       }
       inv_sale: {
         Row: {
+          book_date: string | null
           campus_id: string
           class_name: string | null
           credit_note_of: string | null
@@ -21693,6 +20454,7 @@ export type Database = {
           total: number
         }
         Insert: {
+          book_date?: string | null
           campus_id: string
           class_name?: string | null
           credit_note_of?: string | null
@@ -21712,6 +20474,7 @@ export type Database = {
           total: number
         }
         Update: {
+          book_date?: string | null
           campus_id?: string
           class_name?: string | null
           credit_note_of?: string | null
@@ -21771,6 +20534,13 @@ export type Database = {
             columns: ['enrolment_id']
             isOneToOne: false
             referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'inv_sale_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
             referencedColumns: ['enrolment_id']
           },
           {
@@ -22486,6 +21256,292 @@ export type Database = {
             columns: ['tenant_id']
             isOneToOne: false
             referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      job_application: {
+        Row: {
+          staff_id: string | null
+          offer_salary_paisa: number | null
+          offer_joining_on: string | null
+          campus_id: string
+          candidate_name: string
+          cnic: string | null
+          created_at: string
+          email: string | null
+          experience_yrs: number | null
+          id: string
+          interview_at: string | null
+          job_opening_id: string
+          phone: string | null
+          qualification: string | null
+          rating: number | null
+          source: string | null
+          stage: string
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          staff_id?: string | null
+          offer_salary_paisa?: number | null
+          offer_joining_on?: string | null
+          campus_id: string
+          candidate_name: string
+          cnic?: string | null
+          created_at?: string
+          email?: string | null
+          experience_yrs?: number | null
+          id?: string
+          interview_at?: string | null
+          job_opening_id: string
+          phone?: string | null
+          qualification?: string | null
+          rating?: number | null
+          source?: string | null
+          stage?: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          staff_id?: string | null
+          offer_salary_paisa?: number | null
+          offer_joining_on?: string | null
+          campus_id?: string
+          candidate_name?: string
+          cnic?: string | null
+          created_at?: string
+          email?: string | null
+          experience_yrs?: number | null
+          id?: string
+          interview_at?: string | null
+          job_opening_id?: string
+          phone?: string | null
+          qualification?: string | null
+          rating?: number | null
+          source?: string | null
+          stage?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'job_application_job_opening_id_fkey'
+            columns: ['job_opening_id']
+            isOneToOne: false
+            referencedRelation: 'job_opening'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      job_application_event: {
+        Row: {
+          actor_id: string
+          application_id: string
+          campus_id: string
+          created_at: string
+          from_stage: string | null
+          id: string
+          note: string | null
+          tenant_id: string
+          to_stage: string
+        }
+        Insert: {
+          actor_id?: string
+          application_id: string
+          campus_id: string
+          created_at?: string
+          from_stage?: string | null
+          id?: string
+          note?: string | null
+          tenant_id: string
+          to_stage: string
+        }
+        Update: {
+          actor_id?: string
+          application_id?: string
+          campus_id?: string
+          created_at?: string
+          from_stage?: string | null
+          id?: string
+          note?: string | null
+          tenant_id?: string
+          to_stage?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'job_application_event_application_id_fkey'
+            columns: ['application_id']
+            isOneToOne: false
+            referencedRelation: 'job_application'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      job_opening: {
+        Row: {
+          campus_id: string
+          closes_on: string | null
+          created_at: string
+          created_by: string
+          department_id: string | null
+          description: string | null
+          id: string
+          positions: number
+          salary_range: string | null
+          status: string
+          tenant_id: string
+          title: string
+        }
+        Insert: {
+          campus_id: string
+          closes_on?: string | null
+          created_at?: string
+          created_by?: string
+          department_id?: string | null
+          description?: string | null
+          id?: string
+          positions?: number
+          salary_range?: string | null
+          status?: string
+          tenant_id: string
+          title: string
+        }
+        Update: {
+          campus_id?: string
+          closes_on?: string | null
+          created_at?: string
+          created_by?: string
+          department_id?: string | null
+          description?: string | null
+          id?: string
+          positions?: number
+          salary_range?: string | null
+          status?: string
+          tenant_id?: string
+          title?: string
+        }
+        Relationships: []
+      }
+      journal_counter: {
+        Row: {
+          last_no: number
+          tenant_id: string
+          year: number
+        }
+        Insert: {
+          last_no?: number
+          tenant_id: string
+          year: number
+        }
+        Update: {
+          last_no?: number
+          tenant_id?: string
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'journal_counter_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      journal_entry: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          entry_date: string
+          entry_no: string
+          id: string
+          narration: string
+          reversal_of: string | null
+          reversed_by: string | null
+          source_id: string | null
+          source_kind: string | null
+          tenant_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          entry_date: string
+          entry_no: string
+          id?: string
+          narration: string
+          reversal_of?: string | null
+          reversed_by?: string | null
+          source_id?: string | null
+          source_kind?: string | null
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          entry_date?: string
+          entry_no?: string
+          id?: string
+          narration?: string
+          reversal_of?: string | null
+          reversed_by?: string | null
+          source_id?: string | null
+          source_kind?: string | null
+          tenant_id?: string
+        }
+        Relationships: []
+      }
+      journal_line: {
+        Row: {
+          account_id: string
+          cost_center_id: string | null
+          credit: number
+          debit: number
+          entry_id: string
+          id: string
+          memo: string | null
+          tenant_id: string
+        }
+        Insert: {
+          account_id: string
+          cost_center_id?: string | null
+          credit?: number
+          debit?: number
+          entry_id: string
+          id?: string
+          memo?: string | null
+          tenant_id: string
+        }
+        Update: {
+          account_id?: string
+          cost_center_id?: string | null
+          credit?: number
+          debit?: number
+          entry_id?: string
+          id?: string
+          memo?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'journal_line_cost_center_id_fkey'
+            columns: ['cost_center_id']
+            isOneToOne: false
+            referencedRelation: 'gl_cost_center'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'journal_line_account_id_fkey'
+            columns: ['account_id']
+            isOneToOne: false
+            referencedRelation: 'gl_account'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'journal_line_entry_id_fkey'
+            columns: ['entry_id']
+            isOneToOne: false
+            referencedRelation: 'journal_entry'
             referencedColumns: ['id']
           },
         ]
@@ -23332,6 +22388,7 @@ export type Database = {
           id: string
           loan_id: string
           settled_at: string | null
+          settled_book_date: string | null
           settled_by: string | null
           settled_receipt_id: string | null
           status: Database['public']['Enums']['library_fine_status']
@@ -23351,6 +22408,7 @@ export type Database = {
           id?: string
           loan_id: string
           settled_at?: string | null
+          settled_book_date?: string | null
           settled_by?: string | null
           settled_receipt_id?: string | null
           status?: Database['public']['Enums']['library_fine_status']
@@ -23370,6 +22428,7 @@ export type Database = {
           id?: string
           loan_id?: string
           settled_at?: string | null
+          settled_book_date?: string | null
           settled_by?: string | null
           settled_receipt_id?: string | null
           status?: Database['public']['Enums']['library_fine_status']
@@ -23841,23 +22900,132 @@ export type Database = {
           },
         ]
       }
+      live_class: {
+        Row: {
+          campus_id: string
+          cancelled_at: string | null
+          created_at: string
+          created_by: string | null
+          duration_min: number
+          id: string
+          meeting_url: string
+          section_id: string
+          starts_at: string
+          subject_id: string | null
+          tenant_id: string
+          title: string
+        }
+        Insert: {
+          campus_id: string
+          cancelled_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          duration_min: number
+          id?: string
+          meeting_url: string
+          section_id: string
+          starts_at: string
+          subject_id?: string | null
+          tenant_id: string
+          title: string
+        }
+        Update: {
+          campus_id?: string
+          cancelled_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          duration_min?: number
+          id?: string
+          meeting_url?: string
+          section_id?: string
+          starts_at?: string
+          subject_id?: string | null
+          tenant_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'live_class_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'campus'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'live_class_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'class_section'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'live_class_subject_id_fkey'
+            columns: ['subject_id']
+            isOneToOne: false
+            referencedRelation: 'subject'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      live_class_attendance: {
+        Row: {
+          campus_id: string
+          joined_at: string
+          live_class_id: string
+          student_id: string
+          tenant_id: string
+        }
+        Insert: {
+          campus_id: string
+          joined_at?: string
+          live_class_id: string
+          student_id: string
+          tenant_id: string
+        }
+        Update: {
+          campus_id?: string
+          joined_at?: string
+          live_class_id?: string
+          student_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'live_class_attendance_live_class_id_fkey'
+            columns: ['live_class_id']
+            isOneToOne: false
+            referencedRelation: 'live_class'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'live_class_attendance_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'student'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       login_attempt: {
         Row: {
           created_at: string
           id: string
           identifier: string
+          source: string
           succeeded: boolean
         }
         Insert: {
           created_at?: string
           id?: string
           identifier: string
+          source?: string
           succeeded: boolean
         }
         Update: {
           created_at?: string
           id?: string
           identifier?: string
+          source?: string
           succeeded?: boolean
         }
         Relationships: []
@@ -26594,6 +25762,45 @@ export type Database = {
           },
         ]
       }
+      office_contact: {
+        Row: {
+          category: string
+          created_at: string
+          created_by: string | null
+          email: string | null
+          id: string
+          name: string
+          notes: string | null
+          organisation: string | null
+          phone: string | null
+          tenant_id: string
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          email?: string | null
+          id?: string
+          name: string
+          notes?: string | null
+          organisation?: string | null
+          phone?: string | null
+          tenant_id: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          email?: string | null
+          id?: string
+          name?: string
+          notes?: string | null
+          organisation?: string | null
+          phone?: string | null
+          tenant_id?: string
+        }
+        Relationships: []
+      }
       onboarding_progress: {
         Row: {
           completed_at: string | null
@@ -26972,6 +26179,39 @@ export type Database = {
           email?: string
           id?: string
           token_hash?: string
+        }
+        Relationships: []
+      }
+      pay_scale: {
+        Row: {
+          annual_increment_paisa: number
+          code: string
+          created_at: string
+          id: string
+          max_basic_paisa: number
+          min_basic_paisa: number
+          name: string
+          tenant_id: string
+        }
+        Insert: {
+          annual_increment_paisa?: number
+          code: string
+          created_at?: string
+          id?: string
+          max_basic_paisa: number
+          min_basic_paisa: number
+          name: string
+          tenant_id: string
+        }
+        Update: {
+          annual_increment_paisa?: number
+          code?: string
+          created_at?: string
+          id?: string
+          max_basic_paisa?: number
+          min_basic_paisa?: number
+          name?: string
+          tenant_id?: string
         }
         Relationships: []
       }
@@ -27612,6 +26852,54 @@ export type Database = {
           },
         ]
       }
+      payroll_run_line_component: {
+        Row: {
+          amount_paisa: number
+          code: string
+          component_id: string | null
+          component_type: string
+          id: string
+          is_taxable: boolean
+          line_id: string
+          name_en: string
+        }
+        Insert: {
+          amount_paisa?: number
+          code: string
+          component_id?: string | null
+          component_type: string
+          id?: string
+          is_taxable?: boolean
+          line_id: string
+          name_en: string
+        }
+        Update: {
+          amount_paisa?: number
+          code?: string
+          component_id?: string | null
+          component_type?: string
+          id?: string
+          is_taxable?: boolean
+          line_id?: string
+          name_en?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'payroll_run_line_component_component_id_fkey'
+            columns: ['component_id']
+            isOneToOne: false
+            referencedRelation: 'salary_component'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'payroll_run_line_component_line_id_fkey'
+            columns: ['line_id']
+            isOneToOne: false
+            referencedRelation: 'payroll_run_line'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       payslip: {
         Row: {
           campus_id: string
@@ -27711,54 +26999,6 @@ export type Database = {
             columns: ['tenant_id']
             isOneToOne: false
             referencedRelation: 'tenant'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      payroll_run_line_component: {
-        Row: {
-          amount_paisa: number
-          code: string
-          component_id: string | null
-          component_type: string
-          id: string
-          is_taxable: boolean
-          line_id: string
-          name_en: string
-        }
-        Insert: {
-          amount_paisa?: number
-          code: string
-          component_id?: string | null
-          component_type: string
-          id?: string
-          is_taxable?: boolean
-          line_id: string
-          name_en: string
-        }
-        Update: {
-          amount_paisa?: number
-          code?: string
-          component_id?: string | null
-          component_type?: string
-          id?: string
-          is_taxable?: boolean
-          line_id?: string
-          name_en?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: 'payroll_run_line_component_component_id_fkey'
-            columns: ['component_id']
-            isOneToOne: false
-            referencedRelation: 'salary_component'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'payroll_run_line_component_line_id_fkey'
-            columns: ['line_id']
-            isOneToOne: false
-            referencedRelation: 'payroll_run_line'
             referencedColumns: ['id']
           },
         ]
@@ -28117,6 +27357,54 @@ export type Database = {
             referencedColumns: ['code']
           },
         ]
+      }
+      platform_admin: {
+        Row: {
+          created_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      platform_audit_log: {
+        Row: {
+          action: Database['public']['Enums']['audit_action']
+          actor_user_id: string | null
+          after: Json | null
+          before: Json | null
+          db_role: string
+          id: string
+          occurred_at: string
+          table_name: string
+        }
+        Insert: {
+          action: Database['public']['Enums']['audit_action']
+          actor_user_id?: string | null
+          after?: Json | null
+          before?: Json | null
+          db_role?: string
+          id?: string
+          occurred_at?: string
+          table_name: string
+        }
+        Update: {
+          action?: Database['public']['Enums']['audit_action']
+          actor_user_id?: string | null
+          after?: Json | null
+          before?: Json | null
+          db_role?: string
+          id?: string
+          occurred_at?: string
+          table_name?: string
+        }
+        Relationships: []
       }
       procurement_vendor: {
         Row: {
@@ -29652,6 +28940,154 @@ export type Database = {
           },
         ]
       }
+      quiz: {
+        Row: {
+          campus_id: string
+          closes_at: string
+          created_at: string
+          created_by: string
+          duration_min: number
+          id: string
+          opens_at: string
+          section_id: string
+          status: string
+          tenant_id: string
+          title: string
+        }
+        Insert: {
+          campus_id: string
+          closes_at: string
+          created_at?: string
+          created_by?: string
+          duration_min: number
+          id?: string
+          opens_at: string
+          section_id: string
+          status?: string
+          tenant_id: string
+          title: string
+        }
+        Update: {
+          campus_id?: string
+          closes_at?: string
+          created_at?: string
+          created_by?: string
+          duration_min?: number
+          id?: string
+          opens_at?: string
+          section_id?: string
+          status?: string
+          tenant_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'quiz_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'class_section'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      quiz_attempt: {
+        Row: {
+          answers: number[] | null
+          campus_id: string
+          id: string
+          max_score: number | null
+          quiz_id: string
+          score: number | null
+          started_at: string
+          student_id: string
+          submitted_at: string | null
+          tenant_id: string
+        }
+        Insert: {
+          answers?: number[] | null
+          campus_id: string
+          id?: string
+          max_score?: number | null
+          quiz_id: string
+          score?: number | null
+          started_at?: string
+          student_id: string
+          submitted_at?: string | null
+          tenant_id: string
+        }
+        Update: {
+          answers?: number[] | null
+          campus_id?: string
+          id?: string
+          max_score?: number | null
+          quiz_id?: string
+          score?: number | null
+          started_at?: string
+          student_id?: string
+          submitted_at?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'quiz_attempt_quiz_id_fkey'
+            columns: ['quiz_id']
+            isOneToOne: false
+            referencedRelation: 'quiz'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'quiz_attempt_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'student'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      quiz_question: {
+        Row: {
+          campus_id: string
+          correct_index: number
+          id: string
+          marks: number
+          options: string[]
+          position: number
+          prompt: string
+          quiz_id: string
+          tenant_id: string
+        }
+        Insert: {
+          campus_id: string
+          correct_index: number
+          id?: string
+          marks?: number
+          options: string[]
+          position: number
+          prompt: string
+          quiz_id: string
+          tenant_id: string
+        }
+        Update: {
+          campus_id?: string
+          correct_index?: number
+          id?: string
+          marks?: number
+          options?: string[]
+          position?: number
+          prompt?: string
+          quiz_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'quiz_question_quiz_id_fkey'
+            columns: ['quiz_id']
+            isOneToOne: false
+            referencedRelation: 'quiz'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       remark_library: {
         Row: {
           campus_id: string
@@ -31101,6 +30537,92 @@ export type Database = {
           },
         ]
       }
+      result_recheck: {
+        Row: {
+          campus_id: string
+          decided_at: string | null
+          decided_by: string | null
+          enrolment_id: string
+          exam_term_id: string
+          fee_paisa: number
+          id: string
+          marks_after: number | null
+          marks_before: number | null
+          outcome_note: string | null
+          reason: string
+          requested_at: string
+          requested_by: string | null
+          status: string
+          subject_id: string
+          tenant_id: string
+        }
+        Insert: {
+          campus_id: string
+          decided_at?: string | null
+          decided_by?: string | null
+          enrolment_id: string
+          exam_term_id: string
+          fee_paisa?: number
+          id?: string
+          marks_after?: number | null
+          marks_before?: number | null
+          outcome_note?: string | null
+          reason: string
+          requested_at?: string
+          requested_by?: string | null
+          status?: string
+          subject_id: string
+          tenant_id: string
+        }
+        Update: {
+          campus_id?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          enrolment_id?: string
+          exam_term_id?: string
+          fee_paisa?: number
+          id?: string
+          marks_after?: number | null
+          marks_before?: number | null
+          outcome_note?: string | null
+          reason?: string
+          requested_at?: string
+          requested_by?: string | null
+          status?: string
+          subject_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'result_recheck_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'campus'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'result_recheck_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'enrolment'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'result_recheck_exam_term_id_fkey'
+            columns: ['exam_term_id']
+            isOneToOne: false
+            referencedRelation: 'exam_term'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'result_recheck_subject_id_fkey'
+            columns: ['subject_id']
+            isOneToOne: false
+            referencedRelation: 'subject'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       result_withhold: {
         Row: {
           amount_outstanding_paisa: number | null
@@ -31772,6 +31294,48 @@ export type Database = {
             referencedColumns: ['id']
           },
         ]
+      }
+      school_registration_request: {
+        Row: {
+          city: string | null
+          contact_name: string
+          created_at: string
+          email: string | null
+          id: string
+          message: string | null
+          phone: string
+          school_name: string
+          status: string
+          students: number | null
+          updated_at: string
+        }
+        Insert: {
+          city?: string | null
+          contact_name: string
+          created_at?: string
+          email?: string | null
+          id?: string
+          message?: string | null
+          phone: string
+          school_name: string
+          status?: string
+          students?: number | null
+          updated_at?: string
+        }
+        Update: {
+          city?: string | null
+          contact_name?: string
+          created_at?: string
+          email?: string | null
+          id?: string
+          message?: string | null
+          phone?: string
+          school_name?: string
+          status?: string
+          students?: number | null
+          updated_at?: string
+        }
+        Relationships: []
       }
       section_class_teacher: {
         Row: {
@@ -32850,6 +32414,93 @@ export type Database = {
           },
         ]
       }
+      sponsorship: {
+        Row: {
+          created_at: string
+          donor_id: string
+          id: string
+          is_active: boolean
+          monthly_paisa: number
+          student_id: string
+          tenant_id: string
+        }
+        Insert: {
+          created_at?: string
+          donor_id: string
+          id?: string
+          is_active?: boolean
+          monthly_paisa: number
+          student_id: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          donor_id?: string
+          id?: string
+          is_active?: boolean
+          monthly_paisa?: number
+          student_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'sponsorship_donor_id_fkey'
+            columns: ['donor_id']
+            isOneToOne: false
+            referencedRelation: 'donor'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'sponsorship_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'student'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      sponsorship_payment: {
+        Row: {
+          amount_paisa: number
+          created_at: string
+          fee_payment_id: string | null
+          month: string
+          sponsorship_id: string
+          tenant_id: string
+        }
+        Insert: {
+          amount_paisa: number
+          created_at?: string
+          fee_payment_id?: string | null
+          month: string
+          sponsorship_id: string
+          tenant_id: string
+        }
+        Update: {
+          amount_paisa?: number
+          created_at?: string
+          fee_payment_id?: string | null
+          month?: string
+          sponsorship_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'sponsorship_payment_fee_payment_id_fkey'
+            columns: ['fee_payment_id']
+            isOneToOne: false
+            referencedRelation: 'fee_payment'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'sponsorship_payment_sponsorship_id_fkey'
+            columns: ['sponsorship_id']
+            isOneToOne: false
+            referencedRelation: 'sponsorship'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       staff: {
         Row: {
           photo_path: string | null
@@ -32973,58 +32624,6 @@ export type Database = {
           },
         ]
       }
-      staff_bank_account: {
-        Row: {
-          account_no: string
-          account_title: string
-          bank_name: string
-          staff_id: string
-          tenant_id: string
-          updated_at: string
-          updated_by: string | null
-        }
-        Insert: {
-          account_no: string
-          account_title: string
-          bank_name: string
-          staff_id: string
-          tenant_id: string
-          updated_at?: string
-          updated_by?: string | null
-        }
-        Update: {
-          account_no?: string
-          account_title?: string
-          bank_name?: string
-          staff_id?: string
-          tenant_id?: string
-          updated_at?: string
-          updated_by?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "staff_bank_account_staff_id_fkey"
-            columns: ["staff_id"]
-            isOneToOne: true
-            referencedRelation: "staff"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "staff_bank_account_staff_id_fkey"
-            columns: ["staff_id"]
-            isOneToOne: true
-            referencedRelation: "v_staff_compliance"
-            referencedColumns: ["staff_id"]
-          },
-          {
-            foreignKeyName: "staff_bank_account_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenant"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       staff_attendance: {
         Row: {
           anomaly: string | null
@@ -33116,6 +32715,58 @@ export type Database = {
           },
         ]
       }
+      staff_bank_account: {
+        Row: {
+          account_no: string
+          account_title: string
+          bank_name: string
+          staff_id: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          account_no: string
+          account_title: string
+          bank_name: string
+          staff_id: string
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          account_no?: string
+          account_title?: string
+          bank_name?: string
+          staff_id?: string
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_bank_account_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: true
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_bank_account_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: true
+            referencedRelation: "v_staff_compliance"
+            referencedColumns: ["staff_id"]
+          },
+          {
+            foreignKeyName: "staff_bank_account_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenant"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       staff_biometric_punch: {
         Row: {
           campus_id: string
@@ -33180,12 +32831,6 @@ export type Database = {
             referencedColumns: ['id']
           },
         ]
-      }
-      staff_department: {
-        Row: { created_at: string; department_id: string; staff_id: string; tenant_id: string }
-        Insert: { created_at?: string; department_id: string; staff_id: string; tenant_id: string }
-        Update: { created_at?: string; department_id?: string; staff_id?: string; tenant_id?: string }
-        Relationships: []
       }
       staff_campus: {
         Row: {
@@ -33669,6 +33314,12 @@ export type Database = {
           },
         ]
       }
+      staff_department: {
+        Row: { created_at: string; department_id: string; staff_id: string; tenant_id: string }
+        Insert: { created_at?: string; department_id: string; staff_id: string; tenant_id: string }
+        Update: { created_at?: string; department_id?: string; staff_id?: string; tenant_id?: string }
+        Relationships: []
+      }
       staff_designation_history: {
         Row: {
           created_at: string
@@ -34098,6 +33749,48 @@ export type Database = {
             referencedColumns: ['id']
           },
         ]
+      }
+      staff_grievance: {
+        Row: {
+          category: string
+          created_at: string
+          description: string
+          handled_by: string | null
+          id: string
+          raised_by: string
+          resolution: string | null
+          resolved_at: string | null
+          status: string
+          subject: string
+          tenant_id: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          description: string
+          handled_by?: string | null
+          id?: string
+          raised_by?: string
+          resolution?: string | null
+          resolved_at?: string | null
+          status?: string
+          subject: string
+          tenant_id: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          description?: string
+          handled_by?: string | null
+          id?: string
+          raised_by?: string
+          resolution?: string | null
+          resolved_at?: string | null
+          status?: string
+          subject?: string
+          tenant_id?: string
+        }
+        Relationships: []
       }
       staff_loan: {
         Row: {
@@ -35253,6 +34946,59 @@ export type Database = {
           },
         ]
       }
+      student_incident: {
+        Row: {
+          action_taken: string | null
+          campus_id: string
+          category: string
+          created_at: string
+          description: string
+          id: string
+          occurred_on: string
+          parent_informed: boolean
+          recorded_by: string
+          severity: string
+          student_id: string
+          tenant_id: string
+        }
+        Insert: {
+          action_taken?: string | null
+          campus_id: string
+          category: string
+          created_at?: string
+          description: string
+          id?: string
+          occurred_on: string
+          parent_informed?: boolean
+          recorded_by?: string
+          severity: string
+          student_id: string
+          tenant_id: string
+        }
+        Update: {
+          action_taken?: string | null
+          campus_id?: string
+          category?: string
+          created_at?: string
+          description?: string
+          id?: string
+          occurred_on?: string
+          parent_informed?: boolean
+          recorded_by?: string
+          severity?: string
+          student_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'student_incident_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'student'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       student_leave_application: {
         Row: {
           applied_by_user_id: string
@@ -35420,6 +35166,40 @@ export type Database = {
             referencedRelation: 'tenant'
             referencedColumns: ['id']
           },
+        ]
+      }
+      student_lookup: {
+        Row: {
+          area: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          is_active: boolean
+          kind: string
+          name: string
+          tenant_id: string
+        }
+        Insert: {
+          area?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean
+          kind: string
+          name: string
+          tenant_id: string
+        }
+        Update: {
+          area?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean
+          kind?: string
+          name?: string
+          tenant_id?: string
+        }
+        Relationships: [
         ]
       }
       student_medical: {
@@ -35985,6 +35765,63 @@ export type Database = {
             columns: ['tenant_id']
             isOneToOne: false
             referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      student_vaccination: {
+        Row: {
+          campus_id: string
+          created_at: string
+          created_by: string | null
+          dose_no: number
+          due_on: string | null
+          given_on: string | null
+          id: string
+          notes: string | null
+          student_id: string
+          tenant_id: string
+          vaccine: string
+        }
+        Insert: {
+          campus_id: string
+          created_at?: string
+          created_by?: string | null
+          dose_no?: number
+          due_on?: string | null
+          given_on?: string | null
+          id?: string
+          notes?: string | null
+          student_id: string
+          tenant_id: string
+          vaccine: string
+        }
+        Update: {
+          campus_id?: string
+          created_at?: string
+          created_by?: string | null
+          dose_no?: number
+          due_on?: string | null
+          given_on?: string | null
+          id?: string
+          notes?: string | null
+          student_id?: string
+          tenant_id?: string
+          vaccine?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'student_vaccination_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'campus'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'student_vaccination_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'student'
             referencedColumns: ['id']
           },
         ]
@@ -37275,6 +37112,39 @@ export type Database = {
             referencedColumns: ['user_id']
           },
         ]
+      }
+      team_task: {
+        Row: {
+          assigned_to: string | null
+          created_at: string
+          created_by: string | null
+          done_at: string | null
+          due_on: string | null
+          id: string
+          tenant_id: string
+          title: string
+        }
+        Insert: {
+          assigned_to?: string | null
+          created_at?: string
+          created_by?: string | null
+          done_at?: string | null
+          due_on?: string | null
+          id?: string
+          tenant_id: string
+          title: string
+        }
+        Update: {
+          assigned_to?: string | null
+          created_at?: string
+          created_by?: string | null
+          done_at?: string | null
+          due_on?: string | null
+          id?: string
+          tenant_id?: string
+          title?: string
+        }
+        Relationships: []
       }
       template_placeholder: {
         Row: {
@@ -38963,6 +38833,77 @@ export type Database = {
           },
         ]
       }
+      training_attendance: {
+        Row: {
+          campus_id: string
+          completed: boolean
+          program_id: string
+          staff_id: string
+          tenant_id: string
+        }
+        Insert: {
+          campus_id: string
+          completed?: boolean
+          program_id: string
+          staff_id: string
+          tenant_id: string
+        }
+        Update: {
+          campus_id?: string
+          completed?: boolean
+          program_id?: string
+          staff_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'training_attendance_program_id_fkey'
+            columns: ['program_id']
+            isOneToOne: false
+            referencedRelation: 'training_program'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      training_program: {
+        Row: {
+          campus_id: string
+          created_at: string
+          created_by: string
+          held_on: string
+          hours: number
+          id: string
+          is_mandatory: boolean
+          provider: string | null
+          tenant_id: string
+          title: string
+        }
+        Insert: {
+          campus_id: string
+          created_at?: string
+          created_by?: string
+          held_on: string
+          hours: number
+          id?: string
+          is_mandatory?: boolean
+          provider?: string | null
+          tenant_id: string
+          title: string
+        }
+        Update: {
+          campus_id?: string
+          created_at?: string
+          created_by?: string
+          held_on?: string
+          hours?: number
+          id?: string
+          is_mandatory?: boolean
+          provider?: string | null
+          tenant_id?: string
+          title?: string
+        }
+        Relationships: []
+      }
       transcript_issue: {
         Row: {
           id: string
@@ -39590,6 +39531,76 @@ export type Database = {
             columns: ['tenant_id']
             isOneToOne: false
             referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      transport_request: {
+        Row: {
+          campus_id: string
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+          id: string
+          kind: string
+          note: string | null
+          requested_by: string | null
+          route_id: string | null
+          status: string
+          student_id: string
+          tenant_id: string
+        }
+        Insert: {
+          campus_id: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          id?: string
+          kind: string
+          note?: string | null
+          requested_by?: string | null
+          route_id?: string | null
+          status?: string
+          student_id: string
+          tenant_id: string
+        }
+        Update: {
+          campus_id?: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          id?: string
+          kind?: string
+          note?: string | null
+          requested_by?: string | null
+          route_id?: string | null
+          status?: string
+          student_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'transport_request_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'campus'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'transport_request_route_id_fkey'
+            columns: ['route_id']
+            isOneToOne: false
+            referencedRelation: 'transport_route'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'transport_request_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'student'
             referencedColumns: ['id']
           },
         ]
@@ -40251,534 +40262,6 @@ export type Database = {
         ]
       }
       transport_vehicle_ping: {
-        Row: {
-          heading: number | null
-          ingested_at: string
-          lat: number
-          lng: number
-          pinged_at: string
-          speed_kmh: number | null
-          tenant_id: string
-          vehicle_id: string
-        }
-        Insert: {
-          heading?: number | null
-          ingested_at?: string
-          lat: number
-          lng: number
-          pinged_at: string
-          speed_kmh?: number | null
-          tenant_id: string
-          vehicle_id: string
-        }
-        Update: {
-          heading?: number | null
-          ingested_at?: string
-          lat?: number
-          lng?: number
-          pinged_at?: string
-          speed_kmh?: number | null
-          tenant_id?: string
-          vehicle_id?: string
-        }
-        Relationships: []
-      }
-      transport_vehicle_ping_20260930: {
-        Row: {
-          heading: number | null
-          ingested_at: string
-          lat: number
-          lng: number
-          pinged_at: string
-          speed_kmh: number | null
-          tenant_id: string
-          vehicle_id: string
-        }
-        Insert: {
-          heading?: number | null
-          ingested_at?: string
-          lat: number
-          lng: number
-          pinged_at: string
-          speed_kmh?: number | null
-          tenant_id: string
-          vehicle_id: string
-        }
-        Update: {
-          heading?: number | null
-          ingested_at?: string
-          lat?: number
-          lng?: number
-          pinged_at?: string
-          speed_kmh?: number | null
-          tenant_id?: string
-          vehicle_id?: string
-        }
-        Relationships: []
-      }
-      transport_vehicle_ping_20261001: {
-        Row: {
-          heading: number | null
-          ingested_at: string
-          lat: number
-          lng: number
-          pinged_at: string
-          speed_kmh: number | null
-          tenant_id: string
-          vehicle_id: string
-        }
-        Insert: {
-          heading?: number | null
-          ingested_at?: string
-          lat: number
-          lng: number
-          pinged_at: string
-          speed_kmh?: number | null
-          tenant_id: string
-          vehicle_id: string
-        }
-        Update: {
-          heading?: number | null
-          ingested_at?: string
-          lat?: number
-          lng?: number
-          pinged_at?: string
-          speed_kmh?: number | null
-          tenant_id?: string
-          vehicle_id?: string
-        }
-        Relationships: []
-      }
-      transport_vehicle_ping_20261002: {
-        Row: {
-          heading: number | null
-          ingested_at: string
-          lat: number
-          lng: number
-          pinged_at: string
-          speed_kmh: number | null
-          tenant_id: string
-          vehicle_id: string
-        }
-        Insert: {
-          heading?: number | null
-          ingested_at?: string
-          lat: number
-          lng: number
-          pinged_at: string
-          speed_kmh?: number | null
-          tenant_id: string
-          vehicle_id: string
-        }
-        Update: {
-          heading?: number | null
-          ingested_at?: string
-          lat?: number
-          lng?: number
-          pinged_at?: string
-          speed_kmh?: number | null
-          tenant_id?: string
-          vehicle_id?: string
-        }
-        Relationships: []
-      }
-      transport_vehicle_ping_20261003: {
-        Row: {
-          heading: number | null
-          ingested_at: string
-          lat: number
-          lng: number
-          pinged_at: string
-          speed_kmh: number | null
-          tenant_id: string
-          vehicle_id: string
-        }
-        Insert: {
-          heading?: number | null
-          ingested_at?: string
-          lat: number
-          lng: number
-          pinged_at: string
-          speed_kmh?: number | null
-          tenant_id: string
-          vehicle_id: string
-        }
-        Update: {
-          heading?: number | null
-          ingested_at?: string
-          lat?: number
-          lng?: number
-          pinged_at?: string
-          speed_kmh?: number | null
-          tenant_id?: string
-          vehicle_id?: string
-        }
-        Relationships: []
-      }
-      transport_vehicle_ping_20261004: {
-        Row: {
-          heading: number | null
-          ingested_at: string
-          lat: number
-          lng: number
-          pinged_at: string
-          speed_kmh: number | null
-          tenant_id: string
-          vehicle_id: string
-        }
-        Insert: {
-          heading?: number | null
-          ingested_at?: string
-          lat: number
-          lng: number
-          pinged_at: string
-          speed_kmh?: number | null
-          tenant_id: string
-          vehicle_id: string
-        }
-        Update: {
-          heading?: number | null
-          ingested_at?: string
-          lat?: number
-          lng?: number
-          pinged_at?: string
-          speed_kmh?: number | null
-          tenant_id?: string
-          vehicle_id?: string
-        }
-        Relationships: []
-      }
-      transport_vehicle_ping_20261005: {
-        Row: {
-          heading: number | null
-          ingested_at: string
-          lat: number
-          lng: number
-          pinged_at: string
-          speed_kmh: number | null
-          tenant_id: string
-          vehicle_id: string
-        }
-        Insert: {
-          heading?: number | null
-          ingested_at?: string
-          lat: number
-          lng: number
-          pinged_at: string
-          speed_kmh?: number | null
-          tenant_id: string
-          vehicle_id: string
-        }
-        Update: {
-          heading?: number | null
-          ingested_at?: string
-          lat?: number
-          lng?: number
-          pinged_at?: string
-          speed_kmh?: number | null
-          tenant_id?: string
-          vehicle_id?: string
-        }
-        Relationships: []
-      }
-      transport_vehicle_ping_20261006: {
-        Row: {
-          heading: number | null
-          ingested_at: string
-          lat: number
-          lng: number
-          pinged_at: string
-          speed_kmh: number | null
-          tenant_id: string
-          vehicle_id: string
-        }
-        Insert: {
-          heading?: number | null
-          ingested_at?: string
-          lat: number
-          lng: number
-          pinged_at: string
-          speed_kmh?: number | null
-          tenant_id: string
-          vehicle_id: string
-        }
-        Update: {
-          heading?: number | null
-          ingested_at?: string
-          lat?: number
-          lng?: number
-          pinged_at?: string
-          speed_kmh?: number | null
-          tenant_id?: string
-          vehicle_id?: string
-        }
-        Relationships: []
-      }
-      transport_vehicle_ping_20261007: {
-        Row: {
-          heading: number | null
-          ingested_at: string
-          lat: number
-          lng: number
-          pinged_at: string
-          speed_kmh: number | null
-          tenant_id: string
-          vehicle_id: string
-        }
-        Insert: {
-          heading?: number | null
-          ingested_at?: string
-          lat: number
-          lng: number
-          pinged_at: string
-          speed_kmh?: number | null
-          tenant_id: string
-          vehicle_id: string
-        }
-        Update: {
-          heading?: number | null
-          ingested_at?: string
-          lat?: number
-          lng?: number
-          pinged_at?: string
-          speed_kmh?: number | null
-          tenant_id?: string
-          vehicle_id?: string
-        }
-        Relationships: []
-      }
-      transport_vehicle_ping_20261008: {
-        Row: {
-          heading: number | null
-          ingested_at: string
-          lat: number
-          lng: number
-          pinged_at: string
-          speed_kmh: number | null
-          tenant_id: string
-          vehicle_id: string
-        }
-        Insert: {
-          heading?: number | null
-          ingested_at?: string
-          lat: number
-          lng: number
-          pinged_at: string
-          speed_kmh?: number | null
-          tenant_id: string
-          vehicle_id: string
-        }
-        Update: {
-          heading?: number | null
-          ingested_at?: string
-          lat?: number
-          lng?: number
-          pinged_at?: string
-          speed_kmh?: number | null
-          tenant_id?: string
-          vehicle_id?: string
-        }
-        Relationships: []
-      }
-      transport_vehicle_ping_20261009: {
-        Row: {
-          heading: number | null
-          ingested_at: string
-          lat: number
-          lng: number
-          pinged_at: string
-          speed_kmh: number | null
-          tenant_id: string
-          vehicle_id: string
-        }
-        Insert: {
-          heading?: number | null
-          ingested_at?: string
-          lat: number
-          lng: number
-          pinged_at: string
-          speed_kmh?: number | null
-          tenant_id: string
-          vehicle_id: string
-        }
-        Update: {
-          heading?: number | null
-          ingested_at?: string
-          lat?: number
-          lng?: number
-          pinged_at?: string
-          speed_kmh?: number | null
-          tenant_id?: string
-          vehicle_id?: string
-        }
-        Relationships: []
-      }
-      transport_vehicle_ping_20261010: {
-        Row: {
-          heading: number | null
-          ingested_at: string
-          lat: number
-          lng: number
-          pinged_at: string
-          speed_kmh: number | null
-          tenant_id: string
-          vehicle_id: string
-        }
-        Insert: {
-          heading?: number | null
-          ingested_at?: string
-          lat: number
-          lng: number
-          pinged_at: string
-          speed_kmh?: number | null
-          tenant_id: string
-          vehicle_id: string
-        }
-        Update: {
-          heading?: number | null
-          ingested_at?: string
-          lat?: number
-          lng?: number
-          pinged_at?: string
-          speed_kmh?: number | null
-          tenant_id?: string
-          vehicle_id?: string
-        }
-        Relationships: []
-      }
-      transport_vehicle_ping_20261011: {
-        Row: {
-          heading: number | null
-          ingested_at: string
-          lat: number
-          lng: number
-          pinged_at: string
-          speed_kmh: number | null
-          tenant_id: string
-          vehicle_id: string
-        }
-        Insert: {
-          heading?: number | null
-          ingested_at?: string
-          lat: number
-          lng: number
-          pinged_at: string
-          speed_kmh?: number | null
-          tenant_id: string
-          vehicle_id: string
-        }
-        Update: {
-          heading?: number | null
-          ingested_at?: string
-          lat?: number
-          lng?: number
-          pinged_at?: string
-          speed_kmh?: number | null
-          tenant_id?: string
-          vehicle_id?: string
-        }
-        Relationships: []
-      }
-      transport_vehicle_ping_20261012: {
-        Row: {
-          heading: number | null
-          ingested_at: string
-          lat: number
-          lng: number
-          pinged_at: string
-          speed_kmh: number | null
-          tenant_id: string
-          vehicle_id: string
-        }
-        Insert: {
-          heading?: number | null
-          ingested_at?: string
-          lat: number
-          lng: number
-          pinged_at: string
-          speed_kmh?: number | null
-          tenant_id: string
-          vehicle_id: string
-        }
-        Update: {
-          heading?: number | null
-          ingested_at?: string
-          lat?: number
-          lng?: number
-          pinged_at?: string
-          speed_kmh?: number | null
-          tenant_id?: string
-          vehicle_id?: string
-        }
-        Relationships: []
-      }
-      transport_vehicle_ping_20261013: {
-        Row: {
-          heading: number | null
-          ingested_at: string
-          lat: number
-          lng: number
-          pinged_at: string
-          speed_kmh: number | null
-          tenant_id: string
-          vehicle_id: string
-        }
-        Insert: {
-          heading?: number | null
-          ingested_at?: string
-          lat: number
-          lng: number
-          pinged_at: string
-          speed_kmh?: number | null
-          tenant_id: string
-          vehicle_id: string
-        }
-        Update: {
-          heading?: number | null
-          ingested_at?: string
-          lat?: number
-          lng?: number
-          pinged_at?: string
-          speed_kmh?: number | null
-          tenant_id?: string
-          vehicle_id?: string
-        }
-        Relationships: []
-      }
-      transport_vehicle_ping_20261014: {
-        Row: {
-          heading: number | null
-          ingested_at: string
-          lat: number
-          lng: number
-          pinged_at: string
-          speed_kmh: number | null
-          tenant_id: string
-          vehicle_id: string
-        }
-        Insert: {
-          heading?: number | null
-          ingested_at?: string
-          lat: number
-          lng: number
-          pinged_at: string
-          speed_kmh?: number | null
-          tenant_id: string
-          vehicle_id: string
-        }
-        Update: {
-          heading?: number | null
-          ingested_at?: string
-          lat?: number
-          lng?: number
-          pinged_at?: string
-          speed_kmh?: number | null
-          tenant_id?: string
-          vehicle_id?: string
-        }
-        Relationships: []
-      }
-      transport_vehicle_ping_20261015: {
         Row: {
           heading: number | null
           ingested_at: string
@@ -42635,60 +42118,11 @@ export type Database = {
           ledger_id: string | null
           mode: Database['public']['Enums']['fee_payment_mode'] | null
           payment_id: string | null
+          source: string | null
           tenant_id: string | null
           value_date: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: 'fee_ledger_campus_id_fkey'
-            columns: ['campus_id']
-            isOneToOne: false
-            referencedRelation: 'campus'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'fee_ledger_campus_id_fkey'
-            columns: ['campus_id']
-            isOneToOne: false
-            referencedRelation: 'v_principal_today'
-            referencedColumns: ['campus_id']
-          },
-          {
-            foreignKeyName: 'fee_ledger_enrolment_id_fkey'
-            columns: ['enrolment_id']
-            isOneToOne: false
-            referencedRelation: 'enrolment'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'fee_ledger_enrolment_id_fkey'
-            columns: ['enrolment_id']
-            isOneToOne: false
-            referencedRelation: 'v_exam_result_input'
-            referencedColumns: ['enrolment_id']
-          },
-          {
-            foreignKeyName: 'fee_ledger_enrolment_id_fkey'
-            columns: ['enrolment_id']
-            isOneToOne: false
-            referencedRelation: 'v_student_outstanding'
-            referencedColumns: ['enrolment_id']
-          },
-          {
-            foreignKeyName: 'fee_ledger_enrolment_id_fkey'
-            columns: ['enrolment_id']
-            isOneToOne: false
-            referencedRelation: 'v_student_transcript'
-            referencedColumns: ['enrolment_id']
-          },
-          {
-            foreignKeyName: 'fee_ledger_tenant_id_fkey'
-            columns: ['tenant_id']
-            isOneToOne: false
-            referencedRelation: 'tenant'
-            referencedColumns: ['id']
-          },
-        ]
+        Relationships: []
       }
       v_daily_timetable: {
         Row: {
@@ -44202,6 +43636,38 @@ export type Database = {
           },
           {
             foreignKeyName: 'inv_sale_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      v_library_fine_cash_entry: {
+        Row: {
+          amount_paisa: number | null
+          book_date: string | null
+          campus_id: string | null
+          receipt_key: string | null
+          tenant_id: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'library_fine_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'campus'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'library_fine_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
+            foreignKeyName: 'library_fine_tenant_id_fkey'
             columns: ['tenant_id']
             isOneToOne: false
             referencedRelation: 'tenant'
@@ -47431,38 +46897,19 @@ export type Database = {
         }
         Returns: string
       }
-      add_campus_bank_account: {
-        Args: { p_account_no: string; p_bank_name: string; p_campus_id: string; p_title: string }
-        Returns: string
-      }
       add_bank_statement_lines: {
         Args: { p_complete?: boolean; p_import_id: string; p_lines: Json }
         Returns: Json
       }
+      add_campus_bank_account: {
+        Args: { p_account_no: string; p_bank_name: string; p_campus_id: string; p_title: string }
+        Returns: string
+      }
+      add_fee_commitment: { Args: { p_enrolment_id: string; p_promised_date: string; p_amount_paisa: number; p_note?: string }; Returns: string }
       add_gateway_settlement_lines: {
         Args: { p_complete?: boolean; p_import_id: string; p_lines: Json }
         Returns: Json
       }
-      add_staff_department: {
-        Args: { p_department_id: string; p_staff_id: string }
-        Returns: undefined
-      }
-      is_current:
-        | { Args: { "": Database["public"]["Tables"]["class_section"]["Row"] }; Returns: boolean }
-        | { Args: { "": Database["public"]["Tables"]["enrolment"]["Row"] }; Returns: boolean }
-      prepare_invited_guardian_login: {
-        Args: { p_token: string }
-        Returns: boolean
-      }
-      release_stale_message_claims: {
-        Args: { p_older_than?: unknown }
-        Returns: number
-      }
-      remove_staff_department: {
-        Args: { p_department_id: string; p_staff_id: string }
-        Returns: undefined
-      }
-      finish_school_setup: { Args: never; Returns: undefined }
       add_holiday: {
         Args: { p_campus_id?: string; p_holiday_date: string; p_name: string }
         Returns: string
@@ -47491,6 +46938,19 @@ export type Database = {
         }
         Returns: string
       }
+      add_job_application: {
+        Args: {
+          p_candidate_name: string
+          p_cnic: string | null
+          p_email: string | null
+          p_experience_yrs: number | null
+          p_job_opening_id: string
+          p_phone: string | null
+          p_qualification: string | null
+          p_source: string | null
+        }
+        Returns: string
+      }
       add_leave_attachment: {
         Args: {
           p_file_name: string
@@ -47499,6 +46959,11 @@ export type Database = {
           p_size_bytes: number
         }
         Returns: Json
+      }
+      add_provident_fund_components: { Args: { p_employee_pct: number; p_employer_pct: number }; Returns: number }
+      add_quiz_question: {
+        Args: { p_correct_index: number; p_marks?: number; p_options: string[]; p_prompt: string; p_quiz_id: string }
+        Returns: string
       }
       add_remark_library_entry: {
         Args: {
@@ -47528,6 +46993,10 @@ export type Database = {
           p_storage_path?: string
         }
         Returns: string
+      }
+      add_staff_department: {
+        Args: { p_department_id: string; p_staff_id: string }
+        Returns: undefined
       }
       add_staff_document: {
         Args: { p_label: string; p_staff_id: string; p_storage_path?: string }
@@ -47590,6 +47059,7 @@ export type Database = {
         }
         Returns: string
       }
+      add_team_task: { Args: { p_assigned_to?: string; p_due_on?: string; p_title: string }; Returns: string }
       add_ticket_message: {
         Args: { p_body: string; p_is_internal?: boolean; p_ticket_id: string }
         Returns: string
@@ -47620,6 +47090,8 @@ export type Database = {
         }
         Returns: string
       }
+      admission_register: { Args: { p_class_level_id?: string; p_session_id?: string }; Returns: { admitted_on: string; class_admitted: string | null; dob: string; father_name_en: string | null; gr_number: string; name_en: string; session_name: string | null; status: string; student_id: string; withdrawal_reason: string | null; withdrawn_on: string | null }[] }
+      admit_card_batch: { Args: { p_exam_term_id: string; p_section_id: string }; Returns: Json }
       advance_leave_approval: {
         Args: {
           p_application_id: string
@@ -47663,6 +47135,7 @@ export type Database = {
         }
         Returns: string
       }
+      am_i_hostel_warden: { Args: Record<PropertyKey, never>; Returns: boolean }
       amount_in_words: { Args: { p_amount_paisa: number }; Returns: string }
       apply_advance_credit: {
         Args: { p_challan_id: string; p_enrolment_id: string }
@@ -47709,10 +47182,24 @@ export type Database = {
             Args: { p_payload: Json; p_provider: string; p_tenant_id?: string }
             Returns: Json
           }
+      apply_receipt_attempt_unchecked: {
+        Args: {
+          p_attempt_id: string
+          p_error_code?: string
+          p_raw_response?: Json
+          p_receipt_status: string
+        }
+        Returns: Database['public']['Enums']['attempt_status']
+      }
+      apply_receipt_provider_unchecked: {
+        Args: { p_payload: Json; p_provider: string; p_tenant_id?: string }
+        Returns: Json
+      }
       apply_retention_purge: {
         Args: { p_batch_size?: number; p_run_id: string }
         Returns: number
       }
+      apply_sponsorships: { Args: { p_month: string }; Returns: Json }
       apply_term_remark: {
         Args: {
           p_enrolment_ids: string[]
@@ -47756,21 +47243,6 @@ export type Database = {
         Returns: undefined
       }
       archive_campus: { Args: { p_campus_id: string }; Returns: undefined }
-      restore_campus: { Args: { p_campus_id: string }; Returns: undefined }
-      set_test_tools: { Args: { p_enabled: boolean }; Returns: boolean }
-      set_two_step_required: { Args: { p_required: boolean }; Returns: boolean }
-      set_platform_two_step: { Args: { p_required: boolean }; Returns: boolean }
-      my_two_step_required: { Args: never; Returns: boolean }
-      note_two_step_reset: { Args: { p_user_id: string }; Returns: string }
-      list_two_step_status: {
-        Args: never
-        Returns: {
-          user_id: string
-          enabled: boolean
-        }[]
-      }
-      test_tools_enabled: { Args: never; Returns: boolean }
-      update_campus: { Args: { p_campus_id: string; p_city?: string; p_code: string; p_name: string }; Returns: undefined }
       assert_asset_available: {
         Args: { p_asset_id: string; p_on?: string }
         Returns: undefined
@@ -47842,6 +47314,10 @@ export type Database = {
         }
         Returns: Json
       }
+      assign_support_ticket: {
+        Args: { p_assignee: string | null; p_ticket_id: string }
+        Returns: undefined
+      }
       assign_transport_trip: {
         Args: {
           p_attendant_id?: string
@@ -47891,10 +47367,20 @@ export type Database = {
         }
         Returns: number
       }
+      audit_chain_health: {
+        Args: never
+        Returns: {
+          detail: string
+          problem: string
+          tenant_id: string
+        }[]
+      }
       auto_assign_houses: {
         Args: { p_campus_id: string; p_session_id: string }
         Returns: Json
       }
+      autofill_section_order: { Args: { p_version_id: string }; Returns: { section_id: string }[] }
+      autofill_section_timetable: { Args: { p_section_id: string; p_version_id: string }; Returns: Json }
       available_seats: {
         Args: {
           p_campus_id: string
@@ -47912,6 +47398,10 @@ export type Database = {
           p_student_id: string
         }
         Returns: string
+      }
+      balance_sheet: {
+        Args: { p_as_of: string }
+        Returns: { account_id: string | null; amount: number; code: string | null; name: string; type: Database['public']['Enums']['gl_account_type'] }[]
       }
       begin_board_exam_form_export: {
         Args: {
@@ -47970,6 +47460,10 @@ export type Database = {
       book_ptm_slot: {
         Args: { p_slot_id: string; p_student_id: string }
         Returns: Json
+      }
+      budget_vs_actual: {
+        Args: { p_fy_start_year: number }
+        Returns: { account_id: string; actual: number; budget: number; code: string; month: string; name: string; type: Database['public']['Enums']['gl_account_type'] }[]
       }
       build_challan_render_payload: {
         Args: { p_challan_id: string }
@@ -48044,14 +47538,13 @@ export type Database = {
         Args: { p_application_id: string }
         Returns: undefined
       }
+      cancel_live_class: { Args: { p_id: string }; Returns: undefined }
       cancel_ptm_booking: { Args: { p_booking_id: string }; Returns: undefined }
       cancel_reservation: {
         Args: { p_reservation_id: string }
         Returns: undefined
       }
       cancel_student_leave: { Args: { p_leave_id: string }; Returns: undefined }
-      create_staff_security_deposit: { Args: { p_staff_id: string; p_target_paisa: number; p_installment_paisa: number; p_start_month: string; p_notes?: string }; Returns: string }
-      decide_student_leave: { Args: { p_leave_id: string; p_approve: boolean; p_note?: string }; Returns: undefined }
       certificate_merge_fields: {
         Args: { p_body_html: string }
         Returns: string[]
@@ -48269,6 +47762,7 @@ export type Database = {
         Args: { p_item_id: string; p_note?: string }
         Returns: undefined
       }
+      clear_section_timetable: { Args: { p_section_id?: string; p_version_id: string }; Returns: number }
       clear_syllabus_variance_ack: {
         Args: { p_section_id: string; p_subject_id: string }
         Returns: undefined
@@ -48318,6 +47812,11 @@ export type Database = {
         Args: { p_denominations: Json; p_session_id: string }
         Returns: Json
       }
+      close_financial_year: { Args: { p_year_end: string }; Returns: string }
+      close_front_desk_entry: {
+        Args: { p_entry_id: string; p_note?: string }
+        Returns: undefined
+      }
       close_gate_pass: {
         Args: { p_pass_id: string; p_returned_at?: string }
         Returns: undefined
@@ -48336,11 +47835,22 @@ export type Database = {
         }
         Returns: Json
       }
+      collect_family_payment: {
+        Args: {
+          p_amount_paisa: number
+          p_client_idempotency_key: string
+          p_family_group_id: string
+          p_mode?: Database['public']['Enums']['fee_payment_mode']
+          p_reference_no?: string
+        }
+        Returns: Json
+      }
       comm_status_rank: {
         Args: { p_status: Database['public']['Enums']['attempt_status'] }
         Returns: number
       }
       commit_import_batch: { Args: { p_batch_id: string }; Returns: Json }
+      commit_import_batch_base: { Args: { p_batch_id: string }; Returns: Json }
       complete_audit_export: {
         Args: {
           p_download_url: string
@@ -48396,6 +47906,7 @@ export type Database = {
         Args: { p_error?: string; p_id: string }
         Returns: undefined
       }
+      complete_team_task: { Args: { p_id: string }; Returns: undefined }
       complete_tenant_export: {
         Args: {
           p_bytes: number
@@ -48448,12 +47959,28 @@ export type Database = {
         }
         Returns: Json
       }
+      configure_worker_endpoint: {
+        Args: { p_base_url: string; p_worker_secret: string }
+        Returns: string
+      }
       confirm_branding_asset: {
         Args: { p_asset_id: string }
         Returns: undefined
       }
       confirm_family_group: { Args: { p_group_id: string }; Returns: undefined }
       confirm_probation: { Args: { p_contract_id: string }; Returns: undefined }
+      consecutive_absentees: {
+        Args: { p_campus_id: string; p_min_days?: number }
+        Returns: {
+          absent_since: string | null
+          class_name: string
+          enrolment_id: string
+          gr_number: string
+          guardian_phone: string | null
+          streak_days: number
+          student_name: string
+        }[]
+      }
       consent_state_for_student: {
         Args: { p_student_id: string }
         Returns: {
@@ -48486,6 +48013,25 @@ export type Database = {
           p_to_class_level_id: string
         }
         Returns: Json
+      }
+      copy_section_timetable: { Args: { p_from_section_id: string; p_to_section_id: string; p_version_id: string }; Returns: Json }
+      cost_center_report: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          account_id: string
+          amount: number
+          code: string
+          cost_center_code: string | null
+          cost_center_id: string | null
+          cost_center_name: string | null
+          name: string
+          type: Database['public']['Enums']['gl_account_type']
+        }[]
+      }
+      counter_session_totals: { Args: { p_session_id: string }; Returns: Json }
+      countersign_counter_session: {
+        Args: { p_remark: string; p_session_id: string }
+        Returns: undefined
       }
       coverage_pct: {
         Args: { p_section_id: string; p_subject_id: string }
@@ -48584,31 +48130,6 @@ export type Database = {
         }
         Returns: Json
       }
-      counter_session_totals: { Args: { p_session_id: string }; Returns: Json }
-      payslip_payload: { Args: { p_run_line_id: string }; Returns: Json }
-      payslip_run_lines: { Args: { p_run_id: string }; Returns: { line_id: string; staff_id: string }[] }
-      record_payslip_denied: { Args: { p_payslip_id: string }; Returns: undefined }
-      my_bank_class_subjects: {
-        Args: Record<PropertyKey, never>
-        Returns: {
-          class_name: string
-          class_ordinal: number
-          class_subject_id: string
-          subject_name: string
-        }[]
-      }
-      register_payslip: {
-        Args: { p_generated_by?: string; p_run_line_id: string; p_sha256: string; p_source_sha256?: string; p_storage_path: string; p_version: number }
-        Returns: string
-      }
-      note_payslip_source: {
-        Args: { p_payslip_id: string; p_source_sha256: string }
-        Returns: undefined
-      }
-      countersign_counter_session: {
-        Args: { p_remark: string; p_session_id: string }
-        Returns: undefined
-      }
       create_campus: {
         Args: { p_city?: string; p_code: string; p_name: string }
         Returns: string
@@ -48643,6 +48164,7 @@ export type Database = {
         }
         Returns: string
       }
+      create_class_test: { Args: { p_section_id: string; p_subject_id: string | null; p_title: string; p_test_date: string; p_total_marks: number }; Returns: string }
       create_concession_scheme: {
         Args: {
           p_applicable_head_ids: string[]
@@ -48872,6 +48394,10 @@ export type Database = {
         }
         Returns: string
       }
+      create_quiz: {
+        Args: { p_closes_at: string; p_duration_min: number; p_opens_at: string; p_section_id: string; p_title: string }
+        Returns: string
+      }
       create_requisition: {
         Args: {
           p_campus_id: string
@@ -48955,6 +48481,11 @@ export type Database = {
         }
         Returns: string
       }
+      create_staff_login: {
+        Args: { p_staff_id: string; p_user_id: string; p_username: string }
+        Returns: undefined
+      }
+      create_staff_security_deposit: { Args: { p_staff_id: string; p_target_paisa: number; p_installment_paisa: number; p_start_month: string; p_notes?: string }; Returns: string }
       create_staff_teachable_subject: {
         Args: {
           p_class_level_from_id: string
@@ -49024,6 +48555,17 @@ export type Database = {
         }
         Returns: Json
       }
+      create_support_ticket_unchecked: {
+        Args: {
+          p_campus_id: string
+          p_category: Database['public']['Enums']['ticket_category']
+          p_description: string
+          p_sla_hours?: number
+          p_student_id?: string
+          p_subject: string
+        }
+        Returns: Json
+      }
       create_test_sitting: {
         Args: {
           p_campus_id: string
@@ -49054,6 +48596,16 @@ export type Database = {
         }
         Returns: string
       }
+      create_user_account: {
+        Args: {
+          p_campus_ids: string[]
+          p_full_name: string
+          p_role: Database['public']['Enums']['app_role']
+          p_user_id: string
+          p_username: string | null
+        }
+        Returns: undefined
+      }
       current_consent_text_version: {
         Args: { p_purpose_code: string; p_tenant_id: string }
         Returns: number
@@ -49081,6 +48633,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      custom_access_token_base: { Args: { event: Json }; Returns: Json }
       custom_access_token_hook: { Args: { event: Json }; Returns: Json }
       custom_role_holder_count: { Args: { p_role_id: string }; Returns: number }
       daily_collection_report: {
@@ -49092,6 +48645,7 @@ export type Database = {
           value_date: string
         }[]
       }
+      dashboard_summary: { Args: never; Returns: Json }
       debit_comm_wallet: {
         Args: {
           p_metadata?: Json
@@ -49101,6 +48655,7 @@ export type Database = {
         }
         Returns: number
       }
+      decide_campus_transfer: { Args: { p_approve: boolean; p_id: string; p_note: string }; Returns: undefined }
       decide_concession_award: {
         Args: {
           p_approve: boolean
@@ -49138,6 +48693,9 @@ export type Database = {
         }
         Returns: Json
       }
+      decide_result_recheck: { Args: { p_changed: boolean; p_id: string; p_marks_after?: number; p_note?: string }; Returns: undefined }
+      decide_student_leave: { Args: { p_leave_id: string; p_approve: boolean; p_note?: string }; Returns: undefined }
+      decide_transport_request: { Args: { p_request_id: string; p_approve: boolean; p_note?: string }; Returns: undefined }
       declare_competency: {
         Args: {
           p_max_class_ordinal: number
@@ -49158,6 +48716,7 @@ export type Database = {
       }
       delete_class_level: { Args: { p_id: string }; Returns: undefined }
       delete_class_subject: { Args: { p_id: string }; Returns: undefined }
+      delete_curriculum_stage: { Args: { p_id: string }; Returns: undefined }
       delete_custom_role: { Args: { p_role_id: string }; Returns: undefined }
       delete_datesheet_slot: { Args: { p_slot_id: string }; Returns: undefined }
       delete_department: { Args: { p_id: string }; Returns: boolean }
@@ -49165,6 +48724,7 @@ export type Database = {
         Args: { p_subscription_id: string }
         Returns: undefined
       }
+      delete_download_item: { Args: { p_id: string }; Returns: undefined }
       delete_exam_subject: {
         Args: { p_exam_subject_id: string }
         Returns: undefined
@@ -49178,6 +48738,10 @@ export type Database = {
       }
       delete_saved_report: { Args: { p_id: string }; Returns: undefined }
       delete_section: { Args: { p_section_id: string }; Returns: undefined }
+      delete_staff_added_by_mistake: {
+        Args: { p_staff_id: string }
+        Returns: Json
+      }
       delete_staff_document: {
         Args: { p_document_id: string }
         Returns: undefined
@@ -49188,6 +48752,7 @@ export type Database = {
         Returns: undefined
       }
       delete_syllabus_unit: { Args: { p_unit_id: string }; Returns: undefined }
+      delete_timetable_draft: { Args: { p_version_id: string }; Returns: undefined }
       deprovision_on_tc: { Args: Record<PropertyKey, never>; Returns: number }
       derive_day_attendance_all: {
         Args: Record<PropertyKey, never>
@@ -49252,11 +48817,19 @@ export type Database = {
         Args: { p_date: string; p_lang?: string }
         Returns: string
       }
+      download_item_path: {
+        Args: { p_id: string }
+        Returns: { mime_type: string; original_filename: string; storage_path: string }[]
+      }
       edit_concession_award: {
         Args: { p_award_id: string; p_new_value: number }
         Returns: undefined
       }
       edit_student_remark: {
+        Args: { p_body: string; p_language?: string; p_remark_id: string }
+        Returns: Json
+      }
+      edit_student_remark_unchecked: {
         Args: { p_body: string; p_language?: string; p_remark_id: string }
         Returns: Json
       }
@@ -49291,7 +48864,9 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      end_coaching_enrolment: { Args: { p_ends_on?: string; p_id: string }; Returns: undefined }
       end_impersonation: { Args: { p_session_id?: string }; Returns: Json }
+      end_sponsorship: { Args: { p_id: string }; Returns: undefined }
       end_transport_allocation: {
         Args: { p_allocation_id: string; p_last_day: string }
         Returns: undefined
@@ -49300,6 +48875,7 @@ export type Database = {
         Args: { p_assignment_id: string; p_last_day: string }
         Returns: undefined
       }
+      enrol_coaching_student: { Args: { p_batch_id: string; p_starts_on?: string; p_student_id: string }; Returns: string }
       enrol_student: {
         Args: {
           p_override_reason?: string
@@ -49342,6 +48918,15 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      ensure_behaviour_traits: { Args: never; Returns: undefined }
+      ensure_chart_of_accounts: { Args: never; Returns: number }
+      ensure_schedules: {
+        Args: never
+        Returns: {
+          action: string
+          jobname: string
+        }[]
       }
       escalate_message: {
         Args: {
@@ -49389,6 +48974,20 @@ export type Database = {
           notes: string
           previous_status: string
           title: string
+        }[]
+      }
+      exam_result_release_board: {
+        Args: { p_exam_term_id: string }
+        Returns: {
+          candidates: number
+          class_name: string
+          is_ready: boolean
+          is_stale: boolean
+          released_at: string | null
+          released_by_name: string | null
+          section_id: string
+          section_name: string
+          with_result: number
         }[]
       }
       execute_rollover_batch: {
@@ -49495,21 +49094,64 @@ export type Database = {
         Args: { p_error: string; p_job_id: string }
         Returns: undefined
       }
+      family_fee_lookup: {
+        Args: { p_query: string }
+        Returns: {
+          balance_paisa: number
+          class_name: string
+          enrolment_id: string
+          family_group_id: string
+          family_no: number
+          gr_number: string
+          guardian_name: string | null
+          guardian_phone: string | null
+          oldest_due_date: string | null
+          student_id: string
+          student_name: string
+        }[]
+      }
+      family_group_identity: {
+        Args: never
+        Returns: {
+          family_group_id: string
+          father_cnic: string | null
+        }[]
+      }
+      fee_class_report: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          class_level_id: string
+          class_name: string
+          ordinal: number
+          students: number
+          billed_paisa: number
+          concession_paisa: number
+          collected_paisa: number
+          written_off_paisa: number
+          balance_paisa: number
+          due_0_30_paisa: number
+          due_31_60_paisa: number
+          due_61_90_paisa: number
+          due_90_plus_paisa: number
+        }[]
+      }
+      fee_collection_by_month: { Args: { p_from: string; p_to: string }; Returns: { billed_paisa: number; collected_paisa: number; month: string }[] }
       fee_collection_refresh_due: {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      fee_outstanding_ageing: { Args: { p_as_of?: string }; Returns: { bucket: string; challans: number; outstanding_paisa: number }[] }
       fees_reminder_escalation: {
         Args: { p_now?: string; p_run_date?: string; p_tenant_id?: string }
         Returns: Json
       }
-      fill_missing_teachers: {
-        Args: { p_section_id: string; p_version_id: string }
-        Returns: number
-      }
       fill_guardian_contact: {
         Args: { p_cnic?: string; p_guardian_id: string; p_phone_e164?: string; p_student_id: string }
         Returns: undefined
+      }
+      fill_missing_teachers: {
+        Args: { p_section_id: string; p_version_id: string }
+        Returns: number
       }
       finalise_appraisal: {
         Args: { p_appraisal_id: string }
@@ -49569,6 +49211,7 @@ export type Database = {
         }
         Returns: Json
       }
+      finish_school_setup: { Args: never; Returns: undefined }
       flag_invigilation_conflicts: {
         Args: { p_datesheet_id: string }
         Returns: number
@@ -50435,6 +50078,10 @@ export type Database = {
         Args: { p_amount_paisa: number; p_campus_id: string; p_head_id: string }
         Returns: Database['public']['Enums']['app_role']
       }
+      fn_required_approver_role_unchecked: {
+        Args: { p_amount_paisa: number; p_campus_id: string; p_head_id: string }
+        Returns: Database['public']['Enums']['app_role']
+      }
       fn_resequence_roll_numbers: {
         Args: {
           p_section_id: string
@@ -50811,6 +50458,16 @@ export type Database = {
       }
       get_leg_manifest: { Args: { p_leg_id: string }; Returns: Json }
       get_my_appraisal: { Args: { p_cycle_id: string }; Returns: Json }
+      get_my_teaching_week: {
+        Args: { p_iso_week: string }
+        Returns: {
+          contracted_periods: number | null
+          delivered_periods: number
+          not_delivered_periods: number
+          substituted_periods: number
+          timetabled_periods: number
+        }[]
+      }
       get_next_quiet_window_end: {
         Args: { p_at?: string; p_tenant_id: string }
         Returns: string
@@ -50869,16 +50526,6 @@ export type Database = {
           substitution_status: Database['public']['Enums']['substitution_status']
         }[]
       }
-      get_my_teaching_week: {
-        Args: { p_iso_week: string }
-        Returns: {
-          contracted_periods: number | null
-          delivered_periods: number
-          not_delivered_periods: number
-          substituted_periods: number
-          timetabled_periods: number
-        }[]
-      }
       get_teacher_workload: {
         Args: { p_campus: string; p_iso_week: string }
         Returns: {
@@ -50913,15 +50560,6 @@ export type Database = {
           truncated: boolean
         }[]
       }
-      guardian_invite_phone: { Args: { p_token: string }; Returns: string }
-      guardian_ids_by_cnic: { Args: { p_cnic: string }; Returns: string[] }
-      family_group_identity: {
-        Args: never
-        Returns: {
-          family_group_id: string
-          father_cnic: string | null
-        }[]
-      }
       grant_impersonation_consent: {
         Args: { p_hours?: number; p_target_user_id?: string }
         Returns: string
@@ -50943,14 +50581,43 @@ export type Database = {
         }
         Returns: string
       }
+      gratuity_liability: {
+        Args: { p_as_of?: string }
+        Returns: { basic_paisa: number; doj: string; employee_code: string; full_name: string; gratuity_paisa: number; staff_id: string; years_completed: number }[]
+      }
       guard_campaign_dispatch: { Args: { p_batch_id: string }; Returns: Json }
       guardian_can_read_circular: {
         Args: { p_campus_id: string; p_circular_id: string }
         Returns: boolean
       }
+      guardian_ids_by_cnic: { Args: { p_cnic: string }; Returns: string[] }
+      guardian_invite_phone: { Args: { p_token: string }; Returns: string }
+      halqa_progress: {
+        Args: { p_halqa_id: string }
+        Returns: {
+          gr_number: string
+          highest_para: number | null
+          last_lesson: string | null
+          lessons_30d: number
+          mistakes_30d: number
+          student_id: string
+          student_name: string
+        }[]
+      }
+      handle_staff_grievance: { Args: { p_id: string; p_resolution?: string | null; p_status: string }; Returns: undefined }
       has_consent: {
         Args: { p_purpose: string; p_student_id: string }
         Returns: boolean
+      }
+      has_consent_unchecked: {
+        Args: { p_purpose: string; p_student_id: string }
+        Returns: boolean
+      }
+      health_ping: { Args: never; Returns: string }
+      hire_applicant: { Args: { p_application_id: string; p_cnic?: string; p_employee_code: string; p_gender: Database['public']['Enums']['gender'] }; Returns: string }
+      holidays_between: {
+        Args: { p_from: string; p_to: string }
+        Returns: { on_date: string; name: string }[]
       }
       homework_non_submitters: {
         Args: { p_homework_id: string }
@@ -50971,6 +50638,11 @@ export type Database = {
       homework_submission_sweep: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      hook_mfa_verification_attempt: { Args: { event: Json }; Returns: Json }
+      hook_password_verification_attempt: {
+        Args: { event: Json }
+        Returns: Json
       }
       hostel_bed_status_refresh: {
         Args: Record<PropertyKey, never>
@@ -51004,6 +50676,7 @@ export type Database = {
           points: number
         }[]
       }
+      hr_dashboard: { Args: { p_campus_id?: string }; Returns: Json }
       impersonation_blocked_tables: {
         Args: Record<PropertyKey, never>
         Returns: string[]
@@ -51016,6 +50689,14 @@ export type Database = {
       import_library_copies: {
         Args: { p_campus_id: string; p_rows: Json }
         Returns: Json
+      }
+      import_opening_balances: {
+        Args: { p_as_of: string; p_campus_id: string; p_commit?: boolean; p_rows: Json; p_session_id: string }
+        Returns: Json
+      }
+      income_statement: {
+        Args: { p_from: string; p_to: string }
+        Returns: { account_id: string; amount: number; code: string; name: string; type: Database['public']['Enums']['gl_account_type'] }[]
       }
       ingest_biometric_punches: {
         Args: { p_device_id: string; p_punches: Json }
@@ -51054,11 +50735,20 @@ export type Database = {
         }
         Returns: string
       }
+      installment_status: { Args: { p_as_of?: string }; Returns: { amount_paisa: number; challan_id: string; challan_no: string; due_date: string; enrolment_id: string; installment_id: string; is_overdue: boolean; seq: number; unpaid_paisa: number }[] }
       inv_reorder_alert_run: {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      inventory_profit: {
+        Args: { p_from: string; p_to: string }
+        Returns: { cost_paisa: number; item_code: string; item_id: string; name: string; profit_paisa: number; qty_sold: number; revenue_paisa: number }[]
+      }
       invitation_staff_name: { Args: { p_token: string }; Returns: string }
+      invite_account_state: {
+        Args: { p_token: string }
+        Returns: { confirmed: boolean | null; email: string; school_code: string; tenant_id: string; user_id: string | null; valid: boolean }[]
+      }
       invite_staff_login: {
         Args: { p_email: string; p_role: Database['public']['Enums']['app_role']; p_staff_id: string }
         Returns: string
@@ -51071,608 +50761,30 @@ export type Database = {
         }
         Returns: string
       }
+      invite_username_check: { Args: { p_token: string; p_username: string }; Returns: string }
       is_attendance_locked: {
         Args: { p_date: string; p_section_id: string }
         Returns: boolean
       }
+      is_current:
+        | { Args: { "": Database["public"]["Tables"]["class_section"]["Row"] }; Returns: boolean }
+        | { Args: { "": Database["public"]["Tables"]["enrolment"]["Row"] }; Returns: boolean }
       is_guardian_otp_locked: {
         Args: { p_guardian_id: string }
         Returns: boolean
       }
-      save_sms_gateway: { Args: { p_api_key?: string; p_config: Json; p_sender_id: string }; Returns: undefined }
-      sms_gateway_settings: { Args: never; Returns: { config: Json; has_key: boolean; is_active: boolean; sender_id: string | null }[] }
-      remove_structure_line: {
-        Args: { p_line_id: string }
-        Returns: undefined
-      }
-      audit_chain_health: {
-        Args: never
-        Returns: {
-          detail: string
-          problem: string
-          tenant_id: string
-        }[]
-      }
-      seal_audit_chain_now: {
-        Args: { p_max_rows?: number }
-        Returns: number
-      }
-      schedule_health: {
-        Args: never
-        Returns: {
-          effect: string
-          enabled: boolean
-          jobname: string
-          last_message: string
-          last_run_at: string
-          last_status: string
-          problem: string
-          registered: boolean
-          schedule: string
-        }[]
-      }
-      set_class_level_last_period: {
-        Args: { p_id: string; p_last_period: number | null }
-        Returns: undefined
-      }
-      rename_class_level: {
-        Args: { p_id: string; p_name_en: string }
-        Returns: undefined
-      }
-      rename_section: {
-        Args: { p_name: string; p_section_id: string }
-        Returns: undefined
-      }
-      replace_bell_template: {
-        Args: { p_id: string; p_name: string; p_segments: Json }
-        Returns: undefined
-      }
-      set_bank_question_active: {
-        Args: { p_active: boolean; p_id: string }
-        Returns: undefined
-      }
-      set_staff_photo: {
-        Args: { p_path: string | null; p_staff_id: string }
-        Returns: string | null
-      }
-      set_structure_lines: {
-        Args: {
-          p_amount_paisa: number
-          p_billing_month_mask?: number
-          p_class_ids: string[]
-          p_fee_head_id: string
-          p_frequency: Database['public']['Enums']['fee_frequency']
-          p_group_code?: string
-          p_structure_id: string
-        }
-        Returns: Json
-      }
-      set_student_photo: {
-        Args: { p_path: string | null; p_student_id: string }
-        Returns: string | null
-      }
-      sms_gateway_for_dispatch: {
-        Args: { p_tenant_id: string }
-        Returns: { api_key: string; config: Json; provider_id: string; sender_id: string | null }[]
-      }
-      ensure_chart_of_accounts: { Args: never; Returns: number }
-      save_gl_account: { Args: { p_code: string; p_id?: string; p_is_active?: boolean; p_name: string; p_type: Database['public']['Enums']['gl_account_type'] }; Returns: string }
-      post_journal_entry: { Args: { p_entry_date: string; p_lines: Json; p_narration: string }; Returns: string }
-      reverse_journal_entry: { Args: { p_entry_id: string; p_reason: string }; Returns: string }
-      post_ledger_backfill: { Args: never; Returns: number }
-      post_opening_balances: { Args: { p_date: string; p_lines: Json }; Returns: string }
-      close_financial_year: { Args: { p_year_end: string }; Returns: string }
-      set_head_gl_code: { Args: { p_code: string; p_head_id: string; p_kind: string }; Returns: undefined }
-      save_gl_cost_center: { Args: { p_code: string; p_id?: string; p_is_active?: boolean; p_name: string }; Returns: string }
-      cost_center_report: {
-        Args: { p_from: string; p_to: string }
-        Returns: {
-          account_id: string
-          amount: number
-          code: string
-          cost_center_code: string | null
-          cost_center_id: string | null
-          cost_center_name: string | null
-          name: string
-          type: Database['public']['Enums']['gl_account_type']
-        }[]
-      }
-      save_recurring_journal: {
-        Args: { p_frequency: string; p_id?: string; p_is_active?: boolean; p_lines: Json; p_name: string; p_narration: string; p_next_run: string }
-        Returns: string
-      }
-      set_recurring_journal_active: { Args: { p_id: string; p_is_active: boolean }; Returns: undefined }
-      post_due_recurring_journals: { Args: never; Returns: number }
-      save_account_budget: { Args: { p_account_id: string; p_amounts: number[]; p_fy_start_year: number }; Returns: undefined }
-      budget_vs_actual: {
-        Args: { p_fy_start_year: number }
-        Returns: { account_id: string; actual: number; budget: number; code: string; month: string; name: string; type: Database['public']['Enums']['gl_account_type'] }[]
-      }
-      income_statement: {
-        Args: { p_from: string; p_to: string }
-        Returns: { account_id: string; amount: number; code: string; name: string; type: Database['public']['Enums']['gl_account_type'] }[]
-      }
-      balance_sheet: {
-        Args: { p_as_of: string }
-        Returns: { account_id: string | null; amount: number; code: string | null; name: string; type: Database['public']['Enums']['gl_account_type'] }[]
-      }
-      save_interview_score: { Args: { p_application_id: string; p_attitude: number; p_comment?: string; p_communication: number; p_recommendation: string; p_subject_knowledge: number; p_teaching_demo: number }; Returns: string }
-      make_job_offer: { Args: { p_application_id: string; p_joining_on: string; p_note?: string; p_salary_paisa: number }; Returns: undefined }
-      hire_applicant: { Args: { p_application_id: string; p_cnic?: string; p_employee_code: string; p_gender: Database['public']['Enums']['gender'] }; Returns: string }
-      set_staff_bank_account: {
-        Args: {
-          p_account_no: string
-          p_account_title: string
-          p_bank_name: string
-          p_staff_id: string
-        }
-        Returns: undefined
-      }
-      set_staff_cnic_expiry: { Args: { p_expires_on: string; p_staff_id: string }; Returns: undefined }
-      hr_dashboard: { Args: { p_campus_id?: string }; Returns: Json }
-      save_donor: { Args: { p_cnic?: string; p_email?: string; p_name: string; p_notes?: string; p_phone?: string }; Returns: string }
-      record_donation: { Args: { p_amount_paisa: number; p_donor_id: string; p_mode: string; p_purpose: string; p_received_on: string; p_reference?: string }; Returns: string }
-      save_sponsorship: { Args: { p_donor_id: string; p_monthly_paisa: number; p_student_id: string }; Returns: string }
-      end_sponsorship: { Args: { p_id: string }; Returns: undefined }
-      apply_sponsorships: { Args: { p_month: string }; Returns: Json }
-      schedule_live_class: { Args: { p_duration_min: number; p_meeting_url: string; p_section_id: string; p_starts_at: string; p_subject_id?: string; p_title: string }; Returns: string }
-      cancel_live_class: { Args: { p_id: string }; Returns: undefined }
-      my_live_classes: { Args: never; Returns: { cancelled: boolean; duration_min: number; id: string; joined: boolean; starts_at: string; subject: string | null; title: string }[] }
-      join_live_class: { Args: { p_id: string }; Returns: string }
-      set_challan_installments: { Args: { p_challan_id: string; p_plan: Json }; Returns: number }
-      installment_status: { Args: { p_as_of?: string }; Returns: { amount_paisa: number; challan_id: string; challan_no: string; due_date: string; enrolment_id: string; installment_id: string; is_overdue: boolean; seq: number; unpaid_paisa: number }[] }
-      queue_fee_slip_messages: { Args: { p_billing_period: string; p_campus_id: string }; Returns: Json }
-      fee_collection_by_month: { Args: { p_from: string; p_to: string }; Returns: { billed_paisa: number; collected_paisa: number; month: string }[] }
-      fee_outstanding_ageing: { Args: { p_as_of?: string }; Returns: { bucket: string; challans: number; outstanding_paisa: number }[] }
-      request_campus_transfer: { Args: { p_enrolment_id: string; p_reason: string; p_to_section_id: string }; Returns: string }
-      decide_campus_transfer: { Args: { p_approve: boolean; p_id: string; p_note: string }; Returns: undefined }
-      save_student_vaccination: { Args: { p_dose_no: number; p_due_on?: string; p_given_on?: string; p_notes: string; p_student_id: string; p_vaccine: string }; Returns: string }
-      preview_student_merge: { Args: { p_keep_id: string; p_remove_id: string }; Returns: { row_count: number; table_name: string }[] }
-      merge_students: { Args: { p_keep_id: string; p_remove_id: string }; Returns: number }
-      save_student_lookup: { Args: { p_area?: string; p_id?: string; p_kind: string; p_name: string }; Returns: string }
-      set_student_lookup_active: { Args: { p_id: string; p_is_active: boolean }; Returns: undefined }
-      set_student_lookups: { Args: { p_category_id: string | null; p_previous_school_id: string | null; p_region_id: string | null; p_student_id: string }; Returns: undefined }
-      set_student_religion: { Args: { p_religion: string; p_student_id: string }; Returns: undefined }
-      set_guardian_profession: { Args: { p_guardian_id: string; p_profession_id: string | null }; Returns: undefined }
-      save_coaching_batch: { Args: { p_campus_id: string; p_id?: string; p_is_active?: boolean; p_monthly_fee_paisa: number; p_name: string; p_schedule: string; p_subject: string; p_teacher_staff_id: string | null }; Returns: string }
-      enrol_coaching_student: { Args: { p_batch_id: string; p_starts_on?: string; p_student_id: string }; Returns: string }
-      end_coaching_enrolment: { Args: { p_ends_on?: string; p_id: string }; Returns: undefined }
-      post_coaching_charges: { Args: { p_month: string }; Returns: number }
-      admission_register: { Args: { p_class_level_id?: string; p_session_id?: string }; Returns: { admitted_on: string; class_admitted: string | null; dob: string; father_name_en: string | null; gr_number: string; name_en: string; session_name: string | null; status: string; student_id: string; withdrawal_reason: string | null; withdrawn_on: string | null }[] }
-      queue_result_messages: { Args: { p_exam_term_id: string; p_section_id: string }; Returns: Json }
-      request_result_recheck: { Args: { p_enrolment_id: string; p_exam_term_id: string; p_fee_paisa: number; p_reason: string; p_subject_id: string }; Returns: string }
-      decide_result_recheck: { Args: { p_changed: boolean; p_id: string; p_marks_after?: number; p_note?: string }; Returns: undefined }
-      save_external_result: { Args: { p_board: string; p_exam: string; p_exam_year: number; p_grade: string; p_obtained: number; p_roll_no: string; p_student_id: string; p_total: number }; Returns: string }
-      ensure_behaviour_traits: { Args: never; Returns: undefined }
-      save_behaviour_ratings: { Args: { p_exam_term_id: string; p_ratings: Json }; Returns: number }
-      save_office_contact: { Args: { p_category: string; p_email: string; p_name: string; p_notes?: string; p_organisation: string; p_phone: string }; Returns: string }
-      add_team_task: { Args: { p_assigned_to?: string; p_due_on?: string; p_title: string }; Returns: string }
-      complete_team_task: { Args: { p_id: string }; Returns: undefined }
-      set_staff_manager: { Args: { p_manager_id: string | null; p_staff_id: string }; Returns: undefined }
-      post_discussion_thread: { Args: { p_body: string; p_title: string }; Returns: string }
-      post_discussion_reply: { Args: { p_body: string; p_thread_id: string }; Returns: string }
-      queue_quick_sms: { Args: { p_audience: string; p_body: string; p_campus_id: string; p_numbers: string[] | null; p_section_id: string | null }; Returns: Json }
-      save_pay_scale: {
-        Args: { p_annual_increment_paisa: number; p_code: string; p_id: string | null; p_max_basic_paisa: number; p_min_basic_paisa: number; p_name: string }
-        Returns: string
-      }
-      autofill_section_timetable: { Args: { p_section_id: string; p_version_id: string }; Returns: Json }
-      copy_section_timetable: { Args: { p_from_section_id: string; p_to_section_id: string; p_version_id: string }; Returns: Json }
-      clear_section_timetable: { Args: { p_section_id?: string; p_version_id: string }; Returns: number }
-      move_timetable_lesson: { Args: { p_from_period: number; p_from_weekday: number; p_section_id: string; p_to_period: number; p_to_weekday: number; p_version_id: string }; Returns: boolean }
-      delete_timetable_draft: { Args: { p_version_id: string }; Returns: undefined }
-      set_substitution_outcome: { Args: { p_id: string; p_keep: boolean }; Returns: undefined }
-      autofill_section_order: { Args: { p_version_id: string }; Returns: { section_id: string }[] }
-      set_campus_class_level: { Args: { p_campus_id: string; p_class_level_id: string; p_is_offered: boolean; p_last_period: number | null }; Returns: undefined }
-      set_subject_double_periods: { Args: { p_doubles: number; p_id: string }; Returns: undefined }
-      set_subject_room_type: { Args: { p_id: string; p_room_type: Database['public']['Enums']['room_type_enum'] | null }; Returns: undefined }
-      set_teacher_days: { Args: { p_days: number[] | null; p_user_id: string }; Returns: undefined }
-      set_section_shift_medium: { Args: { p_medium: Database['public']['Enums']['section_medium']; p_section_id: string; p_shift: Database['public']['Enums']['section_shift'] }; Returns: undefined }
-      transfer_stock: { Args: { p_from_store_id: string; p_item_id: string; p_qty: number; p_to_store_id: string }; Returns: string }
-      inventory_profit: {
-        Args: { p_from: string; p_to: string }
-        Returns: { cost_paisa: number; item_code: string; item_id: string; name: string; profit_paisa: number; qty_sold: number; revenue_paisa: number }[]
-      }
-      add_provident_fund_components: { Args: { p_employee_pct: number; p_employer_pct: number }; Returns: number }
-      gratuity_liability: {
-        Args: { p_as_of?: string }
-        Returns: { basic_paisa: number; doj: string; employee_code: string; full_name: string; gratuity_paisa: number; staff_id: string; years_completed: number }[]
-      }
-      queue_library_overdue_messages: { Args: { p_campus_id: string }; Returns: Json }
-      submit_school_registration: { Args: { p_city?: string; p_contact_name: string; p_email?: string; p_message?: string; p_phone: string; p_school_name: string; p_students?: number }; Returns: string }
-      platform_set_registration_status: { Args: { p_id: string; p_status: string }; Returns: undefined }
-      invite_account_state: {
-        Args: { p_token: string }
-        Returns: { confirmed: boolean | null; email: string; school_code: string; tenant_id: string; user_id: string | null; valid: boolean }[]
-      }
-      invite_username_check: { Args: { p_token: string; p_username: string }; Returns: string }
-      update_my_profile: { Args: { p_full_name: string; p_username?: string }; Returns: undefined }
-      resolve_username_login: { Args: { p_school_code: string; p_username: string }; Returns: string }
-      add_fee_commitment: { Args: { p_enrolment_id: string; p_promised_date: string; p_amount_paisa: number; p_note?: string }; Returns: string }
-      set_fee_commitment_status: { Args: { p_id: string; p_status: Database['public']['Enums']['fee_commitment_status'] }; Returns: undefined }
-      withdraw_student: {
-        Args: {
-          p_leaving_date: string
-          p_reason_code: Database['public']['Enums']['status_reason_code']
-          p_reason_note?: string
-          p_student_id: string
-        }
-        Returns: undefined
-      }
-      write_off_bad_debt: { Args: { p_enrolment_id: string; p_amount_paisa: number; p_reason: string }; Returns: string }
-      dashboard_summary: { Args: never; Returns: Json }
-      mark_hostel_roll_call: { Args: { p_campus_id: string; p_date: string; p_session: string; p_rows: Json }; Returns: number }
-      create_class_test: { Args: { p_section_id: string; p_subject_id: string | null; p_title: string; p_test_date: string; p_total_marks: number }; Returns: string }
-      save_class_test_marks: { Args: { p_test_id: string; p_rows: Json }; Returns: number }
-      send_class_test_results: { Args: { p_test_id: string }; Returns: Json }
-      submit_transport_request: { Args: { p_student_id: string; p_kind: string; p_route_id?: string; p_note?: string }; Returns: string }
-      decide_transport_request: { Args: { p_request_id: string; p_approve: boolean; p_note?: string }; Returns: undefined }
-      fee_class_report: {
-        Args: { p_from: string; p_to: string }
-        Returns: {
-          class_level_id: string
-          class_name: string
-          ordinal: number
-          students: number
-          billed_paisa: number
-          concession_paisa: number
-          collected_paisa: number
-          written_off_paisa: number
-          balance_paisa: number
-          due_0_30_paisa: number
-          due_31_60_paisa: number
-          due_61_90_paisa: number
-          due_90_plus_paisa: number
-        }[]
-      }
-      trial_balance: {
-        Args: { p_as_of: string }
-        Returns: { account_id: string; balance: number; code: string; credit: number; debit: number; name: string; type: Database['public']['Enums']['gl_account_type'] }[]
-      }
-      create_quiz: {
-        Args: { p_closes_at: string; p_duration_min: number; p_opens_at: string; p_section_id: string; p_title: string }
-        Returns: string
-      }
-      add_quiz_question: {
-        Args: { p_correct_index: number; p_marks?: number; p_options: string[]; p_prompt: string; p_quiz_id: string }
-        Returns: string
-      }
-      publish_quiz: { Args: { p_quiz_id: string }; Returns: undefined }
-      my_quizzes: {
-        Args: never
-        Returns: {
-          closes_at: string
-          duration_min: number
-          id: string
-          max_score: number | null
-          opens_at: string
-          questions: number
-          score: number | null
-          submitted: boolean
-          title: string
-        }[]
-      }
-      start_quiz_attempt: { Args: { p_quiz_id: string }; Returns: Json }
-      submit_quiz_attempt: { Args: { p_answers: number[]; p_quiz_id: string }; Returns: Json }
-      save_training_program: {
-        Args: { p_campus_id: string; p_held_on: string; p_hours: number; p_is_mandatory: boolean; p_provider: string | null; p_staff_ids: string[]; p_title: string }
-        Returns: string
-      }
-      staff_cpd_hours: {
-        Args: { p_campus_id: string; p_year: number }
-        Returns: { full_name: string; hours: number; mandatory_missed: number; programs: number; staff_id: string }[]
-      }
-      raise_staff_grievance: { Args: { p_category: string; p_description: string; p_subject: string }; Returns: string }
-      handle_staff_grievance: { Args: { p_id: string; p_resolution?: string | null; p_status: string }; Returns: undefined }
-      save_job_opening: {
-        Args: {
-          p_campus_id: string
-          p_closes_on: string | null
-          p_department_id: string | null
-          p_description: string | null
-          p_opening_id?: string
-          p_positions: number
-          p_salary_range: string | null
-          p_status?: string
-          p_title: string
-        }
-        Returns: string
-      }
-      add_job_application: {
-        Args: {
-          p_candidate_name: string
-          p_cnic: string | null
-          p_email: string | null
-          p_experience_yrs: number | null
-          p_job_opening_id: string
-          p_phone: string | null
-          p_qualification: string | null
-          p_source: string | null
-        }
-        Returns: string
-      }
-      move_job_application: {
-        Args: { p_application_id: string; p_interview_at?: string | null; p_note?: string | null; p_rating?: number | null; p_stage: string }
-        Returns: undefined
-      }
-      save_halqa: {
-        Args: { p_campus_id: string; p_halqa_id?: string; p_name: string; p_stream: string; p_teacher_id: string | null }
-        Returns: string
-      }
-      set_halqa_member: { Args: { p_halqa_id: string; p_member: boolean; p_student_id: string }; Returns: undefined }
-      record_hifz_lesson: {
-        Args: {
-          p_grade: string | null
-          p_halqa_id: string
-          p_lesson_date: string
-          p_lesson_type: string
-          p_lines: number | null
-          p_mistakes: number
-          p_para_from: number | null
-          p_para_to: number | null
-          p_portion: string | null
-          p_student_id: string
-          p_tajweed_mistakes: number
-        }
-        Returns: string
-      }
-      halqa_progress: {
-        Args: { p_halqa_id: string }
-        Returns: {
-          gr_number: string
-          highest_para: number | null
-          last_lesson: string | null
-          lessons_30d: number
-          mistakes_30d: number
-          student_id: string
-          student_name: string
-        }[]
-      }
-      record_student_incident: {
-        Args: {
-          p_action_taken?: string
-          p_category: string
-          p_description: string
-          p_occurred_on: string
-          p_parent_informed?: boolean
-          p_severity: string
-          p_student_id: string
-        }
-        Returns: string
-      }
-      admit_card_batch: { Args: { p_exam_term_id: string; p_section_id: string }; Returns: Json }
-      consecutive_absentees: {
-        Args: { p_campus_id: string; p_min_days?: number }
-        Returns: {
-          absent_since: string | null
-          class_name: string
-          enrolment_id: string
-          gr_number: string
-          guardian_phone: string | null
-          streak_days: number
-          student_name: string
-        }[]
-      }
-      register_download_item: {
-        Args: {
-          p_campus_id: string
-          p_category: string
-          p_class_level_id: string | null
-          p_filename: string
-          p_mime_type: string
-          p_section_id: string | null
-          p_size_bytes: number
-          p_title: string
-        }
-        Returns: Json
-      }
-      delete_download_item: { Args: { p_id: string }; Returns: undefined }
-      portal_download_items: {
-        Args: never
-        Returns: { category: string; created_at: string; id: string; original_filename: string; size_bytes: number; title: string }[]
-      }
-      download_item_path: {
-        Args: { p_id: string }
-        Returns: { mime_type: string; original_filename: string; storage_path: string }[]
-      }
-      log_front_desk_entry: {
-        Args: {
-          p_campus_id: string
-          p_details?: string
-          p_follow_up_on?: string
-          p_host_name?: string
-          p_kind: Database['public']['Enums']['front_desk_kind']
-          p_person_name: string
-          p_phone?: string
-          p_purpose?: string
-          p_reference?: string
-        }
-        Returns: string
-      }
-      close_front_desk_entry: {
-        Args: { p_entry_id: string; p_note?: string }
-        Returns: undefined
-      }
-      family_fee_lookup: {
-        Args: { p_query: string }
-        Returns: {
-          balance_paisa: number
-          class_name: string
-          enrolment_id: string
-          family_group_id: string
-          family_no: number
-          gr_number: string
-          guardian_name: string | null
-          guardian_phone: string | null
-          oldest_due_date: string | null
-          student_id: string
-          student_name: string
-        }[]
-      }
-      collect_family_payment: {
-        Args: {
-          p_amount_paisa: number
-          p_client_idempotency_key: string
-          p_family_group_id: string
-          p_mode?: Database['public']['Enums']['fee_payment_mode']
-          p_reference_no?: string
-        }
-        Returns: Json
-      }
       is_login_locked: { Args: { p_identifier: string }; Returns: boolean }
-      is_platform_admin: { Args: never; Returns: boolean }
-      list_user_accounts: {
-        Args: never
-        Returns: {
-          active: boolean
-          app_role: string
-          campuses: string[]
-          full_name: string
-          kind: string
-          last_sign_in_at: string | null
-          login_id: string
-          user_id: string
-        }[]
-      }
-      my_school_status: {
-        Args: never
-        Returns: {
-          account_active: boolean
-          status: Database['public']['Enums']['tenant_status']
-          tenant_name: string
-        }[]
-      }
-      import_opening_balances: {
-        Args: { p_as_of: string; p_campus_id: string; p_commit?: boolean; p_rows: Json; p_session_id: string }
-        Returns: Json
-      }
-      resolve_username_anywhere: {
-        Args: { p_username: string }
-        Returns: string
-      }
-      set_school_name: {
-        Args: { p_name: string; p_name_ur?: string | null }
-        Returns: undefined
-      }
-      student_import_conflicts: {
-        Args: { p_bform_digits: string[]; p_gr_numbers: string[]; p_people: string[] }
-        Returns: Json
-      }
-      staff_identity: {
-        Args: { p_staff_id: string }
-        Returns: { staff_id: string; id_document_type: Database['public']['Enums']['id_document_type']; cnic: string | null; passport_no: string | null; dob: string | null }[]
-      }
-      update_staff_details: {
-        Args: {
-          p_staff_id: string
-          p_full_name: string
-          p_full_name_ur: string | null
-          p_gender: Database['public']['Enums']['gender']
-          p_dob: string | null
-          p_doj: string | null
-          p_contract_type: string
-          p_designation_id: string | null
-          p_department_id: string | null
-          p_mobile: string | null
-          p_alt_mobile: string | null
-          p_address: string | null
-          p_emergency_contact: string | null
-          p_also_teaches?: boolean
-        }
-        Returns: undefined
-      }
-      set_staff_role: {
-        Args: { p_staff_id: string; p_role: Database['public']['Enums']['app_role'] }
-        Returns: undefined
-      }
-      set_staff_username: {
-        Args: { p_staff_id: string; p_username: string }
-        Returns: Json
-      }
-      delete_staff_added_by_mistake: {
-        Args: { p_staff_id: string }
-        Returns: Json
-      }
-      staff_import_conflicts: {
-        Args: { p_cnics: string[]; p_mobiles: string[] }
-        Returns: Json
-      }
-      create_staff_login: {
-        Args: { p_staff_id: string; p_user_id: string; p_username: string }
-        Returns: undefined
-      }
-      create_user_account: {
-        Args: {
-          p_campus_ids: string[]
-          p_full_name: string
-          p_role: Database['public']['Enums']['app_role']
-          p_user_id: string
-          p_username: string | null
-        }
-        Returns: undefined
-      }
-      set_user_account_active: {
-        Args: { p_active: boolean; p_user_id: string }
-        Returns: undefined
-      }
-      set_user_account_role: {
-        Args: { p_role: Database['public']['Enums']['app_role']; p_user_id: string }
-        Returns: undefined
-      }
-      user_account_kind: { Args: { p_user_id: string }; Returns: string }
-      update_structure_line: {
-        Args: {
-          p_amount_paisa: number
-          p_billing_month_mask: number
-          p_frequency: Database['public']['Enums']['fee_frequency']
-          p_line_id: string
-        }
-        Returns: undefined
-      }
-      user_account_login_email: {
-        Args: {
-          p_campus_ids: string[]
-          p_role: Database['public']['Enums']['app_role']
-          p_username: string | null
-        }
-        Returns: string | null
-      }
-      platform_list_tenants: {
-        Args: never
-        Returns: {
-          campuses: number
-          created_at: string
-          id: string
-          last_sign_in_at: string | null
-          logins: number
-          name: string
-          owner_email: string | null
-          owner_invite_id: string | null
-          owner_name: string | null
-          slug: string
-          status: Database['public']['Enums']['tenant_status']
-          students: number
-        }[]
-      }
-      platform_provision_tenant: {
-        Args: { p_legal_name: string; p_owner_email: string; p_slug: string }
-        Returns: string
-      }
-      platform_renew_owner_invite: { Args: { p_tenant_id: string }; Returns: string | null }
-      platform_set_tenant_status: {
-        Args: {
-          p_reason: string
-          p_status: Database['public']['Enums']['tenant_status']
-          p_tenant_id: string
-        }
-        Returns: undefined
-      }
       is_otp_locked: { Args: { p_phone: string }; Returns: boolean }
       is_password_reset_throttled: {
         Args: { p_email: string }
         Returns: boolean
       }
+      is_platform_admin: { Args: never; Returns: boolean }
       is_quiet_now: {
+        Args: { p_at?: string; p_tenant_id: string }
+        Returns: boolean
+      }
+      is_quiet_now_unchecked: {
         Args: { p_at?: string; p_tenant_id: string }
         Returns: boolean
       }
@@ -51786,6 +50898,7 @@ export type Database = {
         }
         Returns: Json
       }
+      join_live_class: { Args: { p_id: string }; Returns: string }
       join_ptm_waitlist: {
         Args: { p_slot_id: string; p_student_id: string }
         Returns: undefined
@@ -51856,6 +50969,14 @@ export type Database = {
           staff_name: string
         }[]
       }
+      list_requisition_items: {
+        Args: never
+        Returns: {
+          id: string
+          item_code: string
+          name: string
+        }[]
+      }
       list_staff_disciplinary: {
         Args: { p_staff_id: string }
         Returns: {
@@ -51873,6 +50994,13 @@ export type Database = {
           supersedes_id: string
         }[]
       }
+      list_two_step_status: {
+        Args: never
+        Returns: {
+          user_id: string
+          enabled: boolean
+        }[]
+      }
       list_unmatched_biometric_punches: {
         Args: { p_campus_id: string }
         Returns: {
@@ -51882,6 +51010,19 @@ export type Database = {
           last_punch: string
           punches: number
           staff_device_code: string
+        }[]
+      }
+      list_user_accounts: {
+        Args: never
+        Returns: {
+          active: boolean
+          app_role: string
+          campuses: string[]
+          full_name: string
+          kind: string
+          last_sign_in_at: string | null
+          login_id: string
+          user_id: string
         }[]
       }
       lock_attendance_now: {
@@ -51912,6 +51053,20 @@ export type Database = {
         }
         Returns: Json
       }
+      log_front_desk_entry: {
+        Args: {
+          p_campus_id: string
+          p_details?: string
+          p_follow_up_on?: string
+          p_host_name?: string
+          p_kind: Database['public']['Enums']['front_desk_kind']
+          p_person_name: string
+          p_phone?: string
+          p_purpose?: string
+          p_reference?: string
+        }
+        Returns: string
+      }
       log_hostel_visit: {
         Args: {
           p_phone?: string
@@ -51932,6 +51087,7 @@ export type Database = {
         Args: { p_student_id: string; p_visitor_cnic: string }
         Returns: string
       }
+      make_job_offer: { Args: { p_application_id: string; p_joining_on: string; p_note?: string; p_salary_paisa: number }; Returns: undefined }
       map_staff_device_code: {
         Args: {
           p_device_id: string
@@ -51966,6 +51122,7 @@ export type Database = {
         Returns: Json
       }
       mark_export_purged: { Args: { p_job_id: string }; Returns: undefined }
+      mark_hostel_roll_call: { Args: { p_campus_id: string; p_date: string; p_session: string; p_rows: Json }; Returns: number }
       mark_notifications_read: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -51994,10 +51151,20 @@ export type Database = {
         Args: { p_request_id: string }
         Returns: undefined
       }
+      merge_students: { Args: { p_keep_id: string; p_remove_id: string }; Returns: number }
       moderate_student_remark: {
         Args: { p_action: string; p_reason?: string; p_version_id: string }
         Returns: Json
       }
+      moderate_student_remark_unchecked: {
+        Args: { p_action: string; p_reason?: string; p_version_id: string }
+        Returns: Json
+      }
+      move_job_application: {
+        Args: { p_application_id: string; p_interview_at?: string | null; p_note?: string | null; p_rating?: number | null; p_stage: string }
+        Returns: undefined
+      }
+      move_timetable_lesson: { Args: { p_from_period: number; p_from_weekday: number; p_section_id: string; p_to_period: number; p_to_weekday: number; p_version_id: string }; Returns: boolean }
       move_transport_allocation: {
         Args: {
           p_drop_stop: string
@@ -52011,6 +51178,15 @@ export type Database = {
         Args: { p_new_seq: number; p_stop_id: string }
         Returns: undefined
       }
+      my_bank_class_subjects: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          class_name: string
+          class_ordinal: number
+          class_subject_id: string
+          subject_name: string
+        }[]
+      }
       my_children_syllabus_visibility: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -52022,6 +51198,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string[]
       }
+      my_live_classes: { Args: never; Returns: { cancelled: boolean; duration_min: number; id: string; joined: boolean; starts_at: string; subject: string | null; title: string }[] }
       my_overdue_followups: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -52046,8 +51223,31 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      my_quizzes: {
+        Args: never
+        Returns: {
+          closes_at: string
+          duration_min: number
+          id: string
+          max_score: number | null
+          opens_at: string
+          questions: number
+          score: number | null
+          submitted: boolean
+          title: string
+        }[]
+      }
+      my_school_status: {
+        Args: never
+        Returns: {
+          account_active: boolean
+          status: Database['public']['Enums']['tenant_status']
+          tenant_name: string
+        }[]
+      }
       my_student_id: { Args: Record<PropertyKey, never>; Returns: string }
       my_student_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
+      my_two_step_required: { Args: never; Returns: boolean }
       net_no_dues_item_against_deposit: {
         Args: { p_item_id: string }
         Returns: number
@@ -52075,6 +51275,11 @@ export type Database = {
       }
       normalise_isbn13: { Args: { p_raw: string }; Returns: string }
       normalize_pk_phone: { Args: { p_phone: string }; Returns: string }
+      note_payslip_source: {
+        Args: { p_payslip_id: string; p_source_sha256: string }
+        Returns: undefined
+      }
+      note_two_step_reset: { Args: { p_user_id: string }; Returns: string }
       notify_duty_roster: { Args: { p_datesheet_id: string }; Returns: number }
       notify_non_submitters: {
         Args: {
@@ -52121,6 +51326,8 @@ export type Database = {
         }
         Returns: string
       }
+      payslip_payload: { Args: { p_run_line_id: string }; Returns: Json }
+      payslip_run_lines: { Args: { p_run_id: string }; Returns: { line_id: string; staff_id: string }[] }
       period_attendance_roster: {
         Args: { p_date: string; p_slot_id: string }
         Returns: {
@@ -52152,12 +51359,53 @@ export type Database = {
         Args: { p_guardian_id: string; p_version_id: string }
         Returns: string
       }
+      platform_list_tenants: {
+        Args: never
+        Returns: {
+          campuses: number
+          created_at: string
+          id: string
+          last_sign_in_at: string | null
+          logins: number
+          name: string
+          owner_email: string | null
+          owner_invite_id: string | null
+          owner_name: string | null
+          slug: string
+          status: Database['public']['Enums']['tenant_status']
+          students: number
+        }[]
+      }
+      platform_provision_tenant: {
+        Args: { p_legal_name: string; p_owner_email: string; p_slug: string }
+        Returns: string
+      }
+      platform_renew_owner_invite: { Args: { p_tenant_id: string }; Returns: string | null }
+      platform_set_registration_status: { Args: { p_id: string; p_status: string }; Returns: undefined }
+      platform_set_tenant_status: {
+        Args: {
+          p_reason: string
+          p_status: Database['public']['Enums']['tenant_status']
+          p_tenant_id: string
+        }
+        Returns: undefined
+      }
       portal_challan_payload: { Args: { p_challan_id: string }; Returns: Json }
+      portal_download_items: {
+        Args: never
+        Returns: { category: string; created_at: string; id: string; original_filename: string; size_bytes: number; title: string }[]
+      }
+      post_coaching_charges: { Args: { p_month: string }; Returns: number }
+      post_discussion_reply: { Args: { p_body: string; p_thread_id: string }; Returns: string }
+      post_discussion_thread: { Args: { p_body: string; p_title: string }; Returns: string }
+      post_due_recurring_journals: { Args: never; Returns: number }
       post_goods_receipt: {
         Args: { p_lines: Json; p_po_id: string; p_store_id: string }
         Returns: Json
       }
       post_hostel_charges: { Args: { p_month: string }; Returns: number }
+      post_journal_entry: { Args: { p_entry_date: string; p_lines: Json; p_narration: string }; Returns: string }
+      post_ledger_backfill: { Args: never; Returns: number }
       post_ledger_entry: {
         Args: {
           p_amount_paisa: number
@@ -52172,6 +51420,7 @@ export type Database = {
         }
         Returns: string
       }
+      post_opening_balances: { Args: { p_date: string; p_lines: Json }; Returns: string }
       post_petty_cash: {
         Args: {
           p_account_id: string
@@ -52211,10 +51460,15 @@ export type Database = {
           staff_id: string
         }[]
       }
+      prepare_invited_guardian_login: {
+        Args: { p_token: string }
+        Returns: boolean
+      }
       preview_campaign_suppression: {
         Args: { p_batch_id: string }
         Returns: Json
       }
+      preview_student_merge: { Args: { p_keep_id: string; p_remove_id: string }; Returns: { row_count: number; table_name: string }[] }
       print_receipt: { Args: { p_receipt_id: string }; Returns: Json }
       process_pending_trigger_fires: {
         Args: { p_limit?: number; p_tenant_id?: string }
@@ -52228,6 +51482,16 @@ export type Database = {
         }[]
       }
       process_wa_inbound_message: {
+        Args: {
+          p_body?: string
+          p_msisdn: string
+          p_received_at?: string
+          p_tenant_id: string
+          p_wam_id?: string
+        }
+        Returns: string
+      }
+      process_wa_inbound_message_unchecked: {
         Args: {
           p_body?: string
           p_msisdn: string
@@ -52334,6 +51598,7 @@ export type Database = {
         Args: { p_campus_id: string; p_week_start: string }
         Returns: string
       }
+      publish_quiz: { Args: { p_quiz_id: string }; Returns: undefined }
       publish_template_version: {
         Args: { p_version_id: string }
         Returns: {
@@ -52381,6 +51646,10 @@ export type Database = {
         Args: { p_base_url: string; p_request_id: string }
         Returns: Json
       }
+      queue_fee_slip_messages: { Args: { p_billing_period: string; p_campus_id: string }; Returns: Json }
+      queue_library_overdue_messages: { Args: { p_campus_id: string }; Returns: Json }
+      queue_quick_sms: { Args: { p_audience: string; p_body: string; p_campus_id: string; p_numbers: string[] | null; p_section_id: string | null }; Returns: Json }
+      queue_result_messages: { Args: { p_exam_term_id: string; p_section_id: string }; Returns: Json }
       raise_result_withhold: {
         Args: {
           p_enrolment_id: string
@@ -52390,6 +51659,7 @@ export type Database = {
         }
         Returns: string
       }
+      raise_staff_grievance: { Args: { p_category: string; p_description: string; p_subject: string }; Returns: string }
       reassign_appraisal_rater: {
         Args: { p_appraisal_id: string; p_rater_id: string }
         Returns: undefined
@@ -52467,6 +51737,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      record_donation: { Args: { p_amount_paisa: number; p_donor_id: string; p_mode: string; p_purpose: string; p_received_on: string; p_reference?: string }; Returns: string }
       record_exam_attempt: {
         Args: {
           p_attempt_type: Database['public']['Enums']['exam_attempt_type']
@@ -52480,6 +51751,22 @@ export type Database = {
       record_generated_paper: {
         Args: { p_questions: Json; p_request_id: string }
         Returns: number
+      }
+      record_hifz_lesson: {
+        Args: {
+          p_grade: string | null
+          p_halqa_id: string
+          p_lesson_date: string
+          p_lesson_type: string
+          p_lines: number | null
+          p_mistakes: number
+          p_para_from: number | null
+          p_para_to: number | null
+          p_portion: string | null
+          p_student_id: string
+          p_tajweed_mistakes: number
+        }
+        Returns: string
       }
       record_impersonation_block: {
         Args: { p_action?: string; p_table: string }
@@ -52548,6 +51835,7 @@ export type Database = {
         }
         Returns: string
       }
+      record_payslip_denied: { Args: { p_payslip_id: string }; Returns: undefined }
       record_report_run: {
         Args: {
           p_columns: Json
@@ -52568,6 +51856,18 @@ export type Database = {
           p_mode: string
           p_receipt_ref?: string
           p_received_on: string
+        }
+        Returns: string
+      }
+      record_student_incident: {
+        Args: {
+          p_action_taken?: string
+          p_category: string
+          p_description: string
+          p_occurred_on: string
+          p_parent_informed?: boolean
+          p_severity: string
+          p_student_id: string
         }
         Returns: string
       }
@@ -52612,6 +51912,19 @@ export type Database = {
           device_id: string
         }[]
       }
+      register_download_item: {
+        Args: {
+          p_campus_id: string
+          p_category: string
+          p_class_level_id: string | null
+          p_filename: string
+          p_mime_type: string
+          p_section_id: string | null
+          p_size_bytes: number
+          p_title: string
+        }
+        Returns: Json
+      }
       register_guardian_otp_attempt: {
         Args: { p_kind: string; p_token: string }
         Returns: undefined
@@ -52650,6 +51963,10 @@ export type Database = {
         Args: { p_email: string; p_token_hash: string }
         Returns: undefined
       }
+      register_payslip: {
+        Args: { p_generated_by?: string; p_run_line_id: string; p_sha256: string; p_source_sha256?: string; p_storage_path: string; p_version: number }
+        Returns: string
+      }
       register_staff_member: {
         Args: {
           p_address?: string
@@ -52669,6 +51986,28 @@ export type Database = {
           p_mobile?: string
           p_passport_no?: string
           p_role?: Database['public']['Enums']['app_role'] | null
+        }
+        Returns: Json
+      }
+      register_staff_member_base: {
+        Args: {
+          p_address?: string
+          p_alt_mobile?: string
+          p_campus_id: string
+          p_cnic?: string
+          p_contract_type?: string
+          p_department_id?: string
+          p_dob?: string
+          p_doj?: string
+          p_email?: string
+          p_emergency_contact?: string
+          p_full_name: string
+          p_full_name_ur?: string
+          p_gender: Database['public']['Enums']['gender']
+          p_id_document_type?: Database['public']['Enums']['id_document_type']
+          p_mobile?: string
+          p_passport_no?: string
+          p_role?: Database['public']['Enums']['app_role']
         }
         Returns: Json
       }
@@ -52701,20 +52040,6 @@ export type Database = {
         Returns: undefined
       }
       release_appraisal: { Args: { p_appraisal_id: string }; Returns: number }
-      exam_result_release_board: {
-        Args: { p_exam_term_id: string }
-        Returns: {
-          candidates: number
-          class_name: string
-          is_ready: boolean
-          is_stale: boolean
-          released_at: string | null
-          released_by_name: string | null
-          section_id: string
-          section_name: string
-          with_result: number
-        }[]
-      }
       release_exam_results: {
         Args: { p_exam_term_id: string; p_section_ids?: string[] }
         Returns: number
@@ -52723,13 +52048,9 @@ export type Database = {
         Args: { p_reason: string; p_withhold_id: string }
         Returns: undefined
       }
-      withdraw_application: {
-        Args: { p_application_id: string; p_reason: string }
-        Returns: Json
-      }
-      withdraw_exam_result_release: {
-        Args: { p_exam_term_id: string; p_section_id: string }
-        Returns: undefined
+      release_stale_message_claims: {
+        Args: { p_older_than?: unknown }
+        Returns: number
       }
       remove_fee_plan_line: {
         Args: { p_line_id: string; p_reason?: string }
@@ -52759,11 +52080,27 @@ export type Database = {
         Args: { p_line_id: string }
         Returns: undefined
       }
+      remove_staff_department: {
+        Args: { p_department_id: string; p_staff_id: string }
+        Returns: undefined
+      }
+      remove_structure_line: {
+        Args: { p_line_id: string }
+        Returns: undefined
+      }
       remove_submission_file: {
         Args: { p_file_id: string }
         Returns: undefined
       }
       remove_transport_stop: { Args: { p_stop_id: string }; Returns: undefined }
+      rename_class_level: {
+        Args: { p_id: string; p_name_en: string }
+        Returns: undefined
+      }
+      rename_section: {
+        Args: { p_name: string; p_section_id: string }
+        Returns: undefined
+      }
       render_template: {
         Args: { p_ctx: Json; p_lang?: string; p_version_id: string }
         Returns: string
@@ -52781,6 +52118,10 @@ export type Database = {
       reorder_syllabus_units: {
         Args: { p_unit_ids: string[] }
         Returns: number
+      }
+      replace_bell_template: {
+        Args: { p_id: string; p_name: string; p_segments: Json }
+        Returns: undefined
       }
       replace_paper_question: {
         Args: {
@@ -52817,6 +52158,7 @@ export type Database = {
         }
         Returns: string
       }
+      request_campus_transfer: { Args: { p_enrolment_id: string; p_reason: string; p_to_section_id: string }; Returns: string }
       request_claim_manual_review: {
         Args: { p_token: string }
         Returns: boolean
@@ -52889,6 +52231,7 @@ export type Database = {
         }
         Returns: Json
       }
+      request_result_recheck: { Args: { p_enrolment_id: string; p_exam_term_id: string; p_fee_paisa: number; p_reason: string; p_subject_id: string }; Returns: string }
       request_saved_report_export: {
         Args: {
           p_format?: string
@@ -52977,14 +52320,6 @@ export type Database = {
           p_shift: Database['public']['Enums']['section_shift']
         }
         Returns: string
-      }
-      section_week: {
-        Args: { p_section_id: string; p_week_start: string }
-        Returns: Json
-      }
-      holidays_between: {
-        Args: { p_from: string; p_to: string }
-        Returns: { on_date: string; name: string }[]
       }
       resolve_bell_template_for_weekday: {
         Args: {
@@ -53117,8 +52452,13 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      am_i_hostel_warden: { Args: Record<PropertyKey, never>; Returns: boolean }
+      resolve_username_anywhere: {
+        Args: { p_username: string }
+        Returns: string
+      }
+      resolve_username_login: { Args: { p_school_code: string; p_username: string }; Returns: string }
       resolved_features: { Args: { p_tenant_id?: string }; Returns: Json }
+      restore_campus: { Args: { p_campus_id: string }; Returns: undefined }
       restore_record: {
         Args: { p_id: string; p_table: string }
         Returns: undefined
@@ -53179,6 +52519,7 @@ export type Database = {
         Args: { p_lines: Json; p_sale_id: string }
         Returns: Json
       }
+      reverse_journal_entry: { Args: { p_entry_id: string; p_reason: string }; Returns: string }
       reverse_ledger_entry: {
         Args: { p_ledger_id: string; p_reason: string }
         Returns: string
@@ -53255,6 +52596,7 @@ export type Database = {
         Args: { p_campus_id: string; p_date?: string }
         Returns: Json
       }
+      save_account_budget: { Args: { p_account_id: string; p_amounts: number[]; p_fy_start_year: number }; Returns: undefined }
       save_appraisal_scores: {
         Args: { p_appraisal_id: string; p_scores: Json }
         Returns: undefined
@@ -53270,6 +52612,7 @@ export type Database = {
         }
         Returns: Json
       }
+      save_behaviour_ratings: { Args: { p_exam_term_id: string; p_ratings: Json }; Returns: number }
       save_board_fee_schedule: {
         Args: {
           p_board_code: string
@@ -53300,6 +52643,12 @@ export type Database = {
         }
         Returns: string
       }
+      save_class_test_marks: { Args: { p_test_id: string; p_rows: Json }; Returns: number }
+      save_coaching_batch: { Args: { p_campus_id: string; p_id?: string; p_is_active?: boolean; p_monthly_fee_paisa: number; p_name: string; p_schedule: string; p_subject: string; p_teacher_staff_id: string | null }; Returns: string }
+      save_curriculum_stage: {
+        Args: { p_id?: string; p_name: string }
+        Returns: string
+      }
       save_datesheet_slot: {
         Args: {
           p_datesheet_id: string
@@ -53312,6 +52661,7 @@ export type Database = {
         }
         Returns: Json
       }
+      save_donor: { Args: { p_cnic?: string; p_email?: string; p_name: string; p_notes?: string; p_phone?: string }; Returns: string }
       save_exam_hall: {
         Args: {
           p_campus_id: string
@@ -53345,6 +52695,7 @@ export type Database = {
         Args: { p_campus_id: string; p_settings: Json }
         Returns: undefined
       }
+      save_external_result: { Args: { p_board: string; p_exam: string; p_exam_year: number; p_grade: string; p_obtained: number; p_roll_no: string; p_student_id: string; p_total: number }; Returns: string }
       save_fare_slab: {
         Args: {
           p_campus_id: string
@@ -53355,6 +52706,8 @@ export type Database = {
         }
         Returns: string
       }
+      save_gl_account: { Args: { p_code: string; p_id?: string; p_is_active?: boolean; p_name: string; p_type: Database['public']['Enums']['gl_account_type'] }; Returns: string }
+      save_gl_cost_center: { Args: { p_code: string; p_id?: string; p_is_active?: boolean; p_name: string }; Returns: string }
       save_grading_scheme: {
         Args: {
           p_bands: Json
@@ -53365,6 +52718,10 @@ export type Database = {
         }
         Returns: string
       }
+      save_halqa: {
+        Args: { p_campus_id: string; p_halqa_id?: string; p_name: string; p_stream: string; p_teacher_id: string | null }
+        Returns: string
+      }
       save_hostel_tariff: {
         Args: {
           p_campus_id: string
@@ -53373,6 +52730,21 @@ export type Database = {
           p_mess_rate_paisa: number
           p_monthly_paisa: number
           p_room_type: Database['public']['Enums']['hostel_room_type']
+        }
+        Returns: string
+      }
+      save_interview_score: { Args: { p_application_id: string; p_attitude: number; p_comment?: string; p_communication: number; p_recommendation: string; p_subject_knowledge: number; p_teaching_demo: number }; Returns: string }
+      save_job_opening: {
+        Args: {
+          p_campus_id: string
+          p_closes_on: string | null
+          p_department_id: string | null
+          p_description: string | null
+          p_opening_id?: string
+          p_positions: number
+          p_salary_range: string | null
+          p_status?: string
+          p_title: string
         }
         Returns: string
       }
@@ -53394,6 +52766,11 @@ export type Database = {
       save_mess_menu: {
         Args: { p_campus_id: string; p_slots: Json; p_week_start: string }
         Returns: number
+      }
+      save_office_contact: { Args: { p_category: string; p_email: string; p_name: string; p_notes?: string; p_organisation: string; p_phone: string }; Returns: string }
+      save_pay_scale: {
+        Args: { p_annual_increment_paisa: number; p_code: string; p_id: string | null; p_max_basic_paisa: number; p_min_basic_paisa: number; p_name: string }
+        Returns: string
       }
       save_period_attendance: {
         Args: { p_date: string; p_marks: Json; p_slot_id: string }
@@ -53417,6 +52794,10 @@ export type Database = {
         Args: { p_exam_subject_id: string; p_rows: Json }
         Returns: number
       }
+      save_recurring_journal: {
+        Args: { p_frequency: string; p_id?: string; p_is_active?: boolean; p_lines: Json; p_name: string; p_narration: string; p_next_run: string }
+        Returns: string
+      }
       save_report: {
         Args: {
           p_dataset_key: string
@@ -53427,6 +52808,10 @@ export type Database = {
         }
         Returns: string
       }
+      save_sms_gateway: { Args: { p_api_key?: string; p_config: Json; p_sender_id: string }; Returns: undefined }
+      save_sponsorship: { Args: { p_donor_id: string; p_monthly_paisa: number; p_student_id: string }; Returns: string }
+      save_student_lookup: { Args: { p_area?: string; p_id?: string; p_kind: string; p_name: string }; Returns: string }
+      save_student_vaccination: { Args: { p_dose_no: number; p_due_on?: string; p_given_on?: string; p_notes: string; p_student_id: string; p_vaccine: string }; Returns: string }
       save_syllabus: {
         Args: {
           p_board: Database['public']['Enums']['board']
@@ -53446,6 +52831,10 @@ export type Database = {
           p_library_id?: string
           p_text: string
         }
+        Returns: string
+      }
+      save_training_program: {
+        Args: { p_campus_id: string; p_held_on: string; p_hours: number; p_is_mandatory: boolean; p_provider: string | null; p_staff_ids: string[]; p_title: string }
         Returns: string
       }
       save_transport_crew: {
@@ -53506,6 +52895,25 @@ export type Database = {
         }
         Returns: string
       }
+      schedule_health: {
+        Args: never
+        Returns: {
+          effect: string
+          enabled: boolean
+          jobname: string
+          last_message: string
+          last_run_at: string
+          last_status: string
+          problem: string
+          registered: boolean
+          schedule: string
+        }[]
+      }
+      schedule_live_class: { Args: { p_duration_min: number; p_meeting_url: string; p_section_id: string; p_starts_at: string; p_subject_id?: string; p_title: string }; Returns: string }
+      seal_audit_chain_now: {
+        Args: { p_max_rows?: number }
+        Returns: number
+      }
       search_library_titles: {
         Args: { p_limit?: number; p_query: string }
         Returns: {
@@ -53552,6 +52960,10 @@ export type Database = {
           student_id: string
           updated_at: string
         }[]
+      }
+      section_week: {
+        Args: { p_section_id: string; p_week_start: string }
+        Returns: Json
       }
       sections_not_marked: {
         Args: { p_campus_id: string; p_date: string }
@@ -53621,6 +53033,7 @@ export type Database = {
         Returns: undefined
       }
       seed_tenant_roles: { Args: { p_tenant_id: string }; Returns: undefined }
+      send_class_test_results: { Args: { p_test_id: string }; Returns: Json }
       send_guardian_invite: {
         Args: { p_base_url?: string; p_channel: string; p_guardian_id: string }
         Returns: Json
@@ -53652,23 +53065,6 @@ export type Database = {
         }
         Returns: string
       }
-      set_campus_working_days: {
-        Args: { p_campus_id: string; p_days: number[] }
-        Returns: undefined
-      }
-      delete_curriculum_stage: { Args: { p_id: string }; Returns: undefined }
-      save_curriculum_stage: {
-        Args: { p_id?: string; p_name: string }
-        Returns: string
-      }
-      set_class_level_stage: {
-        Args: { p_class_level_id: string; p_stage_id?: string }
-        Returns: undefined
-      }
-      set_curriculum_stage_subjects: {
-        Args: { p_items: Json; p_stage_id: string }
-        Returns: undefined
-      }
       set_attendance_status_weight: {
         Args: {
           p_campus_id: string
@@ -53676,6 +53072,10 @@ export type Database = {
           p_status: Database['public']['Enums']['student_attendance_status']
           p_weight: number
         }
+        Returns: undefined
+      }
+      set_bank_question_active: {
+        Args: { p_active: boolean; p_id: string }
         Returns: undefined
       }
       set_bell_template_default: { Args: { p_id: string }; Returns: undefined }
@@ -53715,18 +53115,6 @@ export type Database = {
         }
         Returns: undefined
       }
-      assign_support_ticket: {
-        Args: { p_assignee: string | null; p_ticket_id: string }
-        Returns: undefined
-      }
-      set_section_subject_teacher: {
-        Args: { p_section_id: string; p_staff_id: string | null; p_subject_id: string }
-        Returns: Json
-      }
-      set_staff_login_role: {
-        Args: { p_role: Database['public']['Enums']['app_role']; p_staff_id: string }
-        Returns: undefined
-      }
       set_campus_board_name: {
         Args: {
           p_board: Database['public']['Enums']['board']
@@ -53736,10 +53124,7 @@ export type Database = {
         }
         Returns: undefined
       }
-      set_remark_approval: {
-        Args: { p_campus_id: string; p_required: boolean }
-        Returns: undefined
-      }
+      set_campus_class_level: { Args: { p_campus_id: string; p_class_level_id: string; p_is_offered: boolean; p_last_period: number | null }; Returns: undefined }
       set_campus_feature_flag: {
         Args: { p_campus_id: string; p_enabled: boolean; p_flag_key: string }
         Returns: undefined
@@ -53752,6 +53137,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      set_campus_working_days: {
+        Args: { p_campus_id: string; p_days: number[] }
+        Returns: undefined
+      }
       set_capitalisation_threshold: {
         Args: { p_threshold_paisa: number }
         Returns: undefined
@@ -53760,6 +53149,7 @@ export type Database = {
         Args: { p_cancelled_issue_id: string; p_replacement_issue_id: string }
         Returns: Json
       }
+      set_challan_installments: { Args: { p_challan_id: string; p_plan: Json }; Returns: number }
       set_challan_template: {
         Args: {
           p_bank_account_no: string
@@ -53776,12 +53166,24 @@ export type Database = {
         Args: { p_id: string; p_is_active: boolean }
         Returns: undefined
       }
+      set_class_level_last_period: {
+        Args: { p_id: string; p_last_period: number | null }
+        Returns: undefined
+      }
+      set_class_level_stage: {
+        Args: { p_class_level_id: string; p_stage_id?: string }
+        Returns: undefined
+      }
       set_concession_scheme_active: {
         Args: { p_id: string; p_is_active: boolean }
         Returns: undefined
       }
       set_current_session: {
         Args: { p_session_id: string }
+        Returns: undefined
+      }
+      set_curriculum_stage_subjects: {
+        Args: { p_items: Json; p_stage_id: string }
         Returns: undefined
       }
       set_cycle_competencies: {
@@ -53829,6 +53231,10 @@ export type Database = {
         Args: { p_exam_term_id: string; p_weight_pct: number }
         Returns: undefined
       }
+      set_expense_approval_limits: {
+        Args: { p_campus_id: string; p_principal_max_paisa: number; p_self_max_paisa: number }
+        Returns: undefined
+      }
       set_expense_budget: {
         Args: {
           p_amount_paisa: number
@@ -53839,12 +53245,9 @@ export type Database = {
         }
         Returns: string
       }
+      set_fee_commitment_status: { Args: { p_id: string; p_status: Database['public']['Enums']['fee_commitment_status'] }; Returns: undefined }
       set_fee_head_active: {
         Args: { p_id: string; p_is_active: boolean }
-        Returns: undefined
-      }
-      set_expense_approval_limits: {
-        Args: { p_campus_id: string; p_principal_max_paisa: number; p_self_max_paisa: number }
         Returns: undefined
       }
       set_fee_head_priority: {
@@ -53883,6 +53286,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      set_guardian_profession: { Args: { p_guardian_id: string; p_profession_id: string | null }; Returns: undefined }
       set_hall_seat_available: {
         Args: {
           p_available: boolean
@@ -53892,6 +53296,8 @@ export type Database = {
         }
         Returns: undefined
       }
+      set_halqa_member: { Args: { p_halqa_id: string; p_member: boolean; p_student_id: string }; Returns: undefined }
+      set_head_gl_code: { Args: { p_code: string; p_head_id: string; p_kind: string }; Returns: undefined }
       set_homework_load_policy: {
         Args: {
           p_campus_id: string
@@ -53963,12 +53369,18 @@ export type Database = {
         }
         Returns: undefined
       }
+      set_platform_two_step: { Args: { p_required: boolean }; Returns: boolean }
       set_preferred_language: { Args: { p_lang: string }; Returns: string }
       set_rank_policy: {
         Args: {
           p_campus_id: string
           p_policy: Database['public']['Enums']['rank_policy']
         }
+        Returns: undefined
+      }
+      set_recurring_journal_active: { Args: { p_id: string; p_is_active: boolean }; Returns: undefined }
+      set_remark_approval: {
+        Args: { p_campus_id: string; p_required: boolean }
         Returns: undefined
       }
       set_remarks_required: {
@@ -54016,11 +53428,20 @@ export type Database = {
         Args: { p_min_pct?: number; p_scheme_id: string }
         Returns: undefined
       }
+      set_school_name: {
+        Args: { p_name: string; p_name_ur?: string | null }
+        Returns: undefined
+      }
       set_section_capacity: { Args: { p_capacity: number; p_section_id: string }; Returns: undefined }
       set_section_home_room: { Args: { p_room_id: string; p_section_id: string }; Returns: undefined }
+      set_section_shift_medium: { Args: { p_medium: Database['public']['Enums']['section_medium']; p_section_id: string; p_shift: Database['public']['Enums']['section_shift'] }; Returns: undefined }
       set_section_stream: {
         Args: { p_section_id: string; p_stream_id: string | null }
         Returns: undefined
+      }
+      set_section_subject_teacher: {
+        Args: { p_section_id: string; p_staff_id: string | null; p_subject_id: string }
+        Returns: Json
       }
       set_settlement_owner_threshold: {
         Args: { p_paisa: number }
@@ -54030,13 +53451,52 @@ export type Database = {
         Args: { p_scheme_id: string; p_sibling_rank: number }
         Returns: undefined
       }
+      set_staff_bank_account: {
+        Args: {
+          p_account_no: string
+          p_account_title: string
+          p_bank_name: string
+          p_staff_id: string
+        }
+        Returns: undefined
+      }
+      set_staff_cnic_expiry: { Args: { p_expires_on: string; p_staff_id: string }; Returns: undefined }
       set_staff_document_expiry: {
         Args: { p_document_id: string; p_expires_on: string }
         Returns: undefined
       }
+      set_staff_login_role: {
+        Args: { p_role: Database['public']['Enums']['app_role']; p_staff_id: string }
+        Returns: undefined
+      }
+      set_staff_manager: { Args: { p_manager_id: string | null; p_staff_id: string }; Returns: undefined }
+      set_staff_photo: {
+        Args: { p_path: string | null; p_staff_id: string }
+        Returns: string | null
+      }
+      set_staff_role: {
+        Args: { p_staff_id: string; p_role: Database['public']['Enums']['app_role'] }
+        Returns: undefined
+      }
+      set_staff_username: {
+        Args: { p_staff_id: string; p_username: string }
+        Returns: Json
+      }
       set_stream_active: {
         Args: { p_id: string; p_is_active: boolean }
         Returns: undefined
+      }
+      set_structure_lines: {
+        Args: {
+          p_amount_paisa: number
+          p_billing_month_mask?: number
+          p_class_ids: string[]
+          p_fee_head_id: string
+          p_frequency: Database['public']['Enums']['fee_frequency']
+          p_group_code?: string
+          p_structure_id: string
+        }
+        Returns: Json
       }
       set_student_elective_choice: {
         Args: {
@@ -54057,6 +53517,13 @@ export type Database = {
         }
         Returns: undefined
       }
+      set_student_lookup_active: { Args: { p_id: string; p_is_active: boolean }; Returns: undefined }
+      set_student_lookups: { Args: { p_category_id: string | null; p_previous_school_id: string | null; p_region_id: string | null; p_student_id: string }; Returns: undefined }
+      set_student_photo: {
+        Args: { p_path: string | null; p_student_id: string }
+        Returns: string | null
+      }
+      set_student_religion: { Args: { p_religion: string; p_student_id: string }; Returns: undefined }
       set_subject_active: {
         Args: { p_id: string; p_is_active: boolean }
         Returns: undefined
@@ -54069,6 +53536,9 @@ export type Database = {
         }
         Returns: undefined
       }
+      set_subject_double_periods: { Args: { p_doubles: number; p_id: string }; Returns: undefined }
+      set_subject_room_type: { Args: { p_id: string; p_room_type: Database['public']['Enums']['room_type_enum'] | null }; Returns: undefined }
+      set_substitution_outcome: { Args: { p_id: string; p_keep: boolean }; Returns: undefined }
       set_syllabus_coverage: {
         Args: {
           p_completed_on?: string
@@ -54085,6 +53555,7 @@ export type Database = {
         Args: { p_required: boolean }
         Returns: undefined
       }
+      set_teacher_days: { Args: { p_days: number[] | null; p_user_id: string }; Returns: undefined }
       set_tenant_feature: {
         Args: { p_code: string; p_enabled?: boolean; p_tenant_id: string }
         Returns: undefined
@@ -54113,6 +53584,7 @@ export type Database = {
         }
         Returns: string
       }
+      set_test_tools: { Args: { p_enabled: boolean }; Returns: boolean }
       set_timetable_constraint: {
         Args: {
           p_campus_id: string
@@ -54126,7 +53598,16 @@ export type Database = {
         Args: { p_key: string; p_value: Json }
         Returns: undefined
       }
+      set_two_step_required: { Args: { p_required: boolean }; Returns: boolean }
       set_unsettled_after_days: { Args: { p_days: number }; Returns: undefined }
+      set_user_account_active: {
+        Args: { p_active: boolean; p_user_id: string }
+        Returns: undefined
+      }
+      set_user_account_role: {
+        Args: { p_role: Database['public']['Enums']['app_role']; p_user_id: string }
+        Returns: undefined
+      }
       settle_library_fines: {
         Args: {
           p_borrower_id: string
@@ -54141,6 +53622,11 @@ export type Database = {
         Args: { p_campus_id: string; p_from: string; p_hours?: number }
         Returns: string
       }
+      sms_gateway_for_dispatch: {
+        Args: { p_tenant_id: string }
+        Returns: { api_key: string; config: Json; provider_id: string; sender_id: string | null }[]
+      }
+      sms_gateway_settings: { Args: never; Returns: { config: Json; has_key: boolean; is_active: boolean; sender_id: string | null }[] }
       sms_segment_count: {
         Args: { p_body: string; p_encoding?: string }
         Returns: number
@@ -54161,9 +53647,21 @@ export type Database = {
         }
         Returns: boolean
       }
+      staff_cpd_hours: {
+        Args: { p_campus_id: string; p_year: number }
+        Returns: { full_name: string; hours: number; mandatory_missed: number; programs: number; staff_id: string }[]
+      }
       staff_highest_qualification: {
         Args: { p_staff_id: string }
         Returns: Database['public']['Enums']['qualification_level']
+      }
+      staff_identity: {
+        Args: { p_staff_id: string }
+        Returns: { staff_id: string; id_document_type: Database['public']['Enums']['id_document_type']; cnic: string | null; passport_no: string | null; dob: string | null }[]
+      }
+      staff_import_conflicts: {
+        Args: { p_cnics: string[]; p_mobiles: string[] }
+        Returns: Json
       }
       stage_import_rows: {
         Args: { p_batch_id: string; p_rows: Json }
@@ -54200,6 +53698,7 @@ export type Database = {
         Args: { p_minutes?: number; p_target_user_id: string }
         Returns: Json
       }
+      start_quiz_attempt: { Args: { p_quiz_id: string }; Returns: Json }
       start_report_card_batch: {
         Args: {
           p_exam_term_id: string
@@ -54237,6 +53736,10 @@ export type Database = {
       }
       student_attendance_span: { Args: { p_student_id: string }; Returns: Json }
       student_balance: { Args: { p_enrolment_id: string }; Returns: number }
+      student_import_conflicts: {
+        Args: { p_bform_digits: string[]; p_gr_numbers: string[]; p_people: string[] }
+        Returns: Json
+      }
       student_matches_segment: {
         Args: { p_segment_id: string; p_student_id: string }
         Returns: boolean
@@ -54300,7 +53803,9 @@ export type Database = {
         }
         Returns: Json
       }
+      submit_quiz_attempt: { Args: { p_answers: number[]; p_quiz_id: string }; Returns: Json }
       submit_requisition: { Args: { p_req_id: string }; Returns: Json }
+      submit_school_registration: { Args: { p_city?: string; p_contact_name: string; p_email?: string; p_message?: string; p_phone: string; p_school_name: string; p_students?: number }; Returns: string }
       submit_student_leave: {
         Args: {
           p_enrolment_id: string
@@ -54315,6 +53820,11 @@ export type Database = {
         Args: { p_body: string; p_language?: string; p_student_id: string }
         Returns: Json
       }
+      submit_student_remark_unchecked: {
+        Args: { p_body: string; p_language?: string; p_student_id: string }
+        Returns: Json
+      }
+      submit_transport_request: { Args: { p_student_id: string; p_kind: string; p_route_id?: string; p_note?: string }; Returns: string }
       suggest_rooms_for_type: {
         Args: {
           p_campus_id: string
@@ -54393,6 +53903,14 @@ export type Database = {
         }
         Returns: undefined
       }
+      sync_wa_template_status_unchecked: {
+        Args: {
+          p_new_status: Database['public']['Enums']['wa_template_status']
+          p_rejection_reason?: string
+          p_template_id: string
+        }
+        Returns: undefined
+      }
       teacher_timetable: {
         Args: { p_staff_id: string; p_week_start: string }
         Returns: {
@@ -54436,6 +53954,7 @@ export type Database = {
           storage_path: string
         }[]
       }
+      test_tools_enabled: { Args: never; Returns: boolean }
       timemultirange: { Args: Record<PropertyKey, never>; Returns: unknown }
       timetable_export_payload: { Args: { p_job_id: string }; Returns: Json }
       toggle_leave_policy_status: {
@@ -54460,6 +53979,7 @@ export type Database = {
         }
         Returns: string
       }
+      transfer_stock: { Args: { p_from_store_id: string; p_item_id: string; p_qty: number; p_to_store_id: string }; Returns: string }
       transport_document_expiry_digest: {
         Args: { p_today?: string }
         Returns: number
@@ -54487,6 +54007,10 @@ export type Database = {
       transport_slab_amount: {
         Args: { p_on: string; p_slab_id: string }
         Returns: number
+      }
+      trial_balance: {
+        Args: { p_as_of: string }
+        Returns: { account_id: string; balance: number; code: string; credit: number; debit: number; name: string; type: Database['public']['Enums']['gl_account_type'] }[]
       }
       undo_import_batch: { Args: { p_batch_id: string }; Returns: Json }
       unlink_guardian: {
@@ -54528,6 +54052,7 @@ export type Database = {
         Args: { p_end_time: string; p_period_id: string; p_start_time: string }
         Returns: undefined
       }
+      update_campus: { Args: { p_campus_id: string; p_city?: string; p_code: string; p_name: string }; Returns: undefined }
       update_custom_role: {
         Args: {
           p_name: string
@@ -54585,6 +54110,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      update_my_profile: { Args: { p_full_name: string; p_username?: string }; Returns: undefined }
       update_requisition: {
         Args: { p_justification: string; p_lines: Json; p_req_id: string }
         Returns: undefined
@@ -54611,6 +54137,34 @@ export type Database = {
           p_sync_active_staff?: boolean
         }
         Returns: Json
+      }
+      update_staff_details: {
+        Args: {
+          p_staff_id: string
+          p_full_name: string
+          p_full_name_ur: string | null
+          p_gender: Database['public']['Enums']['gender']
+          p_dob: string | null
+          p_doj: string | null
+          p_contract_type: string
+          p_designation_id: string | null
+          p_department_id: string | null
+          p_mobile: string | null
+          p_alt_mobile: string | null
+          p_address: string | null
+          p_emergency_contact: string | null
+          p_also_teaches?: boolean
+        }
+        Returns: undefined
+      }
+      update_structure_line: {
+        Args: {
+          p_amount_paisa: number
+          p_billing_month_mask: number
+          p_frequency: Database['public']['Enums']['fee_frequency']
+          p_line_id: string
+        }
+        Returns: undefined
       }
       update_structure_line_amount: {
         Args: { p_amount_paisa: number; p_line_id: string }
@@ -54769,6 +54323,15 @@ export type Database = {
         }
         Returns: string
       }
+      user_account_kind: { Args: { p_user_id: string }; Returns: string }
+      user_account_login_email: {
+        Args: {
+          p_campus_ids: string[]
+          p_role: Database['public']['Enums']['app_role']
+          p_username: string | null
+        }
+        Returns: string | null
+      }
       v_asset_custody_asof: {
         Args: { p_date: string }
         Returns: {
@@ -54894,10 +54457,28 @@ export type Database = {
         Args: { p_item_id: string; p_reason: string }
         Returns: undefined
       }
+      withdraw_application: {
+        Args: { p_application_id: string; p_reason: string }
+        Returns: Json
+      }
+      withdraw_exam_result_release: {
+        Args: { p_exam_term_id: string; p_section_id: string }
+        Returns: undefined
+      }
+      withdraw_student: {
+        Args: {
+          p_leaving_date: string
+          p_reason_code: Database['public']['Enums']['status_reason_code']
+          p_reason_note?: string
+          p_student_id: string
+        }
+        Returns: undefined
+      }
       working_days_between: {
         Args: { p_campus_id: string; p_from: string; p_to: string }
         Returns: number
       }
+      write_off_bad_debt: { Args: { p_enrolment_id: string; p_amount_paisa: number; p_reason: string }; Returns: string }
       write_off_copy: {
         Args: {
           p_basis?: string
@@ -55022,6 +54603,7 @@ export type Database = {
         | 'probation'
         | 'visiting'
         | 'part_time'
+      counter_session_status: 'open' | 'closed' | 'closed_with_variance'
       coverage_status: 'not_started' | 'in_progress' | 'completed'
       disability_type:
         | 'none'
@@ -55071,8 +54653,6 @@ export type Database = {
       fee_challan_line_type: 'charge' | 'concession' | 'arrears' | 'late_fee'
       fee_challan_status: 'unpaid' | 'part_paid' | 'paid' | 'cancelled'
       fee_commitment_status: 'open' | 'kept' | 'broken' | 'cancelled'
-      gl_account_type: 'asset' | 'liability' | 'equity' | 'income' | 'expense'
-      front_desk_kind: 'visitor' | 'call' | 'appointment' | 'parcel' | 'gate_pass' | 'lost_found' | 'complaint' | 'contact'
       fee_frequency: 'monthly' | 'quarterly' | 'annual' | 'one_time'
       fee_ledger_direction: 'debit' | 'credit'
       fee_ledger_entry_type:
@@ -55084,7 +54664,6 @@ export type Database = {
         | 'adjustment'
         | 'write_off'
         | 'reversal'
-      counter_session_status: 'open' | 'closed' | 'closed_with_variance'
       fee_payment_mode:
         | 'cash'
         | 'bank_challan'
@@ -55105,7 +54684,17 @@ export type Database = {
         | 'call_later'
         | 'visit_scheduled'
         | 'not_interested'
+      front_desk_kind:
+        | 'visitor'
+        | 'call'
+        | 'appointment'
+        | 'parcel'
+        | 'gate_pass'
+        | 'lost_found'
+        | 'complaint'
+        | 'contact'
       gender: 'male' | 'female' | 'other'
+      gl_account_type: 'asset' | 'liability' | 'equity' | 'income' | 'expense'
       grading_scheme_status: 'draft' | 'active' | 'retired'
       guardian_relationship:
         | 'father'
@@ -55624,6 +55213,7 @@ export const Constants = {
         'visiting',
         'part_time',
       ],
+      counter_session_status: ['open', 'closed', 'closed_with_variance'],
       coverage_status: ['not_started', 'in_progress', 'completed'],
       disability_type: [
         'none',
@@ -55678,8 +55268,6 @@ export const Constants = {
       fee_challan_line_type: ['charge', 'concession', 'arrears', 'late_fee'],
       fee_challan_status: ['unpaid', 'part_paid', 'paid', 'cancelled'],
       fee_commitment_status: ['open', 'kept', 'broken', 'cancelled'],
-      gl_account_type: ['asset', 'liability', 'equity', 'income', 'expense'],
-      front_desk_kind: ['visitor', 'call', 'appointment', 'parcel', 'gate_pass', 'lost_found', 'complaint', 'contact'],
       fee_frequency: ['monthly', 'quarterly', 'annual', 'one_time'],
       fee_ledger_direction: ['debit', 'credit'],
       fee_ledger_entry_type: [
@@ -55692,7 +55280,6 @@ export const Constants = {
         'write_off',
         'reversal',
       ],
-      counter_session_status: ['open', 'closed', 'closed_with_variance'],
       fee_payment_mode: [
         'cash',
         'bank_challan',
@@ -55716,7 +55303,18 @@ export const Constants = {
         'visit_scheduled',
         'not_interested',
       ],
+      front_desk_kind: [
+        'visitor',
+        'call',
+        'appointment',
+        'parcel',
+        'gate_pass',
+        'lost_found',
+        'complaint',
+        'contact',
+      ],
       gender: ['male', 'female', 'other'],
+      gl_account_type: ['asset', 'liability', 'equity', 'income', 'expense'],
       grading_scheme_status: ['draft', 'active', 'retired'],
       guardian_relationship: [
         'father',
@@ -56014,3 +55612,4 @@ export const Constants = {
     },
   },
 } as const
+

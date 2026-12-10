@@ -59,7 +59,10 @@ schema_paths = []
 
 [db.seed]
 # If enabled, seeds the database after migrations during a db reset.
-enabled = true
+# Off on purpose. A rebuilt database is empty, which is what the test suites expect, and a SQL
+# file cannot create a person who can sign in. For demo data run `pnpm db:seed:demo`
+# (scripts/seed-demo.mjs), which builds one demo school through the same functions the screens use.
+enabled = false
 # Specifies an ordered list of seed files to load during db reset.
 # Supports glob patterns relative to supabase directory: "./seeds/*.sql"
 sql_paths = ["./seed.sql"]

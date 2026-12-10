@@ -117,7 +117,7 @@ export default async function PortalFeesPage({
   // 2. Fetch challans for the selected child
   const dues = new Map<string, { balance: number; lateFee: number; total: number; earlier: number; payNow: number; underReconciliation: boolean; gateways: string[] }>();
   let challans: FeeChallan[] = [];
-  let linesByChallan: Record<string, { id: string; headName: string; lineType: string; amountPaisa: number; concessionPaisa: number; netPaisa: number }[]> = {};
+  const linesByChallan: Record<string, { id: string; headName: string; lineType: string; amountPaisa: number; concessionPaisa: number; netPaisa: number }[]> = {};
   let template: { bank_name?: string; bank_account_title?: string; bank_account_no?: string } | null = null;
 
   if (child) {

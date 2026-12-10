@@ -10,7 +10,7 @@
     "dev": "next dev --port 3011",
     "build": "next build",
     "start": "next start --port 3011",
-    "lint": "next lint",
+    "lint": "eslint . --max-warnings 305",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "next build && playwright test",
@@ -19,7 +19,11 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "db:test": "supabase test db",
-    "db:types": "supabase gen types typescript --local | grep -Ev '^(Connecting to db|A new version|We recommend updating)' > lib/database.types.ts"
+    "db:types": "node scripts/db-types.mjs",
+    "check:db-types": "node scripts/db-types.mjs --check",
+    "db:seed:demo": "node scripts/seed-demo.mjs",
+    "check:migrations": "node scripts/check-migrations.mjs",
+    "check:deps": "node scripts/audit-deps.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.1",
@@ -44,6 +48,7 @@
     "zod": "^3.24.1"
   },
   "devDependencies": {
+    "@eslint/eslintrc": "^3.3.5",
     "@playwright/test": "^1.49.1",
     "@testing-library/jest-dom": "^6.6.3",
     "@types/node": "^22.10.5",
@@ -55,7 +60,7 @@
     "eslint": "^9.18.0",
     "eslint-config-next": "15.5.29",
     "jsdom": "^25.0.1",
-    "postcss": "^8.4.49",
+    "postcss": "^8.5.34",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.7.3",
     "vitest": "^2.1.8"

@@ -25,7 +25,7 @@ export async function fetchWalletDashboardData() {
     .maybeSingle();
 
   // If no wallet exists yet, initialize with 0
-  let balancePaisa = wallet?.balance_paisa ? Number(wallet.balance_paisa) : 0;
+  const balancePaisa = wallet?.balance_paisa ? Number(wallet.balance_paisa) : 0;
   if (!wallet) {
     await (supabase as any)
       .from('tenant_comm_wallet')

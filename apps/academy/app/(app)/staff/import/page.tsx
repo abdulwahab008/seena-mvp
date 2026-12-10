@@ -57,6 +57,8 @@ export default async function StaffImportPage() {
       <ol className="space-y-2 rounded-lg border bg-card p-5 text-sm">
         <li>
           <span className="font-medium">1. Download the template</span> and open it in Excel.{' '}
+          {/* A file download answered by a route handler, not a page to navigate to. */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
           <a href="/staff/import/template" className="font-medium underline" data-testid="staff-template-link">
             staff-import-template.csv
           </a>

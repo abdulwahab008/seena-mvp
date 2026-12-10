@@ -17,6 +17,9 @@ const nextConfig = {
   reactStrictMode: true,
   // Do not advertise the framework and its version.
   poweredByHeader: false,
+  // Lint is its own command (`pnpm lint`) and its own CI job. The build does not repeat it, so a
+  // lint finding cannot stop a release that the type check and every test have passed.
+  eslint: { ignoreDuringBuilds: true },
   // On every response: pages, API routes and static files. The content security policy is added
   // per page by middleware.ts, because it carries a one-time value.
   async headers() {

@@ -48,11 +48,11 @@ describe('restricted areas', () => {
   });
 
   it('has a gate in place for every restricted area', () => {
-    for (const module of Object.keys(RESTRICTED_MODULES)) {
-      const layout = join(process.cwd(), 'app', '(app)', module.slice(1), 'layout.tsx');
-      expect(existsSync(layout), `${module} is listed as restricted but has no layout.tsx`).toBe(true);
+    for (const area of Object.keys(RESTRICTED_MODULES)) {
+      const layout = join(process.cwd(), 'app', '(app)', area.slice(1), 'layout.tsx');
+      expect(existsSync(layout), `${area} is listed as restricted but has no layout.tsx`).toBe(true);
       const source = readFileSync(layout, 'utf8');
-      expect(source, `${layout} does not gate ${module}`).toContain(`module="${module}"`);
+      expect(source, `${layout} does not gate ${area}`).toContain(`module="${area}"`);
     }
   });
 });

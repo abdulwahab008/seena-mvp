@@ -1,0 +1,17 @@
+{
+  "GHSA-6g55-p6wh-862q": {
+    "package": "postcss",
+    "why": "To use it, an attacker has to control the CSS text that is handed to PostCSS. Next.js 15.5.29 pins PostCSS 8.4.31 exactly, so it cannot be raised without replacing a part of the framework, and that copy runs when the app is built, on the repository's own style sheets. The app's code never calls PostCSS and never hands it text from a visitor. Goes away when Next.js moves its pin: check at each Next.js upgrade.",
+    "review_by": "2027-03-01"
+  },
+  "GHSA-r28c-9q8g-f849": {
+    "package": "postcss",
+    "why": "Same copy of PostCSS and same reasoning as GHSA-6g55-p6wh-862q: the attacker has to control the CSS text; this copy is pinned by Next.js and only processes the repository's own style sheets at build time.",
+    "review_by": "2027-03-01"
+  },
+  "GHSA-mrhx-c7xc-m3w5": {
+    "package": "zod",
+    "why": "NOT ruled out; accepted for a short time only. zod checks what people send to every form. When a long list arrives in which many items fail the check, zod 3 collects one problem record per item with no limit, and the process can run out of memory. It costs availability only (one request handler crashes); nothing is read or changed. The fix exists only in zod 4 (4.6.6), which changes the API every form and server action uses, so the upgrade is a piece of work of its own. What limits the damage meanwhile: a request body is cut off at 12 MB before anything validates it (next.config.mjs), and sending one needs a session for everything except the public forms.",
+    "review_by": "2027-01-31"
+  }
+}

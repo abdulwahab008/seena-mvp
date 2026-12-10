@@ -1,3 +1,18 @@
+# Seena
+
+Two products live in this repository. They share nothing but the folder.
+
+- **Seena Academy** (`apps/academy`): school management, shown to schools as Classora. This is
+  where the work is. Start at [apps/academy/README.md](apps/academy/README.md); how it is built is
+  in [apps/academy/docs/architecture.md](apps/academy/docs/architecture.md). Its audit and the
+  state of each finding: [ACADEMY_AUDIT.md](ACADEMY_AUDIT.md),
+  [ACADEMY_AUDIT_FIXES.md](ACADEMY_AUDIT_FIXES.md).
+- **Seena Exams** (`apps/web`, `apps/worker`, `packages/shared`, `infra`): the older AI exam-paper
+  generator. Everything below this line, and `DEPLOY.md`, `PROJECT_STATUS.md`,
+  `FEATURE_RESEARCH.md` and `AUDIT.md`, describe that app only.
+
+---
+
 # Seena Exams
 
 AI exam generator. Teachers upload textbooks; the system retrieves relevant content and generates board-pattern exam papers (FBISE, Punjab, BISE Rawalpindi, Cambridge IGCSE, Cambridge O Level) with answer keys, exportable as branded PDFs.

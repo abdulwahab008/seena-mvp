@@ -22,8 +22,9 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   // CI additionally writes an HTML report so a failure is debuggable from
   // the uploaded artifact, not just the log — 'list' alone (still used
-  // locally) prints nothing to disk.
-  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
+  // locally) prints nothing to disk. The JSON report is read by scripts/report-flaky.mjs, which
+  // names every test that only passed on a retry, so that the retries above hide nothing.
+  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }], ['json', { outputFile: 'playwright-results.json' }]] : 'list',
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
     trace: 'on-first-retry',

@@ -122,6 +122,8 @@ const config: Config = {
       },
     },
   },
+  // Loaded the way Tailwind's own guide loads a plugin; changing it would change how the styles are built.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
   plugins: [require('tailwindcss-animate')],
 };
 

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
+import Link from '@/components/app-link';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -165,9 +166,9 @@ export function StaffImportForm({ campusId, campusName }: { campusId: string; ca
         <div className="space-y-2 rounded-lg border bg-card p-5" data-testid="staff-import-result">
           <p className="text-sm">
             Added <span className="font-medium">{result.created}</span> staff. They are on the{' '}
-            <a href="/staff" className="font-medium underline">
+            <Link href="/staff" className="font-medium underline">
               staff list
-            </a>{' '}
+            </Link>{' '}
             with their employee codes.
           </p>
           {result.notes.length > 0 && (
