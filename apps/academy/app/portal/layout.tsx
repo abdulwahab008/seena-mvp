@@ -4,33 +4,12 @@ import { isNoSchoolRedirect, portalRedirectFor } from '@/lib/auth/portal-access'
 import { supabaseServer } from '@/lib/supabase/server';
 import { schoolBrand } from '@/lib/school-brand';
 import { getLang } from '@/lib/i18n/server';
-import { dirFor, t, type MessageKey } from '@/lib/i18n/messages';
+import { dirFor, t } from '@/lib/i18n/messages';
+import { PORTAL_HOME, PORTAL_PAGES } from '@/lib/portal/pages';
 import { LanguageToggle } from '@/components/language-toggle';
 import { Button } from '@/components/ui/button';
 import { LogOut } from 'lucide-react';
 import { PortalNav } from './portal-nav';
-
-const PORTAL_LINKS: { href: string; key: MessageKey }[] = [
-  { href: '/portal/attendance', key: 'nav.attendance' },
-  { href: '/portal/fees', key: 'nav.fees' },
-  { href: '/portal/homework', key: 'nav.homework' },
-  { href: '/portal/timetable', key: 'nav.timetable' },
-  { href: '/portal/results', key: 'nav.results' },
-  { href: '/portal/datesheet', key: 'nav.datesheet' },
-  { href: '/portal/consent', key: 'nav.consent' },
-  { href: '/portal/circulars', key: 'nav.circulars' },
-  { href: '/portal/calendar', key: 'nav.calendar' },
-  { href: '/portal/leave', key: 'nav.leave' },
-  { href: '/portal/transport', key: 'nav.transport' },
-  { href: '/portal/hostel', key: 'nav.hostel' },
-  { href: '/portal/remarks', key: 'nav.remarks' },
-  { href: '/portal/syllabus', key: 'nav.syllabus' },
-  { href: '/portal/downloads', key: 'nav.downloads' },
-  { href: '/portal/ptm', key: 'nav.ptm' },
-  { href: '/portal/tickets', key: 'nav.tickets' },
-  { href: '/portal/certificates', key: 'nav.certificates' },
-  { href: '/portal/link-child', key: 'nav.linkChild' },
-];
 
 // The parent/guardian portal. Deliberately separate from (app)'s layout —
 // that one's nav links (Campuses, Fees, Staff...) are all staff surfaces a
@@ -88,7 +67,11 @@ export default async function PortalLayout({ children }: { children: React.React
           </form>
         </div>
       </div>
-      <PortalNav links={PORTAL_LINKS.map((l) => ({ href: l.href, label: t(lang, l.key) }))} />
+      <PortalNav
+        links={[{ href: PORTAL_HOME, label: t(lang, 'nav.home'), primary: true }, ...PORTAL_PAGES.map((l) => ({ href: l.href, label: t(lang, l.label), primary: l.primary }))]}
+        moreLabel={t(lang, 'nav.more')}
+        menuLabel={t(lang, 'nav.menu')}
+      />
       {children}
     </div>
   );

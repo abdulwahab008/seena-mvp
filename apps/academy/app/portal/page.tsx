@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
+import { PORTAL_HOME } from '@/lib/portal/pages';
 
-// The portal has no index page of its own; a parent typing /portal lands where activation sends them.
+// The portal opens on its home screen: the children, and a large tile for every page.
 export default function PortalIndex() {
-  redirect('/portal/homework');
+  redirect(PORTAL_HOME);
 }

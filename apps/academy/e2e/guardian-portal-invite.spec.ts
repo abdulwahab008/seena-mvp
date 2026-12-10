@@ -140,7 +140,7 @@ test('an owner sends a print invite and the guardian activates their portal acco
   await page.getByLabel('6-digit code').fill(TEST_CODE);
   await page.getByTestId('activate-verify-code').click();
   await expect(page.getByText('Account activated.')).toBeVisible();
-  await expect(page).toHaveURL(/\/portal\/homework$/);
+  await expect(page).toHaveURL(/\/portal\/home$/);
 
   // Re-visiting the same (now-consumed) link must not activate a second time.
   await page.goto(activationPath);

@@ -1,4 +1,7 @@
 import Link from '@/components/app-link';
+import { pickChild } from '@/lib/portal/children';
+import { rememberedChildId } from '@/lib/portal/children-server';
+import { RememberChild } from '@/components/portal/remember-child';
 import { supabaseServer } from '@/lib/supabase/server';
 import { getLang } from '@/lib/i18n/server';
 import { t } from '@/lib/i18n/messages';
@@ -20,7 +23,7 @@ export default async function PortalPtmPage({ searchParams }: { searchParams: Pr
     const s = Array.isArray(e.student) ? e.student[0] : e.student;
     return { id: e.student_id, name: s?.name_en ?? '' };
   });
-  const child = children.find((c) => c.id === sp.child) ?? children[0];
+  const child = pickChild(children, { asked: sp.child, askedId: (c) => c.id, remembered: await rememberedChildId(), studentId: (c) => c.id });
   const event = (events ?? []).find((e) => e.id === sp.event) ?? events?.[0];
 
   let slots: PtmSlot[] = [];
@@ -37,6 +40,7 @@ export default async function PortalPtmPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="space-y-6">
+      <RememberChild studentId={child?.id} />
       <h2 className="text-xl font-semibold tracking-tight">{t(lang, 'ptm.title')}</h2>
       {children.length > 1 && (
         <div className="flex flex-wrap gap-2" data-testid="ptm-child-selector">
@@ -53,7 +57,7 @@ export default async function PortalPtmPage({ searchParams }: { searchParams: Pr
         <>
           <div>
             <p className="font-medium">
-              {event.title} · {event.event_date}
+              {event.title} · <span dir="ltr">{event.event_date}</span>
             </p>
             <p className="text-sm text-muted-foreground" data-testid="ptm-cutoff">
               {t(lang, 'ptm.bookingCloses', { time: cutoff })}

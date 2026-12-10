@@ -8,6 +8,7 @@ import { recordPortalConsent } from './actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { formatDatePk } from '@/lib/dates';
+import { t, tCode, type Lang } from '@/lib/i18n/messages';
 
 export type PortalPurpose = {
   code: string;
@@ -25,6 +26,7 @@ export function PortalConsentForm({
   selectedId,
   guardianId,
   purposes,
+  lang,
 }: {
   // Not named `children`: React treats that prop specially, and a list of
   // students is not a render tree.
@@ -32,6 +34,7 @@ export function PortalConsentForm({
   selectedId: string;
   guardianId: string;
   purposes: PortalPurpose[];
+  lang: Lang;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -50,7 +53,7 @@ export function PortalConsentForm({
         toast.error(result.error);
         return;
       }
-      toast.success('Your choice has been recorded.');
+      toast.success(t(lang, 'consent.recorded'));
       router.refresh();
     });
   };
@@ -79,18 +82,20 @@ export function PortalConsentForm({
           <CardContent className="space-y-3 p-4">
             <div>
               <p className="font-medium">{p.code.replace(/_/g, ' ')}</p>
-              <p className="text-sm text-muted-foreground">{p.bodyEn}</p>
-              {p.descriptionUr && <p dir="rtl" className="text-sm text-muted-foreground">{p.descriptionUr}</p>}
+              {/* Both texts are always shown; a parent reading in Urdu gets the Urdu one first. */}
+              {lang === 'ur' && p.descriptionUr && <p dir="rtl" lang="ur" className="text-sm text-muted-foreground">{p.descriptionUr}</p>}
+              <p dir="ltr" lang="en" className="text-sm text-muted-foreground">{p.bodyEn}</p>
+              {lang !== 'ur' && p.descriptionUr && <p dir="rtl" lang="ur" className="text-sm text-muted-foreground">{p.descriptionUr}</p>}
             </div>
 
             <p className="text-sm" data-testid={`portal-consent-status-${p.code}`}>
-              Your answer:{' '}
+              {t(lang, 'consent.yourAnswer')}{' '}
               <span className="font-medium">
-                {p.myDecision ? p.myDecision : 'not answered yet'}
+                {p.myDecision ? tCode(lang, 'consent.decision', p.myDecision) : t(lang, 'consent.notAnswered')}
                 {p.myDecisionAt ? ` (${formatDatePk(p.myDecisionAt)})` : ''}
               </span>
               {' · '}
-              In force for your child: <span className="font-medium">{p.effective ? 'yes' : 'no'}</span>
+              {t(lang, 'consent.inForce')} <span className="font-medium">{p.effective ? t(lang, 'common.yes') : t(lang, 'common.no')}</span>
             </p>
 
             {/* AC4, from the parent's side: their own "yes" can be overridden
@@ -98,8 +103,7 @@ export function PortalConsentForm({
                 page lie about what the school will actually do. */}
             {p.hasConflict && (
               <p className="text-xs text-destructive" data-testid={`portal-consent-conflict-${p.code}`}>
-                Another guardian for this child has answered differently. While that stands, the school treats this as denied. The
-                office will be in touch.
+                {t(lang, 'consent.conflict')}
               </p>
             )}
 
@@ -111,7 +115,7 @@ export function PortalConsentForm({
                 data-testid={`portal-consent-grant-${p.code}`}
                 onClick={() => submit(p.code, 'granted')}
               >
-                I agree
+                {t(lang, 'consent.agree')}
               </Button>
               <Button
                 type="button"
@@ -121,7 +125,7 @@ export function PortalConsentForm({
                 data-testid={`portal-consent-deny-${p.code}`}
                 onClick={() => submit(p.code, 'denied')}
               >
-                I do not agree
+                {t(lang, 'consent.disagree')}
               </Button>
               {p.myDecision === 'granted' && (
                 <Button
@@ -132,7 +136,7 @@ export function PortalConsentForm({
                   data-testid={`portal-consent-withdraw-${p.code}`}
                   onClick={() => submit(p.code, 'withdrawn')}
                 >
-                  Withdraw
+                  {t(lang, 'consent.withdraw')}
                 </Button>
               )}
             </div>

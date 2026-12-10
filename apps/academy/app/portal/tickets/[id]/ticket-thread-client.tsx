@@ -6,14 +6,16 @@ import { addTicketMessageAction, reopenTicketAction } from '../actions';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { AlertCircle, RotateCcw, Send } from 'lucide-react';
+import { t, type Lang } from '@/lib/i18n/messages';
 
 interface TicketThreadClientProps {
   ticketId: string;
   status: string;
   resolvedAt: string | null;
+  lang: Lang;
 }
 
-export function TicketThreadClient({ ticketId, status, resolvedAt }: TicketThreadClientProps) {
+export function TicketThreadClient({ ticketId, status, resolvedAt, lang }: TicketThreadClientProps) {
   const router = useRouter();
   const [replyBody, setReplyBody] = useState('');
   const [replyLoading, setReplyLoading] = useState(false);
@@ -82,11 +84,11 @@ export function TicketThreadClient({ ticketId, status, resolvedAt }: TicketThrea
         <div className="rounded-lg border bg-muted/30 p-4 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-              <p className="text-sm font-medium">This ticket has been marked resolved.</p>
+              <p className="text-sm font-medium">{t(lang, 'tickets.resolvedNote')}</p>
               <p className="text-xs text-muted-foreground">
                 {canReopen
-                  ? 'If your issue is not resolved, you may reopen this ticket within 7 days of closure.'
-                  : 'This ticket was closed over 7 days ago and cannot be reopened.'}
+                  ? t(lang, 'tickets.canReopen')
+                  : t(lang, 'tickets.cannotReopen')}
               </p>
             </div>
             {canReopen && !showReopenForm && (
@@ -97,7 +99,7 @@ export function TicketThreadClient({ ticketId, status, resolvedAt }: TicketThrea
                 onClick={() => setShowReopenForm(true)}
               >
                 <RotateCcw className="h-4 w-4" />
-                Reopen Ticket
+                {t(lang, 'tickets.reopen')}
               </Button>
             )}
           </div>
@@ -111,7 +113,8 @@ export function TicketThreadClient({ ticketId, status, resolvedAt }: TicketThrea
                 </div>
               )}
               <Textarea
-                placeholder="State the reason why you are reopening this ticket..."
+                placeholder={t(lang, 'tickets.reopenReason')}
+                dir="auto"
                 rows={2}
                 value={reopenReason}
                 onChange={(e) => setReopenReason(e.target.value)}
@@ -125,10 +128,10 @@ export function TicketThreadClient({ ticketId, status, resolvedAt }: TicketThrea
                   onClick={() => setShowReopenForm(false)}
                   disabled={reopenLoading}
                 >
-                  Cancel
+                  {t(lang, 'common.cancel')}
                 </Button>
                 <Button type="submit" size="sm" disabled={reopenLoading}>
-                  {reopenLoading ? 'Reopening...' : 'Confirm Reopen'}
+                  {reopenLoading ? t(lang, 'tickets.reopening') : t(lang, 'tickets.confirmReopen')}
                 </Button>
               </div>
             </form>
@@ -143,7 +146,8 @@ export function TicketThreadClient({ ticketId, status, resolvedAt }: TicketThrea
             </div>
           )}
           <Textarea
-            placeholder="Write a message or reply to the school office..."
+            placeholder={t(lang, 'tickets.replyPlaceholder')}
+            dir="auto"
             rows={3}
             value={replyBody}
             onChange={(e) => setReplyBody(e.target.value)}
@@ -152,7 +156,7 @@ export function TicketThreadClient({ ticketId, status, resolvedAt }: TicketThrea
           <div className="flex justify-end">
             <Button type="submit" size="sm" className="gap-2" disabled={replyLoading}>
               <Send className="h-4 w-4" />
-              {replyLoading ? 'Sending...' : 'Send Reply'}
+              {replyLoading ? t(lang, 'tickets.sending') : t(lang, 'tickets.send')}
             </Button>
           </div>
         </form>

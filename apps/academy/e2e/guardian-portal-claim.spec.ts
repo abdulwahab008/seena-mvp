@@ -107,7 +107,7 @@ test.describe('FR-N01: guardian portal access claim', () => {
     await expect(p2.getByText('Incorrect or expired code.')).toBeVisible();
     await p2.getByLabel('6-digit code').fill(TEST_CODE);
     await p2.getByTestId('activate-verify-code').click();
-    await expect(p2).toHaveURL(/\/portal\/homework$/);
+    await expect(p2).toHaveURL(/\/portal\/home$/);
 
     await p2.goto('/portal/link-child');
     await expect(p2.getByRole('heading', { name: 'Add another child' })).toBeVisible();

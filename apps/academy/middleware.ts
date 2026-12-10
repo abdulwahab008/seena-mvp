@@ -34,6 +34,9 @@ const PUBLIC_PATHS = new Set([
   '/api/auth/sign-out',
   // The uptime check: no session, no secret, and nothing private in its answer.
   '/api/health',
+  // The "add to home screen" description (app/manifest.ts): the app's name, colours and icons,
+  // the same for everyone. A browser asks for it without the session cookie.
+  '/manifest.webmanifest',
 ]);
 
 /**

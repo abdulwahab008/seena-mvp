@@ -283,8 +283,26 @@
   }
 }
 
-/* FR-N12: Urdu is set in Nastaliq where installed, with Naskh as the fallback. */
+/* FR-N12: Urdu is set in Nastaliq. The app serves the font itself (--font-urdu, loaded in
+   app/layout.tsx), so a phone with no Urdu font installed still shows it properly.
+   The app's own typeface is asked for first (--font-latin): it has English letters and figures
+   but no Urdu ones, so names, amounts and dates keep the app's usual look and every Urdu letter
+   falls through to the Urdu font. The named fonts after it are what a device may have, for the
+   moment before the served font arrives. */
 [lang='ur'] {
-  font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Noto Naskh Arabic', system-ui, sans-serif;
+  font-family: var(--font-latin), var(--font-urdu), 'Jameel Noori Nastaleeq', 'Noto Naskh Arabic', system-ui, sans-serif;
   line-height: 2;
+}
+
+/* Nastaliq hangs well below the line and its letters join. The size classes used across the app
+   set a line height made for Latin text, which makes Urdu lines touch, and tightened letter
+   spacing breaks the joins. Inside Urdu text both are reset. */
+[lang='ur'] :is(h1, h2, h3, h4, p, li, label, a, button, th, td, span, div) {
+  letter-spacing: 0;
+}
+[lang='ur'] :is(h1, h2, h3, h4) {
+  line-height: 1.9;
+}
+[lang='ur'] :is(p, li, label, th, td) {
+  line-height: 1.9;
 }

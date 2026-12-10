@@ -1,4 +1,7 @@
 import Link from '@/components/app-link';
+import { pickChild } from '@/lib/portal/children';
+import { rememberedChildId } from '@/lib/portal/children-server';
+import { RememberChild } from '@/components/portal/remember-child';
 import { supabaseServer } from '@/lib/supabase/server';
 import { getLang } from '@/lib/i18n/server';
 import { t } from '@/lib/i18n/messages';
@@ -19,7 +22,7 @@ export default async function PortalSyllabusPage({ searchParams }: { searchParam
     const s = Array.isArray(e.student) ? e.student[0] : e.student;
     return { id: e.student_id, name: s?.name_en ?? '' };
   });
-  const child = children.find((c) => c.id === sp.child) ?? children[0];
+  const child = pickChild(children, { asked: sp.child, askedId: (c) => c.id, remembered: await rememberedChildId(), studentId: (c) => c.id });
   const shared = (visibility ?? []).find((v) => v.student_id === child?.id)?.enabled ?? false;
 
   // Only the view: it carries no periods, teacher or variance column.
@@ -36,6 +39,7 @@ export default async function PortalSyllabusPage({ searchParams }: { searchParam
 
   return (
     <div className="space-y-6">
+      <RememberChild studentId={child?.id} />
       <h2 className="text-xl font-semibold tracking-tight">{t(lang, 'syllabus.title')}</h2>
 
       {children.length > 1 && (

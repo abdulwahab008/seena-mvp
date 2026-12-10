@@ -56,7 +56,8 @@ export default async function PortalLeavePage() {
                 <Badge variant={a.status === 'approved' ? 'success' : a.status === 'rejected' ? 'destructive' : 'outline'}>{t(lang, `leave.status.${a.status}` as MessageKey)}</Badge>
               </div>
               <p>
-                {a.from_date} → {a.to_date} · {t(lang, `leave.cat.${a.reason_category}` as MessageKey)}
+                {/* The dates read left to right in both languages, so the arrow always points from the first day to the last. */}
+                <span dir="ltr">{a.from_date} → {a.to_date}</span> · {t(lang, `leave.cat.${a.reason_category}` as MessageKey)}
               </p>
               {a.remarks && (
                 <p dir="auto" className="text-muted-foreground">

@@ -15,6 +15,7 @@ import { ImpersonationBanner } from './impersonation-banner';
 import { ImpersonationEnded } from './impersonation-ended';
 import { SectionTabs } from './section-tabs';
 import { Sidebar } from './sidebar';
+import { PORTAL_HOME } from '@/lib/portal/pages';
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireSession();
@@ -60,7 +61,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       .select('id')
       .eq('auth_user_id', user.id)
       .maybeSingle();
-    redirect(guardian ? '/portal/homework' : '/no-school');
+    redirect(guardian ? PORTAL_HOME : '/no-school');
   }
 
   // Everything else the frame needs is asked for together (audit fix ARCH-01): these used to be

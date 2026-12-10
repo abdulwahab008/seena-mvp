@@ -206,8 +206,8 @@ test('a teacher publishes homework and a parent sees it live in the portal feed,
   // Sign-in has no role-specific destination, so a parent is aimed at the
   // staff dashboard like anyone else; (app)/layout.tsx recognises a session
   // with no app_user row but a linked guardian row and forwards it to the
-  // portal rather than to /no-school.
-  await expect(guardianPage).toHaveURL(/\/portal\/homework$/);
+  // portal's home screen rather than to /no-school.
+  await expect(guardianPage).toHaveURL(/\/portal\/home$/);
 
   await guardianPage.goto('/portal/homework');
   await guardianPage.waitForLoadState('networkidle');

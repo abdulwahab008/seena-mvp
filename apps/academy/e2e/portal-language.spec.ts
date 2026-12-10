@@ -34,7 +34,9 @@ test('Urdu preference flips the portal to RTL, persists on another device, keeps
   await expect(a.getByRole('heading', { name: 'فیس واجبات اور بلنگ' })).toBeVisible();
   await expect(a.locator('[dir="rtl"][lang="ur"]')).toBeVisible();
   await expect(a.getByTestId(`balance-${challan.challan_no}`)).toHaveText('PKR 8,500');
-  await expect(a.getByText('Challan #' + challan.challan_no)).toBeVisible();
+  // The word is Urdu now; the challan number itself stays in Latin figures.
+  await expect(a.getByTestId(`challan-no-${challan.challan_no}`)).toContainText('چالان');
+  await expect(a.getByTestId(`challan-no-${challan.challan_no}`)).toContainText(challan.challan_no);
   const overflow = await a.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 

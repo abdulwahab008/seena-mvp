@@ -1,4 +1,7 @@
 import { NoChild } from '../no-child';
+import { pickChild } from '@/lib/portal/children';
+import { rememberedChildId } from '@/lib/portal/children-server';
+import { RememberChild } from '@/components/portal/remember-child';
 import Link from '@/components/app-link';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -73,7 +76,7 @@ const STATUS_CONFIG: Record<
     badgeClass: 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800',
   },
   cancelled: {
-    label: 'Cancelled',
+    label: 'fees.cancelled',
     badgeClass: 'bg-muted text-muted-foreground border-muted',
   },
 };
@@ -109,7 +112,7 @@ export default async function PortalFeesPage({
     })
     .filter((c): c is Child => !!c);
 
-  const child = children.find((c) => c.enrolmentId === params.enrolment) ?? children[0];
+  const child = pickChild(children, { asked: params.enrolment, askedId: (c) => c.enrolmentId, remembered: await rememberedChildId(), studentId: (c) => c.studentId });
 
   // 2. Fetch challans for the selected child
   const dues = new Map<string, { balance: number; lateFee: number; total: number; earlier: number; payNow: number; underReconciliation: boolean; gateways: string[] }>();
@@ -217,9 +220,10 @@ export default async function PortalFeesPage({
 
   return (
     <div className="space-y-6" data-testid="portal-fees-page">
+      <RememberChild studentId={child?.studentId} />
       <div>
         <h2 className="text-xl font-semibold tracking-tight">{t(lang, 'fees.title')}</h2>
-        <p className="text-sm text-muted-foreground">View fee challans, outstanding balance and payment options.</p>
+        <p className="text-sm text-muted-foreground">{t(lang, 'fees.intro')}</p>
       </div>
 
       {children.length === 0 ? (
@@ -240,7 +244,7 @@ export default async function PortalFeesPage({
                       : 'text-muted-foreground hover:bg-muted'
                   }`}
                 >
-                  {c.studentName} ({c.sectionLabel})
+                  {t(lang, 'common.childWithClass', { name: c.studentName, class: c.sectionLabel })}
                 </Link>
               ))}
             </div>
@@ -269,8 +273,8 @@ export default async function PortalFeesPage({
                 </div>
                 <p className="text-xs text-muted-foreground mt-1">
                   {outstandingPaisa > 0
-                    ? 'Please clear pending challans before the due date to avoid late payment surcharges.'
-                    : 'All dues for this student are currently cleared. Thank you!'}
+                    ? t(lang, 'fees.pleaseClear')
+                    : t(lang, 'fees.allClear')}
                 </p>
                 {creditPaisa > 0 && (
                   <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400 mt-2" data-testid="fees-advance-credit">
@@ -281,9 +285,9 @@ export default async function PortalFeesPage({
 
               {outstandingPaisa > 0 && (
                 <div className="text-xs rounded-lg border bg-card/80 p-3 shadow-sm sm:max-w-xs">
-                  <span className="font-semibold text-foreground">Quick Payment Notice:</span>
+                  <span className="font-semibold text-foreground">{t(lang, 'fees.quickNotice')}</span>
                   <p className="text-muted-foreground mt-1">
-                    Pay online via mobile app using 1Bill Voucher or deposit at any designated bank branch.
+                    {t(lang, 'fees.quickNoticeBody')}
                   </p>
                 </div>
               )}
@@ -293,12 +297,12 @@ export default async function PortalFeesPage({
           {/* Challans List */}
           <Card className="shadow-sm border-muted">
             <CardHeader className="pb-3 border-b">
-              <CardTitle className="text-base font-semibold">Challan History</CardTitle>
+              <CardTitle className="text-base font-semibold">{t(lang, 'fees.history')}</CardTitle>
             </CardHeader>
             <CardContent className="pt-4">
               {challans.length === 0 ? (
                 <div className="py-8 text-center text-sm text-muted-foreground" data-testid="fees-no-challans">
-                  No fee challans generated for this student yet.
+                  {t(lang, 'fees.noChallans')}
                 </div>
               ) : (
                 <div className="space-y-4">
@@ -320,7 +324,7 @@ export default async function PortalFeesPage({
                         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b pb-3">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="font-bold text-sm" data-testid={`challan-no-${challan.challan_no}`}>
-                              Challan #{challan.challan_no}
+                              {t(lang, 'fees.challanNo', { no: challan.challan_no })}
                             </span>
                             <span
                               className={`px-2.5 py-0.5 rounded-full text-xs font-medium border ${cfg.badgeClass}`}
@@ -330,7 +334,7 @@ export default async function PortalFeesPage({
                             </span>
                             {isOverdue && (
                               <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-600 text-white">
-                                Overdue
+                                {t(lang, 'fees.overdue')}
                               </span>
                             )}
                           </div>
@@ -342,21 +346,21 @@ export default async function PortalFeesPage({
 
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs py-3 text-muted-foreground">
                           <div>
-                            <span>Period:</span>{' '}
-                            <span className="font-medium text-foreground">{challan.billing_period}</span>
+                            <span>{t(lang, 'fees.period')}</span>{' '}
+                            <span dir="ltr" className="whitespace-nowrap font-medium text-foreground">{challan.billing_period}</span>
                           </div>
                           <div>
-                            <span>Issue Date:</span>{' '}
-                            <span className="font-medium text-foreground">{challan.issue_date}</span>
+                            <span>{t(lang, 'fees.issueDate')}</span>{' '}
+                            <span dir="ltr" className="whitespace-nowrap font-medium text-foreground">{challan.issue_date}</span>
                           </div>
                           <div>
-                            <span>Due Date:</span>{' '}
-                            <span className={`font-medium ${isOverdue ? 'text-rose-600 font-bold' : 'text-foreground'}`}>
+                            <span>{t(lang, 'fees.dueDate')}</span>{' '}
+                            <span dir="ltr" className={`whitespace-nowrap font-medium ${isOverdue ? 'text-rose-600 font-bold' : 'text-foreground'}`}>
                               {challan.due_date}
                             </span>
                           </div>
                           <div>
-                            <span>Concession:</span>{' '}
+                            <span>{t(lang, 'fees.concession')}</span>{' '}
                             <span className="font-medium text-foreground">
                               {challan.concession_paisa > 0 ? `-${formatPkr(challan.concession_paisa)}` : 'PKR 0'}
                             </span>
@@ -406,7 +410,7 @@ export default async function PortalFeesPage({
                         {/* Actions */}
                         <div className="pt-2 border-t flex items-center justify-between">
                           <div className="text-[11px] text-muted-foreground">
-                            {linesByChallan[challan.id]?.length ?? 0} fee head item(s) included
+                            {t(lang, 'fees.headItems', { count: String(linesByChallan[challan.id]?.length ?? 0) })}
                           </div>
 
                           <ChallanActionsClient
@@ -428,6 +432,7 @@ export default async function PortalFeesPage({
                               bankAccountTitle: template?.bank_account_title,
                               bankAccountNo: template?.bank_account_no,
                             }}
+                            lang={lang}
                           />
                         </div>
                       </div>

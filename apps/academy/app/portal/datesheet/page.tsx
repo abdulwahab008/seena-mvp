@@ -1,6 +1,11 @@
 import { NoChild } from '../no-child';
+import { pickChild } from '@/lib/portal/children';
+import { rememberedChildId } from '@/lib/portal/children-server';
+import { RememberChild } from '@/components/portal/remember-child';
 import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
+import { getLang } from '@/lib/i18n/server';
+import { localeFor, t, type Lang } from '@/lib/i18n/messages';
 
 /**
  * FR-I04. The published datesheet for a child: only the papers that child sits,
@@ -37,11 +42,15 @@ type PortalDatesheet = {
 };
 
 const TZ = 'Asia/Karachi';
-const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { timeZone: TZ, weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+// English dates stay as they were (day first); Urdu gets Urdu day and month names, Latin figures.
+const dateLocale = (lang: Lang) => (lang === 'ur' ? localeFor(lang) : 'en-GB');
+const dateIn = (lang: Lang) => (iso: string) => new Date(iso).toLocaleDateString(dateLocale(lang), { timeZone: TZ, weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
 const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
 
 export default async function PortalDatesheetPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
+  const lang = await getLang();
+  const fmtDate = dateIn(lang);
   const supabase = await supabaseServer();
 
   const { data: enrolments } = await supabase
@@ -55,10 +64,10 @@ export default async function PortalDatesheetPage({ searchParams }: { searchPara
       const section = Array.isArray(e.class_section) ? e.class_section[0] : e.class_section;
       const level = section ? (Array.isArray(section.class_level) ? section.class_level[0] : section.class_level) : null;
       if (!student || !section) return null;
-      return { enrolmentId: e.id, studentName: student.name_en, sectionLabel: `${level?.name_en ?? ''} · ${section.name}` };
+      return { enrolmentId: e.id, studentId: student.id, studentName: student.name_en, sectionLabel: `${level?.name_en ?? ''} · ${section.name}` };
     })
-    .filter((c): c is { enrolmentId: string; studentName: string; sectionLabel: string } => !!c);
-  const child = children.find((c) => c.enrolmentId === params.enrolment) ?? children[0];
+    .filter((c): c is { enrolmentId: string; studentId: string; studentName: string; sectionLabel: string } => !!c);
+  const child = pickChild(children, { asked: params.enrolment, askedId: (c) => c.enrolmentId, remembered: await rememberedChildId(), studentId: (c) => c.studentId });
 
   const { data } = child
     ? await supabase.rpc('fn_portal_datesheet', {
@@ -72,9 +81,10 @@ export default async function PortalDatesheetPage({ searchParams }: { searchPara
 
   return (
     <div className="space-y-6">
+      <RememberChild studentId={child?.studentId} />
       <div>
-        <h2 className="text-xl font-semibold tracking-tight">Datesheet</h2>
-        <p className="text-sm text-muted-foreground">When each of your child&apos;s papers is held.</p>
+        <h2 className="text-xl font-semibold tracking-tight">{t(lang, 'datesheet.title')}</h2>
+        <p className="text-sm text-muted-foreground">{t(lang, 'datesheet.intro')}</p>
       </div>
 
       {children.length === 0 ? (
@@ -89,7 +99,7 @@ export default async function PortalDatesheetPage({ searchParams }: { searchPara
                   href={`/portal/datesheet?enrolment=${c.enrolmentId}`}
                   className={`rounded-full border px-3 py-1 text-sm ${c.enrolmentId === child?.enrolmentId ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}
                 >
-                  {c.studentName} ({c.sectionLabel})
+                  {t(lang, 'common.childWithClass', { name: c.studentName, class: c.sectionLabel })}
                 </Link>
               ))}
             </div>
@@ -97,7 +107,7 @@ export default async function PortalDatesheetPage({ searchParams }: { searchPara
 
           {!sheet?.has_datesheet ? (
             <p className="text-sm text-muted-foreground" data-testid="portal-datesheet-empty">
-              No datesheet has been published yet.
+              {t(lang, 'datesheet.empty')}
             </p>
           ) : (
             <>
@@ -113,31 +123,31 @@ export default async function PortalDatesheetPage({ searchParams }: { searchPara
 
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-lg font-medium" data-testid="portal-datesheet-title">
-                  {sheet.title} · version {sheet.version_no}
+                  {t(lang, 'datesheet.titleVersion', { title: sheet.title ?? '', no: String(sheet.version_no) })}
                 </h3>
                 <a className="text-sm underline" href={`/api/datesheets/${sheet.version_id}/pdf`} data-testid="portal-datesheet-pdf">
-                  Download PDF
+                  {t(lang, 'datesheet.downloadPdf')}
                 </a>
               </div>
 
               {sheet.revised && sheet.is_latest && (
                 <p className="rounded bg-amber-50 p-2 text-sm font-medium text-amber-900" role="status" data-testid="datesheet-revised-banner">
-                  Revised — this datesheet was updated on {fmtDate(sheet.published_at!)}.{sheet.note ? ` ${sheet.note}` : ''} Changed papers are highlighted.
+                  {t(lang, 'datesheet.revised', { date: fmtDate(sheet.published_at!), note: sheet.note ? ` ${sheet.note}` : '' })}
                 </p>
               )}
               {!sheet.is_latest && (
                 <p className="rounded bg-muted p-2 text-sm" role="status" data-testid="datesheet-old-version">
-                  You are viewing an earlier version, published on {fmtDate(sheet.published_at!)}. <Link className="underline" href={`${base}&datesheet=${sheet.datesheet_id}`}>See the current datesheet</Link>.
+                  {t(lang, 'datesheet.oldVersion', { date: fmtDate(sheet.published_at!) })} <Link className="underline" href={`${base}&datesheet=${sheet.datesheet_id}`}>{t(lang, 'datesheet.seeCurrent')}</Link>{t(lang, 'common.stop')}
                 </p>
               )}
 
               <table className="w-full text-sm" data-testid="portal-datesheet-table">
-                <thead className="text-left text-muted-foreground">
+                <thead className="text-start text-muted-foreground">
                   <tr>
-                    <th className="py-1">Date</th>
-                    <th className="py-1">Time</th>
-                    <th className="py-1">Subject</th>
-                    <th className="py-1">Hall</th>
+                    <th className="py-1 text-start">{t(lang, 'datesheet.col.date')}</th>
+                    <th className="py-1 text-start">{t(lang, 'datesheet.col.time')}</th>
+                    <th className="py-1 text-start">{t(lang, 'datesheet.col.subject')}</th>
+                    <th className="py-1 text-start">{t(lang, 'datesheet.col.hall')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -145,7 +155,7 @@ export default async function PortalDatesheetPage({ searchParams }: { searchPara
                     <tr key={`${r.subject_name_en}-${r.start_at}`} className={r.changed ? 'bg-amber-50 font-medium' : ''} data-testid="portal-datesheet-row" data-changed={r.changed ? 'true' : 'false'}>
                       <td className="py-1">
                         {fmtDate(r.start_at)}
-                        {r.changed && r.previous_start_at && <span className="block text-xs text-muted-foreground">was {fmtDate(r.previous_start_at)}</span>}
+                        {r.changed && r.previous_start_at && <span className="block text-xs text-muted-foreground">{t(lang, 'datesheet.was', { date: fmtDate(r.previous_start_at) })}</span>}
                       </td>
                       <td className="py-1">
                         {fmtTime(r.start_at)} – {fmtTime(r.end_at)}
@@ -162,13 +172,13 @@ export default async function PortalDatesheetPage({ searchParams }: { searchPara
 
               {(sheet.versions?.length ?? 0) > 1 && (
                 <div className="space-y-1 text-sm" data-testid="portal-datesheet-versions">
-                  <p className="text-muted-foreground">Earlier versions</p>
+                  <p className="text-muted-foreground">{t(lang, 'datesheet.earlier')}</p>
                   {sheet.versions!.map((v) => (
                     <p key={v.id}>
                       <Link className="underline" href={`${base}&datesheet=${sheet.datesheet_id}&version=${v.version_no}`}>
-                        Version {v.version_no}
+                        {t(lang, 'datesheet.version', { no: String(v.version_no) })}
                       </Link>{' '}
-                      — {fmtDate(v.published_at)} {v.status === 'published' ? '(current)' : ''}
+                      — {fmtDate(v.published_at)} {v.status === 'published' ? t(lang, 'datesheet.current') : ''}
                     </p>
                   ))}
                 </div>

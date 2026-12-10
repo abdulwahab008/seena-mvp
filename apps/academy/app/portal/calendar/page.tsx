@@ -1,11 +1,15 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { formatTimePk, toPkDate, SCHOOL_TIME_ZONE } from '@/lib/dates';
+import { getLang } from '@/lib/i18n/server';
+import { localeFor, t, tCode } from '@/lib/i18n/messages';
 
 export const metadata = {
   title: 'School Events Calendar | Parent Portal',
 };
 
 export default async function PortalCalendarPage() {
+  const lang = await getLang();
+  const dateLocale = lang === 'ur' ? localeFor(lang) : 'en-GB';
   const supabase = await supabaseServer();
   const client = supabase as any;
 
@@ -22,16 +26,16 @@ export default async function PortalCalendarPage() {
     <div className="space-y-6">
       <div className="border-b pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold tracking-tight">Events and holidays</h2>
+          <h2 className="text-xl font-semibold tracking-tight">{t(lang, 'calendar.title')}</h2>
           <p className="text-sm text-muted-foreground">
-            Official holidays, exam schedules, and parent-teacher meetings for your enrolled children.
+            {t(lang, 'calendar.intro')}
           </p>
         </div>
       </div>
 
       {activeEvents.length === 0 ? (
         <div className="p-8 text-center rounded-lg border bg-card text-muted-foreground">
-          <p className="text-sm font-medium">No upcoming events or holidays scheduled at this time.</p>
+          <p className="text-sm font-medium">{t(lang, 'calendar.empty')}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -60,7 +64,7 @@ export default async function PortalCalendarPage() {
                           : 'bg-muted text-muted-foreground'
                       }`}
                     >
-                      {ev.event_type}
+                      {tCode(lang, 'calendar.type', ev.event_type)}
                     </span>
                     <h3 className="font-semibold text-base text-foreground flex items-center gap-1.5">
                       {ev.title}
@@ -76,7 +80,7 @@ export default async function PortalCalendarPage() {
                 <div className="text-xs text-muted-foreground flex items-center gap-2">
                   <span>📅</span>
                   <span>
-                    {new Date(ev.starts_at).toLocaleDateString('en-GB', {
+                    {new Date(ev.starts_at).toLocaleDateString(dateLocale, {
                       timeZone: SCHOOL_TIME_ZONE,
                       weekday: 'short',
                       month: 'short',
@@ -86,8 +90,8 @@ export default async function PortalCalendarPage() {
                     {toPkDate(new Date(ev.ends_at)) !== toPkDate(new Date(ev.starts_at)) && (
                       <span>
                         {' '}
-                        to{' '}
-                        {new Date(ev.ends_at).toLocaleDateString('en-GB', {
+                        {t(lang, 'common.to')}{' '}
+                        {new Date(ev.ends_at).toLocaleDateString(dateLocale, {
                           timeZone: SCHOOL_TIME_ZONE,
                           weekday: 'short',
                           month: 'short',
@@ -98,7 +102,7 @@ export default async function PortalCalendarPage() {
                     )}
                   </span>
                   <span>•</span>
-                  <span>{ev.is_all_day ? 'All Day' : formatTimePk(ev.starts_at)}</span>
+                  <span>{ev.is_all_day ? t(lang, 'calendar.allDay') : formatTimePk(ev.starts_at)}</span>
                 </div>
 
                 {ev.description && (

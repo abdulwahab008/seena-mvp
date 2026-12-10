@@ -1,11 +1,14 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { formatDatePk } from '@/lib/dates';
+import { getLang } from '@/lib/i18n/server';
+import { t } from '@/lib/i18n/messages';
 
 export const metadata = {
   title: 'School Circulars | Parent Portal',
 };
 
 export default async function PortalCircularsPage() {
+  const lang = await getLang();
   const supabase = await supabaseServer();
 
   const client = supabase as any;
@@ -51,15 +54,15 @@ export default async function PortalCircularsPage() {
   return (
     <div className="space-y-6">
       <div className="border-b pb-4">
-        <h2 className="text-xl font-semibold tracking-tight">Circulars</h2>
+        <h2 className="text-xl font-semibold tracking-tight">{t(lang, 'circulars.title')}</h2>
         <p className="text-sm text-muted-foreground">
-          View official school notices, announcements, and attached documents for your enrolled children.
+          {t(lang, 'circulars.intro')}
         </p>
       </div>
 
       {activeCirculars.length === 0 ? (
         <div className="p-8 text-center rounded-lg border bg-card text-muted-foreground">
-          <p className="text-sm font-medium">No circulars or notices available at this time.</p>
+          <p className="text-sm font-medium">{t(lang, 'circulars.empty')}</p>
         </div>
       ) : (
         <div className="space-y-4">
@@ -71,19 +74,23 @@ export default async function PortalCircularsPage() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 border-b pb-2">
                 <h3 className="font-semibold text-base text-foreground">{circ.title}</h3>
                 <span className="text-xs text-muted-foreground">
-                  Published: {formatDatePk(circ.publish_at)}
+                  {t(lang, 'circulars.published', { date: formatDatePk(circ.publish_at) })}
                 </span>
               </div>
 
-              {circ.body_en && (
-                <p className="text-sm text-foreground whitespace-pre-line">{circ.body_en}</p>
+              {/* Both texts are always shown; a parent reading in Urdu gets the Urdu one first. */}
+              {lang === 'ur' && circ.body_ur && (
+                <p className="text-sm text-foreground whitespace-pre-line bg-muted/30 p-3 rounded" dir="rtl" lang="ur">
+                  {circ.body_ur}
+                </p>
               )}
 
-              {circ.body_ur && (
-                <p
-                  className="text-sm text-foreground whitespace-pre-line font-arabic bg-muted/30 p-3 rounded"
-                  dir="rtl"
-                >
+              {circ.body_en && (
+                <p className="text-sm text-foreground whitespace-pre-line" dir="ltr" lang="en">{circ.body_en}</p>
+              )}
+
+              {lang !== 'ur' && circ.body_ur && (
+                <p className="text-sm text-foreground whitespace-pre-line bg-muted/30 p-3 rounded" dir="rtl" lang="ur">
                   {circ.body_ur}
                 </p>
               )}
@@ -91,7 +98,7 @@ export default async function PortalCircularsPage() {
               {circ.circular_attachment && circ.circular_attachment.length > 0 && (
                 <div className="border-t pt-2 mt-2">
                   <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-2">
-                    Attachments ({circ.circular_attachment.length})
+                    {t(lang, 'circulars.attachments', { count: String(circ.circular_attachment.length) })}
                   </span>
                   <div className="flex flex-wrap gap-2">
                     {circ.circular_attachment.map((att: any) => (

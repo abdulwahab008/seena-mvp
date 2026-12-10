@@ -17,7 +17,26 @@ const hm = (t: string) => t.slice(0, 5);
 
 // One section's week: the section's own school days, each day's own times, every lesson in a cell
 // (an elective block has several), and a mark where a day has no such period.
-export function SectionWeek({ week: { slots, times, holidays }, cellTestId }: { week: Week; cellTestId: string }) {
+/** The words on the grid. Left out, they are English (the staff and student screens). */
+export type WeekWords = {
+  period: string;
+  holiday: string;
+  holidayNamed: (name: string) => string;
+  free: string;
+  day: (weekday: number) => string;
+  noPeriod: (day: string, period: number) => string;
+};
+
+const ENGLISH: WeekWords = {
+  period: 'Period',
+  holiday: 'Holiday',
+  holidayNamed: (name) => `Holiday: ${name}`,
+  free: 'Free',
+  day: dayName,
+  noPeriod: (day, period) => `${day} has no period ${period}`,
+};
+
+export function SectionWeek({ week: { slots, times, holidays }, cellTestId, words = ENGLISH }: { week: Week; cellTestId: string; words?: WeekWords }) {
   const days = sortDays([...times.map((t) => t.weekday), ...slots.map((s) => s.weekday)]);
   const periods = Array.from(new Set([...times.flatMap((t) => (t.period_no === null ? [] : [t.period_no])), ...slots.map((s) => s.period_no)])).sort((a, b) => a - b);
   const timeOf = (w: number, p: number) => times.find((t) => t.weekday === w && t.period_no === p);
@@ -29,11 +48,11 @@ export function SectionWeek({ week: { slots, times, holidays }, cellTestId }: { 
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b bg-muted/50">
-            <th className="p-2 text-left font-medium">Period</th>
+            <th className="p-2 text-start font-medium">{words.period}</th>
             {days.map((w) => (
-              <th key={w} className="min-w-[120px] p-2 text-left font-medium">
-                {dayName(w)}
-                {holidayOn(w) && <span className="block text-xs font-normal text-amber-700">Holiday: {holidayOn(w)}</span>}
+              <th key={w} className="min-w-[120px] p-2 text-start font-medium">
+                {words.day(w)}
+                {holidayOn(w) && <span className="block text-xs font-normal text-amber-700">{words.holidayNamed(holidayOn(w) ?? '')}</span>}
               </th>
             ))}
           </tr>
@@ -54,7 +73,7 @@ export function SectionWeek({ week: { slots, times, holidays }, cellTestId }: { 
                       </p>
                     )}
                     {holidayOn(w) ? (
-                      <span className="text-xs text-amber-700">Holiday</span>
+                      <span className="text-xs text-amber-700">{words.holiday}</span>
                     ) : here.length > 0 ? (
                       <div className="space-y-1">
                         {here.map((s) => (
@@ -67,11 +86,11 @@ export function SectionWeek({ week: { slots, times, holidays }, cellTestId }: { 
                         ))}
                       </div>
                     ) : noPeriod ? (
-                      <span className="text-xs text-muted-foreground" title={`${dayName(w)} has no period ${p}`}>
+                      <span className="text-xs text-muted-foreground" title={words.noPeriod(words.day(w), p)}>
                         —
                       </span>
                     ) : (
-                      <span className="text-xs text-muted-foreground">Free</span>
+                      <span className="text-xs text-muted-foreground">{words.free}</span>
                     )}
                   </td>
                 );

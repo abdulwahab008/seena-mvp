@@ -10,6 +10,7 @@ import { otpCodeSchema, type OtpCodeInput } from '@/lib/validation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { PORTAL_HOME } from '@/lib/portal/pages';
 
 export function ActivateForm({ token, phoneHint, isClaim }: { token: string; phoneHint: string; isClaim: boolean }) {
   const router = useRouter();
@@ -62,7 +63,7 @@ export function ActivateForm({ token, phoneHint, isClaim }: { token: string; pho
       // Straight to the parent portal. A guardian has no app_user row, so
       // sending them to a staff route only bounces them through
       // (app)/layout.tsx to get here anyway.
-      router.push('/portal/homework');
+      router.push(PORTAL_HOME);
       router.refresh();
     });
   });

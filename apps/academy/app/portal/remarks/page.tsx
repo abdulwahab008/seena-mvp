@@ -1,10 +1,13 @@
 import { supabaseServer } from '@/lib/supabase/server';
+import { getLang } from '@/lib/i18n/server';
+import { localeFor, t } from '@/lib/i18n/messages';
 
 export const metadata = {
   title: 'Teacher Remarks | Parent Portal',
 };
 
 export default async function PortalRemarksPage() {
+  const lang = await getLang();
   const supabase = await supabaseServer();
   const client = supabase as any;
 
@@ -19,22 +22,22 @@ export default async function PortalRemarksPage() {
   return (
     <div className="space-y-6 w-full max-w-full">
       <div className="border-b pb-4 flex flex-col gap-1">
-        <h2 className="text-xl font-semibold tracking-tight">Teacher remarks</h2>
+        <h2 className="text-xl font-semibold tracking-tight">{t(lang, 'remarks.title')}</h2>
         <p className="text-sm text-muted-foreground">
-          Official academic and behavioral remarks from class teachers approved by school administration.
+          {t(lang, 'remarks.intro')}
         </p>
       </div>
 
       {remarksList.length === 0 ? (
         <div className="p-8 text-center rounded-lg border bg-card text-muted-foreground">
-          <p className="text-sm font-medium">No teacher remarks have been published for your child yet.</p>
+          <p className="text-sm font-medium">{t(lang, 'remarks.empty')}</p>
         </div>
       ) : (
         <div className="flex flex-col gap-4">
           {remarksList.map((remark: any) => {
             const isUrdu = remark.language === 'ur';
             const remarkDate = remark.remark_date
-              ? new Date(remark.remark_date).toLocaleDateString('en-GB', {
+              ? new Date(remark.remark_date).toLocaleDateString(lang === 'ur' ? localeFor(lang) : 'en-GB', {
                   day: 'numeric',
                   month: 'short',
                   year: 'numeric',
@@ -53,12 +56,12 @@ export default async function PortalRemarksPage() {
                       {remark.student_name_en}
                     </span>
                     {remark.student_name_ur && (
-                      <span className="text-xs text-muted-foreground font-urdu" dir="rtl">
+                      <span className="text-xs text-muted-foreground" dir="rtl" lang="ur">
                         ({remark.student_name_ur})
                       </span>
                     )}
                     <span className="text-xs px-2 py-0.5 rounded bg-muted text-muted-foreground">
-                      GR: {remark.gr_number}
+                      {t(lang, 'remarks.gr', { gr: String(remark.gr_number) })}
                     </span>
                   </div>
 
@@ -70,7 +73,7 @@ export default async function PortalRemarksPage() {
                           : 'bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-200'
                       }`}
                     >
-                      {isUrdu ? 'Urdu / اردو' : 'English'}
+                      {isUrdu ? t(lang, 'remarks.langUrdu') : t(lang, 'remarks.langEnglish')}
                     </span>
                     <span className="text-xs text-muted-foreground">{remarkDate}</span>
                   </div>
@@ -79,10 +82,11 @@ export default async function PortalRemarksPage() {
                 {/* Remark Body text with RTL support */}
                 <div
                   dir={isUrdu ? 'rtl' : 'ltr'}
+                  lang={isUrdu ? 'ur' : 'en'}
                   className={`w-full max-w-full break-words text-sm sm:text-base leading-relaxed ${
                     isUrdu
-                      ? 'text-right font-serif sm:text-lg text-emerald-950 dark:text-emerald-100'
-                      : 'text-left text-foreground'
+                      ? 'text-start sm:text-lg text-emerald-950 dark:text-emerald-100'
+                      : 'text-start text-foreground'
                   }`}
                   style={{ wordBreak: 'break-word', overflowWrap: 'anywhere' }}
                 >
@@ -91,7 +95,7 @@ export default async function PortalRemarksPage() {
 
                 {/* Footer with Author and Campus */}
                 <div className="flex flex-wrap items-center justify-between text-xs text-muted-foreground pt-1 border-t border-dashed">
-                  <span>Teacher: {remark.author_name || 'Class Teacher'}</span>
+                  <span>{t(lang, 'remarks.teacher', { name: remark.author_name || t(lang, 'remarks.classTeacher') })}</span>
                   <span>{remark.campus_name}</span>
                 </div>
               </div>

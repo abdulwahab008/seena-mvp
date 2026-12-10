@@ -1,11 +1,17 @@
 import { NoChild } from '../no-child';
+import { pickChild } from '@/lib/portal/children';
+import { rememberedChildId } from '@/lib/portal/children-server';
+import { RememberChild } from '@/components/portal/remember-child';
 import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
-import { SectionWeek, type Week } from '@/components/section-week';
+import { SectionWeek, type Week, type WeekWords } from '@/components/section-week';
 import { todayPk } from '@/lib/dates';
+import { getLang } from '@/lib/i18n/server';
+import { t, tCode } from '@/lib/i18n/messages';
 
-export default async function PortalTimetablePage({ searchParams }: { searchParams: Promise<{ section?: string }> }) {
-  const { section: sectionParam } = await searchParams;
+export default async function PortalTimetablePage({ searchParams }: { searchParams: Promise<{ section?: string; child?: string }> }) {
+  const { section: sectionParam, child: childParam } = await searchParams;
+  const lang = await getLang();
   const supabase = await supabaseServer();
 
   // AC: a parent with multiple children gets a child selector, scoped to
@@ -33,17 +39,36 @@ export default async function PortalTimetablePage({ searchParams }: { searchPara
     })
     .filter((c): c is Child => !!c);
 
-  const selectedSectionId = sectionParam ?? children[0]?.sectionId;
+  // The child the address names, else the one chosen last on any portal page, else the first.
+  // The address names the child as well as the section: two children of one family can sit in the
+  // same section, and the section alone could not say which of them was tapped.
+  const selectedChild = pickChild(children, {
+    asked: childParam ?? sectionParam,
+    askedId: (c) => (childParam ? c.studentId : c.sectionId),
+    remembered: await rememberedChildId(),
+    studentId: (c) => c.studentId,
+  });
+  const selectedSectionId = selectedChild?.sectionId;
 
   // This week as it runs: each day's lessons from the timetable in force that day, at that day's times.
   const { data } = selectedSectionId ? await supabase.rpc('section_week', { p_section_id: selectedSectionId, p_week_start: todayPk() }) : { data: null };
   const week = (data ?? { slots: [], times: [], holidays: [] }) as unknown as Week;
 
+  const words: WeekWords = {
+    period: t(lang, 'timetable.period'),
+    holiday: t(lang, 'timetable.holiday'),
+    holidayNamed: (name) => t(lang, 'timetable.holidayNamed', { name }),
+    free: t(lang, 'timetable.free'),
+    day: (weekday) => tCode(lang, 'day', String(weekday % 7)),
+    noPeriod: (day, period) => t(lang, 'timetable.noPeriod', { day, period: String(period) }),
+  };
+
   return (
     <div className="space-y-6">
+      <RememberChild studentId={selectedChild?.studentId} />
       <div>
-        <h2 className="text-xl font-semibold tracking-tight">Timetable</h2>
-        <p className="text-sm text-muted-foreground">Your child&apos;s published weekly timetable.</p>
+        <h2 className="text-xl font-semibold tracking-tight">{t(lang, 'timetable.title')}</h2>
+        <p className="text-sm text-muted-foreground">{t(lang, 'timetable.intro')}</p>
       </div>
 
       {children.length === 0 ? (
@@ -55,13 +80,13 @@ export default async function PortalTimetablePage({ searchParams }: { searchPara
               {children.map((c) => (
                 <Link
                   key={c.studentId}
-                  href={`/portal/timetable?section=${c.sectionId}`}
+                  href={`/portal/timetable?section=${c.sectionId}&child=${c.studentId}`}
                   data-testid={`timetable-child-${c.studentName}`}
                   className={`rounded-full border px-3 py-1 text-sm ${
-                    c.sectionId === selectedSectionId ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'
+                    c.studentId === selectedChild?.studentId ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'
                   }`}
                 >
-                  {c.studentName} ({c.sectionLabel})
+                  {t(lang, 'common.childWithClass', { name: c.studentName, class: c.sectionLabel })}
                 </Link>
               ))}
             </div>
@@ -69,10 +94,10 @@ export default async function PortalTimetablePage({ searchParams }: { searchPara
 
           {week.slots.length === 0 && week.holidays.length === 0 ? (
             <p className="text-sm text-muted-foreground" data-testid="timetable-empty">
-              No published timetable yet for this section.
+              {t(lang, 'timetable.empty')}
             </p>
           ) : (
-            <SectionWeek week={week} cellTestId="portal-grid-cell" />
+            <SectionWeek week={week} cellTestId="portal-grid-cell" words={words} />
           )}
         </>
       )}
