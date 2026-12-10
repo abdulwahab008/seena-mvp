@@ -59,8 +59,9 @@ test('a principal on a temporary password reaches nothing until they choose thei
   expect(people ?? []).toHaveLength(0);
   const { data: classes } = await pending.client.from('class_level').select('id');
   expect(classes ?? []).toHaveLength(0);
+  const sneakEmail = `sneak-${randomUUID().slice(0, 8)}@temp-password.test`;
   const { error: inviteError } = await pending.client.rpc('invite_user', {
-    p_email: `sneak-${randomUUID().slice(0, 8)}@temp-password.test`,
+    p_email: sneakEmail,
     p_role: 'accountant',
     p_campus_ids: [campus!.id],
   });
@@ -68,7 +69,7 @@ test('a principal on a temporary password reaches nothing until they choose thei
   const { count: invitations } = await admin
     .from('tenant_invitation')
     .select('id', { count: 'exact', head: true })
-    .eq('tenant_id', owner.tenantId);
+    .eq('email', sneakEmail);
   expect(invitations).toBe(0);
 
   // In the browser: every page leads to the password screen, and an API route says no outright.
