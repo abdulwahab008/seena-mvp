@@ -25,15 +25,20 @@ const REASON: Record<Unplaced['reason'], string> = {
   no_period: 'no free period fits',
 };
 
-export async function autofillSection(versionId: string, sectionId: string): Promise<{ error: string | null; placed?: number; short?: string }> {
+export async function autofillSection(
+  versionId: string,
+  sectionId: string,
+): Promise<{ error: string | null; placed?: number; teachersAdded?: number; short?: string }> {
   const p = ids.safeParse({ versionId, sectionId });
   if (!p.success) return { error: 'Choose a timetable and section.' };
   const supabase = await supabaseServer();
+  const added = await supabase.rpc('fill_missing_teachers', { p_version_id: versionId, p_section_id: sectionId });
+  if (added.error) return { error: message(added.error.message) };
   const { data, error } = await supabase.rpc('autofill_section_timetable', { p_version_id: versionId, p_section_id: sectionId });
   if (error) return { error: message(error.message) };
   revalidatePath('/academic-setup/timetable');
   const r = data as { placed: number; unplaced: Unplaced[] };
-  return { error: null, placed: r.placed, short: r.unplaced.map((u) => `${u.subject} ${u.missing} short (${REASON[u.reason]})`).join(', ') };
+  return { error: null, placed: r.placed, teachersAdded: added.data, short: r.unplaced.map((u) => `${u.subject} ${u.missing} short (${REASON[u.reason]})`).join(', ') };
 }
 
 export async function copySection(versionId: string, fromSectionId: string, toSectionId: string): Promise<{ error: string | null; copied?: number; skipped?: number }> {
