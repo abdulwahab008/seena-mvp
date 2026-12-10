@@ -62,7 +62,7 @@ select id as s1 from public.subject where tenant_id = :'tenant_id' and code = 'S
 reset role;
 -- Ms. Ayesha teaches Subject 1 (the "Chemistry" of the story) to Class 9-A.
 insert into public.section_subject_teacher (tenant_id, campus_id, session_id, section_id, subject_id, staff_id, effective_from)
-values (:'tenant_id', :'campus_id', :'session_id', :'sec9', :'s1', :'ayesha_uid', current_date - 90);
+values (:'tenant_id', :'campus_id', :'session_id', :'sec9', :'s1', :'ayesha_uid', date '2026-06-01');
 insert into public.leave_type (tenant_id, code, name_en, entitlement_days) values (:'tenant_id', 'CASUAL', 'Casual leave', 10);
 
 set local role authenticated;
