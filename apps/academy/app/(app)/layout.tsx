@@ -8,6 +8,7 @@ import { logFeatureResolveFailure, resolveFeatureSet } from '@/lib/features';
 import { isImpersonationSessionEnded, parseImpersonationClaim } from '@/lib/impersonation';
 import { EmptyState } from '@/components/ui/empty-state';
 import { AppHeader } from './app-header';
+import { buildInbox, inboxTotal } from '@/lib/approvals';
 import { signedLogo } from '@/lib/school-brand';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { ImpersonationBanner } from './impersonation-banner';
@@ -77,6 +78,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { count: unreadCount },
     { data: resolved, error: featureError },
     { data: myStaff },
+    { data: inboxRows },
   ] = await Promise.all([
     imp ? supabase.from('app_user').select('full_name').eq('user_id', imp.sub).maybeSingle() : Promise.resolve({ data: null }),
     supabase.from('user_campus').select('campus_id').eq('user_id', user.id).eq('is_active', true),
@@ -86,6 +88,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     supabase.from('user_notification').select('id', { count: 'exact', head: true }).is('read_at', null),
     featureClient.rpc('resolved_features'),
     supabase.from('staff').select('id').eq('user_id', user.id).maybeSingle(),
+    // Audit UX-04: what waits for this person's decision. A failure here costs the badge, not the page.
+    featureClient.rpc('approvals_inbox'),
   ]);
 
   // The banner is built before the campus gate below so it renders on that
@@ -132,6 +136,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // out every optional module. Hiding a nav item is presentation only — each
   // gated module is enforced by its own RLS policy and write trigger.
   const navState = { setupFinished: !!tenant?.setup_finished_at, hasStaffRecord: !!myStaff };
+  // Null when no queue is routed to this person: the header then shows no inbox at all.
+  const inbox = buildInbox(inboxRows);
+  const approvalsWaiting = inbox.length > 0 ? inboxTotal(inbox) : null;
   const { features, stale } = resolveFeatureSet(appUser.tenant_id, resolved, featureError);
   if (stale) logFeatureResolveFailure(appUser.tenant_id, featureError);
 
@@ -152,6 +159,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           unreadCount={unreadCount ?? 0}
           navState={navState}
           userId={user.id}
+          approvalsWaiting={approvalsWaiting}
         />
         <main className="mx-auto w-full max-w-[90rem] flex-1 px-4 py-6 sm:px-6 lg:px-8">
           <SectionTabs role={appUser.app_role} features={features} />

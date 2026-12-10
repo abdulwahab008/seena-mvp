@@ -6,6 +6,7 @@ import {
   Bus,
   Cake,
   CalendarClock,
+  ClipboardCheck,
   ClipboardList,
   GraduationCap,
   HandCoins,
@@ -31,6 +32,7 @@ import { pickActiveCampus, pickSessionForCampus } from '@/lib/campus-context';
 import { TeacherDashboard } from './teacher-dashboard';
 import { isPageHiddenFromRole } from '@/lib/navigation';
 import { canOpenOutbox } from '@/lib/comm/outbox-roles';
+import { buildInbox, inboxTotal } from '@/lib/approvals';
 
 type Summary = {
   students_active: number;
@@ -66,16 +68,22 @@ const MONTH = new Intl.DateTimeFormat('en-PK', { month: 'long', year: 'numeric',
 export const dynamic = 'force-dynamic';
 
 // Each role sees the first few its sidebar includes, so a librarian is not offered "Enter marks".
-const QUICK_LINKS = [
-  { href: '/front-desk', label: 'Admit a student', icon: Home },
-  { href: '/attendance/register', label: 'Mark attendance', icon: BadgeCheck },
-  { href: '/fees/counter', label: 'Collect fees', icon: Wallet, collectorsOnly: true },
+// `first` names the roles whose daily work the link is: for them it leads the list (audit UX-04:
+// the list used to be the same six for everyone, in the same order).
+const QUICK_LINKS: { href: string; label: string; icon: typeof Home; collectorsOnly?: boolean; first?: readonly string[] }[] = [
+  { href: '/front-desk', label: 'Admit a student', icon: Home, first: ['admissions_officer', 'receptionist'] },
+  { href: '/attendance/register', label: 'Mark attendance', icon: BadgeCheck, first: ['head_of_department'] },
+  { href: '/fees/counter', label: 'Collect fees', icon: Wallet, collectorsOnly: true, first: ['accountant'] },
   { href: '/students', label: 'Find a student', icon: Users },
-  { href: '/exams/marks', label: 'Enter marks', icon: GraduationCap },
-  { href: '/library/circulation', label: 'Issue a book', icon: BookOpen },
-  { href: '/transport/dashboard', label: 'Transport', icon: Bus },
-  { href: '/expenses/vouchers', label: 'Record an expense', icon: Receipt },
-  { href: '/staff', label: 'Staff', icon: UserCog },
+  { href: '/exams/marks', label: 'Enter marks', icon: GraduationCap, first: ['exam_controller', 'head_of_department'] },
+  { href: '/library/circulation', label: 'Issue a book', icon: BookOpen, first: ['librarian'] },
+  { href: '/transport/dashboard', label: 'Transport', icon: Bus, first: ['transport_manager'] },
+  { href: '/expenses/vouchers', label: 'Record an expense', icon: Receipt, first: ['accountant'] },
+  { href: '/staff', label: 'Staff', icon: UserCog, first: ['hr_manager'] },
+  { href: '/fees/defaulters', label: 'Defaulters', icon: HandCoins, first: ['accountant'] },
+  { href: '/leave', label: 'Staff leave', icon: CalendarClock, first: ['hr_manager'] },
+  { href: '/admissions/enquiries', label: 'Enquiries', icon: ClipboardList, first: ['admissions_officer'] },
+  { href: '/exams/datesheet', label: 'Exam schedule', icon: CalendarClock, first: ['exam_controller'] },
 ];
 
 export default async function DashboardPage() {
@@ -92,7 +100,12 @@ export default async function DashboardPage() {
   const showFees = hasFeeAccess(role);
   // Only the roles that run communication can read the outbox, so only they get its count.
   const showMessages = canOpenOutbox(role);
-  const quickLinks = QUICK_LINKS.filter((l) => (!l.collectorsOnly || canCollectFees(role)) && !isPageHiddenFromRole(l.href, role)).slice(0, 6);
+  const mine = (l: (typeof QUICK_LINKS)[number]) => (l.first?.includes(String(role)) ? 0 : 1);
+  const quickLinks = QUICK_LINKS.filter((l) => (!l.collectorsOnly || canCollectFees(role)) && !isPageHiddenFromRole(l.href, role))
+    .sort((a, b) => mine(a) - mine(b))
+    .slice(0, 6);
+  // A figure leads to the screen behind it, when that screen is in this person's menu.
+  const open = (...hrefs: string[]) => hrefs.find((h) => !isPageHiddenFromRole(h, role));
 
   // RLS scopes every one of these to the caller's tenant and campuses, so the
   // dashboard needs no tenant filter of its own.
@@ -101,7 +114,7 @@ export default async function DashboardPage() {
   // percentage worked out from the first 1,000 only.
   const marksToday = () =>
     supabase.from('attendance_day').select('id, enrolment!inner(id)', { count: 'exact', head: true }).eq('attendance_date', today).is('enrolment.deleted_at', null);
-  const [summary, sections, markedToday, presentToday, recentStudents, setup] = await Promise.all([
+  const [summary, sections, markedToday, presentToday, recentStudents, setup, inboxRows] = await Promise.all([
     supabase.rpc('dashboard_summary'),
     supabase.from('class_section').select('id', { count: 'exact', head: true }).eq('is_active', true).eq('is_current', true),
     marksToday(),
@@ -113,7 +126,11 @@ export default async function DashboardPage() {
       .order('created_at', { ascending: false })
       .limit(6),
     supabase.from('tenant').select('setup_finished_at').maybeSingle(),
+    supabase.rpc('approvals_inbox'),
   ]);
+  // Null when nothing is ever routed to this person for a decision: then there is no tile.
+  const inbox = buildInbox(inboxRows.data);
+  const approvalsWaiting = inbox.length > 0 ? inboxTotal(inbox) : null;
 
   // A new school opened onto a page of zeros with nothing saying where to start. Until setup is
   // first finished, the dashboard leads with the next step.
@@ -176,36 +193,48 @@ export default async function DashboardPage() {
       )}
 
       <section aria-label="Key figures" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Active students" value={n(sum?.students_active)} icon={Users} hint={`Total students: ${n(sum?.students_total)}`} />
-        <Stat label="Active staff" value={n(sum?.staff_active)} icon={UserCog} hint={`Total staff: ${n(sum?.staff_total)}`} />
-        <Stat label="Families" value={n(sum?.families)} icon={Home} hint="Linked by father's CNIC" />
+        <Stat label="Active students" value={n(sum?.students_active)} icon={Users} hint={`Total students: ${n(sum?.students_total)}`} href={open('/students')} />
+        <Stat label="Active staff" value={n(sum?.staff_active)} icon={UserCog} hint={`Total staff: ${n(sum?.staff_total)}`} href={open('/staff')} />
+        <Stat label="Families" value={n(sum?.families)} icon={Home} hint="Linked by father's CNIC" href={open('/students/families')} />
         <Stat
           label="Attendance today"
           value={attendancePct === null ? '—' : `${attendancePct}%`}
           tone={attendanceTone}
           icon={BadgeCheck}
           hint={marked === 0 ? 'No registers marked yet' : `${presentish} of ${marked} marked present`}
+          href={open('/dashboard/today', '/attendance/daily-report')}
         />
       </section>
 
       <div className="mt-4 grid gap-4 xl:grid-cols-3">
         <div className="grid content-start gap-4 sm:grid-cols-2 xl:col-span-2 xl:grid-cols-3">
+          {approvalsWaiting !== null && (
+            <Stat
+              label="Waiting for your decision"
+              value={approvalsWaiting}
+              tone={approvalsWaiting > 0 ? 'warning' : 'default'}
+              icon={ClipboardCheck}
+              hint={approvalsWaiting > 0 ? 'Open the approvals inbox' : 'Nothing is waiting'}
+              href="/approvals"
+            />
+          )}
           {showFees && (
             <>
-              <Stat label="Fee this month" value={formatPkrCompact(n(sum?.fee_month_paisa))} icon={Wallet} hint={`Bad debts this month: ${formatPkrCompact(n(sum?.bad_debt_month_paisa))}`} />
+              <Stat label="Fee this month" value={formatPkrCompact(n(sum?.fee_month_paisa))} icon={Wallet} hint={`Bad debts this month: ${formatPkrCompact(n(sum?.bad_debt_month_paisa))}`} href={open('/fees/challans')} />
               <Stat
                 label="Received this month"
                 value={formatPkrCompact(n(sum?.fee_received_month_paisa))}
                 tone="success"
                 icon={HandCoins}
                 hint={receivedPct === null ? 'No challans this month' : `${receivedPct}% of this month's fee`}
+                href={open('/fees/reports')}
               />
-              <Stat label="Receivable" value={formatPkrCompact(n(sum?.receivable_paisa))} tone="warning" icon={Receipt} hint={`Written off so far: ${formatPkrCompact(n(sum?.bad_debt_total_paisa))}`} />
-              <Stat label="Salary this month" value={formatPkrCompact(n(sum?.salary_month_paisa))} icon={UserCog} hint={`Last month: ${formatPkrCompact(n(sum?.salary_last_month_paisa))}`} />
-              <Stat label="Salary paid this month" value={formatPkrCompact(n(sum?.salary_paid_month_paisa))} icon={HandCoins} hint="Payroll runs marked paid" />
-              <Stat label="Salary payable" value={formatPkrCompact(n(sum?.salary_payable_paisa))} tone="warning" icon={Wallet} hint="Approved, not yet paid" />
-              <Stat label="Today's collection" value={formatPkrCompact(n(sum?.fee_received_today_paisa))} icon={HandCoins} hint={`${n(sum?.fee_postings_today)} payments today`} />
-              <Stat label="Today's expenses" value={formatPkrCompact(n(sum?.expenses_today_paisa))} icon={Receipt} hint={`This month: ${formatPkrCompact(n(sum?.expenses_month_paisa))}`} />
+              <Stat label="Receivable" value={formatPkrCompact(n(sum?.receivable_paisa))} tone="warning" icon={Receipt} hint={`Written off so far: ${formatPkrCompact(n(sum?.bad_debt_total_paisa))}`} href={open('/fees/defaulters')} />
+              <Stat label="Salary this month" value={formatPkrCompact(n(sum?.salary_month_paisa))} icon={UserCog} hint={`Last month: ${formatPkrCompact(n(sum?.salary_last_month_paisa))}`} href={open('/payroll/runs')} />
+              <Stat label="Salary paid this month" value={formatPkrCompact(n(sum?.salary_paid_month_paisa))} icon={HandCoins} hint="Payroll runs marked paid" href={open('/payroll/runs')} />
+              <Stat label="Salary payable" value={formatPkrCompact(n(sum?.salary_payable_paisa))} tone="warning" icon={Wallet} hint="Approved, not yet paid" href={open('/payroll/runs')} />
+              <Stat label="Today's collection" value={formatPkrCompact(n(sum?.fee_received_today_paisa))} icon={HandCoins} hint={`${n(sum?.fee_postings_today)} payments today`} href={open('/fees/reports')} />
+              <Stat label="Today's expenses" value={formatPkrCompact(n(sum?.expenses_today_paisa))} icon={Receipt} hint={`This month: ${formatPkrCompact(n(sum?.expenses_month_paisa))}`} href={open('/expenses/vouchers')} />
             </>
           )}
           <Stat
@@ -214,9 +243,9 @@ export default async function DashboardPage() {
             icon={Cake}
             hint={(sum?.birthdays_today ?? []).slice(0, 3).map((b) => b.name).join(', ') || 'No birthdays today'}
           />
-          <Stat label="Classes" value={n(sum?.classes)} icon={LayoutGrid} hint={`${sections.count ?? 0} sections`} />
-          <Stat label="Library books" value={n(sum?.library_copies)} icon={BookOpen} hint="Copies on the shelves and issued" />
-          <Stat label="Transport" value={n(sum?.transportees)} icon={Bus} hint="Students using school transport" />
+          <Stat label="Classes" value={n(sum?.classes)} icon={LayoutGrid} hint={`${sections.count ?? 0} sections`} href={open('/academic-setup/classes-sections')} />
+          <Stat label="Library books" value={n(sum?.library_copies)} icon={BookOpen} hint="Copies on the shelves and issued" href={open('/library/copies')} />
+          <Stat label="Transport" value={n(sum?.transportees)} icon={Bus} hint="Students using school transport" href={open('/transport/dashboard')} />
         </div>
 
         <div className="grid content-start gap-4">
@@ -256,12 +285,19 @@ export default async function DashboardPage() {
                 ) : (
                   <ul className="divide-y text-sm">
                     {sum!.commitments_today.slice(0, 10).map((c, i) => (
-                      <li key={`${c.gr}-${i}`} className="flex items-center justify-between gap-3 py-1.5">
-                        <span className="min-w-0 truncate">
-                          <span className="tabular text-muted-foreground">{c.gr}</span> {c.name}
-                          {c.class ? <span className="text-muted-foreground"> · {c.class}</span> : null}
-                        </span>
-                        <span className="tabular shrink-0 font-medium">{formatPkrCompact(c.amount_paisa)}</span>
+                      <li key={`${c.gr}-${i}`}>
+                        {/* The promise is the student's: the row opens them, found by GR number. */}
+                        <Link
+                          href={`/students?by=gr&q=${encodeURIComponent(c.gr)}`}
+                          className="-mx-2 flex items-center justify-between gap-3 rounded-md px-2 py-1.5 hover:bg-muted/60"
+                          data-testid="commitment-due-today"
+                        >
+                          <span className="min-w-0 truncate">
+                            <span className="tabular text-muted-foreground">{c.gr}</span> {c.name}
+                            {c.class ? <span className="text-muted-foreground"> · {c.class}</span> : null}
+                          </span>
+                          <span className="tabular shrink-0 font-medium">{formatPkrCompact(c.amount_paisa)}</span>
+                        </Link>
                       </li>
                     ))}
                   </ul>

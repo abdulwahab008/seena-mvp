@@ -1,3 +1,4 @@
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { formatPkrCompact } from '@/lib/format-money';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -83,9 +84,10 @@ export default async function PrincipalTodayPage() {
               {!failed && unmarked.length === 0 && <p className="text-muted-foreground">Every section has marked attendance.</p>}
               {unmarked.map((u) => (
                 <div key={u.section_id} className="flex justify-between border-b py-1" data-testid="unmarked-section">
-                  <span>
+                  {/* Opens that section's register for today, ready to mark (audit UX-04). */}
+                  <Link href={`/attendance/register?section=${u.section_id}`} className="font-medium underline-offset-2 hover:underline" data-testid="unmarked-section-link">
                     {u.class_name} · {u.section_name}
-                  </span>
+                  </Link>
                   <span className="text-muted-foreground">{u.class_teacher_name ?? 'no class teacher assigned'}</span>
                 </div>
               ))}
@@ -100,9 +102,9 @@ export default async function PrincipalTodayPage() {
               {!failed && absentees.length === 0 && <p className="text-muted-foreground">No absences recorded yet.</p>}
               {absentees.map((a) => (
                 <div key={a.enrolment_id} className="flex items-center justify-between gap-2 border-b py-1" data-testid="absentee-row">
-                  <span>
+                  <Link href={`/students?by=gr&q=${encodeURIComponent(a.gr_number)}`} className="underline-offset-2 hover:underline" data-testid="absentee-link">
                     {a.student_name} · GR {a.gr_number} · {a.class_name} {a.section_name}
-                  </span>
+                  </Link>
                   {a.guardian_phone ? (
                     <a className="underline-offset-2 hover:underline" href={waLink(a.guardian_phone)} target="_blank" rel="noreferrer" data-testid="whatsapp-link">
                       {a.guardian_name} · {a.guardian_phone} · WhatsApp

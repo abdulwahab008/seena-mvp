@@ -85,6 +85,9 @@ const EXAM_OFFICE = ['super_admin', 'owner', 'principal', 'exam_controller'] as 
 const MARK_UNLOCK_ROLES = [...EXAM_OFFICE, 'vice_principal'] as const;
 // Who the consent page opens for (its own CONSENT_ROLES).
 const CONSENT_ROLES = ['super_admin', 'owner', 'principal', 'admissions_officer', 'receptionist'] as const;
+// Every role that has an approval queue of its own in approvals_inbox() (audit UX-04). The inbox page shows
+// whatever that function returns, so someone outside this list who opens it still sees what is theirs.
+const APPROVER_ROLES = [...LEADERSHIP, 'admissions_officer', 'receptionist', 'class_teacher', 'head_of_department', 'hr_manager', 'transport_manager', 'exam_controller'] as const;
 /** Gives every item of a section that names no roles of its own the section's roles. */
 const forRoles = (roles: readonly string[], items: NavItem[]): NavItem[] => items.map((i) => (i.roles ? i : { ...i, roles }));
 
@@ -114,6 +117,7 @@ export const NAV_SECTIONS: NavSection[] = [
           { href: '/dashboard/collection', label: 'Billing vs Collection', roles: FINANCE_ROLES },
         ],
       },
+      { href: '/approvals', label: 'Approvals Inbox', roles: APPROVER_ROLES },
       { href: '/office', label: 'Tasks & Contacts' },
     ],
   },

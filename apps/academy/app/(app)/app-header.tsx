@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Link from '@/components/app-link';
 import { usePathname } from 'next/navigation';
-import { Bell, ChevronRight, LogOut, Menu, User, X } from 'lucide-react';
+import { Bell, ChevronRight, ClipboardCheck, LogOut, Menu, User, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { NAV_SECTIONS, breadcrumbsFor, navSectionsForRole, type NavState } from '@/lib/navigation';
@@ -135,6 +135,7 @@ export function AppHeader({
   unreadCount = 0,
   navState,
   userId,
+  approvalsWaiting = null,
 }: {
   email: string;
   role: string;
@@ -148,6 +149,11 @@ export function AppHeader({
   navState?: NavState;
   /** Whose menu the phone drawer shows; see SidebarContent. */
   userId?: string;
+  /**
+   * How many requests wait for this person's decision (audit UX-04), or null when nothing is ever
+   * routed to them: then the inbox link is not shown at all.
+   */
+  approvalsWaiting?: number | null;
 }) {
   const [drawer, setDrawer] = React.useState(false);
   const pathname = usePathname();
@@ -196,6 +202,21 @@ export function AppHeader({
         <div className="ml-auto flex items-center gap-2">
           <CampusSwitcher campuses={campuses} activeId={activeCampusId} />
           <GlobalSearch pages={pages} />
+          {approvalsWaiting !== null ? (
+            <Link
+              href="/approvals"
+              aria-label={approvalsWaiting ? `Approvals inbox, ${approvalsWaiting} waiting` : 'Approvals inbox'}
+              className="relative rounded-full p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              data-testid="approvals-link"
+            >
+              <ClipboardCheck className="h-5 w-5" aria-hidden />
+              {approvalsWaiting > 0 ? (
+                <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground" data-testid="approvals-waiting">
+                  {approvalsWaiting > 99 ? '99+' : approvalsWaiting}
+                </span>
+              ) : null}
+            </Link>
+          ) : null}
           <Link
             href="/notifications"
             aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : 'Notifications'}

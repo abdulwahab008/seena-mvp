@@ -47672,6 +47672,14 @@ export type Database = {
         Returns: number
       }
       appraisal_cycle_report: { Args: { p_cycle_id: string }; Returns: Json }
+      approvals_inbox: {
+        Args: never
+        Returns: {
+          oldest_at: string | null
+          queue: string
+          waiting: number
+        }[]
+      }
       approve_attendance_correction: {
         Args: { p_correction_id: string; p_note?: string }
         Returns: undefined

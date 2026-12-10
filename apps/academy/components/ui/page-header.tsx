@@ -1,4 +1,5 @@
 import * as React from 'react';
+import Link from '@/components/app-link';
 import { cn } from '@/lib/utils';
 
 /**
@@ -33,7 +34,10 @@ export function PageHeader({
   );
 }
 
-/** A labelled figure for KPI rows and page summaries. */
+/**
+ * A labelled figure for KPI rows and page summaries. With `href` the whole tile is a link to the
+ * screen behind the number (audit UX-04: figures that showed a problem did not lead to it).
+ */
 export function Stat({
   label,
   value,
@@ -41,6 +45,7 @@ export function Stat({
   tone = 'default',
   icon: Icon,
   className,
+  href,
 }: {
   label: string;
   value: React.ReactNode;
@@ -48,6 +53,7 @@ export function Stat({
   tone?: 'default' | 'success' | 'warning' | 'destructive';
   icon?: React.ComponentType<{ className?: string }>;
   className?: string;
+  href?: string;
 }) {
   const toneClass = {
     default: 'text-foreground',
@@ -56,14 +62,32 @@ export function Stat({
     destructive: 'text-destructive',
   }[tone];
 
-  return (
-    <div data-stat className={cn('rounded-lg border bg-card p-4 shadow-xs sm:p-5', className)}>
+  const body = (
+    <>
       <div className="flex items-start justify-between gap-3">
         <p className="text-sm font-medium text-muted-foreground">{label}</p>
         {Icon ? <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden /> : null}
       </div>
       <p className={cn('tabular mt-2 text-2xl font-semibold tracking-tight', toneClass)}>{value}</p>
       {hint ? <p className="mt-1 text-xs text-muted-foreground">{hint}</p> : null}
+    </>
+  );
+  const frame = cn('rounded-lg border bg-card p-4 shadow-xs sm:p-5', className);
+
+  if (href) {
+    return (
+      <Link
+        href={href}
+        data-stat
+        className={cn(frame, 'block transition-colors hover:border-primary/40 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring')}
+      >
+        {body}
+      </Link>
+    );
+  }
+  return (
+    <div data-stat className={frame}>
+      {body}
     </div>
   );
 }

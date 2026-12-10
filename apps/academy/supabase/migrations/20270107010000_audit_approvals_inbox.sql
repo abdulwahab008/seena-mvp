@@ -259,3 +259,12 @@ comment on function public.approvals_inbox() is
 
 revoke all on function public.approvals_inbox() from public, anon;
 grant execute on function public.approvals_inbox() to authenticated;
+
+-- The counts run on every page (the header shows the total), so each must cost what is waiting, not
+-- what has ever been filed. The queues that had no index on their "waiting" rows get a small one.
+create index if not exists idx_fee_plan_line_override_pending on public.fee_plan_line (plan_id) where override_status = 'pending_approval';
+create index if not exists idx_leave_application_pending on public.leave_application (submitted_at) where status = 'pending';
+create index if not exists idx_staff_qualification_pending on public.staff_qualification (created_at) where verification_status = 'pending';
+create index if not exists idx_timetable_substitution_review on public.timetable_substitution (campus_id) where status = 'review';
+create index if not exists idx_hostel_mess_off_pending on public.hostel_mess_off (campus_id, ends_on) where status = 'pending';
+create index if not exists idx_no_dues_clearance_cleared on public.no_dues_clearance (enrolment_id) where status = 'cleared';
