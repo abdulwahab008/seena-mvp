@@ -26,10 +26,10 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 | | Critical | High | Medium | Low | Total |
 | --- | --- | --- | --- | --- | --- |
 | Findings | 4 | 41 | 65 | 28 | 138 |
-| Fixed | 3 | 24 | 9 | 3 | 39 |
+| Fixed | 3 | 27 | 10 | 3 | 43 |
 | Partial | 0 | 3 | 1 | 0 | 4 |
 | Needs owner | 1 | 1 | 1 | 0 | 3 |
-| Open | 0 | 13 | 54 | 25 | 92 |
+| Open | 0 | 10 | 53 | 25 | 88 |
 
 ## Phase 0: stop-ship fixes
 
@@ -160,10 +160,10 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 
 | # | Id | Sev. | Finding | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 11 | PORTAL-01 | High | A parent blocked by the office can re-link the child himself | Open |  |
-| 10 | AUTH-01 | High | Guardian invite preview reveals the full phone; activation does not prove the phone was verified | Open |  |
-| 53 | PORTAL-02 | Medium | Guardian CNIC and phones readable by the other parent and by every staff role | Open |  |
-| 12 | HR-02 | High | Audit log shows salaries, bank details, loans and CNICs to principals | Open |  |
+| 11 | PORTAL-01 | High | A parent blocked by the office can re-link the child himself | Fixed | Step 1.16. "Blocked by the office" is now its own fact (`student_guardian.portal_blocked_at`). While it stands, "Add another child", the signed-out claim page and invite activation all leave the child hidden, and the medical record is refused. Only the office lifts it. Existing switched-off links are treated as blocked when the audit log shows staff switched them off. `20270105130000_audit_family_privacy.sql`, `docs/family-privacy.md`. |
+| 10 | AUTH-01 | High | Guardian invite preview reveals the full phone; activation does not prove the phone was verified | Fixed | Step 1.16. The invite preview shows the phone with its middle hidden for every invite; the full number is read by the server only. Activation needs a session opened by one-time code and a right code recorded by the server for this invite in the last 15 minutes. Signed-out and signed-in callers can no longer record code attempts. Checked against the local auth service (a code session is marked `otp`, a password session is not). `docs/family-privacy.md`. |
+| 53 | PORTAL-02 | Medium | Guardian CNIC and phones readable by the other parent and by every staff role | Fixed | Step 1.16. A parent reads only their own guardian record. Librarian and HR manager read none. The CNIC columns of `guardian` and `family_group` are no longer selectable; leadership, admissions officer and receptionist read them through functions, campus by campus. Student list, family list, search box and report builder follow. Not done: a principal of one campus can still see a guardian CNIC of another campus in the audit log (see DB-11). `docs/family-privacy.md`. |
+| 12 | HR-02 | High | Audit log shows salaries, bank details, loans and CNICs to principals | Fixed | Step 1.16. Audit-log rows of salary, bank, loan, payroll and settlement tables (14 tables, listed in `audit_owner_only_table`) are readable by the owner and support only; a principal still reads the rest. Staff CNICs in the log were already readable by the same principals through the staff record, so they are unchanged. `docs/family-privacy.md`. |
 
 ### Step 1.17: 1,000-row limits
 

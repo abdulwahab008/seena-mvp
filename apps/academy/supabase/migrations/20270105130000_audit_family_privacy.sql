@@ -461,7 +461,9 @@ grant execute on function public.activate_guardian_account(text) to authenticate
 
 -- ── 3. who reads a guardian's record, and the CNIC on it (PORTAL-02) ──────────────────────────
 
--- The roles that handle identity papers: leadership, the front office and the accountant.
+-- The roles that handle identity papers: leadership and the front office (the admissions officer
+-- and the receptionist). The accountant is not among them: no fee screen uses a parent's CNIC,
+-- and the report builder already keeps that column from the accountant.
 create or replace function app.fn_can_read_guardian_identity()
 returns boolean
 language sql
@@ -469,7 +471,7 @@ stable
 set search_path = ''
 as $$
   select coalesce(
-    (select app.auth_role()) in ('super_admin', 'owner', 'principal', 'vice_principal', 'admissions_officer', 'accountant', 'receptionist'),
+    (select app.auth_role()) in ('super_admin', 'owner', 'principal', 'vice_principal', 'admissions_officer', 'receptionist'),
     false
   );
 $$;

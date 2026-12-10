@@ -40,7 +40,7 @@ export default async function FamilyListPage({ searchParams }: { searchParams: P
       (f) =>
         !q ||
         String(f.family_no) === q ||
-        (digits.length >= 5 && ((f.father_cnic ?? '').includes(digits) || (f.guardian?.phone_e164 ?? '').includes(digits.slice(-10)))) ||
+        (digits.length >= 5 && ((f.father_cnic ?? '').replace(/\D/g, '').includes(digits) || (f.guardian?.phone_e164 ?? '').includes(digits.slice(-10)))) ||
         (f.guardian?.name_en ?? '').toLowerCase().includes(q.toLowerCase()) ||
         f.students.some((s) => s.name_en.toLowerCase().includes(q.toLowerCase())),
     );

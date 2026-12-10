@@ -6,7 +6,7 @@
 --             identity papers
 --  HR-02      the audit log's pay, bank and loan history is for the owner
 begin;
-select plan(84);
+select plan(85);
 
 -- ── fixtures ─────────────────────────────────────────────────────────────────────────────
 select public.provision_tenant('test-family-privacy', 'Family Privacy Co', 'owner@familyprivacy.test');
@@ -364,8 +364,10 @@ select is(has_table_privilege('anon', 'public.family_group', 'select'), false, '
 set local role authenticated;
 select set_config('request.jwt.claims', :'owner_claims', true);
 select is(app.fn_guardian_cnic(:'father'::uuid), '35202-1111111-1', 'the owner reads a parent''s CNIC');
+select set_config('request.jwt.claims', :'office_claims', true);
+select is(app.fn_guardian_cnic(:'father'::uuid), '35202-1111111-1', 'the admissions officer of the campus reads it');
 select set_config('request.jwt.claims', :'accountant_claims', true);
-select is(app.fn_guardian_cnic(:'father'::uuid), '35202-1111111-1', 'the accountant of the campus reads it');
+select is(app.fn_guardian_cnic(:'father'::uuid), null, 'the accountant does not');
 select set_config('request.jwt.claims', :'reception_claims', true);
 select is(app.fn_guardian_cnic(:'father'::uuid), '35202-1111111-1', 'the receptionist of the campus reads it');
 select set_config('request.jwt.claims', :'far_principal_claims', true);

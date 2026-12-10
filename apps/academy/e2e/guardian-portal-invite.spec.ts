@@ -10,6 +10,8 @@ const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 // specs' concurrent auth.users churn never races the same phone number.
 const TEST_PHONE = '923005551234';
 const TEST_PHONE_E164 = '+923005551234';
+// What a holder of the link is shown: the number with its middle hidden.
+const TEST_PHONE_MASKED = '+92********34';
 const TEST_CODE = '654321';
 
 async function seedOwnerWithSection() {
@@ -113,10 +115,23 @@ test('an owner sends a print invite and the guardian activates their portal acco
   await page.goto(activationPath);
   await page.waitForLoadState('networkidle');
   await expect(page.getByText('Activate your parent portal account, E2E Guardian.')).toBeVisible();
-  await expect(page.getByText(`We'll send a verification code to ${TEST_PHONE_E164}.`)).toBeVisible();
+  await expect(page.getByText(`We'll send a verification code to ${TEST_PHONE_MASKED}.`)).toBeVisible();
+  // The link alone gives away no phone number: not on the page, not in what the page was sent,
+  // and not from the database when asked directly with the link's token.
+  expect(await page.content()).not.toContain('3005551234');
+  const token = activationPath.split('/').pop()!;
+  const anon = createClient(SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
+  const { data: preview } = await anon.rpc('get_guardian_invite_preview', { p_token: token }).maybeSingle();
+  expect(preview).toMatchObject({ valid: true, has_phone: true, phone_masked: TEST_PHONE_MASKED });
+  expect(JSON.stringify(preview)).not.toContain('3005551234');
+  expect((await anon.rpc('guardian_invite_phone', { p_token: token })).error).not.toBeNull();
+  // A link holder cannot write "right code" or "wrong code" against the invite either.
+  expect((await anon.rpc('register_guardian_otp_attempt', { p_token: token, p_kind: 'verify_succeeded' })).error).not.toBeNull();
+  expect((await anon.rpc('register_guardian_otp_attempt', { p_token: token, p_kind: 'verify_failed' })).error).not.toBeNull();
 
   await page.getByTestId('activate-request-code').click();
-  await expect(page.getByText(`Code sent to ${TEST_PHONE_E164}.`)).toBeVisible();
+  await expect(page.getByText(`Code sent to ${TEST_PHONE_MASKED}.`)).toBeVisible();
+  expect(await page.content()).not.toContain('3005551234');
 
   await page.getByLabel('6-digit code').fill('000000');
   await page.getByTestId('activate-verify-code').click();
