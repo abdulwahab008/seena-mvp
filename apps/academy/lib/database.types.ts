@@ -27330,6 +27330,10 @@ export type Database = {
           id: string
           locked_at: string | null
           locked_by: string | null
+          paid_at: string | null
+          paid_by: string | null
+          paid_on: string | null
+          payment_reference: string | null
           period_month: string
           status: Database['public']['Enums']['payroll_run_status']
           tenant_id: string
@@ -27347,6 +27351,10 @@ export type Database = {
           id?: string
           locked_at?: string | null
           locked_by?: string | null
+          paid_at?: string | null
+          paid_by?: string | null
+          paid_on?: string | null
+          payment_reference?: string | null
           period_month: string
           status?: Database['public']['Enums']['payroll_run_status']
           tenant_id: string
@@ -27364,6 +27372,10 @@ export type Database = {
           id?: string
           locked_at?: string | null
           locked_by?: string | null
+          paid_at?: string | null
+          paid_by?: string | null
+          paid_on?: string | null
+          payment_reference?: string | null
           period_month?: string
           status?: Database['public']['Enums']['payroll_run_status']
           tenant_id?: string
@@ -49387,6 +49399,7 @@ export type Database = {
       flag_overdue_showcause: { Args: { p_today?: string }; Returns: number }
       fn_accrue_loan_recovery: {
         Args: {
+          p_max_paisa?: number
           p_payroll_run_id: string
           p_period_month: string
           p_staff_id: string
@@ -51757,6 +51770,10 @@ export type Database = {
       }
       mark_outbound_message_failed: {
         Args: { p_failure_code: string; p_message_id: string }
+        Returns: undefined
+      }
+      mark_payroll_run_paid: {
+        Args: { p_paid_on?: string; p_reference?: string; p_run_id: string }
         Returns: undefined
       }
       mark_retention_blob_deleted: {

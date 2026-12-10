@@ -7,6 +7,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Calendar, Clock, AlertCircle } from 'lucide-react';
+import { todayPk } from '@/lib/dates';
 
 export type ApplicationRow = {
   id: string;
@@ -58,6 +59,8 @@ function CancelButton({ applicationId }: { applicationId: string }) {
 }
 
 export function ApplicationList({ applications }: { applications: ApplicationRow[] }) {
+  // Audit HR-04: you cancel your own leave until the day before it starts.
+  const today = todayPk();
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
@@ -126,7 +129,12 @@ export function ApplicationList({ applications }: { applications: ApplicationRow
                   >
                     {a.status}
                   </Badge>
-                  {a.status === 'approved' && <CancelButton applicationId={a.id} />}
+                  {a.status === 'approved' && a.from_date > today && <CancelButton applicationId={a.id} />}
+                  {a.status === 'approved' && a.from_date <= today && (
+                    <span className="text-xs text-muted-foreground" data-testid={`leave-started-${a.id}`}>
+                      Started. Ask HR to cancel.
+                    </span>
+                  )}
                 </div>
               </CardContent>
             </Card>

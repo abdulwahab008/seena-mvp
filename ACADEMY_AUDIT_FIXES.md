@@ -26,10 +26,10 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 | | Critical | High | Medium | Low | Total |
 | --- | --- | --- | --- | --- | --- |
 | Findings | 4 | 41 | 65 | 28 | 138 |
-| Fixed | 3 | 16 | 9 | 3 | 31 |
+| Fixed | 3 | 20 | 9 | 3 | 35 |
 | Partial | 0 | 3 | 1 | 0 | 4 |
 | Needs owner | 1 | 1 | 1 | 0 | 3 |
-| Open | 0 | 21 | 54 | 25 | 100 |
+| Open | 0 | 17 | 54 | 25 | 96 |
 
 ## Phase 0: stop-ship fixes
 
@@ -142,10 +142,10 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 
 | # | Id | Sev. | Finding | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 18 | FIN-06 | High | Loan recovery is not capped by pay while net pay is floored at zero | Open |  |
-| 19 | FIN-07 | High | No way to mark a payroll run paid | Open |  |
-| 21 | HR-04 | High | Approved leave can be self-cancelled after it was taken | Open |  |
-| 22 | HR-05 | High | Unpaid leave spanning two months is deducted in full twice | Open |  |
+| 18 | FIN-06 | High | Loan recovery is not capped by pay while net pay is floored at zero | Fixed | Loan and advance recovery now takes only what the month's pay can bear: the instalment, the loan's outstanding balance, or what is left of the pay after attendance, tax and other deductions and the campus's take-home floor, whichever is smallest; an employee's oldest loan is served first. What is written on the loan is exactly what was deducted. The rest stays owed and the next run tries again, and the recovery row says when only part of an instalment was taken. Written down in `docs/payroll.md`. Tests: `audit_payroll_leave` (39 checks), `e2e/payroll-leave-rules.spec.ts`. Found on the way and fixed: the standard salary components (basic, house rent, medical, conveyance, EOBI) were dated to the day they were first added, so a run for an earlier month, such as last month's payroll generated on the 2nd, had gross pay 0 for everyone. They now apply to any month, and standard components already in a school whose start date nobody chose are moved back. Two team database tests and two team browser tests added component rows by hand to get round this; they now check what the run itself produces. |
+| 19 | FIN-07 | High | No way to mark a payroll run paid | Fixed | A locked run can be marked paid from Payroll, Runs by the owner or the accountant: the date the salaries went out and, optionally, the bank batch or cheque number. The run then shows "Paid on" with the date and reference. For a school that keeps accounts in the app, salaries payable are cleared against the bank on that date (the accounts code for a paid run already existed; nothing could reach it). A run cannot be marked paid twice, with a future date, or with a date before the month it is for. Tests: `audit_payroll_leave`, `e2e/payroll-leave-rules.spec.ts`. |
+| 21 | HR-04 | High | Approved leave can be self-cancelled after it was taken | Fixed | An employee can cancel their own approved leave only until the day before it starts. After that the screen says to ask HR and the database refuses. HR, the principal or the owner can still cancel it from the Staff Leave Roster (for leave approved but not taken), and cancelling now also removes the "on leave" marks the approval wrote on the staff register for those dates; marks entered by hand or by the biometric device are left alone. The team browser test in which a teacher cancelled leave that had already started now has the owner cancel it. Tests: `audit_payroll_leave`, `e2e/payroll-leave-rules.spec.ts`, `e2e/substitute-teacher-assignment.spec.ts`. The roster's Cancel button now asks first and says what cancelling does (it used to act at once). |
+| 22 | HR-05 | High | Unpaid leave spanning two months is deducted in full twice | Fixed | Unpaid leave is deducted in the month its days fall in: each payroll run counts only the working days of the leave that lie inside its own month, so leave from the 28th to the 3rd is no longer deducted in full twice. Tests: `audit_payroll_leave`. |
 
 ### Step 1.15: Exam safety
 

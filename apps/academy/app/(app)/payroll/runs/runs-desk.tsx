@@ -11,6 +11,7 @@ import {
   submitPayrollRunForApproval,
   approvePayrollRun,
   lockPayrollRun,
+  markPayrollRunPaid,
 } from '../actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -43,6 +44,26 @@ export function RunsDesk({ initialRuns, campuses, selectedCampusId }: Props) {
   const runs = initialRuns;
   const [generateModalOpen, setGenerateModalOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
+  // Audit FIN-07: the run being marked paid, with the date and the bank reference
+  const [payingRun, setPayingRun] = useState<PayrollRunRow | null>(null);
+  const [paidOn, setPaidOn] = useState(todayPk());
+  const [paymentRef, setPaymentRef] = useState('');
+
+  const handleMarkPaid = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!payingRun) return;
+    startTransition(async () => {
+      const res = await markPayrollRunPaid(payingRun.id, paidOn, paymentRef);
+      if (res.error) {
+        toast.error(res.error);
+      } else {
+        toast.success('Payroll run marked paid.');
+        setPayingRun(null);
+        setPaymentRef('');
+        router.refresh();
+      }
+    });
+  };
 
   const handleGenerate = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -214,6 +235,12 @@ export function RunsDesk({ initialRuns, campuses, selectedCampusId }: Props) {
                     </td>
                     <td className="py-3.5 px-4">
                       {getStatusBadge(r.status, !!r.approved_at)}
+                      {r.status === 'paid' && r.paid_on && (
+                        <p className="mt-1 text-xs text-slate-500" data-testid={`run-paid-on-${r.id}`}>
+                          Paid on {r.paid_on}
+                          {r.payment_reference ? ` · ${r.payment_reference}` : ''}
+                        </p>
+                      )}
                     </td>
                     <td className="py-3.5 px-4 text-right">
                       <div className="flex items-center justify-end gap-1.5">
@@ -256,6 +283,23 @@ export function RunsDesk({ initialRuns, campuses, selectedCampusId }: Props) {
                           </Button>
                         )}
 
+                        {r.status === 'locked' && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              setPaidOn(todayPk());
+                              setPayingRun(r);
+                            }}
+                            disabled={isPending}
+                            className="text-xs h-8 gap-1 text-emerald-700 border-emerald-300"
+                            data-testid={`run-mark-paid-${r.id}`}
+                          >
+                            <CheckCircle2 className="w-3 h-3" />
+                            Mark as paid
+                          </Button>
+                        )}
+
                         <Link href={`/payroll/runs/${r.id}`}>
                           <Button variant="ghost" size="sm" className="h-8 gap-1 text-xs">
                             <span>Details</span>
@@ -271,6 +315,44 @@ export function RunsDesk({ initialRuns, campuses, selectedCampusId }: Props) {
           </table>
         </div>
       </div>
+
+      {/* Mark paid (audit FIN-07) */}
+      <Modal
+        open={payingRun !== null}
+        onClose={() => setPayingRun(null)}
+        title="Mark this payroll run as paid"
+        description={
+          payingRun
+            ? `${payingRun.campus_name ?? ''} · ${payingRun.period_month.slice(0, 7)} · net pay ${pkr(payingRun.total_net_paisa)}. Do this once the salaries have left the bank or the cash box.`
+            : undefined
+        }
+      >
+        <form onSubmit={handleMarkPaid} className="space-y-4 pt-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="paid_on">Paid on *</Label>
+            <Input id="paid_on" type="date" required max={todayPk()} value={paidOn} onChange={(e) => setPaidOn(e.target.value)} data-testid="run-paid-on-input" />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="payment_reference">Bank batch or cheque number</Label>
+            <Input
+              id="payment_reference"
+              value={paymentRef}
+              onChange={(e) => setPaymentRef(e.target.value)}
+              placeholder="Optional"
+              maxLength={120}
+              data-testid="run-payment-reference-input"
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-4 border-t border-slate-200 dark:border-slate-800">
+            <Button type="button" variant="outline" onClick={() => setPayingRun(null)} disabled={isPending}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={isPending} data-testid="run-mark-paid-confirm">
+              {isPending ? 'Saving…' : 'Mark as paid'}
+            </Button>
+          </div>
+        </form>
+      </Modal>
 
       {/* Generate Run Modal */}
       <Modal

@@ -50,6 +50,10 @@ export async function cancelLeave(applicationId: string): Promise<CancelLeaveSta
   const { error } = await supabase.rpc('cancel_leave_application', { p_application_id: applicationId });
   if (error) {
     if (error.message.includes('APPLICATION_NOT_APPROVED')) return { error: 'Only an approved application can be cancelled.' };
+    // Audit HR-04
+    if (error.message.includes('LEAVE_ALREADY_STARTED')) {
+      return { error: 'This leave has already started. Ask HR, the principal or the owner to cancel it.' };
+    }
     if (error.message.includes('FORBIDDEN')) return { error: 'You do not have permission to cancel this application.' };
     return { error: 'Could not cancel this application.' };
   }

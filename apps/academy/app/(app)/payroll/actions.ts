@@ -83,6 +83,8 @@ export type PayrollRunRow = {
   generated_at: string;
   approved_at: string | null;
   locked_at: string | null;
+  paid_on?: string | null;
+  payment_reference?: string | null;
 };
 
 export type PayrollRunLineRow = {
@@ -126,6 +128,11 @@ function parseDbError(e: unknown): string {
     if (msg.includes('uq_salary_component_tenant_code')) return 'A salary component with that code already exists.';
     if (msg.includes('row-level security')) return 'Your role cannot make this change.';
     if (msg.includes('RUN_NOT_APPROVED')) return 'Submit the run and approve it before locking.';
+    if (msg.includes('RUN_ALREADY_PAID')) return 'This payroll run is already marked paid.';
+    if (msg.includes('RUN_NOT_LOCKED')) return 'Approve and lock the run before recording its payment.';
+    if (msg.includes('PAID_DATE_IN_FUTURE')) return 'The payment date cannot be in the future.';
+    if (msg.includes('PAID_DATE_BEFORE_PERIOD')) return 'The payment date cannot be before the month the run is for.';
+    if (msg.includes('FORBIDDEN')) return 'Your role cannot do this.';
     if (msg.includes('calc_pct_check') || msg.includes('exemption_cap_pct_check')) return 'Percentages must be between 0 and 100.';
     if (msg.includes('calc_value_paisa_check')) return 'The amount cannot be negative.';
     if (msg.includes('check constraint')) return 'One of the values is out of range.';
@@ -582,6 +589,8 @@ export async function getPayrollRuns(campusId: string | null): Promise<PayrollRu
       generated_at,
       approved_at,
       locked_at,
+      paid_on,
+      payment_reference,
       campus:campus_id (name)
     `)
     .order('period_month', { ascending: false });
@@ -611,6 +620,8 @@ export async function getPayrollRuns(campusId: string | null): Promise<PayrollRu
     generated_at: row.generated_at,
     approved_at: row.approved_at,
     locked_at: row.locked_at,
+    paid_on: row.paid_on ?? null,
+    payment_reference: row.payment_reference ?? null,
   }));
 }
 
@@ -748,6 +759,26 @@ export async function lockPayrollRun(runId: string): Promise<ActionState> {
     });
     if (error) throw error;
     revalidatePath('/payroll/runs');
+    return { error: null, success: true };
+  } catch (e) {
+    return { error: parseDbError(e) };
+  }
+}
+
+// Audit FIN-07: a locked run is marked paid once the salaries have left the bank or the cash
+// box. The accounts then clear salaries payable against the bank.
+export async function markPayrollRunPaid(runId: string, paidOn: string, reference: string): Promise<ActionState> {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(paidOn)) return { error: 'Choose the date the salaries were paid.' };
+  const supabase = await supabaseServer();
+  try {
+    const { error } = await supabase.rpc('mark_payroll_run_paid', {
+      p_run_id: runId,
+      p_paid_on: paidOn,
+      p_reference: reference.trim() || undefined,
+    });
+    if (error) throw error;
+    revalidatePath('/payroll/runs');
+    revalidatePath(`/payroll/runs/${runId}`);
     return { error: null, success: true };
   } catch (e) {
     return { error: parseDbError(e) };

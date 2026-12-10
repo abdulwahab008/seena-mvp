@@ -306,8 +306,10 @@ test('an owner covers an absent teacher\'s period, then a cancelled leave flags 
   await history.getByTestId('history-csv').click();
   expect((await csv).suggestedFilename()).toMatch(/^covers-.+\.csv$/);
 
-  // AC #4: the absent teacher, in a separate browser context, cancels
-  // their own already-approved leave for this date.
+  // AC #4: the approved leave for this date is cancelled. The leave has
+  // already started (its date is the Monday of this week), so since audit
+  // HR-04 the teacher can no longer cancel it themself: they are told to
+  // ask HR, and the owner cancels it from the staff leave roster.
   const teacherContext = await browser.newContext();
   const teacherPage = await teacherContext.newPage();
   await teacherPage.goto('/login');
@@ -320,13 +322,23 @@ test('an owner covers an absent teacher\'s period, then a cancelled leave flags 
   await teacherPage.goto('/leave');
   await teacherPage.waitForLoadState('networkidle');
   await expect(teacherPage.getByTestId(`leave-app-status-CASUAL-${SUB_DATE}`)).toHaveText('approved');
-  await teacherPage.getByTestId(`leave-cancel-${leaveAppId}`).click();
-  await expect(teacherPage.getByText('Application cancelled.')).toBeVisible();
+  await expect(teacherPage.getByTestId(`leave-started-${leaveAppId}`)).toBeVisible();
+  await expect(teacherPage.getByTestId(`leave-cancel-${leaveAppId}`)).toHaveCount(0);
+
+  await page.goto('/leave');
+  await page.waitForLoadState('networkidle');
+  await page.getByRole('button', { name: 'Staff Leave Roster' }).click();
+  await page.getByTestId(`roster-cancel-${leaveAppId}`).click();
+  await page.getByTestId('confirm-action').click();
+  await expect(page.getByText('Application cancelled successfully.')).toBeVisible();
+
+  await teacherPage.reload();
+  await teacherPage.waitForLoadState('networkidle');
   await expect(teacherPage.getByTestId(`leave-app-status-CASUAL-${SUB_DATE}`)).toHaveText('cancelled');
 
   // AC4: the substitution built against that date is never deleted — it
   // surfaces on the review worklist instead.
-  await page.reload();
+  await page.goto('/academic-setup/substitutions');
   await page.waitForLoadState('networkidle');
   await expect(page.getByTestId('sub-review-worklist')).toBeVisible();
   await expect(page.getByTestId('sub-review-worklist')).toContainText(absentName);

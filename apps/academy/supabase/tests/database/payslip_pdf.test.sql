@@ -29,9 +29,9 @@ values (:'tenant_a', :'campus_a', :'staff1', 'loan', 10000000, 1000000, '2026-08
 
 select set_config('request.jwt.claims', '', true);
 select public.generate_payroll_run(:'campus_a'::uuid, '2026-08-01'::date) as run_a \gset
-insert into public.payroll_run_line_component (line_id, component_id, code, name_en, component_type, amount_paisa, is_taxable)
-select l.id, (select c.id from public.salary_component c where c.tenant_id = :'tenant_a' order by c.code limit 1), 'BASIC', 'Basic', 'earning', l.basic_paisa, true
-  from public.payroll_run_line l where l.payroll_run_id = :'run_a';
+-- The run itemises each line into the school's standard components. (This fixture used to add a
+-- component row by hand: a run for a month earlier than the day the standard components were first
+-- added had none. Since audit step 1.14 they apply to any month.)
 select id as line1 from public.payroll_run_line where payroll_run_id = :'run_a' and staff_id = :'staff1' \gset
 select id as line2 from public.payroll_run_line where payroll_run_id = :'run_a' and staff_id = :'staff2' \gset
 
@@ -57,7 +57,11 @@ select set_config('request.jwt.claims', json_build_object('role', 'authenticated
   'campus_ids', json_build_array(:'campus_a'))::text, true);
 select is((select count(*)::int from public.payslip_run_lines(:'run_a'::uuid)), 2, 'a locked run lists a line for each of its two employees');
 select public.payslip_payload(:'line1'::uuid) as payload1 \gset
-select is(jsonb_array_length(:'payload1'::jsonb -> 'earnings'), 1, 'the payslip itemises earnings');
+select ok(
+  jsonb_array_length(:'payload1'::jsonb -> 'earnings') > 1
+  and exists (select 1 from jsonb_array_elements(:'payload1'::jsonb -> 'earnings') e where e ->> 'code' = 'BASIC' and (e ->> 'amount_paisa')::bigint = 8000000),
+  'the payslip itemises earnings'
+);
 select is(:'payload1'::jsonb ->> 'net_in_words', public.amount_in_words((:'payload1'::jsonb ->> 'net_paisa')::bigint), 'net pay is printed in words as well as figures');
 select is((:'payload1'::jsonb ->> 'loan_outstanding_paisa')::bigint, 9000000::bigint, 'the outstanding loan balance is shown, after this run''s installment');
 

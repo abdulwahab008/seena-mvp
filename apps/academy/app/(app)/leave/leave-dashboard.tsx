@@ -38,6 +38,8 @@ import { ApplicationList, type ApplicationRow } from './application-list';
 import { ApprovalQueue, type PendingRow } from './approval-queue';
 import { cancelLeave, initializeStandardLeavePolicies, toggleLeavePolicyActive } from './actions';
 import { LeavePolicyModal } from './leave-policy-modal';
+import { useConfirm } from '@/components/use-confirm';
+import { todayPk } from '@/lib/dates';
 
 export type LeaveRosterRow = {
   id: string;
@@ -174,7 +176,21 @@ export function LeaveDashboard({
     });
   };
 
-  const handleCancelApplication = (applicationId: string) => {
+  const [ask, confirmDialog] = useConfirm();
+  const handleCancelApplication = async (row: LeaveRosterRow) => {
+    const applicationId = row.id;
+    // Audit HR-04: say what cancelling does before it happens.
+    const started = row.from_date <= todayPk();
+    const ok = await ask({
+      title: `Cancel the leave${row.staff?.full_name ? ` for ${row.staff.full_name}` : ''}, ${row.from_date} to ${row.to_date}?`,
+      description: started
+        ? 'This leave has already started. Cancel it only if it was not taken. The days go back to the balance and the "on leave" marks on the staff register for these dates are removed.'
+        : 'The days go back to the leave balance.',
+      confirmLabel: 'Cancel the leave',
+      cancelLabel: 'Keep the leave',
+      destructive: true,
+    });
+    if (!ok) return;
     setCancellingId(applicationId);
     startCancelTransition(async () => {
       const res = await cancelLeave(applicationId);
@@ -240,6 +256,7 @@ export function LeaveDashboard({
 
   return (
     <div className="space-y-6">
+      {confirmDialog}
       {/* Page Header */}
       <PageHeader
         title="Leave"
@@ -455,9 +472,10 @@ export function LeaveDashboard({
                               type="button"
                               variant="outline"
                               size="sm"
-                              onClick={() => handleCancelApplication(row.id)}
+                              onClick={() => handleCancelApplication(row)}
                               disabled={cancellingId === row.id}
                               className="text-xs h-7 text-destructive hover:bg-destructive/10"
+                              data-testid={`roster-cancel-${row.id}`}
                             >
                               {cancellingId === row.id ? 'Cancelling…' : 'Cancel'}
                             </Button>

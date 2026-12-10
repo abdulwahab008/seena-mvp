@@ -9,16 +9,20 @@ test('the statutory report lists EOBI and tax per staff member with totals and a
   const o = await userClient(owner.email);
   const { data: runId, error } = await o.rpc('generate_payroll_run', { p_campus_id: campusId, p_period_date: '2026-08-01' });
   expect(error).toBeNull();
+  // The run itemises the line into the school's standard components, EOBI included. (This spec
+  // used to add the two EOBI rows by hand: a run for a month earlier than the day the standard
+  // components were first added had none. Since audit step 1.14 they apply to any month.)
   const { data: line } = await db.from('payroll_run_line').select('id').eq('payroll_run_id', runId as string).single();
-  await db.from('payroll_run_line_component').insert([
-    { line_id: line!.id, code: 'EOBI_EE', name_en: 'EOBI Employee', component_type: 'deduction', amount_paisa: 26000, is_taxable: false },
-    { line_id: line!.id, code: 'EOBI_ER', name_en: 'EOBI Employer', component_type: 'employer_contribution', amount_paisa: 130000, is_taxable: false },
+  const { data: eobi } = await db.from('payroll_run_line_component').select('code, amount_paisa').eq('line_id', line!.id).in('code', ['EOBI_EE', 'EOBI_ER']).order('code');
+  expect(eobi).toEqual([
+    { code: 'EOBI_EE', amount_paisa: 26000 },
+    { code: 'EOBI_ER', amount_paisa: 130000 },
   ]);
 
   await signInAs(page, owner.email);
   await page.goto('/payroll/statutory');
-  await expect(page.getByRole('columnheader', { name: 'EOBI Employee' })).toBeVisible();
-  await expect(page.getByRole('columnheader', { name: 'EOBI Employer (school)' })).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: 'EOBI Employee Contribution' })).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: 'EOBI Employer Contribution (school)' })).toBeVisible();
   await expect(page.getByTestId('statutory-row')).toContainText('PKR 260.00');
 
   const csv = await page.request.get(`/api/payroll/statutory?run=${runId}`);

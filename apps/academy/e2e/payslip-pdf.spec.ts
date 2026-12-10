@@ -21,10 +21,15 @@ test('payslips are generated for a locked run and guarded for everyone else', as
   expect(genErr).toBeNull();
   const { data: lines } = await db.from('payroll_run_line').select('id, staff_id').eq('payroll_run_id', runId as string);
   const lineOf = (staffId: string) => lines!.find((l) => l.staff_id === staffId)!.id;
-  const { data: comp } = await db.from('salary_component').select('id').eq('tenant_id', tenantId).limit(1).single();
-  await db.from('payroll_run_line_component').insert(
-    lines!.map((l) => ({ line_id: l.id, component_id: comp!.id, code: 'BASIC', name_en: 'Basic', component_type: 'earning', amount_paisa: 7000000, is_taxable: true })),
-  );
+  // The run itemises each line into the school's standard components. (This spec used to add a
+  // Basic row by hand: a run for a month earlier than the day the standard components were first
+  // added had none. Since audit step 1.14 they apply to any month.)
+  const { count: basics } = await db
+    .from('payroll_run_line_component')
+    .select('id', { count: 'exact', head: true })
+    .in('line_id', lines!.map((l) => l.id))
+    .eq('code', 'BASIC');
+  expect(basics).toBe(2);
 
   await signInAs(page, owner.email);
   const draft = await page.request.post(`/api/payroll/runs/${runId}/payslips`);
