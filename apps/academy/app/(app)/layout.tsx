@@ -16,6 +16,7 @@ import { ImpersonationEnded } from './impersonation-ended';
 import { SectionTabs } from './section-tabs';
 import { Sidebar } from './sidebar';
 import { PORTAL_HOME } from '@/lib/portal/pages';
+import { HOSTEL_MENU_ROLES, actsAsFor } from '@/lib/navigation';
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireSession();
@@ -80,6 +81,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { data: resolved, error: featureError },
     { data: myStaff },
     { data: inboxRows },
+    { data: namedWarden },
   ] = await Promise.all([
     imp ? supabase.from('app_user').select('full_name').eq('user_id', imp.sub).maybeSingle() : Promise.resolve({ data: null }),
     supabase.from('user_campus').select('campus_id').eq('user_id', user.id).eq('is_active', true),
@@ -91,6 +93,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     supabase.from('staff').select('id').eq('user_id', user.id).maybeSingle(),
     // Audit UX-04: what waits for this person's decision. A failure here costs the badge, not the page.
     featureClient.rpc('approvals_inbox'),
+    // Audit HR-15: a teacher named as the warden of a hostel block is shown the hostel pages.
+    // Not asked for the roles that see them anyway. A failure costs the menu entries, not the page.
+    HOSTEL_MENU_ROLES.includes(appUser.app_role) ? Promise.resolve({ data: false }) : featureClient.rpc('am_i_hostel_warden'),
   ]);
 
   // The banner is built before the campus gate below so it renders on that
@@ -136,7 +141,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // failed resolve falls back to the last-known-good set rather than blacking
   // out every optional module. Hiding a nav item is presentation only — each
   // gated module is enforced by its own RLS policy and write trigger.
-  const navState = { setupFinished: !!tenant?.setup_finished_at, hasStaffRecord: !!myStaff };
+  const navState = { setupFinished: !!tenant?.setup_finished_at, hasStaffRecord: !!myStaff, actsAs: actsAsFor({ namedHostelWarden: namedWarden === true }) };
   // Null when no queue is routed to this person: the header then shows no inbox at all.
   const inbox = buildInbox(inboxRows);
   const approvalsWaiting = inbox.length > 0 ? inboxTotal(inbox) : null;
@@ -163,7 +168,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           approvalsWaiting={approvalsWaiting}
         />
         <main className="mx-auto w-full max-w-[90rem] flex-1 px-4 py-6 sm:px-6 lg:px-8">
-          <SectionTabs role={appUser.app_role} features={features} />
+          <SectionTabs role={appUser.app_role} features={features} actsAs={navState.actsAs} />
           {children}
         </main>
       </div>

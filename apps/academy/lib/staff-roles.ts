@@ -14,6 +14,8 @@ export const STAFF_ROLE_OPTIONS = [
   { value: 'hr_manager', label: 'HR Manager' },
   { value: 'librarian', label: 'Librarian' },
   { value: 'transport_manager', label: 'Transport Manager' },
+  { value: 'storekeeper', label: 'Storekeeper' },
+  { value: 'hostel_warden', label: 'Hostel Warden' },
   { value: 'nurse', label: 'Nurse' },
   { value: 'super_admin', label: 'Super Admin (every campus)' },
 ] as const;

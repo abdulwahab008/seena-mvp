@@ -8,13 +8,17 @@ import { pkr } from '@/lib/rpc-action';
 import { SaleForm, type SaleItem } from './sale-form';
 import { grantPackageItem, returnItemAction } from './actions';
 import { AutoSubmit } from '@/components/ui/auto-submit';
+import { getCurrentActor } from '@/lib/hr/current-role';
+import { canSellAtCounter, VIEW_ONLY_COUNTER } from '@/lib/stores-access';
 
 type SearchParams = { gr?: string };
 
 export default async function SalesPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const sp = await searchParams;
   const supabase = await supabaseServer();
-  const gr = (sp.gr ?? '').trim();
+  // Which forms to show. create_sale() and return_sale_items() make the same decision (lib/stores-access.ts).
+  const sells = canSellAtCounter((await getCurrentActor())?.role);
+  const gr = sells ? (sp.gr ?? '').trim() : '';
 
   const { data: student } = gr
     ? await supabase.from('student').select('id, name_en, gr_number').eq('gr_number', gr).maybeSingle()
@@ -42,6 +46,13 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
         description="Sell uniforms and books against the student. Cash goes on the cash book; charge-to-fee goes on the student's next challan as uniform and books. Receipts are numbered without gaps and are never edited; a return is a credit note."
       />
 
+      {!sells && (
+        <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground" data-testid="counter-view-only">
+          {VIEW_ONLY_COUNTER}
+        </p>
+      )}
+      {sells && (
+      <>
       <Card>
         <CardHeader>
           <CardTitle className="text-base">New sale</CardTitle>
@@ -105,6 +116,8 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
           />
         </CardContent>
       </Card>
+      </>
+      )}
 
       <Card>
         <CardHeader>

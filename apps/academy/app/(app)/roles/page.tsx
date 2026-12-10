@@ -1,54 +1,45 @@
-import { ShieldCheck } from 'lucide-react';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
-import { EmptyState } from '@/components/ui/empty-state';
+import { allRows } from '@/lib/supabase/all-rows';
+import { schoolFeatureState } from '@/lib/features-server';
+import { everyoneReach, staffRoleReach } from '@/lib/role-reach';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
-import { RolesView, type CustomRole, type PermissionOption } from './roles-view';
+import { EarlierCustomRoles, type CustomRole } from './roles-view';
 
+/**
+ * What each role can open (audit finding HR-07).
+ *
+ * This page used to let a school create "custom roles" from a list of permissions. The app decides
+ * what a person may do from their built-in role, in the menu and in the database, so a custom role
+ * changed nothing, and there was no screen to give one to anybody. Offering it told a principal
+ * they had restricted someone when they had not. The page now shows what the built-in roles
+ * actually open, which is what someone choosing a role for a new member of staff needs to see.
+ *
+ * Custom roles made earlier are listed so they can be removed. The database functions behind them
+ * are untouched (supabase/migrations/20260801100000_custom_role_creation.sql).
+ */
 export default async function RolesPage() {
   const supabase = await supabaseServer();
-
-  // The caller's own effective permissions are the picker's universe, and
-  // create_custom_role re-checks the same set server-side — the picker
-  // narrowing the list is only there so nobody is offered a checkbox that is
-  // going to be refused.
-  const { data: grantable } = await supabase.rpc('my_effective_permissions');
-  const grantableCodes = (grantable ?? []) as string[];
-
-  if (!grantableCodes.includes('role.manage')) {
-    return (
-      <div className="space-y-6">
-        <PageHeader title="Roles" description="Custom roles for posts that are not one of the built-in roles." />
-        <EmptyState
-          icon={ShieldCheck}
-          title="You cannot manage roles"
-          description="Only someone with the Create and edit roles permission can add or change a custom role. Ask your Owner or Principal."
-          data-testid="roles-forbidden"
-        />
-      </div>
-    );
-  }
-
-  const [{ data: permissions }, { data: roles }] = await Promise.all([
-    supabase.from('permission').select('code, module, label').order('module').order('code'),
-    supabase
-      .from('role')
-      .select('id, code, name, is_system, role_permission(permission_code)')
-      .not('tenant_id', 'is', null)
-      .is('deleted_at', null)
-      .order('is_system', { ascending: false })
-      .order('name'),
+  const [{ features, known }, people, { data: custom }] = await Promise.all([
+    schoolFeatureState(),
+    // Staff logins only: parents and students have accounts too, and far more of them.
+    allRows((from, to) => supabase.rpc('list_user_accounts').not('app_role', 'in', '(parent,student,none)').order('user_id').range(from, to)),
+    supabase.from('role').select('id, code, name, role_permission(permission_code)').not('tenant_id', 'is', null).eq('is_system', false).is('deleted_at', null).order('name'),
   ]);
 
-  const allRoles = (roles ?? []).map((r) => ({
+  const holders = new Map<string, number>();
+  for (const p of people.data ?? []) if (p.active) holders.set(p.app_role, (holders.get(p.app_role) ?? 0) + 1);
+
+  const roles = staffRoleReach(known ? features : undefined);
+  const forEveryone = everyoneReach(known ? features : undefined);
+
+  const customRoles: CustomRole[] = (custom ?? []).map((r) => ({
     id: r.id as string,
     code: r.code as string,
     name: r.name as string,
-    isSystem: r.is_system as boolean,
-    permissions: ((r.role_permission ?? []) as { permission_code: string }[]).map((p) => p.permission_code),
+    permissions: ((r.role_permission ?? []) as { permission_code: string }[]).length,
   }));
-
-  const customRoles: CustomRole[] = allRoles.filter((r) => !r.isSystem);
-
   const counts = await Promise.all(
     customRoles.map(async (r) => {
       const { data } = await supabase.rpc('custom_role_holder_count', { p_role_id: r.id });
@@ -57,14 +48,62 @@ export default async function RolesPage() {
   );
 
   return (
-    <div className="space-y-6">
-      <RolesView
-        permissions={(permissions ?? []) as PermissionOption[]}
-        grantable={grantableCodes}
-        roles={customRoles}
-        systemRoles={allRoles.filter((r) => r.isSystem).map((r) => ({ id: r.id, name: r.name }))}
-        holderCounts={Object.fromEntries(counts)}
+    <div className="space-y-6" data-testid="roles-view">
+      <PageHeader
+        title="Roles"
+        description="What each role can open. A person has one role; you choose it when you invite them, and can change it on the Users page."
+        actions={
+          <Link href="/users" className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-muted" data-testid="roles-to-users">
+            Go to Users
+          </Link>
+        }
       />
+
+      <p className="text-sm text-muted-foreground" data-testid="roles-everyone">
+        Every member of staff has: {forEveryone.join(', ')}. The table lists what each role opens beyond that. A role limited to a campus sees only that campus.
+      </p>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        {roles.map((r) => (
+          <Card key={r.role} data-testid={`role-reach-${r.role}`}>
+            <CardHeader className="pb-2">
+              <CardTitle className="flex items-baseline justify-between gap-3 text-base">
+                <span>{r.label}</span>
+                <span className="text-xs font-normal text-muted-foreground" data-testid={`role-people-${r.role}`}>
+                  {holders.get(r.role) ?? 0} {(holders.get(r.role) ?? 0) === 1 ? 'person' : 'people'}
+                </span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2 text-sm">
+              {r.areas.length === 0 ? (
+                <p className="text-muted-foreground">Nothing beyond what every member of staff has.</p>
+              ) : (
+                <>
+                  <p className="text-muted-foreground">
+                    {r.pageCount} {r.pageCount === 1 ? 'page' : 'pages'} in {r.areas.map((a) => a.label).join(', ')}.
+                  </p>
+                  <details>
+                    <summary className="cursor-pointer text-primary">Show the pages</summary>
+                    <ul className="mt-2 space-y-1" data-testid={`role-pages-${r.role}`}>
+                      {r.areas.map((a) => (
+                        <li key={a.id}>
+                          <span className="font-medium">{a.label}:</span> {a.pages.join(', ')}
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                </>
+              )}
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      <p className="text-sm text-muted-foreground">
+        If a post at your school does not fit any of these, tell Classora support which post is missing. New roles are added for every school, as Storekeeper and Hostel Warden were.
+      </p>
+
+      {customRoles.length > 0 && <EarlierCustomRoles roles={customRoles} holderCounts={Object.fromEntries(counts)} />}
     </div>
   );
 }

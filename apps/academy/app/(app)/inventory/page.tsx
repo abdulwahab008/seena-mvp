@@ -8,12 +8,15 @@ import { STOCK_REASON_CODES } from '@/lib/validation';
 import { createItem, createStore, postStockTake, receiveStock, transferStock, updateItem } from './actions';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { allRows } from '@/lib/supabase/all-rows';
+import { getCurrentActor } from '@/lib/hr/current-role';
+import { canKeepStock, canMoveStock, VIEW_ONLY_STOCK } from '@/lib/stores-access';
 
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 
 export default async function InventoryPage() {
   const supabase = await supabaseServer();
-  const [stores, items, onHand, classes, subjects, campuses, alerts] = await Promise.all([
+  const [actor, stores, items, onHand, classes, subjects, campuses, alerts] = await Promise.all([
+    getCurrentActor(),
     supabase.from('inv_store').select('id, name, campus_id, campus:campus_id(name)').order('name'),
     // Both in full: an item (or its count in a store) past the first 1,000 rows read as "none in stock".
     allRows((from, to) =>
@@ -25,6 +28,9 @@ export default async function InventoryPage() {
     supabase.from('campus').select('id, name').eq('status', 'active').order('name'),
     supabase.from('inv_reorder_alert').select('store_id, item_id, on_hand, reorder_level').is('resolved_at', null),
   ]);
+  // Which forms to show. The database functions behind them make the same decision (lib/stores-access.ts).
+  const keepsStock = canKeepStock(actor?.role);
+  const movesStock = canMoveStock(actor?.role);
   const storeRows = stores.data ?? [];
   const itemRows = items.data ?? [];
   const balance = new Map((onHand.data ?? []).map((r) => [`${r.store_id}:${r.item_id}`, r]));
@@ -42,7 +48,7 @@ export default async function InventoryPage() {
       {storeRows.length === 0 && (
         <Card>
           <CardContent className="pt-6 text-sm text-muted-foreground" data-testid="no-store">
-            No store has been set up yet. Create one for a campus below.
+            No store has been set up yet.{keepsStock ? ' Create one for a campus below.' : ''}
           </CardContent>
         </Card>
       )}
@@ -94,7 +100,13 @@ export default async function InventoryPage() {
         </Card>
       ))}
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      {!keepsStock && (
+        <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground" data-testid="stock-view-only">
+          {VIEW_ONLY_STOCK}
+        </p>
+      )}
+      {keepsStock && (
+      <div className="grid gap-6 lg:grid-cols-2" data-testid="stock-forms">
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Add an item</CardTitle>
@@ -165,7 +177,7 @@ export default async function InventoryPage() {
               />
             </CardContent>
           </Card>
-          {storeRows.length > 1 && (
+          {movesStock && storeRows.length > 1 && (
             <Card>
               <CardHeader>
                 <CardTitle className="text-base">Move stock between stores</CardTitle>
@@ -221,6 +233,7 @@ export default async function InventoryPage() {
           </Card>
         </div>
       </div>
+      )}
     </div>
   );
 }

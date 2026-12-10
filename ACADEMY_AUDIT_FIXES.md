@@ -26,10 +26,10 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 | | Critical | High | Medium | Low | Total |
 | --- | --- | --- | --- | --- | --- |
 | Findings | 4 | 41 | 66 | 28 | 139 |
-| Fixed | 3 | 32 | 20 | 7 | 62 |
+| Fixed | 3 | 32 | 22 | 7 | 64 |
 | Partial | 0 | 6 | 6 | 0 | 12 |
 | Needs owner | 1 | 1 | 1 | 0 | 3 |
-| Open | 0 | 2 | 39 | 21 | 62 |
+| Open | 0 | 2 | 37 | 21 | 60 |
 
 ## Phase 0: stop-ship fixes
 
@@ -242,8 +242,8 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 | # | Id | Sev. | Finding | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
 | 80 | HR-06 (ARCH-05) | Medium | Module switches hide menus but enforce almost nothing | Fixed | Step 2.27. Every table of Transport, Expenses and Homework (36 tables, was 4) now hides its rows and refuses a signed-in user's writes while the module is off, through the API and through the functions behind the screens (`20270112010000_audit_module_switches.sql`, `app.gate_module_tables()`). Each module's pages show a "switched off" screen for staff, parents and students (`<FeatureGate>`, `lib/module-switches.ts`); the parent and student menus leave the module out. Transport reminders, the not-dropped check and the monthly transport fee skip a switched-off school. Withdrawal, year rollover, merging duplicate students and setting up the chart of accounts are not blocked by a switched-off module (the last two were, before). Nothing is deleted. Tests: `audit_module_switches.test.sql` (46), `lib/module-switches.test.ts`, `e2e/module-switched-off.spec.ts`. Guide: `apps/academy/docs/modules.md`. Not changed, owner decision: a school with no plan still has all three modules on. |
-| 81 | HR-07 | Medium | Custom roles do nothing and cannot be assigned | Open |  |
-| 86 | HR-15 | Medium | Menu and function roles disagree; no storekeeper or warden role | Open |  |
+| 81 | HR-07 | Medium | Custom roles do nothing and cannot be assigned | Fixed | Step 2.27. The custom roles screen made roles out of a list of permissions that nothing in the app reads (only two of them are ever checked), and there was no screen to give one to anyone. The Roles page no longer offers to create or edit them. It now shows, for each built-in role, how many people hold it and which pages it opens, drawn from the same list the menu uses and leaving out modules the school has switched off (`lib/role-reach.ts`). A school that made custom roles earlier still sees them at the bottom and can remove them. The database functions behind custom roles are unchanged. Decision taken: removed from the screen, not made to work; making them work means rewriting every access rule to read permissions and is a product decision. Tests: `lib/role-reach.test.ts`, `e2e/roles-screen.spec.ts` (the earlier custom-role browser test, renamed and rewritten). Guide: `docs/roles.md`. |
+| 86 | HR-15 | Medium | Menu and function roles disagree; no storekeeper or warden role | Fixed | Step 2.27. Two new roles, Storekeeper and Hostel Warden (`20270112020000_audit_new_roles_enum.sql`, `20270112030000_audit_storekeeper_and_warden.sql`). A storekeeper keeps stock, moves it between stores and sells at the counter at their own campus; not purchase approval, shop settings or profit. A hostel warden runs the hostel at their own campus; not hostel fees or the set-up of blocks and rooms. Both can be given on invite, on the Users page and in the staff import sheet. The menu now follows the database for the hostel, the library and the stores (`lib/navigation.ts`): pages that only refused a role are no longer offered to it (accountant in the hostel other than fees, vice principal in the library other than the shelf stock audit), pages that already worked are now shown (receptionist: hostel visitors; admissions officer: counter sales; librarian: stores). A principal or vice principal sees stock and counter pages without the forms that failed for them (`lib/stores-access.ts`). A teacher named as the warden of a block is shown the hostel pages. Nobody gained database access except holders of the two new roles. Tests: `audit_storekeeper_and_warden.test.sql` (63 checks), `lib/navigation.test.ts`, `lib/stores-access.test.ts`, `e2e/storekeeper-and-warden.spec.ts`. Guide: `docs/roles.md`. |
 
 ### Step 2.28: Staging, migrations, documentation, legacy app
 

@@ -43,6 +43,8 @@ const ROLE_WORDS: Record<string, StaffRole> = {
   'hr manager': 'hr_manager',
   librarian: 'librarian',
   'transport manager': 'transport_manager',
+  storekeeper: 'storekeeper',
+  'hostel warden': 'hostel_warden',
   nurse: 'nurse',
   // How schools also write them.
   vp: 'vice_principal',
@@ -62,6 +64,13 @@ const ROLE_WORDS: Record<string, StaffRole> = {
   'transport incharge': 'transport_manager',
   'transport in charge': 'transport_manager',
   'library incharge': 'librarian',
+  'store keeper': 'storekeeper',
+  'store incharge': 'storekeeper',
+  'store in charge': 'storekeeper',
+  shopkeeper: 'storekeeper',
+  warden: 'hostel_warden',
+  'hostel incharge': 'hostel_warden',
+  'hostel in charge': 'hostel_warden',
 };
 
 /** "Exams Controller", "exam-controller" and "Exam Controller" read the same: no punctuation, no plural s. */

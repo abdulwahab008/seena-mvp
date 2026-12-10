@@ -158,14 +158,14 @@ export function AppHeader({
   const [drawer, setDrawer] = React.useState(false);
   const pathname = usePathname();
   const pages = React.useMemo(() => {
-    const forRole = navSectionsForRole(NAV_SECTIONS, role);
+    const forRole = navSectionsForRole(NAV_SECTIONS, role, navState?.actsAs);
     const sections = features ? visibleNavSections(forRole, features) : forRole;
     return sections.flatMap((s) =>
       s.items.flatMap((i) =>
         i.tabs ? i.tabs.map((t) => ({ href: t.href, label: t.label, section: i.label })) : [{ href: i.href, label: i.label, section: s.label }],
       ),
     );
-  }, [role, features]);
+  }, [role, features, navState?.actsAs]);
 
   // A drawer that survives navigation hides the page the user just asked for.
   React.useEffect(() => setDrawer(false), [pathname]);

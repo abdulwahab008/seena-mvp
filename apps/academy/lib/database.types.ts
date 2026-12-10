@@ -53117,6 +53117,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      am_i_hostel_warden: { Args: Record<PropertyKey, never>; Returns: boolean }
       resolved_features: { Args: { p_tenant_id?: string }; Returns: Json }
       restore_record: {
         Args: { p_id: string; p_table: string }
@@ -54936,6 +54937,8 @@ export type Database = {
         | 'parent'
         | 'student'
         | 'nurse'
+        | 'storekeeper'
+        | 'hostel_warden'
       application_status:
         | 'submitted'
         | 'under_review'
@@ -55534,6 +55537,8 @@ export const Constants = {
         'parent',
         'student',
         'nurse',
+        'storekeeper',
+        'hostel_warden',
       ],
       application_status: [
         'submitted',

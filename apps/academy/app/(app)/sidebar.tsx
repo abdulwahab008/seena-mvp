@@ -203,7 +203,7 @@ export function SidebarContent({
   reserveCloseSpace?: boolean;
 }) {
   const pathname = usePathname();
-  const forRole = arrangeNav(navSectionsForRole(NAV_SECTIONS, role), navState);
+  const forRole = arrangeNav(navSectionsForRole(NAV_SECTIONS, role, navState?.actsAs), navState);
   const sections = features ? visibleNavSections(forRole, features) : forRole;
   const [query, setQuery] = React.useState('');
   const q = query.trim().toLowerCase();

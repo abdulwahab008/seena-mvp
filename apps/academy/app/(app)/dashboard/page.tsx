@@ -84,6 +84,11 @@ const QUICK_LINKS: { href: string; label: string; icon: typeof Home; collectorsO
   { href: '/leave', label: 'Staff leave', icon: CalendarClock, first: ['hr_manager'] },
   { href: '/admissions/enquiries', label: 'Enquiries', icon: ClipboardList, first: ['admissions_officer'] },
   { href: '/exams/datesheet', label: 'Exam schedule', icon: CalendarClock, first: ['exam_controller'] },
+  // The shop and the hostel (audit HR-15). Last in the list, so a role that already had six keeps them.
+  { href: '/inventory/sales', label: 'Sell at the counter', icon: Receipt, first: ['storekeeper'] },
+  { href: '/inventory', label: 'Stores and stock', icon: LayoutGrid, first: ['storekeeper'] },
+  { href: '/hostel/roll-call', label: 'Hostel roll call', icon: ClipboardCheck, first: ['hostel_warden'] },
+  { href: '/hostel/gate-passes', label: 'Gate passes', icon: BadgeCheck, first: ['hostel_warden'] },
 ];
 
 export default async function DashboardPage() {

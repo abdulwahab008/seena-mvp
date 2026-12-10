@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { readdirSync, existsSync } from 'node:fs';
 import path from 'node:path';
-import { NAV_SECTIONS, breadcrumbsFor, isPageHiddenFromRole, navSectionsForRole, type NavItem } from './navigation';
+import { NAV_SECTIONS, actsAsFor, breadcrumbsFor, isPageHiddenFromRole, navSectionsForRole, type NavItem } from './navigation';
+import { COUNTER_SELLERS, STOCK_KEEPERS } from './stores-access';
 
 /** Every page an item opens: its tabs, or the item itself. */
 const pages = (items: NavItem[]) => items.flatMap((i) => (i.tabs ? i.tabs.map((t) => t.href) : [i.href]));
@@ -50,7 +51,7 @@ describe('sidebar', () => {
 const ALL_ROLES = [
   'super_admin', 'owner', 'principal', 'vice_principal', 'admissions_officer', 'accountant', 'exam_controller',
   'head_of_department', 'class_teacher', 'subject_teacher', 'hr_manager', 'librarian', 'transport_manager',
-  'receptionist', 'nurse', 'parent', 'student', 'none',
+  'receptionist', 'nurse', 'storekeeper', 'hostel_warden', 'parent', 'student', 'none',
 ];
 
 describe('the Fees section', () => {
@@ -163,5 +164,74 @@ describe('breadcrumbs', () => {
   it('adds the page below it and links back up', () => {
     expect(breadcrumbsFor('/staff/reports/strength')).toEqual([{ label: 'Staff' }, { label: 'Staff Reports', href: '/staff/reports' }, { label: 'Staff strength' }]);
     expect(breadcrumbsFor('/staff/tickets/9b2f6c1e-1a2b-4c3d-8e9f-001122334455').at(-1)).toEqual({ label: 'Details' });
+  });
+});
+
+// Audit HR-15. Each list below is the one the database enforces (the function or row rule is
+// named beside it); supabase/tests/database/audit_storekeeper_and_warden.test.sql checks the
+// database's half. If the two are changed apart, a role is again shown pages that refuse it.
+describe('the menu offers the hostel, the library and the stores to the roles the database lets in', () => {
+  const hrefs = (role: string, actsAs: string[] = []) =>
+    navSectionsForRole(NAV_SECTIONS, role, actsAs).flatMap((s) => s.items.flatMap((i) => [i.href, ...(i.tabs?.map((t) => t.href) ?? [])]));
+  const who = (href: string) => ALL_ROLES.filter((role) => hrefs(role).includes(href)).sort();
+  const sorted = (roles: readonly string[]) => [...roles].sort();
+  const leadership = ['super_admin', 'owner', 'principal', 'vice_principal'];
+
+  it('hostel: leadership and the hostel warden (app.fn_hostel_staff), not the accountant', () => {
+    for (const href of ['/hostel', '/hostel/allocations', '/hostel/mess', '/hostel/roll-call', '/hostel/gate-passes', '/hostel/reports']) {
+      expect(who(href), href).toEqual(sorted([...leadership, 'hostel_warden']));
+    }
+  });
+
+  it('hostel fees: leadership and the accountant (app.fn_hostel_fee_staff), not the warden', () => {
+    expect(who('/hostel/fees')).toEqual(sorted([...leadership, 'accountant']));
+  });
+
+  it('hostel visitors: hostel staff and the receptionist at the gate (app.fn_visitor_staff)', () => {
+    expect(who('/hostel/visitors')).toEqual(sorted([...leadership, 'hostel_warden', 'receptionist']));
+  });
+
+  it('a teacher named as the warden of a block is shown the hostel warden\'s pages and nothing else new', () => {
+    const plain = hrefs('subject_teacher');
+    const asWarden = hrefs('subject_teacher', actsAsFor({ namedHostelWarden: true }));
+    expect(plain).not.toContain('/hostel/roll-call');
+    expect(asWarden.filter((h) => !plain.includes(h)).sort()).toEqual(hrefs('hostel_warden').filter((h) => h.startsWith('/hostel')).sort());
+    expect(actsAsFor({ namedHostelWarden: false })).toEqual([]);
+  });
+
+  it('library: the roles of app.fn_library_staff, which a vice principal is not', () => {
+    for (const href of ['/library/dashboard', '/library/titles', '/library/copies', '/library/circulation', '/library/reservations', '/library/write-offs']) {
+      expect(who(href), href).toEqual(sorted(['super_admin', 'owner', 'principal', 'librarian']));
+    }
+    // The accountant takes the money for a fine (settle_library_fines).
+    expect(who('/library/fines')).toEqual(sorted(['super_admin', 'owner', 'principal', 'librarian', 'accountant']));
+    // A shelf check only reads the copies of a campus, which the database lets a vice principal do.
+    expect(who('/library/stock-audit')).toEqual(sorted(['super_admin', 'owner', 'principal', 'librarian', 'vice_principal']));
+    expect(hrefs('vice_principal').filter((h) => h.startsWith('/library'))).toEqual(['/library/stock-audit']);
+  });
+
+  it('stores: everyone who keeps stock sees it, and everyone who sells sees the counter', () => {
+    for (const role of STOCK_KEEPERS) {
+      expect(hrefs(role), role).toEqual(expect.arrayContaining(['/inventory', '/inventory/movements', '/purchasing/orders']));
+    }
+    for (const role of COUNTER_SELLERS) expect(hrefs(role), role).toContain('/inventory/sales');
+    // Stock is not the admissions officer's, and the counter is not the librarian's.
+    expect(hrefs('admissions_officer')).not.toContain('/inventory');
+    expect(hrefs('librarian')).not.toContain('/inventory/sales');
+  });
+
+  it('gives the storekeeper the stores and the counter, and nothing of finance, staff or exams', () => {
+    const shown = hrefs('storekeeper');
+    expect(shown).toEqual(expect.arrayContaining(['/inventory', '/inventory/sales', '/inventory/movements', '/purchasing', '/purchasing/orders']));
+    for (const href of ['/inventory/profit', '/inventory/dashboard', '/payroll/runs', '/accounts', '/expenses/vouchers', '/users', '/hostel', '/library/circulation']) {
+      expect(shown, href).not.toContain(href);
+    }
+    const sections = navSectionsForRole(NAV_SECTIONS, 'storekeeper').map((s) => s.id);
+    for (const id of ['fees', 'payroll', 'exams', 'staff-admin']) expect(sections, id).not.toContain(id);
+  });
+
+  it('gives the hostel warden the hostel, and nothing of finance or the stores', () => {
+    const shown = hrefs('hostel_warden');
+    for (const href of ['/hostel/fees', '/inventory', '/payroll/runs', '/accounts', '/users', '/library/circulation']) expect(shown, href).not.toContain(href);
   });
 });
