@@ -3,13 +3,20 @@ import { supabaseServiceRole } from '@/lib/supabase/server';
 import { verifyWorkerSecret } from '@/lib/exports/worker-secret';
 import { verifyCronSecret } from '@/lib/comm/cron-auth';
 import { sendAlert } from '@/lib/observability/alert';
+import { watchAuditChain } from '@/lib/observability/audit-watch';
 import { must, runJob } from '@/lib/observability/job';
 import { logEvent } from '@/lib/observability/log';
 
-// Called every 15 minutes by the database scheduler (job worker_health_watch). Looks at the job
-// list and raises one alert naming the jobs that are not registered, are paused, or failed their
-// last run. A job that fails inside the database never passes through the app, so without this
-// nobody would be told. Same authentication as the other worker routes.
+// Called every 15 minutes by the database scheduler (job worker_health_watch). Two checks:
+//
+// 1. The job list: one alert naming the jobs that are not registered, are paused, or failed their
+//    last run. A job that fails inside the database never passes through the app, so without this
+//    nobody would be told.
+// 2. The audit log: one alert when the nightly check found a changed or missing audit row in a
+//    school's chain, or when audit rows have been waiting to be linked for more than half an hour
+//    (the linker is not running).
+//
+// Same authentication as the other worker routes.
 export async function POST(req: NextRequest) {
   if (!verifyWorkerSecret(req.headers.get('x-worker-secret'))) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   return run();
@@ -22,9 +29,12 @@ export async function GET(req: NextRequest) {
 
 function run() {
   return runJob('health/watch', async () => {
-    const jobs = must('read the job list', await supabaseServiceRole().rpc('schedule_health')) ?? [];
+    const db = supabaseServiceRole();
+    const audit = await watchAuditChain(must('read the audit chain health', await db.rpc('audit_chain_health')) ?? []);
+
+    const jobs = must('read the job list', await db.rpc('schedule_health')) ?? [];
     const problems = jobs.filter((job) => job.problem);
-    if (problems.length === 0) return { jobs: jobs.length, problems: 0, alerted: false };
+    if (problems.length === 0) return { jobs: jobs.length, problems: 0, alerted: false, audit };
 
     const names = problems.map((job) => job.jobname).sort();
     const summary = names.slice(0, 8).join(', ') + (names.length > 8 ? ` and ${names.length - 8} more` : '');
@@ -35,6 +45,6 @@ function run() {
       jobs: summary,
       first: `${problems[0]!.jobname}: ${problems[0]!.problem}`,
     });
-    return { jobs: jobs.length, problems: problems.length, alerted };
+    return { jobs: jobs.length, problems: problems.length, alerted, audit };
   });
 }

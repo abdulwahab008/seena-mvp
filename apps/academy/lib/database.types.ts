@@ -5009,33 +5009,75 @@ export type Database = {
           },
         ]
       }
+      platform_audit_log: {
+        Row: {
+          action: Database['public']['Enums']['audit_action']
+          actor_user_id: string | null
+          after: Json | null
+          before: Json | null
+          db_role: string
+          id: string
+          occurred_at: string
+          table_name: string
+        }
+        Insert: {
+          action: Database['public']['Enums']['audit_action']
+          actor_user_id?: string | null
+          after?: Json | null
+          before?: Json | null
+          db_role?: string
+          id?: string
+          occurred_at?: string
+          table_name: string
+        }
+        Update: {
+          action?: Database['public']['Enums']['audit_action']
+          actor_user_id?: string | null
+          after?: Json | null
+          before?: Json | null
+          db_role?: string
+          id?: string
+          occurred_at?: string
+          table_name?: string
+        }
+        Relationships: []
+      }
       audit_chain_verification: {
         Row: {
           broken_audit_log_id: string | null
+          broken_chain_seq: number | null
           broken_occurred_at: string | null
           broken_reason: string | null
+          broken_signature: string | null
           id: string
           rows_checked: number
+          rows_waiting: number
           run_at: string
           status: Database['public']['Enums']['audit_chain_status']
           tenant_id: string
         }
         Insert: {
           broken_audit_log_id?: string | null
+          broken_chain_seq?: number | null
           broken_occurred_at?: string | null
           broken_reason?: string | null
+          broken_signature?: string | null
           id?: string
           rows_checked?: number
+          rows_waiting?: number
           run_at?: string
           status: Database['public']['Enums']['audit_chain_status']
           tenant_id: string
         }
         Update: {
           broken_audit_log_id?: string | null
+          broken_chain_seq?: number | null
           broken_occurred_at?: string | null
           broken_reason?: string | null
+          broken_signature?: string | null
           id?: string
           rows_checked?: number
+          rows_waiting?: number
           run_at?: string
           status?: Database['public']['Enums']['audit_chain_status']
           tenant_id?: string
@@ -5144,6 +5186,7 @@ export type Database = {
           after: Json | null
           before: Json | null
           campus_id: string | null
+          chain_seq: number | null
           changed_columns: string[] | null
           effective_actor_user_id: string | null
           id: string
@@ -5162,6 +5205,7 @@ export type Database = {
           after?: Json | null
           before?: Json | null
           campus_id?: string | null
+          chain_seq?: number | null
           changed_columns?: string[] | null
           effective_actor_user_id?: string | null
           id?: string
@@ -5180,6 +5224,7 @@ export type Database = {
           after?: Json | null
           before?: Json | null
           campus_id?: string | null
+          chain_seq?: number | null
           changed_columns?: string[] | null
           effective_actor_user_id?: string | null
           id?: string
@@ -47352,6 +47397,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      acknowledge_audit_chain_break: {
+        Args: { p_note: string; p_tenant_id: string }
+        Returns: string
+      }
       acknowledge_syllabus_variance: {
         Args: { p_reason: string; p_section_id: string; p_subject_id: string }
         Returns: undefined
@@ -51036,6 +51085,18 @@ export type Database = {
         Args: { p_line_id: string }
         Returns: undefined
       }
+      audit_chain_health: {
+        Args: never
+        Returns: {
+          detail: string
+          problem: string
+          tenant_id: string
+        }[]
+      }
+      seal_audit_chain_now: {
+        Args: { p_max_rows?: number }
+        Returns: number
+      }
       schedule_health: {
         Args: never
         Returns: {
@@ -53166,10 +53227,13 @@ export type Database = {
         Args: { p_tenant_id?: string }
         Returns: {
           broken_audit_log_id: string | null
+          broken_chain_seq: number | null
           broken_occurred_at: string | null
           broken_reason: string | null
+          broken_signature: string | null
           id: string
           rows_checked: number
+          rows_waiting: number
           run_at: string
           status: Database['public']['Enums']['audit_chain_status']
           tenant_id: string

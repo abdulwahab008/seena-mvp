@@ -38,6 +38,8 @@ the `event` name. Vercel keeps logs for a short time only, so add a log drain if
 | `job_failed` | A background job stopped. The job answers 500, so the scheduler and the host's cron log show it as failed too. |
 | `job_items_failed` | A background job finished but could not process some items. They are retried on the next run. |
 | `jobs_unhealthy` | The 15-minute job check found background jobs that are not registered, are paused, or failed their last run. |
+| `audit_chain_broken` | The same check found a school whose audit log failed its nightly integrity check: a row was changed or is missing. See `audit-log.md`, "When the check fails". |
+| `audit_chain_waiting` | The same check found audit rows that have waited more than half an hour to be linked into their school's chain: the linking job is not running. |
 | `health_database_down` | The health address could not reach the database. |
 | `alert_not_delivered` | An alert could not be posted to the webhook. |
 
@@ -59,7 +61,8 @@ ALERT_WEBHOOK_FORMAT=slack      # or: discord, json
 An alert is posted for `request_failed`, `unexpected_error`, `read_cut_off_at_row_limit`,
 `api_request_failed` and `job_failed`,
 and when the 15-minute job check finds a background job that is not registered, is paused, or
-failed its last run (`jobs_unhealthy`).
+failed its last run (`jobs_unhealthy`), a broken audit log (`audit_chain_broken`) or audit rows
+that are not being linked (`audit_chain_waiting`).
 The same fault is announced at most once every ten minutes, and no more than twenty alerts go out
 in any ten minutes, so an outage does not flood the channel. With `ALERT_WEBHOOK_URL` unset nothing
 is posted; the log lines are still written.

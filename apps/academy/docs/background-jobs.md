@@ -18,6 +18,9 @@ how to check that they are running.
   through `pg_net`. A fourth, `worker_health_watch`, has the app check this list every 15
   minutes and raise an alert when a job is not running (`monitoring.md`). None of this depends
   on the hosting plan's cron, which runs once a day and stays as a fallback (`vercel.json`).
+- **The audit log is linked and checked by two jobs.** `audit_chain_seal` (every minute) links
+  new audit rows into each school's chain; `audit_chain_verify` (every ten minutes from midnight
+  to 05:00 Pakistan time) checks the chains a slice at a time. See `audit-log.md`.
 - **Stuck messages are released.** A message a worker claimed and never sent goes back to the queue
   after 10 minutes (`release_stale_message_claims`, every 5 minutes and at the start of each
   worker run). After five such give-ups it is marked failed.
