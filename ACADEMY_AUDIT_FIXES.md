@@ -26,10 +26,10 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 | | Critical | High | Medium | Low | Total |
 | --- | --- | --- | --- | --- | --- |
 | Findings | 4 | 41 | 65 | 28 | 138 |
-| Fixed | 3 | 8 | 7 | 3 | 21 |
-| Partial | 0 | 1 | 0 | 0 | 1 |
+| Fixed | 3 | 10 | 7 | 3 | 23 |
+| Partial | 0 | 1 | 1 | 0 | 2 |
 | Needs owner | 1 | 1 | 1 | 0 | 3 |
-| Open | 0 | 31 | 57 | 25 | 113 |
+| Open | 0 | 29 | 56 | 25 | 110 |
 
 ## Phase 0: stop-ship fixes
 
@@ -49,7 +49,7 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 | # | Id | Sev. | Finding | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
 | 6 | SEC-04 (AUTH-04) | High | Any staff role can add unlimited SMS credit to the school wallet | Fixed | Only the owner or super admin of the school can top up; other staff are refused and the form is hidden for them. If credit is to be sold by the platform, top-up should later move to the platform side. Migration `20270105020000`, test `audit_money_controls`. |
-| 7 | SEC-05 (FIN-03) | High | An accountant alone can clear dues with no money, reason or approver; "adjustment" payments mark challans paid | Fixed | Hand-written ledger entries: the accountant can only add charges; every credit, refund, concession or write-off needs the owner and a 15-character reason. "Adjustment" payments are owner-only with a reason and are gone from the counters. Same migration and test. |
+| 7 | SEC-05 (FIN-03) | High | An accountant alone can clear dues with no money, reason or approver; "adjustment" payments mark challans paid | Fixed | Hand-written ledger entries: the accountant can only add charges; every credit, refund, concession or write-off needs the owner and a 15-character reason. "Adjustment" payments are owner-only with a reason and are gone from the counters. Same migration and test. Follow-up in step 1.9: the adjustment guard called a function the service key may not run, so any payment row written with the service key was refused (no page does this, but two browser tests seed payments that way). Fixed in migration `20270105070000`, test `audit_payment_guard_backend`. |
 | 9 | FIN-02 | High | Payroll runs and lines are directly writable by accountant and HR manager, bypassing owner approval and lock | Fixed | Payroll run tables are written only by the payroll functions; loans and recoveries can be added but not edited or deleted. Same migration and test. |
 
 ### Step 0.3: Anonymous and self-service access
@@ -104,9 +104,9 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 
 | # | Id | Sev. | Finding | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 33 | ARCH-03 (UX-01) | High | No loading, error or not-found screens; failed queries look like empty data | Open |  |
-| 44 | UX-05 | High | Dead ends at set-up (cash counter, class-teacher assignment) | Open |  |
-| 91 | ARCH-04 | Medium | Three access layers disagree; 193 of 249 staff pages open for a class teacher by URL | Open |  |
+| 33 | ARCH-03 (UX-01) | High | No loading, error or not-found screens; failed queries look like empty data | Fixed | Every area (staff, parent portal, student portal and the site root) now has an error screen with a reference number and a working "Try again", and a not-found screen with a way back. A read the database could not answer (no reply, time-out, broken query) now stops the page and shows the error screen instead of drawing "No students"; ordinary refusals and "not found" answers still reach the page as before. Reads give up after 20 seconds instead of hanging, and a read that gets a gateway 502/504 is tried once more. A thin progress bar at the top shows that a click was received; per-page loading skeletons were tried and removed because they turn redirects and 404s into 200 responses. The stricter reads exposed one page that had never worked: the audit-trail list on Communication > Segments asked for a column that does not exist; fixed. Tests: `lib/supabase/strict-reads.test.ts`, `e2e/status-screens.spec.ts`, one new case in `e2e/dynamic-audience-segments-e2e.spec.ts`. Verified by stopping the local database API: the Students page showed the error screen after 20 seconds and recovered with "Try again". |
+| 44 | UX-05 | High | Dead ends at set-up (cash counter, class-teacher assignment) | Fixed | The cash counter with no counter set up now says so, names who can add one and links to the place on the same page; the register with no class assigned says who assigns it, and an administrator with no sections gets a button to Classes & Sections. The set-up guide already lists the three steps that cause these dead ends. No "notify the principal" button was built. Test: `e2e/status-screens.spec.ts`. |
+| 91 | ARCH-04 | Medium | Three access layers disagree; 193 of 249 staff pages open for a class teacher by URL | Partial | Done: one shared "You do not have access to this page" screen, and 11 areas (payroll, accounts, expenses, users, roles, campuses, feature flags, impersonation, audit export, compliance, onboarding; 28 pages) now refuse the wrong role at the door from one table of allowed roles. A unit test fails if the menu shows a role a page that the gate would refuse, or if a listed area loses its gate. Left: the other areas still rely on their own page checks plus the database rules, and Fees still redirects to the dashboard without a message because existing tests depend on it. Tests: `lib/auth/module-access.test.ts`, `e2e/status-screens.spec.ts`. |
 
 ### Step 1.10: Error tracking, health endpoint, alerts
 

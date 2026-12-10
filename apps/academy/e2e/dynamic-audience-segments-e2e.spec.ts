@@ -107,4 +107,41 @@ test.describe('FR-M06: Dynamic Audience Segments & Immutable Snapshot Engine', (
     await expect(page.locator('table thead')).toContainText('Primary Guardian');
     await expect(page.locator('table thead')).toContainText('Snapshotted At');
   });
+
+  // Audit fix (found while fixing ARCH-03): this tab read columns the table never had, so the read
+  // failed every time and the trail was always empty, however many campaigns had been sent.
+  test('the audit trail lists a frozen audience with the dues and attendance it was frozen with', async ({ page }) => {
+    const owner = await seedSchoolOwner('audience-trail');
+    await seedDefaultSegments(owner);
+    const { error } = await owner.admin.from('message_audience_snapshot').insert({
+      tenant_id: owner.tenantId,
+      campus_id: owner.campusId,
+      campaign_id: '11111111-2222-4333-8444-555555555555',
+      recipient_phone: '+923001112233',
+      recipient_name: 'Trail Guardian',
+      student_name: 'Trail Student',
+      gr_number: 'GR-TRAIL-1',
+      snapshot_meta: { dues_pkr: 12500, attendance_status: 'absent', resolved_meta: {} },
+    });
+    if (error) throw error;
+
+    await page.goto('/login');
+    await page.waitForLoadState('networkidle');
+    await page.getByLabel('Email').fill(owner.email);
+    await page.getByLabel('Password').fill(owner.password);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page).toHaveURL(/\/dashboard/);
+
+    await page.goto('/communication/segments');
+    await page.getByRole('button', { name: /Audience Audit Trail \(1\)/i }).click();
+    const row = page.locator('tbody tr').filter({ hasText: 'Trail Student' });
+    await expect(row).toContainText('GR-TRAIL-1');
+    await expect(row).toContainText('Trail Guardian');
+    await expect(row).toContainText('+923001112233');
+    await expect(row).toContainText('PKR 12,500');
+    await expect(row).toContainText('absent');
+    // The time it was frozen is shown, not "Invalid Date".
+    await expect(row).not.toContainText('Invalid');
+    await expect(row).toContainText(String(new Date().getFullYear()));
+  });
 });

@@ -36,8 +36,7 @@ export type AudienceSnapshotRow = {
   id: string;
   campaign_id: string;
   segment_id: string | null;
-  student_id: string;
-  enrolment_id: string;
+  student_id: string | null;
   guardian_id: string | null;
   student_name: string;
   gr_number: string | null;
@@ -145,15 +144,35 @@ export async function getSegmentsData(): Promise<SegmentDataResult> {
     }
   }
 
-  // Fetch recent snapshots
+  // Recent snapshots. The table keeps when the audience was frozen in `resolved_at`, and the dues and
+  // attendance it was frozen with inside `snapshot_meta`. This read used to ask for columns the table
+  // never had, so it failed every time and the audit trail tab was always empty.
   const { data: snapshots } = await client
     .from('message_audience_snapshot')
-    .select('*')
-    .order('snapshotted_at', { ascending: false })
+    .select('id, campaign_id, segment_id, student_id, guardian_id, student_name, gr_number, recipient_name, recipient_phone, snapshot_meta, resolved_at')
+    .order('resolved_at', { ascending: false })
     .limit(50);
 
   const segmentList: MessageSegmentRow[] = segments || [];
-  const snapshotList: AudienceSnapshotRow[] = snapshots || [];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const snapshotList: AudienceSnapshotRow[] = ((snapshots as any[] | null) ?? []).map((row) => {
+    const meta = (row.snapshot_meta ?? {}) as { dues_pkr?: number | null; attendance_status?: string | null; resolved_meta?: Record<string, unknown> };
+    return {
+      id: row.id,
+      campaign_id: row.campaign_id,
+      segment_id: row.segment_id,
+      student_id: row.student_id,
+      guardian_id: row.guardian_id,
+      student_name: row.student_name ?? '',
+      gr_number: row.gr_number,
+      recipient_name: row.recipient_name ?? '',
+      recipient_phone: row.recipient_phone,
+      dues_pkr: meta.dues_pkr ?? null,
+      attendance_status: meta.attendance_status ?? null,
+      segment_metadata: meta.resolved_meta ?? {},
+      snapshotted_at: row.resolved_at,
+    };
+  });
 
   const stats: SegmentStats = {
     totalSegments: segmentList.length,

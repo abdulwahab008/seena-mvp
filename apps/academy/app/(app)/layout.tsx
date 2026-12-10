@@ -127,7 +127,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // out every optional module. Hiding a nav item is presentation only — each
   // gated module is enforced by its own RLS policy and write trigger.
   const { count: unreadCount } = await supabase.from('user_notification').select('id', { count: 'exact', head: true }).is('read_at', null);
-  const { data: resolved, error: featureError } = await supabase.rpc('resolved_features');
+  // This one read may fail without taking the page down: resolveFeatureSet() falls back to the last set
+  // that was read successfully, so it is made with a client that hands the failure back.
+  const { data: resolved, error: featureError } = await (await supabaseServer({ failedReads: 'return' })).rpc('resolved_features');
   const [{ data: setup }, { data: myStaff }] = await Promise.all([
     supabase.from('tenant').select('setup_finished_at').maybeSingle(),
     supabase.from('staff').select('id').eq('user_id', user.id).maybeSingle(),

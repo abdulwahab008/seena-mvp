@@ -1,3 +1,7 @@
+import Link from 'next/link';
+import { ClipboardList } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { supabaseServer } from '@/lib/supabase/server';
 import { RegisterForm } from './register-form';
 import { pickActiveCampus } from '@/lib/campus-context';
@@ -55,7 +59,27 @@ export default async function AttendanceRegisterPage({ searchParams }: { searchP
       {!campusId ? (
         <p className="text-sm text-muted-foreground">No active campus found.</p>
       ) : sections.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No section is assigned to you as class teacher.</p>
+        isAdmin ? (
+          <EmptyState
+            icon={ClipboardList}
+            title="There are no sections to mark yet"
+            description="A register belongs to a section of this school year, and none has been added for this campus."
+            action={
+              <Button asChild>
+                <Link href="/academic-setup/classes-sections">Add classes and sections</Link>
+              </Button>
+            }
+            data-testid="register-no-sections"
+          />
+        ) : (
+          // This was one grey line, with no word on why or who could fix it.
+          <EmptyState
+            icon={ClipboardList}
+            title="No class is assigned to you"
+            description="A register is marked by the section's class teacher, and you are not the class teacher of any section yet. The Principal sets this under Academic Setup, Classes & Sections, in the Class teacher column. Once that is done, your class will be here."
+            data-testid="register-no-section-assigned"
+          />
+        )
       ) : (
         <RegisterForm
           campusId={campusId}

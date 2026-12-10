@@ -239,9 +239,24 @@ export function ShiftPanel({ counters, openSession, canManage = false }: { count
               No counter is open. Open one before taking cash.
             </p>
             {counters.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                No cash counter is set up yet. {canManage ? 'Add one under Cash counters below.' : 'Ask the Principal to add one.'}
-              </p>
+              // A dead end used to be all this said. It now names the exact place and who can use it.
+              <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" data-testid="no-counter-setup">
+                <p className="font-medium">No cash counter is set up yet, so cash cannot be taken.</p>
+                {canManage ? (
+                  <p>
+                    Add one under{' '}
+                    <a href="#cash-counters" className="font-medium underline" data-testid="go-to-cash-counters">
+                      Cash counters
+                    </a>{' '}
+                    further down this page. It only needs a name.
+                  </p>
+                ) : (
+                  <p>
+                    Only the Owner or the Principal can add one. Ask them to open Fees, then Cash counter, and fill in &ldquo;Cash
+                    counters&rdquo; at the bottom of that page for your campus. Reload this page once it is done.
+                  </p>
+                )}
+              </div>
             ) : (
               <OpenForm counters={counters} />
             )}
@@ -265,7 +280,9 @@ export function ManagePanel({
     <Card data-testid="manage-panel">
       <CardContent className="space-y-6 pt-6">
         <div className="space-y-2">
-          <h2 className="text-base font-semibold">Cash counters</h2>
+          <h2 id="cash-counters" className="scroll-mt-24 text-base font-semibold">
+            Cash counters
+          </h2>
           {counters.length > 0 ? (
             <ul className="divide-y rounded-md border text-sm" data-testid="counter-list">
               {counters.map((c) => (

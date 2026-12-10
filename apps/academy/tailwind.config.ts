@@ -105,11 +105,20 @@ const config: Config = {
         shimmer: {
           '100%': { transform: 'translateX(100%)' },
         },
+        // The bar at the top of the screen while a page is being fetched: quick at first, then
+        // slowing, and never quite arriving until the page does.
+        'nav-progress': {
+          '0%': { width: '0%' },
+          '15%': { width: '40%' },
+          '50%': { width: '75%' },
+          '100%': { width: '94%' },
+        },
       },
       animation: {
         'fade-in': 'fade-in 160ms cubic-bezier(0.22, 1, 0.36, 1)',
         'slide-in-left': 'slide-in-left 300ms cubic-bezier(0.22, 1, 0.36, 1)',
         shimmer: 'shimmer 1.6s infinite',
+        'nav-progress': 'nav-progress 12s ease-out forwards',
       },
     },
   },
