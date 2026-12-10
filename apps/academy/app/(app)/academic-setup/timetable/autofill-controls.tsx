@@ -13,6 +13,8 @@ import { autofillSection, clearTimetable, copySection, fillOrder } from './autof
 const SELECT = 'h-9 rounded-md border bg-background px-2 text-sm';
 const schema = z.object({ fromSectionId: z.string().min(1, 'Choose a class') });
 
+const teachersNote = (n: number) => (n ? ` Added teachers to ${n} ${n === 1 ? 'lesson' : 'lessons'} that had none.` : '');
+
 type SectionOption = { id: string; label: string };
 
 export function AutofillControls({ versionId, sectionId, sections }: { versionId: string; sectionId: string; sections: SectionOption[] }) {
@@ -28,10 +30,11 @@ export function AutofillControls({ versionId, sectionId, sections }: { versionId
     startTransition(async () => {
       const r = await autofillSection(versionId, sectionId);
       if (r.error) return void toast.error(r.error);
-      toast.success(`Placed ${r.placed} ${r.placed === 1 ? 'period' : 'periods'}.${r.short ? ` Could not place: ${r.short}.` : ''}`);
+      toast.success(`Placed ${r.placed} ${r.placed === 1 ? 'period' : 'periods'}.${teachersNote(r.teachersAdded ?? 0)}${r.short ? ` Could not place: ${r.short}.` : ''}`);
     });
   const fillEvery = async () => {
       let placed = 0;
+      let teachersAdded = 0;
       const short: string[] = [];
       const failed: string[] = [];
       const order = await fillOrder(versionId);
@@ -43,11 +46,12 @@ export function AutofillControls({ versionId, sectionId, sections }: { versionId
           continue;
         }
         placed += r.placed ?? 0;
+        teachersAdded += r.teachersAdded ?? 0;
         if (r.short) short.push(`${s.label}: ${r.short}`);
       }
       const done = sections.length - failed.length;
       const summary =
-        `Placed ${placed} ${placed === 1 ? 'period' : 'periods'} across ${done} ${done === 1 ? 'class' : 'classes'}.` +
+        `Placed ${placed} ${placed === 1 ? 'period' : 'periods'} across ${done} ${done === 1 ? 'class' : 'classes'}.${teachersNote(teachersAdded)}` +
         (short.length ? ` Some periods did not fit. ${short.join('. ')}.` : '');
       if (failed.length) toast.error(`${summary} Not filled: ${failed.join('; ')}`);
       else toast.success(summary);
