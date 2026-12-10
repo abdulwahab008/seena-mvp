@@ -26,10 +26,10 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 | | Critical | High | Medium | Low | Total |
 | --- | --- | --- | --- | --- | --- |
 | Findings | 4 | 41 | 65 | 28 | 138 |
-| Fixed | 3 | 20 | 9 | 3 | 35 |
+| Fixed | 3 | 24 | 9 | 3 | 39 |
 | Partial | 0 | 3 | 1 | 0 | 4 |
 | Needs owner | 1 | 1 | 1 | 0 | 3 |
-| Open | 0 | 17 | 54 | 25 | 96 |
+| Open | 0 | 13 | 54 | 25 | 92 |
 
 ## Phase 0: stop-ship fixes
 
@@ -151,10 +151,10 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 
 | # | Id | Sev. | Finding | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 24 | ACAD-03 | High | Paper set-up can be changed or deleted after marks are entered or approved | Open |  |
-| 25 | ACAD-04 | High | No "release results" step; parents see results section by section as marks are approved | Open |  |
-| 26 | ACAD-05 | High | Mark grid can silently lose typed marks on a dropped connection | Open |  |
-| 14 | ACAD-02 | High | Whole-class mark sheets readable by any campus user | Open |  |
+| 24 | ACAD-03 | High | Paper set-up can be changed or deleted after marks are entered or approved | Fixed | Step 1.15. A paper cannot be changed once any section is approved; a part with marks cannot be removed; a maximum cannot go below a mark already entered; a paper with marks or attendance cannot be deleted. `20270105120000_audit_exam_rules.sql`. |
+| 25 | ACAD-04 | High | No "release results" step; parents see results section by section as marks are approved | Fixed | Step 1.15. New release step on Exams, Results: parents and students see results, positions, report cards and result messages only after the school releases them, per section or all at once; a release can be taken back. Existing results are recorded as released on deploy. |
+| 26 | ACAD-05 | High | Mark grid can silently lose typed marks on a dropped connection | Fixed | Step 1.15. The mark grid keeps unsaved marks, shows how many are waiting, retries by itself, and warns before leaving the sheet or closing the tab. |
+| 14 | ACAD-02 | High | Whole-class mark sheets readable by any campus user | Fixed | Step 1.15. The mark sheet function now shows marks only to those the marks table allows (exam office, the subject teacher). Others get the student list with blank cells. `docs/exams.md`. |
 
 ### Step 1.16: Family privacy
 
