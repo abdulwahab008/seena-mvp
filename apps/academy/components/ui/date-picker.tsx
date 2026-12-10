@@ -222,6 +222,8 @@ export function DatePicker({
           onKeyDown={(e) => {
             // The calendar is a help, not a trap: Escape puts it away, the down arrow brings it back.
             if (e.key === 'Escape' && open) {
+              // Put the calendar away, and only the calendar: not the dialog the field sits in.
+              e.preventDefault();
               e.stopPropagation();
               setOpen(false);
             }

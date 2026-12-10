@@ -41,7 +41,8 @@ export function formatPkr(paisa: number | null | undefined, options: PkrOptions 
   const text = rupees.toLocaleString('en-PK', { minimumFractionDigits: digits, maximumFractionDigits: digits });
   // A sum that rounds to nothing is not a debt of minus nothing.
   const sign = paisa < 0 && Number(text.replace(/,/g, '')) !== 0 ? '-' : '';
-  return options.bare ? `${sign}${text}` : `${sign}PKR ${text}`;
+  // The minus sits with the figure ("PKR -500"), as these screens have always written a shortfall.
+  return options.bare ? `${sign}${text}` : `PKR ${sign}${text}`;
 }
 
 /** Whole rupees with no "PKR", for a table column headed "Amount (PKR)": "12,500". */

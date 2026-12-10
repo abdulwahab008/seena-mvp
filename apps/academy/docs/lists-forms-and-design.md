@@ -1,0 +1,185 @@
+# Lists, forms and the look of a screen
+
+The house rules for building a screen, and the shared pieces that carry them. They came out of
+audit step 2.21 (findings UX-07, UX-08 and UX-09). `lib/design-rules.test.ts` reads every screen
+and fails when one of the cleaned-out patterns comes back; the app has no lint step, so that test
+is the lint rule.
+
+## Lists
+
+### A filter applies as it is changed
+
+Put `<AutoSubmit />` inside every filter bar:
+
+```tsx
+<form method="get" className="flex flex-wrap items-end gap-3">
+  <select name="class" defaultValue={sp.class ?? ''}>…</select>
+  <button type="submit">Show</button>
+  <AutoSubmit />
+</form>
+```
+
+- A **choice** applies at once: a dropdown, a tick box, a radio button, a date.
+- **Typed text** waits for Enter or the button, so a half-typed name fetches nothing.
+- The page is not reloaded. The list is fetched again and swapped in, so what is typed in the
+  other fields, the scroll position and the keyboard focus are kept.
+- The button stays. It is what Enter presses, and what works without scripts.
+- A field that means nothing on its own opts out with `data-no-auto-submit` (the "Search by"
+  dropdown on Students: it only matters once there is something to search for).
+- A `<form method="get">` that is really an action (printing admit cards, copying appraisal
+  criteria) does not get it. Those two are named in the guard test; a new one must be added
+  there on purpose.
+
+The component is `components/ui/auto-submit.tsx`; the rule for which fields apply is
+`shouldApplyOnChange` in `lib/list-controls.ts`.
+
+### A heading sorts the list
+
+The order lives in the address: `?sort=name` is A to Z, `?sort=-name` is Z to A. So it survives
+a reload, a filter change and a shared link.
+
+```tsx
+const SORT_COLUMNS = { gr: 'gr_number', name: 'name_en' } as const;
+const DEFAULT_SORT = { key: 'gr', dir: 'asc' } as const;
+
+const sort = parseSort(sp.sort, ['gr', 'name'], DEFAULT_SORT);
+query.order(SORT_COLUMNS[sort.key], { ascending: sort.dir === 'asc' }).order('gr_number');
+
+const sortHref = (order: string) => listHref('/students', sp, { sort: order, page: undefined });
+<SortableHead label="Name" column="name" sort={sort} href={sortHref} />
+```
+
+- `parseSort` accepts only the columns the page lists. A hand-typed `?sort=-cnic` falls back to
+  the usual order, so the address can never order by a column the page did not mean to expose.
+- Always add a second, unique order (the GR number, the row id). Without it two rows with the
+  same name can swap places between page one and page two.
+- A new order goes back to page one (`page: undefined`).
+- Carry the order through the filter bar with a hidden field, or a filter change loses it:
+  `{sp.sort && <input type="hidden" name="sort" value={sortParam(sort)} />}`.
+- Amounts and day counts start largest first: `firstDir="desc"`.
+- In a table built from plain `<th>` cells, use `<SortLink>` inside the cell and
+  `aria-sort={ariaSort(sort, 'name')}` on it.
+
+Sortable today: Students (name, father name, GR number) and Fee defaulters (GR, student,
+outstanding, oldest due, days).
+
+### One pager
+
+```tsx
+const pager = pageWindow(count ?? 0, PAGE_SIZE, requestedPage);
+<Pager window={pager} hrefFor={(p) => listHref('/students', sp, { page: String(p) })} what="students" />
+```
+
+It writes "Showing 51–100 of 640 students · page 2 of 13" and shows Previous and Next only when
+there is somewhere to go. A page number past the end is held at the last page.
+
+### A list that is cut short says so
+
+A list read with a fixed limit and no pager carries `<LatestOnlyNote>` under it:
+
+```tsx
+<LatestOnlyNote shown={rows.length} limit={300} what="incidents" />          // newest first
+<LatestOnlyNote shown={rows.length} limit={300} what="former students by name" first />  // any other order
+```
+
+It draws nothing until the list is as long as it is allowed to be. See also
+[long-lists.md](long-lists.md) for reading past the database's own 1,000-row cap.
+
+## Forms
+
+### A dialog does not throw work away
+
+`<Modal>` remembers whether anything was typed or chosen inside it since it opened. If so, a
+click outside it or the Escape key shows "Close without saving?" with **Keep editing** and
+**Discard changes** instead of closing. The corner button and a form's own Cancel are deliberate,
+so they close at once, and so does a dialog nobody has typed in.
+
+- Opt out with `guardUnsaved={false}` for a dialog whose fields are not work (a yes/no, a
+  search). `ConfirmDialog` already does.
+- Mark a field inside a guarded dialog as "not work" with `data-not-work` on it or a parent
+  (the type-to-find box below does this).
+
+### A long dropdown of people gets a find box
+
+Put `<SelectFinder />` directly **after** a `<select>` that lists staff or students:
+
+```tsx
+<select id="clearance-staff" …>{staff.map(…)}</select>
+<SelectFinder />
+```
+
+With twelve entries or fewer it draws nothing. Past that, a small box appears under the
+dropdown: type part of a name, a class or a GR number, and the matches appear as buttons. Enter
+takes the first; a click takes any. The dropdown is then set as if it had been chosen by hand,
+so the form library, validation and what the form sends are unchanged.
+
+- It goes after the dropdown, not before. Inside a `<label>` the first field is the one the
+  label names, and that must stay the dropdown.
+- Matching is in `findOptions` (`lib/select-finder.ts`): every word typed must appear, in any
+  order; names that start with it come first; accents are ignored.
+- It works on a plain `<select>` only. The Radix `<Select>` has its own first-letter jump and is
+  not covered (ten dropdowns of people still use it; see the tracker).
+
+### Dates
+
+`<DatePicker>` holds `2026-12-10`, which is what forms send and tests fill, and reads
+"10 Dec 2026" on screen whenever nobody is typing in it. It accepts `10/12/2026`, `10-12-2026`
+and `10.12.2026` typed by hand. The down arrow opens the calendar and Escape closes it without
+closing the dialog around it. Inside a filter bar a picked or typed date applies itself.
+
+### Defaults
+
+Start a field on the value it will have nine times out of ten. The challan billing month starts
+on this month (school time).
+
+## The look
+
+### Messages
+
+Never `alert()`. Use `toast.success` / `toast.error` from `sonner` for the result of an action,
+or an `<Alert>` on the page for something that should stay visible. To ask a question use
+`useConfirm` or `ConfirmDialog`.
+
+### Money
+
+One formatter, `lib/format-money.ts`:
+
+| Use | Function | Example |
+| --- | --- | --- |
+| An exact amount | `formatPkr(paisa)` | `PKR 12,500`, `PKR 12,500.50`, `PKR -500` |
+| Every amount to the paisa (statements, the SMS wallet) | `formatPkr(paisa, { paisa: 'always' })` | `PKR 12,500.00` |
+| Whole rupees only | `formatPkr(paisa, { paisa: 'never' })` | `PKR 12,501` |
+| A column headed "PKR" | `formatRupees(paisa)` | `12,500` |
+| A dashboard tile | `formatPkrCompact(paisa)` | `PKR 1.25 L`, `PKR 1.50 Cr` |
+
+All take **paisa**. For a value held in rupees pass `rupees * 100`.
+
+Do not call `.toLocaleString()` without a language. It follows the device, so the page the
+server wrote and the page the browser redraws can disagree (a phone set to Indian English groups
+`1,00,000`), and a printout must read the same whatever the phone is set to. For a plain count
+write `.toLocaleString('en-PK')`.
+
+### Colour
+
+A main button is `<Button>`, which is the brand colour (`bg-primary`). Do not give a button its
+own `bg-indigo-600` or `bg-blue-600`. Status colours come from the tokens (`success`, `warning`,
+`destructive`, `info`), through `<Badge variant=…>` where one fits.
+
+## What the guard test checks
+
+`lib/design-rules.test.ts` fails, naming the file and line, on:
+
+- a call to `alert(`;
+- `.toLocaleString()` with no language;
+- money built by hand (`PKR {(x / 100).toLocaleString(…)}`);
+- a solid `bg-indigo-600` / `bg-blue-600` surface with white text;
+- a `<form method="get">` without `<AutoSubmit />` that is not on the short list of exceptions.
+
+## Not done yet
+
+- Sorting is on two lists. Any other list gets it by following the recipe above.
+- About forty more pages read a fixed number of rows without saying so.
+- Field-by-field error messages, the seventeen-field Add Staff dialog, and the ten Radix
+  dropdowns of people are unchanged.
+- Payroll and Communication screens still use raw palette colours for text, borders and chips
+  (about 1,000 class names). Only their buttons were moved to the brand colour.

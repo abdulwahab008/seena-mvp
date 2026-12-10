@@ -26,7 +26,8 @@ describe('formatPkr (audit UX-09: one way to write an exact amount)', () => {
     [1250005, 'PKR 12,500.05'],
     [123456789, 'PKR 1,234,567.89'],
     [0, 'PKR 0'],
-    [-250000, '-PKR 2,500'],
+    [-250000, 'PKR -2,500'],
+    [-50000, 'PKR -500'],
   ])('%d paisa -> %s', (paisa, expected) => expect(formatPkr(paisa)).toBe(expected));
 
   it('shows paisa on every amount when asked, so a statement column lines up', () => {

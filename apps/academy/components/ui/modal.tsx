@@ -46,6 +46,8 @@ export function Modal({
   const [asking, setAsking] = React.useState(false);
   const askingRef = React.useRef(false);
   askingRef.current = asking;
+  const openRef = React.useRef(open);
+  openRef.current = open;
 
   React.useEffect(() => {
     const el = ref.current;
@@ -74,9 +76,18 @@ export function Modal({
       e.preventDefault();
       closeBySlip();
     };
+    // A browser may close the dialog by itself (a second Escape it will not let a page refuse).
+    // Follow it, or the screen would believe a dialog nobody can see is still open.
+    const handleClose = () => {
+      if (openRef.current) onClose();
+    };
     el.addEventListener('cancel', handleCancel);
-    return () => el.removeEventListener('cancel', handleCancel);
-  }, [closeBySlip]);
+    el.addEventListener('close', handleClose);
+    return () => {
+      el.removeEventListener('cancel', handleCancel);
+      el.removeEventListener('close', handleClose);
+    };
+  }, [closeBySlip, onClose]);
 
   const markTouched = (e: React.SyntheticEvent) => {
     const el = e.target as HTMLElement;

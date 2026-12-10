@@ -27,9 +27,9 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 | --- | --- | --- | --- | --- | --- |
 | Findings | 4 | 41 | 65 | 28 | 138 |
 | Fixed | 3 | 30 | 12 | 3 | 48 |
-| Partial | 0 | 4 | 1 | 0 | 5 |
+| Partial | 0 | 4 | 4 | 0 | 8 |
 | Needs owner | 1 | 1 | 1 | 0 | 3 |
-| Open | 0 | 6 | 51 | 25 | 82 |
+| Open | 0 | 6 | 48 | 25 | 79 |
 
 ## Phase 0: stop-ship fixes
 
@@ -192,9 +192,9 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 
 | # | Id | Sev. | Finding | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 104 | UX-07 | Medium | Lists cannot be sorted or paged; filters need an extra click | Open |  |
-| 105 | UX-08 | Medium | Four form patterns; weak validation; date picker; no type-ahead | Open |  |
-| 106 | UX-09 | Medium | Design drift between modules | Open |  |
+| 104 | UX-07 | Medium | Lists cannot be sorted or paged; filters need an extra click | Partial | Step 2.21. Done: all 55 filter bars apply a choice as it is made (dropdown, tick box, date) without a press on Show, with no page reload, so typed text and scroll position are kept; typed text still waits for Enter. Students and Fee defaulters sort by column heading with the order in the address (only columns the page lists are accepted). One shared pager with a 'Showing 51-100 of 640' line on those two lists. Eight capped lists now say when they are cut short. Left: sorting on the other lists (the recipe is in docs/lists-forms-and-design.md); about 40 more pages read a fixed number of rows without saying so; the Students page weight was not re-measured. |
+| 105 | UX-08 | Medium | Four form patterns; weak validation; date picker; no type-ahead | Partial | Step 2.21. Done: every dialog asks 'Close without saving?' before an outside click or Escape discards what was typed (the corner button and Cancel still close at once); 27 long dropdowns of staff or students get a type-to-find box (name, class or GR number); the date field reads '10 Dec 2026', accepts 10/12/2026 typed by hand (the team had added this), opens with the down arrow and closes with Escape; the challan billing month starts on this month. Left: one form pattern with a message under each field; the 17-field Add Staff dialog; 10 dropdowns of people built on the Radix select; 7 forms that ask for a typed GR number. |
+| 106 | UX-09 | Medium | Design drift between modules | Partial | Step 2.21. Done: the 9 browser alert boxes in Communication are toasts; money is written by one formatter (formatPkr) on about 35 screens, which also removes 57 number formats that followed the device's settings and could differ between server and browser; 27 brighter blue buttons use the brand colour; a guard test (lib/design-rules.test.ts) fails if any of these come back, in place of a lint rule the app has no runner for. Left: Payroll and Communication still use about 1,000 raw palette classes for text, borders and chips; pages that bypass the shared Table and Select components; the dark-mode classes stay because the team's Tailwind config keeps them on purpose. |
 
 ### Step 2.22: Parent portal and Urdu
 
