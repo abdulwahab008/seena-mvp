@@ -5405,6 +5405,21 @@ export type Database = {
         }
         Relationships: []
       }
+      audit_owner_only_table: {
+        Row: {
+          table_name: string
+          why: string
+        }
+        Insert: {
+          table_name: string
+          why: string
+        }
+        Update: {
+          table_name?: string
+          why?: string
+        }
+        Relationships: []
+      }
       audit_redacted_column: {
         Row: {
           column_name: string
@@ -35003,6 +35018,8 @@ export type Database = {
           is_primary: boolean
           may_collect_child: boolean
           portal_access: boolean
+          portal_blocked_at: string | null
+          portal_blocked_by: string | null
           priority: number
           receives_academic: boolean
           receives_billing: boolean
@@ -35018,6 +35035,8 @@ export type Database = {
           is_primary?: boolean
           may_collect_child?: boolean
           portal_access?: boolean
+          portal_blocked_at?: string | null
+          portal_blocked_by?: string | null
           priority?: number
           receives_academic?: boolean
           receives_billing?: boolean
@@ -35033,6 +35052,8 @@ export type Database = {
           is_primary?: boolean
           may_collect_child?: boolean
           portal_access?: boolean
+          portal_blocked_at?: string | null
+          portal_blocked_by?: string | null
           priority?: number
           receives_academic?: boolean
           receives_billing?: boolean
@@ -50670,10 +50691,10 @@ export type Database = {
         Args: { p_token: string }
         Returns: {
           guardian_name: string
+          has_phone: boolean
           is_claim: boolean
           locked: boolean
-          phone_e164: string
-          phone_masked: string
+          phone_masked: string | null
           tenant_name: string
           valid: boolean
         }[]
@@ -50789,6 +50810,15 @@ export type Database = {
           rank: number
           subtitle: string
           truncated: boolean
+        }[]
+      }
+      guardian_invite_phone: { Args: { p_token: string }; Returns: string }
+      guardian_ids_by_cnic: { Args: { p_cnic: string }; Returns: string[] }
+      family_group_identity: {
+        Args: never
+        Returns: {
+          family_group_id: string
+          father_cnic: string | null
         }[]
       }
       grant_impersonation_consent: {

@@ -5,6 +5,7 @@ import { NewStudentForm } from './new-student-form';
 import { StudentList, type StudentRow } from './student-list';
 import { getCurrentActor } from '@/lib/hr/current-role';
 import { activeCampusFirst } from '@/lib/campus-context';
+import { canReadGuardianIdentity } from '@/lib/students/guardian-identity';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,11 +22,15 @@ const likeEscape = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 
 export default async function StudentsPage({ searchParams }: { searchParams: Promise<Filters> }) {
   const f = await searchParams;
-  const by: SearchBy = f.by && f.by in SEARCH_BY ? (f.by as SearchBy) : 'name';
   const status = f.status ?? 'active';
   const page = Math.max(1, Number(f.page) || 1);
   const supabase = await supabaseServer();
   const actor = await getCurrentActor();
+  // A parent's CNIC is searched only by the roles that handle identity papers. Everyone else is
+  // not offered the choice, and the database answers them with nothing.
+  const canSearchCnic = canReadGuardianIdentity(actor?.role);
+  const requestedBy: SearchBy = f.by && f.by in SEARCH_BY ? (f.by as SearchBy) : 'name';
+  const by: SearchBy = requestedBy === 'cnic' && !canSearchCnic ? 'name' : requestedBy;
 
   // FR-A15 AC1: an explicit deleted_at filter, not just RLS — an Owner/Super Admin
   // also matches student_recycle_bin_read (the two SELECT policies are OR'd), so an
@@ -33,7 +38,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
   let query = supabase
     .from('student')
     .select(
-      'id, name_en, father_name_en, gr_number, status, category:student_lookup!student_category_id_fkey(name), enrolment(status, class_level_id, section_id, section:section_id(name), class_level:class_level_id(name_en)), student_guardian(is_primary, guardian(phone_e164, phone_last10, cnic_digits))',
+      'id, name_en, father_name_en, gr_number, status, category:student_lookup!student_category_id_fkey(name), enrolment(status, class_level_id, section_id, section:section_id(name), class_level:class_level_id(name_en)), student_guardian(is_primary, guardian_id, guardian(phone_e164, phone_last10))',
       { count: 'exact' },
     )
     .is('deleted_at', null)
@@ -54,7 +59,13 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
     if (by === 'father') query = query.ilike('father_name_en', `%${likeEscape(q)}%`);
     if (by === 'gr') query = query.ilike('gr_number', `%${likeEscape(q)}%`);
     if (by === 'phone') query = query.eq('student_guardian.guardian.phone_last10', digits.slice(-10)).not('student_guardian.guardian', 'is', null).not('student_guardian', 'is', null);
-    if (by === 'cnic') query = query.eq('student_guardian.guardian.cnic_digits', digits).not('student_guardian.guardian', 'is', null).not('student_guardian', 'is', null);
+    if (by === 'cnic') {
+      // The CNIC column is not readable from here. The database returns the ids of the guardians
+      // with exactly this number, and the list is narrowed to their children.
+      const { data: guardianIds } = await supabase.rpc('guardian_ids_by_cnic', { p_cnic: digits });
+      const ids = guardianIds?.length ? guardianIds : ['00000000-0000-0000-0000-000000000000'];
+      query = query.in('student_guardian.guardian_id', ids).not('student_guardian', 'is', null);
+    }
   }
 
   const from = (page - 1) * PAGE_SIZE;
@@ -109,7 +120,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
       <form method="get" className="space-y-3 rounded-lg border p-4 text-sm print:hidden" data-testid="student-filters">
         <div className="flex flex-wrap items-end gap-2">
           <select name="by" defaultValue={by} aria-label="Search by" className={select}>
-            {Object.entries(SEARCH_BY).map(([k, label]) => (
+            {Object.entries(SEARCH_BY).filter(([k]) => k !== 'cnic' || canSearchCnic).map(([k, label]) => (
               <option key={k} value={k}>
                 {label}
               </option>

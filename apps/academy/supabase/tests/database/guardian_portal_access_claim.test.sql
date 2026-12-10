@@ -200,8 +200,11 @@ select gen_random_uuid() as guardian_uid \gset
 insert into auth.users (id, phone, phone_confirmed_at, encrypted_password, aud, role)
 values (:'guardian_uid', '923001112233', now(), 'x', 'authenticated', 'authenticated');
 
+-- Activation needs the code: the server records a right one, and the session is one opened by
+-- typing it (the auth service marks such a session "otp").
+select public.register_guardian_otp_attempt((:'r_act'::jsonb ->> 'token'), 'verify_succeeded');
 set local role authenticated;
-select set_config('request.jwt.claims', json_build_object('sub', :'guardian_uid')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', :'guardian_uid', 'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', 1)))::text, true);
 select is(public.activate_guardian_account((:'r_act'::jsonb ->> 'token')), :'g1'::uuid, 'the claim token activates the guardian');
 reset role;
 

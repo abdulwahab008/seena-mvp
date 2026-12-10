@@ -588,6 +588,19 @@ $$;
 revoke execute on function app.fn_guardian_ids_by_cnic(text) from public, anon;
 grant execute on function app.fn_guardian_ids_by_cnic(text) to authenticated, service_role;
 
+-- The student list's "Parent CNIC" search calls this: the same answer, from whatever was typed.
+create or replace function public.guardian_ids_by_cnic(p_cnic text)
+returns uuid[]
+language sql
+stable
+set search_path = ''
+as $$
+  select app.fn_guardian_ids_by_cnic(regexp_replace(coalesce(p_cnic, ''), '\D', '', 'g'));
+$$;
+
+revoke execute on function public.guardian_ids_by_cnic(text) from public, anon;
+grant execute on function public.guardian_ids_by_cnic(text) to authenticated, service_role;
+
 -- The search box and the report builder's student data read guardian.cnic with the caller's own
 -- rights, so both would now be refused outright. Each is changed where it stands: the search
 -- matches a CNIC through the function above and no longer prints one under a name; the report
@@ -652,6 +665,10 @@ grant all on public.audit_owner_only_table to service_role;
 drop policy if exists audit_owner_only_table_read on public.audit_owner_only_table;
 create policy audit_owner_only_table_read on public.audit_owner_only_table for select to authenticated
   using ((select app.auth_role()) not in ('parent', 'student', 'none'));
+drop policy if exists portal_roles_blocked on public.audit_owner_only_table;
+create policy portal_roles_blocked on public.audit_owner_only_table as restrictive for all to authenticated
+  using ((select app.auth_role()) not in ('parent', 'student'))
+  with check ((select app.auth_role()) not in ('parent', 'student'));
 
 insert into public.audit_owner_only_table (table_name, why) values
   ('employee_salary_structure', 'salary'),
@@ -665,6 +682,7 @@ insert into public.audit_owner_only_table (table_name, why) values
   ('payroll_adjustment',        'payroll'),
   ('payroll_arrear',            'payroll'),
   ('payslip',                   'payroll'),
+  ('payslip_denied_access',     'payroll'),
   ('staff_settlement',          'final settlement'),
   ('staff_settlement_line',     'final settlement')
 on conflict (table_name) do nothing;

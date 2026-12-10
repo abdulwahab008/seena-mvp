@@ -31,7 +31,7 @@ select is((:'r'::jsonb ->> 'failed')::int, 3, 'three rows fail on their own with
 
 select is((select count(distinct sg.guardian_id)::int from public.student_guardian sg join public.student s on s.id = sg.student_id where s.gr_number in ('GI-1', 'GI-2')), 1,
   'siblings with the same CNIC (with or without dashes) share one guardian record');
-select is((select cnic from public.guardian g join public.student_guardian sg on sg.guardian_id = g.id join public.student s on s.id = sg.student_id where s.gr_number = 'GI-1'), '35202-1234567-1',
+select is((select app.fn_guardian_cnic(g.id) from public.guardian g join public.student_guardian sg on sg.guardian_id = g.id join public.student s on s.id = sg.student_id where s.gr_number = 'GI-1'), '35202-1234567-1',
   'the CNIC is stored in the standard dashed form');
 select is((select phone_e164 from public.guardian g join public.student_guardian sg on sg.guardian_id = g.id join public.student s on s.id = sg.student_id where s.gr_number = 'GI-1'), '+923001234567',
   'a local 03xx number is stored as +92');

@@ -20,7 +20,8 @@ select public.create_student(:'campus_id'::uuid, 'Hassan Tariq', '2015-01-01'::d
 
 select public.fn_find_or_create_guardian(p_name_en => 'Tariq Mehmood', p_cnic => '3520212345678') as father_id \gset
 select is(
-  (select cnic from public.guardian where id = :'father_id'),
+  -- the CNIC column is read through its own function, by the roles that handle identity papers
+  (select app.fn_guardian_cnic(:'father_id'::uuid)),
   '35202-1234567-8',
   'a CNIC typed as 13 raw digits is normalised to dashed format on save'
 );

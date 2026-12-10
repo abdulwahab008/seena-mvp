@@ -16,12 +16,13 @@ export type GuardianLink = {
   receives_billing: boolean;
   may_collect_child: boolean;
   portal_access: boolean;
+  portal_blocked_at: string | null;
   guardian:
     | GuardianSummary
     | GuardianSummary[];
 };
 
-type GuardianSummary = { name_en: string; phone_e164: string | null; cnic: string | null; auth_user_id: string | null; profession_id: string | null };
+type GuardianSummary = { name_en: string; phone_e164: string | null; auth_user_id: string | null; profession_id: string | null };
 type Option = { id: string; label: string };
 
 function ProfessionSelect({ guardianId, value, options }: { guardianId: string; value: string | null; options: Option[] }) {
@@ -52,33 +53,71 @@ function ProfessionSelect({ guardianId, value, options }: { guardianId: string; 
   );
 }
 
-function PortalAccessToggle({ studentId, guardianId, allowed }: { studentId: string; guardianId: string; allowed: boolean }) {
+// What the office sees for one parent and one child:
+//   active      the parent sees this child in the portal
+//   blocked     the office switched it off; only the office switches it back on
+//   not_linked  the parent has a portal login but has not added this child yet
+//   not_started the parent has no portal login yet (an invite can be sent)
+type PortalState = 'active' | 'blocked' | 'not_linked' | 'not_started';
+
+const PORTAL_STATE_LABEL: Record<PortalState, string | null> = {
+  active: 'portal active',
+  blocked: 'portal blocked for this child',
+  not_linked: 'not linked to this child yet',
+  not_started: null,
+};
+
+function PortalAccessButtons({ studentId, guardianId, state }: { studentId: string; guardianId: string; state: PortalState }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [ask, confirmDialog] = useConfirm();
+
+  const change = (allow: boolean) =>
+    startTransition(async () => {
+      const r = await setGuardianPortalAccess(studentId, guardianId, allow);
+      if (r.error) toast.error(r.error);
+      else {
+        toast.success(allow ? 'Portal access allowed.' : 'Portal access blocked for this child.');
+        router.refresh();
+      }
+    });
+
+  const block = async () => {
+    const ok = await ask({
+      title: 'Stop this parent seeing this child in the parent portal?',
+      description:
+        state === 'not_started'
+          ? 'They will not see this child when they start using the portal. Only the office can switch this back on.'
+          : 'Only the office can switch this back on. The parent cannot add the child again themselves.',
+      confirmLabel: 'Block access',
+      destructive: true,
+    });
+    if (ok) change(false);
+  };
+
+  const allowButton = (
+    <Button type="button" size="sm" variant="ghost" disabled={pending} data-testid={`guardian-portal-toggle-${guardianId}`} onClick={() => change(true)}>
+      Allow portal access
+    </Button>
+  );
+  // The block button is the main action when it is the only one, and a second one beside "Allow".
+  const blockButton = (testId: string) => (
+    <Button type="button" size="sm" variant="ghost" disabled={pending} data-testid={testId} onClick={block}>
+      Block portal access
+    </Button>
+  );
+
   return (
     <>
       {confirmDialog}
-      <Button
-        type="button"
-        size="sm"
-        variant="ghost"
-        disabled={pending}
-        data-testid={`guardian-portal-toggle-${guardianId}`}
-        onClick={async () => {
-          if (allowed && !(await ask({ title: 'Stop this parent seeing this child in the parent portal?', confirmLabel: 'Block access', destructive: true }))) return;
-          startTransition(async () => {
-            const r = await setGuardianPortalAccess(studentId, guardianId, !allowed);
-            if (r.error) toast.error(r.error);
-            else {
-              toast.success(allowed ? 'Portal access blocked for this child.' : 'Portal access allowed.');
-              router.refresh();
-            }
-          });
-        }}
-      >
-        {allowed ? 'Block portal access' : 'Allow portal access'}
-      </Button>
+      {state === 'blocked' && allowButton}
+      {(state === 'active' || state === 'not_started') && blockButton(`guardian-portal-toggle-${guardianId}`)}
+      {state === 'not_linked' && (
+        <div className="flex items-center gap-1">
+          {allowButton}
+          {blockButton(`guardian-portal-block-${guardianId}`)}
+        </div>
+      )}
     </>
   );
 }
@@ -205,6 +244,8 @@ export function GuardianList({
           l.receives_billing && 'billing',
           l.may_collect_child ? 'may collect' : 'may NOT collect',
         ].filter(Boolean);
+        const portalState: PortalState = l.portal_blocked_at ? 'blocked' : !guardian.auth_user_id ? 'not_started' : l.portal_access ? 'active' : 'not_linked';
+        const portalLabel = PORTAL_STATE_LABEL[portalState];
 
         return (
           <Card key={l.guardian_id} data-testid={`guardian-row-${guardian.name_en}`}>
@@ -223,12 +264,14 @@ export function GuardianList({
                   )}
                 </div>
                 {canUnlink && <UnlinkButton studentId={studentId} guardianId={l.guardian_id} name={guardian.name_en} />}
-                {guardian.auth_user_id && (
+                {(portalLabel || canManagePortal) && (
                   <div className="flex flex-col items-end gap-1">
-                    <span className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground" data-testid={`guardian-portal-state-${l.guardian_id}`}>
-                      {l.portal_access ? 'portal active' : 'portal blocked for this child'}
-                    </span>
-                    {canManagePortal && <PortalAccessToggle studentId={studentId} guardianId={l.guardian_id} allowed={l.portal_access} />}
+                    {portalLabel && (
+                      <span className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground" data-testid={`guardian-portal-state-${l.guardian_id}`}>
+                        {portalLabel}
+                      </span>
+                    )}
+                    {canManagePortal && <PortalAccessButtons studentId={studentId} guardianId={l.guardian_id} state={portalState} />}
                   </div>
                 )}
               </div>
