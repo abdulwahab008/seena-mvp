@@ -21,6 +21,8 @@ export type RuleRow = {
   percentage: number | null;
   capPaisa: number | null;
   effectiveFrom: string;
+  /** Challans due before this date are not charged; null means every overdue challan is. */
+  appliesToDueFrom: string | null;
 };
 
 export type ChallanOption = { id: string; challanNo: string };
@@ -195,6 +197,9 @@ export function LateFeeRuleView({
               <CardContent className="flex items-center justify-between p-3 text-sm">
                 <span>
                   {r.basis.replace(/_/g, ' ')} · {r.graceDays} grace days · effective {r.effectiveFrom}
+                  {r.appliesToDueFrom && (
+                    <span data-testid={`late-fee-rule-from-${r.id}`}> · only challans due on or after {r.appliesToDueFrom}</span>
+                  )}
                 </span>
                 <span className="text-muted-foreground">
                   {r.basis === 'percentage' ? `${r.percentage}%` : `PKR ${((r.amountPaisa ?? 0) / 100).toLocaleString()}`}

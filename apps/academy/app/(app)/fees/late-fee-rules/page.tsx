@@ -28,7 +28,7 @@ export default async function LateFeeRulesPage() {
     const [{ data: ruleRows }, { data: challanRows }] = await Promise.all([
       supabase
         .from('late_fee_rule')
-        .select('id, basis, grace_days, amount_paisa, percentage, cap_paisa, effective_from')
+        .select('id, basis, grace_days, amount_paisa, percentage, cap_paisa, effective_from, applies_to_due_from')
         .eq('campus_id', campus.id)
         .eq('session_id', session.id)
         .order('effective_from', { ascending: false }),
@@ -49,6 +49,7 @@ export default async function LateFeeRulesPage() {
       percentage: r.percentage,
       capPaisa: r.cap_paisa,
       effectiveFrom: r.effective_from,
+      appliesToDueFrom: r.applies_to_due_from,
     }));
     challans = (challanRows ?? []).map((c) => ({ id: c.id, challanNo: c.challan_no }));
   }
@@ -59,6 +60,9 @@ export default async function LateFeeRulesPage() {
         <h1 className="text-2xl font-semibold">Late fee rules</h1>
         <p className="text-sm text-muted-foreground">
           The currently active rule is the most recently created one whose effective date has arrived.
+        </p>
+        <p className="text-sm text-muted-foreground" data-testid="late-fee-how">
+          Each night the late fee is added to every overdue challan as its own line, and it is collected with the challan.
         </p>
       </div>
       {campus && session ? (

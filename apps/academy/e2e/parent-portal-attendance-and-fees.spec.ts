@@ -131,19 +131,38 @@ test.describe('FR-N03 & FR-N04: Parent Portal Attendance and Fees', () => {
     });
 
     // 6. Create fee challan for Hamza
-    await db.from('fee_challan').insert({
+    const { data: feeChallan, error: challanError } = await db
+      .from('fee_challan')
+      .insert({
+        tenant_id: tenant,
+        campus_id: campus!.id,
+        enrolment_id: enrolmentId,
+        student_id: studentId,
+        session_id: session!.id,
+        billing_period: today,
+        challan_no: 'CH-PORTAL-E2E-1',
+        due_date: new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10),
+        gross_paisa: 600000,
+        net_paisa: 600000,
+        status: 'unpaid',
+      })
+      .select('id')
+      .single();
+    expect(challanError).toBeNull();
+    // A challan always has its charge on the student's ledger (generate_challans posts it), and
+    // since audit FIN-04 the portal's outstanding figure is what the ledger says is owed today.
+    const { error: ledgerError } = await db.from('fee_ledger').insert({
       tenant_id: tenant,
       campus_id: campus!.id,
       enrolment_id: enrolmentId,
-      student_id: studentId,
       session_id: session!.id,
-      billing_period: today,
-      challan_no: 'CH-PORTAL-E2E-1',
-      due_date: new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10),
-      gross_paisa: 600000,
-      net_paisa: 600000,
-      status: 'unpaid',
+      challan_id: feeChallan!.id,
+      entry_type: 'charge',
+      amount_paisa: 600000,
+      direction: 'debit',
+      source_type: 'e2e_fixture',
     });
+    expect(ledgerError).toBeNull();
 
     // 7. Login as parent
     await page.goto('/login');

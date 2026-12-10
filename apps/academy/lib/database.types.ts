@@ -15992,6 +15992,7 @@ export type Database = {
           logo_asset_id: string | null
           net_paisa: number
           note: string | null
+          number_is_shared: boolean
           session_id: string
           status: Database['public']['Enums']['fee_challan_status']
           student_id: string | null
@@ -16017,6 +16018,7 @@ export type Database = {
           logo_asset_id?: string | null
           net_paisa: number
           note?: string | null
+          number_is_shared?: boolean
           session_id: string
           status?: Database['public']['Enums']['fee_challan_status']
           student_id?: string | null
@@ -16042,6 +16044,7 @@ export type Database = {
           logo_asset_id?: string | null
           net_paisa?: number
           note?: string | null
+          number_is_shared?: boolean
           session_id?: string
           status?: Database['public']['Enums']['fee_challan_status']
           student_id?: string | null
@@ -16159,11 +16162,13 @@ export type Database = {
         Row: {
           billing_period: string
           campus_id: string
+          class_level_id: string | null
           completed_at: string | null
           failed_count: number
           generated_count: number
           id: string
           requested_by: string | null
+          section_id: string | null
           session_id: string
           skipped_count: number
           started_at: string
@@ -16172,11 +16177,13 @@ export type Database = {
         Insert: {
           billing_period: string
           campus_id: string
+          class_level_id?: string | null
           completed_at?: string | null
           failed_count?: number
           generated_count?: number
           id?: string
           requested_by?: string | null
+          section_id?: string | null
           session_id: string
           skipped_count?: number
           started_at?: string
@@ -16185,11 +16192,13 @@ export type Database = {
         Update: {
           billing_period?: string
           campus_id?: string
+          class_level_id?: string | null
           completed_at?: string | null
           failed_count?: number
           generated_count?: number
           id?: string
           requested_by?: string | null
+          section_id?: string | null
           session_id?: string
           skipped_count?: number
           started_at?: string
@@ -16840,6 +16849,10 @@ export type Database = {
           mode: Database['public']['Enums']['fee_payment_mode']
           received_at: string
           reference_no: string | null
+          reversal_reason: string | null
+          reversed_allocations: Json | null
+          reversed_at: string | null
+          reversed_by: string | null
           tenant_id: string
           value_date: string
         }
@@ -16853,6 +16866,10 @@ export type Database = {
           mode: Database['public']['Enums']['fee_payment_mode']
           received_at?: string
           reference_no?: string | null
+          reversal_reason?: string | null
+          reversed_allocations?: Json | null
+          reversed_at?: string | null
+          reversed_by?: string | null
           tenant_id: string
           value_date?: string
         }
@@ -16866,6 +16883,10 @@ export type Database = {
           mode?: Database['public']['Enums']['fee_payment_mode']
           received_at?: string
           reference_no?: string | null
+          reversal_reason?: string | null
+          reversed_allocations?: Json | null
+          reversed_at?: string | null
+          reversed_by?: string | null
           tenant_id?: string
           value_date?: string
         }
@@ -17252,6 +17273,7 @@ export type Database = {
           printed_count: number
           receipt_no: string
           tenant_id: string
+          voided_at: string | null
         }
         Insert: {
           campus_id: string
@@ -17263,6 +17285,7 @@ export type Database = {
           printed_count?: number
           receipt_no: string
           tenant_id: string
+          voided_at?: string | null
         }
         Update: {
           campus_id?: string
@@ -17274,6 +17297,7 @@ export type Database = {
           printed_count?: number
           receipt_no?: string
           tenant_id?: string
+          voided_at?: string | null
         }
         Relationships: [
           {
@@ -22335,6 +22359,7 @@ export type Database = {
         Row: {
           amount_paisa: number | null
           applicable_head_ids: string[] | null
+          applies_to_due_from: string | null
           basis: Database['public']['Enums']['late_fee_basis']
           campus_id: string
           cap_paisa: number | null
@@ -22352,6 +22377,7 @@ export type Database = {
         Insert: {
           amount_paisa?: number | null
           applicable_head_ids?: string[] | null
+          applies_to_due_from?: string | null
           basis: Database['public']['Enums']['late_fee_basis']
           campus_id: string
           cap_paisa?: number | null
@@ -22369,6 +22395,7 @@ export type Database = {
         Update: {
           amount_paisa?: number | null
           applicable_head_ids?: string[] | null
+          applies_to_due_from?: string | null
           basis?: Database['public']['Enums']['late_fee_basis']
           campus_id?: string
           cap_paisa?: number | null
@@ -44626,6 +44653,7 @@ export type Database = {
       v_portal_dues: {
         Row: {
           allocated_paisa: number | null
+          arrears_due_paisa: number | null
           balance_paisa: number | null
           billing_period: string | null
           campus_id: string | null
@@ -44637,6 +44665,7 @@ export type Database = {
           gateways: string[] | null
           late_fee_paisa: number | null
           net_paisa: number | null
+          pay_now_paisa: number | null
           status: Database['public']['Enums']['fee_challan_status'] | null
           student_id: string | null
           tenant_id: string | null
@@ -47872,6 +47901,17 @@ export type Database = {
         }[]
       }
       challan_check_digit: { Args: { p_digits: string }; Returns: number }
+      challan_print_groups: {
+        Args: { p_campus_id: string; p_period: string }
+        Returns: {
+          challans: number
+          class_level_id: string
+          class_name: string
+          class_ordinal: number
+          section_id: string
+          section_name: string
+        }[]
+      }
       change_petty_cash_custodian: {
         Args: { p_account_id: string; p_new_custodian_user_id: string }
         Returns: undefined
@@ -50468,8 +50508,10 @@ export type Database = {
       generate_challans: {
         Args: {
           p_campus_id: string
+          p_class_level_id?: string
           p_dry_run?: boolean
           p_period: string
+          p_section_id?: string
           p_session_id: string
         }
         Returns: Json
@@ -52890,6 +52932,10 @@ export type Database = {
       reverse_ledger_entry: {
         Args: { p_ledger_id: string; p_reason: string }
         Returns: string
+      }
+      reverse_payment: {
+        Args: { p_payment_id: string; p_reason: string }
+        Returns: Json
       }
       reverse_write_off: {
         Args: { p_reason?: string; p_write_off_id: string }

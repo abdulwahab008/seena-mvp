@@ -16,6 +16,10 @@ export type LookupResult = {
   grNumber?: string;
   netPaisa?: number;
   outstandingPaisa?: number;
+  /** Of what is due now: this challan's own unpaid part, earlier unpaid dues, and late fee. */
+  ownDuePaisa?: number;
+  arrearsDuePaisa?: number;
+  lateFeePaisa?: number;
   status?: string;
 };
 
@@ -25,11 +29,15 @@ type LookupResponse = {
   gr_number: string;
   net_paisa: number;
   outstanding_paisa: number;
+  own_due_paisa?: number;
+  arrears_due_paisa?: number;
+  late_fee_paisa?: number;
   status: string;
 };
 
 // FR-K17: scanning (or typing) a challan barcode resolves the student and
-// pre-fills the amount with the challan's own outstanding balance.
+// pre-fills the amount with what is due now: this challan, earlier unpaid dues and late fee,
+// worked out today (audit FIN-04), not the arrears that were printed on the challan.
 export async function lookupChallan(_prev: LookupResult, formData: FormData): Promise<LookupResult> {
   const parsed = lookupChallanSchema.safeParse({ challanNo: formData.get('challanNo') });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
@@ -39,6 +47,8 @@ export async function lookupChallan(_prev: LookupResult, formData: FormData): Pr
   if (error) {
     if (error.message.includes('FORBIDDEN')) return { error: 'You do not have permission to use the cash counter.' };
     if (error.message.includes('CHALLAN_NOT_FOUND')) return { error: 'No challan found for that number.' };
+    if (error.message.includes('CHALLAN_NUMBER_SHARED'))
+      return { error: 'Two unpaid challans carry this number (it was issued before numbers were made unique). Open the student from Students and take the payment from their fee tab.' };
     return { error: 'Could not look up that challan.' };
   }
 
@@ -50,6 +60,9 @@ export async function lookupChallan(_prev: LookupResult, formData: FormData): Pr
     grNumber: result.gr_number,
     netPaisa: result.net_paisa,
     outstandingPaisa: result.outstanding_paisa,
+    ownDuePaisa: result.own_due_paisa ?? result.outstanding_paisa,
+    arrearsDuePaisa: result.arrears_due_paisa ?? 0,
+    lateFeePaisa: result.late_fee_paisa ?? 0,
     status: result.status,
   };
 }
@@ -131,6 +144,7 @@ export async function printReceipt(_prev: PrintResult, formData: FormData): Prom
   if (error) {
     if (error.message.includes('FORBIDDEN')) return { error: 'You do not have permission to print receipts.' };
     if (error.message.includes('RECEIPT_NOT_FOUND')) return { error: 'Receipt not found.' };
+    if (error.message.includes('RECEIPT_CANCELLED')) return { error: 'This receipt was cancelled when its payment was reversed. It cannot be printed again.' };
     return { error: 'Could not print the receipt.' };
   }
 

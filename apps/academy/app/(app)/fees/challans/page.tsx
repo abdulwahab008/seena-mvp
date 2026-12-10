@@ -1,5 +1,6 @@
 import { supabaseServer } from '@/lib/supabase/server';
-import { ChallanGenerator, type ChallanRow, type BatchErrorRow, type BatchRow } from './challan-generator';
+import { ChallanGenerator, type ChallanRow, type BatchErrorRow, type BatchRow, type ClassChoice, type PrintPlan } from './challan-generator';
+import { planChallanPrint } from '@/lib/challan/print-plan';
 import { ChallanTemplateForm, type ChallanTemplateData } from './challan-template-form';
 import { pickActiveCampus, pickSessionForCampus } from '@/lib/campus-context';
 
@@ -18,8 +19,11 @@ type ChallanQueryRow = {
   enrolment: { class_section: { name: string; class_level: { name_en: string } | null } | null } | null;
 };
 
-export default async function ChallansPage() {
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export default async function ChallansPage({ searchParams }: { searchParams: Promise<{ print?: string; class?: string; section?: string }> }) {
   const supabase = await supabaseServer();
+  const sp = await searchParams;
 
   const [{ data: campuses }, { data: sessions }] = await Promise.all([
     supabase.from('campus').select('id').eq('status', 'active').order('code'),
@@ -35,8 +39,42 @@ export default async function ChallansPage() {
   let challans: ChallanRow[] = [];
   let template: ChallanTemplateData = null;
   let canConfigureTemplate = false;
+  // Audit FIN-13: challans can be generated and printed for one class or one section.
+  let classes: ClassChoice[] = [];
+  // The batch PDF sends the browser back here with ?print=YYYY-MM when a month has more challans
+  // than one file takes; the screen then lists one file per class, or per section.
+  let printPlan: PrintPlan = null;
 
   if (campus && session) {
+    const { data: sectionRows } = await supabase
+      .from('class_section')
+      .select('id, name, class_level:class_level_id(id, name_en, ordinal)')
+      .eq('campus_id', campus.id)
+      .eq('session_id', session.id)
+      .order('name');
+    const byClass = new Map<string, ClassChoice & { ordinal: number }>();
+    for (const row of (sectionRows ?? []) as unknown as { id: string; name: string; class_level: { id: string; name_en: string; ordinal: number } | null }[]) {
+      if (!row.class_level) continue;
+      const entry = byClass.get(row.class_level.id) ?? { id: row.class_level.id, name: row.class_level.name_en, ordinal: row.class_level.ordinal, sections: [] };
+      entry.sections.push({ id: row.id, name: row.name });
+      byClass.set(row.class_level.id, entry);
+    }
+    classes = [...byClass.values()].sort((a, b) => a.ordinal - b.ordinal).map(({ id, name, sections }) => ({ id, name, sections }));
+
+    if (sp.print && /^\d{4}-\d{2}$/.test(sp.print)) {
+      const classLevelId = sp.class && UUID.test(sp.class) ? sp.class : undefined;
+      const sectionId = sp.section && UUID.test(sp.section) ? sp.section : undefined;
+      const { data: groupRows } = await supabase.rpc('challan_print_groups', { p_campus_id: campus.id, p_period: `${sp.print}-01` });
+      const groups = (groupRows ?? []).map((r) => ({
+        classLevelId: r.class_level_id,
+        className: r.class_name,
+        sectionId: r.section_id,
+        sectionName: r.section_name,
+        challans: Number(r.challans),
+      }));
+      printPlan = { period: sp.print, classLevelId, sectionId, files: planChallanPrint(groups, { classLevelId, sectionId }) };
+    }
+
     const { data: batchRow } = await supabase
       .from('fee_challan_batch')
       .select('id, billing_period, generated_count, skipped_count, failed_count')
@@ -129,7 +167,8 @@ export default async function ChallansPage() {
       <div>
         <h1 className="text-2xl font-semibold">Monthly challans</h1>
         <p className="text-sm text-muted-foreground">
-          Generate a challan for every enrolled student for a billing month. Running a month again skips challans that already exist.
+          Generate a challan for every enrolled student for a billing month, or for one class or section. Running a month again skips
+          challans that already exist.
         </p>
       </div>
       {campus && session ? (
@@ -141,7 +180,7 @@ export default async function ChallansPage() {
               <ChallanTemplateForm campusId={campus.id} template={template} />
             </div>
           )}
-          <ChallanGenerator campusId={campus.id} sessionId={session.id} batch={batch} batchErrors={batchErrors} challans={challans} />
+          <ChallanGenerator campusId={campus.id} sessionId={session.id} batch={batch} batchErrors={batchErrors} challans={challans} classes={classes} printPlan={printPlan} />
         </>
       ) : (
         <p className="text-sm text-muted-foreground">No active campus or current session found.</p>

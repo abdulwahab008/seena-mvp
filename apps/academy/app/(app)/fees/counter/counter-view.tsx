@@ -18,6 +18,9 @@ type LookupState = {
   grNumber: string;
   netPaisa: number;
   outstandingPaisa: number;
+  ownDuePaisa: number;
+  arrearsDuePaisa: number;
+  lateFeePaisa: number;
   status: string;
 };
 
@@ -72,6 +75,9 @@ export function CounterView({ initialChallanNo = '' }: { initialChallanNo?: stri
         grNumber: result.grNumber!,
         netPaisa: result.netPaisa!,
         outstandingPaisa: result.outstandingPaisa!,
+        ownDuePaisa: result.ownDuePaisa ?? result.outstandingPaisa!,
+        arrearsDuePaisa: result.arrearsDuePaisa ?? 0,
+        lateFeePaisa: result.lateFeePaisa ?? 0,
         status: result.status!,
       });
       // AC: the amount field is pre-filled with the (outstanding) net
@@ -138,7 +144,17 @@ export function CounterView({ initialChallanNo = '' }: { initialChallanNo?: stri
       const fresh = await lookupChallan({ error: null }, lfd);
       if (!fresh.error) {
         setLookup((prev) =>
-          prev ? { ...prev, netPaisa: fresh.netPaisa!, outstandingPaisa: fresh.outstandingPaisa!, status: fresh.status! } : prev,
+          prev
+            ? {
+                ...prev,
+                netPaisa: fresh.netPaisa!,
+                outstandingPaisa: fresh.outstandingPaisa!,
+                ownDuePaisa: fresh.ownDuePaisa ?? fresh.outstandingPaisa!,
+                arrearsDuePaisa: fresh.arrearsDuePaisa ?? 0,
+                lateFeePaisa: fresh.lateFeePaisa ?? 0,
+                status: fresh.status!,
+              }
+            : prev,
         );
         setAmount((fresh.outstandingPaisa! / 100).toString());
         setIdemKey(crypto.randomUUID());
@@ -256,6 +272,14 @@ export function CounterView({ initialChallanNo = '' }: { initialChallanNo?: stri
               Total PKR {(lookup.netPaisa / 100).toLocaleString()} · Still due PKR{' '}
               {(lookup.outstandingPaisa / 100).toLocaleString()} · {lookup.status.replace('_', ' ')}
             </p>
+            {/* Audit FIN-04: "Still due" is worked out today. When it is more than this challan, say why. */}
+            {(lookup.arrearsDuePaisa > 0 || lookup.lateFeePaisa > 0) && (
+              <p className="text-xs text-muted-foreground" data-testid="counter-due-breakdown">
+                Still due is this challan PKR {(Math.max(lookup.outstandingPaisa - lookup.arrearsDuePaisa, 0) / 100).toLocaleString()}
+                {lookup.arrearsDuePaisa > 0 && <> + earlier dues PKR {(lookup.arrearsDuePaisa / 100).toLocaleString()}</>}
+                {lookup.lateFeePaisa > 0 && <> (late fee PKR {(lookup.lateFeePaisa / 100).toLocaleString()} included)</>}
+              </p>
+            )}
             <form
               className="flex flex-wrap items-end gap-2"
               noValidate

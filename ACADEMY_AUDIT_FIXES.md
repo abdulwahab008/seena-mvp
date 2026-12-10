@@ -26,10 +26,10 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 | | Critical | High | Medium | Low | Total |
 | --- | --- | --- | --- | --- | --- |
 | Findings | 4 | 41 | 65 | 28 | 138 |
-| Fixed | 3 | 13 | 7 | 3 | 26 |
+| Fixed | 3 | 16 | 9 | 3 | 31 |
 | Partial | 0 | 3 | 1 | 0 | 4 |
 | Needs owner | 1 | 1 | 1 | 0 | 3 |
-| Open | 0 | 24 | 56 | 25 | 105 |
+| Open | 0 | 21 | 54 | 25 | 100 |
 
 ## Phase 0: stop-ship fixes
 
@@ -132,11 +132,11 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 
 | # | Id | Sev. | Finding | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 16 | FIN-04 | High | A challan's amount due includes a frozen copy of older arrears, inflating what the counter and gateway ask for | Open |  |
-| 17 | FIN-05 (DB-10) | High | Challan numbers repeat across campuses of one school | Open |  |
-| 20 | FIN-08 | High | Late fees are never posted | Open |  |
-| 74 | FIN-09 | Medium | Payment reversal touches only the ledger | Open |  |
-| 77 | FIN-13 | Medium | Challans cannot be generated or printed by class; batch fails above 400 | Open |  |
+| 16 | FIN-04 | High | A challan's amount due includes a frozen copy of older arrears, inflating what the counter and gateway ask for | Fixed | What a family owes on a challan is now worked out from the ledger on the day it is asked for, not from the arrears frozen on the paper when it was printed. The counter, the parent portal, the online payment amount, fee slips and reminders all use that figure; the counter shows the printed total beside it and, when the two differ, says what the difference is. Reports that add challans up (class report, ageing, dashboard, outstanding drill-down, clearance, transfer certificate) count each challan's own amount, so an unpaid month is no longer counted again on every later challan that carried it. The printed amount (`net_paisa`) keeps its meaning, and bank reconciliation still matches the printed amount because that is what the bank collected. Written down in `docs/fees.md`. Tests: `audit_fee_rules` (78 checks), `e2e/fee-rules.spec.ts`; one team browser test that inserted a challan with no ledger charge now posts the charge too. Found on the way, not fixed: a payment is settled only against challans of the enrolment it was recorded on, so money paid this year for last year's dues lowers what is owed but leaves last year's challan marked unpaid. |
+| 17 | FIN-05 (DB-10) | High | Challan numbers repeat across campuses of one school | Fixed | Each campus and session of a school now has its own 4-digit series inside the 12-digit challan number (`challan_series`), and a unique index refuses a duplicate. Numbers that were already issued twice are kept as they are and flagged (`number_is_shared`); typed at the counter while both challans are open, such a number no longer picks one of the two but asks the cashier to find the student by name. The team test whose fixture relied on two campuses issuing the same number now puts its two challans in the flagged state. New numbers start with the series, so they look different from old ones; the length and check digit are unchanged. |
+| 20 | FIN-08 | High | Late fees are never posted | Fixed | Late fees are now charged. A nightly job (`fees_apply_late_fee`) adds the fee to each overdue challan as its own line, and it is also added at the moment a payment is recorded or an online payment is started, so the amount asked for and the amount charged agree. A challan is paid when its charges and its late fee are both in; money goes to the charges first. A percentage fee is worked out on the charges only, so it does not grow on itself. Rules that already existed were given a cut-over date of the deploy day, so the first run does not charge months of late fees in one night; the Late fee rules screen shows the date. Two team tests that expected the late fee to disappear once the principal was paid now pay it. Needs the owner: say if older overdue challans should be charged too (one line of SQL in `docs/fees.md`). On a database without pg_cron the nightly job does not run by itself (see step 0.5). |
+| 74 | FIN-09 | Medium | Payment reversal touches only the ledger | Fixed | Reversing a payment now undoes all of it in one step (`reverse_payment`; owner only, with a reason; the Reverse payment button on the student page, or reversing its ledger entry): the ledger, what the payment had settled on the challans (they go back to unpaid or part paid), the receipt (cancelled, cannot be reprinted) and the accounts voucher. The payment stays in the list, struck through, with who reversed it, when and why. Reporting follows the rule the team's cash book already keeps: the day the money was taken is not rewritten and the reversal counts against the day it was made (dashboard, monthly collection, class report, collection export). A cash payment reversed before its shift is closed is no longer expected in the drawer; a shift already counted keeps its figures. A reversed payment is not offered as an advance, at the counter or on the parent portal. |
+| 77 | FIN-13 | Medium | Challans cannot be generated or printed by class; batch fails above 400 | Fixed | The Challans screen takes a class and, optionally, a section; Generate, Dry run and Print all work on that choice. A month with more than 400 challans no longer fails: the print link leads back to the screen with one link per class, or per section where a class alone is over the limit, and a month with nothing to print says so on the screen. Tests: `lib/challan/print-plan.test.ts`, `e2e/fee-rules.spec.ts`. Not checked here: the printed pages themselves, because this test environment has no PDF renderer; the request for a class or section file was checked up to the point the renderer is called. |
 
 ### Step 1.14: Payroll and leave correctness
 

@@ -195,7 +195,7 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
   if (enrolment && showFees) {
     const { data: paymentRows } = await supabase
       .from('fee_payment')
-      .select('id, amount_paisa, mode, value_date, reference_no')
+      .select('id, amount_paisa, mode, value_date, reference_no, reversed_at, reversal_reason')
       .eq('enrolment_id', enrolment.id)
       .order('received_at', { ascending: false });
     const paymentIds = (paymentRows ?? []).map((p) => p.id);
@@ -212,6 +212,8 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
       mode: p.mode,
       valueDate: p.value_date,
       referenceNo: p.reference_no,
+      reversedAt: p.reversed_at,
+      reversalReason: p.reversal_reason,
       allocations: (allocationRows ?? [])
         .filter((a) => a.payment_id === p.id)
         .map((a) => ({
@@ -447,7 +449,7 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
 
       {enrolment && showFees && (
         <Section id="payments" title="Payments">
-          <PaymentView studentId={student.id} enrolmentId={enrolment.id} payments={payments} canRecord={canRecordPayment} canAdjust={canLowerDues} />
+          <PaymentView studentId={student.id} enrolmentId={enrolment.id} payments={payments} canRecord={canRecordPayment} canAdjust={canLowerDues} canReverse={canReverseLedger} />
         </Section>
       )}
 

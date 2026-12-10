@@ -433,6 +433,12 @@ export const reverseLedgerEntrySchema = z.object({
 });
 export type ReverseLedgerEntryInput = z.infer<typeof reverseLedgerEntrySchema>;
 
+// Mirrors reverse_payment()'s REASON_TOO_SHORT check.
+export const reversePaymentSchema = z.object({
+  paymentId: z.string().uuid(),
+  reason: z.string().trim().min(15, 'Write why, in at least 15 characters').max(500),
+});
+
 // Mirrors apply_for_leave()'s own checks in
 // supabase/migrations/20260730220544_leave_ledger_and_application.sql — the
 // RPC (balance, dates) is the real gate, this is the earlier UX floor.
@@ -517,6 +523,9 @@ export const generateChallansSchema = z.object({
   sessionId: z.string().uuid(),
   period: z.string().regex(/^\d{4}-\d{2}$/, 'Use YYYY-MM'),
   dryRun: z.boolean(),
+  // Audit FIN-13: optionally one class, or one section of it.
+  classLevelId: z.string().uuid().optional(),
+  sectionId: z.string().uuid().optional(),
 });
 export type GenerateChallansInput = z.infer<typeof generateChallansSchema>;
 

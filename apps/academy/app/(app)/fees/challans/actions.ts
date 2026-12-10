@@ -31,6 +31,8 @@ export async function generateChallans(_prev: GenerateResult, formData: FormData
     sessionId: formData.get('sessionId'),
     period: formData.get('period'),
     dryRun: formData.get('dryRun') === 'on',
+    classLevelId: formData.get('classLevelId') || undefined,
+    sectionId: formData.get('sectionId') || undefined,
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
 
@@ -40,6 +42,8 @@ export async function generateChallans(_prev: GenerateResult, formData: FormData
     p_session_id: parsed.data.sessionId,
     p_period: `${parsed.data.period}-01`,
     p_dry_run: parsed.data.dryRun,
+    p_class_level_id: parsed.data.classLevelId,
+    p_section_id: parsed.data.sectionId,
   });
   if (error) {
     if (error.message.includes('FORBIDDEN')) return { error: 'You do not have permission to generate challans.' };

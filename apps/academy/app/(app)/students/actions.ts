@@ -10,6 +10,7 @@ import {
   decideConcessionAwardSchema,
   postLedgerEntrySchema,
   reverseLedgerEntrySchema,
+  reversePaymentSchema,
   recordPaymentSchema,
   setStudentElectiveChoiceSchema,
   withdrawStudentSchema,
@@ -17,6 +18,7 @@ import {
   studentMedicalSchema,
 } from '@/lib/validation';
 import { siteUrl } from '@/lib/auth/recovery';
+import { IMPERSONATION_WRITE_BLOCKED_MESSAGE, isImpersonationWriteBlocked } from '@/lib/impersonation';
 import { supabaseServer } from '@/lib/supabase/server';
 import { toPkMobile } from '@/lib/student-import';
 
@@ -362,6 +364,28 @@ export async function reverseLedgerEntry(studentId: string, _prev: FeePlanAction
     if (error.message.includes('CANNOT_REVERSE_A_REVERSAL')) return { error: 'A reversal entry cannot itself be reversed.' };
     if (error.message.includes('duplicate key')) return { error: 'This entry was already reversed.' };
     return { error: 'Could not reverse the entry.' };
+  }
+
+  revalidatePath(`/students/${studentId}`);
+  return { error: null };
+}
+
+// Audit FIN-09: take a payment back (a bounced cheque, an entry against the wrong student).
+// reverse_payment() undoes all of it in one step: the ledger, what the payment settled on the
+// challans, the receipt and the accounts voucher. Owner only.
+export async function reversePayment(studentId: string, _prev: FeePlanActionState, formData: FormData): Promise<FeePlanActionState> {
+  const parsed = reversePaymentSchema.safeParse({ paymentId: formData.get('paymentId'), reason: formData.get('reason') });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc('reverse_payment', { p_payment_id: parsed.data.paymentId, p_reason: parsed.data.reason });
+  if (error) {
+    if (isImpersonationWriteBlocked(error.message)) return { error: IMPERSONATION_WRITE_BLOCKED_MESSAGE };
+    if (error.message.includes('FORBIDDEN')) return { error: 'Only the owner can reverse a payment.' };
+    if (error.message.includes('PAYMENT_ALREADY_REVERSED')) return { error: 'This payment was already reversed.' };
+    if (error.message.includes('PAYMENT_NOT_FOUND')) return { error: 'Payment not found.' };
+    if (error.message.includes('REASON_TOO_SHORT')) return { error: 'Write why, in at least 15 characters.' };
+    return { error: 'Could not reverse the payment.' };
   }
 
   revalidatePath(`/students/${studentId}`);

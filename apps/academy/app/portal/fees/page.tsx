@@ -111,7 +111,7 @@ export default async function PortalFeesPage({
   const child = children.find((c) => c.enrolmentId === params.enrolment) ?? children[0];
 
   // 2. Fetch challans for the selected child
-  const dues = new Map<string, { balance: number; lateFee: number; total: number; underReconciliation: boolean; gateways: string[] }>();
+  const dues = new Map<string, { balance: number; lateFee: number; total: number; earlier: number; payNow: number; underReconciliation: boolean; gateways: string[] }>();
   let challans: FeeChallan[] = [];
   let linesByChallan: Record<string, { id: string; headName: string; lineType: string; amountPaisa: number; concessionPaisa: number; netPaisa: number }[]> = {};
   let template: { bank_name?: string; bank_account_title?: string; bank_account_no?: string } | null = null;
@@ -127,10 +127,20 @@ export default async function PortalFeesPage({
 
     const { data: duesData } = await supabase
       .from('v_portal_dues')
-      .select('challan_id, balance_paisa, late_fee_paisa, total_due_paisa, under_reconciliation, gateways')
+      .select('challan_id, balance_paisa, late_fee_paisa, total_due_paisa, arrears_due_paisa, pay_now_paisa, under_reconciliation, gateways')
       .eq('enrolment_id', child.enrolmentId);
     for (const d of duesData ?? []) {
-      if (d.challan_id) dues.set(d.challan_id, { balance: Number(d.balance_paisa ?? 0), lateFee: Number(d.late_fee_paisa ?? 0), total: Number(d.total_due_paisa ?? 0), underReconciliation: Boolean(d.under_reconciliation), gateways: d.gateways ?? [] });
+      if (d.challan_id) {
+        dues.set(d.challan_id, {
+          balance: Number(d.balance_paisa ?? 0),
+          lateFee: Number(d.late_fee_paisa ?? 0),
+          total: Number(d.total_due_paisa ?? 0),
+          earlier: Number(d.arrears_due_paisa ?? 0),
+          payNow: Number(d.pay_now_paisa ?? 0),
+          underReconciliation: Boolean(d.under_reconciliation),
+          gateways: d.gateways ?? [],
+        });
+      }
     }
 
     const challanIds = challans.map((c) => c.id);
@@ -181,10 +191,11 @@ export default async function PortalFeesPage({
 
   // Payment tables are closed to parents, so the advance (money paid beyond the challans, used on
   // the next one) is read with the service client, only for the enrolment RLS already showed them.
+  // A payment the school has reversed (a returned cheque, say) is not money in hand.
   let creditPaisa = 0;
   if (child) {
     const admin = supabaseServiceRole();
-    const { data: pays } = await admin.from('fee_payment').select('id, amount_paisa').eq('enrolment_id', child.enrolmentId);
+    const { data: pays } = await admin.from('fee_payment').select('id, amount_paisa').eq('enrolment_id', child.enrolmentId).is('reversed_at', null);
     const payIds = (pays ?? []).map((p) => p.id);
     const { data: allocs } = payIds.length > 0 ? await admin.from('fee_payment_allocation').select('payment_id, amount_paisa').in('payment_id', payIds) : { data: [] };
     for (const p of pays ?? []) {
@@ -193,10 +204,12 @@ export default async function PortalFeesPage({
     }
   }
 
-  // Outstanding = what is still owed: principal balance after payments plus accrued late fee.
+  // Outstanding = everything still owed today. Each open challan's "pay now" figure already counts
+  // the open challans before it and any dues brought forward, so the latest one is the whole sum;
+  // adding the challans up would count the earlier months twice.
   const outstandingPaisa = challans
     .filter((c) => c.status === 'unpaid' || c.status === 'part_paid')
-    .reduce((sum, c) => sum + (dues.get(c.id)?.total ?? c.net_paisa ?? 0), 0);
+    .reduce((most, c) => Math.max(most, dues.get(c.id)?.payNow ?? c.net_paisa ?? 0), 0);
 
   const formatPkr = (paisa: number) => {
     return `PKR ${(paisa / 100).toLocaleString('en-PK', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
@@ -366,11 +379,23 @@ export default async function PortalFeesPage({
                               <span>{t(lang, 'fees.totalDue')}</span>
                               <span data-testid={`total-due-${challan.challan_no}`}>{formatPkr(dues.get(challan.id)!.total)}</span>
                             </div>
+                            {dues.get(challan.id)!.earlier > 0 && (
+                              <>
+                                <div className="flex justify-between text-muted-foreground">
+                                  <span>{t(lang, 'fees.earlierDues')}</span>
+                                  <span data-testid={`earlier-dues-${challan.challan_no}`}>{formatPkr(dues.get(challan.id)!.earlier)}</span>
+                                </div>
+                                <div className="flex justify-between font-semibold">
+                                  <span>{t(lang, 'fees.payNow')}</span>
+                                  <span data-testid={`pay-now-${challan.challan_no}`}>{formatPkr(dues.get(challan.id)!.payNow)}</span>
+                                </div>
+                              </>
+                            )}
                             <PayPanel
                               challanId={challan.id}
                               challanNo={challan.challan_no}
                               status={challan.status}
-                              balancePaisa={dues.get(challan.id)!.balance}
+                              balancePaisa={dues.get(challan.id)!.payNow}
                               underReconciliation={dues.get(challan.id)!.underReconciliation}
                               gateways={dues.get(challan.id)!.gateways}
                               lang={lang}
