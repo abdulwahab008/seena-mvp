@@ -9,7 +9,7 @@ export default async function GuardianActivatePage({ params }: { params: Promise
   const supabase = await supabaseServer();
   const { data } = await supabase.rpc('get_guardian_invite_preview', { p_token: token }).maybeSingle();
 
-  if (!data || !data.valid || !data.phone_e164) {
+  if (!data || !data.valid || !data.has_phone) {
     return (
       <AuthShell
         title="Invitation not valid"
@@ -51,7 +51,7 @@ export default async function GuardianActivatePage({ params }: { params: Promise
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <ActivateForm token={token} phoneHint={data.is_claim ? (data.phone_masked ?? '') : data.phone_e164} isClaim={Boolean(data.is_claim)} />
+          <ActivateForm token={token} phoneHint={data.phone_masked ?? 'the phone number the school has for you'} isClaim={Boolean(data.is_claim)} />
         </CardContent>
       </Card>
     </div>

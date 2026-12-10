@@ -8,7 +8,7 @@ import { unexpected } from '@/lib/observability/unexpected';
 
 const siblingSchema = guardianClaimSchema.pick({ grNumber: true, cnicLast6: true });
 export type LinkChildInput = z.input<typeof siblingSchema>;
-const resultSchema = z.object({ status: z.enum(['linked', 'not_found', 'locked']) });
+const resultSchema = z.object({ status: z.enum(['linked', 'not_found', 'locked', 'blocked']) });
 
 export type LinkChildState = { error: string | null; linked: boolean };
 
@@ -25,6 +25,9 @@ export async function linkAnotherChild(input: LinkChildInput): Promise<LinkChild
   if (error || !result.success) return { error: unexpected(error ?? 'claim_additional_student answered in a shape the page does not know', 'portal/link-child'), linked: false };
 
   if (result.data.status === 'locked') return { error: 'Too many attempts. Try again in 30 minutes.', linked: false };
+  if (result.data.status === 'blocked') {
+    return { error: 'The school office has switched off portal access to this child for you. Please contact the office.', linked: false };
+  }
   if (result.data.status === 'not_found') return { error: 'We could not match those details. Check them and try again.', linked: false };
 
   revalidatePath('/portal', 'layout');

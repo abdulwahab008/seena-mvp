@@ -42,6 +42,8 @@ export async function startGuardianClaim(input: GuardianClaimInput): Promise<Cla
       return { error: null, notice: 'We could not send a code to a phone number on file. The school office will verify your claim and contact you.' };
     case 'already_active':
       return { error: null, notice: 'This parent account is already active. Sign in with your phone number instead.' };
+    case 'blocked':
+      return { error: 'The school office has switched off portal access to this child for you. Please contact the office.', notice: null };
     case 'locked':
       return { error: 'Too many attempts. Try again in 30 minutes.', notice: null };
     case 'not_found':

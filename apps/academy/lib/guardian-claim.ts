@@ -18,6 +18,7 @@ export const claimResultSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('otp'), claim_id: z.string().uuid(), token: z.string().min(1), phone_masked: z.string().nullable() }),
   z.object({ status: z.literal('manual_review'), claim_id: z.string().uuid() }),
   z.object({ status: z.literal('already_active') }),
+  z.object({ status: z.literal('blocked') }),
   z.object({ status: z.literal('locked') }),
   z.object({ status: z.literal('not_found') }),
 ]);

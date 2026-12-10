@@ -13,22 +13,32 @@ function mapActivateError(message: string): string {
   if (message.includes('INVITE_NOT_FOUND')) return 'This invite link is not valid.';
   if (message.includes('INVITE_PHONE_MISMATCH')) return 'This code was not sent to the phone number on this invite.';
   if (message.includes('GUARDIAN_ALREADY_ACTIVE')) return 'This account is already active. Try signing in instead.';
+  if (message.includes('PHONE_NOT_VERIFIED')) return 'Enter the code that was sent to your phone to finish.';
   return unexpected(message, 'guardian/activate/[token]');
 }
 
 export type RequestActivationCodeState = { error: string | null; phone: string | null };
 
-// FR-C11: the phone is never taken from the client — it's re-derived from
-// the invite token every time, so a tampered request can't redirect the
-// code to a different number than the one on the guardian's own record.
+// FR-C11: the phone is never taken from the client. It is read again from the invite every time,
+// so a tampered request cannot send the code to another number.
+//
+// The page a signed-out visitor sees never carries the full number (audit fix AUTH-01): the
+// preview has it with the middle hidden, and the full number is read here, on the server, with
+// the service key.
+async function invitePhone(token: string): Promise<string | null> {
+  const { data } = await supabaseServiceRole().rpc('guardian_invite_phone', { p_token: token });
+  return typeof data === 'string' && data ? data : null;
+}
+
 export async function requestActivationCode(token: string, _prev: RequestActivationCodeState, _formData: FormData): Promise<RequestActivationCodeState> {
   const supabase = await supabaseServer();
   const { data: preview } = await supabase.rpc('get_guardian_invite_preview', { p_token: token }).maybeSingle();
   if (!preview || !preview.valid) return { error: 'This invite link is not valid.', phone: null };
   if (preview.locked) return { error: 'Too many wrong attempts. Try again in 30 minutes.', phone: null };
-  if (!preview.phone_e164) return { error: 'No phone number on file for this invite.', phone: null };
+  const phoneE164 = preview.has_phone ? await invitePhone(token) : null;
+  if (!phoneE164) return { error: 'No phone number on file for this invite.', phone: null };
 
-  const phone = toGoTruePhone(preview.phone_e164);
+  const phone = toGoTruePhone(phoneE164);
 
   // Public sign-up is switched off for the whole project (supabase/config.toml and the hosted
   // auth settings), so the code request below can no longer create the account on its own. The
@@ -52,9 +62,8 @@ export async function requestActivationCode(token: string, _prev: RequestActivat
   });
   if (error) return { error: 'Could not send the code. Try again shortly.', phone: null };
 
-  // A claimant only proved two weak factors (GR + CNIC digits): show them the
-  // masked number, never the full one. Office-sent invites keep the full number.
-  return { error: null, phone: preview.is_claim ? preview.phone_masked : preview.phone_e164 };
+  // Whoever holds the link sees where the code went with the middle of the number hidden.
+  return { error: null, phone: preview.phone_masked ?? 'the phone number the school has for you' };
 }
 
 export type VerifyActivationCodeState = { error: string | null; ok: boolean };
@@ -70,14 +79,16 @@ export async function verifyActivationCode(
   const supabase = await supabaseServer();
 
   const { data: preview } = await supabase.rpc('get_guardian_invite_preview', { p_token: token }).maybeSingle();
-  if (!preview || !preview.valid || !preview.phone_e164) return { error: 'This invite link is not valid.', ok: false };
+  if (!preview || !preview.valid || !preview.has_phone) return { error: 'This invite link is not valid.', ok: false };
   if (preview.locked) return { error: 'Too many wrong attempts. Try again in 30 minutes.', ok: false };
+  const phoneE164 = await invitePhone(token);
+  if (!phoneE164) return { error: 'This invite link is not valid.', ok: false };
 
   // The phone comes from the invite, never from the client.
-  const { error: verifyError } = await supabase.auth.verifyOtp({ phone: toGoTruePhone(preview.phone_e164), token: code, type: 'sms' });
-  // Ground truth from this action's own verifyOtp call, written via the
-  // service-role client — same reasoning as register_otp_attempt in
-  // app/login/otp/actions.ts.
+  const { error: verifyError } = await supabase.auth.verifyOtp({ phone: toGoTruePhone(phoneE164), token: code, type: 'sms' });
+  // Ground truth from this action's own verifyOtp call, written with the service key, which is
+  // the only thing that can write it. activate_guardian_account() refuses to link the account
+  // unless a right code was recorded here for this parent in the last few minutes.
   await supabaseServiceRole().rpc('register_guardian_otp_attempt', { p_token: token, p_kind: verifyError ? 'verify_failed' : 'verify_succeeded' });
   if (verifyError) return { error: 'Incorrect or expired code.', ok: false };
 
