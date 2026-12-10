@@ -492,20 +492,10 @@ revoke all on public.inbound_sms from anon;
 revoke update, delete, truncate, references, trigger on public.inbound_sms from authenticated;
 
 -- ── 5. campus_class_level and staff_department are staff tables (SEC-16) ──────────────────────
--- Neither is on app.fn_portal_tables(), so each gets the same refusal as every other staff table.
-drop policy if exists portal_roles_blocked on public.campus_class_level;
-create policy portal_roles_blocked on public.campus_class_level
-  as restrictive
-  for all to authenticated
-  using ((select app.auth_role()) <> all (array['parent', 'student']))
-  with check ((select app.auth_role()) <> all (array['parent', 'student']));
-
-drop policy if exists portal_roles_blocked on public.staff_department;
-create policy portal_roles_blocked on public.staff_department
-  as restrictive
-  for all to authenticated
-  using ((select app.auth_role()) <> all (array['parent', 'student']))
-  with check ((select app.auth_role()) <> all (array['parent', 'student']));
+-- Neither is on app.fn_portal_tables(), so each needs the same refusal as every other staff table.
+-- That policy (portal_roles_blocked on both tables) is created by 20270106000100_portal_block_new_tables.sql,
+-- which reached main while this work was in progress. It used to be created here as well, and on a
+-- fresh database the later file then stopped at "policy already exists". Nothing is created here now.
 
 -- ── 6. guardian activation without public sign-up (SEC-13) ────────────────────────────────────
 -- Public sign-up is switched off (supabase/config.toml here, and the hosted auth settings), so a

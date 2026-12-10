@@ -63,9 +63,6 @@ reset role;
 -- Ms. Ayesha teaches Subject 1 (the "Chemistry" of the story) to Class 9-A.
 insert into public.section_subject_teacher (tenant_id, campus_id, session_id, section_id, subject_id, staff_id, effective_from)
 values (:'tenant_id', :'campus_id', :'session_id', :'sec9', :'s1', :'ayesha_uid', date '2026-06-01');
--- A fixed start date, well before the papers (which are fixed in September 2026 below). This used to be
--- "current_date - 90", so from 8 December 2026 she no longer taught the subject on the day of its paper,
--- the own-subject rule stopped applying and four checks failed.
 insert into public.leave_type (tenant_id, code, name_en, entitlement_days) values (:'tenant_id', 'CASUAL', 'Casual leave', 10);
 
 set local role authenticated;

@@ -121,10 +121,10 @@ test('records a qualification with attached degree document and verifies it afte
 
   const phdRow = page.locator('[data-testid^="qualification-row-"]').filter({ hasText: 'Organic Chemistry' }).filter({ hasText: 'PhD' });
   await expect(phdRow).toContainText('Not checked yet');
-  // The copy opens in a new tab from a signed link.
-  const popup = page.waitForEvent('popup');
+  // The copy opens in a new tab from a signed link. Checked on the request: where the browser downloads PDFs, the tab never shows the address.
+  const signedLink = page.context().waitForEvent('request', (r) => r.url().includes('staff-docs'));
   await phdRow.getByRole('button', { name: 'View copy' }).click();
-  expect((await popup).url()).toContain('staff-docs');
+  await signedLink;
 
   await phdRow.getByRole('button', { name: 'Verify' }).click();
   await expect(page.getByText('Qualification verified.')).toBeVisible();
