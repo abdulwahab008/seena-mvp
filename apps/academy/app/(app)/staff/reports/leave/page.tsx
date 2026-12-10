@@ -6,6 +6,7 @@ import { PrintButton } from '@/components/print-button';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { allRows } from '@/lib/supabase/all-rows';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,12 +18,17 @@ export default async function LeaveTakenReportPage({ searchParams }: { searchPar
   const supabase = await supabaseServer();
   const [{ data: staff }, { data: leave }, { data: types }] = await Promise.all([
     supabase.from('staff').select('id, full_name, employee_code').eq('employment_status', 'active').order('full_name'),
-    supabase
-      .from('leave_application')
-      .select('staff_id, working_days, leave_type_id')
-      .eq('status', 'approved')
-      .gte('from_date', `${year}-01-01`)
-      .lte('from_date', `${year}-12-31`),
+    // In full: the days per person are added up from these rows.
+    allRows((from, to) =>
+      supabase
+        .from('leave_application')
+        .select('staff_id, working_days, leave_type_id')
+        .eq('status', 'approved')
+        .gte('from_date', `${year}-01-01`)
+        .lte('from_date', `${year}-12-31`)
+        .order('id')
+        .range(from, to),
+    ),
     supabase.from('leave_type').select('id, name_en').order('name_en'),
   ]);
 

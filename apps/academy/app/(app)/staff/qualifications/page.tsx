@@ -16,7 +16,7 @@ export default async function StaffQualificationsPage() {
   const [{ data: me }, { data: records }, { data: logins }, { data: rows }] = await Promise.all([
     supabase.from('app_user').select('user_id, app_role').eq('user_id', user!.id).maybeSingle(),
     supabase.from('staff').select('id, full_name, employee_code, user_id').neq('employment_status', 'exited').order('full_name'),
-    supabase.from('app_user').select('user_id, full_name, app_role').eq('status', 'active').order('full_name'),
+    supabase.from('app_user').select('user_id, full_name, app_role').eq('status', 'active').not('app_role', 'in', '(parent,student)').order('full_name'),
     supabase
       .from('staff_qualification')
       .select('id, staff_id, staff_record_id, level, discipline, institution, year_completed, verification_status, document_id')

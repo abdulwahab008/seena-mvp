@@ -6,6 +6,7 @@ import { ActionForm } from '@/components/action-form';
 import { acknowledgeCustodyAction, issueCustodyAction, returnCustodyAction } from './actions';
 import { ClearanceChecker, RequestOtpButton } from './custody-widgets';
 import { DatePicker } from '@/components/ui/date-picker';
+import { allRows } from '@/lib/supabase/all-rows';
 
 type SearchParams = { asof?: string };
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
@@ -15,16 +16,20 @@ export default async function CustodyPage({ searchParams }: { searchParams: Prom
   const asOf = /^\d{4}-\d{2}-\d{2}$/.test(sp.asof ?? '') ? (sp.asof as string) : '';
   const supabase = await supabaseServer();
   const [assetsRes, deptRes, roomRes, staffRes, openRes, asOfRes] = await Promise.all([
-    supabase.from('asset').select('id, tag_no, name, status').in('status', ['active', 'in_repair']).order('tag_no'),
+    allRows((from, to) => supabase.from('asset').select('id, tag_no, name, status').in('status', ['active', 'in_repair']).order('tag_no').order('id').range(from, to)),
     supabase.from('department').select('id, name_en').order('name_en'),
     supabase.from('room').select('id, name').eq('is_active', true).order('name'),
     supabase.from('staff').select('id, full_name, employee_code, employment_status').neq('employment_status', 'exited').order('full_name'),
-    supabase
-      .from('asset_custody')
-      .select('id, issued_on, acknowledged_at, ack_method, custodian_type, asset:asset_id(tag_no, name), department:department_id(name_en), room:room_id(name), staff:staff_id(full_name)')
-      .is('returned_on', null)
-      .order('issued_on', { ascending: false }),
-    asOf ? supabase.rpc('v_asset_custody_asof', { p_date: asOf }) : Promise.resolve({ data: null }),
+    allRows((from, to) =>
+      supabase
+        .from('asset_custody')
+        .select('id, issued_on, acknowledged_at, ack_method, custodian_type, asset:asset_id(tag_no, name), department:department_id(name_en), room:room_id(name), staff:staff_id(full_name)')
+        .is('returned_on', null)
+        .order('issued_on', { ascending: false })
+        .order('id')
+        .range(from, to),
+    ),
+    asOf ? allRows((from, to) => supabase.rpc('v_asset_custody_asof', { p_date: asOf }).order('asset_id').order('custody_id').range(from, to)) : Promise.resolve({ data: null }),
   ]);
   const staff = staffRes.data ?? [];
   const custodians = [

@@ -3,6 +3,7 @@ import { formatDatePk, todayPk } from '@/lib/dates';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DatePicker } from '@/components/ui/date-picker';
+import { allRows } from '@/lib/supabase/all-rows';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,14 +17,19 @@ export default async function WithdrawalRegisterPage({ searchParams }: { searchP
   const from = sp.from && DATE.test(sp.from) ? sp.from : `${Number(to.slice(5, 7)) >= 8 ? to.slice(0, 4) : Number(to.slice(0, 4)) - 1}-08-01`;
   const supabase = await supabaseServer();
   const [{ data: withdrawn }, { count: admitted }, { count: active }] = await Promise.all([
-    supabase
-      .from('enrolment')
-      .select('id, status, joined_on, left_on, tc_issued_at, student(name_en, gr_number), class_level(name_en), class_section(name)')
-      .in('status', ['left', 'transferred'])
-      .gte('left_on', from)
-      .lte('left_on', to)
-      .is('deleted_at', null)
-      .order('left_on', { ascending: false }),
+    // In full: the count of leavers and the retention figure below are worked out from this list.
+    allRows((first, last) =>
+      supabase
+        .from('enrolment')
+        .select('id, status, joined_on, left_on, tc_issued_at, student(name_en, gr_number), class_level(name_en), class_section(name)')
+        .in('status', ['left', 'transferred'])
+        .gte('left_on', from)
+        .lte('left_on', to)
+        .is('deleted_at', null)
+        .order('left_on', { ascending: false })
+        .order('id')
+        .range(first, last),
+    ),
     supabase.from('enrolment').select('id', { count: 'exact', head: true }).gte('joined_on', from).lte('joined_on', to).is('deleted_at', null).is('previous_enrolment_id', null),
     supabase.from('enrolment').select('id', { count: 'exact', head: true }).eq('status', 'active').is('deleted_at', null).eq('is_current', true),
   ]);

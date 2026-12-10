@@ -1,4 +1,5 @@
 import { supabaseServer } from '@/lib/supabase/server';
+import { allRows, allRowsFor } from '@/lib/supabase/all-rows';
 import { formatPkr } from '@/lib/challan/html';
 import { formatDatePk, todayPk } from '@/lib/dates';
 import { cn } from '@/lib/utils';
@@ -11,12 +12,13 @@ const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? nu
 
 export default async function InstallmentsPage() {
   const supabase = await supabaseServer();
-  const { data: rows } = await supabase.rpc('installment_status', { p_as_of: todayPk() });
-  const open = (rows ?? []).filter((r) => r.unpaid_paisa > 0);
+  // Every installment of every plan, a page at a time: the unpaid ones are picked out of this list.
+  const { data: rows } = await allRows((from, to) => supabase.rpc('installment_status', { p_as_of: todayPk() }).order('installment_id').range(from, to));
+  const open = rows.filter((r) => r.unpaid_paisa > 0);
   const enrolmentIds = [...new Set(open.map((r) => r.enrolment_id))];
-  const { data: enrolments } = enrolmentIds.length
-    ? await supabase.from('enrolment').select('id, student(name_en, gr_number)').in('id', enrolmentIds)
-    : { data: [] };
+  const { data: enrolments } = await allRowsFor(enrolmentIds, (ids, from, to) =>
+    supabase.from('enrolment').select('id, student(name_en, gr_number)').in('id', ids).order('id').range(from, to),
+  );
   const student = new Map((enrolments ?? []).map((e) => [e.id, one(e.student)]));
 
   return (

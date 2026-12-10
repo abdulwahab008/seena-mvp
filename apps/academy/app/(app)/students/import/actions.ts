@@ -20,6 +20,7 @@ import {
   type ImportIssue,
 } from '@/lib/student-import';
 import { toGuardianImportRows } from '@/lib/guardian-import';
+import { allRows } from '@/lib/supabase/all-rows';
 
 export type ValidateImportState = { error: string | null; batchId: string | null };
 
@@ -172,12 +173,10 @@ export async function commitStudentImport(batchId: string): Promise<CommitImport
   const result = data as unknown as CommitPayload;
 
   if (result.error_report_path) {
-    const { data: blocked } = await supabase
-      .from('import_row')
-      .select('row_no, raw, errors')
-      .eq('batch_id', batchId)
-      .eq('severity', 'error')
-      .order('row_no');
+    // Every refused row goes into the report the office downloads, not only the first 1,000.
+    const { data: blocked } = await allRows((from, to) =>
+      supabase.from('import_row').select('row_no, raw, errors').eq('batch_id', batchId).eq('severity', 'error').order('row_no').order('id').range(from, to),
+    );
 
     await supabase.storage
       .from('import-errors')

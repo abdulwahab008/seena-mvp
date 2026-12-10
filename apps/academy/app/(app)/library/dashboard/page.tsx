@@ -4,6 +4,7 @@ import { formatPkrCompact } from '@/lib/format-money';
 import { todayPk, toPkDate } from '@/lib/dates';
 import { PageHeader } from '@/components/ui/page-header';
 import { Breakdown, KpiGrid } from '@/components/module-dashboard';
+import { allRows } from '@/lib/supabase/all-rows';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,8 +29,11 @@ export default async function LibraryDashboardPage() {
     supabase.from('library_copy').select('id', { count: 'exact', head: true }).neq('status', 'written_off'),
     supabase.from('library_loan').select('id', { count: 'exact', head: true }).is('returned_at', null),
     supabase.from('library_loan').select('id', { count: 'exact', head: true }).is('returned_at', null).lt('due_on', today),
-    supabase.from('v_borrower_outstanding_fine').select('outstanding_paisa, is_blocked'),
-    supabase.from('library_loan').select('copy:copy_id(title:title_id(id, title))').gte('issued_at', `${since}T00:00:00+05:00`).order('issued_at', { ascending: false }),
+    // Both in full: the unpaid total and "most borrowed" are added up from these rows.
+    allRows((from, to) => supabase.from('v_borrower_outstanding_fine').select('outstanding_paisa, is_blocked').order('campus_id').order('borrower_id').range(from, to)),
+    allRows((from, to) =>
+      supabase.from('library_loan').select('copy:copy_id(title:title_id(id, title))').gte('issued_at', `${since}T00:00:00+05:00`).order('issued_at', { ascending: false }).order('id').range(from, to),
+    ),
     ...COPY_STATUS.map((s) => supabase.from('library_copy').select('id', { count: 'exact', head: true }).eq('status', s.value)),
   ]);
 

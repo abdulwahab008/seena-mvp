@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
+import { allRows } from '@/lib/supabase/all-rows';
 
 export type CommChannel = 'sms' | 'whatsapp' | 'email' | 'push';
 
@@ -157,10 +158,9 @@ export async function getOptOuts(): Promise<CommOptOutRow[]> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const client = supabase as any;
 
-  const { data, error } = await client
-    .from('comm_opt_out')
-    .select('*')
-    .order('opted_out_at', { ascending: false });
+  const { data, error } = await allRows<CommOptOutRow>((from, to) =>
+    client.from('comm_opt_out').select('*').order('opted_out_at', { ascending: false }).order('id').range(from, to),
+  );
 
   if (error) {
     console.error('getOptOuts error:', error);

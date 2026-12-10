@@ -1,6 +1,7 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { isImpersonatable } from '@/lib/impersonation';
 import { ImpersonationView, type ConsentRow, type SessionRow, type UserOption } from './impersonation-view';
+import { allRows } from '@/lib/supabase/all-rows';
 
 // Matches impersonation_consent_read / impersonation_session_read. A Principal
 // reads the log but neither grants consent nor impersonates — both of those
@@ -22,7 +23,8 @@ export default async function ImpersonationPage() {
 
   if (canView) {
     const [{ data: userRows }, { data: consentRows }, { data: sessionRows }] = await Promise.all([
-      supabase.from('app_user').select('user_id, full_name, app_role').eq('status', 'active').order('full_name'),
+      // Parents are users too, so this list passes 1,000 in a school of any size: read it in full.
+      allRows((from, to) => supabase.from('app_user').select('user_id, full_name, app_role').eq('status', 'active').order('full_name').order('user_id').range(from, to)),
       supabase
         .from('impersonation_consent')
         .select('id, granted_by, granted_at, expires_at, revoked_at, scope, target_user_id')

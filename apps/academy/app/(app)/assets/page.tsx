@@ -8,14 +8,20 @@ import { ActionForm } from '@/components/action-form';
 import { pkr } from '@/lib/rpc-action';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { createAssetAction, disposeAssetAction, runDepreciationAction } from './actions';
+import { allRows } from '@/lib/supabase/all-rows';
 
 export default async function AssetsPage() {
   const supabase = await supabaseServer();
   const [{ data: assets }, { data: campuses }] = await Promise.all([
-    supabase
-      .from('v_asset_register')
-      .select('asset_id, tag_no, name, category, capitalised_cost, accumulated_depreciation, net_book_value, status, method, campus_id')
-      .order('tag_no'),
+    // The whole register: every chair and desk is a row, and the totals are added up from them.
+    allRows((from, to) =>
+      supabase
+        .from('v_asset_register')
+        .select('asset_id, tag_no, name, category, capitalised_cost, accumulated_depreciation, net_book_value, status, method, campus_id')
+        .order('tag_no')
+        .order('asset_id')
+        .range(from, to),
+    ),
     supabase.from('campus').select('id, name').eq('status', 'active').order('name'),
   ]);
   const live = (assets ?? []).filter((a) => a.status === 'active' || a.status === 'in_repair');

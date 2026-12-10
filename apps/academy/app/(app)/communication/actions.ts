@@ -53,6 +53,8 @@ export type OutboxStats = {
   total: number;
 };
 
+const OUTBOX_STAT_STATUSES = ['queued', 'claimed', 'sending', 'delivered', 'failed', 'unknown'] as const;
+
 export async function getOutboxMessages(params: {
   campusId?: string | null;
   status?: string | null;
@@ -90,34 +92,19 @@ export async function getOutboxMessages(params: {
 
 export async function getOutboxStats(campusId?: string | null): Promise<OutboxStats> {
   const supabase = await supabaseServer();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let query = (supabase as any).from('message').select('status');
-  if (campusId) {
-    query = query.eq('campus_id', campusId);
-  }
-
-  const { data } = await query;
-  const stats: OutboxStats = {
-    queued: 0,
-    claimed: 0,
-    sending: 0,
-    delivered: 0,
-    failed: 0,
-    unknown: 0,
-    total: 0,
+  // Counted by the database, one count for each figure. The rows used to be read and counted here,
+  // and the API hands back 1,000 rows at most, so after a school's first 1,000 messages "Total"
+  // stayed at 1,000 and the other figures described an arbitrary 1,000 of them.
+  const countOf = async (status?: (typeof OUTBOX_STAT_STATUSES)[number]): Promise<number> => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let query = (supabase as any).from('message').select('id', { count: 'exact', head: true });
+    if (campusId) query = query.eq('campus_id', campusId);
+    if (status) query = query.eq('status', status);
+    const { count } = await query;
+    return count ?? 0;
   };
-
-  if (!data) return stats;
-
-  for (const row of data) {
-    stats.total += 1;
-    const s = row.status as keyof Omit<OutboxStats, 'total'>;
-    if (s in stats) {
-      stats[s] += 1;
-    }
-  }
-
-  return stats;
+  const [total, queued, claimed, sending, delivered, failed, unknown] = await Promise.all([countOf(), ...OUTBOX_STAT_STATUSES.map((s) => countOf(s))]);
+  return { queued: queued!, claimed: claimed!, sending: sending!, delivered: delivered!, failed: failed!, unknown: unknown!, total: total! };
 }
 
 export async function createOutboundMessage(input: {

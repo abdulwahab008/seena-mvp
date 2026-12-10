@@ -10,6 +10,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AddMemberForm, HalqaForm, LessonForm } from './hifz-forms';
+import { allRows } from '@/lib/supabase/all-rows';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,7 +40,9 @@ export default async function HifzPage({ searchParams }: { searchParams: Promise
   const [{ data: progress }, { data: teachers }, { data: students }] = await Promise.all([
     selected ? supabase.rpc('halqa_progress', { p_halqa_id: selected.id }) : Promise.resolve({ data: [] }),
     isAdmin ? supabase.from('app_user').select('user_id, full_name').eq('status', 'active').not('app_role', 'in', '(parent,student)').order('full_name') : Promise.resolve({ data: [] }),
-    isAdmin && selected ? supabase.from('student').select('id, name_en, gr_number').eq('campus_id', campus.id).eq('status', 'active').is('deleted_at', null).order('name_en').limit(1000) : Promise.resolve({ data: [] }),
+    isAdmin && selected
+      ? allRows((from, to) => supabase.from('student').select('id, name_en, gr_number').eq('campus_id', campus.id).eq('status', 'active').is('deleted_at', null).order('name_en').order('id').range(from, to))
+      : Promise.resolve({ data: [] }),
   ]);
   const canRecord = selected && (isAdmin || selected.teacher_id === actor.userId);
   const memberIds = new Set((progress ?? []).map((p) => p.student_id));

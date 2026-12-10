@@ -6,6 +6,7 @@ import { PrintButton } from '@/components/print-button';
 import { Badge } from '@/components/ui/badge';
 import { Stat } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { allRows } from '@/lib/supabase/all-rows';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,17 +15,27 @@ export default async function CurriculumReportsPage() {
   const supabase = await supabaseServer();
   const [{ data: sections }, { data: classSubjects }, { data: allocations }, { data: questions }, { data: units }, { data: topics }, { data: coverage }] = await Promise.all([
     supabase.from('class_section').select('id, name, session_id, class_level:class_level_id(id, name_en, ordinal)').eq('is_active', true),
-    supabase.from('class_subject').select('class_level_id, session_id, subject:subject_id(id, name_en)'),
-    supabase
-      .from('section_subject_teacher')
-      .select('section_id, subject_id, staff:staff_id(full_name)')
-      .not('staff_id', 'is', null)
-      .lte('effective_from', today)
-      .or(`effective_to.is.null,effective_to.gte.${today}`),
-    supabase.from('question_bank_item').select('difficulty, class_level_id, subject_id, subject:subject_id(name_en)').eq('is_active', true),
-    supabase.from('syllabus_unit').select('id, class_level_id, subject_id, session_id, target_month'),
-    supabase.from('syllabus_topic').select('syllabus_unit_id'),
-    supabase.from('syllabus_coverage').select('syllabus_unit_id, section_id, status, completed_on'),
+    // Everything below is read in full. Each of these tables passes 1,000 rows in an ordinary school
+    // (subjects for every class of every year, every question in the bank, every unit and topic),
+    // and the reports are counts and percentages worked out from the rows: cut off at 1,000 they
+    // were simply wrong, with nothing to show it.
+    allRows((from, to) => supabase.from('class_subject').select('class_level_id, session_id, subject:subject_id(id, name_en)').order('id').range(from, to)),
+    allRows((from, to) =>
+      supabase
+        .from('section_subject_teacher')
+        .select('section_id, subject_id, staff:staff_id(full_name)')
+        .not('staff_id', 'is', null)
+        .lte('effective_from', today)
+        .or(`effective_to.is.null,effective_to.gte.${today}`)
+        .order('id')
+        .range(from, to),
+    ),
+    allRows((from, to) =>
+      supabase.from('question_bank_item').select('difficulty, class_level_id, subject_id, subject:subject_id(name_en)').eq('is_active', true).order('id').range(from, to),
+    ),
+    allRows((from, to) => supabase.from('syllabus_unit').select('id, class_level_id, subject_id, session_id, target_month').order('id').range(from, to)),
+    allRows((from, to) => supabase.from('syllabus_topic').select('syllabus_unit_id').order('id').range(from, to)),
+    allRows((from, to) => supabase.from('syllabus_coverage').select('syllabus_unit_id, section_id, status, completed_on').order('id').range(from, to)),
   ]);
 
   const rows = (sections ?? []).flatMap((sec) => {

@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { NewAccountButton } from './new-account-form';
 import { UserList } from './user-list';
 import { BulkPasswordReset } from './bulk-reset';
+import { allRows } from '@/lib/supabase/all-rows';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,7 +26,10 @@ export default async function UsersPage() {
   const supabase = await supabaseServer();
   const [{ data: accounts, error }, { data: campuses }, { data: tenant }, { data: sections }, { data: portalPolicies }] =
     await Promise.all([
-      supabase.rpc('list_user_accounts'),
+      // Every account, a page at a time. Parents and students have accounts too, so the list passes
+      // 1,000 in an ordinary school, and it is sorted students first: the accounts that fell off the
+      // end were the staff.
+      allRows((from, to) => supabase.rpc('list_user_accounts').order('kind', { ascending: false }).order('full_name').order('user_id').range(from, to)),
       supabase.from('campus').select('id, name, code').eq('status', 'active').order('code'),
       supabase.from('tenant').select('slug').eq('id', actor.tenantId).maybeSingle(),
       supabase

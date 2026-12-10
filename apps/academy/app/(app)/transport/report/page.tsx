@@ -5,6 +5,7 @@ import { todayPk } from '@/lib/dates';
 import { PrintButton } from '@/components/print-button';
 import { Stat } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { allRows } from '@/lib/supabase/all-rows';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,11 +23,16 @@ export default async function TransportReportPage() {
   const supabase = await supabaseServer();
   const [{ data: routes }, { data: allocations }, { data: assignments }, { data: slabs }] = await Promise.all([
     supabase.from('transport_route').select('id, code, name, shift').eq('active', true).order('code'),
-    supabase
-      .from('transport_allocation')
-      .select('route_id, fare_slab:fare_slab_id(campus_id, code)')
-      .lte('starts_on', today)
-      .or(`ends_on.is.null,ends_on.gte.${today}`),
+    // In full: riders and income per route are counted from this list.
+    allRows((from, to) =>
+      supabase
+        .from('transport_allocation')
+        .select('route_id, fare_slab:fare_slab_id(campus_id, code)')
+        .lte('starts_on', today)
+        .or(`ends_on.is.null,ends_on.gte.${today}`)
+        .order('id')
+        .range(from, to),
+    ),
     supabase
       .from('transport_trip_assignment')
       .select('route_id, vehicle:vehicle_id(reg_no, seat_capacity)')

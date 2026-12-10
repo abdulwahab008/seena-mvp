@@ -96,10 +96,16 @@ export default async function DashboardPage() {
 
   // RLS scopes every one of these to the caller's tenant and campuses, so the
   // dashboard needs no tenant filter of its own.
-  const [summary, sections, attendanceToday, recentStudents, setup] = await Promise.all([
+  // Today's marks are counted by the database. They used to be read as rows and counted here, and
+  // the API hands back 1,000 rows at most, so a school that marked more than 1,000 students got a
+  // percentage worked out from the first 1,000 only.
+  const marksToday = () =>
+    supabase.from('attendance_day').select('id, enrolment!inner(id)', { count: 'exact', head: true }).eq('attendance_date', today).is('enrolment.deleted_at', null);
+  const [summary, sections, markedToday, presentToday, recentStudents, setup] = await Promise.all([
     supabase.rpc('dashboard_summary'),
     supabase.from('class_section').select('id', { count: 'exact', head: true }).eq('is_active', true).eq('is_current', true),
-    supabase.from('attendance_day').select('status, enrolment!inner(id)').eq('attendance_date', today).is('enrolment.deleted_at', null),
+    marksToday(),
+    marksToday().in('status', ['present', 'late', 'half_day']),
     supabase
       .from('student')
       .select('id, name_en, gr_number, created_at')
@@ -126,9 +132,9 @@ export default async function DashboardPage() {
     stepsTotal = required.length;
   }
 
-  const marks = attendanceToday.data ?? [];
-  const presentish = marks.filter((m) => ['present', 'late', 'half_day'].includes(m.status)).length;
-  const attendancePct = marks.length > 0 ? Math.round((presentish / marks.length) * 1000) / 10 : null;
+  const marked = markedToday.count ?? 0;
+  const presentish = presentToday.count ?? 0;
+  const attendancePct = marked > 0 ? Math.round((presentish / marked) * 1000) / 10 : null;
 
   const sum = summary.data as Summary | null;
   const n = (v: number | undefined) => Number(v ?? 0);
@@ -178,7 +184,7 @@ export default async function DashboardPage() {
           value={attendancePct === null ? '—' : `${attendancePct}%`}
           tone={attendanceTone}
           icon={BadgeCheck}
-          hint={marks.length === 0 ? 'No registers marked yet' : `${presentish} of ${marks.length} marked present`}
+          hint={marked === 0 ? 'No registers marked yet' : `${presentish} of ${marked} marked present`}
         />
       </section>
 

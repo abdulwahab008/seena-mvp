@@ -1,3 +1,4 @@
+import { allRows, allRowsFor } from '@/lib/supabase/all-rows';
 import { libraryViewer } from '@/lib/library-session';
 import { PageHeader } from '@/components/ui/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -11,18 +12,24 @@ export default async function LibraryReservationsPage() {
   const { supabase, isStaff } = await libraryViewer();
 
   const [{ data: reservations }, { data: queue }] = await Promise.all([
-    supabase
-      .from('library_reservation')
-      .select('id, borrower_id, status, queued_at, hold_expires_at, title:title_id(title), copy:held_copy_id(accession_no)')
-      .in('status', ['waiting', 'held'])
-      .order('queued_at'),
-    supabase.from('v_library_queue').select('id, queue_position'),
+    allRows((from, to) =>
+      supabase
+        .from('library_reservation')
+        .select('id, borrower_id, status, queued_at, hold_expires_at, title:title_id(title), copy:held_copy_id(accession_no)')
+        .in('status', ['waiting', 'held'])
+        .order('queued_at')
+        .order('id')
+        .range(from, to),
+    ),
+    allRows((from, to) => supabase.from('v_library_queue').select('id, queue_position').order('id').range(from, to)),
   ]);
   const position = new Map((queue ?? []).map((q) => [q.id!, q.queue_position]));
   const ids = [...new Set((reservations ?? []).map((r) => r.borrower_id))];
   const [{ data: students }, { data: staff }] = await Promise.all([
-    isStaff && ids.length ? supabase.from('student').select('id, name_en').in('id', ids) : Promise.resolve({ data: [] as { id: string; name_en: string }[] }),
-    isStaff && ids.length ? supabase.from('app_user').select('user_id, full_name').in('user_id', ids) : Promise.resolve({ data: [] as { user_id: string; full_name: string }[] }),
+    isStaff ? allRowsFor(ids, (batch, from, to) => supabase.from('student').select('id, name_en').in('id', batch).order('id').range(from, to)) : Promise.resolve({ data: [] as { id: string; name_en: string }[] }),
+    isStaff
+      ? allRowsFor(ids, (batch, from, to) => supabase.from('app_user').select('user_id, full_name').in('user_id', batch).order('user_id').range(from, to))
+      : Promise.resolve({ data: [] as { user_id: string; full_name: string }[] }),
   ]);
   const names = new Map<string, string>([...(students ?? []).map((s) => [s.id, s.name_en] as const), ...(staff ?? []).map((s) => [s.user_id, s.full_name] as const)]);
 

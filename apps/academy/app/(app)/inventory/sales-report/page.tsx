@@ -7,6 +7,7 @@ import { PageHeader, Stat } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DatePicker } from '@/components/ui/date-picker';
+import { allRows } from '@/lib/supabase/all-rows';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,13 +25,19 @@ export default async function SalesReportPage({ searchParams }: { searchParams: 
   const campus = await pickActiveCampus(campuses);
   if (!campus) return <EmptyState title="No campus selected" description="Choose a campus from the switcher at the top." />;
 
-  const { data: sales } = await supabase
-    .from('inv_sale')
-    .select('doc_type, settlement, total, inv_sale_line(qty, amount, item:item_id(name))')
-    .eq('campus_id', campus.id)
-    .gte('sold_at', `${from}T00:00:00+05:00`)
-    .lte('sold_at', `${to}T23:59:59.999+05:00`)
-    .limit(10000);
+  // Every sale in the period, a page at a time. This used to ask for "up to 10,000" in one request,
+  // but the API never hands back more than 1,000, so a busy month's totals covered only part of it.
+  const { data: sales } = await allRows((first, last) =>
+    supabase
+      .from('inv_sale')
+      .select('doc_type, settlement, total, inv_sale_line(qty, amount, item:item_id(name))')
+      .eq('campus_id', campus.id)
+      .gte('sold_at', `${from}T00:00:00+05:00`)
+      .lte('sold_at', `${to}T23:59:59.999+05:00`)
+      .order('sold_at')
+      .order('id')
+      .range(first, last),
+  );
 
   const summary = summarizeSales(
     (sales ?? []).map(

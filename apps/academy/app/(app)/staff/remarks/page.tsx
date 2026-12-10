@@ -1,4 +1,5 @@
 import { supabaseServer } from '@/lib/supabase/server';
+import { allRows, allRowsFor } from '@/lib/supabase/all-rows';
 import { getCurrentActor, one } from '@/lib/hr/current-role';
 import { PageHeader } from '@/components/ui/page-header';
 import { RemarksDesk, type Note, type StudentOption } from './remarks-desk';
@@ -18,7 +19,8 @@ export default async function StaffRemarksPage() {
   // Leaders write about any student; a teacher only about students in the sections they teach.
   let students: StudentOption[] = [];
   if (isLeader) {
-    const { data } = await supabase.from('student').select('id, name_en, gr_number').eq('status', 'active').order('name_en');
+    // In full, or a school with more than 1,000 students cannot pick the later ones.
+    const { data } = await allRows((from, to) => supabase.from('student').select('id, name_en, gr_number').eq('status', 'active').order('name_en').order('id').range(from, to));
     students = (data ?? []).map((s) => ({ id: s.id, name: s.name_en, gr: s.gr_number }));
   } else if (actor) {
     const [{ data: ct }, { data: st }] = await Promise.all([
@@ -27,11 +29,15 @@ export default async function StaffRemarksPage() {
     ]);
     const sectionIds = [...new Set([...(ct ?? []), ...(st ?? [])].map((r) => r.section_id))];
     if (sectionIds.length) {
-      const { data } = await supabase
-        .from('enrolment')
-        .select('student:student_id(id, name_en, gr_number), class_section:section_id(name, class_level(name_en))')
-        .in('section_id', sectionIds)
-        .eq('status', 'active');
+      const { data } = await allRowsFor(sectionIds, (ids, from, to) =>
+        supabase
+          .from('enrolment')
+          .select('student:student_id(id, name_en, gr_number), class_section:section_id(name, class_level(name_en))')
+          .in('section_id', ids)
+          .eq('status', 'active')
+          .order('id')
+          .range(from, to),
+      );
       students = (data ?? [])
         .flatMap((e): StudentOption[] => {
           const s = one(e.student);
@@ -42,16 +48,29 @@ export default async function StaffRemarksPage() {
     }
   }
 
-  const [{ data: remarks }, { data: versions }, { data: authors }, { data: campuses }, { data: policies }] = await Promise.all([
+  const [{ data: remarks }, { data: campuses }, { data: policies }] = await Promise.all([
     supabase.from('student_remark').select('id, author_id, status, current_version_id, campus_id, student:student_id(name_en, gr_number)').order('created_at', { ascending: false }).limit(300),
-    supabase.from('student_remark_version').select('id, remark_id, version_number, body, language, status, rejection_reason, created_at').order('version_number', { ascending: false }),
-    supabase.from('app_user').select('user_id, full_name'),
     supabase.from('campus').select('id, name').eq('status', 'active').order('name'),
     supabase.from('campus_portal_policy').select('campus_id, require_remark_approval'),
   ]);
+  // The wording and the writers of the notes shown, and only of those. Both used to be read for the
+  // whole school with no filter, so once there were more than 1,000 versions (or 1,000 accounts,
+  // parents included) the newest notes could lose their text and fall off the page.
+  const [{ data: versions }, { data: authors }] = await Promise.all([
+    allRowsFor((remarks ?? []).map((r) => r.id), (ids, from, to) =>
+      supabase
+        .from('student_remark_version')
+        .select('id, remark_id, version_number, body, language, status, rejection_reason, created_at')
+        .in('remark_id', ids)
+        .order('version_number', { ascending: false })
+        .order('id')
+        .range(from, to),
+    ),
+    allRowsFor((remarks ?? []).map((r) => r.author_id), (ids, from, to) => supabase.from('app_user').select('user_id, full_name').in('user_id', ids).order('user_id').range(from, to)),
+  ]);
 
   const authorName = new Map((authors ?? []).map((a) => [a.user_id, a.full_name]));
-  const latest = new Map<string, NonNullable<typeof versions>[number]>();
+  const latest = new Map<string, (typeof versions)[number]>();
   for (const v of versions ?? []) if (!latest.has(v.remark_id)) latest.set(v.remark_id, v);
 
   const notes: Note[] = (remarks ?? []).flatMap((r) => {

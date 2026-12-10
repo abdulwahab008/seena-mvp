@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { VaccinationForm } from './vaccination-form';
 import { MarkGivenButton } from './mark-given-button';
+import { allRows } from '@/lib/supabase/all-rows';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,12 +20,17 @@ export default async function VaccinationsPage() {
   const supabase = await supabaseServer();
   const today = todayPk();
   const [{ data: due }, { data: recent }] = await Promise.all([
-    supabase
-      .from('student_vaccination')
-      .select('id, vaccine, dose_no, due_on, notes, student(name_en, gr_number)')
-      .is('given_on', null)
-      .lte('due_on', addDays(today, 30))
-      .order('due_on'),
+    // In full: doses nobody recorded stay on this list, so it only grows.
+    allRows((from, to) =>
+      supabase
+        .from('student_vaccination')
+        .select('id, vaccine, dose_no, due_on, notes, student(name_en, gr_number)')
+        .is('given_on', null)
+        .lte('due_on', addDays(today, 30))
+        .order('due_on')
+        .order('id')
+        .range(from, to),
+    ),
     supabase
       .from('student_vaccination')
       .select('id, vaccine, dose_no, given_on, notes, student(name_en, gr_number)')

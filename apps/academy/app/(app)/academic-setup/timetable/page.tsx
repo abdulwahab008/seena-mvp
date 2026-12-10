@@ -15,6 +15,7 @@ import { teachingStaff } from '@/lib/teaching-staff';
 import { CheckPanel, ClassTally } from './check-panel';
 import { SetupChecklist } from './setup-checklist';
 import type { CheckIssue } from '@/lib/timetable-check';
+import { allRows } from '@/lib/supabase/all-rows';
 
 export default async function TimetablePage({
   searchParams,
@@ -159,8 +160,13 @@ export default async function TimetablePage({
   const offered = new Set([...(classSubjects ?? []).map((c) => c.subject_id), ...(slots ?? []).map((s) => s.subject_id)]);
   const subjects = (allSubjects ?? []).filter((s) => offered.size === 0 || offered.has(s.id));
 
+  // Where every teacher already is, across the whole timetable, a page at a time. Cut off at the
+  // 1,000 rows one request hands back, the editor stopped warning about clashes for the lessons
+  // that fell past them.
   const { data: busyRows } = versionId
-    ? await supabase.from('timetable_slot').select('staff_id, section_id, weekday, period_no').eq('timetable_version_id', versionId).not('staff_id', 'is', null)
+    ? await allRows((from, to) =>
+        supabase.from('timetable_slot').select('staff_id, section_id, weekday, period_no').eq('timetable_version_id', versionId).not('staff_id', 'is', null).order('id').range(from, to),
+      )
     : { data: [] as never[] };
 
   const hasAfternoon = (allSections ?? []).some((s) => s.shift === 'AFTERNOON');

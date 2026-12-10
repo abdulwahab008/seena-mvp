@@ -6,15 +6,17 @@ import { ActionForm } from '@/components/action-form';
 import { pkr } from '@/lib/rpc-action';
 import { createVendorAction, logMaintenanceAction, setThresholdAction } from './actions';
 import { CloseRepairButton } from './close-button';
+import { allRows } from '@/lib/supabase/all-rows';
 
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 
 export default async function MaintenancePage() {
   const supabase = await supabaseServer();
   const [assets, vendors, users, repairs, reminders, setting] = await Promise.all([
-    supabase.from('asset').select('id, tag_no, name, status').neq('status', 'disposed').neq('status', 'written_off').order('tag_no'),
+    allRows((from, to) => supabase.from('asset').select('id, tag_no, name, status').neq('status', 'disposed').neq('status', 'written_off').order('tag_no').order('id').range(from, to)),
     supabase.from('procurement_vendor').select('id, name').eq('active', true).order('name'),
-    supabase.from('app_user').select('user_id, full_name, app_role').order('full_name'),
+    // Staff only: parents have accounts too, and were listed here as possible maintenance owners.
+    supabase.from('app_user').select('user_id, full_name, app_role').not('app_role', 'in', '(parent,student)').order('full_name'),
     supabase
       .from('asset_maintenance')
       .select('id, reported_on, fault, cost, is_capitalised, downtime_from, downtime_to, next_service_due, closed_at, asset:asset_id(tag_no, name), vendor:vendor_id(name)')

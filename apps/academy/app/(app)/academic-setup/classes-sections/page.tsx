@@ -4,6 +4,7 @@ import { ClassesSectionsView } from './classes-sections-view';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AutoPlace } from './auto-place';
+import { allRows } from '@/lib/supabase/all-rows';
 
 export const dynamic = 'force-dynamic';
 
@@ -48,13 +49,19 @@ export default async function ClassesSectionsPage() {
     : { data: [] };
 
   // 4. Fetch enrolments to calculate occupancy per section
+  //    Read in full: the API hands back 1,000 rows at a time, and a campus with more students than
+  //    that used to show sections as emptier than they are and placed students as "unplaced".
   const { data: enrolments } = campus && currentSession
-    ? await supabase
-        .from('enrolment')
-        .select('section_id, student_id')
-        .eq('campus_id', campus.id)
-        .eq('session_id', currentSession.id)
-        .eq('status', 'active')
+    ? await allRows((from, to) =>
+        supabase
+          .from('enrolment')
+          .select('section_id, student_id')
+          .eq('campus_id', campus.id)
+          .eq('session_id', currentSession.id)
+          .eq('status', 'active')
+          .order('id')
+          .range(from, to),
+      )
     : { data: [] };
 
   const studentCountMap: Record<string, number> = {};
@@ -96,7 +103,9 @@ export default async function ClassesSectionsPage() {
 
   const enrolled = new Set((enrolments ?? []).map((e) => e.student_id));
   const { data: activeStudents } = campus && currentSession
-    ? await supabase.from('student').select('id, name_en, gr_number').eq('campus_id', campus.id).eq('status', 'active').is('deleted_at', null).order('name_en')
+    ? await allRows((from, to) =>
+        supabase.from('student').select('id, name_en, gr_number').eq('campus_id', campus.id).eq('status', 'active').is('deleted_at', null).order('name_en').order('id').range(from, to),
+      )
     : { data: [] };
   const unplaced = (activeStudents ?? []).filter((s) => !enrolled.has(s.id));
 

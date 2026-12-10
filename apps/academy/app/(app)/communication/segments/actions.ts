@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { todayPk } from '@/lib/dates';
+import { allRows } from '@/lib/supabase/all-rows';
 
 export type SegmentType = 'defaulters' | 'absent_today' | 'custom';
 
@@ -210,10 +211,11 @@ export async function resolveSegmentPreview(
 
   try {
     const targetDate = asOf || todayPk();
-    const { data, error } = await client.rpc('resolve_segment', {
-      p_segment_id: segmentId,
-      p_as_of: targetDate,
-    });
+    // Everyone in the segment, a page at a time: the count and the dues total shown before a
+    // message goes out are worked out from this list, and "all parents" is more than 1,000 rows.
+    const { data, error } = await allRows<SegmentRecipientRow>((from, to) =>
+      client.rpc('resolve_segment', { p_segment_id: segmentId, p_as_of: targetDate }).order('student_id').order('guardian_id').order('enrolment_id').range(from, to),
+    );
 
     const durationMs = Date.now() - startTime;
 

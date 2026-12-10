@@ -1,4 +1,5 @@
 import { supabaseServer } from '@/lib/supabase/server';
+import { allRowsFor } from '@/lib/supabase/all-rows';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { getExamOfficeScope, one } from '@/lib/exams/office-scope';
@@ -54,7 +55,11 @@ export default async function SeatingPage({ searchParams }: { searchParams: Prom
     const hit = ((w.warnings ?? []) as unknown as { candidates?: number }[]).find((x) => typeof x.candidates === 'number');
     if (hit?.candidates !== undefined) candidatesBySlot.set(w.slot_id, hit.candidates);
   }
-  const { data: allocRows } = slots.length ? await supabase.from('exam_seat_allocation').select('slot_id').in('slot_id', slots.map((s) => s.id)) : { data: [] };
+  // Every seat of every paper on the datesheet, a batch of papers at a time: "seated" is counted
+  // from these rows, and a term seats far more than the 1,000 rows one request hands back.
+  const { data: allocRows } = await allRowsFor(slots.map((s) => s.id), (ids, from, to) =>
+    supabase.from('exam_seat_allocation').select('slot_id').in('slot_id', ids).order('id').range(from, to),
+  );
   const seated = new Map<string, number>();
   for (const a of allocRows ?? []) seated.set(a.slot_id, (seated.get(a.slot_id) ?? 0) + 1);
   const { data: setGroups } = await supabase.from('exam_paper_set_group').select('exam_subject_id, set_count');

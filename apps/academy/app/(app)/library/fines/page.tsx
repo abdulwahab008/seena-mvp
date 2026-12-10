@@ -1,3 +1,4 @@
+import { allRows, allRowsFor } from '@/lib/supabase/all-rows';
 import { libraryViewer } from '@/lib/library-session';
 import { formatPkrCompact } from '@/lib/format-money';
 import { PageHeader } from '@/components/ui/page-header';
@@ -7,23 +8,44 @@ import { FineActions } from './fine-actions';
 
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 
+/** How many of the newest fine rows are looked at to decide which loans the register lists. */
+const RECENT_FINE_ROWS = 1000;
+
 export default async function LibraryFinesPage() {
   const { supabase, role } = await libraryViewer();
   const canSettle = role !== null && ['accountant', 'principal', 'owner', 'super_admin'].includes(role);
 
-  const [{ data: outstanding }, { data: fines }] = await Promise.all([
-    supabase.from('v_borrower_outstanding_fine').select('borrower_id, outstanding_paisa, loans_with_fines, block_threshold, is_blocked').order('outstanding_paisa', { ascending: false }),
+  const [{ data: outstanding }, { data: latest }] = await Promise.all([
+    // Everyone who owes, in full: this is the list fines are collected from.
+    allRows((from, to) =>
+      supabase
+        .from('v_borrower_outstanding_fine')
+        .select('borrower_id, outstanding_paisa, loans_with_fines, block_threshold, is_blocked')
+        .order('outstanding_paisa', { ascending: false })
+        .order('campus_id')
+        .order('borrower_id')
+        .range(from, to),
+    ),
+    supabase.from('library_fine').select('loan_id').order('accrual_date', { ascending: false }).order('id').limit(RECENT_FINE_ROWS),
+  ]);
+  // The register by loan lists the loans fined most recently, each with every one of its fine rows.
+  // It used to add up the latest 1,000 fine rows whatever loan they belonged to, and a fine is one
+  // row per late day, so a loan could show fewer days and a smaller total than it really had.
+  const recentLoanIds = [...new Set((latest ?? []).map((f) => f.loan_id))];
+  const { data: fines } = await allRowsFor(recentLoanIds, (ids, from, to) =>
     supabase
       .from('library_fine')
       .select('loan_id, amount, status, accrual_date, loan:loan_id(due_on, returned_at, copy:copy_id(title:title_id(title)))')
+      .in('loan_id', ids)
       .order('accrual_date', { ascending: false })
-      .limit(1000),
-  ]);
+      .order('id')
+      .range(from, to),
+  );
 
   const ids = (outstanding ?? []).map((o) => o.borrower_id!);
   const [{ data: students }, { data: staff }] = await Promise.all([
-    ids.length ? supabase.from('student').select('id, name_en, gr_number').in('id', ids) : Promise.resolve({ data: [] as { id: string; name_en: string; gr_number: string }[] }),
-    ids.length ? supabase.from('app_user').select('user_id, full_name').in('user_id', ids) : Promise.resolve({ data: [] as { user_id: string; full_name: string }[] }),
+    allRowsFor(ids, (batch, from, to) => supabase.from('student').select('id, name_en, gr_number').in('id', batch).order('id').range(from, to)),
+    allRowsFor(ids, (batch, from, to) => supabase.from('app_user').select('user_id, full_name').in('user_id', batch).order('user_id').range(from, to)),
   ]);
   const names = new Map<string, string>([...(students ?? []).map((s) => [s.id, `${s.name_en} (GR ${s.gr_number})`] as const), ...(staff ?? []).map((s) => [s.user_id, s.full_name] as const)]);
 
@@ -113,6 +135,11 @@ export default async function LibraryFinesPage() {
               ))}
             </tbody>
           </table>
+          {(latest ?? []).length >= RECENT_FINE_ROWS && (
+            <p className="mt-2 text-sm text-muted-foreground" data-testid="latest-only-note">
+              Showing the loans fined most recently. Older loans are kept but not listed here.
+            </p>
+          )}
         </CardContent>
       </Card>
     </div>

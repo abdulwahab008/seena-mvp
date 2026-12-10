@@ -2,6 +2,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { BookingForm } from './booking-form';
 import { InterviewList, type InterviewRow } from './interview-list';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { allRows } from '@/lib/supabase/all-rows';
 
 function one<T>(v: T | T[] | null): T | null {
   return Array.isArray(v) ? (v[0] ?? null) : v;
@@ -15,17 +16,27 @@ export default async function InterviewsPage() {
 
   const [{ data: appRows }, { data: panelRows }, { data: interviewRows }] = await Promise.all([
     campusId
-      ? supabase
-          .from('admission_application')
-          .select('id, application_no, admission_enquiry(child_name)')
-          .eq('campus_id', campusId)
-          .in('status', ['submitted', 'under_review'])
+      ? allRows((from, to) =>
+          supabase
+            .from('admission_application')
+            .select('id, application_no, admission_enquiry(child_name)')
+            .eq('campus_id', campusId)
+            .in('status', ['submitted', 'under_review'])
+            .order('id')
+            .range(from, to),
+        )
       : Promise.resolve({ data: [] as never[] }),
-    supabase.from('app_user').select('user_id, full_name, app_role').order('full_name'),
-    supabase
-      .from('admission_interview')
-      .select('id, application_id, starts_at, ends_at, venue, status, panel_user_id, admission_application(application_no, admission_enquiry(child_name))')
-      .order('starts_at', { ascending: false }),
+    // Staff only. Parents have accounts too, and without this the panel picker listed them among
+    // the staff and, past 1,000 accounts, stopped part-way through the alphabet.
+    supabase.from('app_user').select('user_id, full_name, app_role').not('app_role', 'in', '(parent,student)').order('full_name'),
+    allRows((from, to) =>
+      supabase
+        .from('admission_interview')
+        .select('id, application_id, starts_at, ends_at, venue, status, panel_user_id, admission_application(application_no, admission_enquiry(child_name))')
+        .order('starts_at', { ascending: false })
+        .order('id')
+        .range(from, to),
+    ),
   ]);
 
   const panelNameByUserId = new Map((panelRows ?? []).map((p) => [p.user_id, p.full_name]));

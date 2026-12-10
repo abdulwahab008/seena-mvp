@@ -6,6 +6,7 @@ import { CommitImportButton, UndoImportButton } from './commit-actions';
 import { ImportForm } from './import-form';
 import { GuardianImportForm } from './guardian-import-form';
 import { formatDateTimePk } from '@/lib/dates';
+import { allRows } from '@/lib/supabase/all-rows';
 
 // Same roles create_import_batch() itself admits, and the same set
 // import_batch_campus_scope reads back.
@@ -98,7 +99,11 @@ export default async function StudentImportPage({ searchParams }: { searchParams
 
     if (batch.commit_state === 'validated') {
       const [{ data: planned }, { data: levels }] = await Promise.all([
-        supabase.from('import_row').select('normalised').eq('batch_id', batch.id!).neq('severity', 'error').not('normalised->>new_section', 'is', null),
+        // Every row of the file that opens a new section, a page at a time: the "new sections" summary
+        // counts students from these rows, and a file is often longer than 1,000 rows.
+        allRows((from, to) =>
+          supabase.from('import_row').select('normalised').eq('batch_id', batch.id!).neq('severity', 'error').not('normalised->>new_section', 'is', null).order('row_no').order('id').range(from, to),
+        ),
         supabase.from('class_level').select('id, name_en, ordinal'),
       ]);
       const level = new Map((levels ?? []).map((l) => [l.id, l]));

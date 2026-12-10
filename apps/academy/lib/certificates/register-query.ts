@@ -1,6 +1,7 @@
 import type { supabaseServer } from '@/lib/supabase/server';
 import type { CertificateType } from '@/lib/validation';
 import type { RegisterContinuity, RegisterRow } from './register-html';
+import { allRows } from '@/lib/supabase/all-rows';
 
 /**
  * FR-T08: the one read the register page and the register PDF both make.
@@ -76,16 +77,20 @@ export async function readRegister(
   supabase: Awaited<ReturnType<typeof supabaseServer>>,
   filters: RegisterFilters,
 ): Promise<{ rows: RegisterViewRow[]; continuity: RegisterContinuity | null }> {
-  let query = supabase
-    .from('v_certificate_register')
-    .select(REGISTER_COLUMNS)
-    .eq('certificate_type', filters.certificateType)
-    .eq('academic_year', filters.academicYear)
-    .order('serial_seq', { nullsFirst: false });
-  if (filters.campusId) query = query.eq('campus_id', filters.campusId);
+  // The whole register for the year, a page at a time: it is printed and exported as the official
+  // record, and a year of one certificate type can run past the 1,000 rows one request hands back.
+  const register = allRows((from, to) => {
+    let query = supabase
+      .from('v_certificate_register')
+      .select(REGISTER_COLUMNS)
+      .eq('certificate_type', filters.certificateType)
+      .eq('academic_year', filters.academicYear);
+    if (filters.campusId) query = query.eq('campus_id', filters.campusId);
+    return query.order('serial_seq', { nullsFirst: false }).order('id').range(from, to);
+  });
 
   const [{ data }, { data: continuityRows }] = await Promise.all([
-    query,
+    register,
     supabase.rpc('certificate_register_continuity', {
       p_campus_id: filters.campusId || undefined,
       p_certificate_type: filters.certificateType,

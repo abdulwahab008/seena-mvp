@@ -2,6 +2,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { RefreshButton, ResolveForm, ThresholdForm } from './controls';
+import { allRows, allRowsFor } from '@/lib/supabase/all-rows';
 
 const pkr = (paisa: number) => `PKR ${(paisa / 100).toLocaleString('en-PK')}`;
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
@@ -15,12 +16,16 @@ export default async function AttendanceConcessionsPage() {
 
   const [schemeRes, flagRes, taskRes] = await Promise.all([
     supabase.from('concession_scheme').select('id, code, name_en, min_attendance_pct').eq('is_active', true).order('code'),
-    supabase
-      .from('v_attendance_concession_eligibility')
-      .select('award_id, enrolment_id, scheme_code, attendance_pct, required_pct, attendance_eligible, reason_code, computed_at')
-      .eq('billing_year', year)
-      .eq('billing_month', month)
-      .order('attendance_eligible'),
+    allRows((from, to) =>
+      supabase
+        .from('v_attendance_concession_eligibility')
+        .select('award_id, enrolment_id, scheme_code, attendance_pct, required_pct, attendance_eligible, reason_code, computed_at')
+        .eq('billing_year', year)
+        .eq('billing_month', month)
+        .order('attendance_eligible')
+        .order('id')
+        .range(from, to),
+    ),
     supabase
       .from('attendance_eligibility_adjustment')
       .select('id, enrolment_id, old_flag, new_flag, old_pct, new_pct, challan_id, created_at, challan:challan_id(challan_no, net_paisa)')
@@ -30,7 +35,9 @@ export default async function AttendanceConcessionsPage() {
   const flags = flagRes.data ?? [];
   const tasks = taskRes.data ?? [];
   const enrolIds = [...new Set([...flags.map((f) => f.enrolment_id), ...tasks.map((t) => t.enrolment_id)].filter((v): v is string => Boolean(v)))];
-  const { data: enrols } = enrolIds.length ? await supabase.from('enrolment').select('id, student:student_id(name_en, gr_number)').in('id', enrolIds) : { data: [] };
+  const { data: enrols } = await allRowsFor(enrolIds, (ids, from, to) =>
+    supabase.from('enrolment').select('id, student:student_id(name_en, gr_number)').in('id', ids).order('id').range(from, to),
+  );
   const students = new Map((enrols ?? []).map((e) => [e.id, one(e.student)]));
   const label = (id: string | null) => {
     const s = id ? students.get(id) : null;

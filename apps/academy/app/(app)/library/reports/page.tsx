@@ -1,3 +1,4 @@
+import { allRows, allRowsFor } from '@/lib/supabase/all-rows';
 import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { one } from '@/lib/hr/current-role';
@@ -33,14 +34,17 @@ export default async function LibraryReportsPage({ searchParams }: { searchParam
       : report === 'overdue'
         ? supabase.from('library_loan').select(loanSelect).is('returned_at', null).lt('due_on', today).order('due_on').limit(500)
         : Promise.resolve({ data: [] }),
-    report === 'fines' ? supabase.from('library_fine').select('borrower_id, amount, status') : Promise.resolve({ data: [] }),
+    // Every fine, a page at a time: the totals per borrower below are added up from these rows.
+    report === 'fines'
+      ? allRows((first, last) => supabase.from('library_fine').select('borrower_id, amount, status').order('id').range(first, last))
+      : Promise.resolve({ data: [] }),
   ]);
   const ids = [...new Set([...(loans ?? []).map((l) => l.borrower_id), ...(fines ?? []).map((x) => x.borrower_id)])];
   const [{ data: students }, { data: staff }, { data: owed }] = await Promise.all([
-    ids.length ? supabase.from('student').select('id, name_en').in('id', ids) : Promise.resolve({ data: [] as { id: string; name_en: string }[] }),
-    ids.length ? supabase.from('app_user').select('user_id, full_name').in('user_id', ids) : Promise.resolve({ data: [] as { user_id: string; full_name: string }[] }),
-    report === 'overdue' && ids.length
-      ? supabase.from('library_fine').select('loan_id, amount').eq('status', 'outstanding').in('borrower_id', ids)
+    allRowsFor(ids, (batch, first, last) => supabase.from('student').select('id, name_en').in('id', batch).order('id').range(first, last)),
+    allRowsFor(ids, (batch, first, last) => supabase.from('app_user').select('user_id, full_name').in('user_id', batch).order('user_id').range(first, last)),
+    report === 'overdue'
+      ? allRowsFor(ids, (batch, first, last) => supabase.from('library_fine').select('loan_id, amount').eq('status', 'outstanding').in('borrower_id', batch).order('id').range(first, last))
       : Promise.resolve({ data: [] as { loan_id: string; amount: number }[] }),
   ]);
   const names = new Map<string, string>([...(students ?? []).map((s) => [s.id, s.name_en] as const), ...(staff ?? []).map((s) => [s.user_id, s.full_name] as const)]);

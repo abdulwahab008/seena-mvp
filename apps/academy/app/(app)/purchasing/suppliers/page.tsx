@@ -3,6 +3,7 @@ import { formatDatePk } from '@/lib/dates';
 import { pkr } from '@/lib/rpc-action';
 import { PrintButton } from '@/components/print-button';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { allRows } from '@/lib/supabase/all-rows';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,8 +11,9 @@ export default async function SupplierReportPage() {
   const supabase = await supabaseServer();
   const [{ data: vendors }, { data: orders }, { data: lines }] = await Promise.all([
     supabase.from('procurement_vendor').select('id, name, phone, active').order('name'),
-    supabase.from('purchase_order').select('id, vendor_id, status, ordered_at'),
-    supabase.from('v_purchase_order_line').select('po_id, qty_ordered, qty_received, unit_cost'),
+    // Both in full: what was ordered from and received by each supplier is added up from these rows.
+    allRows((from, to) => supabase.from('purchase_order').select('id, vendor_id, status, ordered_at').order('id').range(from, to)),
+    allRows((from, to) => supabase.from('v_purchase_order_line').select('po_id, qty_ordered, qty_received, unit_cost').order('po_line_id').range(from, to)),
   ]);
   const rows = (vendors ?? []).map((v) => {
     const pos = (orders ?? []).filter((o) => o.vendor_id === v.id && o.status !== 'cancelled');

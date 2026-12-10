@@ -4,6 +4,7 @@ import { pkr } from '@/lib/rpc-action';
 import { PrintButton } from '@/components/print-button';
 import { Stat } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { allRows } from '@/lib/supabase/all-rows';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,9 +15,10 @@ const REQ = { draft: 'Draft', pending: 'Waiting for approval', approved: 'Approv
 export default async function AssetReportsPage() {
   const supabase = await supabaseServer();
   const [{ data: assets }, { data: low }, { data: reqs }] = await Promise.all([
-    supabase.from('v_asset_register').select('category, status, capitalised_cost, accumulated_depreciation, net_book_value'),
+    // Both in full: the report is totals and counts worked out from these rows.
+    allRows((from, to) => supabase.from('v_asset_register').select('category, status, capitalised_cost, accumulated_depreciation, net_book_value').order('asset_id').range(from, to)),
     supabase.from('v_stock_on_hand').select('item_id, item_name, size, on_hand, reorder_level').eq('at_or_below_reorder', true).order('on_hand'),
-    supabase.from('purchase_requisition').select('status'),
+    allRows((from, to) => supabase.from('purchase_requisition').select('status').order('id').range(from, to)),
   ]);
   const held = (assets ?? []).filter((a) => a.status === 'active' || a.status === 'in_repair');
   const byCategory = Object.entries(CATEGORY)

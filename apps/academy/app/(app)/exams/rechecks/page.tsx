@@ -5,6 +5,7 @@ import { formatDatePk } from '@/lib/dates';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DecideRecheck, RecheckRequestForm } from './recheck-forms';
+import { allRows } from '@/lib/supabase/all-rows';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,12 +19,20 @@ export default async function RechecksPage({ searchParams }: { searchParams: Pro
 
   const [{ data: rechecks }, { data: results }] = termId
     ? await Promise.all([
-        supabase
-          .from('result_recheck')
-          .select('id, fee_paisa, reason, marks_before, marks_after, status, outcome_note, requested_at, subject(name_en), enrolment(student(name_en, gr_number))')
-          .eq('exam_term_id', termId)
-          .order('requested_at', { ascending: false }),
-        supabase.from('subject_result').select('enrolment_id, subject_id, subject(name_en), enrolment(student(name_en, gr_number))').eq('exam_term_id', termId),
+        allRows((from, to) =>
+          supabase
+            .from('result_recheck')
+            .select('id, fee_paisa, reason, marks_before, marks_after, status, outcome_note, requested_at, subject(name_en), enrolment(student(name_en, gr_number))')
+            .eq('exam_term_id', termId)
+            .order('requested_at', { ascending: false })
+            .order('id')
+            .range(from, to),
+        ),
+        // One row for each subject of each student, so a term passes 1,000 rows at about 120 students.
+        // Read in full, or the student picker below lists only the students who happen to come first.
+        allRows((from, to) =>
+          supabase.from('subject_result').select('enrolment_id, subject_id, subject(name_en), enrolment(student(name_en, gr_number))').eq('exam_term_id', termId).order('id').range(from, to),
+        ),
       ])
     : [{ data: [] }, { data: [] }];
 

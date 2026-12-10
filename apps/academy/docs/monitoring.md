@@ -32,6 +32,7 @@ the `event` name. Vercel keeps logs for a short time only, so add a log drain if
 | --- | --- |
 | `request_failed` | A page, a route or a server action threw. `reference` is the number the user saw on the error screen ("Reference: 3991491555"), so a screenshot from a school leads straight to this line. One failed page can write two lines with two references (the frame and the page inside it each report); search for the number on the user's screen. |
 | `backend_read_failed` | A page asked the database for something and got no usable answer (no reply, a time-out, or a query that no longer fits the tables). |
+| `read_cut_off_at_row_limit` | A list came back with exactly the most rows the database API returns for one request (1,000) although the screen had asked for all of it, so the screen is showing only part of the list. `resource` is the table or function, `select` the columns asked for. The same read is reported at most once every ten minutes. See `long-lists.md` for what to change. |
 | `unexpected_error` | An action failed with a database error the screen has no sentence for, so the user saw "Something went wrong". `message` is the original error; `source` is the screen. |
 | `api_request_failed` | An API route answered 500, 502 or 503. `message` is the cause; the user only saw a short sentence. |
 | `job_failed` | A background job stopped. The job answers 500, so the scheduler and the host's cron log show it as failed too. |
@@ -55,7 +56,8 @@ ALERT_WEBHOOK_URL=<an incoming-webhook address from Slack, Discord, Teams or Goo
 ALERT_WEBHOOK_FORMAT=slack      # or: discord, json
 ```
 
-An alert is posted for `request_failed`, `unexpected_error`, `api_request_failed` and `job_failed`,
+An alert is posted for `request_failed`, `unexpected_error`, `read_cut_off_at_row_limit`,
+`api_request_failed` and `job_failed`,
 and when the 15-minute job check finds a background job that is not registered, is paused, or
 failed its last run (`jobs_unhealthy`).
 The same fault is announced at most once every ten minutes, and no more than twenty alerts go out

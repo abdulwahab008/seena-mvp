@@ -1,4 +1,5 @@
 import { supabaseServer } from '@/lib/supabase/server';
+import { allRowsFor } from '@/lib/supabase/all-rows';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EventForm, SlotsForm } from './ptm-forms';
@@ -19,15 +20,20 @@ export default async function PtmPage() {
   const teachers = (staff ?? []).map((s) => ({ id: s.user_id, name: s.full_name }));
 
   const ids = (events ?? []).map((e) => e.id);
-  const { data: slots } = ids.length ? await supabase.from('ptm_slot').select('id, event_id').in('event_id', ids) : { data: [] };
-  const { data: bookings } = ids.length
-    ? await supabase
-        .from('ptm_booking')
-        .select('id, event_id, status, slot:slot_id(starts_at), student:student_id(name_en, gr_number), teacher:teacher_id(full_name), guardian:guardian_id(name_en)')
-        .in('event_id', ids)
-        .eq('status', 'confirmed')
-        .order('booked_at')
-    : { data: [] };
+  // Both in full. One meeting has a slot for every teacher every few minutes, and a booking for
+  // every family that comes: together the meetings listed pass 1,000 rows easily, and the slot
+  // counts and the booking lists below were cut short.
+  const { data: slots } = await allRowsFor(ids, (batch, from, to) => supabase.from('ptm_slot').select('id, event_id').in('event_id', batch).order('id').range(from, to));
+  const { data: bookings } = await allRowsFor(ids, (batch, from, to) =>
+    supabase
+      .from('ptm_booking')
+      .select('id, event_id, status, slot:slot_id(starts_at), student:student_id(name_en, gr_number), teacher:teacher_id(full_name), guardian:guardian_id(name_en)')
+      .in('event_id', batch)
+      .eq('status', 'confirmed')
+      .order('booked_at')
+      .order('id')
+      .range(from, to),
+  );
 
   return (
     <div className="space-y-6">

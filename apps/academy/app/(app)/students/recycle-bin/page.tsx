@@ -1,4 +1,5 @@
 import { supabaseServer } from '@/lib/supabase/server';
+import { allRows, allRowsFor } from '@/lib/supabase/all-rows';
 import { RecycleBinList, type RecycleBinRow } from './recycle-bin-list';
 
 export default async function RecycleBinPage() {
@@ -15,19 +16,22 @@ export default async function RecycleBinPage() {
 
   let rows: RecycleBinRow[] = [];
   if (canView) {
-    const { data: deletedStudents } = await supabase
-      .from('student')
-      .select('id, name_en, gr_number, deleted_at, deleted_by')
-      .not('deleted_at', 'is', null)
-      .order('deleted_at', { ascending: false });
+    const { data: deletedStudents } = await allRows((from, to) =>
+      supabase
+        .from('student')
+        .select('id, name_en, gr_number, deleted_at, deleted_by')
+        .not('deleted_at', 'is', null)
+        .order('deleted_at', { ascending: false })
+        .order('id')
+        .range(from, to),
+    );
 
     const deletedByIds = Array.from(
       new Set((deletedStudents ?? []).map((s) => s.deleted_by).filter((v): v is string => v !== null))
     );
-    const { data: deleters } =
-      deletedByIds.length > 0
-        ? await supabase.from('app_user').select('user_id, full_name').in('user_id', deletedByIds)
-        : { data: [] };
+    const { data: deleters } = await allRowsFor(deletedByIds, (ids, from, to) =>
+      supabase.from('app_user').select('user_id, full_name').in('user_id', ids).order('user_id').range(from, to),
+    );
     const deleterNameById = new Map((deleters ?? []).map((d) => [d.user_id, d.full_name]));
 
     rows = (deletedStudents ?? []).map((s) => ({

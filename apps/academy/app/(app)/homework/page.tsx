@@ -1,5 +1,6 @@
 import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
+import { allRowsFor } from '@/lib/supabase/all-rows';
 import { CreateHomeworkForm } from './create-homework-form';
 import { HomeworkList } from './homework-list';
 import { SectionLoadCalendar } from './section-load-calendar';
@@ -85,20 +86,25 @@ export default async function HomeworkPage({ searchParams }: { searchParams: Pro
     : { data: [] as never[] };
 
   const homeworkIds = (homeworkRows ?? []).map((h) => h.id);
-  const { data: submissionRows } = homeworkIds.length
-    ? await supabase
-        .from('homework_submission')
-        .select('id, homework_id, version, status, submission_text, is_late, late_by_minutes, feedback_code, feedback_remark, score, enrolment:enrolment_id(student:student_id(name_en))')
-        .in('homework_id', homeworkIds)
-        .order('submitted_at')
-    : { data: [] as never[] };
-  const submissionIds = (submissionRows ?? []).map((r) => r.id);
-  const { data: submissionFiles } = submissionIds.length
-    ? await supabase.from('homework_submission_file').select('id, submission_id, version, original_filename').in('submission_id', submissionIds)
-    : { data: [] as never[] };
-  const { data: attachmentRows } = homeworkIds.length
-    ? await supabase.from('homework_attachment').select('id, homework_id, original_filename, size_bytes').in('homework_id', homeworkIds).order('created_at')
-    : { data: [] as never[] };
+  // Read in full, a batch of ids at a time. Fifty pieces of homework for a class of 35 is already
+  // more than 1,000 submissions, so the later ones used to be missing; and the files were asked for
+  // with every submission id in one address, which the gateway refuses once there are a few hundred.
+  const { data: submissionRows } = await allRowsFor(homeworkIds, (ids, from, to) =>
+    supabase
+      .from('homework_submission')
+      .select('id, homework_id, version, status, submission_text, is_late, late_by_minutes, feedback_code, feedback_remark, score, enrolment:enrolment_id(student:student_id(name_en))')
+      .in('homework_id', ids)
+      .order('submitted_at')
+      .order('id')
+      .range(from, to),
+  );
+  const submissionIds = submissionRows.map((r) => r.id);
+  const { data: submissionFiles } = await allRowsFor(submissionIds, (ids, from, to) =>
+    supabase.from('homework_submission_file').select('id, submission_id, version, original_filename').in('submission_id', ids).order('id').range(from, to),
+  );
+  const { data: attachmentRows } = await allRowsFor(homeworkIds, (ids, from, to) =>
+    supabase.from('homework_attachment').select('id, homework_id, original_filename, size_bytes').in('homework_id', ids).order('created_at').order('id').range(from, to),
+  );
 
   // AC2: a 14-day per-section load calendar — deduped from `assignments`
   // since a teacher may have several subjects in the same section.

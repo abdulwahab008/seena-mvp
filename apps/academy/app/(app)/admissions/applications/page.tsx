@@ -1,4 +1,5 @@
 import { supabaseServer } from '@/lib/supabase/server';
+import { allRows, allRowsFor } from '@/lib/supabase/all-rows';
 import { ApplicationList, type ApplicationRow } from './application-list';
 import Link from '@/components/app-link';
 import { Zap } from 'lucide-react';
@@ -12,6 +13,9 @@ function one<T>(v: T | T[] | null): T | null {
 export default async function ApplicationsPage() {
   const supabase = await supabaseServer();
 
+  // Every list here is read in full. The API hands back 1,000 rows at a time, and these tables grow
+  // with every admission season: past 1,000 the page used to lose applications, show an old offer as
+  // the latest one and drop documents, with nothing to say so.
   const [
     { data: apps },
     { data: offers },
@@ -19,22 +23,34 @@ export default async function ApplicationsPage() {
     { data: documentRows },
     { data: submissionRows },
   ] = await Promise.all([
-    supabase
-      .from('admission_application')
-      .select(
-        'id, application_no, status, campus_id, session_id, class_applied_id, checklist_snapshot, admission_enquiry(child_name), class_level(name_en)'
-      )
-      .order('submitted_at', { ascending: false }),
-    supabase
-      .from('admission_offer')
-      .select('id, application_id, status, expires_at, admission_fee_amount, expiry_paused_at, expiry_pause_reason')
-      .order('issued_at', { ascending: false }),
-    supabase.from('admission_waitlist').select('id, application_id, position, status').neq('status', 'withdrawn'),
-    supabase
-      .from('admission_document')
-      .select('id, application_id, doc_type, status, reject_reason, b_form_no, created_at')
-      .order('created_at', { ascending: false }),
-    supabase.from('admission_document_submission').select('application_id, doc_type, status'),
+    allRows((from, to) =>
+      supabase
+        .from('admission_application')
+        .select(
+          'id, application_no, status, campus_id, session_id, class_applied_id, checklist_snapshot, admission_enquiry(child_name), class_level(name_en)'
+        )
+        .order('submitted_at', { ascending: false })
+        .order('id')
+        .range(from, to),
+    ),
+    allRows((from, to) =>
+      supabase
+        .from('admission_offer')
+        .select('id, application_id, status, expires_at, admission_fee_amount, expiry_paused_at, expiry_pause_reason')
+        .order('issued_at', { ascending: false })
+        .order('id')
+        .range(from, to),
+    ),
+    allRows((from, to) => supabase.from('admission_waitlist').select('id, application_id, position, status').neq('status', 'withdrawn').order('id').range(from, to)),
+    allRows((from, to) =>
+      supabase
+        .from('admission_document')
+        .select('id, application_id, doc_type, status, reject_reason, b_form_no, created_at')
+        .order('created_at', { ascending: false })
+        .order('id')
+        .range(from, to),
+    ),
+    allRows((from, to) => supabase.from('admission_document_submission').select('application_id, doc_type, status').order('id').range(from, to)),
   ]);
 
   const latestOfferByApp = new Map<
@@ -47,20 +63,24 @@ export default async function ApplicationsPage() {
 
   const acceptedOfferIds = (offers ?? []).filter((o) => o.status === 'accepted').map((o) => o.id);
   const [{ data: paymentRows }, { data: waiverRows }, { data: sectionRows }] = await Promise.all([
-    acceptedOfferIds.length
-      ? supabase
-          .from('admission_fee_payment')
-          .select('id, offer_id, amount_paisa, mode, status, consumed_by_enrolment_id')
-          .in('offer_id', acceptedOfferIds)
-          .order('recorded_at', { ascending: false })
-      : Promise.resolve({ data: [] }),
-    acceptedOfferIds.length
-      ? supabase
-          .from('admission_fee_waiver')
-          .select('id, offer_id, reason, consumed_by_enrolment_id')
-          .in('offer_id', acceptedOfferIds)
-          .order('approved_at', { ascending: false })
-      : Promise.resolve({ data: [] }),
+    allRowsFor(acceptedOfferIds, (ids, from, to) =>
+      supabase
+        .from('admission_fee_payment')
+        .select('id, offer_id, amount_paisa, mode, status, consumed_by_enrolment_id')
+        .in('offer_id', ids)
+        .order('recorded_at', { ascending: false })
+        .order('id')
+        .range(from, to),
+    ),
+    allRowsFor(acceptedOfferIds, (ids, from, to) =>
+      supabase
+        .from('admission_fee_waiver')
+        .select('id, offer_id, reason, consumed_by_enrolment_id')
+        .in('offer_id', ids)
+        .order('approved_at', { ascending: false })
+        .order('id')
+        .range(from, to),
+    ),
     supabase.from('class_section').select('id, campus_id, session_id, class_level_id, name').eq('is_active', true),
   ]);
 

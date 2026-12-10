@@ -1,17 +1,24 @@
 import { supabaseServer } from '@/lib/supabase/server';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 import { ReminderList, type ReminderRow } from './reminder-list';
 
 function one<T>(v: T | T[] | null): T | null {
   return Array.isArray(v) ? (v[0] ?? null) : v;
 }
 
+const SHOWN = 500;
+
 export default async function RemindersPage() {
   const supabase = await supabaseServer();
 
+  // A history, newest first. It grows every morning, so the page shows the latest ones and says so
+  // (it used to ask for all of them and silently got the first 1,000).
   const { data: rows } = await supabase
     .from('outbound_message')
     .select('id, reminder_kind, channel, locale, to_phone, template_id, status, failure_code, created_at, admission_enquiry(child_name)')
-    .order('created_at', { ascending: false });
+    .order('created_at', { ascending: false })
+    .order('id')
+    .limit(SHOWN);
 
   const reminders: ReminderRow[] = (rows ?? []).map((r) => ({
     id: r.id,
@@ -36,6 +43,7 @@ export default async function RemindersPage() {
         </p>
       </div>
       <ReminderList reminders={reminders} />
+      <LatestOnlyNote shown={reminders.length} limit={SHOWN} what="reminders" />
     </div>
   );
 }

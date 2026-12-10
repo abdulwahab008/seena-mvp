@@ -2,6 +2,7 @@
 
 import { supabaseServer } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
+import { allRows } from '@/lib/supabase/all-rows';
 
 export async function fetchOptOutDashboardData() {
   const supabase = await supabaseServer();
@@ -18,11 +19,16 @@ export async function fetchOptOutDashboardData() {
   if (!appUser?.tenant_id) throw new Error('Tenant context missing');
 
   // 1. Fetch active opt-outs
-  const { data: optOuts } = await (supabase as any)
-    .from('comm_opt_out')
-    .select('*')
-    .eq('tenant_id', appUser.tenant_id)
-    .order('opted_out_at', { ascending: false });
+  //    In full: this is the list of numbers the school must not message.
+  const { data: optOuts } = await allRows<any>((from, to) =>
+    (supabase as any)
+      .from('comm_opt_out')
+      .select('*')
+      .eq('tenant_id', appUser.tenant_id)
+      .order('opted_out_at', { ascending: false })
+      .order('id')
+      .range(from, to),
+  );
 
   // 2. Fetch inbound SMS
   const { data: inbounds } = await (supabase as any)

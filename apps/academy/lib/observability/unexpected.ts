@@ -1,5 +1,5 @@
 import { sendAlert } from './alert';
-import { logEvent, messageOf } from './log';
+import { logEvent, messageOf, type LogFields } from './log';
 
 // This file is imported by helpers that browser code also imports, so it must not import anything
 // server-only. The server registers a way to keep itself alive until an alert has gone out (see
@@ -24,12 +24,20 @@ export function registerKeepAlive(keepAlive: KeepAlive): void {
 export function unexpected(original: unknown, source: string, shown = 'Something went wrong. Please try again.'): string {
   const message = messageOf(original);
   logEvent('error', 'unexpected_error', { source, message });
-  const alert = sendAlert(`unexpected:${source}:${message.slice(0, 80)}`, 'An action failed with an error the screen has no words for', { source, message });
+  alertInBackground(`unexpected:${source}:${message.slice(0, 80)}`, 'An action failed with an error the screen has no words for', { source, message });
+  return shown;
+}
+
+/**
+ * Raises an alert without making the caller wait for it. On the server the instance is kept alive
+ * until the alert has gone out; anywhere else it is simply on its way.
+ */
+export function alertInBackground(key: string, title: string, fields: LogFields = {}): void {
+  const alert = sendAlert(key, title, fields);
   const keepAlive = (globalThis as Record<symbol, unknown>)[KEEP_ALIVE] as KeepAlive | undefined;
   try {
     keepAlive?.(alert);
   } catch {
     // Not inside a request: the alert is already on its way and there is nothing to keep alive.
   }
-  return shown;
 }

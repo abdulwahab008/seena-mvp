@@ -5,6 +5,7 @@ import { formatPkrCompact } from '@/lib/format-money';
 import { todayPk } from '@/lib/dates';
 import { PageHeader } from '@/components/ui/page-header';
 import { Breakdown, KpiGrid } from '@/components/module-dashboard';
+import { allRows } from '@/lib/supabase/all-rows';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,8 +23,9 @@ export default async function ShopDashboardPage() {
     supabase.rpc('inventory_profit', { p_from: monthStart, p_to: today }),
     supabase.from('v_stock_on_hand').select('item_id', { count: 'exact', head: true }).eq('at_or_below_reorder', true),
     supabase.from('v_stock_on_hand').select('store_id, item_id, item_name, size, on_hand, reorder_level').eq('at_or_below_reorder', true).order('on_hand').limit(8),
-    supabase.from('v_stock_on_hand').select('item_id, on_hand'),
-    supabase.from('inv_item').select('id, sale_price'),
+    // Both in full: the value of the stock is added up from every item in every store.
+    allRows((from, to) => supabase.from('v_stock_on_hand').select('item_id, on_hand').order('store_id').order('item_id').range(from, to)),
+    allRows((from, to) => supabase.from('inv_item').select('id, sale_price').order('id').range(from, to)),
   ]);
 
   const revenue = (rows: { revenue_paisa: number }[] | null) => (rows ?? []).reduce((sum, r) => sum + r.revenue_paisa, 0);

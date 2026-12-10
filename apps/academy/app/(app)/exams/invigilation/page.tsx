@@ -1,4 +1,5 @@
 import { supabaseServer } from '@/lib/supabase/server';
+import { allRowsFor } from '@/lib/supabase/all-rows';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { getExamOfficeScope, one } from '@/lib/exams/office-scope';
@@ -96,7 +97,9 @@ export default async function InvigilationPage({ searchParams }: { searchParams:
   const staffName = new Map(staff.map((s) => [s.userId, s.name]));
 
   const slotIds = slots.map((s) => s.id);
-  const { data: dutyRows } = slotIds.length ? await supabase.from('invigilation_duty').select('id, datesheet_slot_id, staff_id, status').in('datesheet_slot_id', slotIds).neq('status', 'cancelled') : { data: [] };
+  const { data: dutyRows } = await allRowsFor(slotIds, (ids, from, to) =>
+    supabase.from('invigilation_duty').select('id, datesheet_slot_id, staff_id, status').in('datesheet_slot_id', ids).neq('status', 'cancelled').order('id').range(from, to),
+  );
   const { data: tasks } = slotIds.length
     ? await supabase.from('invigilation_substitution_task').select('id, reason, status, duty:duty_id(datesheet_slot_id, staff_id)').eq('status', 'open')
     : { data: [] };

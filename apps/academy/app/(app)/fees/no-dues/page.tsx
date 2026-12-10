@@ -1,4 +1,5 @@
 import { supabaseServer } from '@/lib/supabase/server';
+import { allRowsFor } from '@/lib/supabase/all-rows';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ClearanceActions, ItemControls, RecordDepositForm, StartClearanceForm } from './forms';
@@ -9,15 +10,24 @@ const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? nu
 
 export default async function NoDuesPage() {
   const supabase = await supabaseServer();
-  const [clearanceRes, depositRes] = await Promise.all([
+  const clearanceRes = await supabase
+    .from('no_dues_clearance')
+    .select('id, enrolment_id, status, requested_at, override_reason, items:no_dues_item(id, domain, outstanding_paisa, netted_paisa, status, note), enrolment:enrolment_id(student:student_id(name_en, gr_number))')
+    .order('requested_at', { ascending: false })
+    .limit(40);
+  // The deposits of the students shown, and only theirs. Every deposit in the school used to be read
+  // (one for each student) and, past 1,000 of them, a student's card could say there was no deposit
+  // to refund when there was one.
+  const depositRes = await allRowsFor((clearanceRes.data ?? []).map((c) => c.enrolment_id), (ids, from, to) =>
     supabase
-      .from('no_dues_clearance')
-      .select('id, enrolment_id, status, requested_at, override_reason, items:no_dues_item(id, domain, outstanding_paisa, netted_paisa, status, note), enrolment:enrolment_id(student:student_id(name_en, gr_number))')
-      .order('requested_at', { ascending: false })
-      .limit(40),
-    supabase.from('security_deposit').select('enrolment_id, amount_paisa, netted_paisa, status, approved_at, refund_paisa, received_on').in('status', ['held', 'refunded', 'adjusted', 'forfeited']),
-  ]);
-  const deposits = new Map((depositRes.data ?? []).map((d) => [d.enrolment_id, d]));
+      .from('security_deposit')
+      .select('enrolment_id, amount_paisa, netted_paisa, status, approved_at, refund_paisa, received_on')
+      .in('enrolment_id', ids)
+      .in('status', ['held', 'refunded', 'adjusted', 'forfeited'])
+      .order('id')
+      .range(from, to),
+  );
+  const deposits = new Map(depositRes.data.map((d) => [d.enrolment_id, d]));
 
   return (
     <div className="space-y-6">

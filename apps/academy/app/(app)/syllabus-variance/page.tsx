@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AckControl, ParentVisibilityToggle, RefreshButton } from './variance-controls';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { allRows } from '@/lib/supabase/all-rows';
 
 type SearchParams = { status?: string };
 const LABEL: Record<string, string> = { behind: 'Behind', on_track: 'On track', no_plan: 'No plan' };
@@ -15,15 +16,22 @@ export default async function SyllabusVariancePage({ searchParams }: { searchPar
   const campusId = (await pickActiveCampus(campuses))?.id;
 
   // Worst first: behind pairs by largest shortfall, then the rest.
-  let query = supabase
-    .from('v_syllabus_variance')
-    .select('section_id, subject_id, class_name, section_name, subject_name, expected_pct, actual_pct, variance_pct, classification, computed_at, ack_reason');
-  if (campusId) query = query.eq('campus_id', campusId);
-  if (status) query = query.eq('classification', status);
-  const { data } = await query.order('variance_pct', { ascending: true, nullsFirst: false }).limit(1000);
-  const rows = data ?? [];
+  // One row for every subject of every section, so a large campus has more than the 1,000 rows the
+  // API hands back at a time: both reads go through every page. (The second used to ask for "up to
+  // 5,000" in one request and got 1,000, so the counts at the top stopped adding up.)
+  const { data } = await allRows((from, to) => {
+    let query = supabase
+      .from('v_syllabus_variance')
+      .select('section_id, subject_id, class_name, section_name, subject_name, expected_pct, actual_pct, variance_pct, classification, computed_at, ack_reason');
+    if (campusId) query = query.eq('campus_id', campusId);
+    if (status) query = query.eq('classification', status);
+    return query.order('variance_pct', { ascending: true, nullsFirst: false }).order('section_id').order('subject_id').range(from, to);
+  });
+  const rows = data;
 
-  const { data: all } = campusId ? await supabase.from('v_syllabus_variance').select('classification, ack_reason').eq('campus_id', campusId).limit(5000) : { data: [] };
+  const { data: all } = campusId
+    ? await allRows((from, to) => supabase.from('v_syllabus_variance').select('classification, ack_reason').eq('campus_id', campusId).order('section_id').order('subject_id').range(from, to))
+    : { data: [] };
   const count = (c: string) => (all ?? []).filter((r) => r.classification === c).length;
   const unacknowledged = (all ?? []).filter((r) => r.classification === 'behind' && !r.ack_reason).length;
   const { data: flag } = campusId ? await supabase.from('campus_feature_flag').select('enabled').eq('campus_id', campusId).eq('flag_key', 'parent_syllabus_visibility').maybeSingle() : { data: null };

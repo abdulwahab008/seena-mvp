@@ -11,7 +11,8 @@ export default async function PettyCashPage() {
     supabase.from('petty_cash_account').select('id, campus_id, float_paisa, txn_cap_paisa, custodian_user_id, current_balance_paisa'),
     supabase.from('campus').select('id, name').eq('status', 'active').order('name'),
     supabase.from('expense_head').select('id, name_en').eq('is_active', true).order('name_en'),
-    supabase.from('app_user').select('user_id, full_name, app_role').order('full_name'),
+    // Staff only: parents have accounts too, and were listed here as possible custodians.
+    supabase.from('app_user').select('user_id, full_name, app_role').not('app_role', 'in', '(parent,student)').order('full_name'),
     supabase.from('petty_cash_txn').select('id, account_id, direction, amount_paisa, narrative, balance_after_paisa, created_at').order('created_at', { ascending: false }).limit(60),
     supabase.from('petty_cash_reconciliation').select('id, account_id, system_balance_paisa, counted_paisa, variance_paisa, explanation, status, requested_at').order('requested_at', { ascending: false }).limit(40),
   ]);

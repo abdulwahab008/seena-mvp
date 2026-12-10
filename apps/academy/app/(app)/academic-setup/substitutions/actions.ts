@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { assignSubstitutionSchema } from '@/lib/validation';
 import { supabaseServer } from '@/lib/supabase/server';
+import { allRows, allRowsFor } from '@/lib/supabase/all-rows';
 
 function one<T>(v: T | T[] | null): T | null {
   return Array.isArray(v) ? (v[0] ?? null) : v;
@@ -246,11 +247,18 @@ export type TeacherOption = { staffId: string; userId: string; fullName: string 
 /** Teachers with lessons on this campus, for marking one absent from this screen. */
 export async function loadCampusTeachers(campusId: string): Promise<TeacherOption[]> {
   const supabase = await supabaseServer();
-  const { data: slots } = await supabase.from('timetable_slot').select('staff_id').eq('campus_id', campusId).not('staff_id', 'is', null);
-  const userIds = Array.from(new Set((slots ?? []).map((s) => s.staff_id!)));
-  if (userIds.length === 0) return [];
-  const { data } = await supabase.from('staff').select('id, user_id, full_name').in('user_id', userIds).order('full_name');
-  return (data ?? []).filter((s) => s.user_id).map((s) => ({ staffId: s.id, userId: s.user_id!, fullName: s.full_name }));
+  // Every lesson of the campus, a page at a time. A timetable is sections x periods x days, far
+  // more than the 1,000 rows one request hands back, and a teacher whose lessons all fell past the
+  // first 1,000 was missing from the list.
+  const { data: slots } = await allRows((from, to) =>
+    supabase.from('timetable_slot').select('staff_id').eq('campus_id', campusId).not('staff_id', 'is', null).order('id').range(from, to),
+  );
+  const userIds = Array.from(new Set(slots.map((s) => s.staff_id!)));
+  const { data } = await allRowsFor(userIds, (ids, from, to) => supabase.from('staff').select('id, user_id, full_name').in('user_id', ids).order('id').range(from, to));
+  return data
+    .filter((s) => s.user_id)
+    .map((s) => ({ staffId: s.id, userId: s.user_id!, fullName: s.full_name }))
+    .sort((a, b) => a.fullName.localeCompare(b.fullName));
 }
 
 export async function markTeacherAbsent(campusId: string, date: string, staffId: string): Promise<{ error: string | null }> {
