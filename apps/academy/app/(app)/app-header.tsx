@@ -134,6 +134,7 @@ export function AppHeader({
   activeCampusId = null,
   unreadCount = 0,
   navState,
+  userId,
 }: {
   email: string;
   role: string;
@@ -145,6 +146,8 @@ export function AppHeader({
   activeCampusId?: string | null;
   unreadCount?: number;
   navState?: NavState;
+  /** Whose menu the phone drawer shows; see SidebarContent. */
+  userId?: string;
 }) {
   const [drawer, setDrawer] = React.useState(false);
   const pathname = usePathname();
@@ -235,6 +238,7 @@ export function AppHeader({
               features={features}
               role={role}
               navState={navState}
+              userId={userId}
               onNavigate={() => setDrawer(false)}
               reserveCloseSpace
             />

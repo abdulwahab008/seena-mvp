@@ -3,38 +3,93 @@
 import * as React from 'react';
 import Link from '@/components/app-link';
 import { usePathname } from 'next/navigation';
-import { ChevronDown, Search } from 'lucide-react';
+import { ChevronDown, Clock, Pin, Search } from 'lucide-react';
 import { BrandMark } from '@/components/brand';
 import { cn } from '@/lib/utils';
 import { NAV_SECTIONS, arrangeNav, findActiveItem, navSectionsForRole, type NavSection, type NavState } from '@/lib/navigation';
 
-type ActiveItem = ReturnType<typeof findActiveItem>;
 import { visibleNavSections, type FeatureSet } from '@/lib/features';
+import { MAX_PINNED, isPinned, recordVisit, resolveNavPages, setSectionOpen, togglePinned, type NavMemory } from '@/lib/nav-memory';
+import { useNavMemory } from '@/lib/use-nav-memory';
+
+type ActiveItem = ReturnType<typeof findActiveItem>;
+
+/** The "Recent" list is remembered as open or closed under this id, beside the real sections. */
+const RECENT_ID = '__recent';
+
+/**
+ * Pins the page to the top of the menu, or takes the pin off. The name stays short and the page's
+ * own link describes it, so a screen reader says "Pin page, Daily Register".
+ */
+function PinButton({
+  href,
+  describedBy,
+  pinned,
+  full,
+  onToggle,
+}: {
+  href: string;
+  describedBy: string;
+  pinned: boolean;
+  /** No room for another pin. */
+  full: boolean;
+  onToggle: (href: string) => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={() => onToggle(href)}
+      disabled={!pinned && full}
+      aria-label={pinned ? 'Unpin page' : 'Pin page'}
+      aria-pressed={pinned}
+      aria-describedby={describedBy}
+      data-testid={`nav-pin-${href}`}
+      className={cn(
+        'absolute right-1 top-1/2 -translate-y-1/2 rounded p-1 transition-opacity hover:text-white focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-accent disabled:cursor-not-allowed',
+        pinned ? 'text-white' : 'text-sidebar-muted opacity-70 lg:opacity-0 lg:group-hover/item:opacity-100',
+      )}
+    >
+      <Pin className={cn('h-3.5 w-3.5', pinned && 'fill-current')} aria-hidden />
+    </button>
+  );
+}
 
 function SectionGroup({
   section,
   pathname,
   active,
+  memory,
+  onRemember,
+  onPin,
   onNavigate,
 }: {
   section: NavSection;
   pathname: string;
   active: ActiveItem;
+  memory: NavMemory;
+  /** Remembers that the person opened or closed this section themselves. */
+  onRemember: (sectionId: string, open: boolean) => void;
+  onPin: (href: string) => void;
   onNavigate?: () => void;
 }) {
   const sectionActive = active?.section.id === section.id;
   const single = section.items.length === 1;
+  const id = React.useId();
 
-  // Open state follows the route on navigation, but a manual toggle wins until
-  // the route changes again — otherwise collapsing the section you're in fights back.
-  const [open, setOpen] = React.useState(sectionActive);
+  // Two reasons a section is open. The section of the page you are on opens by itself when you
+  // arrive, and closing it by hand wins until the route changes again (otherwise it fights back).
+  // A section you opened yourself is remembered and stays open as you move around (audit UX-02:
+  // it used to snap shut on every navigation), until you close it.
+  const [auto, setAuto] = React.useState(sectionActive);
   const lastPath = React.useRef(pathname);
   React.useEffect(() => {
     if (lastPath.current !== pathname) {
       lastPath.current = pathname;
-      setOpen(sectionActive);
+      setAuto(sectionActive);
     }
   }, [pathname, sectionActive]);
+  const open = auto || memory.open.includes(section.id);
+  const full = memory.pinned.length >= MAX_PINNED;
 
   const Icon = section.icon;
 
@@ -63,7 +118,10 @@ function SectionGroup({
     <div>
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          setAuto(false);
+          onRemember(section.id, !open);
+        }}
         aria-expanded={open}
         className={cn(
           'flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
@@ -82,16 +140,18 @@ function SectionGroup({
 
       {open ? (
         <ul className="mt-0.5 space-y-0.5 border-l border-sidebar-border pl-3 ml-[1.4rem]">
-          {section.items.map((item) => {
+          {section.items.map((item, n) => {
             const isActive = active?.href === item.href;
+            const linkId = `${id}-${n}`;
             return (
-              <li key={item.href}>
+              <li key={item.href} className="group/item relative">
                 <Link
+                  id={linkId}
                   href={item.href}
                   onClick={onNavigate}
                   aria-current={isActive ? 'page' : undefined}
                   className={cn(
-                    'block rounded-md px-3 py-1.5 text-sm transition-colors',
+                    'block rounded-md py-1.5 pl-3 pr-8 text-sm transition-colors',
                     isActive
                       ? 'bg-sidebar-accent font-medium text-white'
                       : 'text-sidebar-muted hover:bg-sidebar-accent/50 hover:text-white',
@@ -99,6 +159,7 @@ function SectionGroup({
                 >
                   {item.label}
                 </Link>
+                <PinButton href={item.href} describedBy={linkId} pinned={isPinned(memory, item.href)} full={full} onToggle={onPin} />
               </li>
             );
           })}
@@ -114,6 +175,7 @@ export function SidebarContent({
   features,
   role,
   navState,
+  userId,
   onNavigate,
   /** Leaves room for the drawer's close button so it never sits on the name. */
   reserveCloseSpace = false,
@@ -132,6 +194,11 @@ export function SidebarContent({
    */
   role?: string;
   navState?: NavState;
+  /**
+   * Whose menu this is. With it the menu remembers, on this device, the sections this person left
+   * open, the pages they pinned and the pages they opened last. Without it nothing is remembered.
+   */
+  userId?: string;
   onNavigate?: () => void;
   reserveCloseSpace?: boolean;
 }) {
@@ -149,6 +216,20 @@ export function SidebarContent({
           .map((i) => ({ href: i.href, label: i.label, section: s.label })),
       )
     : [];
+
+  const [memory, updateMemory] = useNavMemory(userId);
+  const pinId = React.useId();
+  const activeHref = active?.href;
+  // The dashboard is always the first thing in the menu; listing it under Recent helps nobody.
+  React.useEffect(() => {
+    if (activeHref && activeHref !== '/dashboard') updateMemory((m) => recordVisit(m, activeHref));
+  }, [activeHref, updateMemory]);
+  const onPin = React.useCallback((href: string) => updateMemory((m) => togglePinned(m, href)), [updateMemory]);
+  const onRemember = React.useCallback((sectionId: string, open: boolean) => updateMemory((m) => setSectionOpen(m, sectionId, open)), [updateMemory]);
+  // Only pages still in this person's menu: a pin outlives neither a role change nor a module switched off.
+  const pinned = resolveNavPages(memory.pinned, sections);
+  const recent = resolveNavPages(memory.recent, sections).filter((p) => p.href !== activeHref && !isPinned(memory, p.href));
+  const recentOpen = memory.open.includes(RECENT_ID);
 
   return (
     <div className="flex h-full flex-col bg-sidebar">
@@ -207,14 +288,78 @@ export function SidebarContent({
             <p className="px-3 py-2 text-sm text-sidebar-muted">Nothing matches “{query.trim()}”.</p>
           )
         ) : (
-          sections.map((section, i) => (
-            <React.Fragment key={section.id}>
-              {section.group && section.group !== sections[i - 1]?.group ? (
-                <p className="px-3 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-wider text-sidebar-muted">{section.group}</p>
-              ) : null}
-              <SectionGroup section={section} pathname={pathname} active={active} onNavigate={onNavigate} />
-            </React.Fragment>
-          ))
+          <>
+            {pinned.length ? (
+              <div className="pb-2" data-testid="nav-pinned">
+                <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-sidebar-muted">Pinned</p>
+                <ul className="space-y-0.5">
+                  {pinned.map((page, n) => {
+                    const isActive = activeHref === page.href;
+                    const linkId = `${pinId}-${n}`;
+                    return (
+                      <li key={page.href} className="group/item relative">
+                        <Link
+                          id={linkId}
+                          href={page.href}
+                          onClick={onNavigate}
+                          aria-current={isActive ? 'page' : undefined}
+                          className={cn(
+                            'block truncate rounded-md py-1.5 pl-3 pr-8 text-sm transition-colors',
+                            isActive ? 'bg-sidebar-accent font-medium text-white' : 'text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-white',
+                          )}
+                        >
+                          {page.label}
+                        </Link>
+                        <PinButton href={page.href} describedBy={linkId} pinned full={false} onToggle={onPin} />
+                      </li>
+                    );
+                  })}
+                </ul>
+                {pinned.length >= MAX_PINNED ? (
+                  <p className="px-3 pt-1 text-xs text-sidebar-muted" data-testid="nav-pinned-full">
+                    {MAX_PINNED} pages pinned. Unpin one to pin another.
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+            {recent.length ? (
+              <div data-testid="nav-recent">
+                <button
+                  type="button"
+                  onClick={() => onRemember(RECENT_ID, !recentOpen)}
+                  aria-expanded={recentOpen}
+                  className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-sidebar-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-white"
+                >
+                  <Clock className="h-4 w-4 shrink-0" aria-hidden />
+                  <span className="flex-1 truncate text-left">Recent</span>
+                  <ChevronDown className={cn('h-3.5 w-3.5 shrink-0 transition-transform', recentOpen && 'rotate-180')} aria-hidden />
+                </button>
+                {recentOpen ? (
+                  <ul className="ml-[1.4rem] mt-0.5 space-y-0.5 border-l border-sidebar-border pl-3">
+                    {recent.map((page) => (
+                      <li key={page.href}>
+                        <Link
+                          href={page.href}
+                          onClick={onNavigate}
+                          className="block truncate rounded-md px-3 py-1.5 text-sm text-sidebar-muted transition-colors hover:bg-sidebar-accent/50 hover:text-white"
+                        >
+                          {page.label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+            ) : null}
+            {sections.map((section, i) => (
+              <React.Fragment key={section.id}>
+                {section.group && section.group !== sections[i - 1]?.group ? (
+                  <p className="px-3 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-wider text-sidebar-muted">{section.group}</p>
+                ) : null}
+                <SectionGroup section={section} pathname={pathname} active={active} memory={memory} onRemember={onRemember} onPin={onPin} onNavigate={onNavigate} />
+              </React.Fragment>
+            ))}
+          </>
         )}
       </nav>
     </div>
@@ -228,6 +373,7 @@ export function Sidebar({
   features,
   role,
   navState,
+  userId,
   /** FR-A16: the impersonation banner owns the top 2.75rem of the viewport. */
   impersonating = false,
 }: {
@@ -236,12 +382,13 @@ export function Sidebar({
   features?: FeatureSet;
   role?: string;
   navState?: NavState;
+  userId?: string;
   impersonating?: boolean;
 }) {
   return (
     <aside className="hidden w-64 shrink-0 border-r border-sidebar-border lg:block print:hidden">
       <div className={cn('fixed bottom-0 left-0 w-64', impersonating ? 'top-11' : 'top-0')}>
-        <SidebarContent schoolName={schoolName} schoolLogoUrl={schoolLogoUrl} features={features} role={role} navState={navState} />
+        <SidebarContent schoolName={schoolName} schoolLogoUrl={schoolLogoUrl} features={features} role={role} navState={navState} userId={userId} />
       </div>
     </aside>
   );
