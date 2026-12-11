@@ -357,7 +357,7 @@ export function ReceiptsDesk({
                             : r.status === 'failed'
                             ? 'bg-destructive-muted text-destructive'
                             : r.status === 'expired'
-                            ? 'bg-warning-muted text-warning'
+                            ? 'bg-warning-muted text-foreground'
                             : 'bg-info-muted text-info'
                         }`}
                       >

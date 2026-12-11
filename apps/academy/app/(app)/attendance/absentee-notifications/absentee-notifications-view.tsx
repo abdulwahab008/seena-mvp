@@ -72,7 +72,7 @@ export function AbsenteeNotificationsView({ campusId, isAdmin }: { campusId: str
       </div>
 
       {loaded && sectionsNotMarked.length > 0 && (
-        <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800" data-testid="absentee-not-marked">
+        <div className="rounded-lg border border-warning/30 bg-warning-muted p-3 text-sm text-foreground" data-testid="absentee-not-marked">
           <p className="font-medium">Attendance not marked for {sectionsNotMarked.length} section(s):</p>
           <ul className="list-inside list-disc">
             {sectionsNotMarked.map((s) => (
@@ -117,7 +117,7 @@ export function AbsenteeNotificationsView({ campusId, isAdmin }: { campusId: str
             </div>
 
             {exceptions.length > 0 && (
-              <div className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800" data-testid="absentee-exceptions">
+              <div className="rounded-lg border border-destructive/30 bg-destructive-muted p-3 text-sm text-destructive" data-testid="absentee-exceptions">
                 <p className="font-medium">{exceptions.length} guardian(s) with no contact on file:</p>
                 <ul className="list-inside list-disc">
                   {exceptions.map((r) => (

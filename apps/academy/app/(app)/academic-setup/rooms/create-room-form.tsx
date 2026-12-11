@@ -219,7 +219,7 @@ export function CreateRoomForm({
             onClick={() => setMode('preset')}
             className={`flex items-center gap-1 rounded-md px-3 py-1 font-medium transition-all ${
               mode === 'preset'
-                ? 'bg-emerald-600 text-white shadow-xs font-semibold'
+                ? 'bg-success text-success-foreground shadow-xs font-semibold'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -526,7 +526,7 @@ export function CreateRoomForm({
                     {fac.code} · {fac.capacity} seats · {fac.block}
                   </p>
                 </div>
-                <Sparkles className="h-4 w-4 text-emerald-500 shrink-0 ml-2" />
+                <Sparkles className="h-4 w-4 text-success shrink-0 ml-2" />
               </div>
             ))}
           </div>
@@ -539,7 +539,7 @@ export function CreateRoomForm({
               type="button"
               onClick={handleSeedFacilities}
               disabled={pending}
-              className="gap-2 px-6 bg-emerald-600 hover:bg-emerald-700 text-white"
+              className="gap-2 px-6 bg-success hover:bg-success/90 text-success-foreground"
             >
               <Sparkles className="h-4 w-4" />
               {pending ? 'Adding…' : 'Add these 7 rooms'}

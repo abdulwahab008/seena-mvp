@@ -28,7 +28,7 @@ export default async function MoveYourSchoolPage() {
     return (
       <div className="max-w-3xl space-y-6">
         <PageHeader title="Move your school here" description="Bring your staff, students and fee balances over from your old system." />
-        <p className="rounded-md border border-amber-400 bg-amber-50 p-4 text-sm text-amber-900">
+        <p className="rounded-md border border-warning bg-warning-muted p-4 text-sm text-foreground">
           First set up a campus and its current academic session under{' '}
           <Link href="/sessions" className="font-medium underline">
             Academic Sessions
@@ -97,7 +97,7 @@ export default async function MoveYourSchoolPage() {
               <h2 className="font-semibold">
                 {s.no}. {s.title}
               </h2>
-              <span className={`rounded px-2 py-0.5 text-xs ${s.done ? 'bg-emerald-50 text-emerald-700' : 'bg-muted text-muted-foreground'}`} data-testid="move-step-count">
+              <span className={`rounded px-2 py-0.5 text-xs ${s.done ? 'bg-success-muted text-success' : 'bg-muted text-muted-foreground'}`} data-testid="move-step-count">
                 {s.count}
               </span>
             </div>

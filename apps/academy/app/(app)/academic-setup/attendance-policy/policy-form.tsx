@@ -90,7 +90,7 @@ export function PolicyForm({ campusId, sessionId, current }: { campusId: string;
   return (
     <div className="space-y-4">
       {!current && (
-        <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800" data-testid="attendance-policy-unconfigured">
+        <p className="rounded-lg border border-warning/30 bg-warning-muted p-3 text-sm text-foreground" data-testid="attendance-policy-unconfigured">
           Attendance policy not configured for this session — contact your Principal.
         </p>
       )}

@@ -197,7 +197,7 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
             {item(
               'Role',
               <>
-                {roleName ?? <span className="rounded bg-amber-50 px-1.5 py-0.5 text-xs font-normal text-amber-800">Role not set</span>}
+                {roleName ?? <span className="rounded bg-warning-muted px-1.5 py-0.5 text-xs font-normal text-foreground">Role not set</span>}
                 {staff.also_teaches && <span className="ml-1.5 text-xs font-normal text-muted-foreground">· also teaches</span>}
               </>,
             )}

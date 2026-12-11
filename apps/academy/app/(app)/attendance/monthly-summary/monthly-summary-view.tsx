@@ -138,7 +138,7 @@ export function MonthlySummaryView({
                     <td className="p-2" data-testid={`summary-marked-${r.enrolmentId}`}>
                       {r.markedDays}
                       {r.markedDays < r.workingDays && (
-                        <span className="ml-1 text-xs text-amber-700" title="The register was not taken on every school day">
+                        <span className="ml-1 text-xs text-warning" title="The register was not taken on every school day">
                           ({r.workingDays - r.markedDays} missing)
                         </span>
                       )}
@@ -151,7 +151,7 @@ export function MonthlySummaryView({
                     <td className="p-2" data-testid={`summary-pct-${r.enrolmentId}`}>
                       {r.attendancePct === null ? '—' : `${r.attendancePct}%`}
                     </td>
-                    <td className="p-2">{r.stale ? <span className="text-amber-700">Stale</span> : 'Current'}</td>
+                    <td className="p-2">{r.stale ? <span className="text-warning">Stale</span> : 'Current'}</td>
                   </tr>
                 ))}
               </tbody>

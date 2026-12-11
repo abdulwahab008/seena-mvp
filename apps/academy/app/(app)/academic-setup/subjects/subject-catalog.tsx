@@ -175,7 +175,7 @@ export function SubjectCatalog({
                         className={`h-8 px-2.5 text-xs gap-1 ${
                           s.is_active
                             ? 'text-destructive hover:text-destructive hover:bg-destructive/10'
-                            : 'text-emerald-600 hover:text-emerald-600 hover:bg-emerald-50'
+                            : 'text-success hover:text-success hover:bg-success-muted'
                         }`}
                       >
                         <Power className="w-3.5 h-3.5" />

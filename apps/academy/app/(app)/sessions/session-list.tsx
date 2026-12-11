@@ -83,7 +83,7 @@ export function SessionList({ sessions }: { sessions: SessionRow[] }) {
               </div>
             </div>
             {confirmFor?.id === s.id && (
-              <div className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" data-testid="session-switch-warning">
+              <div className="space-y-2 rounded-lg border border-warning/30 bg-warning-muted p-3 text-sm text-foreground" data-testid="session-switch-warning">
                 <p className="font-medium">Before {s.name} becomes the current school year</p>
                 <ul className="list-disc space-y-1 pl-5">
                   {confirmFor.check.studentsNotMoved > 0 && (

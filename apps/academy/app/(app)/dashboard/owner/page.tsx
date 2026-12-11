@@ -27,7 +27,7 @@ export default async function OwnerDashboardPage() {
       </div>
 
       {fresh?.is_stale && rows.length > 0 && (
-        <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" data-testid="stale-banner">
+        <div role="alert" className="rounded-md border border-warning/30 bg-warning-muted p-3 text-sm text-foreground" data-testid="stale-banner">
           This data is more than 26 hours old — the last nightly refresh did not complete.
           {fresh.last_failure_at ? ` Last failure: ${formatDateTimePk(fresh.last_failure_at)}.` : ''}
         </div>

@@ -389,7 +389,7 @@ function LoginDialog({ staff, onClose }: { staff: ManagedStaff; onClose: () => v
       <div className="space-y-5 text-sm" data-testid="staff-login-dialog">
         <p>
           Status:{' '}
-          <span className={staff.login.active ? 'font-medium text-emerald-700' : 'font-medium text-amber-700'}>{staff.login.active ? 'Can sign in' : 'Suspended'}</span>
+          <span className={staff.login.active ? 'font-medium text-success' : 'font-medium text-warning'}>{staff.login.active ? 'Can sign in' : 'Suspended'}</span>
         </p>
 
         {staff.login.username !== null && (

@@ -66,7 +66,7 @@ function ClaimCard({ claim }: { claim: ClaimRow }) {
       </CardHeader>
       {claim.status === 'manual_review' && (
         <CardContent className="space-y-3 p-4 pt-0">
-          {!claim.hasPhone && <p className="text-sm text-amber-700">This guardian has no phone on record. Add one before approving.</p>}
+          {!claim.hasPhone && <p className="text-sm text-warning">This guardian has no phone on record. Add one before approving.</p>}
           <Textarea aria-label="How you verified this parent (optional)" placeholder="How you verified this parent (optional)" {...form.register('note')} />
           <div className="flex gap-2">
             <Button type="button" size="sm" disabled={pending || !claim.hasPhone} onClick={() => resolve(true)} data-testid="claim-approve">
@@ -119,7 +119,7 @@ export function ClaimsDesk({ claims, attempts, paused = [] }: { claims: ClaimRow
   return (
     <div className="space-y-6">
       {paused.length > 0 && (
-        <section className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950/30" data-testid="claims-paused">
+        <section className="space-y-2 rounded-md border border-warning/30 bg-warning-muted p-4" data-testid="claims-paused">
           <h2 className="text-lg font-medium">Sign-up paused right now ({paused.length})</h2>
           <p className="text-sm text-muted-foreground">
             Someone typed the wrong details for these children ten times in an hour, so the public sign-up page is paused for them. The family is

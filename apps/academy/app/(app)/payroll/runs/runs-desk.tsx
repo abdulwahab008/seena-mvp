@@ -390,7 +390,7 @@ export function RunsDesk({ initialRuns, campuses, selectedCampusId }: Props) {
             />
           </div>
 
-          <div className="p-3 rounded-lg bg-warning-muted border border-warning/30 text-xs text-warning flex items-start gap-2">
+          <div className="p-3 rounded-lg bg-warning-muted border border-warning/30 text-xs text-foreground flex items-start gap-2">
             <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
             <span>
               If a draft run already exists for this campus and month, regenerating will recalculate and update all draft employee lines. Locked runs cannot be overwritten.

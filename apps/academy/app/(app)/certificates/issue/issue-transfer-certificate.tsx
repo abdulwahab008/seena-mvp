@@ -253,7 +253,7 @@ export function IssueTransferCertificate({
 
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between">
-                          <Label htmlFor="cert-issue-override" className="text-xs font-semibold text-amber-900 dark:text-amber-300">
+                          <Label htmlFor="cert-issue-override" className="text-xs font-semibold text-foreground ">
                             Principal Clearance Override (Min 20 Characters)
                           </Label>
                           <span

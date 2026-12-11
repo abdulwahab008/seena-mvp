@@ -98,10 +98,11 @@ describe('screens follow the house rules', () => {
     expect(missing).toEqual([]);
   });
 
-  it('colours Payroll and Communication with the tokens, not raw palette classes', () => {
+  it('colours every screen with the tokens, not raw palette classes', () => {
     // text-success, bg-destructive-muted, border-border... follow the theme; text-emerald-700 or
-    // bg-rose-50 do not, and drift from screen to screen. A dimmed backdrop (bg-black/50) is fine.
-    const tokensOnly = (_line: string, file: string) => file.startsWith('app/(app)/payroll/') || file.startsWith('app/(app)/communication/');
+    // bg-rose-50 do not, and drift from screen to screen. A dimmed backdrop (bg-black/50), the
+    // always-dark sidebar's white text and a receipt printed in black are not palette colours.
+    const tokensOnly = (_line: string, file: string) => !file.endsWith('.test.ts') && !file.endsWith('.test.tsx');
     const RAW = /(?<![\w-])(?:[a-z-]+:)*(?:text|bg|border(?:-[trblxy])?|ring|divide|from|via|to|fill|stroke)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}\b/;
     expect(hits(RAW, tokensOnly)).toEqual([]);
   });

@@ -97,7 +97,7 @@ export function ApprovalQueue({ applications }: { applications: PendingRow[] }) 
       {applications.length === 0 ? (
         <Card className="border-dashed">
           <CardContent className="flex flex-col items-center justify-center p-8 text-center text-muted-foreground">
-            <Check className="h-8 w-8 text-emerald-500 mb-2 stroke-[2.5]" />
+            <Check className="h-8 w-8 text-success mb-2 stroke-[2.5]" />
             <p className="text-sm font-semibold text-foreground">All caught up!</p>
             <p className="text-xs text-muted-foreground mt-0.5">
               There are no pending leave applications awaiting administrative decision.

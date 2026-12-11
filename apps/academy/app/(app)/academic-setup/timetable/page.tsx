@@ -228,7 +228,7 @@ export default async function TimetablePage({
       />
       {campusId && sessionId && <SetupChecklist campusId={campusId} sessionId={sessionId} />}
       {missing.length > 0 && (
-        <p className="rounded-md border border-amber-400 bg-amber-50 p-3 text-sm text-amber-900" data-testid="timetable-missing">
+        <p className="rounded-md border border-warning bg-warning-muted p-3 text-sm text-foreground" data-testid="timetable-missing">
           Set up{' '}
           {missing.map((m, i) => (
             <span key={m.href}>

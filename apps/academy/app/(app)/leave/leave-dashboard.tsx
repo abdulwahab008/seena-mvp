@@ -516,21 +516,21 @@ export function LeaveDashboard({
       {activeTab === 'policies' && (
         <div className="space-y-6 animate-in fade-in-50 duration-200">
           {/* Policy Summary Callout */}
-          <div className="rounded-xl border border-emerald-500/30 bg-emerald-50/50 dark:bg-emerald-950/20 p-5 shadow-xs">
+          <div className="rounded-xl border border-success/30 bg-success-muted/50 p-5 shadow-xs">
             <div className="flex items-start gap-3">
-              <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+              <div className="p-2 rounded-lg bg-success/10 text-success">
                 <ShieldCheck className="h-6 w-6" />
               </div>
               <div className="space-y-1">
-                <h3 className="text-base font-semibold text-emerald-950 dark:text-emerald-200">
+                <h3 className="text-base font-semibold text-success">
                   School Annual Paid Leave Quota: {dynamicPaidQuota} Days per Year
                 </h3>
-                <p className="text-xs text-emerald-800 dark:text-emerald-300 leading-relaxed max-w-3xl">
+                <p className="text-xs text-success leading-relaxed max-w-3xl">
                   According to this school&apos;s current active policies, staff members receive{' '}
                   <strong>{dynamicPaidQuota} paid leave days</strong> per calendar year ({dynamicPaidHint}). Any
                   leave beyond {dynamicPaidQuota} days or under unpaid categories is treated as Loss of Pay.
                 </p>
-                <p className="text-xs text-emerald-800 dark:text-emerald-300 leading-relaxed max-w-3xl" data-testid="leave-year-rule">
+                <p className="text-xs text-success leading-relaxed max-w-3xl" data-testid="leave-year-rule">
                   The leave year runs from 1 January to 31 December. Each night the system gives new and
                   eligible staff their days for the year. On 1 January unused days lapse, except the days a
                   leave type lets a person carry over. Entries are never edited: a change is a new entry.
@@ -542,7 +542,7 @@ export function LeaveDashboard({
           {/* Grid of Policy Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {policies.slice(0, 3).map((p) => (
-              <Card key={p.id} className={p.is_paid ? 'border-emerald-500/30' : 'border-muted'}>
+              <Card key={p.id} className={p.is_paid ? 'border-success/30' : 'border-muted'}>
                 <CardHeader className="p-4 pb-2">
                   <div className="flex items-center justify-between">
                     <Badge variant={p.is_paid ? 'success' : 'outline'} className="text-xs font-semibold">

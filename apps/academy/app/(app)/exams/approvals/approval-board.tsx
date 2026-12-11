@@ -120,7 +120,7 @@ export function ApprovalBoard({ examTermId, termName, sections }: Props) {
       {queue && (
         <div className="space-y-4" data-testid="approval-queue">
           <div
-            className={`rounded-md border p-4 text-sm ${queue.result_ready.ready ? 'border-emerald-600' : 'border-dashed'}`}
+            className={`rounded-md border p-4 text-sm ${queue.result_ready.ready ? 'border-success' : 'border-dashed'}`}
             data-testid="approval-result-ready"
           >
             {queue.result_ready.ready ? (

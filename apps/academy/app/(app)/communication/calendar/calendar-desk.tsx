@@ -353,7 +353,7 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
                       <div className="font-semibold text-foreground flex items-center gap-1.5">
                         {ev.title}
                         {ev.hijri_label && (
-                          <span className="text-[11px] px-1.5 py-0.5 rounded font-normal bg-warning-muted text-warning">
+                          <span className="text-[11px] px-1.5 py-0.5 rounded font-normal bg-warning-muted text-foreground">
                             {ev.hijri_label}
                           </span>
                         )}
@@ -414,7 +414,7 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
                           </span>
                         )}
                         {isRetroactiveHoliday && (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-warning-muted text-warning">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-warning-muted text-foreground">
                             Retroactive Holiday
                           </span>
                         )}

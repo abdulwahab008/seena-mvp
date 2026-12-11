@@ -122,7 +122,7 @@ export default async function StudentResultsPage() {
                     <td className="p-3 text-center font-medium">{pct}%</td>
                     <td className="p-3 text-center">
                       {r.is_pass ? (
-                        <Badge variant="outline" className="border-emerald-300 text-emerald-700 bg-emerald-50 dark:bg-emerald-950/30">
+                        <Badge variant="outline" className="border-success/30 text-success bg-success-muted ">
                           <CheckCircle2 className="mr-1 h-3 w-3" /> Pass
                         </Badge>
                       ) : (

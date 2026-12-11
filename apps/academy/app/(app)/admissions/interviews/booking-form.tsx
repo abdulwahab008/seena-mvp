@@ -112,7 +112,7 @@ export function BookingForm({ applications, panelMembers }: { applications: Appl
         </div>
       </div>
       {leaveWarning && (
-        <div className="flex items-center gap-2 rounded border border-amber-400 bg-amber-50 p-2 text-sm" data-testid="leave-warning">
+        <div className="flex items-center gap-2 rounded border border-warning bg-warning-muted p-2 text-sm" data-testid="leave-warning">
           <span>This panel member has approved leave covering this window.</span>
           <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => submit(true)}>
             Book anyway

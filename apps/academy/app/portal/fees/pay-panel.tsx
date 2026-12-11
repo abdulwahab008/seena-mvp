@@ -45,7 +45,7 @@ export function PayPanel({ challanId, challanNo, status, balancePaisa, underReco
 
   if (underReconciliation) {
     return (
-      <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" data-testid={`under-reconciliation-${challanNo}`}>
+      <div className="rounded-md border border-warning/30 bg-warning-muted p-3 text-sm text-foreground" data-testid={`under-reconciliation-${challanNo}`}>
         {t(lang, 'fees.underReconciliation')}. {t(lang, 'fees.doNotPayAgain')}
         <Button size="sm" className="ms-3" disabled data-testid={`pay-disabled-${challanNo}`}>
           {t(lang, 'fees.payOnline')}

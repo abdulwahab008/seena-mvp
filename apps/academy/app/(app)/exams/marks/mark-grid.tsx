@@ -866,7 +866,7 @@ export function MarkGrid({ examTermId, sections, subjects, initialSectionId, ini
                             cell rather than in a tooltip nobody opens. */}
                         {markSourceLabel(student.mark_sources[c.component]) && (
                           <p
-                            className="mt-1 text-xs font-medium text-amber-700"
+                            className="mt-1 text-xs font-medium text-warning"
                             data-testid={`mark-source-badge-${rowKey(student)}-${c.component}`}
                           >
                             {markSourceLabel(student.mark_sources[c.component])}

@@ -81,7 +81,7 @@ export function StaffTicketResponseClient({ ticketId, status }: StaffTicketRespo
           <Button
             variant="outline"
             size="sm"
-            className="gap-1.5 text-emerald-600 border-emerald-300 hover:bg-emerald-50"
+            className="gap-1.5 text-success border-success/30 hover:bg-success-muted"
             onClick={() => setResolveOpen(true)}
           >
             <CheckCircle2 className="h-4 w-4" />
@@ -147,7 +147,7 @@ export function StaffTicketResponseClient({ ticketId, status }: StaffTicketRespo
           value={replyBody}
           onChange={(e) => setReplyBody(e.target.value)}
           required
-          className={isInternal ? 'border-amber-400 bg-amber-50/30' : ''}
+          className={isInternal ? 'border-warning bg-warning-muted/30' : ''}
         />
 
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -161,7 +161,7 @@ export function StaffTicketResponseClient({ ticketId, status }: StaffTicketRespo
               htmlFor="internalNote"
               className="text-xs font-normal cursor-pointer flex items-center gap-1 text-muted-foreground"
             >
-              <Lock className="h-3 w-3 text-amber-600" />
+              <Lock className="h-3 w-3 text-warning" />
               Staff Internal Note (Hidden from parent)
             </Label>
           </div>

@@ -159,7 +159,7 @@ export function OcrReviewPanel({ job, students, maxMarks, precision, canEnter, o
   };
 
   return (
-    <div className="space-y-3 rounded-md border-2 border-amber-500 p-3 text-sm" data-testid="ocr-review-panel">
+    <div className="space-y-3 rounded-md border-2 border-warning p-3 text-sm" data-testid="ocr-review-panel">
       <div className="flex flex-wrap items-center gap-3">
         <p className="font-semibold">
           Scanned {job.component} marks awaiting confirmation —{' '}

@@ -59,15 +59,15 @@ export default async function BrandingPage() {
 
       <section className="space-y-3 rounded-lg border bg-card p-5">
         <h2 className="font-semibold">How the top of a printed page looks</h2>
-        <div className="flex items-center gap-4 rounded-md border bg-white p-4 text-black" data-testid="branding-header-preview">
+        <div className="flex items-center gap-4 rounded-md border bg-card p-4 text-black" data-testid="branding-header-preview">
           {logo?.url ? (
             <img src={logo.url} alt="School logo" className="h-16 w-16 object-contain" />
           ) : (
-            <div className="flex h-16 w-16 items-center justify-center rounded border border-dashed text-[10px] text-gray-500">Logo</div>
+            <div className="flex h-16 w-16 items-center justify-center rounded border border-dashed text-[10px] text-muted-foreground">Logo</div>
           )}
           <div>
             <p className="text-lg font-bold">{schoolName}</p>
-            <p className="text-sm text-gray-600">{address || 'Add your address below'}</p>
+            <p className="text-sm text-muted-foreground">{address || 'Add your address below'}</p>
           </div>
         </div>
       </section>

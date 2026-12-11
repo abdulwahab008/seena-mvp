@@ -31,7 +31,7 @@ export default async function DataExportPage() {
       </div>
 
       {!allowed ? (
-        <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" data-testid="export-not-permitted">
+        <div role="alert" className="rounded-md border border-warning/30 bg-warning-muted p-3 text-sm text-foreground" data-testid="export-not-permitted">
           Only the school owner can export all school data.
         </div>
       ) : (

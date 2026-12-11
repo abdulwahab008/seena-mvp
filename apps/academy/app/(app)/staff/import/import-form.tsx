@@ -94,7 +94,7 @@ export function StaffImportForm({ campusId, campusName }: { campusId: string; ca
             {toCheck.length > 0 && (
               <>
                 {' · '}
-                <span className="font-medium text-amber-700">{toCheck.length}</span> to look at
+                <span className="font-medium text-warning">{toCheck.length}</span> to look at
               </>
             )}
           </p>
@@ -119,9 +119,9 @@ export function StaffImportForm({ campusId, campusName }: { campusId: string; ca
                     <td className="px-3 py-2">
                       {r.values ? (
                         <>
-                          <span className="text-emerald-700">Ready</span>
+                          <span className="text-success">Ready</span>
                           {r.warnings.length > 0 && (
-                            <ul className="space-y-0.5 text-amber-700" data-testid="row-warnings">
+                            <ul className="space-y-0.5 text-warning" data-testid="row-warnings">
                               {r.warnings.map((w) => (
                                 <li key={w}>{w}</li>
                               ))}
@@ -172,7 +172,7 @@ export function StaffImportForm({ campusId, campusName }: { campusId: string; ca
             with their employee codes.
           </p>
           {result.notes.length > 0 && (
-            <ul className="space-y-0.5 border-t pt-3 text-sm text-amber-700" data-testid="import-notes">
+            <ul className="space-y-0.5 border-t pt-3 text-sm text-warning" data-testid="import-notes">
               {result.notes.map((n) => (
                 <li key={`${n.rowNo}-${n.note}`}>
                   Row {n.rowNo} ({n.name}): {n.note}

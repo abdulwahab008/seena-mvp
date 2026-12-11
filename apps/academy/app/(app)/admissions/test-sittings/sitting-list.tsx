@@ -402,9 +402,9 @@ function AttendanceSelect({ candidateId, attendance }: { candidateId: string; at
   };
 
   const getBadgeColor = (status: string) => {
-    if (status === 'present') return 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20';
-    if (status === 'absent') return 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20';
-    return 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20';
+    if (status === 'present') return 'bg-success/10 text-success border-success/20';
+    if (status === 'absent') return 'bg-destructive/10 text-destructive border-destructive/20';
+    return 'bg-warning/10 text-warning border-warning/20';
   };
 
   return (
@@ -464,7 +464,7 @@ function MeritPanel({
           <span
             className={`rounded-full px-2 py-0.5 text-[11px] font-semibold border ${
               lockedAt
-                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+                ? 'bg-success/10 text-success border-success/20'
                 : 'bg-muted text-muted-foreground border-border'
             }`}
             data-testid={`sitting-lock-status-${sittingId}`}
@@ -480,7 +480,7 @@ function MeritPanel({
             variant="outline"
             disabled={pending}
             onClick={onUnlock}
-            className="h-8 gap-1 text-xs font-medium border-amber-500/30 text-amber-600 hover:bg-amber-500/10"
+            className="h-8 gap-1 text-xs font-medium border-warning/30 text-warning hover:bg-warning/10"
           >
             <Unlock className="h-3.5 w-3.5" />
             {pending ? 'Unlocking…' : 'Unlock'}
@@ -491,7 +491,7 @@ function MeritPanel({
             size="sm"
             disabled={pending}
             onClick={onPublish}
-            className="h-8 gap-1.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white"
+            className="h-8 gap-1.5 text-xs font-semibold bg-success hover:bg-success/90 text-success-foreground"
           >
             <Award className="h-3.5 w-3.5" />
             {pending ? 'Publishing…' : 'Publish merit list'}
@@ -611,7 +611,7 @@ export function SittingList({
           {pendingEvaluation > 0 && (
             <>
               <span className="text-muted-foreground/30">•</span>
-              <span className="text-amber-600 dark:text-amber-400 font-medium">
+              <span className="text-warning font-medium">
                 {pendingEvaluation} Needs Scoring
               </span>
             </>
@@ -619,7 +619,7 @@ export function SittingList({
           {totalPublished > 0 && (
             <>
               <span className="text-muted-foreground/30">•</span>
-              <span className="text-emerald-600 dark:text-emerald-400 font-medium">
+              <span className="text-success font-medium">
                 {totalPublished} Published
               </span>
             </>
@@ -722,7 +722,7 @@ export function SittingList({
                           {formattedDate}
                         </span>
                         {s.lockedAt ? (
-                          <span className="flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.2 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                          <span className="flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.2 text-[10px] font-semibold text-success border border-success/20">
                             <Lock className="h-3 w-3" />
                             Merit Published
                           </span>
@@ -745,7 +745,7 @@ export function SittingList({
                         </span>
                         <div className="w-20 bg-muted rounded-full h-1.5 overflow-hidden ml-1 inline-block align-middle">
                           <div
-                            className={`h-1.5 rounded-full ${pctFilled >= 100 ? 'bg-amber-500' : 'bg-primary'}`}
+                            className={`h-1.5 rounded-full ${pctFilled >= 100 ? 'bg-warning' : 'bg-primary'}`}
                             style={{ width: `${pctFilled}%` }}
                           />
                         </div>

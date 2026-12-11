@@ -235,11 +235,11 @@ export function ApplyLeaveForm({
               >
                 <span className="font-medium text-foreground">{t.name_en}</span>: {(activeBalances[t.id] ?? 0).toFixed(2)}d left
                 {t.is_paid ? (
-                  <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                  <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-success-muted text-success">
                     Paid
                   </span>
                 ) : (
-                  <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                  <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-warning-muted text-foreground">
                     Unpaid
                   </span>
                 )}
@@ -344,7 +344,7 @@ export function ApplyLeaveForm({
         </div>
 
         {selectedLeaveType?.code === 'SICK' && (
-          <div className="col-span-2 md:col-span-4 flex items-center gap-2 p-2.5 rounded-lg border border-amber-200 bg-amber-50/50 dark:border-amber-900/50 dark:bg-amber-950/20 text-xs text-amber-800 dark:text-amber-300">
+          <div className="col-span-2 md:col-span-4 flex items-center gap-2 p-2.5 rounded-lg border border-warning/30 bg-warning-muted/50 text-xs text-foreground">
             <AlertCircle className="h-4 w-4 shrink-0" />
             <span>
               <strong>Medical Leave Policy:</strong> If taking more than 2 consecutive days of sick leave, an official medical certificate must be presented to the administration upon return.

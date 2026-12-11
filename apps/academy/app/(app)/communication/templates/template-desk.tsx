@@ -454,7 +454,7 @@ export function TemplateDesk({
                       className={`text-[11px] font-semibold px-2 py-0.5 rounded-full flex items-center gap-1 ${
                         latest.is_published
                           ? 'bg-success-muted text-success'
-                          : 'bg-warning-muted text-warning'
+                          : 'bg-warning-muted text-foreground'
                       }`}
                     >
                       {latest.is_published ? (
@@ -772,7 +772,7 @@ export function TemplateDesk({
                             <CheckCircle2 className="w-2.5 h-2.5" /> Published
                           </span>
                         ) : (
-                          <span className="text-[10px] bg-warning-muted text-warning font-semibold px-2 py-0.5 rounded-full flex items-center gap-1">
+                          <span className="text-[10px] bg-warning-muted text-foreground font-semibold px-2 py-0.5 rounded-full flex items-center gap-1">
                             <AlertTriangle className="w-2.5 h-2.5" /> Draft
                           </span>
                         )}
@@ -937,7 +937,7 @@ export function TemplateDesk({
         >
           <div className="space-y-4 pt-1 max-h-[75vh] overflow-y-auto pr-1">
             {previewError && (
-              <div className="p-3 bg-warning-muted border border-warning/30 text-warning text-xs rounded-md flex items-start gap-2">
+              <div className="p-3 bg-warning-muted border border-warning/30 text-foreground text-xs rounded-md flex items-start gap-2">
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-warning" />
                 <div>
                   <strong className="font-semibold">AC 3 Enforced: </strong>

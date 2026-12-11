@@ -454,7 +454,7 @@ export function ClassesSectionsView({
                                   </span>
                                   <div className="hidden h-1.5 w-20 overflow-hidden rounded-full bg-muted sm:block" title={`${occupancy}% full`}>
                                     <div
-                                      className={occupancy >= 100 ? 'h-full bg-destructive' : occupancy >= 80 ? 'h-full bg-amber-500' : 'h-full bg-emerald-500'}
+                                      className={occupancy >= 100 ? 'h-full bg-destructive' : occupancy >= 80 ? 'h-full bg-warning' : 'h-full bg-success'}
                                       style={{ width: `${Math.min(occupancy, 100)}%` }}
                                     />
                                   </div>

@@ -43,8 +43,8 @@ export default async function StaffCertificatesPage() {
         <section className="space-y-3 rounded-lg border bg-card p-5">
           <h2 className="font-semibold">Issue a certificate</h2>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md bg-muted/40 px-3 py-2 text-sm" data-testid="certificate-marks">
-            <span>Principal&apos;s signature: {hasMark('signature') ? <span className="text-emerald-700">uploaded</span> : <span className="text-muted-foreground">not uploaded</span>}</span>
-            <span>School stamp: {hasMark('stamp') ? <span className="text-emerald-700">uploaded</span> : <span className="text-muted-foreground">not uploaded</span>}</span>
+            <span>Principal&apos;s signature: {hasMark('signature') ? <span className="text-success">uploaded</span> : <span className="text-muted-foreground">not uploaded</span>}</span>
+            <span>School stamp: {hasMark('stamp') ? <span className="text-success">uploaded</span> : <span className="text-muted-foreground">not uploaded</span>}</span>
             {canUploadMarks ? (
               <Button asChild size="sm" variant="outline">
                 <a href="/branding">{hasMark('signature') && hasMark('stamp') ? 'Change signature or stamp' : 'Upload signature and stamp'}</a>

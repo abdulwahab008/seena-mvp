@@ -50,7 +50,7 @@ function CandidateRow({ candidate, onPick, disabled }: { candidate: Candidate; o
     >
       <span>{candidate.fullName}</span>
       <span className="flex gap-1 text-xs text-muted-foreground">
-        {candidate.canTeachSubject && <span className="rounded bg-blue-100 px-1.5 py-0.5 text-blue-800">qualified</span>}
+        {candidate.canTeachSubject && <span className="rounded bg-info-muted px-1.5 py-0.5 text-info">qualified</span>}
         <span>{candidate.periodsCoveredToday} covered today</span>
       </span>
     </button>

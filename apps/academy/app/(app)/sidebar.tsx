@@ -240,7 +240,7 @@ export function SidebarContent({
         )}
       >
         {schoolLogoUrl ? (
-          <img src={schoolLogoUrl} alt="" className="h-9 w-9 shrink-0 rounded-md bg-white object-contain p-0.5" data-testid="school-logo" />
+          <img src={schoolLogoUrl} alt="" className="h-9 w-9 shrink-0 rounded-md bg-card object-contain p-0.5" data-testid="school-logo" />
         ) : (
           <BrandMark className="h-8 w-8 rounded-md" />
         )}

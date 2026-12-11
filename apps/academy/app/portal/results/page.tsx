@@ -149,7 +149,7 @@ export default async function PortalResultsPage({ searchParams }: { searchParams
           {card && (
             <div className="space-y-2 rounded-md border p-3 text-sm" data-testid="portal-report-card">
               {card.under_review && (
-                <p className="rounded bg-amber-50 p-2 font-medium text-amber-900" role="status" data-testid="card-under-review">
+                <p className="rounded bg-warning-muted p-2 font-medium text-foreground" role="status" data-testid="card-under-review">
                   {t(lang, 'results.underReview')}
                 </p>
               )}

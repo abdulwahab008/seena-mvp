@@ -109,7 +109,7 @@ export function SetupGuideView({ parts, classCtx }: { parts: SetupPart[]; classC
       )}
 
       {!next || doneCount === required.length ? (
-        <p className="rounded-lg border border-green-600/40 bg-green-50 p-4 text-sm text-green-900 dark:bg-green-950/30 dark:text-green-200" data-testid="setup-finished">
+        <p className="rounded-lg border border-success/40 bg-success-muted p-4 text-sm text-success" data-testid="setup-finished">
           Your school is set up. You can come back here any time.
         </p>
       ) : null}
@@ -132,7 +132,7 @@ export function SetupGuideView({ parts, classCtx }: { parts: SetupPart[]; classC
                     <span
                       className={cn(
                         'flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
-                        s.done ? 'bg-green-600 text-white' : isNext ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground',
+                        s.done ? 'bg-success text-success-foreground' : isNext ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground',
                       )}
                       aria-hidden
                     >

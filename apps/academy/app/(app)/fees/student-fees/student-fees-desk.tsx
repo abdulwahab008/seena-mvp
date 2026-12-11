@@ -111,7 +111,7 @@ export function StudentFeesDesk({
       )}
 
       {canApprove && selectedPending.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-warning/30 bg-warning-muted p-3 text-sm text-foreground">
           <span>{selectedPending.length} selected changes are waiting for approval.</span>
           <Button type="button" size="sm" disabled={pending} onClick={() => run(() => decideStudentFees(selectedPending, true))}>
             Approve selected

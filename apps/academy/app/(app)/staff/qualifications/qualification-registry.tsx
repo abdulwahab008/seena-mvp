@@ -37,7 +37,7 @@ const LEVEL_LABEL: Record<(typeof QUALIFICATION_LEVELS)[number], string> = {
 };
 const STATUS: Record<QualificationRow['verification_status'], { label: string; className: string }> = {
   pending: { label: 'Not checked yet', className: 'text-muted-foreground' },
-  verified: { label: 'Verified', className: 'text-emerald-700' },
+  verified: { label: 'Verified', className: 'text-success' },
   rejected: { label: 'Rejected', className: 'text-destructive' },
 };
 

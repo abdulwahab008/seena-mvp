@@ -243,7 +243,7 @@ export function ShiftPanel({ counters, openSession, canManage = false }: { count
             </p>
             {counters.length === 0 ? (
               // A dead end used to be all this said. It now names the exact place and who can use it.
-              <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" data-testid="no-counter-setup">
+              <div className="rounded-md border border-warning/30 bg-warning-muted p-3 text-sm text-foreground" data-testid="no-counter-setup">
                 <p className="font-medium">No cash counter is set up yet, so cash cannot be taken.</p>
                 {canManage ? (
                   <p>

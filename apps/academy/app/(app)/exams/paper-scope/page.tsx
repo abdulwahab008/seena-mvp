@@ -81,7 +81,7 @@ export default async function PapersPage({ searchParams }: { searchParams: Promi
           {available ? (
             <PaperForm key={`${classId}-${subjectId}`} units={units} sections={sections} />
           ) : (
-            <p role="status" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" data-testid="papers-not-available">
+            <p role="status" className="rounded-md border border-warning/30 bg-warning-muted p-3 text-sm text-foreground" data-testid="papers-not-available">
               {PAPERS_NOT_AVAILABLE_NOTICE} Papers requested earlier are listed below.
             </p>
           )}

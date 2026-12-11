@@ -164,7 +164,7 @@ export function WalletDesk({
                 balancePaisa > 100000
                   ? 'bg-success-muted text-success'
                   : balancePaisa > 20000
-                  ? 'bg-warning-muted text-warning'
+                  ? 'bg-warning-muted text-foreground'
                   : 'bg-destructive-muted text-destructive'
               }`}
             >

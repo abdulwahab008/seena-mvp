@@ -39,17 +39,17 @@ export type RoomRow = {
 function getRoomTypeIcon(type: string) {
   switch (type) {
     case 'CLASSROOM':
-      return <GraduationCap className="h-3.5 w-3.5 text-blue-500" />;
+      return <GraduationCap className="h-3.5 w-3.5 text-info" />;
     case 'SCIENCE_LAB':
-      return <FlaskConical className="h-3.5 w-3.5 text-emerald-500" />;
+      return <FlaskConical className="h-3.5 w-3.5 text-success" />;
     case 'COMPUTER_LAB':
-      return <Laptop className="h-3.5 w-3.5 text-purple-500" />;
+      return <Laptop className="h-3.5 w-3.5 text-primary" />;
     case 'LIBRARY':
-      return <BookOpen className="h-3.5 w-3.5 text-amber-500" />;
+      return <BookOpen className="h-3.5 w-3.5 text-warning" />;
     case 'HALL':
-      return <Building2 className="h-3.5 w-3.5 text-rose-500" />;
+      return <Building2 className="h-3.5 w-3.5 text-destructive" />;
     default:
-      return <Building className="h-3.5 w-3.5 text-slate-500" />;
+      return <Building className="h-3.5 w-3.5 text-muted-foreground" />;
   }
 }
 
@@ -147,7 +147,7 @@ export function RoomList({
         <div className="rounded-xl border border-border/80 bg-card p-3.5 shadow-sm">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium">Classrooms</span>
-            <GraduationCap className="h-4 w-4 text-blue-500" />
+            <GraduationCap className="h-4 w-4 text-info" />
           </div>
           <div className="mt-2 text-2xl font-bold tracking-tight text-foreground">{stats.classrooms}</div>
           <p className="text-[11px] text-muted-foreground mt-0.5">For lessons</p>
@@ -156,7 +156,7 @@ export function RoomList({
         <div className="rounded-xl border border-border/80 bg-card p-3.5 shadow-sm">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium">Labs</span>
-            <FlaskConical className="h-4 w-4 text-emerald-500" />
+            <FlaskConical className="h-4 w-4 text-success" />
           </div>
           <div className="mt-2 text-2xl font-bold tracking-tight text-foreground">{stats.labs}</div>
           <p className="text-[11px] text-muted-foreground mt-0.5">Science & IT labs</p>
@@ -165,7 +165,7 @@ export function RoomList({
         <div className="rounded-xl border border-border/80 bg-card p-3.5 shadow-sm">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium">Seats</span>
-            <Users className="h-4 w-4 text-purple-500" />
+            <Users className="h-4 w-4 text-primary" />
           </div>
           <div className="mt-2 text-2xl font-bold tracking-tight text-foreground">{stats.totalCapacity}</div>
           <p className="text-[11px] text-muted-foreground mt-0.5">In rooms in use</p>
@@ -174,7 +174,7 @@ export function RoomList({
         <div className="col-span-2 sm:col-span-1 rounded-xl border border-border/80 bg-card p-3.5 shadow-sm">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium">Inactive</span>
-            <Power className="h-4 w-4 text-amber-500" />
+            <Power className="h-4 w-4 text-warning" />
           </div>
           <div className="mt-2 text-2xl font-bold tracking-tight text-foreground">{stats.inactive}</div>
           <p className="text-[11px] text-muted-foreground mt-0.5">Not in use</p>
@@ -230,7 +230,7 @@ export function RoomList({
             <button
               onClick={() => setStatusFilter('ACTIVE')}
               className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors ${
-                statusFilter === 'ACTIVE' ? 'bg-background text-emerald-600 font-semibold shadow-xs' : 'text-muted-foreground hover:text-foreground'
+                statusFilter === 'ACTIVE' ? 'bg-background text-success font-semibold shadow-xs' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               Active
@@ -238,7 +238,7 @@ export function RoomList({
             <button
               onClick={() => setStatusFilter('INACTIVE')}
               className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors ${
-                statusFilter === 'INACTIVE' ? 'bg-background text-amber-600 font-semibold shadow-xs' : 'text-muted-foreground hover:text-foreground'
+                statusFilter === 'INACTIVE' ? 'bg-background text-warning font-semibold shadow-xs' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               Inactive

@@ -68,11 +68,11 @@ function spendPercent(actual: number | null, budget: number | null): number {
 
 function LevelBadge({ level }: { level: number }) {
   const colours = [
-    'bg-blue-100 text-blue-800',
-    'bg-purple-100 text-purple-800',
-    'bg-green-100 text-green-800',
-    'bg-yellow-100 text-yellow-800',
-    'bg-red-100 text-red-800',
+    'bg-info-muted text-info',
+    'bg-primary-muted text-primary',
+    'bg-success-muted text-success',
+    'bg-warning-muted text-foreground',
+    'bg-destructive-muted text-destructive',
   ];
   return (
     <span
@@ -98,11 +98,11 @@ function SpendBar({
     <div className="flex items-center gap-2 min-w-[120px]">
       <div className="h-2 w-24 rounded-full bg-muted overflow-hidden">
         <div
-          className={`h-full rounded-full transition-all ${isOverspent ? 'bg-red-500' : pct > 80 ? 'bg-yellow-500' : 'bg-green-500'}`}
+          className={`h-full rounded-full transition-all ${isOverspent ? 'bg-destructive' : pct > 80 ? 'bg-warning' : 'bg-success'}`}
           style={{ width: `${Math.min(pct, 100)}%` }}
         />
       </div>
-      <span className={`text-xs font-medium ${isOverspent ? 'text-red-600' : ''}`}>
+      <span className={`text-xs font-medium ${isOverspent ? 'text-destructive' : ''}`}>
         {pct}%
       </span>
     </div>
@@ -170,14 +170,14 @@ function HeadRow({
         </td>
         <td className="py-2 px-3 text-sm">
           {node.is_leaf ? (
-            <span className="text-green-700 text-xs font-medium">Leaf</span>
+            <span className="text-success text-xs font-medium">Leaf</span>
           ) : (
             <span className="text-muted-foreground text-xs">Group</span>
           )}
         </td>
         <td className="py-2 px-3 text-sm">
           {node.requires_approval && (
-            <span className="rounded bg-amber-100 text-amber-800 px-1.5 py-0.5 text-xs">
+            <span className="rounded bg-warning-muted text-foreground px-1.5 py-0.5 text-xs">
               Needs approval
             </span>
           )}
@@ -192,11 +192,11 @@ function HeadRow({
         </td>
         {/* Remaining */}
         <td
-          className={`py-2 px-3 text-sm text-right font-mono ${node.is_overspent ? 'text-red-600 font-semibold' : ''}`}
+          className={`py-2 px-3 text-sm text-right font-mono ${node.is_overspent ? 'text-destructive font-semibold' : ''}`}
         >
           {node.remaining_paisa !== null ? formatPKR(node.remaining_paisa) : '—'}
           {node.is_overspent && (
-            <span className="ml-1 rounded bg-red-100 text-red-700 px-1 py-0.5 text-xs">
+            <span className="ml-1 rounded bg-destructive-muted text-destructive px-1 py-0.5 text-xs">
               Over!
             </span>
           )}
@@ -650,9 +650,9 @@ export function ExpenseChartDesk({
           <p className="text-xs text-muted-foreground">Total Spent (Leaf Heads)</p>
           <p className="text-xl font-semibold font-mono">{formatPKR(totalActual)}</p>
         </div>
-        <div className={`rounded-lg border p-4 space-y-1 ${overspentCount > 0 ? 'border-red-400 bg-red-50' : ''}`}>
+        <div className={`rounded-lg border p-4 space-y-1 ${overspentCount > 0 ? 'border-destructive bg-destructive-muted' : ''}`}>
           <p className="text-xs text-muted-foreground">Overspent Heads</p>
-          <p className={`text-xl font-semibold ${overspentCount > 0 ? 'text-red-600' : ''}`}>
+          <p className={`text-xl font-semibold ${overspentCount > 0 ? 'text-destructive' : ''}`}>
             {overspentCount}
           </p>
         </div>

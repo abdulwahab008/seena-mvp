@@ -48,7 +48,7 @@ export function UnmarkedView({ campusId }: { campusId: string }) {
       </div>
 
       {ran && skipped && (
-        <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800" data-testid="unmarked-holiday-banner">
+        <p className="rounded-lg border border-warning/30 bg-warning-muted p-3 text-sm text-foreground" data-testid="unmarked-holiday-banner">
           Skipped — {holidayReason} is a declared holiday.
         </p>
       )}

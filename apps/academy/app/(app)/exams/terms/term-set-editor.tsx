@@ -262,7 +262,7 @@ export function TermSetEditor({ campusId, sessionId, canWrite, terms }: Props) {
             Counts in final result
           </label>
           {existingTerm && (
-            <p className="col-span-full text-sm text-amber-700" data-testid="exam-term-will-update">
+            <p className="col-span-full text-sm text-warning" data-testid="exam-term-will-update">
               {existingTerm.code} already exists ({existingTerm.name}). Saving replaces it.
             </p>
           )}

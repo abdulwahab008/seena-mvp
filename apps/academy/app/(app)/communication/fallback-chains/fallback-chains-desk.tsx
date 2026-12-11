@@ -438,7 +438,7 @@ export function FallbackChainsDesk({
                                       : att.status === 'undelivered' || att.status === 'failed'
                                       ? 'bg-destructive-muted border-destructive/30 text-destructive'
                                       : att.status === 'timeout'
-                                      ? 'bg-warning-muted border-warning/30 text-warning'
+                                      ? 'bg-warning-muted border-warning/30 text-foreground'
                                       : att.status === 'skipped'
                                       ? 'bg-muted border-border text-muted-foreground line-through'
                                       : 'bg-info-muted border-info/30 text-info'
@@ -465,7 +465,7 @@ export function FallbackChainsDesk({
                                 ? 'bg-primary-muted text-primary'
                                 : msg.final_status === 'failed'
                                 ? 'bg-destructive-muted text-destructive'
-                                : 'bg-warning-muted text-warning'
+                                : 'bg-warning-muted text-foreground'
                             }`}
                           >
                             {msg.final_status || msg.status}

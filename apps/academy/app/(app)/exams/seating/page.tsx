@@ -18,7 +18,7 @@ export const metadata = { title: 'Seating plans' };
 type SearchParams = { term?: string; slot?: string };
 
 const fmt = (iso: string, tz: string) => new Date(iso).toLocaleString('en-GB', { timeZone: tz, weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
-const PALETTE = ['bg-blue-100', 'bg-green-100', 'bg-red-100', 'bg-yellow-100', 'bg-purple-100', 'bg-orange-100'];
+const PALETTE = ['bg-info-muted', 'bg-success-muted', 'bg-destructive-muted', 'bg-warning-muted', 'bg-primary-muted', 'bg-warning-muted'];
 
 export default async function SeatingPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const sp = await searchParams;

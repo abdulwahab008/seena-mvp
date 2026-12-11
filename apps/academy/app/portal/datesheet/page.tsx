@@ -134,7 +134,7 @@ export default async function PortalDatesheetPage({ searchParams }: { searchPara
               </div>
 
               {sheet.revised && sheet.is_latest && (
-                <p className="rounded bg-amber-50 p-2 text-sm font-medium text-amber-900" role="status" data-testid="datesheet-revised-banner">
+                <p className="rounded bg-warning-muted p-2 text-sm font-medium text-foreground" role="status" data-testid="datesheet-revised-banner">
                   {t(lang, 'datesheet.revised', { date: fmtDate(sheet.published_at!), note: sheet.note ? ` ${sheet.note}` : '' })}
                 </p>
               )}
@@ -155,7 +155,7 @@ export default async function PortalDatesheetPage({ searchParams }: { searchPara
                 </thead>
                 <tbody>
                   {(sheet.rows ?? []).map((r) => (
-                    <tr key={`${r.subject_name_en}-${r.start_at}`} className={r.changed ? 'bg-amber-50 font-medium' : ''} data-testid="portal-datesheet-row" data-changed={r.changed ? 'true' : 'false'}>
+                    <tr key={`${r.subject_name_en}-${r.start_at}`} className={r.changed ? 'bg-warning-muted font-medium' : ''} data-testid="portal-datesheet-row" data-changed={r.changed ? 'true' : 'false'}>
                       <td className="py-1">
                         {fmtDate(r.start_at)}
                         {r.changed && r.previous_start_at && <span className="block text-xs text-muted-foreground">{t(lang, 'datesheet.was', { date: fmtDate(r.previous_start_at) })}</span>}

@@ -47,7 +47,7 @@ export default async function PortalCalendarPage() {
               <div
                 key={`${ev.event_id}-${idx}`}
                 className={`p-5 rounded-lg border bg-card text-card-foreground shadow-sm space-y-2.5 ${
-                  isHoliday ? 'border-red-200 dark:border-red-900/40 bg-red-50/20' : ''
+                  isHoliday ? 'border-destructive/30 bg-destructive-muted/20' : ''
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
@@ -55,11 +55,11 @@ export default async function PortalCalendarPage() {
                     <span
                       className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wider ${
                         isHoliday
-                          ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300'
+                          ? 'bg-destructive-muted text-destructive'
                           : isExam
-                          ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300'
+                          ? 'bg-info-muted text-info'
                           : isPtm
-                          ? 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300'
+                          ? 'bg-primary-muted text-primary'
                           : 'bg-muted text-muted-foreground'
                       }`}
                     >
@@ -68,7 +68,7 @@ export default async function PortalCalendarPage() {
                     <h3 className="font-semibold text-base text-foreground flex items-center gap-1.5">
                       {ev.title}
                       {ev.hijri_label && (
-                        <span className="text-xs px-1.5 py-0.5 rounded font-normal bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300">
+                        <span className="text-xs px-1.5 py-0.5 rounded font-normal bg-warning-muted text-foreground">
                           {ev.hijri_label}
                         </span>
                       )}

@@ -217,7 +217,7 @@ export function SubjectSetup({
               </p>
             </div>
             {isTeacher && (
-              <span className="text-xs bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 font-medium px-2 py-0.5 rounded border border-indigo-200 dark:border-indigo-800">
+              <span className="text-xs bg-primary-muted text-primary font-medium px-2 py-0.5 rounded border border-primary/30">
                 Teacher Assessment Setup
               </span>
             )}

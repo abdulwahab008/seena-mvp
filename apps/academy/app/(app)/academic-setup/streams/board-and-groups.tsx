@@ -71,7 +71,7 @@ export function BoardPicker({ campusId, campusName, currentCode }: { campusId: s
         {pending ? 'Saving…' : 'Save'}
       </Button>
       {chosen?.borrowedRules && (
-        <p className="text-xs text-amber-700 sm:col-span-3">
+        <p className="text-xs text-warning sm:col-span-3">
           This board&apos;s own grading scale is not in the app yet, so results use the Federal Board scale for now.
         </p>
       )}

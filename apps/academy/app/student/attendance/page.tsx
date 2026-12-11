@@ -11,27 +11,27 @@ const STATUS_CONFIG: Record<
 > = {
   present: {
     label: 'Present',
-    badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400',
+    badgeClass: 'bg-success-muted text-success border-success/30',
     icon: CheckCircle2,
   },
   absent: {
     label: 'Absent',
-    badgeClass: 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-400',
+    badgeClass: 'bg-destructive-muted text-destructive border-destructive/30',
     icon: XCircle,
   },
   late: {
     label: 'Late',
-    badgeClass: 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-400',
+    badgeClass: 'bg-warning-muted text-foreground border-warning/30',
     icon: Clock,
   },
   half_day: {
     label: 'Half Day',
-    badgeClass: 'bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-950/40 dark:text-orange-400',
+    badgeClass: 'bg-warning-muted text-foreground border-warning/30',
     icon: AlertTriangle,
   },
   excused: {
     label: 'Excused',
-    badgeClass: 'bg-sky-100 text-sky-800 border-sky-200 dark:bg-sky-950/40 dark:text-sky-400',
+    badgeClass: 'bg-info-muted text-info border-info/30',
     icon: CheckCircle2,
   },
 };
@@ -76,7 +76,7 @@ export default async function StudentAttendancePage() {
             <CardTitle className="text-xs font-medium text-muted-foreground">Days Present</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-emerald-600">{presentCount}</div>
+            <div className="text-2xl font-bold text-success">{presentCount}</div>
             <p className="text-xs text-muted-foreground mt-1">Present or Excused</p>
           </CardContent>
         </Card>
@@ -86,7 +86,7 @@ export default async function StudentAttendancePage() {
             <CardTitle className="text-xs font-medium text-muted-foreground">Days Absent</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-rose-600">
+            <div className="text-2xl font-bold text-destructive">
               {days.filter((d) => d.status === 'absent').length}
             </div>
             <p className="text-xs text-muted-foreground mt-1">Unexcused absences</p>

@@ -45,10 +45,10 @@ function s_onLeave(students: RosterStudent[], enrolmentId: string): boolean {
 
 function StatusButton({ status, onTap }: { status: string; onTap: () => void }) {
   const colors: Record<string, string> = {
-    present: 'bg-green-100 text-green-800 border-green-300',
-    absent: 'bg-red-100 text-red-800 border-red-300',
-    late: 'bg-amber-100 text-amber-800 border-amber-300',
-    excused: 'bg-blue-100 text-blue-800 border-blue-300',
+    present: 'bg-success-muted text-success border-success/30',
+    absent: 'bg-destructive-muted text-destructive border-destructive/30',
+    late: 'bg-warning-muted text-foreground border-warning/30',
+    excused: 'bg-info-muted text-info border-info/30',
   };
   return (
     <button
@@ -362,7 +362,7 @@ export function RegisterForm({
       </div>
 
       {pendingUploads > 0 && (
-        <p className="rounded-lg border border-sky-300 bg-sky-50 p-3 text-sm text-sky-900" data-testid="offline-queue-banner">
+        <p className="rounded-lg border border-info/30 bg-info-muted p-3 text-sm text-info" data-testid="offline-queue-banner">
           {SAVED_ON_DEVICE} — <span data-testid="offline-queue-depth">{pendingUploads}</span> register(s) waiting to upload.
         </p>
       )}
@@ -374,19 +374,19 @@ export function RegisterForm({
       )}
 
       {loaded && holiday && (
-        <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800" data-testid="register-holiday-banner">
+        <p className="rounded-lg border border-warning/30 bg-warning-muted p-3 text-sm text-foreground" data-testid="register-holiday-banner">
           {holiday} — this is a declared holiday. The register is read-only.
         </p>
       )}
 
       {loaded && !holiday && dayBlock && (
-        <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800" data-testid="register-dayblock-banner">
+        <p className="rounded-lg border border-warning/30 bg-warning-muted p-3 text-sm text-foreground" data-testid="register-dayblock-banner">
           {DAY_BLOCK_TEXT[dayBlock]}
         </p>
       )}
 
       {loaded && !holiday && !dayBlock && locked && (
-        <p className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800" data-testid="register-locked-banner">
+        <p className="rounded-lg border border-destructive/30 bg-destructive-muted p-3 text-sm text-destructive" data-testid="register-locked-banner">
           {lockedAt
             ? `Locked at ${new Date(lockedAt).toLocaleString('en-GB', { timeZone: 'Asia/Karachi', dateStyle: 'medium', timeStyle: 'short' })}. Ask for a correction to change a mark.`
             : 'No attendance policy is set for this campus and session, so the register cannot be edited. Ask the principal to set one under Attendance Policy.'}
@@ -394,7 +394,7 @@ export function RegisterForm({
       )}
 
       {loaded && !holiday && !dayBlock && locked && canBackfill && !backfilling && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-sky-300 bg-sky-50 p-3 text-sm text-sky-900" data-testid="register-backfill-offer">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-info/30 bg-info-muted p-3 text-sm text-info" data-testid="register-backfill-offer">
           <span>
             {students.filter((s) => s.currentStatus === null).length} student(s) have no mark for this day. You can fill the register in once, with a reason; it is recorded in the
             attendance audit trail and no absence message is sent.
@@ -420,7 +420,7 @@ export function RegisterForm({
                   <span>
                     {s.name} <span className="text-muted-foreground">({s.grNumber})</span>
                     {s.onLeave && (
-                      <span className="ml-2 rounded bg-blue-100 px-1.5 py-0.5 text-xs text-blue-800" data-testid={`register-on-leave-${s.enrolmentId}`}>
+                      <span className="ml-2 rounded bg-info-muted px-1.5 py-0.5 text-xs text-info" data-testid={`register-on-leave-${s.enrolmentId}`}>
                         On approved leave
                       </span>
                     )}

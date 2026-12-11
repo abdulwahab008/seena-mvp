@@ -259,7 +259,7 @@ export function WalkInForm({
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-xl font-bold tracking-tight">Walk-in Admission Desk</h1>
-              <Badge variant="outline" className="text-[11px] font-normal border-indigo-200 text-indigo-700 dark:text-indigo-300">
+              <Badge variant="outline" className="text-[11px] font-normal border-primary/30 text-primary ">
                 Counter POS
               </Badge>
             </div>
@@ -309,28 +309,28 @@ export function WalkInForm({
 
       {/* Success banner if just admitted */}
       {admittedRecord && (
-        <Card className="border-green-300 dark:border-green-800 bg-green-50/70 dark:bg-green-950/30 shadow-sm animate-in fade-in-50 zoom-in-95">
+        <Card className="border-success/30 bg-success-muted/70 shadow-sm animate-in fade-in-50 zoom-in-95">
           <CardContent className="p-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-full bg-green-100 dark:bg-green-900/60 flex items-center justify-center shrink-0 text-green-600 dark:text-green-400">
+                <div className="h-10 w-10 rounded-full bg-success-muted flex items-center justify-center shrink-0 text-success">
                   <CheckCircle2 className="h-6 w-6" />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h3 className="font-semibold text-green-950 dark:text-green-100 text-base">
+                    <h3 className="font-semibold text-success text-base">
                       {admittedRecord.name} Admitted Successfully!
                     </h3>
-                    <Badge className="bg-green-700 text-white hover:bg-green-800 font-mono text-xs">
+                    <Badge className="bg-success text-success-foreground hover:bg-success/90 font-mono text-xs">
                       GR: {admittedRecord.grNumber}
                     </Badge>
                   </div>
-                  <p className="text-xs text-green-800 dark:text-green-300 mt-0.5">
+                  <p className="text-xs text-success mt-0.5">
                     Placed in <strong>{admittedRecord.className} · Section {admittedRecord.sectionName}</strong> · Receipt: <span className="font-mono">{admittedRecord.receiptNo}</span>
                     {admittedRecord.mode === 'cash' ? ' (cash received)' : ' (pending bank clearance)'}
                   </p>
                   {admittedRecord.outstandingDocs.length > 0 && (
-                    <p className="text-xs text-amber-800 dark:text-amber-300 mt-0.5" data-testid="walkin-outstanding-docs">
+                    <p className="text-xs text-foreground mt-0.5" data-testid="walkin-outstanding-docs">
                       Still to bring by {formatDatePk(admittedRecord.docsDue)}: {admittedRecord.outstandingDocs.map(documentTypeLabel).join(', ')}. A
                       follow-up call is in the diary for that day.
                     </p>
@@ -343,7 +343,7 @@ export function WalkInForm({
                   size="sm"
                   variant="outline"
                   onClick={() => setReceiptModalOpen(true)}
-                  className="gap-1.5 border-green-400 text-green-900 dark:text-green-100 hover:bg-green-100 dark:hover:bg-green-900/50"
+                  className="gap-1.5 border-success text-success hover:bg-success-muted"
                   data-testid="print-receipt-btn"
                 >
                   <Printer className="h-4 w-4" />
@@ -351,7 +351,7 @@ export function WalkInForm({
                 </Button>
 
                 {admittedRecord.studentId && (
-                  <Button size="sm" asChild variant="outline" className="gap-1 border-green-300 hover:bg-green-100 dark:hover:bg-green-900/50">
+                  <Button size="sm" asChild variant="outline" className="gap-1 border-success/30 hover:bg-success-muted ">
                     <Link href={`/students/${admittedRecord.studentId}`}>
                       <UserCheck className="h-4 w-4" />
                       View Profile
@@ -359,7 +359,7 @@ export function WalkInForm({
                   </Button>
                 )}
 
-                <Button size="sm" onClick={handleResetForNext} className="gap-1 bg-green-700 hover:bg-green-800 text-white">
+                <Button size="sm" onClick={handleResetForNext} className="gap-1 bg-success hover:bg-success/90 text-success-foreground">
                   <RotateCcw className="h-3.5 w-3.5" />
                   Next Student
                 </Button>
@@ -494,7 +494,7 @@ export function WalkInForm({
                           </SelectContent>
                         </Select>
                       ) : (
-                        <p className="text-xs text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-md p-2">
+                        <p className="text-xs text-warning bg-warning-muted border border-warning/30 rounded-md p-2">
                           No sections configured for this class. Contact the academic coordinator or principal.
                         </p>
                       )}
@@ -608,7 +608,7 @@ export function WalkInForm({
 
                     {paymentMode === 'cash' ? (
                       <div className="text-xs text-muted-foreground pb-2 flex items-center gap-1">
-                        <Receipt className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
+                        <Receipt className="h-3.5 w-3.5 text-primary shrink-0" />
                         <span>Receipt # auto-generated</span>
                       </div>
                     ) : (
@@ -657,7 +657,7 @@ export function WalkInForm({
                       })}
                     </div>
                     {outstandingDocs.length > 0 && (
-                      <div className="flex flex-wrap items-center gap-2 rounded-md border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+                      <div className="flex flex-wrap items-center gap-2 rounded-md border border-warning/30 bg-warning-muted p-2 text-xs text-foreground">
                         <span data-testid="walkin-docs-outstanding">Still to bring: {outstandingDocs.map(documentTypeLabel).join(', ')}.</span>
                         <span>Due by</span>
                         <DatePicker aria-label="Documents due by"

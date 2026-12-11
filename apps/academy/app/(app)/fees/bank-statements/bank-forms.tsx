@@ -51,7 +51,7 @@ export function UploadForm({ accounts }: { accounts: Account[] }) {
         <Input id="file" name="file" type="file" accept=".csv,text/csv" required />
       </div>
       {message && (
-        <p role={message.error ? 'alert' : 'status'} className={`text-sm sm:col-span-2 ${message.error ? 'text-destructive' : 'text-emerald-700'}`} data-testid="upload-message">
+        <p role={message.error ? 'alert' : 'status'} className={`text-sm sm:col-span-2 ${message.error ? 'text-destructive' : 'text-success'}`} data-testid="upload-message">
           {message.text}
         </p>
       )}

@@ -275,12 +275,12 @@ export function DepartmentsView({
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1.5 font-medium text-foreground/80">
-              <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden />
+              <span className="h-2 w-2 rounded-full bg-success" aria-hidden />
               {totalAssigned} in a department
             </span>
             <span className="text-muted-foreground/40">•</span>
             <span className="inline-flex items-center gap-1.5 font-medium text-foreground/80">
-              <span className="h-2 w-2 rounded-full bg-amber-500" aria-hidden />
+              <span className="h-2 w-2 rounded-full bg-warning" aria-hidden />
               {unassignedCount} not in a department
             </span>
           </div>
@@ -384,7 +384,7 @@ export function DepartmentsView({
                       type="button"
                       disabled={dept.teacherCount > 0}
                       onClick={() => handleDeleteDepartment(dept)}
-                      className="rounded p-1 text-muted-foreground hover:bg-red-50 hover:text-red-600 disabled:opacity-30 disabled:cursor-not-allowed"
+                      className="rounded p-1 text-muted-foreground hover:bg-destructive-muted hover:text-destructive disabled:opacity-30 disabled:cursor-not-allowed"
                       title={dept.teacherCount > 0 ? 'Remove its teachers before you delete it' : 'Delete department'}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -526,7 +526,7 @@ export function DepartmentsView({
                           type="button"
                           disabled={dept.teacherCount > 0}
                           onClick={() => handleDeleteDepartment(dept)}
-                          className="rounded p-1 text-muted-foreground hover:bg-red-50 hover:text-red-600 disabled:opacity-30 disabled:cursor-not-allowed"
+                          className="rounded p-1 text-muted-foreground hover:bg-destructive-muted hover:text-destructive disabled:opacity-30 disabled:cursor-not-allowed"
                           title={dept.teacherCount > 0 ? 'Remove its teachers before you delete it' : 'Delete'}
                         >
                           <Trash2 className="h-3.5 w-3.5" />

@@ -53,7 +53,7 @@ export function AuthShell({
       <aside className="hidden flex-col justify-between bg-primary p-10 text-primary-foreground lg:flex">
         <Link href="/" className="flex items-center gap-2">
           {school?.logoUrl ? (
-            <img src={school.logoUrl} alt="" className="h-12 w-12 rounded-md bg-white object-contain p-1" data-testid="school-logo" />
+            <img src={school.logoUrl} alt="" className="h-12 w-12 rounded-md bg-card object-contain p-1" data-testid="school-logo" />
           ) : (
             <BrandMark className="h-9 w-9" plain />
           )}

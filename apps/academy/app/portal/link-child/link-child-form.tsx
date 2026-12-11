@@ -48,7 +48,7 @@ export function LinkChildForm({ lang }: { lang: Lang }) {
         </p>
       )}
       {linked && (
-        <p role="status" className="text-sm text-emerald-700">
+        <p role="status" className="text-sm text-success">
           {t(lang, 'link.done')}
         </p>
       )}

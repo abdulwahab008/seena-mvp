@@ -438,7 +438,7 @@ export function DynamicSegmentDesk({
                         <span
                           className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold uppercase tracking-wider ${
                             isDefaulter
-                              ? 'bg-warning-muted text-warning'
+                              ? 'bg-warning-muted text-foreground'
                               : isAbsentee
                               ? 'bg-destructive-muted text-destructive'
                               : 'bg-info-muted text-info'
@@ -695,7 +695,7 @@ export function DynamicSegmentDesk({
                 className={`font-semibold px-2 py-0.5 rounded ${
                   resolveDurationMs < 2000
                     ? 'bg-success-muted text-success'
-                    : 'bg-warning-muted text-warning'
+                    : 'bg-warning-muted text-foreground'
                 }`}
               >
                 {resolveDurationMs}ms (Sub-2s SLA Met)
@@ -705,7 +705,7 @@ export function DynamicSegmentDesk({
 
           {/* Zero recipient alert per AC 3 */}
           {!isResolving && resolvedRecipients.length === 0 && !resolveError && (
-            <div className="rounded-lg border border-warning/30 bg-warning-muted p-4 text-xs text-warning space-y-1">
+            <div className="rounded-lg border border-warning/30 bg-warning-muted p-4 text-xs text-foreground space-y-1">
               <div className="flex items-center gap-2 font-semibold">
                 <AlertTriangle className="h-4 w-4 text-warning" />
                 Zero-Recipient Send Guard Active

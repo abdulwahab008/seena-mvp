@@ -119,11 +119,11 @@ function TimingCard({ t, campusId, canEdit, days, dayRules }: { t: BellTemplateR
             <p className="text-xs text-muted-foreground">
               {SHIFT_LABELS[t.shift] ?? t.shift} shift
               {t.is_default && (
-                <span data-testid={`is-default-${t.id}`} className="text-emerald-700">
+                <span data-testid={`is-default-${t.id}`} className="text-success">
                   {' '}· Main timing
                 </span>
               )}
-              {t.is_locked && <span className="text-amber-700"> · Locked: a published timetable uses it</span>}
+              {t.is_locked && <span className="text-warning"> · Locked: a published timetable uses it</span>}
             </p>
             <UseOnDays t={t} campusId={campusId} canEdit={canEdit} days={days} dayRules={dayRules} />
           </div>

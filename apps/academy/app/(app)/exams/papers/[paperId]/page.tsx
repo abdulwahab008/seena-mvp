@@ -66,7 +66,7 @@ export default async function PaperDetailPage({ params }: { params: Promise<{ pa
 
       {paper.status === 'draft' && (
         <div
-          className={flags.size > 0 ? 'rounded-md border border-amber-500 bg-amber-50 p-3 text-sm text-amber-900' : 'rounded-md border p-3 text-sm text-muted-foreground'}
+          className={flags.size > 0 ? 'rounded-md border border-warning bg-warning-muted p-3 text-sm text-foreground' : 'rounded-md border p-3 text-sm text-muted-foreground'}
           role="status"
           data-testid="flag-summary"
         >
@@ -77,7 +77,7 @@ export default async function PaperDetailPage({ params }: { params: Promise<{ pa
       )}
 
       {paper.status === 'published' && (
-        <div className={sealed || !release?.release_at ? 'rounded-md border border-amber-500 bg-amber-50 p-3 text-sm text-amber-900' : 'rounded-md border p-3 text-sm text-muted-foreground'} role="status" data-testid="seal-status">
+        <div className={sealed || !release?.release_at ? 'rounded-md border border-warning bg-warning-muted p-3 text-sm text-foreground' : 'rounded-md border p-3 text-sm text-muted-foreground'} role="status" data-testid="seal-status">
           {!release?.release_at
             ? 'Sealed: this paper has no scheduled exam, so it is not released.'
             : sealed
@@ -107,7 +107,7 @@ export default async function PaperDetailPage({ params }: { params: Promise<{ pa
                 const pages = Array.isArray(q.source_pages) ? (q.source_pages as number[]) : [];
                 const flag = flags.get(q.id);
                 return (
-                  <div key={q.id} className={`space-y-1 border-b pb-2 ${flag ? 'rounded-md border border-amber-400 bg-amber-50 p-2 text-amber-950' : ''}`} data-testid="paper-question" data-flagged={flag ? 'true' : 'false'}>
+                  <div key={q.id} className={`space-y-1 border-b pb-2 ${flag ? 'rounded-md border border-warning bg-warning-muted p-2 text-foreground' : ''}`} data-testid="paper-question" data-flagged={flag ? 'true' : 'false'}>
                     <p>
                       <span className="font-medium">Q{q.question_no}.</span> {q.question_text} <span className="text-muted-foreground">[{q.marks}]</span>
                     </p>

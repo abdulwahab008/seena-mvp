@@ -70,15 +70,15 @@ const STATUS_CONFIG: Record<
 > = {
   paid: {
     label: 'fees.paid',
-    badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800',
+    badgeClass: 'bg-success-muted text-success border-success/30',
   },
   unpaid: {
     label: 'fees.unpaid',
-    badgeClass: 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800',
+    badgeClass: 'bg-destructive-muted text-destructive border-destructive/30',
   },
   part_paid: {
     label: 'fees.partPaid',
-    badgeClass: 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800',
+    badgeClass: 'bg-warning-muted text-foreground border-warning/30',
   },
   cancelled: {
     label: 'fees.cancelled',
@@ -259,8 +259,8 @@ export default async function PortalFeesPage({
           <div
             className={`rounded-xl border p-5 transition-all ${
               outstandingPaisa > 0
-                ? 'bg-rose-50/50 border-rose-200 dark:bg-rose-950/20 dark:border-rose-900'
-                : 'bg-emerald-50/50 border-emerald-200 dark:bg-emerald-950/20 dark:border-emerald-900'
+                ? 'bg-destructive-muted/50 border-destructive/30'
+                : 'bg-success-muted/50 border-success/30'
             }`}
           >
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -270,7 +270,7 @@ export default async function PortalFeesPage({
                 </span>
                 <div
                   className={`text-3xl font-extrabold mt-1 ${
-                    outstandingPaisa > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'
+                    outstandingPaisa > 0 ? 'text-destructive' : 'text-success'
                   }`}
                   data-testid="fees-outstanding-balance"
                 >
@@ -282,7 +282,7 @@ export default async function PortalFeesPage({
                     : t(lang, 'fees.allClear')}
                 </p>
                 {creditPaisa > 0 && (
-                  <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400 mt-2" data-testid="fees-advance-credit">
+                  <p className="text-sm font-medium text-success mt-2" data-testid="fees-advance-credit">
                     {t(lang, 'fees.advanceCredit', { amount: formatPkr(creditPaisa) })}
                   </p>
                 )}
@@ -338,13 +338,13 @@ export default async function PortalFeesPage({
                               {dues.get(challan.id)?.underReconciliation ? t(lang, 'fees.underReconciliation') : cfg.label.startsWith('fees.') ? t(lang, cfg.label as MessageKey) : cfg.label}
                             </span>
                             {isOverdue && (
-                              <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-600 text-white">
+                              <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-destructive text-destructive-foreground">
                                 {t(lang, 'fees.overdue')}
                               </span>
                             )}
                           </div>
 
-                          <div className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
+                          <div className="text-sm font-bold text-success">
                             {formatPkr(challan.net_paisa)}
                           </div>
                         </div>
@@ -360,7 +360,7 @@ export default async function PortalFeesPage({
                           </div>
                           <div>
                             <span>{t(lang, 'fees.dueDate')}</span>{' '}
-                            <span dir="ltr" className={`whitespace-nowrap font-medium ${isOverdue ? 'text-rose-600 font-bold' : 'text-foreground'}`}>
+                            <span dir="ltr" className={`whitespace-nowrap font-medium ${isOverdue ? 'text-destructive font-bold' : 'text-foreground'}`}>
                               {challan.due_date}
                             </span>
                           </div>
@@ -379,7 +379,7 @@ export default async function PortalFeesPage({
                               <span data-testid={`balance-${challan.challan_no}`}>{formatPkr(dues.get(challan.id)!.balance)}</span>
                             </div>
                             {dues.get(challan.id)!.lateFee > 0 && (
-                              <div className="flex justify-between text-rose-700">
+                              <div className="flex justify-between text-destructive">
                                 <span>{t(lang, 'fees.lateFee')}</span>
                                 <span data-testid={`late-fee-${challan.challan_no}`}>{formatPkr(dues.get(challan.id)!.lateFee)}</span>
                               </div>

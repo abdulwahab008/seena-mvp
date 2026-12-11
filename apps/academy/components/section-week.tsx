@@ -52,7 +52,7 @@ export function SectionWeek({ week: { slots, times, holidays }, cellTestId, word
             {days.map((w) => (
               <th scope="col" key={w} className="min-w-[120px] p-2 text-start font-medium">
                 {words.day(w)}
-                {holidayOn(w) && <span className="block text-xs font-normal text-amber-700">{words.holidayNamed(holidayOn(w) ?? '')}</span>}
+                {holidayOn(w) && <span className="block text-xs font-normal text-warning">{words.holidayNamed(holidayOn(w) ?? '')}</span>}
               </th>
             ))}
           </tr>
@@ -73,7 +73,7 @@ export function SectionWeek({ week: { slots, times, holidays }, cellTestId, word
                       </p>
                     )}
                     {holidayOn(w) ? (
-                      <span className="text-xs text-amber-700">{words.holiday}</span>
+                      <span className="text-xs text-warning">{words.holiday}</span>
                     ) : here.length > 0 ? (
                       <div className="space-y-1">
                         {here.map((s) => (

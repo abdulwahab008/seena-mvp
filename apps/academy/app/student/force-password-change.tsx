@@ -24,7 +24,7 @@ export function ForcePasswordChange({ studentName }: { studentName?: string }) {
   return (
     <div className="flex min-h-[70vh] items-center justify-center p-4">
       <div className="w-full max-w-md space-y-6 rounded-lg border bg-card p-6 shadow-sm">
-        <div className="flex items-center gap-3 text-amber-600">
+        <div className="flex items-center gap-3 text-warning">
           <ShieldAlert className="h-8 w-8 flex-shrink-0" />
           <div>
             <h1 className="text-xl font-bold text-foreground">Password Change Required</h1>
@@ -72,7 +72,7 @@ export function ForcePasswordChange({ studentName }: { studentName?: string }) {
           )}
 
           {state.success && (
-            <div className="rounded-md bg-emerald-500/15 p-3 text-sm text-emerald-600" role="status">
+            <div className="rounded-md bg-success/15 p-3 text-sm text-success" role="status">
               Password updated successfully! Reloading portal...
             </div>
           )}

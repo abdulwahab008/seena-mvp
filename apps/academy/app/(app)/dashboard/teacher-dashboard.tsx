@@ -89,7 +89,7 @@ export async function TeacherDashboard({ userId }: { userId: string }) {
             <p className="text-muted-foreground">No lessons today.</p>
           ) : (
             lessonsToday.map((l) => (
-              <p key={`${l.period_no}-${l.section_id}`} className={l.is_substitution ? 'text-amber-900' : undefined}>
+              <p key={`${l.period_no}-${l.section_id}`} className={l.is_substitution ? 'text-foreground' : undefined}>
                 <span className="tabular-nums text-muted-foreground">{l.start_time.slice(0, 5)}–{l.end_time.slice(0, 5)}</span> · {l.subject_name_en} · {l.class_level_name}{' '}
                 {l.section_name}
                 {l.room_code && ` · Room ${l.room_code}`}

@@ -152,7 +152,7 @@ export default async function StudentImportPage({ searchParams }: { searchParams
           </p>
 
           {newSections.length > 0 && (
-            <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900" data-testid="import-new-sections">
+            <div className="rounded-lg border border-warning/30 bg-warning-muted p-4 text-sm text-foreground" data-testid="import-new-sections">
               <p className="font-medium">These sections do not exist yet and are made when you import:</p>
               <p className="mt-1">{newSections.map((n) => `${n.label} (${n.students} student${n.students === 1 ? '' : 's'})`).join(', ')}</p>
               <p className="mt-1 text-xs">Each starts with 40 seats, or more if more students go into it. Change the seats later under Classes &amp; Sections.</p>

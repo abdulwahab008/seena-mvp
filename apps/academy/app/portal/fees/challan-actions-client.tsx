@@ -114,13 +114,13 @@ export function ChallanActionsClient({ challan, lang }: ChallanModalProps) {
               </div>
               <div>
                 <span className="text-muted-foreground">{t(lang, 'fees.dueDate')}</span>{' '}
-                <span className={isOverdue ? 'font-bold text-rose-600' : 'font-semibold'}>
+                <span className={isOverdue ? 'font-bold text-destructive' : 'font-semibold'}>
                   <span dir="ltr">{challan.dueDate}</span> {isOverdue && t(lang, 'fees.slip.overdueMark')}
                 </span>
               </div>
               <div>
                 <span className="text-muted-foreground">{t(lang, 'fees.slip.totalPayable')}</span>{' '}
-                <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
+                <span className="text-sm font-bold text-success">
                   {formatPkr(challan.netPaisa)}
                 </span>
               </div>
@@ -143,7 +143,7 @@ export function ChallanActionsClient({ challan, lang }: ChallanModalProps) {
                     <tr key={l.id}>
                       <td className="py-1.5 font-medium">{l.headName}</td>
                       <td className="py-1.5 text-end font-mono">{formatPkr(l.amountPaisa)}</td>
-                      <td className="py-1.5 text-end font-mono text-emerald-600">
+                      <td className="py-1.5 text-end font-mono text-success">
                         {l.concessionPaisa > 0 ? `-${formatPkr(l.concessionPaisa)}` : '—'}
                       </td>
                       <td className="py-1.5 text-end font-mono font-semibold">{formatPkr(l.netPaisa)}</td>
@@ -151,10 +151,10 @@ export function ChallanActionsClient({ challan, lang }: ChallanModalProps) {
                   ))}
                   {challan.arrearsPaisa > 0 && (
                     <tr>
-                      <td className="py-1.5 font-medium text-amber-600">{t(lang, 'fees.slip.arrears')}</td>
+                      <td className="py-1.5 font-medium text-warning">{t(lang, 'fees.slip.arrears')}</td>
                       <td className="py-1.5 text-end font-mono">—</td>
                       <td className="py-1.5 text-end font-mono">—</td>
-                      <td className="py-1.5 text-end font-mono font-semibold text-amber-600">
+                      <td className="py-1.5 text-end font-mono font-semibold text-warning">
                         {formatPkr(challan.arrearsPaisa)}
                       </td>
                     </tr>
@@ -163,7 +163,7 @@ export function ChallanActionsClient({ challan, lang }: ChallanModalProps) {
                 <tfoot>
                   <tr className="border-t-2 font-bold text-sm">
                     <td className="py-2">{t(lang, 'fees.slip.netTotal')}</td>
-                    <td colSpan={3} className="py-2 text-end text-emerald-600">
+                    <td colSpan={3} className="py-2 text-end text-success">
                       {formatPkr(challan.netPaisa)}
                     </td>
                   </tr>

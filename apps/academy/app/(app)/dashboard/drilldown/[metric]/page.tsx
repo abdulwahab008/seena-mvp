@@ -56,7 +56,7 @@ export default async function DrilldownPage({ params, searchParams }: { params: 
     return (
       <div className="space-y-6">
         {header}
-        <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" data-testid="drilldown-not-permitted">
+        <div role="alert" className="rounded-md border border-warning/30 bg-warning-muted p-3 text-sm text-foreground" data-testid="drilldown-not-permitted">
           Not permitted: your role can see this figure on the dashboard but not the individual records behind it. Ask the school owner if you need access.
         </div>
       </div>
@@ -108,7 +108,7 @@ export default async function DrilldownPage({ params, searchParams }: { params: 
       {header}
 
       {rec?.exceeds_tolerance && (
-        <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" data-testid="reconciliation-notice">
+        <div role="alert" className="rounded-md border border-warning/30 bg-warning-muted p-3 text-sm text-foreground" data-testid="reconciliation-notice">
           The dashboard figure and these live rows differ by {Number(rec.delta_pct).toFixed(2)}%. Dashboard (aggregate): {slug === 'absentees' ? Number(rec.agg_value) : pkr(Number(rec.agg_value))}; live now:{' '}
           {slug === 'absentees' ? Number(rec.live_value) : pkr(Number(rec.live_value))}. The aggregate was last refreshed {rec.agg_refreshed_at ? formatDateTimePk(rec.agg_refreshed_at) : 'never'} — a back-dated entry since then explains the gap.
         </div>

@@ -48,24 +48,24 @@ const STATUS_CONFIG: Record<
   { badgeClass: string; dotClass: string }
 > = {
   present: {
-    badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800',
-    dotClass: 'bg-emerald-500',
+    badgeClass: 'bg-success-muted text-success border-success/30',
+    dotClass: 'bg-success',
   },
   absent: {
-    badgeClass: 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800',
-    dotClass: 'bg-rose-500',
+    badgeClass: 'bg-destructive-muted text-destructive border-destructive/30',
+    dotClass: 'bg-destructive',
   },
   late: {
-    badgeClass: 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800',
-    dotClass: 'bg-amber-500',
+    badgeClass: 'bg-warning-muted text-foreground border-warning/30',
+    dotClass: 'bg-warning',
   },
   half_day: {
-    badgeClass: 'bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-950/40 dark:text-orange-400 dark:border-orange-800',
-    dotClass: 'bg-orange-500',
+    badgeClass: 'bg-warning-muted text-foreground border-warning/30',
+    dotClass: 'bg-warning',
   },
   excused: {
-    badgeClass: 'bg-sky-100 text-sky-800 border-sky-200 dark:bg-sky-950/40 dark:text-sky-400 dark:border-sky-800',
-    dotClass: 'bg-sky-500',
+    badgeClass: 'bg-info-muted text-info border-info/30',
+    dotClass: 'bg-info',
   },
 };
 
@@ -230,7 +230,7 @@ export default async function PortalAttendancePage({
 
             <Card className="p-4 shadow-sm border-muted">
               <div className="text-xs font-medium text-muted-foreground">{t(lang, 'att.monthPresent')}</div>
-              <div className="mt-1 text-2xl font-bold text-emerald-600 dark:text-emerald-400" data-testid="attendance-month-present">
+              <div className="mt-1 text-2xl font-bold text-success" data-testid="attendance-month-present">
                 {monthPresent}
               </div>
               <div className="text-xs text-muted-foreground mt-0.5">{t(lang, 'att.ofWorkingDays', { total: String(monthTotal) })}</div>
@@ -238,7 +238,7 @@ export default async function PortalAttendancePage({
 
             <Card className="p-4 shadow-sm border-muted">
               <div className="text-xs font-medium text-muted-foreground">{t(lang, 'att.monthAbsent')}</div>
-              <div className="mt-1 text-2xl font-bold text-rose-600 dark:text-rose-400" data-testid="attendance-month-absent">
+              <div className="mt-1 text-2xl font-bold text-destructive" data-testid="attendance-month-absent">
                 {monthAbsent}
               </div>
               <div className="text-xs text-muted-foreground mt-0.5">{t(lang, 'att.unexcused')}</div>
@@ -246,7 +246,7 @@ export default async function PortalAttendancePage({
 
             <Card className="p-4 shadow-sm border-muted">
               <div className="text-xs font-medium text-muted-foreground">{t(lang, 'att.lateExcused')}</div>
-              <div className="mt-1 text-2xl font-bold text-amber-600 dark:text-amber-400" data-testid="attendance-month-late">
+              <div className="mt-1 text-2xl font-bold text-warning" data-testid="attendance-month-late">
                 {monthLate + monthExcused}
               </div>
               <div className="text-xs text-muted-foreground mt-0.5">

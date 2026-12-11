@@ -65,7 +65,7 @@ export function TwoStepSetup({ onDone, startLabel = 'Set up two-step sign-in' }:
         <li>
           In the app, add an account and scan this code.
           {/* The code is drawn by the sign-in service and handed over as a picture. */}
-          <img src={setup.qr} alt="QR code to scan with your authenticator app" width={176} height={176} className="mt-2 rounded-md border bg-white p-2" />
+          <img src={setup.qr} alt="QR code to scan with your authenticator app" width={176} height={176} className="mt-2 rounded-md border bg-card p-2" />
           <span className="mt-2 block text-muted-foreground">
             Cannot scan? Type this key into the app instead:{' '}
             <code className="break-all font-mono text-foreground" data-testid="two-step-secret">

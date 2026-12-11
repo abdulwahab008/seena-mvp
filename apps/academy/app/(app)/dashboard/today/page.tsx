@@ -75,7 +75,7 @@ export default async function PrincipalTodayPage() {
           </div>
 
           {failed && (
-            <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            <div role="alert" className="rounded-md border border-warning/30 bg-warning-muted p-3 text-sm text-foreground">
               The section and absence lists could not be loaded for this campus. If you were just given access to it, sign out and sign in again.
             </div>
           )}

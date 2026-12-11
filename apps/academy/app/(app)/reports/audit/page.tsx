@@ -38,7 +38,7 @@ export default async function ReportAuditPage({ searchParams }: { searchParams: 
       </div>
 
       {(alerts ?? []).length > 0 && (
-        <Card className="border-amber-300">
+        <Card className="border-warning/30">
           <CardHeader>
             <CardTitle className="text-base">Alerts: more than 3 personal-data exports in 24 hours</CardTitle>
           </CardHeader>

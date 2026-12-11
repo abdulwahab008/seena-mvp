@@ -65,7 +65,7 @@ export function SubmitForm({ homeworkId, enrolmentId, locked, lang }: { homework
         </p>
       )}
       {result?.done && (
-        <p role="status" className="text-sm text-emerald-700" data-testid="submit-done">
+        <p role="status" className="text-sm text-success" data-testid="submit-done">
           {t(lang, 'hw.form.doneVersion', { version: String(result.done.version) })}
           {result.done.isLate ? t(lang, 'hw.form.doneLate', { minutes: String(result.done.lateByMinutes) }) : ''}.
         </p>

@@ -15,13 +15,13 @@ type Status = (typeof STAFF_STATUSES)[number];
 const LABEL: Record<Status, string> = { present: 'Present', absent: 'Absent', late: 'Late', half_day: 'Half day', on_leave: 'Leave' };
 // Full class names, so Tailwind keeps them: the chosen status fills with its colour.
 const CHOSEN: Record<Status, string> = {
-  present: 'peer-checked:border-emerald-600 peer-checked:bg-emerald-600 peer-checked:text-white',
-  absent: 'peer-checked:border-red-600 peer-checked:bg-red-600 peer-checked:text-white',
-  late: 'peer-checked:border-amber-500 peer-checked:bg-amber-500 peer-checked:text-white',
-  half_day: 'peer-checked:border-sky-600 peer-checked:bg-sky-600 peer-checked:text-white',
-  on_leave: 'peer-checked:border-slate-500 peer-checked:bg-slate-500 peer-checked:text-white',
+  present: 'peer-checked:border-success peer-checked:bg-success peer-checked:text-success-foreground',
+  absent: 'peer-checked:border-destructive peer-checked:bg-destructive peer-checked:text-destructive-foreground',
+  late: 'peer-checked:border-warning peer-checked:bg-warning peer-checked:text-warning-foreground',
+  half_day: 'peer-checked:border-info peer-checked:bg-info peer-checked:text-info-foreground',
+  on_leave: 'peer-checked:border-border peer-checked:bg-muted-foreground peer-checked:text-background',
 };
-const DOT: Record<Status, string> = { present: 'bg-emerald-600', absent: 'bg-red-600', late: 'bg-amber-500', half_day: 'bg-sky-600', on_leave: 'bg-slate-500' };
+const DOT: Record<Status, string> = { present: 'bg-success', absent: 'bg-destructive', late: 'bg-warning', half_day: 'bg-info', on_leave: 'bg-muted-foreground' };
 
 const schema = z.object({ marks: z.record(z.string(), z.enum(STAFF_STATUSES)) });
 type Values = z.infer<typeof schema>;

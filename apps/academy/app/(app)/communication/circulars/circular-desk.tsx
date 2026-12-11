@@ -417,9 +417,9 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
                           circ.status === 'published'
                             ? 'bg-success-muted text-success'
                             : circ.status === 'draft'
-                            ? 'bg-warning-muted text-warning'
+                            ? 'bg-warning-muted text-foreground'
                             : circ.status === 'unpublished'
-                            ? 'bg-warning-muted text-warning'
+                            ? 'bg-warning-muted text-foreground'
                             : 'bg-muted text-muted-foreground'
                         }`}
                       >

@@ -238,16 +238,16 @@ export function AddStaffModal({
       >
         {createdStaff ? (
           <div className="space-y-6 py-2" data-testid="staff-created-success-card">
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 dark:border-emerald-900/50 dark:bg-emerald-950/20 p-5 space-y-3">
+            <div className="rounded-xl border border-success/30 bg-success-muted/60 p-5 space-y-3">
               <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-full bg-emerald-500 text-white flex items-center justify-center font-bold">
+                <div className="h-10 w-10 rounded-full bg-success text-success-foreground flex items-center justify-center font-bold">
                   <UserCheck className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-lg text-emerald-950 dark:text-emerald-200">
+                  <h3 className="font-bold text-lg text-success">
                     {createdStaff.full_name}
                   </h3>
-                  <p className="text-xs text-emerald-700 dark:text-emerald-400">
+                  <p className="text-xs text-success">
                     Official Employee Code: <span className="font-mono font-bold">{createdStaff.employee_code}</span>
                   </p>
                 </div>

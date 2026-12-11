@@ -119,7 +119,7 @@ export function IssueDesk() {
         </p>
       )}
       {result?.loan && (
-        <p className="text-sm text-green-700 dark:text-green-400" data-testid="issue-ok">
+        <p className="text-sm text-success" data-testid="issue-ok">
           Issued {result.loan.title} ({result.loan.accessionNo}) to {result.loan.borrower}, due {result.loan.dueOn}. {result.loan.openLoans} of {result.loan.maxLoans} loans in use.
         </p>
       )}

@@ -72,7 +72,7 @@ export function ProposeForm() {
           <p>Ledger balance now: {pkr(preview.balance)}</p>
           <p>Unearned fees credited back: {pkr(preview.credit)}</p>
           <p className="font-medium">Refund payable: {pkr(preview.refund)}</p>
-          {preview.dues > 0 && <p className="text-amber-700">Still owed after netting: {pkr(preview.dues)}</p>}
+          {preview.dues > 0 && <p className="text-warning">Still owed after netting: {pkr(preview.dues)}</p>}
         </div>
       )}
       {error && (

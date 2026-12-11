@@ -40,7 +40,7 @@ export async function SetupChecklist({ campusId, sessionId }: { campusId: string
   return (
     <details className="rounded-lg border bg-card p-4" open={left > 0} data-testid="setup-checklist">
       <summary className="cursor-pointer select-none text-sm font-medium">
-        Timetable setup: {left === 0 ? <span className="text-emerald-700">ready</span> : <span className="text-amber-700">{left} {left === 1 ? 'step' : 'steps'} to go</span>}
+        Timetable setup: {left === 0 ? <span className="text-success">ready</span> : <span className="text-warning">{left} {left === 1 ? 'step' : 'steps'} to go</span>}
       </summary>
       <ol className="mt-3 grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
         {steps.map((s, i) => (
@@ -49,7 +49,7 @@ export async function SetupChecklist({ campusId, sessionId }: { campusId: string
               <span
                 className={cn(
                   'mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs',
-                  s.done ? 'bg-emerald-600 text-white' : 'border text-muted-foreground',
+                  s.done ? 'bg-success text-success-foreground' : 'border text-muted-foreground',
                 )}
                 aria-label={s.done ? 'Done' : 'To do'}
               >

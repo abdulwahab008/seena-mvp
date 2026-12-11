@@ -193,7 +193,7 @@ export function BuilderForm({ datasets }: { datasets: DatasetOption[] }) {
             Showing {preview.rows.length} of {preview.totalRows} rows{preview.elapsedMs !== undefined ? ` · ${Math.round(preview.elapsedMs)} ms` : ''}
           </p>
           {preview.notice && (
-            <p role="status" className="rounded-md border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900" data-testid="preview-notice">
+            <p role="status" className="rounded-md border border-warning/30 bg-warning-muted p-2 text-sm text-foreground" data-testid="preview-notice">
               {preview.notice}
             </p>
           )}

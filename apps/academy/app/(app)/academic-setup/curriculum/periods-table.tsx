@@ -227,7 +227,7 @@ export function PeriodsTable({
                             )}
                           />
                           {group !== null && (
-                            <span className="block text-[11px] text-blue-600" data-testid="elective-group">
+                            <span className="block text-[11px] text-info" data-testid="elective-group">
                               Elective {group}
                             </span>
                           )}

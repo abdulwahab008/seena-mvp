@@ -68,8 +68,8 @@ export default async function PortalRemarksPage() {
                     <span
                       className={`text-[11px] font-medium px-2 py-0.5 rounded ${
                         isUrdu
-                          ? 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200'
-                          : 'bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-200'
+                          ? 'bg-warning-muted text-foreground'
+                          : 'bg-info-muted text-info'
                       }`}
                     >
                       {isUrdu ? t(lang, 'remarks.langUrdu') : t(lang, 'remarks.langEnglish')}
@@ -84,7 +84,7 @@ export default async function PortalRemarksPage() {
                   lang={isUrdu ? 'ur' : 'en'}
                   className={`w-full max-w-full break-words text-sm sm:text-base leading-relaxed ${
                     isUrdu
-                      ? 'text-start sm:text-lg text-emerald-950 dark:text-emerald-100'
+                      ? 'text-start sm:text-lg text-success'
                       : 'text-start text-foreground'
                   }`}
                   style={{ wordBreak: 'break-word', overflowWrap: 'anywhere' }}

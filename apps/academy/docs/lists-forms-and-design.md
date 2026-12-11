@@ -279,11 +279,17 @@ Use the tokens, not Tailwind's palette, for every colour:
 | `bg-slate-50`, `bg-gray-100` | `bg-muted` |
 | `text-emerald-700`, `bg-emerald-50`, `bg-emerald-600 text-white` | `text-success`, `bg-success-muted`, `bg-success text-success-foreground` |
 | the same in rose/red, amber/orange, blue/sky, indigo/purple | `destructive`, `warning`, `info`, `primary` |
+| `text-amber-800`, `text-amber-900` (the words in a warning box) | `text-foreground`, with the icon in `text-warning` |
 | `focus:ring-indigo-500` | `focus:ring-ring` |
 
-A token already has its dark-mode value, so no `dark:` colour is needed beside it. Payroll and
-Communication were moved over in one pass (about 1,200 classes, by a script with the table
-above, compared page by page in screenshots before and after) and the guard test keeps them so.
+A token already has its dark-mode value, so no `dark:` colour is needed beside it. The warning
+colour reads at about 3.8:1 on a light background, under the 4.5:1 that normal text needs, so
+the words in a warning box are written in the text colour, as the shared `<Alert>` does.
+
+The whole app was moved over by a script with the table above: about 1,800 classes (Payroll and
+Communication first, then the 93 other files), compared page by page in screenshots before and
+after. The guard test keeps it so. White stays only on the always-dark sidebar, black only on
+the printed thermal receipt and the branding preview, and `bg-black/50` dims behind dialogs.
 
 ## What the guard test checks
 
@@ -297,7 +303,7 @@ above, compared page by page in screenshots before and after) and the guard test
 - a page that reads 100 rows or more with `.limit(n)` and has no `<LatestOnlyNote>`;
 - a GR number box on a staff screen that is a plain `<Input>` or a `SpecForm` field without
   `type: 'student'`;
-- a raw palette colour (`text-emerald-700`, `bg-rose-50`...) in Payroll or Communication.
+- a raw palette colour (`text-emerald-700`, `bg-rose-50`...) anywhere in the app.
 
 ## Not done yet
 
@@ -307,5 +313,5 @@ above, compared page by page in screenshots before and after) and the guard test
 - Forms are still built four ways (react-hook-form, `SpecForm`, `ActionForm`, and plain state).
   Messages under fields are in the react-hook-form forms and the Add staff dialog; `SpecForm`
   and `ActionForm` show the server's one message under the form.
-- Outside Payroll and Communication about 590 raw palette colours remain (the parent portal,
-  Admissions, Academic setup and Attendance have the most).
+- 126 files build their own `<table>` instead of `components/ui/table.tsx`. They look close
+  to it; moving them is a large change for little gain, so it is done as each screen is touched.

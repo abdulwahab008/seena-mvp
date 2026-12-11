@@ -178,7 +178,7 @@ export function LeavePolicyModal({
                 onClick={() => setIsPaid(true)}
                 className={`flex flex-col items-center justify-center p-2 rounded-lg border text-xs font-medium transition-all ${
                   isPaid
-                    ? 'border-emerald-500 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200'
+                    ? 'border-success bg-success-muted text-success'
                     : 'border-input bg-card hover:bg-muted text-muted-foreground'
                 }`}
               >
@@ -191,7 +191,7 @@ export function LeavePolicyModal({
                 onClick={() => setIsPaid(false)}
                 className={`flex flex-col items-center justify-center p-2 rounded-lg border text-xs font-medium transition-all ${
                   !isPaid
-                    ? 'border-amber-500 bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200'
+                    ? 'border-warning bg-warning-muted text-foreground'
                     : 'border-input bg-card hover:bg-muted text-muted-foreground'
                 }`}
               >

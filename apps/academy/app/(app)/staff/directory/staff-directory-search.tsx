@@ -264,7 +264,7 @@ export function StaffDirectorySearch({
                   <div className="font-mono text-xs text-muted-foreground">{r.employee_code}</div>
                 </td>
                 <td className="px-3 py-3" data-testid={`staff-designation-${r.full_name}`}>
-                  {r.designation ?? (r.role ? roleLabel(r.role) : <span className="rounded bg-amber-50 px-1.5 py-0.5 text-xs text-amber-800">Role not set</span>)}
+                  {r.designation ?? (r.role ? roleLabel(r.role) : <span className="rounded bg-warning-muted px-1.5 py-0.5 text-xs text-foreground">Role not set</span>)}
                   {r.alsoTeaches && <span className="ml-1.5 text-xs text-muted-foreground">· also teaches</span>}
                 </td>
                 <td className="px-3 py-3" data-testid={`staff-dept-${r.full_name}`}>

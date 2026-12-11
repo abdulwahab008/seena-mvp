@@ -324,7 +324,7 @@ function DocumentsPanel({ applicationId, documents }: { applicationId: string; d
                 Preview
               </Button>
               {previewUrl[d.id] && (
-                <a href={previewUrl[d.id]} target="_blank" rel="noreferrer" className="text-blue-600 underline" data-testid={`document-preview-link-${d.id}`}>
+                <a href={previewUrl[d.id]} target="_blank" rel="noreferrer" className="text-info underline" data-testid={`document-preview-link-${d.id}`}>
                   Open
                 </a>
               )}
@@ -783,7 +783,7 @@ function EnrolForm({
         size="sm"
         disabled={pending || !sectionId || (!funding && fundingOptions.length === 0)}
         onClick={onSubmit}
-        className={cn(isFullyCovered && 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm')}
+        className={cn(isFullyCovered && 'bg-success hover:bg-success/90 text-success-foreground shadow-sm')}
         data-testid={`enrol-submit-${offerId}`}
       >
         {pending ? 'Enrolling…' : 'Enrol'}
@@ -830,17 +830,17 @@ function EnrolmentPanel({
       <div className="flex items-center justify-between">
         <p className="text-xs text-muted-foreground">Admission fee: PKR {feeRupees}</p>
         {isFullyCovered ? (
-          <span className="inline-flex items-center gap-1 rounded bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+          <span className="inline-flex items-center gap-1 rounded bg-success-muted px-2 py-0.5 text-xs font-semibold text-success">
             ✓ Fee Covered ({totalReconciledRupees >= offer.admission_fee_amount ? `Paid ${formatPkr(totalReconciledRupees * 100)}` : 'Waived'})
           </span>
         ) : (
-          <span className="text-xs text-amber-600">
+          <span className="text-xs text-warning">
             Outstanding: {formatPkr(Math.max(0, offer.admission_fee_amount - totalReconciledRupees) * 100)}
           </span>
         )}
       </div>
       {offer.expiry_paused_at && (
-        <p className="text-xs text-amber-600" data-testid={`offer-paused-${offer.id}`}>
+        <p className="text-xs text-warning" data-testid={`offer-paused-${offer.id}`}>
           Expiry paused — {offer.expiry_pause_reason}
         </p>
       )}
@@ -1094,7 +1094,7 @@ export function ApplicationList({ applications }: { applications: ApplicationRow
               />
             )}
             {a.status === 'withdrawn' && a.payments.length > 0 && (
-              <p className="mt-2 border-t pt-2 text-xs text-amber-700 dark:text-amber-400" data-testid={`withdrawn-fee-${a.applicationNo}`}>
+              <p className="mt-2 border-t pt-2 text-xs text-warning" data-testid={`withdrawn-fee-${a.applicationNo}`}>
                 {formatPkr(a.payments.reduce((sum, p) => sum + p.amountPaisa, 0))} admission fee was received before the
                 withdrawal. It is still in the accounts as received: settle it with the family.
               </p>
