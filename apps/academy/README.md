@@ -111,6 +111,7 @@ Start here:
 
 - [docs/architecture.md](docs/architecture.md): how the app is put together and where code goes
 - [docs/migrations.md](docs/migrations.md): the rules for changing the database
+- [docs/database-shape.md](docs/database-shape.md): how policies, indexes and views are written, and the test that checks them
 - [docs/release.md](docs/release.md): staging, the order of a release, backups, rolling back
 
 One note per area:

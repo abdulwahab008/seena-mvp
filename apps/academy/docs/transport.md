@@ -26,3 +26,11 @@ so two clerks cannot both take the last seat.
 
 Not checked here: assigning a smaller vehicle to a route that already has more riders than it
 seats. The assignment is accepted; new riders are then refused from that date.
+
+## Who sees the crew
+
+The crew table (`transport_crew`: drivers, conductors, attendants, with CNIC and licence) is readable
+and writable only by the transport manager, HR, the principal and the owner. Other staff see the crew
+through two views, `v_transport_crew_public` and `v_transport_route_crew`: name, phone, role and the
+route's vehicle, with the CNIC masked. Those views are read-only. Crew are added, changed and removed
+on the Crew screen, which writes to the table. See [database-shape.md](database-shape.md), section 4.

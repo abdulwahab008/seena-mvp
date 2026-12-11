@@ -25,6 +25,8 @@ either finishes without anyone noticing, or fails quickly and harmlessly and can
 
 2. **Write it** following the rules below.
 3. **Functions** end with a `revoke` and a `grant` ([security-guard.md](security-guard.md)).
+   **Policies, indexes and views** follow [database-shape.md](database-shape.md): helpers wrapped in
+   `(select ...)`, an index on a foreign key the app filters on, views with `security_invoker`.
    Anything that decides access or money gets a database test in `supabase/tests/database/`.
 4. **Apply and test** on your machine: `pnpm db:reset`, `pnpm db:test`.
 5. **Types.** `pnpm db:types`, then `pnpm typecheck`. See "The types file" below.
