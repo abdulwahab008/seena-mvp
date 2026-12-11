@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { readMarkEntrySheet, saveMarks, setExamAttendance } from './actions';
@@ -616,22 +617,22 @@ export function MarkGrid({ examTermId, sections, subjects, initialSectionId, ini
 
       {sheet && !sheet.ready && (
         <div className="rounded-md border border-dashed p-4" data-testid="mark-entry-disabled">
-          <table className="w-full text-sm opacity-50">
-            <thead className="border-b text-left">
-              <tr>
-                <th scope="col" className="p-2 font-medium">Student</th>
-                <th scope="col" className="p-2 font-medium">Marks</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td className="p-2 text-muted-foreground">—</td>
-                <td className="p-2">
+          <Table compact className="opacity-50">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Student</TableHead>
+                <TableHead>Marks</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              <TableRow>
+                <TableCell className="text-muted-foreground">—</TableCell>
+                <TableCell>
                   <Input aria-label="Marks" disabled placeholder="—" />
-                </td>
-              </tr>
-            </tbody>
-          </table>
+                </TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
           <p className="mt-3 text-sm text-destructive" data-testid="mark-entry-pending-message">
             {sheet.message}
           </p>
@@ -756,35 +757,35 @@ export function MarkGrid({ examTermId, sections, subjects, initialSectionId, ini
             )
           )}
 
-          <table className="w-full text-sm">
-            <thead className="border-b text-left">
-              <tr>
-                <th scope="col" className="p-2 font-medium">Student</th>
-                <th scope="col" className="p-2 font-medium" data-testid="mark-entry-column-status">
+          <Table compact>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Student</TableHead>
+                <TableHead data-testid="mark-entry-column-status">
                   Status
-                </th>
+                </TableHead>
                 {sheet.components.map((c) => (
-                  <th scope="col" key={c.component} className="p-2 font-medium" data-testid={`mark-entry-column-${c.component}`}>
+                  <TableHead key={c.component} data-testid={`mark-entry-column-${c.component}`}>
                     {c.component} (max {c.max_marks} / pass {c.pass_marks})
-                  </th>
+                  </TableHead>
                 ))}
-              </tr>
-            </thead>
-            <tbody>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {sheet.students.length === 0 && (
-                <tr>
-                  <td colSpan={sheet.components.length + 2} className="p-3 text-muted-foreground" data-testid="mark-entry-no-candidates">
+                <TableRow>
+                  <TableCell colSpan={sheet.components.length + 2} className="text-muted-foreground" data-testid="mark-entry-no-candidates">
                     No active enrolments in this section.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               )}
               {sheet.students.map((student, rowIndex) => (
-                <tr key={student.enrolment_id} className="border-b last:border-0">
-                  <td className="p-2 whitespace-nowrap">
+                <TableRow key={student.enrolment_id} className="last:border-0">
+                  <TableCell className="whitespace-nowrap">
                     <span className="tabular-nums text-muted-foreground">{student.roll_no ?? '—'}</span>{' '}
                     {student.student_name}
-                  </td>
-                  <td className="p-2 align-top">
+                  </TableCell>
+                  <TableCell className="align-top">
                     <select
                       className="h-9 rounded-md border bg-background px-2 text-sm"
                       disabled={!sheet.can_enter}
@@ -828,12 +829,12 @@ export function MarkGrid({ examTermId, sections, subjects, initialSectionId, ini
                         </p>
                       </div>
                     )}
-                  </td>
+                  </TableCell>
                   {sheet.components.map((c) => {
                     const key = cellKey(student.enrolment_id, c.component);
                     const notPresent = rowStatus(attendance, student.enrolment_id) !== 'present';
                     return (
-                      <td key={c.component} className="p-2 align-top">
+                      <TableCell key={c.component} className="align-top">
                         <Input
                           ref={(el) => {
                             inputsRef.current[key] = el;
@@ -872,13 +873,13 @@ export function MarkGrid({ examTermId, sections, subjects, initialSectionId, ini
                             {markSourceLabel(student.mark_sources[c.component])}
                           </p>
                         )}
-                      </td>
+                      </TableCell>
                     );
                   })}
-                </tr>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
           {upNext && (
             <div className="flex justify-end">
               <Button variant="outline" data-testid="next-mark-paper-below" onClick={() => openNext(upNext)}>

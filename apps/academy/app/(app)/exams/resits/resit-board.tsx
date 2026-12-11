@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { generateResitList, grantException, readResitSheet, recordAttempt, setPolicy } from './actions';
@@ -79,30 +80,30 @@ export function ResitBoard({ examTermId, campusId }: Props) {
       )}
 
       {sheet && sheet.rows.length > 0 && (
-        <table className="w-full text-sm" data-testid="resit-table">
-          <thead className="text-left text-muted-foreground">
-            <tr>
-              <th scope="col" className="py-1">Student</th>
-              <th scope="col" className="py-1">Subject</th>
-              <th scope="col" className="py-1">Eligibility</th>
-              <th scope="col" className="py-1">Attempts</th>
-              <th scope="col" className="py-1">Published</th>
-              <th scope="col" className="py-1" />
-            </tr>
-          </thead>
-          <tbody>
+        <Table compact data-testid="resit-table">
+          <TableHeader>
+            <TableRow>
+              <TableHead>Student</TableHead>
+              <TableHead>Subject</TableHead>
+              <TableHead>Eligibility</TableHead>
+              <TableHead>Attempts</TableHead>
+              <TableHead>Published</TableHead>
+              <TableHead />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {sheet.rows.map((r) => (
-              <tr key={`${r.enrolment_id}-${r.exam_subject_id}`} className="border-t align-top" data-testid={`resit-${r.gr_number}-${r.subject_name}`}>
-                <td className="py-2">
+              <TableRow key={`${r.enrolment_id}-${r.exam_subject_id}`} className="[&>td]:align-top" data-testid={`resit-${r.gr_number}-${r.subject_name}`}>
+                <TableCell>
                   {r.student_name}
                   <span className="block text-xs text-muted-foreground">{r.gr_number}</span>
-                </td>
-                <td className="py-2">{r.subject_name}</td>
-                <td className="py-2" data-testid={`resit-eligibility-${r.gr_number}-${r.subject_name}`}>
+                </TableCell>
+                <TableCell>{r.subject_name}</TableCell>
+                <TableCell data-testid={`resit-eligibility-${r.gr_number}-${r.subject_name}`}>
                   {r.eligible ? 'Eligible' : 'Not eligible'} · {BASIS_LABEL[r.basis]}
                   {r.exception_reason && <span className="block text-xs text-muted-foreground">{r.exception_reason}</span>}
-                </td>
-                <td className="py-2 text-xs">
+                </TableCell>
+                <TableCell className="text-xs">
                   {r.attempts.length === 0
                     ? '—'
                     : r.attempts.map((a) => (
@@ -110,8 +111,8 @@ export function ResitBoard({ examTermId, campusId }: Props) {
                           #{a.attempt_no} {a.type} · {Number(a.obtained)} · {a.sat_on}
                         </span>
                       ))}
-                </td>
-                <td className="py-2" data-testid={`resit-published-${r.gr_number}-${r.subject_name}`}>
+                </TableCell>
+                <TableCell data-testid={`resit-published-${r.gr_number}-${r.subject_name}`}>
                   {r.published ? (
                     <>
                       {Number(r.published.published_obtained)} of {Number(r.published.max_marks)}
@@ -124,8 +125,8 @@ export function ResitBoard({ examTermId, campusId }: Props) {
                   ) : (
                     '—'
                   )}
-                </td>
-                <td className="py-2 text-right">
+                </TableCell>
+                <TableCell className="text-right">
                   {r.eligible ? (
                     <Button
                       size="sm"
@@ -154,11 +155,11 @@ export function ResitBoard({ examTermId, campusId }: Props) {
                       </Button>
                     )
                   )}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       )}
 
       {target && mode === 'attempt' && (

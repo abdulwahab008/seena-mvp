@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { readMarkEntryOptions } from '@/lib/exams/mark-query';
@@ -129,38 +130,37 @@ export default async function MasteryPage({ searchParams }: { searchParams: Prom
           [...bySubject.entries()].map(([subject, rows]) => (
             <div key={subject} className="space-y-1">
               <h3 className="text-sm font-medium">{subject}</h3>
-              <table className="w-full text-sm">
-                <thead className="text-left text-muted-foreground">
-                  <tr>
-                    <th scope="col" className="py-1">Chapter</th>
-                    <th scope="col" className="py-1">Section mastery</th>
-                    <th scope="col" className="py-1">Questions</th>
-                    <th scope="col" className="py-1" />
-                  </tr>
-                </thead>
-                <tbody>
+              <Table compact>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Chapter</TableHead>
+                    <TableHead>Section mastery</TableHead>
+                    <TableHead>Questions</TableHead>
+                    <TableHead />
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {rows.map((r) => (
-                    <tr
+                    <TableRow
                       key={r.topic_tag}
-                      className={`border-t ${r.reteach ? 'bg-destructive/5' : ''}`}
+                      className={r.reteach ? 'bg-destructive/5' : undefined}
                       data-testid={`chapter-${subject}-${r.topic_tag}`}
-                      data-reteach={r.reteach ? 'true' : 'false'}
-                    >
-                      <td className="py-1 font-medium">{r.topic_tag}</td>
-                      <td className="py-1">{r.pct === null ? '—' : `${Math.round(Number(r.pct))}%`}</td>
-                      <td className="py-1">{r.question_count}</td>
-                      <td className="py-1 text-xs">
+                      data-reteach={r.reteach ? 'true' : 'false'}>
+                      <TableCell className="font-medium">{r.topic_tag}</TableCell>
+                      <TableCell>{r.pct === null ? '—' : `${Math.round(Number(r.pct))}%`}</TableCell>
+                      <TableCell>{r.question_count}</TableCell>
+                      <TableCell className="text-xs">
                         {r.reteach && <span className="text-destructive" data-testid={`reteach-${r.topic_tag}`}>Re-teach</span>}
                         {r.low_confidence && (
                           <span className="ml-2 text-muted-foreground" data-testid={`lowconf-${r.topic_tag}`}>
                             low confidence — fewer than 3 questions
                           </span>
                         )}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           ))
         )}

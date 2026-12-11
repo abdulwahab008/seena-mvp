@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { computeAnnualResults, readAnnualSheet } from './actions';
@@ -169,21 +170,21 @@ export function AnnualBoard({ sessionId, sections }: Props) {
                     )}
                   </div>
 
-                  <table className="w-full text-sm">
-                    <thead className="text-left text-muted-foreground">
-                      <tr>
-                        <th scope="col" className="py-1">Subject</th>
-                        <th scope="col" className="py-1">Weighted %</th>
-                        <th scope="col" className="py-1">Grade</th>
-                        <th scope="col" className="py-1">GPA</th>
-                        <th scope="col" className="py-1">Terms</th>
-                        <th scope="col" className="py-1">Result</th>
-                      </tr>
-                    </thead>
-                    <tbody>
+                  <Table compact>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Subject</TableHead>
+                        <TableHead>Weighted %</TableHead>
+                        <TableHead>Grade</TableHead>
+                        <TableHead>GPA</TableHead>
+                        <TableHead>Terms</TableHead>
+                        <TableHead>Result</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {c.subjects.map((row) => (
-                        <tr key={row.subject_id} data-testid={`annual-${c.gr_number}-${row.subject_name}`}>
-                          <td className="py-1 font-medium">
+                        <TableRow key={row.subject_id} data-testid={`annual-${c.gr_number}-${row.subject_name}`}>
+                          <TableCell className="font-medium">
                             {row.subject_name}
                             {row.is_stale && (
                               <span
@@ -201,11 +202,11 @@ export function AnnualBoard({ sessionId, sections }: Props) {
                                 provisional
                               </span>
                             )}
-                          </td>
-                          <td className="py-1">{pct(row)}</td>
-                          <td className="py-1">{annualDisplay(row)}</td>
-                          <td className="py-1">{row.gpa_point === null ? '—' : Number(row.gpa_point).toFixed(2)}</td>
-                          <td className="py-1">
+                          </TableCell>
+                          <TableCell>{pct(row)}</TableCell>
+                          <TableCell>{annualDisplay(row)}</TableCell>
+                          <TableCell>{row.gpa_point === null ? '—' : Number(row.gpa_point).toFixed(2)}</TableCell>
+                          <TableCell>
                             {row.proration_note ? (
                               <span data-testid={`annual-prorated-${c.gr_number}-${row.subject_name}`}>
                                 {row.proration_note}
@@ -213,8 +214,8 @@ export function AnnualBoard({ sessionId, sections }: Props) {
                             ) : (
                               `${row.terms_counted} of ${row.terms_total}`
                             )}
-                          </td>
-                          <td className="py-1">
+                          </TableCell>
+                          <TableCell>
                             {row.is_blocked ? (
                               <span className="text-muted-foreground">Withheld</span>
                             ) : row.is_pass === null ? (
@@ -224,11 +225,11 @@ export function AnnualBoard({ sessionId, sections }: Props) {
                             ) : (
                               <span className="text-destructive">Fail</span>
                             )}
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       ))}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
               ))}
             </div>

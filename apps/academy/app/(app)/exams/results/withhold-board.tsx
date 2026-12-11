@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { raiseWithhold, readWithholdSheet, releaseWithhold, setWithholdThreshold, syncFeeWithholds } from './actions';
@@ -200,29 +201,29 @@ export function WithholdBoard({ examTermId, termName, campusId, classes }: Props
               <p className="text-xs text-muted-foreground" data-testid="withhold-count">
                 {withheldCount} of {sheet.candidates.length} candidates withheld
               </p>
-              <table className="w-full text-sm">
-                <thead className="text-left text-muted-foreground">
-                  <tr>
-                    <th scope="col" className="py-1">Candidate</th>
-                    <th scope="col" className="py-1">Section</th>
-                    <th scope="col" className="py-1">Balance today</th>
-                    <th scope="col" className="py-1">Disclosure</th>
-                    <th scope="col" className="py-1" />
-                  </tr>
-                </thead>
-                <tbody>
+              <Table compact>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Candidate</TableHead>
+                    <TableHead>Section</TableHead>
+                    <TableHead>Balance today</TableHead>
+                    <TableHead>Disclosure</TableHead>
+                    <TableHead />
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {sheet.candidates.map((c) => (
-                    <tr key={c.enrolment_id} data-testid={`withhold-${c.gr_number}`} className="align-top">
-                      <td className="py-1 font-medium">
+                    <TableRow key={c.enrolment_id} data-testid={`withhold-${c.gr_number}`} className="[&>td]:align-top">
+                      <TableCell className="font-medium">
                         {c.roll_no !== null ? `${c.roll_no}. ` : ''}
                         {c.student_name}
                         <span className="ml-2 text-xs text-muted-foreground">{c.gr_number}</span>
-                      </td>
-                      <td className="py-1">{c.section_name}</td>
-                      <td className="py-1" data-testid={`withhold-balance-${c.gr_number}`}>
+                      </TableCell>
+                      <TableCell>{c.section_name}</TableCell>
+                      <TableCell data-testid={`withhold-balance-${c.gr_number}`}>
                         {formatPkr(c.balance_paisa)}
-                      </td>
-                      <td className="py-1">
+                      </TableCell>
+                      <TableCell>
                         {c.is_withheld ? (
                           <div className="space-y-0.5">
                             <span
@@ -250,8 +251,8 @@ export function WithholdBoard({ examTermId, termName, campusId, classes }: Props
                             Also debarred in this term — an exam-committee decision, not an accounts one.
                           </p>
                         )}
-                      </td>
-                      <td className="py-1 text-right">
+                      </TableCell>
+                      <TableCell className="text-right">
                         {c.is_withheld && c.withhold_id && sheet.can_release && (
                           <Button
                             size="sm"
@@ -280,11 +281,11 @@ export function WithholdBoard({ examTermId, termName, campusId, classes }: Props
                             Discipline hold
                           </Button>
                         )}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           )}
 

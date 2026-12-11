@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -58,23 +59,23 @@ function RemarkRow({ row, examTermId, options, lang, selected, onToggle }: { row
       }
     });
   return (
-    <tr className="border-b align-top" data-testid="remark-row" data-gr={row.grNumber}>
-      <td className="py-2 pr-2">
+    <TableRow className="[&>td]:align-top" data-testid="remark-row" data-gr={row.grNumber}>
+      <TableCell>
         <input type="checkbox" checked={selected} onChange={onToggle} aria-label={`Select ${row.name}`} />
-      </td>
-      <td className="pr-2">
+      </TableCell>
+      <TableCell>
         {row.rollNo ?? ''}
         <span className="block text-xs text-muted-foreground">{row.grNumber}</span>
-      </td>
-      <td className="pr-2">
+      </TableCell>
+      <TableCell>
         {row.name}
         {row.nameUr && (
           <span className="block text-xs text-muted-foreground" dir="rtl">
             {row.nameUr}
           </span>
         )}
-      </td>
-      <td className="w-64 pr-2">
+      </TableCell>
+      <TableCell className="w-64">
         <LibrarySelect
           options={options}
           lang={lang}
@@ -84,8 +85,8 @@ function RemarkRow({ row, examTermId, options, lang, selected, onToggle }: { row
             setLibraryId(o.id);
           }}
         />
-      </td>
-      <td className="w-[28rem]">
+      </TableCell>
+      <TableCell className="w-[28rem]">
         <textarea
           aria-label={`Remark for ${row.name}`}
           dir="auto"
@@ -131,8 +132,8 @@ function RemarkRow({ row, examTermId, options, lang, selected, onToggle }: { row
             {error}
           </p>
         )}
-      </td>
-    </tr>
+      </TableCell>
+    </TableRow>
   );
 }
 
@@ -208,29 +209,29 @@ export function RemarkSheet({ rows, examTermId, options, campusId }: { rows: She
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm" data-testid="remark-table">
-          <thead>
-            <tr className="border-b text-muted-foreground">
-              <th scope="col" className="py-1">
+        <Table compact data-testid="remark-table">
+          <TableHeader>
+            <TableRow>
+              <TableHead>
                 <input
                   type="checkbox"
                   aria-label="Select all students"
                   checked={selected.length === rows.length && rows.length > 0}
                   onChange={(e) => setSelected(e.target.checked ? rows.map((r) => r.enrolmentId) : [])}
                 />
-              </th>
-              <th scope="col">Roll / GR</th>
-              <th scope="col">Student</th>
-              <th scope="col">Library</th>
-              <th scope="col">Remark</th>
-            </tr>
-          </thead>
-          <tbody>
+              </TableHead>
+              <TableHead>Roll / GR</TableHead>
+              <TableHead>Student</TableHead>
+              <TableHead>Library</TableHead>
+              <TableHead>Remark</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {rows.map((r) => (
               <RemarkRow key={`${r.enrolmentId}-${r.text}`} row={r} examTermId={examTermId} options={options} lang={lang} selected={selected.includes(r.enrolmentId)} onToggle={() => toggle(r.enrolmentId)} />
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </div>
   );

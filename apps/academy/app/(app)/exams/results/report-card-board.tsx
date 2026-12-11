@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import {
@@ -218,24 +219,24 @@ export function ReportCardBoard({ examTermId, termName, campusId, sections }: Pr
               No active candidates in this section.
             </p>
           ) : (
-            <table className="w-full text-sm">
-              <thead className="text-left text-muted-foreground">
-                <tr>
-                  <th scope="col" className="py-1">Candidate</th>
-                  <th scope="col" className="py-1">Current card</th>
-                  <th scope="col" className="py-1">Class teacher&rsquo;s remark</th>
-                  <th scope="col" className="py-1" />
-                </tr>
-              </thead>
-              <tbody>
+            <Table compact>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Candidate</TableHead>
+                  <TableHead>Current card</TableHead>
+                  <TableHead>Class teacher&rsquo;s remark</TableHead>
+                  <TableHead />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {sheet.candidates.map((c) => (
-                  <tr key={c.enrolment_id} data-testid={`report-card-${c.gr_number}`} className="align-top">
-                    <td className="py-1 font-medium">
+                  <TableRow key={c.enrolment_id} data-testid={`report-card-${c.gr_number}`} className="[&>td]:align-top">
+                    <TableCell className="font-medium">
                       {c.roll_no !== null ? `${c.roll_no}. ` : ''}
                       {c.student_name}
                       <span className="ml-2 text-xs text-muted-foreground">{c.gr_number}</span>
-                    </td>
-                    <td className="py-1">
+                    </TableCell>
+                    <TableCell>
                       {c.report_card_id ? (
                         <a
                           className="underline"
@@ -256,8 +257,8 @@ export function ReportCardBoard({ examTermId, termName, campusId, sections }: Pr
                           {c.blocked_reason}
                         </p>
                       )}
-                    </td>
-                    <td className="py-1">
+                    </TableCell>
+                    <TableCell>
                       <input aria-label={`Remark for GR ${c.gr_number}`}
                         className="h-8 w-full rounded-md border bg-background px-2 text-sm"
                         placeholder={c.revision_no ? 'Leave blank to keep the current remark' : 'Optional'}
@@ -265,8 +266,8 @@ export function ReportCardBoard({ examTermId, termName, campusId, sections }: Pr
                         data-testid={`report-card-remark-${c.gr_number}`}
                         onChange={(e) => setRemarks((r) => ({ ...r, [c.enrolment_id]: e.target.value }))}
                       />
-                    </td>
-                    <td className="py-1 text-right">
+                    </TableCell>
+                    <TableCell className="text-right">
                       {sheet.can_print && (
                         <Button
                           size="sm"
@@ -278,11 +279,11 @@ export function ReportCardBoard({ examTermId, termName, campusId, sections }: Pr
                           {busy === c.enrolment_id ? 'Producing…' : c.report_card_id ? 'Regenerate' : 'Produce card'}
                         </Button>
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           )}
 
           {sheet.can_print && (
@@ -365,24 +366,24 @@ export function ReportCardBoard({ examTermId, termName, campusId, sections }: Pr
                   )}
 
                   {batch.items.some((i) => i.status === 'skipped' || i.status === 'failed') && (
-                    <table className="w-full text-sm" data-testid="report-card-batch-skips">
-                      <thead className="text-left text-muted-foreground">
-                        <tr>
-                          <th scope="col" className="py-1">Not produced</th>
-                          <th scope="col" className="py-1">Reason</th>
-                        </tr>
-                      </thead>
-                      <tbody>
+                    <Table compact data-testid="report-card-batch-skips">
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Not produced</TableHead>
+                          <TableHead>Reason</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
                         {batch.items
                           .filter((i) => i.status === 'skipped' || i.status === 'failed')
                           .map((i) => (
-                            <tr key={i.item_id} data-testid={`batch-skip-${i.gr_number}`} className="align-top">
-                              <td className="py-1 font-medium">
+                            <TableRow key={i.item_id} data-testid={`batch-skip-${i.gr_number}`} className="[&>td]:align-top">
+                              <TableCell className="font-medium">
                                 {i.roll_no !== null ? `${i.roll_no}. ` : ''}
                                 {i.student_name}
                                 <span className="ml-2 text-xs text-muted-foreground">{i.section_name}</span>
-                              </td>
-                              <td className="py-1">
+                              </TableCell>
+                              <TableCell>
                                 <span
                                   className="font-medium text-destructive"
                                   data-testid={`batch-skip-code-${i.gr_number}`}
@@ -392,11 +393,11 @@ export function ReportCardBoard({ examTermId, termName, campusId, sections }: Pr
                                 {i.error_detail && (
                                   <p className="text-xs text-muted-foreground">{i.error_detail}</p>
                                 )}
-                              </td>
-                            </tr>
+                              </TableCell>
+                            </TableRow>
                           ))}
-                      </tbody>
-                    </table>
+                      </TableBody>
+                    </Table>
                   )}
                 </div>
               )}

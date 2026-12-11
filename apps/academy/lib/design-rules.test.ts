@@ -109,13 +109,12 @@ describe('screens follow the house rules', () => {
 
   it('builds a list with the shared Table', () => {
     // <Table>, <TableHead>, <TableCell>... give every list the same spacing, header style and row
-    // hover (components/ui/table.tsx), so a hand-built <table> is drift. Exams is still to be moved
-    // (its mark sheets and boards are mostly grids of inputs); the files named here are not lists
-    // and keep their own markup: grids of inputs, timetables and calendars, and printed sheets.
-    const NOT_YET = ['app/(app)/exams/'];
+    // hover (components/ui/table.tsx), so a hand-built <table> is drift. The files named here are
+    // not lists and keep their own markup: grids, timetables and calendars, and printed sheets.
     const KEEP = [
       'app/(app)/academic-setup/timetable/timetable-grid.tsx',
       'app/(app)/academic-setup/curriculum/periods-table.tsx',
+      'app/(app)/exams/seating/page.tsx',
       'app/(app)/hostel/mess/menu-editor.tsx',
       'app/(app)/homework/section-load-calendar.tsx',
       'app/(app)/my-timetable/page.tsx',
@@ -125,8 +124,7 @@ describe('screens follow the house rules', () => {
       'components/subject-trend-chart.tsx',
       'components/ui/table.tsx',
     ];
-    const lists = (_line: string, file: string) =>
-      !NOT_YET.some((area) => file.startsWith(area)) && !KEEP.includes(file) && !/\.test\.tsx?$/.test(file);
+    const lists = (_line: string, file: string) => !KEEP.includes(file) && !/\.test\.tsx?$/.test(file);
     expect(hits(/<(?:table|thead|tbody|tr|th|td)[\s>]/, lists)).toEqual([]);
   });
 

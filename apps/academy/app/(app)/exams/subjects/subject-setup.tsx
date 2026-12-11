@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import Link from '@/components/app-link';
 import { useMemo, useState, useTransition } from 'react';
 import { toast } from 'sonner';
@@ -139,40 +140,39 @@ export function SubjectSetup({
       <section className="space-y-3">
         <h2 className="text-lg font-medium">Configured for {examTermLabel}</h2>
         <div className="rounded-lg border">
-          <table className="w-full text-sm">
-            <thead className="border-b bg-muted/40 text-left">
-              <tr>
-                <th scope="col" className="p-3 font-medium">Class</th>
-                <th scope="col" className="p-3 font-medium">Stream</th>
-                <th scope="col" className="p-3 font-medium">Subject</th>
-                <th scope="col" className="p-3 font-medium">Components</th>
-                <th scope="col" className="p-3 font-medium">Total max</th>
-                <th scope="col" className="p-3 font-medium" />
-              </tr>
-            </thead>
-            <tbody>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Class</TableHead>
+                <TableHead>Stream</TableHead>
+                <TableHead>Subject</TableHead>
+                <TableHead>Components</TableHead>
+                <TableHead>Total max</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {configured.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="p-4 text-muted-foreground" data-testid="exam-subject-empty">
+                <TableRow>
+                  <TableCell colSpan={6} className="text-muted-foreground" data-testid="exam-subject-empty">
                     Nothing configured for this term yet.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               )}
               {configured.map((row) => (
-                <tr key={row.id} className="border-b last:border-0" data-testid={`exam-subject-row-${row.subjectName}`}>
-                  <td className="p-3">{row.className}</td>
-                  <td className="p-3">{row.streamName ?? '—'}</td>
-                  <td className="p-3">{row.subjectName}</td>
-                  <td className="p-3">
+                <TableRow key={row.id} className="last:border-0" data-testid={`exam-subject-row-${row.subjectName}`}>
+                  <TableCell>{row.className}</TableCell>
+                  <TableCell>{row.streamName ?? '—'}</TableCell>
+                  <TableCell>{row.subjectName}</TableCell>
+                  <TableCell>
                     {row.components.map((c) => `${c.component} ${c.maxMarks}/${c.passMarks}`).join(', ')}
-                  </td>
-                  <td
-                    className="p-3 font-semibold tabular-nums"
-                    data-testid={`exam-subject-total-${row.subjectName}`}
-                  >
+                  </TableCell>
+                  <TableCell
+                    className="font-semibold tabular-nums"
+                    data-testid={`exam-subject-total-${row.subjectName}`}>
                     {row.totalMaxMarks}
-                  </td>
-                  <td className="p-3 text-right">
+                  </TableCell>
+                  <TableCell className="text-right">
                     {canWrite && (
                       <Button
                         variant="ghost"
@@ -184,11 +184,11 @@ export function SubjectSetup({
                         Remove
                       </Button>
                     )}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </section>
 

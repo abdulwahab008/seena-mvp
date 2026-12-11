@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { readMarkEntryOptions } from '@/lib/exams/mark-query';
@@ -133,32 +134,32 @@ export default async function SubjectAnalyticsPage({ searchParams }: { searchPar
         {bySubject.size === 0 ? (
           <p className="text-sm text-muted-foreground">No term results have been locked for this section yet.</p>
         ) : (
-          <table className="w-full text-sm">
-            <thead className="text-left text-muted-foreground">
-              <tr>
-                <th scope="col" className="py-1">Subject</th>
-                <th scope="col" className="py-1">Term</th>
-                <th scope="col" className="py-1">Average</th>
-                <th scope="col" className="py-1">Candidates</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table compact>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Subject</TableHead>
+                <TableHead>Term</TableHead>
+                <TableHead>Average</TableHead>
+                <TableHead>Candidates</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {[...bySubject.values()]
                 .sort((a, b) => a.name.localeCompare(b.name))
                 .flatMap((s) =>
                   s.cells
                     .sort((a, b) => a.seq - b.seq)
                     .map((c) => (
-                      <tr key={`${s.name}-${c.term}`} className="border-t" data-testid={`avg-${s.name}-${c.term}`}>
-                        <td className="py-1 font-medium">{s.name}</td>
-                        <td className="py-1">{c.term}</td>
-                        <td className="py-1">{c.avg === null ? <span className="text-muted-foreground">{c.note ?? 'too few students to compare'}</span> : `${Number(c.avg).toFixed(2)}%`}</td>
-                        <td className="py-1">{c.n}</td>
-                      </tr>
+                      <TableRow key={`${s.name}-${c.term}`} data-testid={`avg-${s.name}-${c.term}`}>
+                        <TableCell className="font-medium">{s.name}</TableCell>
+                        <TableCell>{c.term}</TableCell>
+                        <TableCell>{c.avg === null ? <span className="text-muted-foreground">{c.note ?? 'too few students to compare'}</span> : `${Number(c.avg).toFixed(2)}%`}</TableCell>
+                        <TableCell>{c.n}</TableCell>
+                      </TableRow>
                     )),
                 )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         )}
       </section>
 

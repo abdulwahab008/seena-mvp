@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { cancelOcrJob, promoteOcrMarks, recordOcrReviews } from './actions';
@@ -174,38 +175,38 @@ export function OcrReviewPanel({ job, students, maxMarks, precision, canEnter, o
         marks is refused by the server while any script is still unconfirmed.
       </p>
 
-      <table className="w-full text-sm">
-        <thead className="border-b text-left">
-          <tr>
-            <th scope="col" className="p-2 font-medium">Script</th>
-            <th scope="col" className="p-2 font-medium">Q</th>
-            <th scope="col" className="p-2 font-medium">Read as</th>
-            <th scope="col" className="p-2 font-medium">Confidence</th>
-            <th scope="col" className="p-2 font-medium">Award</th>
-            <th scope="col" className="p-2 font-medium">Confirmed by</th>
-            <th scope="col" className="p-2" />
-          </tr>
-        </thead>
-        <tbody>
+      <Table compact>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Script</TableHead>
+            <TableHead>Q</TableHead>
+            <TableHead>Read as</TableHead>
+            <TableHead>Confidence</TableHead>
+            <TableHead>Award</TableHead>
+            <TableHead>Confirmed by</TableHead>
+            <TableHead />
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {visible.map((student) =>
             student.ocr_questions.map((q, qi) => {
               const k = key(student.enrolment_id, q.question_no);
               return (
-                <tr key={k} className="border-b last:border-0">
+                <TableRow key={k} className="last:border-0">
                   {qi === 0 && (
-                    <td className="p-2 whitespace-nowrap align-top" rowSpan={student.ocr_questions.length}>
+                    <TableCell className="whitespace-nowrap align-top" rowSpan={student.ocr_questions.length}>
                       <span className="tabular-nums text-muted-foreground">{student.roll_no ?? '—'}</span>{' '}
                       {student.student_name}
-                    </td>
+                    </TableCell>
                   )}
-                  <td className="p-2 tabular-nums">{q.question_no}</td>
-                  <td className="p-2 tabular-nums" data-testid={`ocr-suggested-${student.roll_no}-${q.question_no}`}>
+                  <TableCell className="tabular-nums">{q.question_no}</TableCell>
+                  <TableCell className="tabular-nums" data-testid={`ocr-suggested-${student.roll_no}-${q.question_no}`}>
                     {q.ocr_value}
-                  </td>
-                  <td className="p-2 tabular-nums text-muted-foreground">
+                  </TableCell>
+                  <TableCell className="tabular-nums text-muted-foreground">
                     {q.confidence === null ? '—' : `${Math.round(q.confidence * 100)}%`}
-                  </td>
-                  <td className="p-2 align-top">
+                  </TableCell>
+                  <TableCell className="align-top">
                     <Input
                       inputMode="decimal"
                       disabled={!canEnter || busy}
@@ -223,8 +224,8 @@ export function OcrReviewPanel({ job, students, maxMarks, precision, canEnter, o
                         {errors[k]}
                       </p>
                     )}
-                  </td>
-                  <td className="p-2 text-xs" data-testid={`ocr-reviewed-${student.roll_no}-${q.question_no}`}>
+                  </TableCell>
+                  <TableCell className="text-xs" data-testid={`ocr-reviewed-${student.roll_no}-${q.question_no}`}>
                     {q.reviewed ? (
                       <span>
                         {q.actor_name ?? 'a teacher'}
@@ -233,9 +234,9 @@ export function OcrReviewPanel({ job, students, maxMarks, precision, canEnter, o
                     ) : (
                       <span className="text-destructive">not confirmed</span>
                     )}
-                  </td>
+                  </TableCell>
                   {qi === 0 && (
-                    <td className="p-2 align-top" rowSpan={student.ocr_questions.length}>
+                    <TableCell className="align-top" rowSpan={student.ocr_questions.length}>
                       <Button
                         size="sm"
                         variant="outline"
@@ -245,14 +246,14 @@ export function OcrReviewPanel({ job, students, maxMarks, precision, canEnter, o
                       >
                         Confirm
                       </Button>
-                    </td>
+                    </TableCell>
                   )}
-                </tr>
+                </TableRow>
               );
             }),
           )}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
 
       <div className="flex flex-wrap items-center gap-3">
         {pageCount > 1 && (

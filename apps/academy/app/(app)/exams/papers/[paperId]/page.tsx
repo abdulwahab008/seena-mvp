@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
@@ -154,28 +155,28 @@ export default async function PaperDetailPage({ params }: { params: Promise<{ pa
                 <p className="text-muted-foreground" data-testid="set-divergence">
                   Set {paper.set_code} shares {Math.round(Number(divergence ?? 0) * 100)}% of its questions with Set {baseline.set_code}.
                 </p>
-                <table className="w-full text-xs" data-testid="set-report">
-                  <thead className="text-left text-muted-foreground">
-                    <tr>
-                      <th scope="col">Section</th>
-                      <th scope="col">Chapter</th>
-                      <th scope="col">Set {baseline.set_code}</th>
-                      <th scope="col">Set {paper.set_code}</th>
-                      <th scope="col">Identical</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                <Table className="text-xs" data-testid="set-report">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Section</TableHead>
+                      <TableHead>Chapter</TableHead>
+                      <TableHead>Set {baseline.set_code}</TableHead>
+                      <TableHead>Set {paper.set_code}</TableHead>
+                      <TableHead>Identical</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {report.map((r) => (
-                      <tr key={`${r.section_no}-${r.chapter}`}>
-                        <td>{r.section_no}</td>
-                        <td>{r.chapter ?? '—'}</td>
-                        <td>{r.count_a}</td>
-                        <td>{r.count_b}</td>
-                        <td>{r.identical}</td>
-                      </tr>
+                      <TableRow key={`${r.section_no}-${r.chapter}`}>
+                        <TableCell>{r.section_no}</TableCell>
+                        <TableCell>{r.chapter ?? '—'}</TableCell>
+                        <TableCell>{r.count_a}</TableCell>
+                        <TableCell>{r.count_b}</TableCell>
+                        <TableCell>{r.identical}</TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </>
             )}
           </CardContent>

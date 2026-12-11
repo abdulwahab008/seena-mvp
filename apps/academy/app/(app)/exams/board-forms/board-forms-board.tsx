@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -146,26 +147,26 @@ export function BoardFormsBoard({ campusId, sessionId, schedule, registrations }
           </Button>
         </div>
         {schedule.length > 0 && (
-          <table className="w-full text-sm" data-testid="fee-table">
-            <thead className="text-left text-muted-foreground">
-              <tr>
-                <th scope="col" className="py-1">Board · year · category</th>
-                <th scope="col" className="py-1">Per candidate</th>
-                <th scope="col" className="py-1">Per paper</th>
-                <th scope="col" className="py-1">In force</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table compact data-testid="fee-table">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Board · year · category</TableHead>
+                <TableHead>Per candidate</TableHead>
+                <TableHead>Per paper</TableHead>
+                <TableHead>In force</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {schedule.map((s) => (
-                <tr key={s.id} className="border-t">
-                  <td className="py-1">{s.label}</td>
-                  <td className="py-1">{s.perCandidate}</td>
-                  <td className="py-1">{s.perPaper}</td>
-                  <td className="py-1">{s.window}</td>
-                </tr>
+                <TableRow key={s.id}>
+                  <TableCell>{s.label}</TableCell>
+                  <TableCell>{s.perCandidate}</TableCell>
+                  <TableCell>{s.perPaper}</TableCell>
+                  <TableCell>{s.window}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         )}
       </section>
 
@@ -285,35 +286,35 @@ export function BoardFormsBoard({ campusId, sessionId, schedule, registrations }
           </div>
         </div>
         {registrations.length > 0 && (
-          <table className="w-full text-sm" data-testid="registration-table">
-            <thead className="text-left text-muted-foreground">
-              <tr>
-                <th scope="col" className="py-1">Candidate</th>
-                <th scope="col" className="py-1">Board</th>
-                <th scope="col" className="py-1">Category</th>
-                <th scope="col" className="py-1">Board fee</th>
-                <th scope="col" className="py-1">Collected</th>
-                <th scope="col" className="py-1">Status</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table compact data-testid="registration-table">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Candidate</TableHead>
+                <TableHead>Board</TableHead>
+                <TableHead>Category</TableHead>
+                <TableHead>Board fee</TableHead>
+                <TableHead>Collected</TableHead>
+                <TableHead>Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {registrations.map((r) => (
-                <tr key={r.id} className="border-t" data-testid={`registration-${r.gr}`}>
-                  <td className="py-1">
+                <TableRow key={r.id} data-testid={`registration-${r.gr}`}>
+                  <TableCell>
                     {r.name}
                     <span className="block text-xs text-muted-foreground">{r.gr}</span>
-                  </td>
-                  <td className="py-1">
+                  </TableCell>
+                  <TableCell>
                     {r.board} {r.year}
-                  </td>
-                  <td className="py-1">{CATEGORY_LABEL[r.category] ?? r.category}</td>
-                  <td className="py-1">{r.computed}</td>
-                  <td className="py-1">{r.collected}</td>
-                  <td className="py-1">{r.status.replace('_', ' ')}</td>
-                </tr>
+                  </TableCell>
+                  <TableCell>{CATEGORY_LABEL[r.category] ?? r.category}</TableCell>
+                  <TableCell>{r.computed}</TableCell>
+                  <TableCell>{r.collected}</TableCell>
+                  <TableCell>{r.status.replace('_', ' ')}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         )}
       </section>
 

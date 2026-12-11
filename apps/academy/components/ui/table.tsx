@@ -8,8 +8,9 @@ import { cn } from '@/lib/utils';
  */
 export const Table = React.forwardRef<
   HTMLTableElement,
-  // `compact` gives a wide list (ten columns or more) tighter cells, so it still fits a laptop
-  // screen without scrolling sideways.
+  // `compact` gives tighter cells, for a dense list: a wide one (ten columns or more), so it still
+  // fits a laptop screen without scrolling sideways; a sheet with a row per student; or a small
+  // table repeated down a page (a result card per student, a grade scale per board).
   React.TableHTMLAttributes<HTMLTableElement> & { compact?: boolean }
 >(({ className, compact, ...props }, ref) => (
   <div className="relative w-full overflow-x-auto">

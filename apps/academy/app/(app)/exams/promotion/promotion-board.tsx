@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { evaluatePromotion, overridePromotion, readPromotionSheet, savePromotionRule } from './actions';
@@ -181,34 +182,34 @@ export function PromotionBoard({ sessionId, campusId, classes }: Props) {
               <p className="text-sm text-muted-foreground" data-testid="promotion-batch-count">
                 {batch.length} of {sheet.decisions.length} candidates are in the promotion batch.
               </p>
-              <table className="w-full text-sm" data-testid="promotion-table">
-                <thead className="text-left text-muted-foreground">
-                  <tr>
-                    <th scope="col" className="py-1">Student</th>
-                    <th scope="col" className="py-1">Aggregate</th>
-                    <th scope="col" className="py-1">Decision</th>
-                    <th scope="col" className="py-1">Detail</th>
-                    <th scope="col" className="py-1" />
-                  </tr>
-                </thead>
-                <tbody>
+              <Table compact data-testid="promotion-table">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Student</TableHead>
+                    <TableHead>Aggregate</TableHead>
+                    <TableHead>Decision</TableHead>
+                    <TableHead>Detail</TableHead>
+                    <TableHead />
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {sheet.decisions.map((d) => (
-                    <tr key={d.decision_id} className="border-t align-top" data-testid={`promotion-${d.gr_number}`}>
-                      <td className="py-2">
+                    <TableRow key={d.decision_id} className="[&>td]:align-top" data-testid={`promotion-${d.gr_number}`}>
+                      <TableCell>
                         {d.roll_no !== null ? `${d.roll_no}. ` : ''}
                         {d.student_name}
                         <span className="block text-xs text-muted-foreground">{d.gr_number}</span>
-                      </td>
-                      <td className="py-2">{d.aggregate_pct === null ? '—' : `${Number(d.aggregate_pct).toFixed(2)}%`}</td>
-                      <td className="py-2 font-medium" data-testid={`promotion-decision-${d.gr_number}`}>
+                      </TableCell>
+                      <TableCell>{d.aggregate_pct === null ? '—' : `${Number(d.aggregate_pct).toFixed(2)}%`}</TableCell>
+                      <TableCell className="font-medium" data-testid={`promotion-decision-${d.gr_number}`}>
                         {DECISION_LABEL[d.decision]}
                         {d.overridden && (
                           <span className="block text-xs font-normal text-muted-foreground">
                             Overridden from {DECISION_LABEL[d.system_decision]} by {d.overridden_by_name ?? 'the Principal'}
                           </span>
                         )}
-                      </td>
-                      <td className="py-2 text-xs text-muted-foreground">
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground">
                         {d.decision === 'pending' && d.pending_reason
                           ? (PENDING_REASON_LABEL[d.pending_reason] ?? d.pending_reason)
                           : d.failed_subjects.length > 0
@@ -220,8 +221,8 @@ export function PromotionBoard({ sessionId, campusId, classes }: Props) {
                             Already enrolled in a higher class — review the enrolment.
                           </span>
                         )}
-                      </td>
-                      <td className="py-2 text-right">
+                      </TableCell>
+                      <TableCell className="text-right">
                         {sheet.can_override && d.decision !== 'pending' && (
                           <Button
                             size="sm"
@@ -235,11 +236,11 @@ export function PromotionBoard({ sessionId, campusId, classes }: Props) {
                             Override
                           </Button>
                         )}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </section>
           )}
 

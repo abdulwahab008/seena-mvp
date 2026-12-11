@@ -304,6 +304,29 @@ Communication first, then the 93 other files), compared page by page in screensh
 after. The guard test keeps it so. White stays only on the always-dark sidebar, black only on
 the printed thermal receipt and the branding preview, and `bg-black/50` dims behind dialogs.
 
+### Tables
+
+Every list is built with `components/ui/table.tsx`: `Table`, `TableHeader`, `TableBody`,
+`TableFooter`, `TableRow`, `TableHead`, `TableCell`. They set the spacing, the header row (small
+capitals, muted), the row borders and the hover, so a screen adds only what is its own:
+alignment, colours, widths, a highlight on a row. A row's own `align-top` is written
+`[&>td]:align-top`, because the cell sets its own alignment. A full-width message cell
+(`colSpan`) keeps its vertical padding. A row of buttons goes in a `div` inside the cell; a cell
+that is itself `flex` stops behaving as a cell.
+
+`<Table compact>` has tighter cells, for a dense list: a wide one (ten columns or more), so it
+fits a laptop screen without scrolling sideways (the expense chart); a sheet with a row per
+student (mark entry, remarks, positions, report cards, promotion), so a class fits on as few
+screens as it did; or a small table repeated down a page (a result card per student, a grade
+scale per board). On a phone every table's cells are 8px at the sides instead of 16px, so a
+four-column list in the parent portal fits.
+
+Ten files are not lists and keep their own markup: the timetable, the periods table, the seating
+map, the weekly mess menu, the homework load calendar, the teacher's week, the section week, the
+printed route sheet, the parent's challan slip and the small table under the subject trend
+chart. At the audit 126 files built their own `<table>`; the move was checked page by page in
+screenshots before and after, and for tables that scroll sideways at laptop and phone widths.
+
 ## What the guard test checks
 
 `lib/design-rules.test.ts` fails, naming the file and line, on:
@@ -316,7 +339,8 @@ the printed thermal receipt and the branding preview, and `bg-black/50` dims beh
 - a page that reads 100 rows or more with `.limit(n)` and has no `<LatestOnlyNote>`;
 - a GR number box on a staff screen that is a plain `<Input>` or a `SpecForm` field without
   `type: 'student'`;
-- a raw palette colour (`text-emerald-700`, `bg-rose-50`...) anywhere in the app.
+- a raw palette colour (`text-emerald-700`, `bg-rose-50`...) anywhere in the app;
+- a hand-built `<table>`, `<tr>` or `<td>` outside the ten files named under Tables.
 
 ## Not done yet
 
@@ -327,19 +351,4 @@ the printed thermal receipt and the branding preview, and `bg-black/50` dims beh
 - Forms are still built four ways (react-hook-form, `SpecForm`, `ActionForm`, and plain state).
   Messages under fields are in the react-hook-form forms and the Add staff dialog; `SpecForm`
   and `ActionForm` show the server's one message under the form.
-- Files that build their own `<table>` instead of `components/ui/table.tsx`: 126 at the audit,
-  29 now: the 20 in Exams, still to be moved, and 9 that are not lists and keep their own markup
-  on purpose (the timetable, the periods table, the weekly mess menu, the homework load
-  calendar, the teacher's week, the section week, the printed route sheet, the parent's challan
-  slip and the small table under the subject trend chart). `lib/design-rules.test.ts` fails on a
-  hand-built table anywhere else and names these files. Moving a screen is mechanical: `table`,
-  `thead`, `tbody`, `tfoot`, `tr`, `th`, `td` become `Table`, `TableHeader`, `TableBody`,
-  `TableFooter`, `TableRow`, `TableHead`, `TableCell`; drop the classes the components already
-  set (padding on cells, the header row's small capitals and muted text, row borders and hover,
-  `scope="col"`), keep the rest (alignment, colours, widths, a highlight on a body row; a row's
-  own `align-top` becomes `[&>td]:align-top`, as the cell sets its own), keep the vertical
-  padding of a full-width message cell (`colSpan`), and put a row of buttons in a `div` inside
-  the cell rather than making the cell itself `flex`. A wide list (ten columns or more) takes
-  `<Table compact>`, with tighter cells, so it fits a laptop screen without scrolling sideways
-  (the expense chart does). On a phone every table's cells are 8px at the sides instead of 16px,
-  so a four-column list in the parent portal fits.
+

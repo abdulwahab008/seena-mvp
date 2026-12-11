@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -352,30 +353,30 @@ export function GradingSchemeBoard({ schemes, canEdit, defaultEffectiveFrom }: {
               </p>
             )}
 
-            <table className="w-full text-sm">
-              <thead className="text-left text-muted-foreground">
-                <tr>
-                  <th scope="col" className="py-1">Grade</th>
-                  <th scope="col" className="py-1">From</th>
-                  <th scope="col" className="py-1">To</th>
-                  <th scope="col" className="py-1">GPA</th>
-                  <th scope="col" className="py-1">Pass</th>
-                  <th scope="col" className="py-1">Remark</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table compact>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Grade</TableHead>
+                  <TableHead>From</TableHead>
+                  <TableHead>To</TableHead>
+                  <TableHead>GPA</TableHead>
+                  <TableHead>Pass</TableHead>
+                  <TableHead>Remark</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {stored.map((b) => (
-                  <tr key={b.grade_label} data-testid={`grading-band-${scheme.id}-${b.grade_label}`}>
-                    <td className="py-1 font-medium">{b.grade_label}</td>
-                    <td className="py-1">{Number(b.min_pct).toFixed(2)}%</td>
-                    <td className="py-1">{Number(b.max_pct).toFixed(2)}%</td>
-                    <td className="py-1">{b.gpa_point === null ? '—' : Number(b.gpa_point).toFixed(2)}</td>
-                    <td className="py-1">{b.is_pass ? 'Yes' : 'No'}</td>
-                    <td className="py-1 text-muted-foreground">{b.remark_en ?? ''}</td>
-                  </tr>
+                  <TableRow key={b.grade_label} data-testid={`grading-band-${scheme.id}-${b.grade_label}`}>
+                    <TableCell className="font-medium">{b.grade_label}</TableCell>
+                    <TableCell>{Number(b.min_pct).toFixed(2)}%</TableCell>
+                    <TableCell>{Number(b.max_pct).toFixed(2)}%</TableCell>
+                    <TableCell>{b.gpa_point === null ? '—' : Number(b.gpa_point).toFixed(2)}</TableCell>
+                    <TableCell>{b.is_pass ? 'Yes' : 'No'}</TableCell>
+                    <TableCell className="text-muted-foreground">{b.remark_en ?? ''}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
 
             {scheme.status === 'active' && (
               <div className="space-y-2 border-t pt-3">

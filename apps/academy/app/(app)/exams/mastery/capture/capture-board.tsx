@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { readQuestionSheet, saveQuestionMarks, saveQuestions, type QuestionSheet } from './actions';
@@ -122,20 +123,20 @@ export function CaptureBoard({ sections, papers }: Props) {
         <section className="space-y-3 rounded-md border p-4" data-testid="scheme-editor">
           <p className="font-medium">Define the questions</p>
           <p className="text-xs text-muted-foreground">One row per question, in paper order. Every question names its chapter.</p>
-          <table className="w-full text-sm">
-            <thead className="text-left text-muted-foreground">
-              <tr>
-                <th scope="col" className="py-1">Q</th>
-                <th scope="col" className="py-1">Marks</th>
-                <th scope="col" className="py-1">Chapter no.</th>
-                <th scope="col" className="py-1">Chapter title</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table compact>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Q</TableHead>
+                <TableHead>Marks</TableHead>
+                <TableHead>Chapter no.</TableHead>
+                <TableHead>Chapter title</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {draft.map((d, i) => (
-                <tr key={i}>
-                  <td className="py-1">{i + 1}</td>
-                  <td className="py-1">
+                <TableRow key={i}>
+                  <TableCell>{i + 1}</TableCell>
+                  <TableCell>
                     <input aria-label={`Question ${i + 1} marks`}
                       className="h-8 w-20 rounded-md border bg-background px-2"
                       inputMode="decimal"
@@ -143,8 +144,8 @@ export function CaptureBoard({ sections, papers }: Props) {
                       data-testid={`q-max-${i + 1}`}
                       onChange={(e) => setDraft(draft.map((x, j) => (j === i ? { ...x, maxMarks: e.target.value } : x)))}
                     />
-                  </td>
-                  <td className="py-1">
+                  </TableCell>
+                  <TableCell>
                     <input aria-label={`Question ${i + 1} chapter number`}
                       className="h-8 w-20 rounded-md border bg-background px-2"
                       inputMode="numeric"
@@ -152,19 +153,19 @@ export function CaptureBoard({ sections, papers }: Props) {
                       data-testid={`q-chapter-${i + 1}`}
                       onChange={(e) => setDraft(draft.map((x, j) => (j === i ? { ...x, chapterNo: e.target.value } : x)))}
                     />
-                  </td>
-                  <td className="py-1">
+                  </TableCell>
+                  <TableCell>
                     <input aria-label={`Question ${i + 1} chapter title`}
                       className="h-8 w-56 rounded-md border bg-background px-2"
                       value={d.chapterTitle}
                       data-testid={`q-title-${i + 1}`}
                       onChange={(e) => setDraft(draft.map((x, j) => (j === i ? { ...x, chapterTitle: e.target.value } : x)))}
                     />
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
           <div className="flex gap-2">
             <Button
               variant="outline"
@@ -188,32 +189,32 @@ export function CaptureBoard({ sections, papers }: Props) {
             cell is &ldquo;not entered&rdquo;, never zero.
           </p>
           <div className="overflow-x-auto">
-            <table className="text-sm">
-              <thead className="text-left text-muted-foreground">
-                <tr>
-                  <th scope="col" className="px-2 py-1">Student</th>
+            <Table compact>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Student</TableHead>
                   {sheet.questions.map((q) => (
-                    <th scope="col" key={q.question_no} className="px-2 py-1" title={q.topic_tag}>
+                    <TableHead key={q.question_no} title={q.topic_tag}>
                       Q{q.question_no}
                       <span className="block text-xs font-normal">
                         /{Number(q.max_marks)} · {q.topic_tag}
                       </span>
-                    </th>
+                    </TableHead>
                   ))}
-                </tr>
-              </thead>
-              <tbody>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {sheet.students.map((s) => (
-                  <tr key={s.enrolment_id} className="border-t" data-testid={`grid-${s.gr_number}`}>
-                    <td className="px-2 py-1">
+                  <TableRow key={s.enrolment_id} data-testid={`grid-${s.gr_number}`}>
+                    <TableCell>
                       {s.roll_no !== null ? `${s.roll_no}. ` : ''}
                       {s.student_name}
-                    </td>
+                    </TableCell>
                     {questions.map((q) => {
                       const value = grid[s.enrolment_id]?.[q.questionNo] ?? '';
                       const err = parseMark(value, q.maxMarks).error;
                       return (
-                        <td key={q.questionNo} className="px-1 py-1">
+                        <TableCell key={q.questionNo}>
                           <input
                             className={`h-8 w-16 rounded-md border bg-background px-2 ${err ? 'border-destructive' : ''}`}
                             inputMode="decimal"
@@ -224,13 +225,13 @@ export function CaptureBoard({ sections, papers }: Props) {
                               setGrid({ ...grid, [s.enrolment_id]: { ...(grid[s.enrolment_id] ?? {}), [q.questionNo]: e.target.value } })
                             }
                           />
-                        </td>
+                        </TableCell>
                       );
                     })}
-                  </tr>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
           <Button disabled={busy} data-testid="save-marks" onClick={() => void onSaveMarks()}>
             {busy ? 'Saving…' : 'Save marks'}

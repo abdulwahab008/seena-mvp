@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { computePositions, readPositionSheet, setRankPolicy } from './actions';
@@ -177,32 +178,32 @@ export function PositionBoard({ examTermId, termName, campusId, classes }: Props
                   {ranked.length} of {sheet.candidates.length} candidates ranked
                 </span>
               </p>
-              <table className="w-full text-sm">
-                <thead className="text-left text-muted-foreground">
-                  <tr>
-                    <th scope="col" className="py-1">Candidate</th>
-                    <th scope="col" className="py-1">Section</th>
-                    <th scope="col" className="py-1">Total</th>
-                    <th scope="col" className="py-1">Position in section</th>
-                    <th scope="col" className="py-1">Position in class</th>
-                  </tr>
-                </thead>
-                <tbody>
+              <Table compact>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Candidate</TableHead>
+                    <TableHead>Section</TableHead>
+                    <TableHead>Total</TableHead>
+                    <TableHead>Position in section</TableHead>
+                    <TableHead>Position in class</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {sheet.candidates.map((c) => (
-                    <tr key={c.enrolment_id} data-testid={`position-${c.gr_number}`}>
-                      <td className="py-1 font-medium">
+                    <TableRow key={c.enrolment_id} data-testid={`position-${c.gr_number}`}>
+                      <TableCell className="font-medium">
                         {c.roll_no !== null ? `${c.roll_no}. ` : ''}
                         {c.student_name}
                         <span className="ml-2 text-xs text-muted-foreground">{c.gr_number}</span>
-                      </td>
-                      <td className="py-1">{c.section_name}</td>
-                      <td className="py-1">
+                      </TableCell>
+                      <TableCell>{c.section_name}</TableCell>
+                      <TableCell>
                         {Number(c.total_obtained).toFixed(2)} / {c.total_max}
-                      </td>
-                      <td className="py-1" data-testid={`position-section-${c.gr_number}`}>
+                      </TableCell>
+                      <TableCell data-testid={`position-section-${c.gr_number}`}>
                         {positionDisplay(c.rank_in_section, c.ranked_out_of)}
-                      </td>
-                      <td className="py-1">
+                      </TableCell>
+                      <TableCell>
                         <span data-testid={`position-class-${c.gr_number}`}>
                           {positionDisplay(c.rank_in_class, c.ranked_out_of_class)}
                         </span>
@@ -214,11 +215,11 @@ export function PositionBoard({ examTermId, termName, campusId, classes }: Props
                             {exclusionLabel(c.exclusion_reason)}
                           </span>
                         )}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           )}
         </div>

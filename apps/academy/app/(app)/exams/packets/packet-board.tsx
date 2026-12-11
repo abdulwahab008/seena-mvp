@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { assemblePacket, readPacketPlan } from './actions';
@@ -127,35 +128,35 @@ export function PacketBoard({ examTermId, sections }: Props) {
             {running ? 'Assembling…' : 'Assemble all packets'}
           </Button>
 
-          <table className="w-full text-sm">
-            <thead className="text-left text-muted-foreground">
-              <tr>
-                <th scope="col" className="py-1">Student</th>
-                <th scope="col" className="py-1">Status</th>
-                <th scope="col" className="py-1">Challan</th>
-                <th scope="col" className="py-1">Payable</th>
-                <th scope="col" className="py-1" />
-              </tr>
-            </thead>
-            <tbody>
+          <Table compact>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Student</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Challan</TableHead>
+                <TableHead>Payable</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {plan.candidates.map((c) => {
                 const out = outcomes[c.enrolment_id];
                 const canAssemble = c.status === 'with_challan' || c.status === 'card_only';
                 return (
-                  <tr key={c.enrolment_id} className="border-t align-top" data-testid={`packet-${c.gr_number}`}>
-                    <td className="py-2">
+                  <TableRow key={c.enrolment_id} className="[&>td]:align-top" data-testid={`packet-${c.gr_number}`}>
+                    <TableCell>
                       {c.roll_no !== null ? `${c.roll_no}. ` : ''}
                       {c.student_name}
                       <span className="block text-xs text-muted-foreground">{c.gr_number}</span>
-                    </td>
-                    <td className="py-2" data-testid={`packet-status-${c.gr_number}`}>
+                    </TableCell>
+                    <TableCell data-testid={`packet-status-${c.gr_number}`}>
                       {PACKET_STATUS_LABEL[c.status]}
-                    </td>
-                    <td className="py-2">{c.challan_no ?? '—'}</td>
-                    <td className="py-2" data-testid={`packet-payable-${c.gr_number}`}>
+                    </TableCell>
+                    <TableCell>{c.challan_no ?? '—'}</TableCell>
+                    <TableCell data-testid={`packet-payable-${c.gr_number}`}>
                       {c.payable_paisa === null ? '—' : formatPkr(c.payable_paisa)}
-                    </td>
-                    <td className="py-2 text-right">
+                    </TableCell>
+                    <TableCell className="text-right">
                       {out?.state === 'error' && (
                         <span className="block text-xs text-destructive" role="alert">
                           {out.message}
@@ -186,12 +187,12 @@ export function PacketBoard({ examTermId, sections }: Props) {
                           {c.assembled ? 'Re-assemble' : 'Assemble'}
                         </Button>
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
     </div>
