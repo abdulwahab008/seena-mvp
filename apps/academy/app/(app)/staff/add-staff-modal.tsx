@@ -18,6 +18,18 @@ import { canGrantRole, rolesToNote } from '@/lib/staff-roles';
 import type { InviteDelivery } from '@/lib/staff-invite';
 import { InviteLinkPanel } from './invite-link-panel';
 import { todayPk } from '@/lib/dates';
+import { FieldMessage, fieldProps } from '@/components/ui/field-message';
+import { checkNewStaff, firstProblem, type NewStaffField } from '@/lib/staff-new-check';
+
+const FIELD_ID: Record<NewStaffField, string> = {
+  fullName: 'staff-full-name',
+  cnic: 'staff-cnic',
+  passportNo: 'staff-passport',
+  dob: 'staff-dob',
+  doj: 'staff-doj',
+  mobile: 'staff-mobile',
+  email: 'staff-email',
+};
 
 
 export interface AddStaffModalProps {
@@ -61,6 +73,13 @@ export function AddStaffModal({
   const [departmentId, setDepartmentId] = React.useState<string>('');
   const [email, setEmail] = React.useState('');
   const [loginSkipped, setLoginSkipped] = React.useState(false);
+  // Problems found before sending, each shown under its own field; and the server's answer.
+  const [errors, setErrors] = React.useState<Partial<Record<NewStaffField, string>>>({});
+  const [serverError, setServerError] = React.useState<string | null>(null);
+  // The optional details (another name, a second phone, the address, an emergency contact) start
+  // folded away, so the dialog opens on the eleven fields that are needed.
+  const [moreOpen, setMoreOpen] = React.useState(false);
+  const clear = (f: NewStaffField) => setErrors((e) => (e[f] ? { ...e, [f]: undefined } : e));
 
   // Registration Result
   const [delivery, setDelivery] = React.useState<{ email: string; delivery: InviteDelivery } | null>(null);
@@ -89,6 +108,9 @@ export function AddStaffModal({
     setEmail('');
     setLoginSkipped(false);
     setCreatedStaff(null);
+    setErrors({});
+    setServerError(null);
+    setMoreOpen(false);
   };
 
   // CNIC automatic formatting (xxxxx-xxxxxxx-x)
@@ -100,6 +122,7 @@ export function AddStaffModal({
       val = `${val.slice(0, 5)}-${val.slice(5, 12)}-${val.slice(12, 13)}`;
     }
     setCnic(val);
+    clear('cnic');
   };
 
   // Mobile formatting (03xx-xxxxxxx)
@@ -109,28 +132,18 @@ export function AddStaffModal({
       val = `${val.slice(0, 4)}-${val.slice(4)}`;
     }
     setMobile(val);
+    clear('mobile');
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fullName.trim()) {
-      toast.error('Enter their full name.');
-      return;
-    }
-    if (idDocType === 'cnic' && (!cnic || cnic.replace(/\D/g, '').length < 13)) {
-      toast.error('Enter a 13-digit CNIC, e.g. 35201-1234567-1.');
-      return;
-    }
-    if (idDocType === 'passport' && !passportNo.trim()) {
-      toast.error('Enter their passport number.');
-      return;
-    }
-    if (!dob) {
-      toast.error('Enter their date of birth.');
-      return;
-    }
-    if (!mobile.trim() || mobile.replace(/\D/g, '').length < 10) {
-      toast.error('Enter a valid mobile number, e.g. 0300-1234567.');
+    setServerError(null);
+    // Every problem at once, each under its field, and the cursor on the first one.
+    const found = checkNewStaff({ fullName, idDocType, cnic, passportNo, dob, doj, mobile, email, emailUsed: canInvite }, todayPk());
+    setErrors(found);
+    const first = firstProblem(found);
+    if (first) {
+      document.getElementById(FIELD_ID[first])?.focus();
       return;
     }
 
@@ -157,6 +170,7 @@ export function AddStaffModal({
       const result = await registerStaffMember(fd);
       if (result.error) {
         toast.error(result.error);
+        setServerError(result.error);
       } else {
         toast.success(`Staff added. Employee code: ${result.data?.employee_code}`);
         setCreatedStaff(result.data ?? null);
@@ -275,14 +289,14 @@ export function AddStaffModal({
             </div>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-6 py-2">
+          <form onSubmit={handleSubmit} className="space-y-6 py-2" noValidate>
             {/* 1. Personal & Identity */}
             <div className="space-y-4">
               <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground pb-1 border-b">
                 1. Personal details
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3">
                 <div className="space-y-1.5">
                   <Label htmlFor="staff-full-name">Full Name *</Label>
                   <Input
@@ -290,21 +304,16 @@ export function AddStaffModal({
                     data-testid="staff-full-name"
                     placeholder="e.g. Syed Tariq Mehmood"
                     value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
+                    onChange={(e) => {
+                      setFullName(e.target.value);
+                      clear('fullName');
+                    }}
                     required
+                    {...fieldProps('staff-full-name', errors.fullName)}
                   />
+                  <FieldMessage forId="staff-full-name" message={errors.fullName} />
                 </div>
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="staff-full-name-ur">Other name, e.g. on certificates (optional)</Label>
-                  <Input
-                    id="staff-full-name-ur"
-                    data-testid="staff-full-name-ur"
-                    placeholder="e.g. Tariq Mehmood Chishti"
-                    value={fullNameUr}
-                    onChange={(e) => setFullNameUr(e.target.value)}
-                  />
-                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -315,7 +324,7 @@ export function AddStaffModal({
                       id="staff-gender"
                       data-testid="staff-gender-select"
                       value={gender}
-                      onChange={(e) => setGender(e.target.value as any)}
+                      onChange={(e) => setGender(e.target.value as 'male' | 'female' | 'other')}
                       className="flex h-10 w-full appearance-none items-center justify-between rounded-md border border-input bg-background px-3 py-2 pr-8 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
                     >
                       <option value="male">Male</option>
@@ -333,7 +342,7 @@ export function AddStaffModal({
                       id="staff-id-doc-type"
                       data-testid="staff-id-doc-type-select"
                       value={idDocType}
-                      onChange={(e) => setIdDocType(e.target.value as any)}
+                      onChange={(e) => setIdDocType(e.target.value as 'cnic' | 'passport')}
                       className="flex h-10 w-full appearance-none items-center justify-between rounded-md border border-input bg-background px-3 py-2 pr-8 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
                     >
                       <option value="cnic">CNIC</option>
@@ -354,7 +363,9 @@ export function AddStaffModal({
                       onChange={handleCnicChange}
                       maxLength={15}
                       required
+                      {...fieldProps('staff-cnic', errors.cnic)}
                     />
+                    <FieldMessage forId="staff-cnic" message={errors.cnic} />
                   </div>
                 ) : (
                   <div className="space-y-1.5">
@@ -364,9 +375,14 @@ export function AddStaffModal({
                       data-testid="staff-passport"
                       placeholder="e.g. PK1234567"
                       value={passportNo}
-                      onChange={(e) => setPassportNo(e.target.value)}
+                      onChange={(e) => {
+                        setPassportNo(e.target.value);
+                        clear('passportNo');
+                      }}
                       required
+                      {...fieldProps('staff-passport', errors.passportNo)}
                     />
+                    <FieldMessage forId="staff-passport" message={errors.passportNo} />
                   </div>
                 )}
               </div>
@@ -378,10 +394,15 @@ export function AddStaffModal({
                     id="staff-dob"
                     data-testid="staff-dob"
                     value={dob}
-                    onChange={setDob}
+                    onChange={(v) => {
+                      setDob(v);
+                      clear('dob');
+                    }}
                     placeholder="Choose date of birth"
                     required
+                    {...fieldProps('staff-dob', errors.dob)}
                   />
+                  <FieldMessage forId="staff-dob" message={errors.dob} />
                 </div>
 
                 <div className="space-y-1.5">
@@ -390,10 +411,15 @@ export function AddStaffModal({
                     id="staff-doj"
                     data-testid="staff-doj"
                     value={doj}
-                    onChange={setDoj}
+                    onChange={(v) => {
+                      setDoj(v);
+                      clear('doj');
+                    }}
                     placeholder="Choose date of joining"
                     required
+                    {...fieldProps('staff-doj', errors.doj)}
                   />
+                  <FieldMessage forId="staff-doj" message={errors.doj} />
                 </div>
               </div>
             </div>
@@ -432,7 +458,7 @@ export function AddStaffModal({
                       id="staff-contract-type"
                       data-testid="staff-contract-type-select"
                       value={contractType}
-                      onChange={(e) => setContractType(e.target.value as any)}
+                      onChange={(e) => setContractType(e.target.value as 'permanent' | 'contractual' | 'visiting')}
                       className="flex h-10 w-full appearance-none items-center justify-between rounded-md border border-input bg-background px-3 py-2 pr-8 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
                     >
                       <option value="permanent">Permanent</option>
@@ -477,7 +503,7 @@ export function AddStaffModal({
             {/* 3. Contact Details */}
             <div className="space-y-4">
               <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground pb-1 border-b">
-                3. Contact and address
+                3. Contact
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -491,39 +517,9 @@ export function AddStaffModal({
                     onChange={handleMobileChange}
                     maxLength={12}
                     required
+                    {...fieldProps('staff-mobile', errors.mobile)}
                   />
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label htmlFor="staff-alt-mobile">Second phone (optional)</Label>
-                  <Input
-                    id="staff-alt-mobile"
-                    placeholder="e.g. 042-35891234"
-                    value={altMobile}
-                    onChange={(e) => setAltMobile(e.target.value)}
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="staff-address">Home address (optional)</Label>
-                  <Input
-                    id="staff-address"
-                    placeholder="House / Street, Area, City"
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label htmlFor="staff-emergency">Emergency contact (optional)</Label>
-                  <Input
-                    id="staff-emergency"
-                    placeholder="e.g. Brother: 0321-9876543"
-                    value={emergencyContact}
-                    onChange={(e) => setEmergencyContact(e.target.value)}
-                  />
+                  <FieldMessage forId="staff-mobile" message={errors.mobile} />
                 </div>
               </div>
             </div>
@@ -543,8 +539,13 @@ export function AddStaffModal({
                     type="email"
                     placeholder="teacher@school.edu.pk"
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      clear('email');
+                    }}
+                    {...fieldProps('staff-email', errors.email)}
                   />
+                  <FieldMessage forId="staff-email" message={errors.email} />
                   <p className="text-[11px] text-muted-foreground">
                     If you add an email, they get a login invite. After saving, you can share the link.
                   </p>
@@ -555,6 +556,67 @@ export function AddStaffModal({
                 </p>
               )}
             </div>
+
+            {/* 5. Optional details, folded away */}
+            <details
+              open={moreOpen}
+              onToggle={(e) => setMoreOpen(e.currentTarget.open)}
+              className="rounded-md border px-3 py-2"
+              data-testid="staff-more-details"
+            >
+              <summary className="cursor-pointer text-sm font-medium" data-testid="staff-more-details-toggle">
+                More details (optional)
+                <span className="ml-1 font-normal text-muted-foreground">another name, a second phone, home address, emergency contact</span>
+              </summary>
+              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="staff-full-name-ur">Other name, e.g. on certificates</Label>
+                  <Input
+                    id="staff-full-name-ur"
+                    data-testid="staff-full-name-ur"
+                    placeholder="e.g. Tariq Mehmood Chishti"
+                    value={fullNameUr}
+                    onChange={(e) => setFullNameUr(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="staff-alt-mobile">Second phone</Label>
+                  <Input
+                    id="staff-alt-mobile"
+                    data-testid="staff-alt-mobile"
+                    placeholder="e.g. 042-35891234"
+                    value={altMobile}
+                    onChange={(e) => setAltMobile(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="staff-address">Home address</Label>
+                  <Input
+                    id="staff-address"
+                    data-testid="staff-address"
+                    placeholder="House / Street, Area, City"
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="staff-emergency">Emergency contact</Label>
+                  <Input
+                    id="staff-emergency"
+                    data-testid="staff-emergency"
+                    placeholder="e.g. Brother: 0321-9876543"
+                    value={emergencyContact}
+                    onChange={(e) => setEmergencyContact(e.target.value)}
+                  />
+                </div>
+              </div>
+            </details>
+
+            {serverError && (
+              <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" data-testid="staff-registration-error">
+                {serverError}
+              </p>
+            )}
 
             {/* Actions */}
             <div className="flex justify-end gap-3 pt-3 border-t">

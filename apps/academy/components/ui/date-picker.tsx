@@ -20,6 +20,9 @@ export interface DatePickerProps {
   required?: boolean;
   'data-testid'?: string;
   'aria-label'?: string;
+  /** Set when the field has a message under it (see FieldMessage). */
+  'aria-invalid'?: boolean;
+  'aria-describedby'?: string;
   yearRange?: { start?: number; end?: number };
 }
 
@@ -75,6 +78,8 @@ export function DatePicker({
   required,
   'data-testid': testId,
   'aria-label': ariaLabel,
+  'aria-invalid': ariaInvalid,
+  'aria-describedby': ariaDescribedBy,
   yearRange,
 }: DatePickerProps) {
   const [internalValue, setInternalValue] = React.useState<string>(controlledValue ?? defaultValue ?? '');
@@ -237,6 +242,8 @@ export function DatePicker({
           required={required}
           data-testid={testId}
           aria-label={ariaLabel}
+          aria-invalid={ariaInvalid || undefined}
+          aria-describedby={ariaDescribedBy}
           className={cn(
             'flex h-10 w-full rounded-md border border-input bg-background pl-3 pr-16 py-2 text-sm ring-offset-background transition-colors',
             'file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground',

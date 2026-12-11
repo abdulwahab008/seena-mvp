@@ -140,6 +140,37 @@ test('a dialog asks before a slip throws away what was typed', async ({ page }) 
   await expect(page.getByTestId('staff-full-name')).toBeHidden();
 });
 
+test('the Add staff dialog shows every problem under its field, and keeps the optional details folded', async ({ page }) => {
+  const owner = await seedSchoolOwner('fields-337');
+  await signIn(page, owner.email, owner.password);
+  await page.goto('/staff');
+  await page.getByTestId('open-add-staff-modal').click();
+
+  // The optional details start folded away.
+  await expect(page.getByTestId('staff-address')).toBeHidden();
+  await expect(page.getByTestId('staff-more-details')).not.toHaveAttribute('open', '');
+
+  // Sending it empty: a message under each field that needs one, all at once, and the cursor on
+  // the first. The date of joining starts on today, so it has none.
+  await page.getByTestId('submit-staff-registration').click();
+  await expect(page.getByTestId('staff-full-name-error')).toHaveText('Enter their full name.');
+  await expect(page.getByTestId('staff-cnic-error')).toContainText('13-digit CNIC');
+  await expect(page.getByTestId('staff-dob-error')).toHaveText('Enter their date of birth.');
+  await expect(page.getByTestId('staff-mobile-error')).toContainText('mobile number');
+  await expect(page.getByTestId('staff-doj-error')).toHaveCount(0);
+  await expect(page.getByTestId('staff-full-name')).toBeFocused();
+  await expect(page.getByTestId('staff-full-name')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByTestId('staff-full-name')).toHaveAccessibleDescription('Enter their full name.');
+  await expect(page.getByTestId('staff-created-success-card')).toHaveCount(0);
+
+  // Fixing a field takes its message away; the others stay until they are fixed.
+  await page.getByTestId('staff-full-name').fill('Nadia Hussain');
+  await expect(page.getByTestId('staff-full-name-error')).toHaveCount(0);
+  await expect(page.getByTestId('staff-cnic-error')).toBeVisible();
+  await page.getByTestId('submit-staff-registration').click();
+  await expect(page.getByTestId('staff-cnic')).toBeFocused();
+});
+
 test('a long dropdown of staff has a type-to-find box, and a date filter reads as a date and applies itself', async ({ page }) => {
   const owner = await seedSchoolOwner('finder-221');
   const run = randomUUID().slice(0, 5);

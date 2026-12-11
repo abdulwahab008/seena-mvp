@@ -202,6 +202,27 @@ In a `<SpecForm>` give the field `type: 'student'`:
   button's cell `pb-5` (or the button `mb-5`) so it lines up with the box and not with the line
   under it.
 
+### A message under the field that is wrong
+
+When a form checks its fields before sending, every problem shows at once, each under its own
+field, and the cursor goes to the first one. A toast is for the answer from the server, not for
+"you forgot the CNIC". `components/ui/field-message.tsx` has the two pieces:
+
+```tsx
+<Input id="staff-cnic" value={cnic} onChange={…} {...fieldProps('staff-cnic', errors.cnic)} />
+<FieldMessage forId="staff-cnic" message={errors.cnic} />
+```
+
+`fieldProps` sets `aria-invalid` and points `aria-describedby` at the message, so a screen
+reader reads the message with the field. `<DatePicker>` takes both too. The message's id and
+test id are `<field id>-error`. Clear a field's message when it is changed, and keep the others
+until they are fixed. A react-hook-form form already has `formState.errors`; show them the same
+way.
+
+The Add staff dialog works like this (`lib/staff-new-check.ts` holds its checks, with unit
+tests), and it opens on the eleven fields that are needed: another name, a second phone, the
+home address and an emergency contact are under "More details (optional)", folded away.
+
 ### Dates
 
 `<DatePicker>` holds `2026-12-10`, which is what forms send and tests fill, and reads
@@ -265,6 +286,8 @@ own `bg-indigo-600` or `bg-blue-600`. Status colours come from the tokens (`succ
 - Sorting is on two lists. Any other list gets it by following the recipe above.
 - Short "recent" panels that read fewer than 100 rows (the last 20 exports, the last 30
   imports) do not say that they are the latest only.
-- Field-by-field error messages and the seventeen-field Add Staff dialog are unchanged.
+- Forms are still built four ways (react-hook-form, `SpecForm`, `ActionForm`, and plain state).
+  Messages under fields are in the react-hook-form forms and the Add staff dialog; `SpecForm`
+  and `ActionForm` show the server's one message under the form.
 - Payroll and Communication screens still use raw palette colours for text, borders and chips
   (about 1,000 class names). Only their buttons were moved to the brand colour.

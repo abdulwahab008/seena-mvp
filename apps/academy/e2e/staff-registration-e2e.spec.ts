@@ -28,6 +28,9 @@ test.describe('Comprehensive Staff & Teacher Registration Flow', () => {
     const cnicNumber = `35201-${uniqueSuffix}-1`;
 
     await page.getByTestId('staff-full-name').fill(teacherName);
+    // The other name is one of the optional details, folded away until asked for.
+    await expect(page.getByTestId('staff-full-name-ur')).toBeHidden();
+    await page.getByTestId('staff-more-details-toggle').click();
     await page.getByTestId('staff-full-name-ur').fill('طارق محمود');
     await page.getByTestId('staff-cnic').fill(cnicNumber);
     await page.getByTestId('staff-dob').fill('1988-06-15');
