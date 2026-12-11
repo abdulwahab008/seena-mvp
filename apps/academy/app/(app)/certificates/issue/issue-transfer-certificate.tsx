@@ -20,6 +20,10 @@ import { formatPkr } from '@/lib/format-money';
 
 export type CandidateRow = {
   id: string;
+  /** 'left' for a student who was withdrawn before asking for the certificate. */
+  status: 'active' | 'left';
+  /** The leaving date a withdrawal recorded; the certificate carries it. */
+  left_on: string | null;
   student: { id: string; name_en: string; gr_number: string } | null;
   class_level: { name_en: string } | null;
   section: { name: string } | null;
@@ -57,22 +61,26 @@ function templateLabel(t: TemplateOption): string {
 
 function candidateLabel(c: CandidateRow): string {
   const where = [c.class_level?.name_en, c.section?.name].filter(Boolean).join(' · ');
-  return `${c.student?.name_en ?? 'Unknown'} (${c.student?.gr_number ?? '—'})${where ? ` — ${where}` : ''}`;
+  const gone = c.status === 'left' && c.left_on ? ` — left ${formatDatePk(c.left_on)}` : '';
+  return `${c.student?.name_en ?? 'Unknown'} (${c.student?.gr_number ?? '—'})${where ? ` — ${where}` : ''}${gone}`;
 }
 
 export function IssueTransferCertificate({
   candidates,
   issued,
   templates,
+  initialEnrolmentId = '',
 }: {
   candidates: CandidateRow[];
   issued: IssuedRow[];
   templates: TemplateOption[];
+  /** From a link on the student's page: the form opens on that student. */
+  initialEnrolmentId?: string;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
-  const [enrolmentId, setEnrolmentId] = useState<string>('');
+  const [enrolmentId, setEnrolmentId] = useState<string>(candidates.some((c) => c.id === initialEnrolmentId) ? initialEnrolmentId : '');
   const [leavingDate, setLeavingDate] = useState<string>(todayPk());
   const [reason, setReason] = useState('');
   const [conduct, setConduct] = useState('Good');
@@ -89,6 +97,8 @@ export function IssueTransferCertificate({
   const [overrideReason, setOverrideReason] = useState<string>('');
 
   const selectedCandidate = candidates.find((c) => c.id === enrolmentId) ?? null;
+  // Withdrawn first: the leaving date is the withdrawal's and is not asked for again.
+  const withdrawnOn = selectedCandidate?.status === 'left' ? selectedCandidate.left_on : null;
 
   useEffect(() => {
     if (!selectedCandidate?.student?.id) {
@@ -129,7 +139,7 @@ export function IssueTransferCertificate({
     const [boardCode, language] = template.split('|');
     const fd = new FormData();
     fd.set('enrolmentId', enrolmentId);
-    fd.set('leavingDate', leavingDate);
+    fd.set('leavingDate', withdrawnOn ?? leavingDate);
     fd.set('reason', reason);
     fd.set('conduct', conduct);
     fd.set('boardCode', boardCode === ANY_BOARD ? '' : (boardCode ?? ''));
@@ -167,7 +177,7 @@ export function IssueTransferCertificate({
             </p>
           ) : candidates.length === 0 ? (
             <p className="text-sm text-muted-foreground" data-testid="cert-issue-no-students">
-              No actively enrolled student to issue a Transfer Certificate for.
+              No enrolled or withdrawn student to issue a Transfer Certificate for.
             </p>
           ) : (
             <>
@@ -296,12 +306,18 @@ export function IssueTransferCertificate({
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="cert-issue-leaving-date">Date of leaving</Label>
-                  <DatePicker
-                    id="cert-issue-leaving-date"
-                    value={leavingDate}
-                    onChange={setLeavingDate}
-                    data-testid="cert-issue-leaving-date"
-                  />
+                  {withdrawnOn ? (
+                    <p id="cert-issue-leaving-date" className="rounded-md border bg-muted/40 px-3 py-2 text-sm" data-testid="cert-issue-withdrawn-date">
+                      {formatDatePk(withdrawnOn)} <span className="text-muted-foreground">(the date they were withdrawn)</span>
+                    </p>
+                  ) : (
+                    <DatePicker
+                      id="cert-issue-leaving-date"
+                      value={leavingDate}
+                      onChange={setLeavingDate}
+                      data-testid="cert-issue-leaving-date"
+                    />
+                  )}
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="cert-issue-conduct">Conduct</Label>

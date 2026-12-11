@@ -14,7 +14,12 @@ export const maxDuration = 60;
 // database is what actually enforces it.
 const ISSUE_ROLES = ['super_admin', 'owner', 'principal', 'admissions_officer'];
 
-export default async function IssueCertificatePage() {
+const CANDIDATE_COLUMNS =
+  'id, status, left_on, student:student_id(id, name_en, gr_number), class_level:class_level_id(name_en), section:section_id(name)';
+
+// ?student=<id> opens the form on that student (the link on a student's own page).
+export default async function IssueCertificatePage({ searchParams }: { searchParams: Promise<{ student?: string }> }) {
+  const { student: linkedStudentId } = await searchParams;
   const supabase = await supabaseServer();
   const { data: appUser } = await frameRole();
   const role = appUser?.app_role ?? 'none';
@@ -23,17 +28,42 @@ export default async function IssueCertificatePage() {
   let candidates: CandidateRow[] = [];
   let issued: IssuedRow[] = [];
   let templates: TemplateOption[] = [];
+  let initialEnrolmentId = '';
 
   if (canIssue) {
-    const [{ data: enrolmentRows }, { data: issueRows }, { data: templateRows }] = await Promise.all([
+    const linked = /^[0-9a-f-]{36}$/i.test(linkedStudentId ?? '') ? linkedStudentId! : null;
+    const [{ data: enrolmentRows }, { data: withdrawnRows }, { data: linkedRows }, { data: issueRows }, { data: templateRows }] = await Promise.all([
       supabase
         .from('enrolment')
-        .select('id, student:student_id(id, name_en, gr_number), class_level:class_level_id(name_en), section:section_id(name)')
+        .select(CANDIDATE_COLUMNS)
         .eq('status', 'active')
         .is('deleted_at', null)
         .eq('is_current', true)
         .order('id')
         .limit(500),
+      // Students who were withdrawn first and have no certificate yet: the class each one left
+      // from (app.fn_withdrawn_enrolment_id), most recent leavers first.
+      supabase
+        .from('enrolment')
+        .select(CANDIDATE_COLUMNS)
+        .eq('status', 'left')
+        .is('deleted_at', null)
+        .is('tc_issued_at', null)
+        .eq('is_withdrawn_from', true)
+        .order('left_on', { ascending: false })
+        .order('id')
+        .limit(200),
+      // The student a link names, read on their own: they may be past either list's limit.
+      linked
+        ? supabase
+            .from('enrolment')
+            .select(CANDIDATE_COLUMNS)
+            .eq('student_id', linked)
+            .is('deleted_at', null)
+            .is('tc_issued_at', null)
+            .or('is_current.eq.true,is_withdrawn_from.eq.true')
+            .limit(1)
+        : Promise.resolve({ data: [] as never[] }),
       supabase
         .from('certificate_issue')
         .select('id, serial_no, status, issued_at, pdf_path, revoke_reason, student:student_id(name_en, gr_number)')
@@ -48,7 +78,10 @@ export default async function IssueCertificatePage() {
         .order('board_code'),
     ]);
 
-    candidates = (enrolmentRows ?? []) as unknown as CandidateRow[];
+    const linkedRow = ((linkedRows ?? []) as unknown as CandidateRow[])[0] ?? null;
+    const listed = [...((enrolmentRows ?? []) as unknown as CandidateRow[]), ...((withdrawnRows ?? []) as unknown as CandidateRow[])];
+    candidates = linkedRow && !listed.some((c) => c.id === linkedRow.id) ? [linkedRow, ...listed] : listed;
+    initialEnrolmentId = linkedRow?.id ?? '';
     templates = (templateRows ?? []) as TemplateOption[];
 
     const rows = (issueRows ?? []) as unknown as Omit<IssuedRow, 'downloadUrl'>[];
@@ -65,7 +98,8 @@ export default async function IssueCertificatePage() {
         <h1 className="text-2xl font-semibold">Issue a Transfer Certificate</h1>
         <p className="text-sm text-muted-foreground">
           A TC carries the student&apos;s GR number, dates, conduct and last class passed, takes its serial from the
-          campus register and takes the student off the roster from the leaving date. One original per enrolment.
+          campus register and takes the student off the roster from the leaving date. A student who was already
+          withdrawn can be given one too; it carries the leaving date of the withdrawal. One original per enrolment.
         </p>
       </div>
 
@@ -74,7 +108,7 @@ export default async function IssueCertificatePage() {
           Only an Owner, Super Admin, Principal or Admissions Officer can issue certificates.
         </p>
       ) : (
-        <IssueTransferCertificate candidates={candidates} issued={issued} templates={templates} />
+        <IssueTransferCertificate candidates={candidates} issued={issued} templates={templates} initialEnrolmentId={initialEnrolmentId} />
       )}
     </div>
   );

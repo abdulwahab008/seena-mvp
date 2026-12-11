@@ -12203,7 +12203,6 @@ export type Database = {
           deleted_at: string | null
           deleted_by: string | null
           id: string
-          is_current: boolean | null
           joined_on: string
           left_on: string | null
           over_capacity: boolean
@@ -12219,6 +12218,8 @@ export type Database = {
           tc_certificate_issue_id: string | null
           tc_issued_at: string | null
           tenant_id: string
+          is_current: boolean | null
+          is_withdrawn_from: boolean | null
         }
         Insert: {
           admission_fee_payment_id?: string | null
@@ -54125,6 +54126,12 @@ export type Database = {
           p_tenant_id: string
         }
         Returns: boolean
+      }
+      is_withdrawn_from: {
+        Args: { '': Database['public']['Tables']['enrolment']['Row'] }
+        Returns: {
+          error: true
+        } & 'the function public.is_withdrawn_from with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache'
       }
       is_working_day: {
         Args: { p_campus_id: string; p_date: string }

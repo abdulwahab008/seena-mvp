@@ -132,6 +132,7 @@ async function seed() {
 
   return {
     admin,
+    ownerClient,
     clerkEmail,
     tenantId: tenantId as string,
     campusId: campus!.id as string,
@@ -261,4 +262,50 @@ test('an Admissions Officer issues a Transfer Certificate, and a second one is r
     .select('id', { count: 'exact', head: true })
     .eq('student_id', aliId);
   expect(count).toBe(1);
+});
+
+// A student who was withdrawn first (Students, Withdraw) asks for the certificate afterwards. Their
+// page links to this screen with them chosen, and the certificate carries the withdrawal's date.
+test('a student who was already withdrawn is issued a Transfer Certificate from their own page', async ({ page }) => {
+  const { admin, ownerClient, clerkEmail, aliId, aliGr } = await seed();
+  const today = todayPk();
+  const { error: withdrawError } = await ownerClient.rpc('withdraw_student', {
+    p_student_id: aliId,
+    p_leaving_date: today,
+    p_reason_code: 'relocation',
+    p_reason_note: 'Moved to Lahore',
+  });
+  if (withdrawError) throw withdrawError;
+
+  await signIn(page, clerkEmail);
+  await page.goto(`/students/${aliId}`);
+  await expect(page.getByTestId('student-left')).toContainText('Left the school');
+  await page.getByTestId('issue-tc-link').click();
+  await expect(page).toHaveURL(new RegExp(`/certificates/issue\\?student=${aliId}$`));
+
+  // The student is already chosen, and the leaving date is the withdrawal's, not a field to fill in.
+  await expect(page.getByTestId('cert-issue-student-summary')).toContainText(aliGr);
+  await expect(page.getByTestId('cert-issue-withdrawn-date')).toBeVisible();
+  await expect(page.getByTestId('cert-issue-leaving-date')).toHaveCount(0);
+  await page.getByTestId('cert-issue-conduct').fill('Good');
+  await page.getByTestId('cert-issue-reason').fill('Family relocation');
+  await page.getByTestId('cert-issue-submit').click();
+  await expect(page.getByTestId('cert-issue-result')).toBeVisible({ timeout: 60_000 });
+
+  // The withdrawal stands: the enrolment is still 'left' on the same date, now with its certificate.
+  const { data: enrolment } = await admin.from('enrolment').select('status, left_on, tc_issued_at').eq('student_id', aliId).single();
+  expect(enrolment!.status).toBe('left');
+  expect(enrolment!.left_on).toBe(today);
+  expect(enrolment!.tc_issued_at).not.toBeNull();
+  const { data: issue } = await admin.from('certificate_issue').select('status, payload_snapshot').eq('student_id', aliId).single();
+  expect(issue!.status).toBe('issued');
+  const values = (issue!.payload_snapshot as { values: Record<string, string> }).values;
+  expect(values['enrolment.left_on']).toBe(today.split('-').reverse().join('-'));
+
+  // An enrolled student's page links here too, with that student chosen.
+  const { data: zoya } = await admin.from('student').select('id, gr_number').eq('name_en', 'Zoya Sheikh').eq('campus_id', (await admin.from('student').select('campus_id').eq('id', aliId).single()).data!.campus_id).single();
+  await page.goto(`/students/${zoya!.id}`);
+  await page.getByTestId('student-certificate-links').getByTestId('issue-tc-link').click();
+  await expect(page.getByTestId('cert-issue-student-summary')).toContainText(zoya!.gr_number);
+  await expect(page.getByTestId('cert-issue-leaving-date')).toBeVisible();
 });

@@ -51,3 +51,17 @@ Database functions: `session_switch_check(session)` and `set_current_session(ses
 
 Roll numbers are whole numbers from 1 to 9999. A principal sets them in their own campus, a class
 teacher in their own section, the owner anywhere.
+
+## When a student leaves: withdrawal and the Transfer Certificate
+
+A student leaves the roll in one of two ways, and either order works.
+
+**Certificate first.** `issue_transfer_certificate()` on an enrolled student sets that enrolment to `transferred` from the leaving date. A promoted student has a second active enrolment (last year's row, or next year's made ahead of the switch); the certificate closes those too (`left`), as a withdrawal does. Before this they stayed active, so the student reappeared on a class list as soon as the certificate was issued.
+
+**Withdrawal first.** Students, Withdraw sets every active enrolment to `left`. The certificate can still be issued afterwards, from the student's own page or from Certificates, Issue, where withdrawn students without a certificate are listed after the enrolled ones. It is issued on the class the student left from and carries the leaving date of the withdrawal; the screen shows that date and does not ask for another. The withdrawal itself is not changed. The dues gate, the role and campus checks, the serial register and the one-original rule are the same as for an enrolled student.
+
+Which row a withdrawn student "left from" is answered in one place, `app.fn_withdrawn_enrolment_id(student)`: the `left` row whose school year holds the leaving date, else the latest year. A row made ahead for next year and never attended is therefore not it. `enrolment.is_withdrawn_from` is the same answer as a list filter, the counterpart of `is_current`.
+
+**Cancelling or voiding a certificate** puts back what issuing it changed (`app.fn_undo_transfer_certificate`): a student who was enrolled is enrolled again, with the other rows the certificate closed; a student who was withdrawn before the certificate, or has been withdrawn since, stays withdrawn.
+
+Migration `20270122030000_audit_tc_after_withdrawal.sql`, tests `supabase/tests/database/audit_tc_after_withdrawal.test.sql` and `e2e/transfer-certificate-issuance.spec.ts`.
