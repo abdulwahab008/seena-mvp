@@ -254,7 +254,7 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
 
       {/* Success / Error Messages */}
       {successMessage && (
-        <div className="p-3 rounded-md bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-800 text-green-800 dark:text-green-300 text-sm">
+        <div className="p-3 rounded-md bg-success-muted border border-success/30 text-success text-sm">
           {successMessage}
         </div>
       )}
@@ -353,7 +353,7 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
                       <div className="font-semibold text-foreground flex items-center gap-1.5">
                         {ev.title}
                         {ev.hijri_label && (
-                          <span className="text-[11px] px-1.5 py-0.5 rounded font-normal bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300">
+                          <span className="text-[11px] px-1.5 py-0.5 rounded font-normal bg-warning-muted text-warning">
                             {ev.hijri_label}
                           </span>
                         )}
@@ -366,11 +366,11 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold uppercase tracking-wider ${
                           ev.event_type === 'holiday'
-                            ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300'
+                            ? 'bg-destructive-muted text-destructive'
                             : ev.event_type === 'exam'
-                            ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300'
+                            ? 'bg-info-muted text-info'
                             : ev.event_type === 'ptm'
-                            ? 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300'
+                            ? 'bg-primary-muted text-primary'
                             : 'bg-muted text-muted-foreground'
                         }`}
                       >
@@ -400,7 +400,7 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
                     <td className="px-4 py-3">
                       <div className="flex flex-col gap-1">
                         {ev.is_override ? (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-primary-muted text-primary">
                             ⚡ Campus Override (AC 2)
                           </span>
                         ) : (
@@ -414,7 +414,7 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
                           </span>
                         )}
                         {isRetroactiveHoliday && (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-amber-50 text-amber-800 dark:bg-amber-900/20 dark:text-amber-400">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-warning-muted text-warning">
                             Retroactive Holiday
                           </span>
                         )}

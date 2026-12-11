@@ -191,7 +191,7 @@ export function FallbackChainsDesk({
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border pb-5">
         <div>
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+            <div className="p-2 rounded-lg bg-primary/10 text-primary">
               <Route className="w-5 h-5" />
             </div>
             <h1 className="text-xl font-bold tracking-tight text-foreground">
@@ -211,7 +211,7 @@ export function FallbackChainsDesk({
             disabled={isScanning}
             className="text-xs"
           >
-            <Clock className="w-3.5 h-3.5 mr-1 text-amber-600" />
+            <Clock className="w-3.5 h-3.5 mr-1 text-warning" />
             {isScanning ? 'Scanning...' : 'Scan Timeouts'}
           </Button>
 
@@ -221,7 +221,7 @@ export function FallbackChainsDesk({
             onClick={() => setIsOptOutModalOpen(true)}
             className="text-xs"
           >
-            <ShieldAlert className="w-3.5 h-3.5 mr-1 text-rose-600" />
+            <ShieldAlert className="w-3.5 h-3.5 mr-1 text-destructive" />
             Capture Opt-Out
           </Button>
 
@@ -242,7 +242,7 @@ export function FallbackChainsDesk({
       </div>
 
       {scanMessage && (
-        <div className="p-3 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900 rounded-md text-xs text-blue-900 dark:text-blue-200 flex items-center justify-between">
+        <div className="p-3 bg-info-muted border border-info/30 rounded-md text-xs text-info flex items-center justify-between">
           <span>{scanMessage}</span>
           <button onClick={() => setScanMessage(null)} className="text-xs font-bold">✕</button>
         </div>
@@ -309,11 +309,11 @@ export function FallbackChainsDesk({
                       {chain.message_class}
                     </span>
                     {chain.is_active ? (
-                      <span className="text-[10px] bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 px-2 py-0.5 rounded-full font-semibold flex items-center gap-1">
+                      <span className="text-[10px] bg-success-muted text-success px-2 py-0.5 rounded-full font-semibold flex items-center gap-1">
                         <CheckCircle2 className="w-2.5 h-2.5" /> Active
                       </span>
                     ) : (
-                      <span className="text-[10px] bg-zinc-200 text-zinc-700 px-2 py-0.5 rounded-full">
+                      <span className="text-[10px] bg-muted text-foreground px-2 py-0.5 rounded-full">
                         Inactive
                       </span>
                     )}
@@ -434,14 +434,14 @@ export function FallbackChainsDesk({
                                 <div
                                   className={`px-2 py-0.5 rounded text-[10px] border font-mono flex items-center gap-1 ${
                                     att.status === 'delivered'
-                                      ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 text-emerald-800 dark:text-emerald-300'
+                                      ? 'bg-success-muted border-success/30 text-success'
                                       : att.status === 'undelivered' || att.status === 'failed'
-                                      ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 text-rose-800 dark:text-rose-300'
+                                      ? 'bg-destructive-muted border-destructive/30 text-destructive'
                                       : att.status === 'timeout'
-                                      ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 text-amber-800 dark:text-amber-300'
+                                      ? 'bg-warning-muted border-warning/30 text-warning'
                                       : att.status === 'skipped'
-                                      ? 'bg-zinc-100 dark:bg-zinc-800 border-zinc-300 text-zinc-600 line-through'
-                                      : 'bg-blue-50 dark:bg-blue-950/40 border-blue-300 text-blue-800'
+                                      ? 'bg-muted border-border text-muted-foreground line-through'
+                                      : 'bg-info-muted border-info/30 text-info'
                                   }`}
                                 >
                                   <span>#{att.attempt_number} {att.channel}: {att.status}</span>
@@ -460,12 +460,12 @@ export function FallbackChainsDesk({
                           <span
                             className={`px-2 py-0.5 rounded-full font-semibold text-[10px] ${
                               msg.final_status === 'delivered'
-                                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                                ? 'bg-success-muted text-success'
                                 : msg.final_status === 'exhausted'
-                                ? 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300'
+                                ? 'bg-primary-muted text-primary'
                                 : msg.final_status === 'failed'
-                                ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
-                                : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                                ? 'bg-destructive-muted text-destructive'
+                                : 'bg-warning-muted text-warning'
                             }`}
                           >
                             {msg.final_status || msg.status}
@@ -473,7 +473,7 @@ export function FallbackChainsDesk({
                         </td>
                         <td className="p-3">
                           <div className="font-mono font-semibold flex items-center gap-1">
-                            <Coins className="w-3 h-3 text-amber-600" />
+                            <Coins className="w-3 h-3 text-warning" />
                             {totalCost} paisa ({(totalCost / 100).toFixed(2)} PKR)
                           </div>
                           <div className="text-[10px] text-muted-foreground">
@@ -540,7 +540,7 @@ export function FallbackChainsDesk({
                         {o.recipient_phone || o.recipient_email || 'N/A'}
                       </td>
                       <td className="p-3">
-                        <span className="px-2 py-0.5 rounded font-mono uppercase text-[10px] bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 font-bold">
+                        <span className="px-2 py-0.5 rounded font-mono uppercase text-[10px] bg-destructive-muted text-destructive font-bold">
                           {o.channel}
                         </span>
                       </td>
@@ -555,7 +555,7 @@ export function FallbackChainsDesk({
                           size="sm"
                           variant="ghost"
                           onClick={() => handleRemoveOptOut(o.id)}
-                          className="text-rose-600 hover:text-rose-700 h-6 px-2 text-xs"
+                          className="text-destructive hover:text-destructive h-6 px-2 text-xs"
                         >
                           <Trash2 className="w-3 h-3 mr-1" /> Unblock
                         </Button>
@@ -581,7 +581,7 @@ export function FallbackChainsDesk({
           </p>
 
           {simResult && (
-            <div className="mb-4 p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 rounded text-xs text-emerald-900 dark:text-emerald-200">
+            <div className="mb-4 p-3 bg-success-muted border border-success/30 rounded text-xs text-success">
               {simResult}
             </div>
           )}
@@ -641,7 +641,7 @@ export function FallbackChainsDesk({
       >
         <form onSubmit={handleSaveChain} className="space-y-4 pt-2">
           {chainError && (
-            <div className="p-2.5 rounded bg-rose-50 dark:bg-rose-950/40 border border-rose-200 text-xs text-rose-700">
+            <div className="p-2.5 rounded bg-destructive-muted border border-destructive/30 text-xs text-destructive">
               {chainError}
             </div>
           )}
@@ -744,7 +744,7 @@ export function FallbackChainsDesk({
       >
         <form onSubmit={handleSaveOptOut} className="space-y-4 pt-2">
           {optOutError && (
-            <div className="p-2.5 rounded bg-rose-50 dark:bg-rose-950/40 border border-rose-200 text-xs text-rose-700">
+            <div className="p-2.5 rounded bg-destructive-muted border border-destructive/30 text-xs text-destructive">
               {optOutError}
             </div>
           )}

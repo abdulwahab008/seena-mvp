@@ -238,7 +238,7 @@ export function OutboxDesk({
         <div className="rounded-lg border bg-card p-4 shadow-sm">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium uppercase">Queued</span>
-            <Clock className="h-4 w-4 text-blue-500" />
+            <Clock className="h-4 w-4 text-info" />
           </div>
           <p className="mt-2 text-2xl font-bold text-foreground">{stats.queued}</p>
         </div>
@@ -246,7 +246,7 @@ export function OutboxDesk({
         <div className="rounded-lg border bg-card p-4 shadow-sm">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium uppercase">Claimed</span>
-            <Radio className="h-4 w-4 text-amber-500" />
+            <Radio className="h-4 w-4 text-warning" />
           </div>
           <p className="mt-2 text-2xl font-bold text-foreground">{stats.claimed}</p>
         </div>
@@ -254,7 +254,7 @@ export function OutboxDesk({
         <div className="rounded-lg border bg-card p-4 shadow-sm">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium uppercase">Sending</span>
-            <Send className="h-4 w-4 text-indigo-500" />
+            <Send className="h-4 w-4 text-primary" />
           </div>
           <p className="mt-2 text-2xl font-bold text-foreground">{stats.sending}</p>
         </div>
@@ -262,7 +262,7 @@ export function OutboxDesk({
         <div className="rounded-lg border bg-card p-4 shadow-sm">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium uppercase">Delivered</span>
-            <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+            <CheckCircle2 className="h-4 w-4 text-success" />
           </div>
           <p className="mt-2 text-2xl font-bold text-foreground">{stats.delivered}</p>
         </div>
@@ -270,7 +270,7 @@ export function OutboxDesk({
         <div className="rounded-lg border bg-card p-4 shadow-sm">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium uppercase">Unknown (Timeout)</span>
-            <AlertTriangle className="h-4 w-4 text-amber-600" />
+            <AlertTriangle className="h-4 w-4 text-warning" />
           </div>
           <p className="mt-2 text-2xl font-bold text-foreground">{stats.unknown}</p>
         </div>
@@ -278,7 +278,7 @@ export function OutboxDesk({
         <div className="rounded-lg border bg-card p-4 shadow-sm">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium uppercase">Failed</span>
-            <AlertTriangle className="h-4 w-4 text-red-500" />
+            <AlertTriangle className="h-4 w-4 text-destructive" />
           </div>
           <p className="mt-2 text-2xl font-bold text-foreground">{stats.failed}</p>
         </div>
@@ -346,7 +346,7 @@ export function OutboxDesk({
                       </div>
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">
-                      <span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold uppercase bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200">
+                      <span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold uppercase bg-muted text-foreground">
                         {m.channel}
                       </span>
                     </td>
@@ -363,16 +363,16 @@ export function OutboxDesk({
                       <span
                         className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${
                           m.status === 'delivered'
-                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-400'
+                            ? 'bg-success-muted text-success'
                             : m.status === 'queued'
-                            ? 'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-400'
+                            ? 'bg-info-muted text-info'
                             : m.status === 'claimed'
-                            ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-400'
+                            ? 'bg-warning-muted text-warning'
                             : m.status === 'unknown'
-                            ? 'bg-orange-100 text-orange-800 dark:bg-orange-950/60 dark:text-orange-400'
+                            ? 'bg-warning-muted text-warning'
                             : m.status === 'failed'
-                            ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-400'
-                            : 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-300'
+                            ? 'bg-destructive-muted text-destructive'
+                            : 'bg-muted text-foreground'
                         }`}
                       >
                         {m.status}
@@ -464,7 +464,7 @@ export function OutboxDesk({
                         </div>
                       )}
                       {att.error_code && (
-                        <div className="mt-1 text-xs text-rose-600 dark:text-rose-400">
+                        <div className="mt-1 text-xs text-destructive">
                           {att.error_code}: {att.error_message}
                         </div>
                       )}
@@ -477,7 +477,7 @@ export function OutboxDesk({
                               setResolveAttemptId(att.id);
                               setResolveRef(att.provider_ref || 'JAZZ-DLR-AUTO-01');
                             }}
-                            className="h-7 text-xs text-amber-700 dark:text-amber-400 border-amber-300"
+                            className="h-7 text-xs text-warning border-warning/30"
                           >
                             Resolve Status via Aggregator Lookup
                           </Button>

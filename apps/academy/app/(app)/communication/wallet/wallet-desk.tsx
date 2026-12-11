@@ -134,8 +134,8 @@ export function WalletDesk({
         <div
           className={`p-3 rounded-md text-sm ${
             notice.type === 'success'
-              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-              : 'bg-rose-50 text-rose-800 border border-rose-200'
+              ? 'bg-success-muted text-success border border-success/30'
+              : 'bg-destructive-muted text-destructive border border-destructive/30'
           }`}
         >
           {notice.text}
@@ -162,10 +162,10 @@ export function WalletDesk({
             <span
               className={`inline-flex items-center px-2 py-0.5 rounded-full font-medium ${
                 balancePaisa > 100000
-                  ? 'bg-emerald-100 text-emerald-800'
+                  ? 'bg-success-muted text-success'
                   : balancePaisa > 20000
-                  ? 'bg-amber-100 text-amber-800'
-                  : 'bg-rose-100 text-rose-800'
+                  ? 'bg-warning-muted text-warning'
+                  : 'bg-destructive-muted text-destructive'
               }`}
             >
               {balancePaisa > 100000 ? 'Healthy Balance' : balancePaisa > 20000 ? 'Low Credit' : 'Critical / Empty'}
@@ -312,7 +312,7 @@ export function WalletDesk({
                   </td>
                   <td className="p-3 font-medium capitalize">{rc.network}</td>
                   <td className="p-3 font-mono font-semibold">{rc.rate_paisa} paisa</td>
-                  <td className="p-3 font-mono text-emerald-600 font-bold">
+                  <td className="p-3 font-mono text-success font-bold">
                     PKR {(rc.rate_paisa / 100).toFixed(2)} / unit
                   </td>
                   <td className="p-3 text-muted-foreground">{rc.effective_from}</td>
@@ -355,14 +355,14 @@ export function WalletDesk({
                     <td className="p-3 font-semibold uppercase">{item.channel}</td>
                     <td className="p-3 font-medium">{item.units}</td>
                     <td className="p-3 font-mono">{item.cost_paisa}</td>
-                    <td className="p-3 font-mono text-emerald-600 font-bold">
+                    <td className="p-3 font-mono text-success font-bold">
                       PKR {(item.cost_paisa / 100).toFixed(2)}
                     </td>
                     <td className="p-3 font-mono text-muted-foreground">
                       {item.conversation_id || '—'}
                     </td>
                     <td className="p-3">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-100 text-emerald-800">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-success-muted text-success">
                         {item.status}
                       </span>
                     </td>
@@ -404,8 +404,8 @@ export function WalletDesk({
                       <span
                         className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase ${
                           t.txn_type === 'top_up'
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : 'bg-rose-100 text-rose-800'
+                            ? 'bg-success-muted text-success'
+                            : 'bg-destructive-muted text-destructive'
                         }`}
                       >
                         {t.txn_type}

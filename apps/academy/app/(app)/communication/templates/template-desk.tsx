@@ -441,10 +441,10 @@ export function TemplateDesk({
                   <div>
                     <h3 className="font-semibold text-base leading-snug">{t.name}</h3>
                     <div className="flex items-center gap-2 mt-1">
-                      <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 rounded">
+                      <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 bg-info-muted text-info rounded">
                         {t.category}
                       </span>
-                      <span className="text-[10px] font-medium px-2 py-0.5 bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 rounded capitalize">
+                      <span className="text-[10px] font-medium px-2 py-0.5 bg-muted text-foreground rounded capitalize">
                         {t.audience_entity}
                       </span>
                     </div>
@@ -453,8 +453,8 @@ export function TemplateDesk({
                     <span
                       className={`text-[11px] font-semibold px-2 py-0.5 rounded-full flex items-center gap-1 ${
                         latest.is_published
-                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                          : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                          ? 'bg-success-muted text-success'
+                          : 'bg-warning-muted text-warning'
                       }`}
                     >
                       {latest.is_published ? (
@@ -484,8 +484,8 @@ export function TemplateDesk({
                           <span
                             className={
                               segEn.isUcs2
-                                ? 'text-amber-600 font-bold'
-                                : 'text-slate-600 dark:text-slate-400'
+                                ? 'text-warning font-bold'
+                                : 'text-muted-foreground'
                             }
                           >
                             {segEn.length} chars · {segEn.segments} SMS seg ({segEn.isUcs2 ? 'UCS-2' : 'GSM-7'})
@@ -499,8 +499,8 @@ export function TemplateDesk({
 
                     {/* Urdu Body Snippet (if present) */}
                     {latest.body_ur && (
-                      <div className="p-2.5 rounded bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/50 dark:border-emerald-800/40 text-xs">
-                        <div className="flex items-center justify-between text-[10px] text-emerald-700 dark:text-emerald-400 font-semibold mb-1">
+                      <div className="p-2.5 rounded bg-success-muted/50 border border-success/50 text-xs">
+                        <div className="flex items-center justify-between text-[10px] text-success font-semibold mb-1">
                           <span>اردو (NASTALIQ)</span>
                           {segUr && (
                             <span className="font-bold">
@@ -682,7 +682,7 @@ export function TemplateDesk({
               <label className="text-xs font-semibold text-foreground">English Body *</label>
               <span
                 className={`text-[11px] font-mono ${
-                  createSegEn.isUcs2 ? 'text-amber-600 font-semibold' : 'text-muted-foreground'
+                  createSegEn.isUcs2 ? 'text-warning font-semibold' : 'text-muted-foreground'
                 }`}
               >
                 {createSegEn.length} chars · {createSegEn.segments} segment{createSegEn.segments === 1 ? '' : 's'} (
@@ -704,7 +704,7 @@ export function TemplateDesk({
           <div>
             <div className="flex items-center justify-between mb-1">
               <label className="text-xs font-semibold text-foreground">Urdu Body (Nastaliq or Roman-Urdu)</label>
-              <span className="text-[11px] font-mono text-emerald-700 dark:text-emerald-400">
+              <span className="text-[11px] font-mono text-success">
                 {createSegUr.length} chars · {createSegUr.segments} segment{createSegUr.segments === 1 ? '' : 's'} (
                 {createSegUr.isUcs2 ? 'UCS-2' : 'GSM-7'})
               </span>
@@ -768,11 +768,11 @@ export function TemplateDesk({
                       <div className="flex items-center gap-2">
                         <span className="font-bold text-xs">Version {v.version_no}</span>
                         {v.is_published ? (
-                          <span className="text-[10px] bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-semibold px-2 py-0.5 rounded-full flex items-center gap-1">
+                          <span className="text-[10px] bg-success-muted text-success font-semibold px-2 py-0.5 rounded-full flex items-center gap-1">
                             <CheckCircle2 className="w-2.5 h-2.5" /> Published
                           </span>
                         ) : (
-                          <span className="text-[10px] bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 font-semibold px-2 py-0.5 rounded-full flex items-center gap-1">
+                          <span className="text-[10px] bg-warning-muted text-warning font-semibold px-2 py-0.5 rounded-full flex items-center gap-1">
                             <AlertTriangle className="w-2.5 h-2.5" /> Draft
                           </span>
                         )}
@@ -794,7 +794,7 @@ export function TemplateDesk({
                             size="sm"
                             variant="default"
                             onClick={() => handlePublish(v.id)}
-                            className="h-6 text-[11px] px-2 bg-emerald-600 hover:bg-emerald-700 text-white"
+                            className="h-6 text-[11px] px-2 bg-success hover:bg-success/90 text-success-foreground"
                           >
                             Publish
                           </Button>
@@ -807,7 +807,7 @@ export function TemplateDesk({
                     {v.body_ur && (
                       <p
                         dir="rtl"
-                        className="text-xs font-serif text-right text-muted-foreground bg-emerald-50/30 dark:bg-emerald-950/20 p-2 rounded"
+                        className="text-xs font-serif text-right text-muted-foreground bg-success-muted/30 p-2 rounded"
                       >
                         {v.body_ur}
                       </p>
@@ -882,7 +882,7 @@ export function TemplateDesk({
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="text-xs font-semibold">Urdu Body</label>
-                    <span className="text-[10px] font-mono text-emerald-700 dark:text-emerald-400">
+                    <span className="text-[10px] font-mono text-success">
                       {versionSegUr.length} chars · {versionSegUr.segments} seg
                     </span>
                   </div>
@@ -937,8 +937,8 @@ export function TemplateDesk({
         >
           <div className="space-y-4 pt-1 max-h-[75vh] overflow-y-auto pr-1">
             {previewError && (
-              <div className="p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs rounded-md flex items-start gap-2">
-                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
+              <div className="p-3 bg-warning-muted border border-warning/30 text-warning text-xs rounded-md flex items-start gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-warning" />
                 <div>
                   <strong className="font-semibold">AC 3 Enforced: </strong>
                   {previewError}
@@ -1018,7 +1018,7 @@ export function TemplateDesk({
                 dir={previewLang === 'ur' ? 'rtl' : 'ltr'}
                 className={`p-3 rounded-md border min-h-[70px] text-xs leading-relaxed ${
                   renderedPreview
-                    ? 'bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-850 text-foreground'
+                    ? 'bg-success-muted/50 border-success/30 text-foreground'
                     : 'bg-muted/40 border-dashed border-border text-muted-foreground flex items-center justify-center'
                 } ${previewLang === 'ur' ? 'font-serif text-right text-[13px]' : 'font-mono'}`}
               >

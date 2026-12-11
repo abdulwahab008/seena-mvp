@@ -38,7 +38,7 @@ export default async function PayrollRunDetailPage({
   return (
     <div className="space-y-6">
       {skipped.length > 0 && run.status === 'draft' && (
-        <p className="rounded-md border border-amber-400 bg-amber-50 p-3 text-sm text-amber-900" data-testid="payroll-skipped-staff">
+        <p className="rounded-md border border-warning bg-warning-muted p-3 text-sm text-warning" data-testid="payroll-skipped-staff">
           Not in this run because they have no salary structure: {skipped.map((s) => `${s.full_name} (${s.employee_code})`).join(', ')}. Set one under{' '}
           <Link href="/payroll/structures" className="font-medium underline">
             Payroll → Salary structures

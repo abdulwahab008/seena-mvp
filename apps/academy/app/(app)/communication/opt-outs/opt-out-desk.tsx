@@ -140,8 +140,8 @@ export function OptOutDesk({
         <div
           className={`p-3 rounded-md text-sm ${
             notice.type === 'success'
-              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-              : 'bg-rose-50 text-rose-800 border border-rose-200'
+              ? 'bg-success-muted text-success border border-success/30'
+              : 'bg-destructive-muted text-destructive border border-destructive/30'
           }`}
         >
           {notice.text}
@@ -152,7 +152,7 @@ export function OptOutDesk({
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <div className="p-4 rounded-lg border bg-card text-card-foreground shadow-sm">
           <div className="text-xs font-medium text-muted-foreground">Active Suppressed Numbers</div>
-          <div className="text-2xl font-bold text-rose-600 mt-1">{optOutList.length}</div>
+          <div className="text-2xl font-bold text-destructive mt-1">{optOutList.length}</div>
           <div className="text-xs text-muted-foreground mt-0.5">Marketing campaigns skip</div>
         </div>
         <div className="p-4 rounded-lg border bg-card text-card-foreground shadow-sm">
@@ -167,7 +167,7 @@ export function OptOutDesk({
         </div>
         <div className="p-4 rounded-lg border bg-card text-card-foreground shadow-sm">
           <div className="text-xs font-medium text-muted-foreground">Transactional Shield</div>
-          <div className="text-2xl font-bold text-emerald-600 mt-1">100% Active</div>
+          <div className="text-2xl font-bold text-success mt-1">100% Active</div>
           <div className="text-xs text-muted-foreground mt-0.5">Fee & Attendance exempt</div>
         </div>
       </div>
@@ -208,7 +208,7 @@ export function OptOutDesk({
             <button
               type="submit"
               disabled={isSimulating}
-              className="w-full rounded bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium py-2 transition-colors disabled:opacity-50"
+              className="w-full rounded bg-destructive hover:bg-destructive/90 text-destructive-foreground text-xs font-medium py-2 transition-colors disabled:opacity-50"
             >
               {isSimulating ? 'Processing...' : 'Simulate Inbound SMS'}
             </button>
@@ -278,7 +278,7 @@ export function OptOutDesk({
                   <tr key={item.id} className="hover:bg-muted/20">
                     <td className="p-3 font-mono font-medium text-foreground">{item.recipient_phone}</td>
                     <td className="p-3 font-semibold uppercase">{item.channel}</td>
-                    <td className="p-3 text-rose-700 font-medium">{item.reason}</td>
+                    <td className="p-3 text-destructive font-medium">{item.reason}</td>
                     <td className="p-3">
                       <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-muted text-muted-foreground">
                         {item.source}
@@ -372,8 +372,8 @@ export function OptOutDesk({
                       <span
                         className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase ${
                           a.action === 'resubscribe'
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : 'bg-rose-100 text-rose-800'
+                            ? 'bg-success-muted text-success'
+                            : 'bg-destructive-muted text-destructive'
                         }`}
                       >
                         {a.action}

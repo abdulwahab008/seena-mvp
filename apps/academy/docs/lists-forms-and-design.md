@@ -268,6 +268,23 @@ A main button is `<Button>`, which is the brand colour (`bg-primary`). Do not gi
 own `bg-indigo-600` or `bg-blue-600`. Status colours come from the tokens (`success`, `warning`,
 `destructive`, `info`), through `<Badge variant=…>` where one fits.
 
+Use the tokens, not Tailwind's palette, for every colour:
+
+| Instead of | Write |
+| --- | --- |
+| `text-slate-500`, `text-gray-600` | `text-muted-foreground` |
+| `text-slate-900` | `text-foreground` |
+| `border-slate-200`, `divide-gray-200` | `border-border`, `divide-border` |
+| `bg-white` | `bg-card` |
+| `bg-slate-50`, `bg-gray-100` | `bg-muted` |
+| `text-emerald-700`, `bg-emerald-50`, `bg-emerald-600 text-white` | `text-success`, `bg-success-muted`, `bg-success text-success-foreground` |
+| the same in rose/red, amber/orange, blue/sky, indigo/purple | `destructive`, `warning`, `info`, `primary` |
+| `focus:ring-indigo-500` | `focus:ring-ring` |
+
+A token already has its dark-mode value, so no `dark:` colour is needed beside it. Payroll and
+Communication were moved over in one pass (about 1,200 classes, by a script with the table
+above, compared page by page in screenshots before and after) and the guard test keeps them so.
+
 ## What the guard test checks
 
 `lib/design-rules.test.ts` fails, naming the file and line, on:
@@ -279,7 +296,8 @@ own `bg-indigo-600` or `bg-blue-600`. Status colours come from the tokens (`succ
 - a `<form method="get">` without `<AutoSubmit />` that is not on the short list of exceptions;
 - a page that reads 100 rows or more with `.limit(n)` and has no `<LatestOnlyNote>`;
 - a GR number box on a staff screen that is a plain `<Input>` or a `SpecForm` field without
-  `type: 'student'`.
+  `type: 'student'`;
+- a raw palette colour (`text-emerald-700`, `bg-rose-50`...) in Payroll or Communication.
 
 ## Not done yet
 
@@ -289,5 +307,5 @@ own `bg-indigo-600` or `bg-blue-600`. Status colours come from the tokens (`succ
 - Forms are still built four ways (react-hook-form, `SpecForm`, `ActionForm`, and plain state).
   Messages under fields are in the react-hook-form forms and the Add staff dialog; `SpecForm`
   and `ActionForm` show the server's one message under the form.
-- Payroll and Communication screens still use raw palette colours for text, borders and chips
-  (about 1,000 class names). Only their buttons were moved to the brand colour.
+- Outside Payroll and Communication about 590 raw palette colours remain (the parent portal,
+  Admissions, Academic setup and Attendance have the most).

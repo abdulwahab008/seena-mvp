@@ -290,7 +290,7 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
       </div>
 
       {successMessage && (
-        <div className="p-4 rounded-md bg-green-500/10 border border-green-500/20 text-green-700 dark:text-green-300 text-sm">
+        <div className="p-4 rounded-md bg-success/10 border border-success/20 text-success text-sm">
           {successMessage}
         </div>
       )}
@@ -362,7 +362,7 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
                     </td>
                     <td className="px-4 py-3">
                       {circ.circular_audience.length === 0 ? (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-info-muted text-info">
                           All Campus Students
                         </span>
                       ) : (
@@ -370,7 +370,7 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
                           {circ.circular_audience.map((aud) => (
                             <span
                               key={aud.id}
-                              className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-purple-100 dark:bg-purple-900/30 text-purple-800 dark:text-purple-300"
+                              className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-primary-muted text-primary"
                             >
                               {aud.message_segment?.name || 'Segment'}
                             </span>
@@ -382,7 +382,7 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
                       <div>{formatDatePk(circ.publish_at)}</div>
                       <div className="text-xs text-muted-foreground">
                         {formatTimePk(circ.publish_at)}
-                        {isFuture && <span className="ml-1 text-amber-600 font-semibold">(Scheduled)</span>}
+                        {isFuture && <span className="ml-1 text-warning font-semibold">(Scheduled)</span>}
                       </div>
                     </td>
                     <td className="px-4 py-3">
@@ -415,11 +415,11 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
                       <span
                         className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wider ${
                           circ.status === 'published'
-                            ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300'
+                            ? 'bg-success-muted text-success'
                             : circ.status === 'draft'
-                            ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300'
+                            ? 'bg-warning-muted text-warning'
                             : circ.status === 'unpublished'
-                            ? 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300'
+                            ? 'bg-warning-muted text-warning'
                             : 'bg-muted text-muted-foreground'
                         }`}
                       >
@@ -442,7 +442,7 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
                             variant="outline"
                             size="sm"
                             onClick={() => handleTogglePublish(circ)}
-                            className="text-xs text-orange-600 hover:text-orange-700"
+                            className="text-xs text-warning hover:text-warning"
                           >
                             Unpublish
                           </Button>
@@ -451,7 +451,7 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
                             variant="outline"
                             size="sm"
                             onClick={() => handleTogglePublish(circ)}
-                            className="text-xs text-green-600 hover:text-green-700"
+                            className="text-xs text-success hover:text-success"
                           >
                             Publish Now
                           </Button>
@@ -701,15 +701,15 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
                       {statsData.stats?.total_targeted_guardians ?? 0}
                     </div>
                   </div>
-                  <div className="p-3 bg-green-50 dark:bg-green-950/20 rounded-lg border border-green-200 dark:border-green-800">
-                    <div className="text-xs text-green-700 dark:text-green-300 font-medium">Read Receipts</div>
-                    <div id="stat-read-count" className="text-lg font-bold text-green-700 dark:text-green-300 mt-1">
+                  <div className="p-3 bg-success-muted rounded-lg border border-success/30">
+                    <div className="text-xs text-success font-medium">Read Receipts</div>
+                    <div id="stat-read-count" className="text-lg font-bold text-success mt-1">
                       {statsData.stats?.read_guardians_count ?? 0}
                     </div>
                   </div>
-                  <div className="p-3 bg-amber-50 dark:bg-amber-950/20 rounded-lg border border-amber-200 dark:border-amber-800">
-                    <div className="text-xs text-amber-700 dark:text-amber-300 font-medium">Unread</div>
-                    <div id="stat-unread-count" className="text-lg font-bold text-amber-700 dark:text-amber-300 mt-1">
+                  <div className="p-3 bg-warning-muted rounded-lg border border-warning/30">
+                    <div className="text-xs text-warning font-medium">Unread</div>
+                    <div id="stat-unread-count" className="text-lg font-bold text-warning mt-1">
                       {statsData.stats?.unread_guardians_count ?? 0}
                     </div>
                   </div>
@@ -741,7 +741,7 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
                       id="export-feedback-message"
                       className={`p-2.5 rounded text-xs ${
                         exportFeedback.type === 'success'
-                          ? 'bg-green-50 text-green-800 dark:bg-green-900/30 dark:text-green-300 border border-green-200 dark:border-green-800'
+                          ? 'bg-success-muted text-success border border-success/30'
                           : 'bg-destructive/10 text-destructive border border-destructive/20'
                       }`}
                     >

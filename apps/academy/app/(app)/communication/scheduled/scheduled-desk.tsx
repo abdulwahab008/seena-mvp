@@ -325,14 +325,14 @@ export function ScheduledDesk({ initialData }: Props) {
           role="status"
           className={`fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-xl border px-4 py-3 shadow-lg transition-all ${
             toastMessage.type === 'success'
-              ? 'border-emerald-500/30 bg-emerald-950/90 text-emerald-200'
-              : 'border-rose-500/30 bg-rose-950/90 text-rose-200'
+              ? 'border-success/30 bg-success/90 text-success'
+              : 'border-destructive/30 bg-destructive/90 text-destructive'
           }`}
         >
           {toastMessage.type === 'success' ? (
-            <CheckCircle2 className="h-5 w-5 text-emerald-700" />
+            <CheckCircle2 className="h-5 w-5 text-success" />
           ) : (
-            <XCircle className="h-5 w-5 text-rose-700" />
+            <XCircle className="h-5 w-5 text-destructive" />
           )}
           <span className="text-sm font-medium">{toastMessage.text}</span>
         </div>
@@ -342,7 +342,7 @@ export function ScheduledDesk({ initialData }: Props) {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b pb-5">
         <div>
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-700 border border-indigo-500/20">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary border border-primary/20">
               <Clock className="h-5 w-5" />
             </div>
             <div>
@@ -396,12 +396,12 @@ export function ScheduledDesk({ initialData }: Props) {
               PTA Quiet Policy
             </span>
             {data.stats.isCurrentlyQuiet ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 px-2.5 py-0.5 text-xs font-medium text-amber-700">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-warning/10 border border-warning/30 px-2.5 py-0.5 text-xs font-medium text-warning">
                 <Moon className="h-3 w-3" />
                 Quiet Active
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-success/10 border border-success/30 px-2.5 py-0.5 text-xs font-medium text-success">
                 <Sun className="h-3 w-3" />
                 Sends Allowed
               </span>
@@ -423,7 +423,7 @@ export function ScheduledDesk({ initialData }: Props) {
             <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Scheduled Queue
             </span>
-            <span className="rounded-full bg-blue-500/10 px-2.5 py-0.5 text-xs font-medium text-blue-700">
+            <span className="rounded-full bg-info/10 px-2.5 py-0.5 text-xs font-medium text-info">
               {data.stats.scheduledCount} Ready
             </span>
           </div>
@@ -431,9 +431,9 @@ export function ScheduledDesk({ initialData }: Props) {
             {data.stats.totalCampaigns}
           </div>
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <span className="text-amber-700 font-medium">{data.stats.deferredQuietCount} deferred</span>
+            <span className="text-warning font-medium">{data.stats.deferredQuietCount} deferred</span>
             <span>•</span>
-            <span className="text-emerald-700 font-medium">{data.stats.dispatchedCount} dispatched</span>
+            <span className="text-success font-medium">{data.stats.dispatchedCount} dispatched</span>
           </div>
         </div>
 
@@ -445,7 +445,7 @@ export function ScheduledDesk({ initialData }: Props) {
             </span>
             <button
               onClick={() => setIsOverrideOpen(true)}
-              className="text-xs text-indigo-700 hover:text-indigo-800 font-medium"
+              className="text-xs text-primary hover:text-primary font-medium"
             >
               + Add Override
             </button>
@@ -466,9 +466,9 @@ export function ScheduledDesk({ initialData }: Props) {
             <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Emergency Bypasses
             </span>
-            <ShieldAlert className="h-4 w-4 text-rose-700" />
+            <ShieldAlert className="h-4 w-4 text-destructive" />
           </div>
-          <div className="text-2xl font-bold tracking-tight text-rose-700">
+          <div className="text-2xl font-bold tracking-tight text-destructive">
             {data.stats.emergencyBypassCount}
           </div>
           <p className="text-xs text-muted-foreground">
@@ -485,7 +485,7 @@ export function ScheduledDesk({ initialData }: Props) {
             onClick={() => setActiveTab('campaigns')}
             className={`pb-3 text-sm font-medium border-b-2 transition-colors ${
               activeTab === 'campaigns'
-                ? 'border-indigo-500 text-indigo-700 font-semibold'
+                ? 'border-primary text-primary font-semibold'
                 : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -496,7 +496,7 @@ export function ScheduledDesk({ initialData }: Props) {
             onClick={() => setActiveTab('bypass_logs')}
             className={`pb-3 text-sm font-medium border-b-2 transition-colors ${
               activeTab === 'bypass_logs'
-                ? 'border-indigo-500 text-indigo-700 font-semibold'
+                ? 'border-primary text-primary font-semibold'
                 : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -507,7 +507,7 @@ export function ScheduledDesk({ initialData }: Props) {
             onClick={() => setActiveTab('overrides')}
             className={`pb-3 text-sm font-medium border-b-2 transition-colors ${
               activeTab === 'overrides'
-                ? 'border-indigo-500 text-indigo-700 font-semibold'
+                ? 'border-primary text-primary font-semibold'
                 : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -562,7 +562,7 @@ export function ScheduledDesk({ initialData }: Props) {
                           <div className="flex items-center gap-2">
                             <span className="font-medium text-foreground">{c.title}</span>
                             {c.is_emergency && (
-                              <span className="inline-flex items-center gap-1 rounded bg-rose-500/20 border border-rose-500/30 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700">
+                              <span className="inline-flex items-center gap-1 rounded bg-destructive/20 border border-destructive/30 px-1.5 py-0.5 text-[10px] font-semibold text-destructive">
                                 <AlertTriangle className="h-3 w-3" />
                                 Emergency
                               </span>
@@ -596,24 +596,24 @@ export function ScheduledDesk({ initialData }: Props) {
                             </span>
                           )}
                           {c.status === 'scheduled' && (
-                            <span className="inline-flex items-center rounded-full bg-blue-500/10 border border-blue-500/30 px-2.5 py-0.5 text-xs font-medium text-blue-700">
+                            <span className="inline-flex items-center rounded-full bg-info/10 border border-info/30 px-2.5 py-0.5 text-xs font-medium text-info">
                               Scheduled
                             </span>
                           )}
                           {c.status === 'deferred_quiet_hours' && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 border border-amber-500/30 px-2.5 py-0.5 text-xs font-medium text-amber-700">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-warning/10 border border-warning/30 px-2.5 py-0.5 text-xs font-medium text-warning">
                               <Moon className="h-3 w-3" />
                               Deferred Quiet Hours
                             </span>
                           )}
                           {c.status === 'dispatching' && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-purple-500/10 border border-purple-500/30 px-2.5 py-0.5 text-xs font-medium text-purple-700 animate-pulse">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 border border-primary/30 px-2.5 py-0.5 text-xs font-medium text-primary animate-pulse">
                               <Send className="h-3 w-3" />
                               Dispatching
                             </span>
                           )}
                           {c.status === 'dispatched' && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-success/10 border border-success/30 px-2.5 py-0.5 text-xs font-medium text-success">
                               <CheckCircle2 className="h-3 w-3" />
                               Dispatched
                             </span>
@@ -624,7 +624,7 @@ export function ScheduledDesk({ initialData }: Props) {
                             </span>
                           )}
                         </td>
-                        <td className="px-5 py-4 font-mono text-xs text-amber-700/90">
+                        <td className="px-5 py-4 font-mono text-xs text-warning/90">
                           {deferredDate}
                         </td>
                         <td className="px-5 py-4 text-right">
@@ -634,7 +634,7 @@ export function ScheduledDesk({ initialData }: Props) {
                                 type="button"
                                 onClick={() => handleOpenDraft(c)}
                                 data-testid="open-draft"
-                                className="text-xs text-indigo-700 hover:text-indigo-800 font-medium"
+                                className="text-xs text-primary hover:text-primary font-medium"
                               >
                                 Open
                               </button>
@@ -642,7 +642,7 @@ export function ScheduledDesk({ initialData }: Props) {
                                 type="button"
                                 onClick={() => handleDiscardDraft(c.id)}
                                 data-testid="discard-draft"
-                                className="text-xs text-rose-700 hover:text-rose-800 font-medium"
+                                className="text-xs text-destructive hover:text-destructive font-medium"
                               >
                                 Discard
                               </button>
@@ -652,7 +652,7 @@ export function ScheduledDesk({ initialData }: Props) {
                             <button
                               type="button"
                               onClick={() => handleCancelCampaign(c.id)}
-                              className="text-xs text-rose-700 hover:text-rose-800 font-medium"
+                              className="text-xs text-destructive hover:text-destructive font-medium"
                             >
                               Cancel
                             </button>
@@ -674,14 +674,14 @@ export function ScheduledDesk({ initialData }: Props) {
           <div className="flex items-center justify-between border-b pb-3">
             <div>
               <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
-                <ShieldAlert className="h-5 w-5 text-rose-700" />
+                <ShieldAlert className="h-5 w-5 text-destructive" />
                 Quiet Hours Emergency Bypass Audit Log (PTA Section 7)
               </h3>
               <p className="text-xs text-muted-foreground mt-0.5">
                 Every emergency override logs the authorizing Principal, exact justification reason, and timestamp for telecommunications compliance audit.
               </p>
             </div>
-            <span className="rounded bg-rose-500/10 border border-rose-500/30 px-2.5 py-1 text-xs font-medium text-rose-700">
+            <span className="rounded bg-destructive/10 border border-destructive/30 px-2.5 py-1 text-xs font-medium text-destructive">
               {data.bypassLogs.length} Break-Glass Record(s)
             </span>
           </div>
@@ -712,12 +712,12 @@ export function ScheduledDesk({ initialData }: Props) {
                         {log.campaign_title}
                       </td>
                       <td className="px-4 py-3.5">
-                        <span className="inline-flex items-center rounded-md bg-indigo-500/10 border border-indigo-500/20 px-2 py-0.5 text-xs font-medium text-indigo-700 capitalize">
+                        <span className="inline-flex items-center rounded-md bg-primary/10 border border-primary/20 px-2 py-0.5 text-xs font-medium text-primary capitalize">
                           {log.approver_role}
                         </span>
                       </td>
                       <td className="px-4 py-3.5 text-foreground max-w-md">
-                        <span className="text-rose-700 font-medium">“{log.bypass_reason}”</span>
+                        <span className="text-destructive font-medium">“{log.bypass_reason}”</span>
                       </td>
                       <td className="px-4 py-3.5 font-mono text-xs text-muted-foreground">
                         {new Date(log.scheduled_at).toLocaleString('en-PK', {
@@ -726,7 +726,7 @@ export function ScheduledDesk({ initialData }: Props) {
                           timeStyle: 'short',
                         })}
                       </td>
-                      <td className="px-4 py-3.5 font-mono text-xs text-emerald-700">
+                      <td className="px-4 py-3.5 font-mono text-xs text-success">
                         {new Date(log.dispatched_at).toLocaleString('en-PK', {
                           timeZone: 'Asia/Karachi',
                           dateStyle: 'short',
@@ -734,7 +734,7 @@ export function ScheduledDesk({ initialData }: Props) {
                         })}
                       </td>
                       <td className="px-4 py-3.5">
-                        <span className="inline-flex items-center gap-1 rounded bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+                        <span className="inline-flex items-center gap-1 rounded bg-success/10 border border-success/30 px-2 py-0.5 text-[11px] font-medium text-success">
                           <CheckCircle2 className="h-3 w-3" />
                           PTA Compliant Audit Entry
                         </span>
@@ -782,13 +782,13 @@ export function ScheduledDesk({ initialData }: Props) {
                 <div key={ov.id} className="rounded-xl border border-border/80 bg-card p-4 shadow-sm space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="font-semibold text-foreground text-sm flex items-center gap-1.5">
-                      <Moon className="h-4 w-4 text-amber-700" />
+                      <Moon className="h-4 w-4 text-warning" />
                       {ov.name}
                     </span>
                     <button
                       type="button"
                       onClick={() => handleDeleteOverride(ov.id)}
-                      className="text-xs text-rose-700 hover:text-rose-800 font-medium"
+                      className="text-xs text-destructive hover:text-destructive font-medium"
                     >
                       Delete
                     </button>
@@ -802,13 +802,13 @@ export function ScheduledDesk({ initialData }: Props) {
                     </div>
                     <div className="flex items-center justify-between">
                       <span>Quiet Hours:</span>
-                      <span className="font-mono font-semibold text-amber-700">
+                      <span className="font-mono font-semibold text-warning">
                         {ov.quiet_start.slice(0, 5)} to {ov.quiet_end.slice(0, 5)} PKT
                       </span>
                     </div>
                   </div>
                   <div className="border-t pt-2 text-[11px] text-muted-foreground flex items-center gap-1">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" />
+                    <CheckCircle2 className="h-3.5 w-3.5 text-success" />
                     Overrides default 21:00–08:00 within range
                   </div>
                 </div>
@@ -829,7 +829,7 @@ export function ScheduledDesk({ initialData }: Props) {
           >
             <div className="flex items-center justify-between border-b pb-3">
               <div className="flex items-center gap-2.5">
-                <Clock className="h-5 w-5 text-indigo-700" />
+                <Clock className="h-5 w-5 text-primary" />
                 <h3 id="schedule-campaign-title" className="text-lg font-bold text-foreground">
                   Schedule Message Campaign
                 </h3>
@@ -846,8 +846,8 @@ export function ScheduledDesk({ initialData }: Props) {
 
             <form onSubmit={handleScheduleSubmit} className="space-y-4">
               {scheduleError && (
-                <div className="rounded-xl border border-rose-500/30 bg-rose-50 p-3 text-xs text-rose-700 flex items-start gap-2">
-                  <AlertTriangle className="h-4 w-4 shrink-0 text-rose-700 mt-0.5" />
+                <div className="rounded-xl border border-destructive/30 bg-destructive-muted p-3 text-xs text-destructive flex items-start gap-2">
+                  <AlertTriangle className="h-4 w-4 shrink-0 text-destructive mt-0.5" />
                   <span>{scheduleError}</span>
                 </div>
               )}
@@ -855,7 +855,7 @@ export function ScheduledDesk({ initialData }: Props) {
               {/* Title */}
               <div>
                 <label className="block text-xs font-medium text-foreground mb-1">
-                  Campaign Title <span className="text-rose-700">*</span>
+                  Campaign Title <span className="text-destructive">*</span>
                 </label>
                 <input aria-label="Campaign Title"
                   type="text"
@@ -863,7 +863,7 @@ export function ScheduledDesk({ initialData }: Props) {
                   placeholder="e.g. End of Term Parent Briefing"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                 />
               </div>
 
@@ -874,7 +874,7 @@ export function ScheduledDesk({ initialData }: Props) {
                   <select aria-label="Channel"
                     value={channel}
                     onChange={(e) => setChannel(e.target.value)}
-                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                   >
                     <option value="sms">SMS</option>
                     <option value="whatsapp">WhatsApp</option>
@@ -886,7 +886,7 @@ export function ScheduledDesk({ initialData }: Props) {
                   <select aria-label="Audience Segment"
                     value={segmentId}
                     onChange={(e) => setSegmentId(e.target.value)}
-                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                   >
                     <option value="">All Campus Students</option>
                     {data.segments.map((s) => (
@@ -901,7 +901,7 @@ export function ScheduledDesk({ initialData }: Props) {
               {/* Message Body */}
               <div>
                 <label className="block text-xs font-medium text-foreground mb-1">
-                  Message Body <span className="text-rose-700">*</span>
+                  Message Body <span className="text-destructive">*</span>
                 </label>
                 <textarea aria-label="Message Body"
                   required
@@ -909,21 +909,21 @@ export function ScheduledDesk({ initialData }: Props) {
                   placeholder="Enter message content..."
                   value={body}
                   onChange={(e) => setBody(e.target.value)}
-                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                 />
               </div>
 
               {/* Scheduled Date Time (PKT) */}
               <div>
                 <label className="block text-xs font-medium text-foreground mb-1">
-                  Scheduled Time (PKT) <span className="text-rose-700">*</span>
+                  Scheduled Time (PKT) <span className="text-destructive">*</span>
                 </label>
                 <input aria-label="Scheduled Time (PKT)"
                   type="datetime-local"
                   required
                   value={scheduledAt}
                   onChange={(e) => setScheduledAt(e.target.value)}
-                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm font-mono text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm font-mono text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                 />
               </div>
 
@@ -932,41 +932,41 @@ export function ScheduledDesk({ initialData }: Props) {
                 <div
                   className={`rounded-xl border p-3 text-xs flex items-start gap-2.5 ${
                     timeAnalysis.isPast
-                      ? 'border-rose-500/40 bg-rose-50 text-rose-700'
+                      ? 'border-destructive/40 bg-destructive-muted text-destructive'
                       : timeAnalysis.isQuiet
-                      ? 'border-amber-500/40 bg-amber-50 text-amber-700'
-                      : 'border-emerald-500/40 bg-emerald-50 text-emerald-700'
+                      ? 'border-warning/40 bg-warning-muted text-warning'
+                      : 'border-success/40 bg-success-muted text-success'
                   }`}
                 >
                   {timeAnalysis.isPast ? (
-                    <XCircle className="h-4 w-4 shrink-0 text-rose-700 mt-0.5" />
+                    <XCircle className="h-4 w-4 shrink-0 text-destructive mt-0.5" />
                   ) : timeAnalysis.isQuiet ? (
-                    <Moon className="h-4 w-4 shrink-0 text-amber-700 mt-0.5" />
+                    <Moon className="h-4 w-4 shrink-0 text-warning mt-0.5" />
                   ) : (
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700 mt-0.5" />
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-success mt-0.5" />
                   )}
                   <span>{timeAnalysis.message}</span>
                 </div>
               )}
 
               {/* Emergency Bypass Checkbox (AC 2) */}
-              <div className="rounded-xl border border-rose-500/20 bg-rose-50 p-3.5 space-y-3">
+              <div className="rounded-xl border border-destructive/20 bg-destructive-muted p-3.5 space-y-3">
                 <label className="flex items-center gap-2.5 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={isEmergency}
                     onChange={(e) => setIsEmergency(e.target.checked)}
-                    className="h-4 w-4 rounded border-border text-rose-600 focus:ring-rose-500"
+                    className="h-4 w-4 rounded border-border text-destructive focus:ring-destructive"
                   />
-                  <span className="text-xs font-semibold text-rose-700">
+                  <span className="text-xs font-semibold text-destructive">
                     Emergency Bypass (School Closure / Disaster Alert)
                   </span>
                 </label>
 
                 {isEmergency && (
                   <div className="space-y-2 pt-1 animate-in fade-in">
-                    <label className="block text-xs font-medium text-rose-800">
-                      Emergency Justification Reason <span className="text-rose-700">*</span>
+                    <label className="block text-xs font-medium text-destructive">
+                      Emergency Justification Reason <span className="text-destructive">*</span>
                     </label>
                     <textarea aria-label="Emergency Justification Reason"
                       required={isEmergency}
@@ -974,10 +974,10 @@ export function ScheduledDesk({ initialData }: Props) {
                       placeholder="e.g. Flash flood warning issued by DC; urgent morning closure notice."
                       value={emergencyReason}
                       onChange={(e) => setEmergencyReason(e.target.value)}
-                      className="w-full rounded-lg border border-rose-500/30 bg-background px-3 py-2 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-rose-500"
+                      className="w-full rounded-lg border border-destructive/30 bg-background px-3 py-2 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-destructive"
                     />
                     <p className="text-[11px] text-muted-foreground flex items-center gap-1">
-                      <ShieldAlert className="h-3.5 w-3.5 text-rose-700" />
+                      <ShieldAlert className="h-3.5 w-3.5 text-destructive" />
                       Approver ID and reason will be immutably recorded in PTA compliance audit log.
                     </p>
                   </div>
@@ -1026,7 +1026,7 @@ export function ScheduledDesk({ initialData }: Props) {
           >
             <div className="flex items-center justify-between border-b pb-3">
               <div className="flex items-center gap-2">
-                <Moon className="h-5 w-5 text-amber-700" />
+                <Moon className="h-5 w-5 text-warning" />
                 <h3 id="seasonal-override-title" className="text-base font-bold text-foreground">
                   Create Seasonal / Ramadan Override
                 </h3>
@@ -1043,7 +1043,7 @@ export function ScheduledDesk({ initialData }: Props) {
 
             <form onSubmit={handleCreateOverride} className="space-y-4">
               {overrideError && (
-                <div className="rounded-lg border border-rose-500/30 bg-rose-50 p-2.5 text-xs text-rose-700">
+                <div className="rounded-lg border border-destructive/30 bg-destructive-muted p-2.5 text-xs text-destructive">
                   {overrideError}
                 </div>
               )}
@@ -1056,7 +1056,7 @@ export function ScheduledDesk({ initialData }: Props) {
                   placeholder="e.g. Ramadan 2026 Night Schedule"
                   value={overrideName}
                   onChange={(e) => setOverrideName(e.target.value)}
-                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                 />
               </div>
 
@@ -1079,7 +1079,7 @@ export function ScheduledDesk({ initialData }: Props) {
                     required
                     value={overrideQuietStart}
                     onChange={(e) => setOverrideQuietStart(e.target.value)}
-                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs font-mono text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs font-mono text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                   />
                   <span className="text-[10px] text-muted-foreground">e.g. 23:30 PKT</span>
                 </div>
@@ -1090,7 +1090,7 @@ export function ScheduledDesk({ initialData }: Props) {
                     required
                     value={overrideQuietEnd}
                     onChange={(e) => setOverrideQuietEnd(e.target.value)}
-                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs font-mono text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs font-mono text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                   />
                   <span className="text-[10px] text-muted-foreground">e.g. 09:00 PKT</span>
                 </div>
@@ -1128,7 +1128,7 @@ export function ScheduledDesk({ initialData }: Props) {
           >
             <div className="flex items-center justify-between border-b pb-3">
               <div className="flex items-center gap-2">
-                <Sliders className="h-5 w-5 text-indigo-700" />
+                <Sliders className="h-5 w-5 text-primary" />
                 <h3 id="policy-settings-title" className="text-base font-bold text-foreground">
                   Default Quiet Hours Policy
                 </h3>
@@ -1145,7 +1145,7 @@ export function ScheduledDesk({ initialData }: Props) {
 
             <form onSubmit={handleSavePolicy} className="space-y-4">
               {policyError && (
-                <div className="rounded-lg border border-rose-500/30 bg-rose-50 p-2.5 text-xs text-rose-700">
+                <div className="rounded-lg border border-destructive/30 bg-destructive-muted p-2.5 text-xs text-destructive">
                   {policyError}
                 </div>
               )}
@@ -1168,7 +1168,7 @@ export function ScheduledDesk({ initialData }: Props) {
                     required
                     value={quietStart}
                     onChange={(e) => setQuietStart(e.target.value)}
-                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs font-mono text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs font-mono text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                   />
                   <span className="text-[10px] text-muted-foreground">Default: 21:00</span>
                 </div>
@@ -1179,14 +1179,14 @@ export function ScheduledDesk({ initialData }: Props) {
                     required
                     value={quietEnd}
                     onChange={(e) => setQuietEnd(e.target.value)}
-                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs font-mono text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs font-mono text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                   />
                   <span className="text-[10px] text-muted-foreground">Default: 08:00</span>
                 </div>
               </div>
 
               <div className="rounded-lg bg-muted/40 p-3 text-[11px] text-muted-foreground">
-                <Info className="h-3.5 w-3.5 inline mr-1 text-indigo-700" />
+                <Info className="h-3.5 w-3.5 inline mr-1 text-primary" />
                 Under PTA regulations, standard commercial and bulk broadcast sends are prohibited between 21:00 and 08:00 PKT.
               </div>
 

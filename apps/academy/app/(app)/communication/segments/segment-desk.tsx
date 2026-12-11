@@ -312,7 +312,7 @@ export function DynamicSegmentDesk({
         <div className="rounded-lg border bg-card p-4 shadow-sm">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium uppercase tracking-wider">Total Segments</span>
-            <Users className="h-4 w-4 text-blue-500" />
+            <Users className="h-4 w-4 text-info" />
           </div>
           <div className="mt-2 text-2xl font-bold text-foreground">{stats.totalSegments}</div>
           <div className="text-xs text-muted-foreground mt-1">Configured rules</div>
@@ -321,27 +321,27 @@ export function DynamicSegmentDesk({
         <div className="rounded-lg border bg-card p-4 shadow-sm">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium uppercase tracking-wider">Defaulter Rules</span>
-            <Coins className="h-4 w-4 text-amber-500" />
+            <Coins className="h-4 w-4 text-warning" />
           </div>
-          <div className="mt-2 text-2xl font-bold text-amber-600">{stats.defaulterSegments}</div>
+          <div className="mt-2 text-2xl font-bold text-warning">{stats.defaulterSegments}</div>
           <div className="text-xs text-muted-foreground mt-1">Excludes hardship waivers</div>
         </div>
 
         <div className="rounded-lg border bg-card p-4 shadow-sm">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium uppercase tracking-wider">Absentee Rules</span>
-            <AlertOctagon className="h-4 w-4 text-rose-500" />
+            <AlertOctagon className="h-4 w-4 text-destructive" />
           </div>
-          <div className="mt-2 text-2xl font-bold text-rose-600">{stats.absenteeSegments}</div>
+          <div className="mt-2 text-2xl font-bold text-destructive">{stats.absenteeSegments}</div>
           <div className="text-xs text-muted-foreground mt-1">Guarded by {cutoffTime} cutoff</div>
         </div>
 
         <div className="rounded-lg border bg-card p-4 shadow-sm">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium uppercase tracking-wider">Audience Snapshots</span>
-            <ShieldCheck className="h-4 w-4 text-emerald-500" />
+            <ShieldCheck className="h-4 w-4 text-success" />
           </div>
-          <div className="mt-2 text-2xl font-bold text-emerald-600">{stats.totalSnapshots}</div>
+          <div className="mt-2 text-2xl font-bold text-success">{stats.totalSnapshots}</div>
           <div className="text-xs text-muted-foreground mt-1">Immutable dispatch records</div>
         </div>
       </div>
@@ -438,16 +438,16 @@ export function DynamicSegmentDesk({
                         <span
                           className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold uppercase tracking-wider ${
                             isDefaulter
-                              ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                              ? 'bg-warning-muted text-warning'
                               : isAbsentee
-                              ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
-                              : 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300'
+                              ? 'bg-destructive-muted text-destructive'
+                              : 'bg-info-muted text-info'
                           }`}
                         >
                           {segment.segment_type.replace('_', ' ')}
                         </span>
                         <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+                          <CheckCircle2 className="h-3.5 w-3.5 text-success" />
                           <span>Active</span>
                         </div>
                       </div>
@@ -471,7 +471,7 @@ export function DynamicSegmentDesk({
                             </div>
                             <div className="flex justify-between">
                               <span className="text-muted-foreground">Hardship Waivers:</span>
-                              <span className="font-medium text-emerald-600">
+                              <span className="font-medium text-success">
                                 {segment.definition?.exclude_hardship !== false ? 'Auto-Excluded' : 'Included'}
                               </span>
                             </div>
@@ -487,7 +487,7 @@ export function DynamicSegmentDesk({
                             </div>
                             <div className="flex justify-between">
                               <span className="text-muted-foreground">Premature Alert Guard:</span>
-                              <span className="font-medium text-emerald-600">
+                              <span className="font-medium text-success">
                                 {segment.definition?.enforce_cutoff !== false ? 'Enforced' : 'Disabled'}
                               </span>
                             </div>
@@ -528,7 +528,7 @@ export function DynamicSegmentDesk({
                           variant="ghost"
                           size="sm"
                           onClick={() => handleDeleteSegment(segment.id)}
-                          className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 p-1.5 h-8 w-8"
+                          className="text-destructive hover:text-destructive hover:bg-destructive-muted p-1.5 h-8 w-8"
                           title="Delete segment"
                         >
                           <Trash2 className="h-4 w-4" />
@@ -546,8 +546,8 @@ export function DynamicSegmentDesk({
       {/* TAB 2: AUDIENCE SNAPSHOTS AUDIT TRAIL */}
       {activeTab === 'snapshots' && (
         <div className="space-y-4">
-          <div className="rounded-lg border bg-blue-50/50 p-4 text-xs text-blue-900 dark:bg-blue-950/20 dark:text-blue-300 flex items-start gap-3">
-            <ShieldCheck className="h-5 w-5 text-blue-600 shrink-0 mt-0.5" />
+          <div className="rounded-lg border bg-info-muted/50 p-4 text-xs text-info flex items-start gap-3">
+            <ShieldCheck className="h-5 w-5 text-info shrink-0 mt-0.5" />
             <div>
               <p className="font-semibold text-sm">Point-in-time audience snapshots</p>
               <p className="mt-1">
@@ -599,8 +599,8 @@ export function DynamicSegmentDesk({
                             <span
                               className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase ${
                                 snap.attendance_status === 'absent'
-                                  ? 'bg-rose-100 text-rose-800'
-                                  : 'bg-emerald-100 text-emerald-800'
+                                  ? 'bg-destructive-muted text-destructive'
+                                  : 'bg-success-muted text-success'
                               }`}
                             >
                               {snap.attendance_status}
@@ -627,7 +627,7 @@ export function DynamicSegmentDesk({
         <div className="max-w-xl space-y-6">
           <div className="rounded-lg border bg-card p-6 shadow-sm">
             <div className="flex items-center gap-3">
-              <Clock className="h-6 w-6 text-amber-500" />
+              <Clock className="h-6 w-6 text-warning" />
               <div>
                 <h2 className="text-base font-semibold text-foreground">Campus Attendance-Lock Cutoff</h2>
                 <p className="text-xs text-muted-foreground mt-0.5">
@@ -659,8 +659,8 @@ export function DynamicSegmentDesk({
                 <div
                   className={`p-3 rounded-md text-xs font-medium ${
                     cutoffMessage.includes('successfully')
-                      ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                      : 'bg-rose-50 text-rose-800 border border-rose-200'
+                      ? 'bg-success-muted text-success border border-success/30'
+                      : 'bg-destructive-muted text-destructive border border-destructive/30'
                   }`}
                 >
                   {cutoffMessage}
@@ -685,7 +685,7 @@ export function DynamicSegmentDesk({
           {/* Resolution timing banner */}
           <div className="flex items-center justify-between rounded-md bg-muted/60 px-4 py-2.5 text-xs">
             <div className="flex items-center gap-2">
-              <Zap className="h-4 w-4 text-amber-500" />
+              <Zap className="h-4 w-4 text-warning" />
               <span className="font-medium text-foreground">Query Resolution Performance:</span>
             </div>
             {isResolving ? (
@@ -694,8 +694,8 @@ export function DynamicSegmentDesk({
               <span
                 className={`font-semibold px-2 py-0.5 rounded ${
                   resolveDurationMs < 2000
-                    ? 'bg-emerald-100 text-emerald-800'
-                    : 'bg-amber-100 text-amber-800'
+                    ? 'bg-success-muted text-success'
+                    : 'bg-warning-muted text-warning'
                 }`}
               >
                 {resolveDurationMs}ms (Sub-2s SLA Met)
@@ -705,9 +705,9 @@ export function DynamicSegmentDesk({
 
           {/* Zero recipient alert per AC 3 */}
           {!isResolving && resolvedRecipients.length === 0 && !resolveError && (
-            <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900 dark:bg-amber-950/30 dark:text-amber-200 space-y-1">
+            <div className="rounded-lg border border-warning/30 bg-warning-muted p-4 text-xs text-warning space-y-1">
               <div className="flex items-center gap-2 font-semibold">
-                <AlertTriangle className="h-4 w-4 text-amber-600" />
+                <AlertTriangle className="h-4 w-4 text-warning" />
                 Zero-Recipient Send Guard Active
               </div>
               <p>
@@ -728,7 +728,7 @@ export function DynamicSegmentDesk({
               </div>
               <div className="rounded-md border bg-card p-3">
                 <span className="text-muted-foreground">Total Balance Due:</span>
-                <div className="text-lg font-bold text-amber-600 mt-0.5">
+                <div className="text-lg font-bold text-warning mt-0.5">
                   {formatPkr(resolveTotalDues * 100)}
                 </div>
               </div>
@@ -740,7 +740,7 @@ export function DynamicSegmentDesk({
             {isResolving ? (
               <div className="p-8 text-center text-muted-foreground">Resolving criteria...</div>
             ) : resolveError ? (
-              <div className="p-4 text-center text-rose-600">{resolveError}</div>
+              <div className="p-4 text-center text-destructive">{resolveError}</div>
             ) : resolvedRecipients.length === 0 ? (
               <div className="p-8 text-center text-muted-foreground">No students currently match this segment.</div>
             ) : (
@@ -754,9 +754,9 @@ export function DynamicSegmentDesk({
                   </div>
                   <div className="text-right">
                     {r.dues_pkr ? (
-                      <div className="font-bold text-amber-600">{formatPkr(Number(r.dues_pkr) * 100)}</div>
+                      <div className="font-bold text-warning">{formatPkr(Number(r.dues_pkr) * 100)}</div>
                     ) : r.attendance_status ? (
-                      <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase bg-rose-100 text-rose-800">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase bg-destructive-muted text-destructive">
                         {r.attendance_status}
                       </span>
                     ) : (
@@ -812,8 +812,8 @@ export function DynamicSegmentDesk({
           </div>
 
           {dispatchResult && !dispatchResult.success && (
-            <div className="rounded-md border border-rose-300 bg-rose-50 p-3 text-xs text-rose-900 dark:bg-rose-950/30 dark:text-rose-200 flex items-start gap-2">
-              <AlertTriangle className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" />
+            <div className="rounded-md border border-destructive/30 bg-destructive-muted p-3 text-xs text-destructive flex items-start gap-2">
+              <AlertTriangle className="h-4 w-4 text-destructive shrink-0 mt-0.5" />
               <div>
                 <p className="font-semibold">Dispatch Blocked</p>
                 <p className="mt-0.5">{dispatchResult.error}</p>
@@ -822,8 +822,8 @@ export function DynamicSegmentDesk({
           )}
 
           {dispatchResult && dispatchResult.success && (
-            <div className="rounded-md border border-emerald-300 bg-emerald-50 p-3 text-xs text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200 flex items-start gap-2">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+            <div className="rounded-md border border-success/30 bg-success-muted p-3 text-xs text-success flex items-start gap-2">
+              <CheckCircle2 className="h-4 w-4 text-success shrink-0 mt-0.5" />
               <div>
                 <p className="font-semibold">Campaign Dispatched Successfully</p>
                 <p className="mt-0.5">
@@ -936,7 +936,7 @@ export function DynamicSegmentDesk({
                   id="chk-hardship"
                   checked={excludeHardship}
                   onChange={(e) => setExcludeHardship(e.target.checked)}
-                  className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                  className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
                 />
                 <label htmlFor="chk-hardship" className="text-xs font-medium text-foreground">
                   Exclude students with approved hardship waivers
@@ -954,7 +954,7 @@ export function DynamicSegmentDesk({
                   id="chk-cutoff"
                   checked={enforceCutoff}
                   onChange={(e) => setEnforceCutoff(e.target.checked)}
-                  className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                  className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
                 />
                 <label htmlFor="chk-cutoff" className="text-xs font-medium text-foreground">
                   Enforce morning cutoff ({cutoffTime} PKT) before allowing alerts
@@ -968,7 +968,7 @@ export function DynamicSegmentDesk({
           )}
 
           {saveSegmentError && (
-            <div className="rounded-md bg-rose-50 p-2.5 text-xs text-rose-700 border border-rose-200">
+            <div className="rounded-md bg-destructive-muted p-2.5 text-xs text-destructive border border-destructive/30">
               {saveSegmentError}
             </div>
           )}

@@ -95,11 +95,11 @@ export function ComponentsDesk({ initialComponents }: Props) {
   const getTypeBadge = (type: string) => {
     switch (type) {
       case 'earning':
-        return <Badge variant="default" className="bg-emerald-600 hover:bg-emerald-700">Earning</Badge>;
+        return <Badge variant="default" className="bg-success hover:bg-success/90">Earning</Badge>;
       case 'deduction':
         return <Badge variant="destructive">Deduction</Badge>;
       case 'employer_contribution':
-        return <Badge variant="outline" className="border-indigo-500 text-indigo-700">Employer</Badge>;
+        return <Badge variant="outline" className="border-primary text-primary">Employer</Badge>;
       default:
         return <Badge variant="default">{type}</Badge>;
     }
@@ -108,12 +108,12 @@ export function ComponentsDesk({ initialComponents }: Props) {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-border">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
             Salary Component Catalogue
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             Configure standardized earnings, deductions, calculation rules, and absence proration for payroll.
           </p>
         </div>
@@ -125,37 +125,37 @@ export function ComponentsDesk({ initialComponents }: Props) {
 
       {/* Stats row */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm flex items-center gap-4">
-          <div className="w-12 h-12 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold">
+        <div className="p-4 rounded-xl border border-border bg-card shadow-sm flex items-center gap-4">
+          <div className="w-12 h-12 rounded-lg bg-success-muted text-success flex items-center justify-center font-bold">
             <DollarSign className="w-6 h-6" />
           </div>
           <div>
-            <div className="text-sm text-slate-500 font-medium">Earnings Allowances</div>
-            <div className="text-2xl font-bold text-slate-900 dark:text-slate-100">
+            <div className="text-sm text-muted-foreground font-medium">Earnings Allowances</div>
+            <div className="text-2xl font-bold text-foreground">
               {components.filter((c) => c.component_type === 'earning').length}
             </div>
           </div>
         </div>
 
-        <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm flex items-center gap-4">
-          <div className="w-12 h-12 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center justify-center font-bold">
+        <div className="p-4 rounded-xl border border-border bg-card shadow-sm flex items-center gap-4">
+          <div className="w-12 h-12 rounded-lg bg-destructive-muted text-destructive flex items-center justify-center font-bold">
             <TrendingDown className="w-6 h-6" />
           </div>
           <div>
-            <div className="text-sm text-slate-500 font-medium">Statutory & Other Deductions</div>
-            <div className="text-2xl font-bold text-slate-900 dark:text-slate-100">
+            <div className="text-sm text-muted-foreground font-medium">Statutory & Other Deductions</div>
+            <div className="text-2xl font-bold text-foreground">
               {components.filter((c) => c.component_type === 'deduction').length}
             </div>
           </div>
         </div>
 
-        <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm flex items-center gap-4">
-          <div className="w-12 h-12 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold">
+        <div className="p-4 rounded-xl border border-border bg-card shadow-sm flex items-center gap-4">
+          <div className="w-12 h-12 rounded-lg bg-primary-muted text-primary flex items-center justify-center font-bold">
             <Building2 className="w-6 h-6" />
           </div>
           <div>
-            <div className="text-sm text-slate-500 font-medium">Employer Contributions</div>
-            <div className="text-2xl font-bold text-slate-900 dark:text-slate-100">
+            <div className="text-sm text-muted-foreground font-medium">Employer Contributions</div>
+            <div className="text-2xl font-bold text-foreground">
               {components.filter((c) => c.component_type === 'employer_contribution').length}
             </div>
           </div>
@@ -163,11 +163,11 @@ export function ComponentsDesk({ initialComponents }: Props) {
       </div>
 
       {/* Components Table */}
-      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-sm">
+      <div className="rounded-xl border border-border bg-card overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-800/50 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <tr className="border-b border-border bg-muted/75 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 <th scope="col" className="py-3.5 px-4">Code & Name</th>
                 <th scope="col" className="py-3.5 px-4">Type</th>
                 <th scope="col" className="py-3.5 px-4">Formula / Calculation</th>
@@ -177,24 +177,24 @@ export function ComponentsDesk({ initialComponents }: Props) {
                 <th scope="col" className="py-3.5 px-4 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-slate-800 text-sm">
+            <tbody className="divide-y divide-border text-sm">
               {components.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-slate-500 dark:text-slate-400">
+                  <td colSpan={7} className="py-8 text-center text-muted-foreground">
                     No salary components configured yet. Default templates will be automatically applied on first payroll run.
                   </td>
                 </tr>
               ) : (
                 components.map((c) => (
-                  <tr key={c.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
-                    <td className="py-3.5 px-4 font-medium text-slate-900 dark:text-slate-100">
+                  <tr key={c.id} className="hover:bg-muted/50 transition-colors">
+                    <td className="py-3.5 px-4 font-medium text-foreground">
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                        <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded bg-muted text-foreground">
                           {c.code}
                         </span>
                         <span>{c.name_en}</span>
                         {c.name_ur && (
-                          <span className="text-xs text-slate-500 font-normal" dir="rtl">
+                          <span className="text-xs text-muted-foreground font-normal" dir="rtl">
                             ({c.name_ur})
                           </span>
                         )}
@@ -203,49 +203,49 @@ export function ComponentsDesk({ initialComponents }: Props) {
                     <td className="py-3.5 px-4">
                       {getTypeBadge(c.component_type)}
                     </td>
-                    <td className="py-3.5 px-4 text-slate-600 dark:text-slate-300">
+                    <td className="py-3.5 px-4 text-muted-foreground">
                       {c.calc_method === 'fixed_paisa' ? (
-                        <span>{formatPkr(c.calc_value_paisa)} <span className="text-xs text-slate-500">(Fixed)</span></span>
+                        <span>{formatPkr(c.calc_value_paisa)} <span className="text-xs text-muted-foreground">(Fixed)</span></span>
                       ) : c.calc_method === 'pct_of_basic' ? (
                         <span className="flex items-center gap-1">
-                          <Percent className="w-3.5 h-3.5 text-blue-500" />
+                          <Percent className="w-3.5 h-3.5 text-info" />
                           {c.calc_pct}% of Basic
                         </span>
                       ) : (
                         <span className="flex items-center gap-1">
-                          <Percent className="w-3.5 h-3.5 text-purple-500" />
+                          <Percent className="w-3.5 h-3.5 text-primary" />
                           {c.calc_pct}% of Gross
                         </span>
                       )}
                     </td>
                     <td className="py-3.5 px-4">
                       {c.is_taxable ? (
-                        <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
-                          <CheckCircle className="w-4 h-4 text-amber-500" />
+                        <div className="flex items-center gap-1.5 text-foreground">
+                          <CheckCircle className="w-4 h-4 text-warning" />
                           <span>Taxable</span>
                           {c.exemption_cap_pct > 0 && (
-                            <span className="text-xs text-slate-500">({c.exemption_cap_pct}% exempt)</span>
+                            <span className="text-xs text-muted-foreground">({c.exemption_cap_pct}% exempt)</span>
                           )}
                         </div>
                       ) : (
-                        <div className="flex items-center gap-1.5 text-slate-500">
-                          <XCircle className="w-4 h-4 text-slate-500" />
+                        <div className="flex items-center gap-1.5 text-muted-foreground">
+                          <XCircle className="w-4 h-4 text-muted-foreground" />
                           <span>Exempt</span>
                         </div>
                       )}
                     </td>
                     <td className="py-3.5 px-4">
                       {c.prorates_on_absence ? (
-                        <Badge variant="outline" className="text-emerald-700 border-emerald-300 dark:border-emerald-700/50">
+                        <Badge variant="outline" className="text-success border-success/30">
                           Prorates
                         </Badge>
                       ) : (
-                        <Badge variant="outline" className="text-slate-500 border-slate-300 dark:border-slate-700">
+                        <Badge variant="outline" className="text-muted-foreground border-border">
                           Fixed
                         </Badge>
                       )}
                     </td>
-                    <td className="py-3.5 px-4 text-slate-500 font-mono text-xs">
+                    <td className="py-3.5 px-4 text-muted-foreground font-mono text-xs">
                       {c.effective_from}
                     </td>
                     <td className="py-3.5 px-4 text-right">
@@ -253,7 +253,7 @@ export function ComponentsDesk({ initialComponents }: Props) {
                         variant="ghost"
                         size="sm"
                         onClick={() => openEditModal(c)}
-                        className="h-8 w-8 p-0 text-slate-500 hover:text-slate-900 dark:hover:text-slate-100"
+                        className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
                         aria-label={`Edit ${c.name_en}`}
                       >
                         <Edit2 className="w-4 h-4" />
@@ -294,7 +294,7 @@ export function ComponentsDesk({ initialComponents }: Props) {
                 id="component_type"
                 value={componentType}
                 onChange={(e) => setComponentType(e.target.value as any)}
-                className="w-full h-10 px-3 rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm"
+                className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm"
               >
                 <option value="earning">Earning Allowance</option>
                 <option value="deduction">Deduction</option>
@@ -334,7 +334,7 @@ export function ComponentsDesk({ initialComponents }: Props) {
                 id="calc_method"
                 value={calcMethod}
                 onChange={(e) => setCalcMethod(e.target.value as any)}
-                className="w-full h-10 px-3 rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm"
+                className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm"
               >
                 <option value="fixed_paisa">Fixed Amount (PKR)</option>
                 <option value="pct_of_basic">Percentage of Basic Salary</option>
@@ -374,23 +374,23 @@ export function ComponentsDesk({ initialComponents }: Props) {
             </div>
           </div>
 
-          <div className="border-t border-slate-200 dark:border-slate-800 pt-4 space-y-3">
+          <div className="border-t border-border pt-4 space-y-3">
             <div className="flex items-center justify-between">
               <div>
                 <Label htmlFor="is_taxable" className="font-medium cursor-pointer">Subject to Income Tax</Label>
-                <p className="text-xs text-slate-500">Include this component in employee taxable gross income.</p>
+                <p className="text-xs text-muted-foreground">Include this component in employee taxable gross income.</p>
               </div>
               <input
                 id="is_taxable"
                 type="checkbox"
                 checked={isTaxable}
                 onChange={(e) => setIsTaxable(e.target.checked)}
-                className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 cursor-pointer"
+                className="w-4 h-4 rounded text-info focus:ring-ring cursor-pointer"
               />
             </div>
 
             {isTaxable && (
-              <div className="space-y-1.5 pl-4 border-l-2 border-slate-200 dark:border-slate-800">
+              <div className="space-y-1.5 pl-4 border-l-2 border-border">
                 <Label htmlFor="exemption_cap_pct">Tax Exemption Cap (%)</Label>
                 <Input
                   id="exemption_cap_pct"
@@ -408,14 +408,14 @@ export function ComponentsDesk({ initialComponents }: Props) {
             <div className="flex items-center justify-between pt-2">
               <div>
                 <Label htmlFor="prorates_on_absence" className="font-medium cursor-pointer">Prorate on Unpaid Absence</Label>
-                <p className="text-xs text-slate-500">Deduct proportionally when an employee has unpaid absence days.</p>
+                <p className="text-xs text-muted-foreground">Deduct proportionally when an employee has unpaid absence days.</p>
               </div>
               <input
                 id="prorates_on_absence"
                 type="checkbox"
                 checked={prorates}
                 onChange={(e) => setProrates(e.target.checked)}
-                className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 cursor-pointer"
+                className="w-4 h-4 rounded text-info focus:ring-ring cursor-pointer"
               />
             </div>
           </div>
@@ -425,7 +425,7 @@ export function ComponentsDesk({ initialComponents }: Props) {
             <DatePicker id="effective_from" name="effective_from" defaultValue={selectedComp?.effective_from || todayPk()} required />
           </div>
 
-          <div className="flex justify-end gap-2 pt-4 border-t border-slate-200 dark:border-slate-800">
+          <div className="flex justify-end gap-2 pt-4 border-t border-border">
             <Button
               type="button"
               variant="outline"

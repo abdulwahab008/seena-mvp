@@ -111,17 +111,17 @@ export function LoansDesk({ initialLoans, staffList, canDecide }: Props) {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-border">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
             Staff Loans & Salary Advances
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             Manage principal disbursements, automated monthly payroll recovery installments, and payoffs. A loan entered by the
             accountant or HR manager is paid out and recovered only after the owner approves it.
           </p>
           {waitingCount > 0 && (
-            <p className="mt-1 text-sm font-medium text-amber-700" data-testid="loans-waiting-count">
+            <p className="mt-1 text-sm font-medium text-warning" data-testid="loans-waiting-count">
               {waitingCount} waiting for the owner&apos;s approval.
             </p>
           )}
@@ -134,37 +134,37 @@ export function LoansDesk({ initialLoans, staffList, canDecide }: Props) {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm flex items-center gap-4">
-          <div className="w-12 h-12 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold">
+        <div className="p-4 rounded-xl border border-border bg-card shadow-sm flex items-center gap-4">
+          <div className="w-12 h-12 rounded-lg bg-info-muted text-info flex items-center justify-center font-bold">
             <Wallet className="w-6 h-6" />
           </div>
           <div>
-            <div className="text-sm text-slate-500 font-medium">Total Disbursed</div>
-            <div className="text-2xl font-bold text-slate-900 dark:text-slate-100">
+            <div className="text-sm text-muted-foreground font-medium">Total Disbursed</div>
+            <div className="text-2xl font-bold text-foreground">
               {formatPkr(totalDisbursedPaisa)}
             </div>
           </div>
         </div>
 
-        <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm flex items-center gap-4">
-          <div className="w-12 h-12 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold">
+        <div className="p-4 rounded-xl border border-border bg-card shadow-sm flex items-center gap-4">
+          <div className="w-12 h-12 rounded-lg bg-success-muted text-success flex items-center justify-center font-bold">
             <ArrowDownCircle className="w-6 h-6" />
           </div>
           <div>
-            <div className="text-sm text-slate-500 font-medium">Total Recovered</div>
-            <div className="text-2xl font-bold text-slate-900 dark:text-slate-100">
+            <div className="text-sm text-muted-foreground font-medium">Total Recovered</div>
+            <div className="text-2xl font-bold text-foreground">
               {formatPkr(totalRepaidPaisa)}
             </div>
           </div>
         </div>
 
-        <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm flex items-center gap-4">
-          <div className="w-12 h-12 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center font-bold">
+        <div className="p-4 rounded-xl border border-border bg-card shadow-sm flex items-center gap-4">
+          <div className="w-12 h-12 rounded-lg bg-warning-muted text-warning flex items-center justify-center font-bold">
             <AlertCircle className="w-6 h-6" />
           </div>
           <div>
-            <div className="text-sm text-slate-500 font-medium">Outstanding Balance</div>
-            <div className="text-2xl font-bold text-amber-600 dark:text-amber-400">
+            <div className="text-sm text-muted-foreground font-medium">Outstanding Balance</div>
+            <div className="text-2xl font-bold text-warning">
               {formatPkr(totalOutstandingPaisa)}
             </div>
           </div>
@@ -172,11 +172,11 @@ export function LoansDesk({ initialLoans, staffList, canDecide }: Props) {
       </div>
 
       {/* Loans Table */}
-      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-sm">
+      <div className="rounded-xl border border-border bg-card overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-800/50 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <tr className="border-b border-border bg-muted/75 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 <th scope="col" className="py-3.5 px-4">Staff Member</th>
                 <th scope="col" className="py-3.5 px-4">Type</th>
                 <th scope="col" className="py-3.5 px-4">Principal Amount</th>
@@ -187,53 +187,53 @@ export function LoansDesk({ initialLoans, staffList, canDecide }: Props) {
                 <th scope="col" className="py-3.5 px-4 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-slate-800 text-sm">
+            <tbody className="divide-y divide-border text-sm">
               {allLoans.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-8 text-center text-slate-500 dark:text-slate-400">
+                  <td colSpan={8} className="py-8 text-center text-muted-foreground">
                     No staff loans or advances recorded.
                   </td>
                 </tr>
               ) : (
                 allLoans.map((l) => (
-                  <tr key={l.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors" data-testid={`loan-row-${l.id}`}>
+                  <tr key={l.id} className="hover:bg-muted/50 transition-colors" data-testid={`loan-row-${l.id}`}>
                     <td className="py-3.5 px-4">
                       <div>
-                        <div className="font-semibold text-slate-900 dark:text-slate-100">{l.staff_name}</div>
-                        <div className="text-xs font-mono text-slate-500">{l.employee_code}</div>
+                        <div className="font-semibold text-foreground">{l.staff_name}</div>
+                        <div className="text-xs font-mono text-muted-foreground">{l.employee_code}</div>
                       </div>
                     </td>
                     <td className="py-3.5 px-4">
                       {l.loan_type === 'salary_advance' ? (
-                        <Badge variant="default" className="bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300">
+                        <Badge variant="default" className="bg-primary-muted text-primary">
                           Advance
                         </Badge>
                       ) : (
-                        <Badge variant="outline" className="border-blue-400 text-blue-600">
+                        <Badge variant="outline" className="border-info text-info">
                           Term Loan
                         </Badge>
                       )}
                     </td>
-                    <td className="py-3.5 px-4 font-medium text-slate-900 dark:text-slate-100">
+                    <td className="py-3.5 px-4 font-medium text-foreground">
                       {formatPkr(l.principal_paisa)}
                     </td>
-                    <td className="py-3.5 px-4 text-slate-600 dark:text-slate-300">
+                    <td className="py-3.5 px-4 text-muted-foreground">
                       {formatPkr(l.installment_paisa)}
-                      <span className="text-xs text-slate-500">/mo</span>
+                      <span className="text-xs text-muted-foreground">/mo</span>
                     </td>
-                    <td className="py-3.5 px-4 text-emerald-600 dark:text-emerald-400 font-medium">
+                    <td className="py-3.5 px-4 text-success font-medium">
                       {formatPkr(l.total_repaid_paisa)}
                     </td>
-                    <td className="py-3.5 px-4 font-bold text-slate-900 dark:text-slate-100">
+                    <td className="py-3.5 px-4 font-bold text-foreground">
                       {formatPkr(l.outstanding_paisa)}
                     </td>
                     <td className="py-3.5 px-4">
                       {l.status === 'closed' ? (
-                        <Badge variant="outline" className="text-slate-500 border-slate-300">
+                        <Badge variant="outline" className="text-muted-foreground border-border">
                           Closed
                         </Badge>
                       ) : l.status === 'active' ? (
-                        <Badge variant="default" className="bg-emerald-600">
+                        <Badge variant="default" className="bg-success">
                           Active
                         </Badge>
                       ) : l.status === 'pending' ? (
@@ -242,7 +242,7 @@ export function LoansDesk({ initialLoans, staffList, canDecide }: Props) {
                         </Badge>
                       ) : l.status === 'rejected' ? (
                         <span title={l.decision_note ?? undefined}>
-                          <Badge variant="outline" className="text-slate-500 border-slate-300" data-testid={`loan-status-${l.id}`}>
+                          <Badge variant="outline" className="text-muted-foreground border-border" data-testid={`loan-status-${l.id}`}>
                             Rejected
                           </Badge>
                         </span>
@@ -338,7 +338,7 @@ export function LoansDesk({ initialLoans, staffList, canDecide }: Props) {
               id="staff_id"
               name="staff_id"
               required
-              className="w-full h-10 px-3 rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm"
+              className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm"
             >
               <option value="">-- Choose employee --</option>
               {staffList.map((s) => (
@@ -356,7 +356,7 @@ export function LoansDesk({ initialLoans, staffList, canDecide }: Props) {
               <select
                 id="loan_type"
                 name="loan_type"
-                className="w-full h-10 px-3 rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm"
+                className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm"
               >
                 <option value="loan">Staff Loan (Multi-Month)</option>
                 <option value="salary_advance">Emergency Advance</option>
@@ -411,7 +411,7 @@ export function LoansDesk({ initialLoans, staffList, canDecide }: Props) {
             />
           </div>
 
-          <div className="flex justify-end gap-2 pt-4 border-t border-slate-200 dark:border-slate-800">
+          <div className="flex justify-end gap-2 pt-4 border-t border-border">
             <Button
               type="button"
               variant="outline"
@@ -436,10 +436,10 @@ export function LoansDesk({ initialLoans, staffList, canDecide }: Props) {
       >
         <form key={`${selectedLoan?.id}-${selectedLoan?.outstanding_paisa}`} onSubmit={handlePayoffSubmit} className="space-y-4 pt-2">
           {selectedLoan && (
-            <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800 text-sm space-y-1">
+            <div className="p-3 rounded-lg bg-muted text-sm space-y-1">
               <div className="flex justify-between">
-                <span className="text-slate-500">Remaining Balance:</span>
-                <span className="font-bold text-slate-900 dark:text-slate-100">
+                <span className="text-muted-foreground">Remaining Balance:</span>
+                <span className="font-bold text-foreground">
                   {formatPkr(selectedLoan.outstanding_paisa)}
                 </span>
               </div>
@@ -469,7 +469,7 @@ export function LoansDesk({ initialLoans, staffList, canDecide }: Props) {
             />
           </div>
 
-          <div className="flex justify-end gap-2 pt-4 border-t border-slate-200 dark:border-slate-800">
+          <div className="flex justify-end gap-2 pt-4 border-t border-border">
             <Button
               type="button"
               variant="outline"

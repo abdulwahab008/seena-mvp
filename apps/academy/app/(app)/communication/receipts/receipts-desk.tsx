@@ -125,7 +125,7 @@ export function ReceiptsDesk({
           <button
             onClick={handleSweep}
             disabled={isSweeping}
-            className="inline-flex items-center justify-center rounded-md bg-amber-600 hover:bg-amber-700 text-white text-xs font-medium px-3 py-2 shadow-sm transition-colors disabled:opacity-50"
+            className="inline-flex items-center justify-center rounded-md bg-warning hover:bg-warning/90 text-warning-foreground text-xs font-medium px-3 py-2 shadow-sm transition-colors disabled:opacity-50"
           >
             {isSweeping ? 'Checking…' : 'Mark messages stuck for 24 hours as failed'}
           </button>
@@ -136,8 +136,8 @@ export function ReceiptsDesk({
         <div
           className={`p-3 rounded-md text-sm ${
             message.type === 'success'
-              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-              : 'bg-rose-50 text-rose-800 border border-rose-200'
+              ? 'bg-success-muted text-success border border-success/30'
+              : 'bg-destructive-muted text-destructive border border-destructive/30'
           }`}
         >
           {message.text}
@@ -158,17 +158,17 @@ export function ReceiptsDesk({
         </div>
         <div className="p-4 rounded-lg border bg-card text-card-foreground shadow-sm">
           <div className="text-xs font-medium text-muted-foreground">Delivered</div>
-          <div className="text-2xl font-bold text-emerald-600 mt-1">{totalDelivered}</div>
+          <div className="text-2xl font-bold text-success mt-1">{totalDelivered}</div>
           <div className="text-xs text-muted-foreground mt-0.5">Parent confirmed</div>
         </div>
         <div className="p-4 rounded-lg border bg-card text-card-foreground shadow-sm">
           <div className="text-xs font-medium text-muted-foreground">Expired (Unreached)</div>
-          <div className="text-2xl font-bold text-amber-600 mt-1">{totalExpired}</div>
+          <div className="text-2xl font-bold text-warning mt-1">{totalExpired}</div>
           <div className="text-xs text-muted-foreground mt-0.5">Swept after 24h</div>
         </div>
         <div className="p-4 rounded-lg border bg-card text-card-foreground shadow-sm">
           <div className="text-xs font-medium text-muted-foreground">Dead-Letter Count</div>
-          <div className="text-2xl font-bold text-rose-600 mt-1">{initialDeadLetters.length}</div>
+          <div className="text-2xl font-bold text-destructive mt-1">{initialDeadLetters.length}</div>
           <div className="text-xs text-muted-foreground mt-0.5">Unmatched refs</div>
         </div>
       </div>
@@ -275,9 +275,9 @@ export function ReceiptsDesk({
                 <th scope="col" className="p-3">Campaign / Batch</th>
                 <th scope="col" className="p-3">Total Messages</th>
                 <th scope="col" className="p-3">Total Attempts</th>
-                <th scope="col" className="p-3 text-emerald-600">Delivered</th>
-                <th scope="col" className="p-3 text-amber-600">Expired</th>
-                <th scope="col" className="p-3 text-rose-600">Failed</th>
+                <th scope="col" className="p-3 text-success">Delivered</th>
+                <th scope="col" className="p-3 text-warning">Expired</th>
+                <th scope="col" className="p-3 text-destructive">Failed</th>
                 <th scope="col" className="p-3">Pending Sent</th>
                 <th scope="col" className="p-3">Delivery Rate</th>
               </tr>
@@ -297,15 +297,15 @@ export function ReceiptsDesk({
                     </td>
                     <td className="p-3 font-medium">{s.total_messages}</td>
                     <td className="p-3">{s.total_attempts}</td>
-                    <td className="p-3 text-emerald-600 font-semibold">{s.delivered_count}</td>
-                    <td className="p-3 text-amber-600 font-semibold">{s.expired_count}</td>
-                    <td className="p-3 text-rose-600 font-semibold">{s.failed_count}</td>
+                    <td className="p-3 text-success font-semibold">{s.delivered_count}</td>
+                    <td className="p-3 text-warning font-semibold">{s.expired_count}</td>
+                    <td className="p-3 text-destructive font-semibold">{s.failed_count}</td>
                     <td className="p-3">{s.pending_sent_count}</td>
                     <td className="p-3">
                       <div className="flex items-center gap-2">
                         <div className="w-16 bg-muted rounded-full h-2 overflow-hidden">
                           <div
-                            className="bg-emerald-500 h-2 rounded-full"
+                            className="bg-success h-2 rounded-full"
                             style={{ width: `${Math.min(s.delivery_rate_pct, 100)}%` }}
                           />
                         </div>
@@ -353,12 +353,12 @@ export function ReceiptsDesk({
                       <span
                         className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase ${
                           r.status === 'delivered'
-                            ? 'bg-emerald-100 text-emerald-800'
+                            ? 'bg-success-muted text-success'
                             : r.status === 'failed'
-                            ? 'bg-rose-100 text-rose-800'
+                            ? 'bg-destructive-muted text-destructive'
                             : r.status === 'expired'
-                            ? 'bg-amber-100 text-amber-800'
-                            : 'bg-blue-100 text-blue-800'
+                            ? 'bg-warning-muted text-warning'
+                            : 'bg-info-muted text-info'
                         }`}
                       >
                         {r.status}
@@ -385,7 +385,7 @@ export function ReceiptsDesk({
             <span className="text-muted-foreground">
               Payloads with unmatched provider references are retained for 30 days before auto-purge.
             </span>
-            <span className="font-semibold text-rose-600">
+            <span className="font-semibold text-destructive">
               {initialDeadLetters.length} Unmatched Receipts
             </span>
           </div>
@@ -414,8 +414,8 @@ export function ReceiptsDesk({
                       {formatTimePk(dl.received_at, true)}
                     </td>
                     <td className="p-3 font-medium">{dl.provider}</td>
-                    <td className="p-3 font-mono text-rose-700">{dl.provider_ref}</td>
-                    <td className="p-3 font-mono text-[11px] text-amber-700">{dl.reason}</td>
+                    <td className="p-3 font-mono text-destructive">{dl.provider_ref}</td>
+                    <td className="p-3 font-mono text-[11px] text-warning">{dl.reason}</td>
                     <td className="p-3 text-muted-foreground whitespace-nowrap">
                       {formatDatePk(dl.expires_at)} (30d)
                     </td>
