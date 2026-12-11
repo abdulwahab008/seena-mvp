@@ -751,7 +751,8 @@ export function ClassesSectionsView({
             : 'Choose class teacher'
         }
       >
-        <CreateTeacherLogins count={teachersWithoutLogin} />
+        {/* Unmounted on close: the slips' one-time passwords must not come back on the next open. */}
+        {assignModalOpen && <CreateTeacherLogins count={teachersWithoutLogin} />}
         <form onSubmit={handleAssignTeacher} className="mt-4 space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="teacher-select">Teacher</Label>
