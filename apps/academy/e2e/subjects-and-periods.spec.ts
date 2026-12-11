@@ -27,6 +27,7 @@ test('an owner starts stages from the national scheme, makes them their own, and
 
   // Class 9 drops Biology.
   await open('Class 9');
+  await expect(stage('Class 9').getByText(/in the same elective group/)).toBeVisible();
   await stage('Class 9').getByRole('button', { name: 'Remove Biology from Class 9' }).click();
   await stage('Class 9').getByRole('button', { name: 'Save subjects' }).click();
   await expect(page.getByText('Class 9 subjects saved.')).toBeVisible();
