@@ -60,7 +60,21 @@ test('a class teacher who types a payroll or user-admin address is told they hav
   await expect(page.getByTestId('no-access-screen')).toContainText('Payroll is not part of your role');
   await expect(page.getByRole('button', { name: /generate/i })).toHaveCount(0);
 
-  for (const path of ['/payroll/loans', '/accounts', '/expenses/vouchers', '/users', '/roles', '/audit-export', '/onboarding']) {
+  for (const path of [
+    '/payroll/loans',
+    '/accounts',
+    '/expenses/vouchers',
+    '/users',
+    '/roles',
+    '/audit-export',
+    '/onboarding',
+    // The second pass: the school's own set-up pages.
+    '/branding',
+    '/sessions',
+    '/consent',
+    '/settings/data-export',
+    '/settings/retention',
+  ]) {
     await page.goto(path);
     await expect(page.getByTestId('no-access-screen'), path).toBeVisible();
   }
@@ -79,7 +93,22 @@ test('a class teacher who types a payroll or user-admin address is told they hav
 test('the people those areas belong to still open them', async ({ page, browser }) => {
   const { owner, accountant } = await seedSchool();
   await signIn(page, owner);
-  for (const path of ['/payroll/runs', '/accounts', '/expenses/vouchers', '/users', '/roles', '/campuses', '/audit-export', '/onboarding']) {
+  for (const path of [
+    '/payroll/runs',
+    '/accounts',
+    '/expenses/vouchers',
+    '/users',
+    '/roles',
+    '/campuses',
+    '/audit-export',
+    '/onboarding',
+    '/branding',
+    '/sessions',
+    '/consent',
+    '/settings/data-export',
+    '/settings/retention',
+    '/settings/student-lists',
+  ]) {
     await page.goto(path);
     await expect(page.locator('main h1').first(), path).toBeVisible();
     await expect(page.getByTestId('no-access-screen'), path).toHaveCount(0);

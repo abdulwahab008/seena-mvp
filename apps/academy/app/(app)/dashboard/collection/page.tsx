@@ -1,6 +1,6 @@
-import { redirect } from 'next/navigation';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
-import { FEES_DENIED_HOME, hasFeeAccess } from '@/lib/auth/fee-access';
+import { hasFeeAccess } from '@/lib/auth/fee-access';
+import { NoAccess } from '@/components/screens/status-screens';
 import { formatPct, formatPkr } from '@/lib/format-money';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -27,7 +27,7 @@ export default async function CollectionDashboardPage({ searchParams }: { search
   // are limited to them in the database); anyone else would only see an empty page.
   const { data: verified } = await supabase.auth.getClaims();
   const role = verified?.claims.app_role;
-  if (!hasFeeAccess(role) && role !== 'vice_principal') redirect(FEES_DENIED_HOME);
+  if (!hasFeeAccess(role) && role !== 'vice_principal') return <NoAccess area="The collection dashboard" />;
 
   const { data: due } = await supabase.rpc('fee_collection_refresh_due');
   if (due) await supabaseServiceRole().rpc('refresh_fee_collection_metrics');

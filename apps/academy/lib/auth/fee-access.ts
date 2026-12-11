@@ -5,7 +5,7 @@
  * concession awards) is for the people who handle fees: super admin, owner, principal and
  * accountant. The database enforces this (app.fn_fee_staff(), see migration
  * 20260806001000_fee_data_finance_roles.sql); this module is the same list for the app, so a
- * class teacher who types /fees is sent home and never sees a Fees section in the sidebar
+ * class teacher who types /fees is shown the "no access" screen and never sees a Fees section in the sidebar
  * instead of a page full of empty tables.
  *
  * The admissions officer is the one other role with a fees page: they request concession awards
@@ -29,9 +29,6 @@ export const COUNTER_PATH = '/fees/counter';
 
 /** Bringing over what students owed in the old system posts charges, so it is for the people who collect fees. */
 export const OPENING_BALANCES_PATH = '/fees/opening-balances';
-
-/** Where a session without access lands when it wanders into a fees URL. */
-export const FEES_DENIED_HOME = '/dashboard';
 
 export function hasFeeAccess(role: unknown): boolean {
   return typeof role === 'string' && (FEE_STAFF_ROLES as readonly string[]).includes(role);

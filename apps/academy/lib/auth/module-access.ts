@@ -12,6 +12,10 @@
  * Only areas where the menu, the pages' own checks and the database functions already agree are
  * listed. Areas that several kinds of staff reach from each other's screens (students, exams,
  * attendance, library and so on) are deliberately not here: their pages keep their own checks.
+ * The same holds for an area that a notice or the approvals inbox opens for people the menu does
+ * not offer it to (the list of export files under Reports, a library title, a hostel gate pass,
+ * a transport request): closing it by the menu's list would lock those people out of their own work.
+ * Fees is closed the same way by its own finer rule (lib/auth/fee-access.ts, app/(app)/fees/layout.tsx).
  * lib/auth/module-access.test.ts fails if the menu ever offers a role a page that its area refuses.
  */
 
@@ -37,6 +41,14 @@ export const RESTRICTED_MODULES: Record<string, RestrictedModule> = {
   '/audit-export': { area: 'The audit trail export', roles: SCHOOL_ADMIN },
   '/compliance': { area: 'Compliance returns', roles: SCHOOL_ADMIN },
   '/onboarding': { area: 'School set-up', roles: SCHOOL_ADMIN },
+  // Added in the second pass over ARCH-04. Each of these is reached only from the menu or from a
+  // screen its own roles use, and no notice the database writes points anybody else into it.
+  '/branding': { area: 'School branding', roles: ['super_admin', 'owner'] },
+  '/sessions': { area: 'School years', roles: SCHOOL_ADMIN },
+  // The same list the page and the menu use (lib/navigation.ts, CONSENT_ROLES).
+  '/consent': { area: 'Consent', roles: [...SCHOOL_ADMIN, 'admissions_officer', 'receptionist'] },
+  // The admissions officer keeps Student Lists; the pages for owners only check again themselves.
+  '/settings': { area: 'School settings', roles: [...SCHOOL_ADMIN, 'admissions_officer'] },
 };
 
 /** Whether `role` (as read from the signed token) may open the restricted area `module`. */

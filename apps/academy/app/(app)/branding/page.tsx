@@ -1,5 +1,5 @@
-import { redirect } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
+import { NoAccess } from '@/components/screens/status-screens';
 import { PageHeader } from '@/components/ui/page-header';
 import { BrandingSlots, ThemeForm, type AssetRow } from './branding-list';
 import { AddressForm } from './address-form';
@@ -10,7 +10,9 @@ export const metadata = { title: 'School branding' };
 
 export default async function BrandingPage() {
   const actor = await frameActor();
-  if (!actor || !['owner', 'super_admin'].includes(actor.role)) redirect('/dashboard');
+  // The area is closed at its layout (lib/auth/module-access.ts); this is the same answer if the
+  // page is ever rendered another way.
+  if (!actor || !['owner', 'super_admin'].includes(actor.role)) return <NoAccess area="School branding" />;
   const supabase = await supabaseServer();
 
   const [{ data: campuses }, { data: assets }, { data: theme }, { data: addresses }, { data: tenant }] = await Promise.all([

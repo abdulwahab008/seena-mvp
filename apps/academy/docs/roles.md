@@ -9,8 +9,16 @@ Three things decide what a person can do, in this order:
 
 1. **The database.** Every table has row rules and every action is a database function that
    checks the caller's role and campus. This is the control; it holds whatever a screen shows.
-2. **The page.** A few areas (payroll, accounts, users, roles and so on, listed in
-   `lib/auth/module-access.ts`) show a "not for your role" screen instead of the page.
+2. **The page.** Fourteen areas that belong to a fixed set of roles (payroll, accounts, expenses,
+   users, roles, branding, school years, consent, school settings and so on, listed in
+   `lib/auth/module-access.ts`) show a "You don't have access to this page" screen instead of
+   the page, and so does Fees, by its own finer rule (`lib/auth/fee-access.ts`). The page is not
+   drawn, so none of its reads are made. Nobody is sent to the dashboard without a word.
+   The areas several kinds of staff share (students, staff, exams, attendance) and the ones a
+   notice or the approvals inbox opens for people outside the menu's list (export files under
+   Reports, a library title, a hostel gate pass) are not closed this way on purpose: their pages
+   keep their own checks. Before adding an area to the list, look for every link, notice and
+   approvals queue that leads into it.
 3. **The menu** (`lib/navigation.ts`). It leaves out pages that would only refuse the person. It
    is presentation: hiding a page from the menu protects nothing by itself.
 

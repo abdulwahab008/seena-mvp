@@ -15,6 +15,15 @@ describe('restricted areas', () => {
     expect(canOpenModule('vice_principal', '/expenses')).toBe(true);
     expect(canOpenModule('accountant', '/users')).toBe(false);
     expect(canOpenModule('parent', '/payroll')).toBe(false);
+    // The school's own set-up pages.
+    expect(canOpenModule('owner', '/branding')).toBe(true);
+    expect(canOpenModule('principal', '/branding')).toBe(false);
+    expect(canOpenModule('principal', '/sessions')).toBe(true);
+    expect(canOpenModule('vice_principal', '/sessions')).toBe(false);
+    expect(canOpenModule('receptionist', '/consent')).toBe(true);
+    expect(canOpenModule('class_teacher', '/consent')).toBe(false);
+    expect(canOpenModule('admissions_officer', '/settings')).toBe(true);
+    expect(canOpenModule('accountant', '/settings')).toBe(false);
   });
 
   it('refuses a session whose role is unknown', () => {
