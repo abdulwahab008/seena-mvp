@@ -4,6 +4,7 @@ import { one } from '@/lib/hr/current-role';
 import { PageHeader } from '@/components/ui/page-header';
 import { RemarksDesk, type Note, type StudentOption } from './remarks-desk';
 import { frameActor, frameCampuses } from '@/lib/frame';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const metadata = { title: 'Notes for parents' };
 export const dynamic = 'force-dynamic';
@@ -107,6 +108,7 @@ export default async function StaffRemarksPage() {
         description="Short notes about a student that parents read in the parent app, for example progress, behaviour or something to work on at home."
       />
       <RemarksDesk students={students} notes={notes} settings={settings} canApprove={APPROVERS.includes(role)} />
+      <LatestOnlyNote shown={(remarks ?? []).length} limit={300} what="notes" />
     </>
   );
 }

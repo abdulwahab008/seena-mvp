@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { PageHeader } from '@/components/ui/page-header';
 import { NewDisciplinaryButton } from '../[staffId]/discipline-forms';
 import { frameActor } from '@/lib/frame';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const metadata = { title: 'Disciplinary' };
 
@@ -140,6 +141,7 @@ export default async function DisciplineWorklistPage() {
           )}
         </section>
       </div>
+      <LatestOnlyNote shown={(records ?? []).length} limit={100} what="disciplinary entries" />
     </>
   );
 }

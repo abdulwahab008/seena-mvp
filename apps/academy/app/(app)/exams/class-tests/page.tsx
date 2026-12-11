@@ -10,6 +10,7 @@ import { NewTestForm } from './new-test-form';
 import { CLASS_TEST_ROLES } from './schemas';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 import { frameActor } from '@/lib/frame';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const metadata = { title: 'Class tests' };
 
@@ -108,6 +109,7 @@ export default async function ClassTestsPage({ searchParams }: { searchParams: P
           </TableBody>
         </Table>
       )}
+      <LatestOnlyNote shown={(tests ?? []).length} limit={200} what="class tests" />
     </div>
   );
 }

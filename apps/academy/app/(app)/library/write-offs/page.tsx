@@ -4,6 +4,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ReverseButton, WriteOffForm } from './write-off-forms';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const metadata = { title: 'Lost copies and write-offs' };
 
@@ -93,6 +94,7 @@ export default async function LibraryWriteOffsPage() {
           </table>
         </CardContent>
       </Card>
+      <LatestOnlyNote shown={(rows ?? []).length} limit={200} what="write-offs" />
     </div>
   );
 }

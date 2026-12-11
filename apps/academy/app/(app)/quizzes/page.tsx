@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { NewQuizForm } from './quiz-forms';
 import { frameActor, frameCampuses } from '@/lib/frame';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const metadata = { title: 'Online quizzes' };
 
@@ -80,6 +81,7 @@ export default async function QuizzesPage() {
         )}
         <NewQuizForm sections={sectionOptions.map(({ id, label }) => ({ id, label }))} />
       </div>
+      <LatestOnlyNote shown={(quizzes ?? []).length} limit={100} what="quizzes" />
     </>
   );
 }

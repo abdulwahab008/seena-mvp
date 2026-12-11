@@ -12,6 +12,7 @@ import type { Database } from '@/lib/database.types';
 import { DatePicker } from '@/components/ui/date-picker';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 import { frameActor } from '@/lib/frame';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const metadata = { title: 'Email log' };
 
@@ -120,6 +121,7 @@ export default async function EmailLogPage({ searchParams }: { searchParams: Pro
           </TableBody>
         </Table>
       )}
+      <LatestOnlyNote shown={(rows ?? []).length} limit={200} what="emails for these filters" />
     </>
   );
 }

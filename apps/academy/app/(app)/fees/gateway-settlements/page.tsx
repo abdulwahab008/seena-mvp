@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SettlementUploadForm, UnsettledDaysForm } from './settlement-forms';
 import { formatPkr } from '@/lib/format-money';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const metadata = { title: 'Gateway settlements' };
 
@@ -96,6 +97,7 @@ export default async function GatewaySettlementsPage() {
           ))}
         </CardContent>
       </Card>
+      <LatestOnlyNote shown={unsettled.length} limit={100} what="unsettled payments, oldest first" first hint="The rest appear here as these are settled." />
     </div>
   );
 }

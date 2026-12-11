@@ -85,4 +85,16 @@ describe('screens follow the house rules', () => {
     }
     expect(missing).toEqual([]);
   });
+
+  it('says so when a page reads a list with a fixed limit', () => {
+    // A page that reads 100 rows or more with .limit(n) and no pager carries <LatestOnlyNote>,
+    // so "the latest 200" is never taken for "everything there is". A list that must be complete
+    // (money owed, people to be paid) is read to the end with allRows() instead.
+    const missing = files
+      .filter(({ name }) => name.endsWith('page.tsx'))
+      .filter(({ text }) => [...text.matchAll(/\.limit\((\d+)\)/g)].some((m) => Number(m[1]) >= 100))
+      .filter(({ text }) => !text.includes('<LatestOnlyNote'))
+      .map(({ name }) => name);
+    expect(missing).toEqual([]);
+  });
 });

@@ -5,6 +5,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { formatDateTimePk } from '@/lib/dates';
 import { DatePicker } from '@/components/ui/date-picker';
 import { AutoSubmit } from '@/components/ui/auto-submit';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const metadata = { title: 'Report and export audit' };
 
@@ -109,6 +110,7 @@ export default async function ReportAuditPage({ searchParams }: { searchParams: 
           </table>
         </div>
       )}
+      <LatestOnlyNote shown={(rows ?? []).length} limit={200} what="report runs for these filters" />
     </div>
   );
 }

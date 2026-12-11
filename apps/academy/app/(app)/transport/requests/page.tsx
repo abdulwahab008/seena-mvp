@@ -9,6 +9,7 @@ import { DecideButtons } from '@/components/decide-buttons';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { decideTransportRequest } from './actions';
 import { frameActor } from '@/lib/frame';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const metadata = { title: 'Transport requests' };
 
@@ -101,6 +102,7 @@ export default async function TransportRequestsPage({ searchParams }: { searchPa
           </TableBody>
         </Table>
       )}
+      <LatestOnlyNote shown={(requests ?? []).length} limit={200} what={`${status} requests`} first={status === 'pending'} hint={status === 'pending' ? 'The rest appear here as these are decided.' : undefined} />
     </div>
   );
 }

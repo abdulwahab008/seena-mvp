@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { EmptyState } from '@/components/ui/empty-state';
 import { CommitmentStatusButtons, WriteOffDecisionButtons } from './commitment-forms';
 import { frameRole } from '@/lib/frame';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const metadata = { title: 'Fee commitments and bad debts' };
 
@@ -219,6 +220,8 @@ export default async function FeeCommitmentsPage() {
           )}
         </CardContent>
       </Card>
+      <LatestOnlyNote shown={(open ?? []).length} limit={300} what="open promises, earliest date first" first hint="The rest appear here as these are kept or closed." />
+      <LatestOnlyNote shown={(allDebts ?? []).length} limit={200} what="write-offs and write-off requests" />
     </div>
   );
 }

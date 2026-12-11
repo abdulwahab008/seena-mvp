@@ -7,6 +7,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { formatDatePk } from '@/lib/dates';
 import { StartExitButton } from './exit-forms';
 import { frameActor } from '@/lib/frame';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const metadata = { title: 'Staff exits' };
 
@@ -90,6 +91,7 @@ export default async function StaffExitsPage() {
           ))}
         </CardContent>
       </Card>
+      <LatestOnlyNote shown={(exits ?? []).length} limit={100} what="exits" />
     </div>
   );
 }

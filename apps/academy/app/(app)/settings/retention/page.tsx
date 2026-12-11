@@ -7,6 +7,7 @@ import { DryRunButton, PolicyRow } from './policy-forms';
 import { HoldForm, PrepareListButton, PurgeSwitch, ReleaseHoldButton } from './purge-controls';
 import { RUN_STATE, fmtDate } from './run-labels';
 import { frameRole } from '@/lib/frame';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const metadata = { title: 'Data retention' };
 
@@ -163,6 +164,7 @@ export default async function RetentionPage() {
           })}
         </CardContent>
       </Card>
+      <LatestOnlyNote shown={(holds ?? []).length} limit={200} what="holds" />
     </div>
   );
 }

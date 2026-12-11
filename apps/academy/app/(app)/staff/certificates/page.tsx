@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { IssueCertificateForm, TemplateForm } from './certificate-forms';
 import { formatDatePk } from '@/lib/dates';
 import { frameActor } from '@/lib/frame';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const metadata = { title: 'Certificates' };
 
@@ -106,6 +107,7 @@ export default async function StaffCertificatesPage() {
           </div>
         </details>
       )}
+      <LatestOnlyNote shown={(certs ?? []).length} limit={200} what="certificates" />
     </div>
   );
 }

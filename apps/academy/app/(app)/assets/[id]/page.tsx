@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
 import { pkr } from '@/lib/rpc-action';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const metadata = { title: 'Asset' };
 
@@ -114,6 +115,7 @@ export default async function AssetLedgerPage({ params }: { params: Promise<{ id
           {(entries ?? []).length === 0 && <p className="text-muted-foreground">No depreciation has been posted yet.</p>}
         </CardContent>
       </Card>
+      <LatestOnlyNote shown={(entries ?? []).length} limit={120} what="months of depreciation" />
     </div>
   );
 }

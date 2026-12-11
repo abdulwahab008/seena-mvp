@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ActiveToggle, BankQuestionForm } from './bank-forms';
 import { AutoSubmit } from '@/components/ui/auto-submit';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const metadata = { title: 'Question bank' };
 
@@ -148,6 +149,7 @@ export default async function QuestionBankPage({ searchParams }: { searchParams:
           )}
         </CardContent>
       </Card>
+      <LatestOnlyNote shown={questions.length} limit={500} what="questions" first />
     </div>
   );
 }

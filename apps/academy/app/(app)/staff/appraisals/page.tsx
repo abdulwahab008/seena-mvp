@@ -7,6 +7,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { formatDatePk } from '@/lib/dates';
 import { CreateCycleForm } from './appraisal-forms';
 import { frameActor } from '@/lib/frame';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const metadata = { title: 'Staff appraisals' };
 
@@ -130,6 +131,7 @@ export default async function AppraisalsPage() {
           </section>
         )}
       </div>
+      <LatestOnlyNote shown={(rows ?? []).length} limit={300} what="appraisals" />
     </>
   );
 }

@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { LogComplaintButton } from './ticket-desk';
 import { allRows } from '@/lib/supabase/all-rows';
 import { frameActor, frameCampuses } from '@/lib/frame';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const metadata = { title: 'Complaints and queries' };
 
@@ -128,6 +129,7 @@ export default async function StaffTicketsPage({ searchParams }: { searchParams:
           </table>
         </div>
       )}
+      <LatestOnlyNote shown={all.length} limit={300} what="tickets" />
     </>
   );
 }

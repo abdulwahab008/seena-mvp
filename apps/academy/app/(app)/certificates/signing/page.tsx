@@ -2,6 +2,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { activeCampusFirst } from '@/lib/campus-context';
 import { SigningIdentityManager, type CampusOption, type IdentityRow } from './signing-identity-manager';
 import { frameCampuses, frameRole } from '@/lib/frame';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const metadata = { title: 'Certificate signing identity' };
 
@@ -76,6 +77,7 @@ export default async function SigningIdentityPage() {
       ) : (
         <SigningIdentityManager campuses={await activeCampusFirst(campuses)} identities={identities} />
       )}
+      <LatestOnlyNote shown={identities.length} limit={100} what="signing identities" />
     </div>
   );
 }

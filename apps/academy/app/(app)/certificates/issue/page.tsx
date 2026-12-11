@@ -2,6 +2,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { certificateDownloadPath } from '@/lib/certificates/issue';
 import { IssueTransferCertificate, type CandidateRow, type IssuedRow, type TemplateOption } from './issue-transfer-certificate';
 import { frameRole } from '@/lib/frame';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const metadata = { title: 'Issue a Transfer Certificate' };
 
@@ -29,6 +30,8 @@ export default async function IssueCertificatePage({ searchParams }: { searchPar
   let issued: IssuedRow[] = [];
   let templates: TemplateOption[] = [];
   let initialEnrolmentId = '';
+  let enrolledListed = 0;
+  let withdrawnListed = 0;
 
   if (canIssue) {
     const linked = /^[0-9a-f-]{36}$/i.test(linkedStudentId ?? '') ? linkedStudentId! : null;
@@ -82,6 +85,8 @@ export default async function IssueCertificatePage({ searchParams }: { searchPar
     const listed = [...((enrolmentRows ?? []) as unknown as CandidateRow[]), ...((withdrawnRows ?? []) as unknown as CandidateRow[])];
     candidates = linkedRow && !listed.some((c) => c.id === linkedRow.id) ? [linkedRow, ...listed] : listed;
     initialEnrolmentId = linkedRow?.id ?? '';
+    enrolledListed = (enrolmentRows ?? []).length;
+    withdrawnListed = (withdrawnRows ?? []).length;
     templates = (templateRows ?? []) as TemplateOption[];
 
     const rows = (issueRows ?? []) as unknown as Omit<IssuedRow, 'downloadUrl'>[];
@@ -110,6 +115,19 @@ export default async function IssueCertificatePage({ searchParams }: { searchPar
       ) : (
         <IssueTransferCertificate candidates={candidates} issued={issued} templates={templates} initialEnrolmentId={initialEnrolmentId} />
       )}
+      <LatestOnlyNote
+        shown={enrolledListed}
+        limit={500}
+        what="enrolled students in the list of students"
+        first
+        hint="For any other student, open the student's own page and choose Transfer Certificate there."
+      />
+      <LatestOnlyNote
+        shown={withdrawnListed}
+        limit={200}
+        what="withdrawn students without a certificate"
+        hint="For an earlier leaver, open the student's own page and choose Transfer Certificate there."
+      />
     </div>
   );
 }

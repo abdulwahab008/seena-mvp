@@ -6,6 +6,7 @@ import { type PendingRow } from './approval-queue';
 import { todayPk } from '@/lib/dates';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const metadata = { title: 'Leave' };
 
@@ -169,24 +170,31 @@ export default async function LeavePage({ searchParams }: { searchParams: Promis
   const initialApply = linkStaff || linkFrom ? { staffId: linkStaff, fromDate: linkFrom, toDate: linkTo ?? linkFrom } : undefined;
 
   return (
-    <LeaveDashboard
-      initialApply={initialApply}
-      isApprover={isApprover}
-      userRole={appUser?.app_role ?? 'staff'}
-      staffId={staff?.id}
-      staffList={staffList}
-      leaveTypes={leaveTypes}
-      balances={balances}
-      myApplications={myApplications}
-      pendingApplications={pendingApplications}
-      allApplications={allApplications}
-      policies={policies}
-      metrics={{
-        onLeaveToday,
-        pendingApprovals: pendingApplications.length,
-        totalActiveStaff: staffList.length,
-        totalPaidQuota,
-      }}
-    />
+    <>
+      <LeaveDashboard
+        initialApply={initialApply}
+        isApprover={isApprover}
+        userRole={appUser?.app_role ?? 'staff'}
+        staffId={staff?.id}
+        staffList={staffList}
+        leaveTypes={leaveTypes}
+        balances={balances}
+        myApplications={myApplications}
+        pendingApplications={pendingApplications}
+        allApplications={allApplications}
+        policies={policies}
+        metrics={{
+          onLeaveToday,
+          pendingApprovals: pendingApplications.length,
+          totalActiveStaff: staffList.length,
+          totalPaidQuota,
+        }}
+      />
+      <LatestOnlyNote
+        shown={allApplications.length}
+        limit={100}
+        what="leave applications; the roster and the count of people on leave today are worked out from these"
+      />
+    </>
   );
 }

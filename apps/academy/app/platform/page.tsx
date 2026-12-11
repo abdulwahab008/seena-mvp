@@ -5,6 +5,7 @@ import { Alert } from '@/components/ui/alert';
 import { NewSchoolForm } from './new-school-form';
 import { SchoolList } from './school-list';
 import { RegistrationRequests } from './registration-requests';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const metadata = { title: 'Schools' };
 
@@ -58,6 +59,7 @@ export default async function PlatformPage({ searchParams }: { searchParams: Pro
           </CardContent>
         </Card>
       </div>
+      <LatestOnlyNote shown={(requests ?? []).length} limit={100} what="join requests" />
     </>
   );
 }

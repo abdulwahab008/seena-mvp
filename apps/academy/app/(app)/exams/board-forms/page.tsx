@@ -3,6 +3,7 @@ import { formatPkr } from '@/lib/challan/html';
 import { BoardFormsBoard } from './board-forms-board';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { frameCampuses } from '@/lib/frame';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const metadata = { title: 'Board examination forms' };
 
@@ -91,6 +92,7 @@ export default async function BoardFormsPage() {
         {campus.name} &middot; {session.name}
       </p>
       <BoardFormsBoard campusId={campus.id} sessionId={session.id} schedule={rows} registrations={regs} />
+      <LatestOnlyNote shown={regs.length} limit={500} what="registrations by student name" first hint="The others are kept but not listed here." />
     </div>
   );
 }

@@ -12,6 +12,7 @@ import { Stat } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DatePicker } from '@/components/ui/date-picker';
 import { AutoSubmit } from '@/components/ui/auto-submit';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const metadata = { title: 'Library reports' };
 
@@ -210,6 +211,7 @@ export default async function LibraryReportsPage({ searchParams }: { searchParam
           )}
         </>
       )}
+      <LatestOnlyNote shown={(loans ?? []).length} limit={500} what={report === 'overdue' ? 'overdue loans, longest overdue first' : 'loans in these dates'} first={report === 'overdue'} hint={report === 'overdue' ? 'The others are kept but not listed here.' : 'Choose a shorter span of dates to see the others.'} />
     </div>
   );
 }

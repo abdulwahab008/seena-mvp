@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { DownloadList } from './download-list';
 import { UploadForm } from './upload-form';
 import { frameActor, frameCampuses } from '@/lib/frame';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const metadata = { title: 'Download centre' };
 
@@ -58,6 +59,7 @@ export default async function DownloadsPage() {
           sections={(sections ?? []).map((s) => ({ id: s.id, name: s.name, classLevelId: s.class_level_id }))}
         />
       </div>
+      <LatestOnlyNote shown={(items ?? []).length} limit={300} what="files" />
     </>
   );
 }

@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DecideTransfer, TransferRequestForm } from './transfer-forms';
 import { frameCampuses } from '@/lib/frame';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const metadata = { title: 'Campus transfers' };
 
@@ -86,6 +87,7 @@ export default async function TransfersPage() {
           </TableBody>
         </Table>
       )}
+      <LatestOnlyNote shown={(transfers ?? []).length} limit={200} what="transfers" />
     </div>
   );
 }

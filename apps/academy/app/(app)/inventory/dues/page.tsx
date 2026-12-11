@@ -1,5 +1,6 @@
 import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
+import { allRows } from '@/lib/supabase/all-rows';
 import { one } from '@/lib/hr/current-role';
 import { formatDatePk } from '@/lib/dates';
 import { pkr } from '@/lib/rpc-action';
@@ -16,13 +17,18 @@ export const dynamic = 'force-dynamic';
 // due until the fee challan carrying them is paid.
 export default async function ShopDuesPage() {
   const supabase = await supabaseServer();
-  const { data: sales, error } = await supabase
-    .from('inv_sale')
-    .select('id, serial, sold_at, total, student_id, student_name, student_gr, class_name, inv_sale_challan_link(challan:challan_id(challan_no, status))')
-    .eq('settlement', 'fee_ledger')
-    .eq('doc_type', 'sale')
-    .order('sold_at', { ascending: false })
-    .limit(500);
+  // Read to the end, not the latest 500: this is a list of what is owed, and the sale most likely
+  // to be forgotten is the oldest one (audit UX-07).
+  const { data: sales, error } = await allRows((from, to) =>
+    supabase
+      .from('inv_sale')
+      .select('id, serial, sold_at, total, student_id, student_name, student_gr, class_name, inv_sale_challan_link(challan:challan_id(challan_no, status))')
+      .eq('settlement', 'fee_ledger')
+      .eq('doc_type', 'sale')
+      .order('sold_at', { ascending: false })
+      .order('id')
+      .range(from, to),
+  );
   const rows = (sales ?? [])
     .map((s) => {
       const challan = one(one(s.inv_sale_challan_link)?.challan);

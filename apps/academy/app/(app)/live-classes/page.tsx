@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { CancelLiveClass, LiveClassForm } from './live-class-forms';
 import { frameActor, frameCampuses } from '@/lib/frame';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const metadata = { title: 'Live classes' };
 
@@ -80,6 +81,7 @@ export default async function LiveClassesPage() {
         )}
         <LiveClassForm sections={sectionOptions} subjects={(subjects ?? []).map((s) => ({ id: s.id, label: s.name_en }))} />
       </div>
+      <LatestOnlyNote shown={(classes ?? []).length} limit={100} what="live classes" />
     </>
   );
 }

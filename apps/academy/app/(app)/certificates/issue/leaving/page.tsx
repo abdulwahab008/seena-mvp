@@ -2,6 +2,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { certificateDownloadPath } from '@/lib/certificates/issue';
 import { IssueLeavingCertificate, type LeaverOption, type LeavingIssued, type LeavingTemplate } from './leaving-form';
 import { frameRole } from '@/lib/frame';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const metadata = { title: 'Issue a School Leaving Certificate' };
 
@@ -73,6 +74,7 @@ export default async function IssueLeavingCertificatePage() {
       ) : (
         <IssueLeavingCertificate leavers={leavers} templates={templates} issued={issued} />
       )}
+      <LatestOnlyNote shown={leavers.length} limit={300} what="eligible students by date of admission" />
     </div>
   );
 }

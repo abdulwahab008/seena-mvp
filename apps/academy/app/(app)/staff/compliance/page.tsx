@@ -7,6 +7,7 @@ import { AddDocumentForm, RenewForm, RunCheckButton } from './compliance-forms';
 import { ActionForm } from '@/components/action-form';
 import { saveDocumentPolicy } from './actions';
 import { frameActor } from '@/lib/frame';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const metadata = { title: 'Compliance' };
 
@@ -164,6 +165,7 @@ export default async function StaffCompliancePage() {
           )}
         </div>
       </details>
+      <LatestOnlyNote shown={(reminders ?? []).length} limit={200} what="reminders sent; a document reminded before these shows no last reminder" />
     </div>
   );
 }

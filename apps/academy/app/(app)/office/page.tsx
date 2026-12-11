@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 import { frameActor } from '@/lib/frame';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const metadata = { title: 'Tasks and contacts' };
 
@@ -93,6 +94,8 @@ export default async function OfficePage({ searchParams }: { searchParams: Promi
           </CardContent>
         </Card>
       </div>
+      <LatestOnlyNote shown={(tasks ?? []).length} limit={200} what="open tasks, soonest due first" first hint="The rest appear here as these are done." />
+      <LatestOnlyNote shown={(contactRows ?? []).length} limit={200} what="contacts by name" first />
     </>
   );
 }

@@ -12,6 +12,7 @@ import { EntryList } from './entry-list';
 import { NewEntryForm } from './new-entry-form';
 import { QuickSmsPanel } from './quick-sms-panel';
 import { frameActor, frameCampuses } from '@/lib/frame';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const metadata = { title: 'Front desk' };
 
@@ -91,6 +92,7 @@ export default async function FrontDeskPage({ searchParams }: { searchParams: Pr
           <QuickSmsPanel campusId={campus.id} sections={sections} />
         </div>
       </div>
+      <LatestOnlyNote shown={(entries ?? []).length} limit={200} what="entries, open ones first" />
     </>
   );
 }

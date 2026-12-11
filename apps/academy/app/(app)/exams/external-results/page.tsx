@@ -1,6 +1,7 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ExternalResultForm } from './external-result-form';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const metadata = { title: 'Board results' };
 
@@ -64,6 +65,7 @@ export default async function ExternalResultsPage() {
           </TableBody>
         </Table>
       )}
+      <LatestOnlyNote shown={(rows ?? []).length} limit={500} what="results, newest exam year first" />
     </div>
   );
 }

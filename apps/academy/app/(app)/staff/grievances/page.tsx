@@ -4,6 +4,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { GrievanceList, RaiseForm } from './grievance-forms';
 import { roleLabel } from '@/lib/staff-roles';
 import { frameActor } from '@/lib/frame';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const metadata = { title: 'Grievances' };
 
@@ -42,6 +43,7 @@ export default async function GrievancesPage() {
         </div>
         <RaiseForm handlers={handlers} />
       </div>
+      <LatestOnlyNote shown={(grievances ?? []).length} limit={200} what="grievances" />
     </>
   );
 }

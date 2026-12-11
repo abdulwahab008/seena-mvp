@@ -5,6 +5,7 @@ import { CloseForm, RunButton } from './controls';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { formatDatePk } from '@/lib/dates';
 import { frameCampuses } from '@/lib/frame';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const metadata = { title: 'Attendance shortage warnings' };
 
@@ -122,6 +123,7 @@ export default async function ShortagePage({ searchParams }: { searchParams: Pro
           </CardContent>
         </Card>
       )}
+      <LatestOnlyNote shown={(warnings ?? []).length} limit={100} what="warnings, open ones first" first hint="The others are kept but not listed here." />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { ClaimsDesk, type ClaimRow, type AttemptRow, type PausedRow } from './claims-desk';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const metadata = { title: 'Parent portal claims' };
 
@@ -64,6 +65,7 @@ export default async function GuardianClaimsPage() {
         </p>
       </div>
       <ClaimsDesk claims={claims} attempts={attempts} paused={paused} />
+      <LatestOnlyNote shown={claims.length} limit={100} what="claims" />
     </div>
   );
 }

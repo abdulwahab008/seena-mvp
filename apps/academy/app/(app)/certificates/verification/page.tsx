@@ -1,6 +1,7 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const metadata = { title: 'Certificate verification activity' };
 
@@ -76,6 +77,7 @@ export default async function VerificationActivityPage() {
           {(activity ?? []).length === 0 && <p className="text-muted-foreground">No certificate has been verified yet.</p>}
         </CardContent>
       </Card>
+      <LatestOnlyNote shown={(recent ?? []).length} limit={200} what="scans; the counts by result above are of these" />
     </div>
   );
 }

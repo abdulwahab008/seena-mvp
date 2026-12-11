@@ -5,6 +5,7 @@ import { FOLLOWUP_CHANNEL_LABEL, FOLLOWUP_OUTCOME_LABEL } from '@/lib/validation
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CompleteFollowupControl } from './complete-followup-control';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const metadata = { title: 'Follow-ups' };
 
@@ -86,6 +87,7 @@ export default async function FollowupsPage() {
           })}
         </CardContent>
       </Card>
+      <LatestOnlyNote shown={(open ?? []).length} limit={300} what="follow-ups to do, soonest due first" first hint="The rest appear here as these are done." />
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ThreadForm } from './forms';
 import { frameActor } from '@/lib/frame';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const metadata = { title: 'Staff discussions' };
 
@@ -54,6 +55,7 @@ export default async function DiscussionsPage() {
           </CardContent>
         </Card>
       </div>
+      <LatestOnlyNote shown={(threads ?? []).length} limit={100} what="discussions by last reply" />
     </>
   );
 }

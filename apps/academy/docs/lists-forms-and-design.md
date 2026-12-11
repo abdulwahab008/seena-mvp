@@ -82,8 +82,21 @@ A list read with a fixed limit and no pager carries `<LatestOnlyNote>` under it:
 <LatestOnlyNote shown={rows.length} limit={300} what="former students by name" first />  // any other order
 ```
 
-It draws nothing until the list is as long as it is allowed to be. See also
-[long-lists.md](long-lists.md) for reading past the database's own 1,000-row cap.
+It draws nothing until the list is as long as it is allowed to be. The second sentence ("Older
+ones are kept but not listed here", or "Search or filter to find the others" with `first`) can
+be replaced with `hint="…"` where it does not fit: a queue that empties as it is worked ("The
+rest appear here as these are done."), a list with a date filter ("Choose a shorter span of
+dates to see the others."), a picker with another way in.
+
+Every page that reads 100 rows or more with a fixed limit carries the note (47 pages), and
+`lib/design-rules.test.ts` fails, naming the page, when one does not. Where the rows are worked
+on after they are read (counted, filtered, turned into a roster), the note says what was worked
+out from them.
+
+A list that must be complete is not cut at all. What is owed and who is to be paid are read to
+the end with `allRows()` ([long-lists.md](long-lists.md), which also covers the database's own
+1,000-row cap): the shop's list of unpaid sales read the latest 500 sales and looked for unpaid
+ones among them, so the oldest debt was the first to drop out of sight. It now reads them all.
 
 ## Forms
 
@@ -178,7 +191,8 @@ own `bg-indigo-600` or `bg-blue-600`. Status colours come from the tokens (`succ
 ## Not done yet
 
 - Sorting is on two lists. Any other list gets it by following the recipe above.
-- About forty more pages read a fixed number of rows without saying so.
+- Short "recent" panels that read fewer than 100 rows (the last 20 exports, the last 30
+  imports) do not say that they are the latest only.
 - Field-by-field error messages, the seventeen-field Add Staff dialog, and the ten Radix
   dropdowns of people are unchanged.
 - Payroll and Communication screens still use raw palette colours for text, borders and chips

@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { DatePicker } from '@/components/ui/date-picker';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 import { frameActor } from '@/lib/frame';
+import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
 export const metadata = { title: 'Hifz progress register' };
 
@@ -127,6 +128,7 @@ export default async function HifzProgressPage({ searchParams }: { searchParams:
           </TableBody>
         </Table>
       )}
+      <LatestOnlyNote shown={(lessons ?? []).length} limit={500} what="lessons in these dates" hint="Choose a shorter span of dates to see the others." />
     </div>
   );
 }
