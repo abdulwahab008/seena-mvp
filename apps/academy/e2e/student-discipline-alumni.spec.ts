@@ -9,7 +9,7 @@ test('a teacher records a discipline incident, and graduated students show as al
 
   await page.goto(`/students/${students![0]!.id}`);
   await page.getByText('Record an incident').click();
-  await page.getByLabel('Type').selectOption('bullying');
+  await page.getByLabel('Type', { exact: true }).selectOption('bullying');
   await page.getByLabel('Severity').selectOption('serious');
   await page.getByLabel('What happened').fill('Pushed a younger student at break');
   await page.getByLabel('Action taken').fill('Parents called in');

@@ -60,7 +60,7 @@ test('owner logs in and manages campuses (FR-A01 seed + FR-A02 create/archive)',
   await expect(page.getByRole('heading', { name: 'Branches' })).toBeVisible();
 
   // The seeded MAIN campus from provision_tenant should already be listed.
-  await expect(page.getByText('MAIN')).toBeVisible();
+  await expect(page.getByText('(MAIN)')).toBeVisible();
 
   // Create a second campus.
   await page.getByLabel('Code').fill('DHA');

@@ -60,9 +60,9 @@ function PostEntryForm({ studentId, enrolmentId, canPostCredit }: { studentId: s
   return (
     <div className="flex flex-wrap items-end gap-2 rounded-lg bg-muted/50 p-4">
       <div className="space-y-1">
-        <Label>Type</Label>
+        <Label htmlFor="ledger-entry-type">Entry type</Label>
         <Select value={entryType} onValueChange={setEntryType}>
-          <SelectTrigger aria-label="Type" data-testid="ledger-entry-type-trigger" className="w-36">
+          <SelectTrigger id="ledger-entry-type" data-testid="ledger-entry-type-trigger" className="w-36">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

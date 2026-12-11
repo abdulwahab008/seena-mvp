@@ -332,8 +332,9 @@ test.describe('FR-N09: Student self-scoped portal', () => {
     await expect(page.locator('input[id="newPassword"]')).toBeVisible();
 
     // Confirm navigation links are NOT rendered while gated
-    await expect(page.locator('text=Timetable')).not.toBeVisible();
-    await expect(page.locator('text=Results')).not.toBeVisible();
+    // (The links, not any text: the browser tab's title names the page the gate is standing in front of.)
+    await expect(page.getByRole('link', { name: 'Timetable' })).not.toBeVisible();
+    await expect(page.getByRole('link', { name: 'Results' })).not.toBeVisible();
 
     // Set new personal password
     const newStudentPassword = 'PersonalStudentPass123!';
