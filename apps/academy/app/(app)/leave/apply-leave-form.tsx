@@ -6,7 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { applyLeave, getStaffLeaveBalances, initializeStandardLeavePolicies } from './actions';
 import { useRouter } from 'next/navigation';
-import { applyLeaveSchema, type ApplyLeaveInput } from '@/lib/validation';
+import { applyLeaveSchema, type ApplyLeaveInput } from '@/lib/validation/staff';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';

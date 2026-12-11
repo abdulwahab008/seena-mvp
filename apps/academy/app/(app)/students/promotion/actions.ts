@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { startRolloverSchema } from '@/lib/validation';
+import { startRolloverSchema } from '@/lib/validation/students';
 import { supabaseServer } from '@/lib/supabase/server';
 import { allRows } from '@/lib/supabase/all-rows';
 

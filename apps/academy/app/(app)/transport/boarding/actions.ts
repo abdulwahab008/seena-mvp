@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
-import { boardingBatchSchema, openLegSchema } from '@/lib/validation';
+import { boardingBatchSchema, openLegSchema } from '@/lib/validation/transport';
 import { loose, parseValues, rpcError, todayPk, type ActionResult } from '@/lib/transport/rpc';
 
 const MESSAGES = {

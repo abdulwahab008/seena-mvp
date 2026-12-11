@@ -3,7 +3,8 @@
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { recordPayment, reversePayment } from '../actions';
-import { FEE_PAYMENT_MODES, COUNTER_PAYMENT_MODES } from '@/lib/validation';
+import { FEE_PAYMENT_MODES } from '@/lib/validation/students';
+import { COUNTER_PAYMENT_MODES } from '@/lib/validation/common';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';

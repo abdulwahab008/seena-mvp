@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { clockOffsetSchema, mapDeviceCodeSchema, registerBiometricDeviceSchema, staffAttendanceRuleSchema } from '@/lib/validation';
+import { clockOffsetSchema, mapDeviceCodeSchema, registerBiometricDeviceSchema, staffAttendanceRuleSchema } from '@/lib/validation/staff';
 import { supabaseServer } from '@/lib/supabase/server';
 import { unexpected } from '@/lib/observability/unexpected';
 

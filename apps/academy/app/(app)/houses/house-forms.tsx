@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { houseMoveSchema, housePointsSchema, houseSchema, type HouseInput, type HouseMoveInput, type HousePointsInput } from '@/lib/validation';
+import { houseMoveSchema, housePointsSchema, houseSchema, type HouseInput, type HouseMoveInput, type HousePointsInput } from '@/lib/validation/students';
 import { autoAssign, awardPoints, createHouse, deleteHouse, moveStudent, setBalancing, type AutoAssignResult } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

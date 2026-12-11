@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import { parseSettlement } from '@/lib/payments/settlement-parser';
-import { unsettledDaysSchema, type UnsettledDaysInput } from '@/lib/validation';
+import { unsettledDaysSchema, type UnsettledDaysInput } from '@/lib/validation/fees';
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const CHUNK = 500;

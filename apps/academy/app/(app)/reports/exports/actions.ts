@@ -6,7 +6,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { clientIpFromHeaders } from '@/lib/request-ip';
-import { exportRequestSchema, type ExportRequestInput } from '@/lib/validation';
+import { exportRequestSchema, type ExportRequestInput } from '@/lib/validation/reports';
 
 const responseSchema = z.object({ job_id: z.string().uuid(), deduplicated: z.boolean() });
 

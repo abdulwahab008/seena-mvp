@@ -1,4 +1,4 @@
-import type { BOARD_LABEL } from '@/lib/validation';
+import type { BOARD_LABEL } from '@/lib/validation/common';
 
 type Family = keyof typeof BOARD_LABEL;
 export type PakistanBoard = {

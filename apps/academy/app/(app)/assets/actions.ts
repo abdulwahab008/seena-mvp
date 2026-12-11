@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { mapRpcError, toPaisa, type ActionError } from '@/lib/rpc-action';
-import { assetDisposalSchema, assetSchema, depreciationRunSchema } from '@/lib/validation';
+import { assetDisposalSchema, assetSchema, depreciationRunSchema } from '@/lib/validation/inventory';
 
 const MESSAGES: [string, string][] = [
   ['ASSET_TAG_EXISTS', 'An asset with this tag number already exists.'],

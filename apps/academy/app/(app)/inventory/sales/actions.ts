@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { mapRpcError, type ActionError } from '@/lib/rpc-action';
-import { saleReturnSchema, saleSchema, type SaleInput } from '@/lib/validation';
+import { saleReturnSchema, saleSchema, type SaleInput } from '@/lib/validation/inventory';
 
 const MESSAGES: [string, string][] = [
   ['ALREADY_COVERED_BY_PACKAGE', 'The admission package already covers this item. Issue it from the package instead of selling it again.'],

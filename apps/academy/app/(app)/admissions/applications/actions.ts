@@ -7,15 +7,17 @@ import {
   setDocumentSubmissionSchema,
   uploadDocumentSchema,
   rejectDocumentSchema,
-  MAX_DOCUMENT_FILE_SIZE,
-  ALLOWED_DOCUMENT_MIME_TYPES,
   recordAdmissionFeePaymentSchema,
   waiveAdmissionFeeSchema,
   enrolFromOfferSchema,
   closeApplicationSchema,
   DOCUMENT_TYPES,
+} from '@/lib/validation/admissions';
+import {
+  MAX_DOCUMENT_FILE_SIZE,
+  ALLOWED_DOCUMENT_MIME_TYPES,
   GUARDIAN_RELATIONSHIPS,
-} from '@/lib/validation';
+} from '@/lib/validation/common';
 import { supabaseServer } from '@/lib/supabase/server';
 import { toPkMobile } from '@/lib/student-import';
 import { parseOptionalRupees } from '@/lib/money';

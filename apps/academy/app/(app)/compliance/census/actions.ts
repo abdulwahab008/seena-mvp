@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
-import { generateCensusSchema, type GenerateCensusInput } from '@/lib/validation';
+import { generateCensusSchema, type GenerateCensusInput } from '@/lib/validation/reports';
 import { buildCensusFile, fillXlsxTemplate, templateValues, type CensusCell, type FrameworkSpec } from '@/lib/census/output';
 
 export type GenerateCensusResult = { error: string | null; runId?: string; incomplete?: boolean };

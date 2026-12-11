@@ -6,7 +6,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { requestActivationCode, requestManualReview, verifyActivationCode } from './actions';
-import { otpCodeSchema, type OtpCodeInput } from '@/lib/validation';
+import { otpCodeSchema, type OtpCodeInput } from '@/lib/validation/accounts';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';

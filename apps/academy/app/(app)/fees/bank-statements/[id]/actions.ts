@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
-import { resolveBankExceptionSchema, type ResolveBankExceptionInput } from '@/lib/validation';
+import { resolveBankExceptionSchema, type ResolveBankExceptionInput } from '@/lib/validation/fees';
 import { unexpected } from '@/lib/observability/unexpected';
 
 const idSchema = z.string().uuid();

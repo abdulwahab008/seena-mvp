@@ -5,7 +5,7 @@ import {
   certificateRegisterFilterSchema,
   revokeCertificateSchema,
   setCertificateReplacementSchema,
-} from '@/lib/validation';
+} from '@/lib/validation/certificates';
 import { supabaseServer } from '@/lib/supabase/server';
 import { BATCH_RENDER_TIMEOUT_MS, RendererUnavailableError, renderPdf } from '@/lib/pdf/render';
 import { buildRegisterHtml, registerDate } from '@/lib/certificates/register-html';

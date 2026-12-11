@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { setAttendancePolicySchema, setAttendanceStatusWeightSchema } from '@/lib/validation';
+import { setAttendancePolicySchema, setAttendanceStatusWeightSchema } from '@/lib/validation/academic-setup';
 import { supabaseServer } from '@/lib/supabase/server';
 import { schoolDays } from '@/lib/school-days';
 

@@ -7,7 +7,7 @@ import { setBellTemplateDefault, setTimingDay } from './actions';
 import { dayName } from '@/lib/school-days';
 import { cn } from '@/lib/utils';
 import { CreateBellTemplateForm } from './create-bell-template-form';
-import type { CreateBellTemplateInput } from '@/lib/validation';
+import type { CreateBellTemplateInput } from '@/lib/validation/academic-setup';
 import { KIND_LABELS, SHIFT_LABELS } from './labels';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';

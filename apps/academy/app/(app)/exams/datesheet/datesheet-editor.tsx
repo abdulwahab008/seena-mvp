@@ -14,7 +14,7 @@ import {
   type DatesheetSlotInput,
   type ExamHallInput,
   type ExamSettingsInput,
-} from '@/lib/validation';
+} from '@/lib/validation/exams';
 import { createDatesheet, deleteSlot, publishDatesheet, reopenDatesheet, saveExamSettings, saveHall, saveSlot, type SlotWarning } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

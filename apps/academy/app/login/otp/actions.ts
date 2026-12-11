@@ -1,7 +1,7 @@
 'use server';
 
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
-import { otpPhoneSchema, otpCodeSchema } from '@/lib/validation';
+import { otpPhoneSchema, otpCodeSchema } from '@/lib/validation/accounts';
 
 // normalize_pk_phone() (and this app's own otp_attempt rate-limit/lockout
 // tracking) uses +92-prefixed E.164, per FR-A08's acceptance criteria.

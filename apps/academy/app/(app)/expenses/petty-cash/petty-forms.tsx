@@ -12,7 +12,7 @@ import {
   type PettyCashAccountInput,
   type PettyCashPaymentInput,
   type PettyCashReplenishInput,
-} from '@/lib/validation';
+} from '@/lib/validation/expenses';
 import { changeCustodian, createAccount, decideReplenishment, payFromPettyCash, requestReplenishment, type PettyResult } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
-import { notifyNonSubmittersSchema, type NotifyNonSubmittersInput } from '@/lib/validation';
+import { notifyNonSubmittersSchema, type NotifyNonSubmittersInput } from '@/lib/validation/teaching';
 
 export type NonSubmitter = { enrolmentId: string; name: string; grNumber: string; guardianName: string | null; guardianPhone: string | null; onLeave: boolean; notifiedToday: boolean };
 export type LoadResult = { error: string | null; rows: NonSubmitter[] };

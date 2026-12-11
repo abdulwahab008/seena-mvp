@@ -40,12 +40,11 @@ export default async function RolesPage() {
     name: r.name as string,
     permissions: ((r.role_permission ?? []) as { permission_code: string }[]).length,
   }));
-  const counts = await Promise.all(
-    customRoles.map(async (r) => {
-      const { data } = await supabase.rpc('custom_role_holder_count', { p_role_id: r.id });
-      return [r.id, (data as number | null) ?? 0] as const;
-    }),
-  );
+  const { data: holderRows } = customRoles.length
+    ? await supabase.rpc('custom_role_holder_counts', { p_role_ids: customRoles.map((r) => r.id) })
+    : { data: [] };
+  const holdersByRole = new Map((holderRows ?? []).map((h) => [h.role_id, h.holders ?? 0] as const));
+  const counts = customRoles.map((r) => [r.id, holdersByRole.get(r.id) ?? 0] as const);
 
   return (
     <div className="space-y-6" data-testid="roles-view">

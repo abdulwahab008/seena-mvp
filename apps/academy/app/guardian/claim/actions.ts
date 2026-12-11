@@ -3,7 +3,7 @@
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { supabaseServiceRole } from '@/lib/supabase/server';
-import { guardianClaimSchema, type GuardianClaimInput } from '@/lib/validation';
+import { guardianClaimSchema, type GuardianClaimInput } from '@/lib/validation/accounts';
 import { CLAIM_DEVICE_COOKIE, claimDeviceKey, claimNetworkKey, claimResultSchema, newClaimDeviceId } from '@/lib/guardian-claim';
 import { clientIpFromHeaders } from '@/lib/request-ip';
 import { unexpected } from '@/lib/observability/unexpected';

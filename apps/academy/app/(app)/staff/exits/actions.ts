@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
-import { clearItemSchema, initiateExitSchema, waiveItemSchema } from '@/lib/validation';
+import { clearItemSchema, initiateExitSchema, waiveItemSchema } from '@/lib/validation/staff';
 import { supabaseServer } from '@/lib/supabase/server';
 import { unexpected } from '@/lib/observability/unexpected';
 

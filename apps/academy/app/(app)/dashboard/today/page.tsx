@@ -14,15 +14,17 @@ export default async function PrincipalTodayPage() {
     return <EmptyState title="No campus to show" description="This screen is for principals and owners with a campus assigned." />;
   }
 
+  // Campus names in one read; the two lists are per campus by design and run side by side.
+  const { data: campusRows } = await supabase.from('campus').select('id, name').in('id', campuses.map((c) => c.campus_id as string));
+  const campusName = new Map((campusRows ?? []).map((r) => [r.id, r.name]));
   const panels = await Promise.all(
     campuses.map(async (c) => {
       const campusId = c.campus_id as string;
-      const [{ data: unmarked, error: unmarkedError }, { data: absentees, error: absenteesError }, { data: campus }] = await Promise.all([
+      const [{ data: unmarked, error: unmarkedError }, { data: absentees, error: absenteesError }] = await Promise.all([
         supabase.rpc('fn_unmarked_sections', { p_campus_id: campusId }),
         supabase.rpc('fn_today_absentees', { p_campus_id: campusId }),
-        supabase.from('campus').select('name').eq('id', campusId).maybeSingle(),
       ]);
-      return { c, name: campus?.name ?? 'Campus', unmarked: unmarked ?? [], absentees: absentees ?? [], failed: Boolean(unmarkedError || absenteesError) };
+      return { c, name: campusName.get(campusId) ?? 'Campus', unmarked: unmarked ?? [], absentees: absentees ?? [], failed: Boolean(unmarkedError || absenteesError) };
     }),
   );
 

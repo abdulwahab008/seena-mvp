@@ -8,7 +8,7 @@ import { COUNTER_SELLERS, STOCK_KEEPERS } from './stores-access';
 /** Every page an item opens: its tabs, or the item itself. */
 const pages = (items: NavItem[]) => items.flatMap((i) => (i.tabs ? i.tabs.map((t) => t.href) : [i.href]));
 import { canOpenFeesPath } from './auth/fee-access';
-import { MARK_APPROVER_ROLES, MARK_UNLOCK_REQUESTER_ROLES } from './validation';
+import { MARK_APPROVER_ROLES, MARK_UNLOCK_REQUESTER_ROLES } from './validation/exams';
 
 const APP_DIR = path.resolve(__dirname, '../app/(app)');
 

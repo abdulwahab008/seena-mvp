@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
-import { coverageSchema, type CoverageInput } from '@/lib/validation';
+import { coverageSchema, type CoverageInput } from '@/lib/validation/teaching';
 import { unexpected } from '@/lib/observability/unexpected';
 
 type Result = { error: string | null };

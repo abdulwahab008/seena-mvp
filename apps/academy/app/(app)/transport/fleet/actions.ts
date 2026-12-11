@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
-import { tokenTaxSettingSchema, transportVehicleSchema, vehicleDocumentSchema, vehicleOverrideSchema } from '@/lib/validation';
+import { tokenTaxSettingSchema, transportVehicleSchema, vehicleDocumentSchema, vehicleOverrideSchema } from '@/lib/validation/transport';
 import { loose, parseValues, rpcError, type ActionResult } from '@/lib/transport/rpc';
 
 const MESSAGES = {

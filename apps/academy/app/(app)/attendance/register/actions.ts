@@ -1,6 +1,6 @@
 'use server';
 
-import { backfillRegisterSchema, bulkMarkAttendanceSchema, requestAttendanceCorrectionSchema, syncQueuedRegisterSchema } from '@/lib/validation';
+import { backfillRegisterSchema, bulkMarkAttendanceSchema, requestAttendanceCorrectionSchema, syncQueuedRegisterSchema } from '@/lib/validation/attendance';
 import { supabaseServer } from '@/lib/supabase/server';
 import type { SyncOutcome } from '@/lib/offline-queue';
 import { todayPk } from '@/lib/dates';

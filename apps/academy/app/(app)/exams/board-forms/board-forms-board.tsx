@@ -12,7 +12,7 @@ import {
   type Reconciliation,
 } from '@/lib/board-exam-form';
 import { formatPkr } from '@/lib/challan/html';
-import { BOARD_CODES, CANDIDATE_CATEGORIES, REGISTRATION_ELECTIONS } from '@/lib/validation';
+import { BOARD_CODES, CANDIDATE_CATEGORIES, REGISTRATION_ELECTIONS } from '@/lib/validation/exams';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';

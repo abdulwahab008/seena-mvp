@@ -5,7 +5,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { createConcessionScheme } from './actions';
-import { createConcessionSchemeSchema, CONCESSION_CALC_TYPES, type CreateConcessionSchemeInput } from '@/lib/validation';
+import { createConcessionSchemeSchema, CONCESSION_CALC_TYPES, type CreateConcessionSchemeInput } from '@/lib/validation/fees';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';

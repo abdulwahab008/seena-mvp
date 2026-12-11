@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { masteryError } from '@/lib/exams/mastery';
-import { saveExamQuestionsSchema, saveQuestionMarksSchema } from '@/lib/validation';
+import { saveExamQuestionsSchema, saveQuestionMarksSchema } from '@/lib/validation/exams';
 
 /**
  * FR-J07. Capturing a paper's per-question marks: the scheme (questions and the

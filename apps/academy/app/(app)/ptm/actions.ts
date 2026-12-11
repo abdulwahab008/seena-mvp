@@ -3,7 +3,8 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
-import { karachiLocalToIso, ptmEventSchema, ptmSlotsSchema, type PtmEventInput, type PtmSlotsInput } from '@/lib/validation';
+import { karachiLocalToIso } from '@/lib/validation/common';
+import { ptmEventSchema, ptmSlotsSchema, type PtmEventInput, type PtmSlotsInput } from '@/lib/validation/teaching';
 import { unexpected } from '@/lib/observability/unexpected';
 
 type Result = { error: string | null; count?: number };

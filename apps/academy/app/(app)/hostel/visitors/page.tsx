@@ -23,10 +23,15 @@ export default async function VisitorsPage({ searchParams }: { searchParams: Pro
   const open = (data ?? []) as Open[];
   const cfg = new Map(((settings ?? []) as { key: string; value: unknown }[]).map((s) => [s.key, s.value]));
   const photos = new Map<string, string>();
-  for (const v of open) {
-    if (!v.photo_path) continue;
-    const { data: signed } = await supabase.storage.from('hostel-visitor-photos').createSignedUrl(v.photo_path, 300);
-    if (signed?.signedUrl) photos.set(v.id, signed.signedUrl);
+  const withPhoto = open.filter((v) => v.photo_path);
+  if (withPhoto.length > 0) {
+    // One request signs every photograph on the page.
+    const { data: signed } = await supabase.storage.from('hostel-visitor-photos').createSignedUrls(withPhoto.map((v) => v.photo_path!), 300);
+    const urlByPath = new Map<string, string>(((signed ?? []) as { path: string | null; signedUrl: string | null }[]).flatMap((x) => (x.path && x.signedUrl ? [[x.path, x.signedUrl] as [string, string]] : [])));
+    for (const v of withPhoto) {
+      const url = urlByPath.get(v.photo_path!);
+      if (url) photos.set(v.id, url);
+    }
   }
 
   return (

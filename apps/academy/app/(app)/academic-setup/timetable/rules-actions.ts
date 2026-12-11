@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
-import { timetableRulesSchema } from '@/lib/validation';
+import { timetableRulesSchema } from '@/lib/validation/academic-setup';
 import { loose, parseValues, rpcError, type ActionResult } from '@/lib/transport/rpc';
 
 export async function saveTimetableRules(values: Record<string, string>): Promise<ActionResult> {

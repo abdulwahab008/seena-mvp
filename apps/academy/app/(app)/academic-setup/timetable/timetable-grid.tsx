@@ -7,7 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { upsertTimetableSlot, clearTimetableSlot, getSlotPrefill, publishTimetable, cloneTimetableVersion, createParallelGroup, moveTimetableLesson, deleteTimetableDraft } from './actions';
 import { Modal } from '@/components/ui/modal';
-import { upsertTimetableSlotSchema, publishTimetableSchema, type UpsertTimetableSlotInput, type PublishTimetableInput } from '@/lib/validation';
+import { upsertTimetableSlotSchema, publishTimetableSchema, type UpsertTimetableSlotInput, type PublishTimetableInput } from '@/lib/validation/academic-setup';
 import { TimetableRealtimeRefresher } from './timetable-realtime-refresher';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

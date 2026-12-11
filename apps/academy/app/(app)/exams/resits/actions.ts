@@ -8,7 +8,7 @@ import {
   grantResitExceptionSchema,
   recordAttemptSchema,
   setResitPolicySchema,
-} from '@/lib/validation';
+} from '@/lib/validation/exams';
 
 /** FR-J14. Every action is one RPC; the substitution rule lives in the database. */
 export type ResitSheetState = { error: string | null; sheet?: ResitSheet };

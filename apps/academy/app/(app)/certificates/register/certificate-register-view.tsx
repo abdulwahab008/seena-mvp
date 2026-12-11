@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { cancelCertificate, exportCertificateRegister, linkCertificateReplacement } from './actions';
-import { CERTIFICATE_TYPES, type CertificateType } from '@/lib/validation';
+import { CERTIFICATE_TYPES, type CertificateType } from '@/lib/validation/certificates';
 import { CERTIFICATE_TYPE_LABELS, type RegisterFilters, type RegisterViewRow } from '@/lib/certificates/register-query';
 import { continuityStatement, registerDate, type RegisterContinuity } from '@/lib/certificates/register-html';
 import { Button } from '@/components/ui/button';

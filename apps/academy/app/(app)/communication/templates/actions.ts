@@ -227,66 +227,22 @@ export async function createTemplate(input: {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const client = supabase as any;
 
-  // 1. Get current tenant
-  const { data: userData } = await client.auth.getUser();
-  if (!userData?.user) {
-    return { success: false, error: 'Unauthorized: please log in' };
+  // The template and its first version are saved together: no template is left without a version.
+  const { data: created, error: createErr } = await client.rpc('create_message_template', {
+    p_name: input.name.trim(),
+    p_audience_entity: input.audience_entity,
+    p_body_en: input.body_en.trim(),
+    p_category: input.category || 'general',
+    p_description: input.description?.trim() || null,
+    p_body_ur: input.body_ur?.trim() || null,
+    p_sms_encoding: input.sms_encoding || 'auto',
+    p_message_class: input.message_class || 'transactional',
+  });
+  if (createErr || !created) {
+    return { success: false, error: createErr?.message?.includes('FORBIDDEN') ? 'Unauthorized: please log in' : createErr?.message || 'Failed to create template record' };
   }
-
-  // Retrieve user's tenant from app_user
-  const { data: appUser } = await client
-    .from('app_user')
-    .select('tenant_id')
-    .eq('user_id', userData.user.id)
-    .maybeSingle();
-
-  let tenantId = appUser?.tenant_id;
-  if (!tenantId) {
-    const { data: campus } = await client.from('campus').select('tenant_id').limit(1).maybeSingle();
-    tenantId = campus?.tenant_id;
-  }
-
-  if (!tenantId) {
-    return { success: false, error: 'Tenant context could not be resolved' };
-  }
-
-  // 2. Insert message_template
-  const { data: newTmpl, error: tmplErr } = await client
-    .from('message_template')
-    .insert({
-      tenant_id: tenantId,
-      name: input.name.trim(),
-      audience_entity: input.audience_entity,
-      category: input.category || 'general',
-      description: input.description?.trim() || null,
-      is_active: true,
-    })
-    .select('id')
-    .single();
-
-  if (tmplErr || !newTmpl) {
-    return { success: false, error: tmplErr?.message || 'Failed to create template record' };
-  }
-
-  // 3. Insert initial version (v1)
-  const { data: newVer, error: verErr } = await client
-    .from('message_template_version')
-    .insert({
-      template_id: newTmpl.id,
-      version_no: 1,
-      message_class: input.message_class || 'transactional',
-      body_en: input.body_en.trim(),
-      body_ur: input.body_ur?.trim() || null,
-      sms_encoding: input.sms_encoding || 'auto',
-      is_published: false,
-      change_summary: 'Initial draft',
-    })
-    .select('id')
-    .single();
-
-  if (verErr || !newVer) {
-    return { success: false, error: verErr?.message || 'Failed to create template version 1' };
-  }
+  const newTmpl = { id: (created as { template_id: string }).template_id };
+  const newVer = { id: (created as { version_id: string }).version_id };
 
   // 4. If publish_immediately, validate and publish
   if (input.publish_immediately) {
@@ -323,34 +279,20 @@ export async function createNextVersion(input: {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const client = supabase as any;
 
-  // Find highest version_no
-  const { data: versions } = await client
-    .from('message_template_version')
-    .select('version_no')
-    .eq('template_id', input.template_id)
-    .order('version_no', { ascending: false })
-    .limit(1);
-
-  const nextVerNo = (versions?.[0]?.version_no || 0) + 1;
-
-  const { data: newVer, error: verErr } = await client
-    .from('message_template_version')
-    .insert({
-      template_id: input.template_id,
-      version_no: nextVerNo,
-      message_class: input.message_class || 'transactional',
-      body_en: input.body_en.trim(),
-      body_ur: input.body_ur?.trim() || null,
-      sms_encoding: input.sms_encoding || 'auto',
-      is_published: false,
-      change_summary: input.change_summary?.trim() || `Version ${nextVerNo}`,
-    })
-    .select('id')
-    .single();
-
-  if (verErr || !newVer) {
+  // The next version number is taken inside the database, so two people saving at once get two numbers.
+  const { data: added, error: verErr } = await client.rpc('add_message_template_version', {
+    p_template_id: input.template_id,
+    p_body_en: input.body_en.trim(),
+    p_body_ur: input.body_ur?.trim() || null,
+    p_sms_encoding: input.sms_encoding || 'auto',
+    p_message_class: input.message_class || 'transactional',
+    p_change_summary: input.change_summary?.trim() || null,
+  });
+  if (verErr || !added) {
     return { success: false, error: verErr?.message || 'Failed to create new version' };
   }
+  const newVer = { id: (added as { version_id: string }).version_id };
+  const nextVerNo = (added as { version_no: number }).version_no;
 
   if (input.publish_immediately) {
     const { error: pubErr } = await client.rpc('publish_template_version', {

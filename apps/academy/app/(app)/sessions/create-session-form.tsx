@@ -5,7 +5,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { createSession } from './actions';
-import { createSessionSchema, type CreateSessionInput } from '@/lib/validation';
+import { createSessionSchema, type CreateSessionInput } from '@/lib/validation/academic-setup';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';

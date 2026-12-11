@@ -4,7 +4,7 @@ import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { clientIpFromHeaders } from '@/lib/request-ip';
-import { decideExpenseVoucherSchema } from '@/lib/validation';
+import { decideExpenseVoucherSchema } from '@/lib/validation/expenses';
 import { expenseError } from '@/lib/expenses/errors';
 
 /**

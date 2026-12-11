@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { renderAndStoreTranscript, type IssuedTranscript } from '@/lib/transcripts/render';
 import { transcriptError } from '@/lib/transcripts/errors';
-import { issueTranscriptSchema } from '@/lib/validation';
+import { issueTranscriptSchema } from '@/lib/validation/certificates';
 
 /**
  * FR-J13. Issuing is two steps for the reason FR-J09's is: the database

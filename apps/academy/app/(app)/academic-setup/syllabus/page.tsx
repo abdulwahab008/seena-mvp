@@ -1,5 +1,5 @@
 import { supabaseServer } from '@/lib/supabase/server';
-import { BOARDS } from '@/lib/validation';
+import { BOARDS } from '@/lib/validation/common';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CloneForm, UnitForm, UnitList, type UnitRow } from './syllabus-editor';
 import { pickActiveCampus } from '@/lib/campus-context';

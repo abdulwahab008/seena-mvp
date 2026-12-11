@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { libraryPolicySchema, type LibraryPolicyInput } from '@/lib/validation';
+import { libraryPolicySchema, type LibraryPolicyInput } from '@/lib/validation/library';
 import { savePolicy } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

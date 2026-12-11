@@ -4,7 +4,7 @@ import { useTransition } from 'react';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { termsSchema, type TermsInput } from '@/lib/validation';
+import { termsSchema, type TermsInput } from '@/lib/validation/academic-setup';
 import { saveTerms } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

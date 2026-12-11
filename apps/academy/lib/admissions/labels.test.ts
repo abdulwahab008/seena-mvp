@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { GUARDIAN_RELATIONSHIPS, DOCUMENT_TYPES } from '@/lib/validation';
+import { GUARDIAN_RELATIONSHIPS } from '@/lib/validation/common';
+import { DOCUMENT_TYPES } from '@/lib/validation/admissions';
 import {
   DOCUMENT_TYPE_LABELS,
   GUARDIAN_RELATIONSHIP_LABELS,

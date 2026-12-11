@@ -18,7 +18,7 @@ import {
   type PaperRequestFormInput,
   type PublishPaperInput,
   type ReplaceQuestionInput,
-} from '@/lib/validation';
+} from '@/lib/validation/exams';
 
 /**
  * FR-I05. A request is one RPC that writes a queued job row; the generation

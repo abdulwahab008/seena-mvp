@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
-import { applyRemarkSchema, libraryEntrySchema, remarkSchema, type ApplyRemarkInput, type LibraryEntryInput, type RemarkInput } from '@/lib/validation';
+import { applyRemarkSchema, libraryEntrySchema, remarkSchema, type ApplyRemarkInput, type LibraryEntryInput, type RemarkInput } from '@/lib/validation/exams';
 import { unexpected } from '@/lib/observability/unexpected';
 
 type Result = { error: string | null; count?: number };

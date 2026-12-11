@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { resolveBankExceptionSchema, type ResolveBankExceptionInput } from '@/lib/validation';
+import { resolveBankExceptionSchema, type ResolveBankExceptionInput } from '@/lib/validation/fees';
 import { closeImport, reconcileImport, resolveException } from './actions';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';

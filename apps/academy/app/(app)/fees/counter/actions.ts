@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { lookupChallanSchema, collectCashPaymentSchema, printReceiptSchema } from '@/lib/validation';
+import { lookupChallanSchema, collectCashPaymentSchema, printReceiptSchema } from '@/lib/validation/fees';
 import { supabaseServer } from '@/lib/supabase/server';
 import {
   IMPERSONATION_WRITE_BLOCKED_MESSAGE,

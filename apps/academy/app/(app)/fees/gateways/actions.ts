@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
-import { paymentGatewayConfigSchema, type PaymentGatewayConfigInput } from '@/lib/validation';
+import { paymentGatewayConfigSchema, type PaymentGatewayConfigInput } from '@/lib/validation/fees';
 
 export async function saveGatewayConfig(input: PaymentGatewayConfigInput): Promise<{ error: string | null }> {
   const parsed = paymentGatewayConfigSchema.safeParse(input);

@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { addStaffQualificationSchema, verifyStaffQualificationSchema } from '@/lib/validation';
+import { addStaffQualificationSchema, verifyStaffQualificationSchema } from '@/lib/validation/staff';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import { contentMatchesType } from '@/lib/uploads/sniff';
 import { unexpected } from '@/lib/observability/unexpected';

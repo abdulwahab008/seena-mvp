@@ -2,7 +2,7 @@
 
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
-import { resolveGuardianClaimSchema, type ResolveGuardianClaimInput } from '@/lib/validation';
+import { resolveGuardianClaimSchema, type ResolveGuardianClaimInput } from '@/lib/validation/admissions';
 
 const resolvedSchema = z.object({
   status: z.enum(['approved', 'rejected']),

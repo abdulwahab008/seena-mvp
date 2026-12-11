@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { claimDeviceKey, claimResultSchema, newClaimDeviceId } from './guardian-claim';
-import { guardianClaimSchema } from './validation';
+import { guardianClaimSchema } from './validation/accounts';
 
 describe('guardianClaimSchema', () => {
   it('normalises the school code and accepts a 6-digit CNIC tail', () => {

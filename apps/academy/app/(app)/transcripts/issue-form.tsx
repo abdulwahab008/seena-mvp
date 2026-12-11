@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { issueTranscript } from './actions';
-import { TRANSCRIPT_PURPOSES } from '@/lib/validation';
+import { TRANSCRIPT_PURPOSES } from '@/lib/validation/certificates';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 

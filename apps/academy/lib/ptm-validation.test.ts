@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { karachiLocalToIso, ptmEventSchema, ptmSlotsSchema } from './validation';
+import { karachiLocalToIso } from './validation/common';
+import { ptmEventSchema, ptmSlotsSchema } from './validation/teaching';
 
 describe('PTM validation (FR-N11)', () => {
   it('converts a Karachi wall-clock time to the right instant (UTC+5, no DST)', () => {

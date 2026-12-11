@@ -3,7 +3,7 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { annualResultError } from '@/lib/exams/errors';
 import type { AnnualResultSheet } from '@/lib/exams/annual-query';
-import { computeAnnualResultSchema } from '@/lib/validation';
+import { computeAnnualResultSchema } from '@/lib/validation/exams';
 
 /**
  * FR-J03. Reading and recomputing, split the way FR-J02 split them: the

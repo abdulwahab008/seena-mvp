@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { issueDisciplinarySchema, reinstateSchema, supersedeDisciplinarySchema } from '@/lib/validation';
+import { issueDisciplinarySchema, reinstateSchema, supersedeDisciplinarySchema } from '@/lib/validation/staff';
 import { supabaseServer } from '@/lib/supabase/server';
 import { unexpected } from '@/lib/observability/unexpected';
 

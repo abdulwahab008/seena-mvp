@@ -6,7 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { createBellTemplate, replaceBellTemplate } from './actions';
 import { KIND_LABELS, SHIFT_LABELS } from './labels';
-import { createBellTemplateSchema, BELL_SEGMENT_KINDS, BELL_SHIFTS, type CreateBellTemplateInput } from '@/lib/validation';
+import { createBellTemplateSchema, BELL_SEGMENT_KINDS, BELL_SHIFTS, type CreateBellTemplateInput } from '@/lib/validation/academic-setup';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';

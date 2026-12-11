@@ -6,7 +6,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { changeStudentFees, decideStudentFees } from './actions';
-import { bulkFeePlanOverrideSchema, type BulkFeePlanOverrideInput } from '@/lib/validation';
+import { bulkFeePlanOverrideSchema, type BulkFeePlanOverrideInput } from '@/lib/validation/fees';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

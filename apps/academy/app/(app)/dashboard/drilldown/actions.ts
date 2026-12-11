@@ -5,7 +5,7 @@ import { headers } from 'next/headers';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { clientIpFromHeaders } from '@/lib/request-ip';
-import { drilldownExportSchema, type DrilldownExportInput } from '@/lib/validation';
+import { drilldownExportSchema, type DrilldownExportInput } from '@/lib/validation/reports';
 
 const DATASET = { outstanding: 'drilldown_outstanding', absentees: 'drilldown_absentees', staff_cost: 'drilldown_staff_cost' } as const;
 const responseSchema = z.object({ job_id: z.string().uuid(), deduplicated: z.boolean() });

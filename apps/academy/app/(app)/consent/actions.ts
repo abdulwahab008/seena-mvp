@@ -3,10 +3,10 @@
 import { revalidatePath } from 'next/cache';
 import {
   recordConsentSchema,
-  buildGalleryExportSchema,
   MAX_DOCUMENT_FILE_SIZE,
   ALLOWED_DOCUMENT_MIME_TYPES,
-} from '@/lib/validation';
+} from '@/lib/validation/common';
+import { buildGalleryExportSchema } from '@/lib/validation/students';
 import { supabaseServer } from '@/lib/supabase/server';
 import { contentMatchesType } from '@/lib/uploads/sniff';
 

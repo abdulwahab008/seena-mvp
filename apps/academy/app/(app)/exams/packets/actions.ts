@@ -3,7 +3,7 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { packetError, type PacketPlan } from '@/lib/exams/packet-query';
 import { renderAndStorePacket, type ReservedPacket } from '@/lib/report-cards/packet';
-import { assemblePacketSchema, packetPlanSchema } from '@/lib/validation';
+import { assemblePacketSchema, packetPlanSchema } from '@/lib/validation/exams';
 
 /**
  * FR-J11. Planning a section's packets, and assembling one candidate's.

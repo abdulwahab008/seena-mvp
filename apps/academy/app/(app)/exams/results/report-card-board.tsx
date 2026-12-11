@@ -13,7 +13,7 @@ import {
 import type { MarkSectionOption } from '@/lib/exams/mark-query';
 import type { ReportCardSheet } from '@/lib/exams/report-card-query';
 import { reportCardBatchDownloadPath, type ReportCardBatch } from '@/lib/exams/report-card-batch-query';
-import type { REPORT_CARD_BATCH_SCOPES } from '@/lib/validation';
+import type { REPORT_CARD_BATCH_SCOPES } from '@/lib/validation/exams';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 

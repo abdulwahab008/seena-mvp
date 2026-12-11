@@ -5,7 +5,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { setElectiveChoice } from '../actions';
-import { setStudentElectiveChoiceSchema, type SetStudentElectiveChoiceInput } from '@/lib/validation';
+import { setStudentElectiveChoiceSchema, type SetStudentElectiveChoiceInput } from '@/lib/validation/students';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 

@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { createFeeHeadSchema } from '@/lib/validation';
+import { createFeeHeadSchema } from '@/lib/validation/fees';
 import { supabaseServer } from '@/lib/supabase/server';
 
 export type ActionState = { error: string | null };

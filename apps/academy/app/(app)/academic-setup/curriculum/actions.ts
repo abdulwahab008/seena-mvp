@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { saveSubject } from '../subjects/actions';
 import { NATIONAL_STAGES, nationalStageOf, subjectKey } from '@/lib/subject-templates';
-import { stageNameSchema, stageSubjectsSchema, type StageSubjectsInput } from '@/lib/validation';
+import { stageNameSchema, stageSubjectsSchema, type StageSubjectsInput } from '@/lib/validation/academic-setup';
 
 export type UpsertClassSubjectState = { error: string | null };
 

@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { invigilationError } from '@/lib/exams/invigilation-errors';
-import { invigilationDutySchema, invigilationExclusionSchema, type InvigilationDutyInput, type InvigilationExclusionInput } from '@/lib/validation';
+import { invigilationDutySchema, invigilationExclusionSchema, type InvigilationDutyInput, type InvigilationExclusionInput } from '@/lib/validation/exams';
 
 /**
  * FR-I10. The roster is written only through assign_invigilation(),

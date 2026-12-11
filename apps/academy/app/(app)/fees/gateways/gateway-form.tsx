@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { paymentGatewayConfigSchema, type PaymentGatewayConfigInput } from '@/lib/validation';
+import { paymentGatewayConfigSchema, type PaymentGatewayConfigInput } from '@/lib/validation/fees';
 import { saveGatewayConfig } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

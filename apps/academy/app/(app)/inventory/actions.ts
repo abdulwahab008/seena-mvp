@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { mapRpcError, toPaisa, type ActionError } from '@/lib/rpc-action';
-import { invItemEditSchema, invItemSchema, invStoreSchema, stockReceiptSchema, stockTakeSchema, stockTransferSchema } from '@/lib/validation';
+import { invItemEditSchema, invItemSchema, invStoreSchema, stockReceiptSchema, stockTakeSchema, stockTransferSchema } from '@/lib/validation/inventory';
 
 const MESSAGES: [string, string][] = [
   ['INSUFFICIENT_STOCK', 'Not enough stock on hand for this movement.'],

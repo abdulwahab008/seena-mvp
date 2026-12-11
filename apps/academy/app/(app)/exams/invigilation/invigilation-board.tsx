@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { invigilationExclusionSchema, type InvigilationExclusionInput } from '@/lib/validation';
+import { invigilationExclusionSchema, type InvigilationExclusionInput } from '@/lib/validation/exams';
 import { blockedReasonText } from '@/lib/exams/invigilation-errors';
 import { addDuty, addExclusion, notifyRoster, removeDuty, removeExclusion, runAssignment, type AssignReport } from './actions';
 import { Button } from '@/components/ui/button';

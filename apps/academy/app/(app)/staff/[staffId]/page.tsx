@@ -14,7 +14,7 @@ import { staffUsername } from '@/lib/auth/staff-username';
 import { roleLabel } from '@/lib/staff-roles';
 import { ActionForm } from '@/components/action-form';
 import { ActionButton } from '@/components/spec-form';
-import { CONTRACT_TYPE_LABEL } from '@/lib/validation';
+import { CONTRACT_TYPE_LABEL } from '@/lib/validation/staff';
 import { formatDatePk, formatDateTimePk, todayPk } from '@/lib/dates';
 import { pkr } from '@/lib/rpc-action';
 import { addStaffContract, confirmProbation, linkStaffLogin, setStaffBankAccount } from './contract-actions';

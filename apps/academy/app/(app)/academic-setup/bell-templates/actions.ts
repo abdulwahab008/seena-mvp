@@ -6,7 +6,7 @@ import {
   createDateRangeBellRuleSchema,
   updateBellRuleDatesSchema,
   setWorkingDaysSchema,
-} from '@/lib/validation';
+} from '@/lib/validation/academic-setup';
 import { supabaseServer } from '@/lib/supabase/server';
 import { unexpected } from '@/lib/observability/unexpected';
 

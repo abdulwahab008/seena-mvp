@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { toPaisa } from '@/lib/rpc-action';
-import { expenseApprovalLimitsSchema, pettyCashLimitsSchema, returnWindowSchema, settlementThresholdSchema, tcNoDuesSchema } from '@/lib/validation';
+import { expenseApprovalLimitsSchema, pettyCashLimitsSchema, returnWindowSchema, settlementThresholdSchema, tcNoDuesSchema } from '@/lib/validation/school';
 import { parseValues, rpcError, type ActionResult } from '@/lib/transport/rpc';
 
 const MESSAGES = {

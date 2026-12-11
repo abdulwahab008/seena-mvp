@@ -2,7 +2,8 @@
 
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
-import { BOARD_LABEL, subjectBoardCodeSchema, homeworkLoadSchema, homeworkNotificationCapSchema, markPrecisionSchema, sectionStreamSchema, streamSchema } from '@/lib/validation';
+import { BOARD_LABEL } from '@/lib/validation/common';
+import { subjectBoardCodeSchema, homeworkLoadSchema, homeworkNotificationCapSchema, markPrecisionSchema, sectionStreamSchema, streamSchema } from '@/lib/validation/academic-setup';
 import { parseValues, rpcError, type ActionResult } from '@/lib/transport/rpc';
 import { boardByCode } from '@/lib/pakistan-boards';
 

@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { createCampusSchema } from '@/lib/validation';
+import { createCampusSchema } from '@/lib/validation/academic-setup';
 import { supabaseServer } from '@/lib/supabase/server';
 
 export type CreateCampusState = { error: string | null };

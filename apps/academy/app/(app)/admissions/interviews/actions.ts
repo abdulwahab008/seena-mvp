@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { bookInterviewSchema, submitScorecardSchema } from '@/lib/validation';
+import { bookInterviewSchema, submitScorecardSchema } from '@/lib/validation/admissions';
 import { supabaseServer } from '@/lib/supabase/server';
 
 export type BookState = { error: string | null; needsConfirmation: boolean };

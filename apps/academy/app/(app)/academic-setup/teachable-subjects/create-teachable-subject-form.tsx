@@ -5,7 +5,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { createTeachableSubject } from './actions';
-import { createTeachableSubjectSchema, type CreateTeachableSubjectInput } from '@/lib/validation';
+import { createTeachableSubjectSchema, type CreateTeachableSubjectInput } from '@/lib/validation/academic-setup';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';

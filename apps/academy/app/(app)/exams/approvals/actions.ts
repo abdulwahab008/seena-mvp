@@ -3,7 +3,7 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { markApprovalError } from '@/lib/exams/errors';
 import type { MarkApprovalQueue } from '@/lib/exams/mark-query';
-import { approveMarksSchema } from '@/lib/validation';
+import { approveMarksSchema } from '@/lib/validation/exams';
 
 /**
  * FR-I16. Two calls, and the split is the requirement's:

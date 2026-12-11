@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { postLedgerEntry, reverseLedgerEntry } from '../actions';
-import { LEDGER_ENTRY_TYPES, LEDGER_DIRECTIONS, LEDGER_DESK_DEBIT_TYPES, ledgerEntryNeedsOwner } from '@/lib/validation';
+import { LEDGER_ENTRY_TYPES, LEDGER_DIRECTIONS, LEDGER_DESK_DEBIT_TYPES, ledgerEntryNeedsOwner } from '@/lib/validation/students';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';

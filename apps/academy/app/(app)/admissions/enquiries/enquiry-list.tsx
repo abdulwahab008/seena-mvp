@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { scheduleFollowup, submitApplication } from './actions';
-import { ACADEMIC_GROUPS, FOLLOWUP_CHANNEL_LABEL } from '@/lib/validation';
+import { ACADEMIC_GROUPS, FOLLOWUP_CHANNEL_LABEL } from '@/lib/validation/admissions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';

@@ -10,7 +10,7 @@ import {
   type NotificationPayload,
   type ScorecardSummary,
 } from './actions';
-import { INTERVIEW_CRITERIA, INTERVIEW_RECOMMENDATIONS } from '@/lib/validation';
+import { INTERVIEW_CRITERIA, INTERVIEW_RECOMMENDATIONS } from '@/lib/validation/admissions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';

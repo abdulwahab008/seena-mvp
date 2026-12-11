@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { setDocumentRequirementSchema } from '@/lib/validation';
+import { setDocumentRequirementSchema } from '@/lib/validation/admissions';
 import { supabaseServer } from '@/lib/supabase/server';
 
 export type ActionState = { error: string | null };

@@ -1,4 +1,4 @@
-import type { PromotionDecision } from '@/lib/validation';
+import type { PromotionDecision } from '@/lib/validation/exams';
 
 /**
  * FR-J04. The shape fn_promotion_sheet() returns: the rule in force for the

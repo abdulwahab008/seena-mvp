@@ -1,7 +1,8 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { completeFollowupSchema, createEnquirySchema, karachiLocalToIso, scheduleFollowupSchema, submitApplicationSchema } from '@/lib/validation';
+import { completeFollowupSchema, createEnquirySchema, scheduleFollowupSchema, submitApplicationSchema } from '@/lib/validation/admissions';
+import { karachiLocalToIso } from '@/lib/validation/common';
 import { supabaseServer } from '@/lib/supabase/server';
 
 export type DuplicateCandidate = {

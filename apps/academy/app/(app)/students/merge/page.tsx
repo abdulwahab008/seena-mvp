@@ -5,35 +5,14 @@ import { MergeForm } from './merge-form';
 type Candidate = { gr: string; name: string; father: string | null; dob: string };
 
 // Same name, father's name and date of birth is almost always one child entered twice.
+// Paired in the database; the record with the lowest GR number of each group is offered as the one to keep.
 async function likelyDuplicates(): Promise<[Candidate, Candidate][]> {
   const supabase = await supabaseServer();
-  // PostgREST returns at most 1000 rows per request, so read the roster in pages.
-  const rows: { gr_number: string | null; name_en: string; father_name_en: string | null; dob: string }[] = [];
-  for (let from = 0; ; from += 1000) {
-    const { data } = await supabase
-      .from('student')
-      .select('gr_number, name_en, father_name_en, dob')
-      .is('deleted_at', null)
-      .order('id')
-      .range(from, from + 999);
-    rows.push(...(data ?? []));
-    if (!data || data.length < 1000) break;
-  }
-  const groups = new Map<string, Candidate[]>();
-  for (const s of rows) {
-    if (!s.gr_number) continue;
-    const key = [s.name_en, s.father_name_en ?? '', s.dob].map((v) => v.trim().toLowerCase()).join('|');
-    const list = groups.get(key) ?? [];
-    list.push({ gr: s.gr_number, name: s.name_en, father: s.father_name_en, dob: s.dob });
-    groups.set(key, list);
-  }
-  const pairs: [Candidate, Candidate][] = [];
-  for (const list of groups.values()) {
-    if (list.length < 2) continue;
-    list.sort((a, b) => a.gr.localeCompare(b.gr, 'en', { numeric: true }));
-    for (const dup of list.slice(1)) pairs.push([list[0]!, dup]);
-  }
-  return pairs.slice(0, 50);
+  const { data } = await supabase.rpc('likely_duplicate_students', { p_limit: 50 });
+  return (data ?? []).map((r) => [
+    { gr: r.keep_gr, name: r.keep_name, father: r.keep_father, dob: r.keep_dob },
+    { gr: r.dup_gr, name: r.dup_name, father: r.dup_father, dob: r.dup_dob },
+  ]);
 }
 
 export default async function MergeStudentsPage({ searchParams }: { searchParams: Promise<{ keep?: string; remove?: string }> }) {

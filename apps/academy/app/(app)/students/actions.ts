@@ -16,7 +16,7 @@ import {
   withdrawStudentSchema,
   readmitStudentSchema,
   studentMedicalSchema,
-} from '@/lib/validation';
+} from '@/lib/validation/students';
 import { siteUrl } from '@/lib/auth/recovery';
 import { IMPERSONATION_WRITE_BLOCKED_MESSAGE, isImpersonationWriteBlocked } from '@/lib/impersonation';
 import { supabaseServer } from '@/lib/supabase/server';

@@ -15,7 +15,7 @@ import {
   type CountersignCounterSessionInput,
   type CreateCashCounterInput,
   type OpenCounterSessionInput,
-} from '@/lib/validation';
+} from '@/lib/validation/fees';
 import { formatPkrCompact } from '@/lib/format-money';
 import { closeCounterSession, countersignCounterSession, createCashCounter, openCounterSession } from './shift-actions';
 import { Button } from '@/components/ui/button';

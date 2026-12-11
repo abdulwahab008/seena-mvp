@@ -1,5 +1,5 @@
 import { supabaseServer } from '@/lib/supabase/server';
-import { CERTIFICATE_TYPES, type CertificateType } from '@/lib/validation';
+import { CERTIFICATE_TYPES, type CertificateType } from '@/lib/validation/certificates';
 import { readRegister } from '@/lib/certificates/register-query';
 import { CertificateRegisterView } from './certificate-register-view';
 

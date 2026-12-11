@@ -9,7 +9,7 @@ import {
   recordOcrReviewSchema,
   setExamAttendanceSchema,
   upsertMarksSchema,
-} from '@/lib/validation';
+} from '@/lib/validation/exams';
 
 /**
  * FR-I12. mark_entry has a SELECT policy and no write policy, so

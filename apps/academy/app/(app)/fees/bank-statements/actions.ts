@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import { parseStatement, type MappingProfile } from '@/lib/bank/parse-statement';
-import { bankMappingProfileSchema, campusBankAccountSchema, type BankMappingProfileInput, type CampusBankAccountInput } from '@/lib/validation';
+import { bankMappingProfileSchema, campusBankAccountSchema, type BankMappingProfileInput, type CampusBankAccountInput } from '@/lib/validation/fees';
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const CHUNK = 500;

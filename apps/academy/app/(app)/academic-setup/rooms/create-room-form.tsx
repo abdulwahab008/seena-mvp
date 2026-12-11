@@ -5,7 +5,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { createRoom, batchCreateClassrooms, seedStandardFacilities, classroomsForAllSections } from './actions';
-import { createRoomSchema, ROOM_TYPES, type CreateRoomInput } from '@/lib/validation';
+import { createRoomSchema, ROOM_TYPES, type CreateRoomInput } from '@/lib/validation/academic-setup';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';

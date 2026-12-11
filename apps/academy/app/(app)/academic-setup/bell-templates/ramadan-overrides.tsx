@@ -8,11 +8,11 @@ import { createDateRangeBellRule, updateBellRuleDates, deleteBellCalendarRule } 
 import {
   createDateRangeBellRuleSchema,
   updateBellRuleDatesSchema,
-  WEEKDAY_LABELS,
   BELL_SHIFTS,
   type CreateDateRangeBellRuleInput,
   type UpdateBellRuleDatesInput,
-} from '@/lib/validation';
+} from '@/lib/validation/academic-setup';
+import { WEEKDAY_LABELS } from '@/lib/validation/common';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';

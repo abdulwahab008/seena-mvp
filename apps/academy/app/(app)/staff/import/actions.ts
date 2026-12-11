@@ -7,7 +7,6 @@ import { todayPk } from '@/lib/dates';
 import { deliverInvitation } from '@/lib/staff-invite';
 import { createStaffLoginFor, type LoginSlip } from '@/lib/staff-login';
 import { isRoleRefusal } from '@/lib/staff-roles';
-import { getCurrentActor } from '@/lib/hr/current-role';
 import { MAX_STAFF_IMPORT_ROWS, markExistingStaff, mapStaffHeader, staffImportValuesSchema, validateStaffRows, type StaffImportRow } from '@/lib/staff-import';
 
 const MAX_FILE_SIZE = 2 * 1024 * 1024;
@@ -62,7 +61,6 @@ export async function importStaff(campusId: string, rows: StaffImportRow[], give
   const slips: LoginSlip[] = [];
   const invites: ImportedInvite[] = [];
   const notes: { rowNo: number; name: string; note: string }[] = [];
-  const actor = await getCurrentActor();
   for (const { rowNo, name, values } of ready) {
     const checked = staffImportValuesSchema.safeParse(values);
     if (!checked.success) {
@@ -70,39 +68,25 @@ export async function importStaff(campusId: string, rows: StaffImportRow[], give
       continue;
     }
     const v = checked.data;
-    const { data, error } = await supabase.rpc('register_staff_member', {
+    // One call saves the staff record with its salary and contract: a row is either all there or not at all.
+    const { data, error } = await supabase.rpc('register_staff_with_pay', {
       p_campus_id: campusId,
       p_full_name: v.fullName,
       p_gender: v.gender,
-      p_id_document_type: 'cnic',
       p_cnic: v.cnic,
       p_dob: v.dob,
       p_doj: v.doj,
       p_mobile: v.mobile,
-      p_role: v.role,
+      p_role: v.role ?? undefined,
       p_contract_type: v.contractType,
       p_department_id: v.departmentId || undefined,
+      p_salary_paisa: v.salaryPaisa ?? undefined,
+      p_notice_period_days: DEFAULT_NOTICE_DAYS,
     });
     if (!error) {
       created++;
       const staffId = (data as { staff_id: string }).staff_id;
-      if (v.salaryPaisa && actor) {
-        const { error: salaryError } = await supabase
-          .from('employee_salary_structure')
-          .insert({ tenant_id: actor.tenantId, campus_id: campusId, staff_id: staffId, validity: `[${v.doj},)`, basic_paisa: v.salaryPaisa, created_by: actor.userId });
-        if (salaryError) notes.push({ rowNo, name, note: salaryError.message.includes('row-level security') ? 'Salary not saved: only the owner or HR manager can set salaries.' : 'Salary not saved. Add it under Payroll.' });
-        else {
-          // The contract card on their profile, which the final settlement and security deposit read.
-          const { error: contractError } = await supabase.rpc('create_staff_contract', {
-            p_staff_id: staffId,
-            p_contract_type: v.contractType === 'contractual' ? 'contract' : v.contractType,
-            p_start_date: v.doj,
-            p_gross_salary: v.salaryPaisa / 100,
-            p_notice_period_days: DEFAULT_NOTICE_DAYS,
-          });
-          if (contractError) notes.push({ rowNo, name, note: 'Salary saved, but the contract was not. Add it on their profile.' });
-        }
-      }
+      if ((data as { pay?: string }).pay === 'skipped_role') notes.push({ rowNo, name, note: 'Salary not saved: only the owner or HR manager can set salaries.' });
       if (!v.role) notes.push({ rowNo, name, note: 'Role not set. Choose it on their profile or the Teachers page, then give them a login.' });
       else if (v.email) {
         // Not register_staff_member's own p_email: that links any existing account with the address.

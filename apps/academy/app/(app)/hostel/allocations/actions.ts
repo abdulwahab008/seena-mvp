@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
-import { hostelAllocateSchema } from '@/lib/validation';
+import { hostelAllocateSchema } from '@/lib/validation/hostel';
 import { loose, parseValues, rpcError, todayPk, type ActionResult, type LooseClient } from '@/lib/transport/rpc';
 
 const MESSAGES = {

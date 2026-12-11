@@ -7,7 +7,7 @@ import {
   createNextStructureVersionSchema,
   updateStructureLineSchema,
   publishStructureSchema,
-} from '@/lib/validation';
+} from '@/lib/validation/fees';
 import { supabaseServer } from '@/lib/supabase/server';
 
 export type ActionState = { error: string | null; note?: string };

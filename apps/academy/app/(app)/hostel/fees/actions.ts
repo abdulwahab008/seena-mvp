@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
-import { hostelDepositRefundSchema, hostelTariffSchema, postHostelChargesSchema } from '@/lib/validation';
+import { hostelDepositRefundSchema, hostelTariffSchema, postHostelChargesSchema } from '@/lib/validation/hostel';
 import { loose, parseValues, rpcError, rupeesToPaisa, todayPk, type ActionResult } from '@/lib/transport/rpc';
 
 const MESSAGES = {

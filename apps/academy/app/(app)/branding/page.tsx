@@ -23,12 +23,19 @@ export default async function BrandingPage() {
     supabase.from('tenant').select('name, name_ur, legal_name').maybeSingle(),
   ]);
 
-  const rows: AssetRow[] = await Promise.all(
-    (assets ?? []).map(async (a) => {
-      const { data } = await supabase.storage.from('branding').createSignedUrl(a.storage_path, 900);
-      return { id: a.id, assetType: a.asset_type, campusId: a.campus_id, version: a.version, widthPx: a.width_px, heightPx: a.height_px, url: data?.signedUrl ?? null };
-    }),
-  );
+  // One request signs every asset on the page.
+  const paths = (assets ?? []).map((a) => a.storage_path);
+  const { data: signed } = paths.length ? await supabase.storage.from('branding').createSignedUrls(paths, 900) : { data: [] };
+  const urlByPath = new Map<string, string>((signed ?? []).flatMap((x) => (x.path && x.signedUrl ? [[x.path, x.signedUrl] as [string, string]] : [])));
+  const rows: AssetRow[] = (assets ?? []).map((a) => ({
+    id: a.id,
+    assetType: a.asset_type,
+    campusId: a.campus_id,
+    version: a.version,
+    widthPx: a.width_px,
+    heightPx: a.height_px,
+    url: urlByPath.get(a.storage_path) ?? null,
+  }));
   const firstCampus = (campuses ?? [])[0];
   const logo = rows.find((r) => r.assetType === 'logo' && !r.campusId) ?? rows.find((r) => r.assetType === 'logo');
   const address = addresses?.find((a) => a.campus_id === firstCampus?.id)?.address_en;

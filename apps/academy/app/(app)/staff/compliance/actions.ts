@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { complianceDocumentSchema, documentPolicySchema, renewDocumentSchema } from '@/lib/validation';
+import { complianceDocumentSchema, documentPolicySchema, renewDocumentSchema } from '@/lib/validation/staff';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import { contentMatchesType } from '@/lib/uploads/sniff';
 import { unexpected } from '@/lib/observability/unexpected';

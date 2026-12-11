@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import type { MessageKey } from '@/lib/i18n/messages';
-import { leaveApplicationSchema } from '@/lib/validation';
+import { leaveApplicationSchema } from '@/lib/validation/accounts';
 import { contentMatchesType } from '@/lib/uploads/sniff';
 import { unexpected } from '@/lib/observability/unexpected';
 

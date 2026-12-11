@@ -1,6 +1,6 @@
 'use server';
 
-import { searchStaffSchema } from '@/lib/validation';
+import { searchStaffSchema } from '@/lib/validation/staff';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';

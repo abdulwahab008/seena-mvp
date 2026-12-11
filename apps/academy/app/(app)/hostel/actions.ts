@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
-import { hostelAddRoomSchema, hostelBlockSchema, hostelBlockUpdateSchema, hostelRoomUpdateSchema } from '@/lib/validation';
+import { hostelAddRoomSchema, hostelBlockSchema, hostelBlockUpdateSchema, hostelRoomUpdateSchema } from '@/lib/validation/hostel';
 import { loose, parseValues, rpcError, type ActionResult } from '@/lib/transport/rpc';
 
 const MESSAGES = {

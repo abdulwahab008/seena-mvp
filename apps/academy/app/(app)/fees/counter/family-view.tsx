@@ -6,7 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
 import { collectFamilyPayment, lookupFamily, type FamilyChild } from './family-actions';
-import { COUNTER_PAYMENT_MODES } from '@/lib/validation';
+import { COUNTER_PAYMENT_MODES } from '@/lib/validation/common';
 import { formatPkr } from '@/lib/challan/html';
 import { formatDatePk } from '@/lib/dates';
 import { Button } from '@/components/ui/button';

@@ -65,10 +65,11 @@ export async function GET(req: NextRequest) {
     );
   }
 
+  // One call returns every challan of the run, in the order asked for.
+  const { data: payloads } = await supabase.rpc('portal_challan_payloads', { p_challan_ids: rows.map((r) => r.id) });
   const pages: string[] = [];
-  for (const r of rows) {
-    const { data } = await supabase.rpc('portal_challan_payload', { p_challan_id: r.id });
-    const payload = challanPayloadSchema.safeParse(data);
+  for (const p of payloads ?? []) {
+    const payload = challanPayloadSchema.safeParse(p.payload);
     if (payload.success) pages.push(`<div class="challan-page">${challanCopiesHtml(payload.data)}</div>`);
   }
   if (pages.length === 0) return NextResponse.json({ error: 'No printable challans.' }, { status: 404 });

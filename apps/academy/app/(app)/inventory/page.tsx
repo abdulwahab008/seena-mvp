@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
 import { ActionForm } from '@/components/action-form';
 import { pkr } from '@/lib/rpc-action';
-import { STOCK_REASON_CODES } from '@/lib/validation';
+import { STOCK_REASON_CODES } from '@/lib/validation/inventory';
 import { createItem, createStore, postStockTake, receiveStock, transferStock, updateItem } from './actions';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { allRows } from '@/lib/supabase/all-rows';

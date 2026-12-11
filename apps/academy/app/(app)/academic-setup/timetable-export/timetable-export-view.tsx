@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { triggerTimetableExport } from './actions';
-import type { TimetableExportLayout } from '@/lib/validation';
+import type { TimetableExportLayout } from '@/lib/validation/academic-setup';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';

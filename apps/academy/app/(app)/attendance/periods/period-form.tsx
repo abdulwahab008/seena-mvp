@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { periodAttendanceSchema, type PeriodAttendanceInput } from '@/lib/validation';
+import { periodAttendanceSchema, type PeriodAttendanceInput } from '@/lib/validation/attendance';
 import { savePeriodAttendance } from './actions';
 import { Button } from '@/components/ui/button';
 

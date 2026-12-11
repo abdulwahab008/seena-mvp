@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ROOM_TYPES, type RoomType } from '@/lib/validation';
+import { ROOM_TYPES, type RoomType } from '@/lib/validation/academic-setup';
 import { updateRoom } from './actions';
 import { Building, Hash, Users, Layers } from 'lucide-react';
 

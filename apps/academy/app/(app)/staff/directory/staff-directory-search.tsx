@@ -10,7 +10,7 @@ import { Search, X } from 'lucide-react';
 import { StaffActionsMenu, type Option } from '../staff-manage';
 import { assignDepartmentToStaff, searchStaffDirectory, setRoleForStaff, type StaffDirectoryRow } from './actions';
 import { roleLabel, rolesToNote } from '@/lib/staff-roles';
-import { searchStaffSchema, type SearchStaffInput } from '@/lib/validation';
+import { searchStaffSchema, type SearchStaffInput } from '@/lib/validation/staff';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';

@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
-import { schemeThresholdSchema, type SchemeThresholdInput } from '@/lib/validation';
+import { schemeThresholdSchema, type SchemeThresholdInput } from '@/lib/validation/fees';
 import { unexpected } from '@/lib/observability/unexpected';
 
 type Result = { error: string | null };

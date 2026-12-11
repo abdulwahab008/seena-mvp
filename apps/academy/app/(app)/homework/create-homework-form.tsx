@@ -5,7 +5,7 @@ import { useForm, useWatch, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { createHomework } from './actions';
-import { createHomeworkSchema, type CreateHomeworkInput } from '@/lib/validation';
+import { createHomeworkSchema, type CreateHomeworkInput } from '@/lib/validation/teaching';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';

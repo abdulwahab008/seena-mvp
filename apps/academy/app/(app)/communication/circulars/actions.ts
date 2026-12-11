@@ -154,87 +154,34 @@ export async function createCircularAction(payload: CreateCircularPayload) {
     }
   }
 
-  // Get active tenant
-  const { data: tenantData } = await supabase.rpc('app.auth_tenant_id' as any);
-  // Or fetch tenant_id from first campus if RPC name is schema-qualified
-  const { data: userData } = await supabase.auth.getUser();
-  const userId = userData.user?.id;
-
+  // One database call saves the circular, its attachments and its audience together: a circular
+  // published from this form is never visible to parents without its audience, and a failure
+  // part-way leaves nothing behind.
   const client = supabase as any;
-
-  let tenantId: string | undefined = undefined;
-  if (userId) {
-    const { data: userApp } = await client
-      .from('app_user')
-      .select('tenant_id')
-      .eq('user_id', userId)
-      .maybeSingle();
-    tenantId = userApp?.tenant_id;
-  }
-
-  // Insert circular
-  const { data: circData, error: circError } = await client
-    .from('circular')
-    .insert({
-      title: payload.title.trim(),
-      body_en: payload.body_en?.trim() || null,
-      body_ur: payload.body_ur?.trim() || null,
-      campus_id: payload.campus_id || null,
-      publish_at: payload.publish_at || new Date().toISOString(),
-      expires_at: payload.expires_at || null,
-      status: payload.status || 'draft',
-      created_by: userId,
-      ...(tenantId ? { tenant_id: tenantId } : {}),
-    } as any)
-    .select()
-    .single();
-
-  if (circError || !circData) {
-    return { success: false, error: friendly(circError?.message) };
-  }
-
-  const circularId = (circData as any).id;
-
-  // Insert attachments if any
-  if (attachments.length > 0) {
-    const attachmentRows = attachments.map((att) => ({
-      circular_id: circularId,
+  const { data: circularId, error: circError } = await client.rpc('create_circular', {
+    p_title: payload.title.trim(),
+    p_body_en: payload.body_en?.trim() || null,
+    p_body_ur: payload.body_ur?.trim() || null,
+    p_campus_id: payload.campus_id || null,
+    p_publish_at: payload.publish_at || null,
+    p_expires_at: payload.expires_at || null,
+    p_status: payload.status || 'draft',
+    p_attachments: attachments.map((att) => ({
       storage_path: att.storage_path,
       file_name: att.file_name,
       mime_type: att.mime_type,
       size_bytes: att.size_bytes,
-    }));
-
-    const { error: attError } = await client
-      .from('circular_attachment')
-      .insert(attachmentRows as any);
-
-    if (attError) {
-      await client.from('circular').delete().eq('id', circularId);
-      return { success: false, error: friendly(attError.message) };
-    }
+    })),
+    p_segment_ids: payload.segment_ids ?? [],
+  });
+  if (circError || !circularId) {
+    return { success: false, error: friendly(circError?.message) };
   }
-
-  // Insert targeted segments if any
-  if (payload.segment_ids && payload.segment_ids.length > 0) {
-    const audienceRows = payload.segment_ids.map((segId) => ({
-      circular_id: circularId,
-      segment_id: segId,
-    }));
-
-    const { error: audError } = await client
-      .from('circular_audience')
-      .insert(audienceRows as any);
-
-    if (audError) {
-      await client.from('circular').delete().eq('id', circularId);
-      return { success: false, error: friendly(audError.message) };
-    }
-  }
+  const { data: circData } = await client.from('circular').select().eq('id', circularId).maybeSingle();
 
   revalidatePath('/communication/circulars');
   revalidatePath('/portal/circulars');
-  return { success: true, circular: circData };
+  return { success: true, circular: circData ?? { id: circularId } };
 }
 
 export async function publishCircularAction(circularId: string, publishAt?: string) {

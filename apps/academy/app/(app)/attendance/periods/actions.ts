@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
-import { periodAttendanceSchema, type PeriodAttendanceInput } from '@/lib/validation';
+import { periodAttendanceSchema, type PeriodAttendanceInput } from '@/lib/validation/attendance';
 import { unexpected } from '@/lib/observability/unexpected';
 
 function mapError(message: string): string {

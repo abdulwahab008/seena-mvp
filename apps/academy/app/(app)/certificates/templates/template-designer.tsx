@@ -12,7 +12,7 @@ import {
   type CertificateLanguageCode,
   type CertificatePageSize,
   type CertificateType,
-} from '@/lib/validation';
+} from '@/lib/validation/certificates';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';

@@ -194,3 +194,50 @@ describe('bringing the file up to date', () => {
     expect(again.changes).toEqual([]);
   });
 });
+
+// Audit DB-16: a foreign key added to a table that already existed never reached the file, because
+// the table's columns had not changed. Queries that embed the other table then had no type to follow.
+describe('foreign keys', () => {
+  const link = (name: string, column: string, other: string) =>
+    `          {\n            foreignKeyName: '${name}'\n            columns: ['${column}']\n            isOneToOne: false\n            referencedRelation: '${other}'\n            referencedColumns: ['id']\n          },\n`;
+  const linked = (name: string, columns: string[], links: string) =>
+    `      ${name}: {\n        Row: {\n${columns.map((c) => `          ${c}\n`).join('')}        }\n        Relationships: [\n${links}        ]\n      }\n`;
+
+  const generated = typesFile({
+    tables: linked('salary', ['id: string', 'staff_id: string', 'pay_scale_id: string | null'], link('salary_pay_scale_id_fkey', 'pay_scale_id', 'pay_scale') + link('salary_staff_id_fkey', 'staff_id', 'staff')),
+    quote: '"',
+  });
+  // The file has the same columns, one column narrowed by hand, and only the older of the two links.
+  const file = typesFile({
+    tables: linked('salary', ['id: string', 'staff_id: string', 'pay_scale_id: string | null // kept by hand'], link('salary_staff_id_fkey', 'staff_id', 'staff')),
+  });
+
+  it('are read from each table', () => {
+    expect(shapeOf(generated).links['public.salary']).toEqual(['salary_pay_scale_id_fkey > pay_scale', 'salary_staff_id_fkey > staff']);
+    expect(shapeOf(typesFile({ tables: table('plain', ['id: string']) })).links['public.plain']).toEqual([]);
+  });
+
+  it('are compared: a link missing from the file is named, and so is one the database no longer has', () => {
+    expect(compareShapes(shapeOf(generated), shapeOf(file))).toEqual(['table public.salary: the foreign key salary_pay_scale_id_fkey > pay_scale is in the database and missing from the file.']);
+    expect(compareShapes(shapeOf(file), shapeOf(generated))).toEqual(['table public.salary: the foreign key salary_pay_scale_id_fkey > pay_scale is in the file and not in the database.']);
+  });
+
+  it('are brought up to date without touching the rest of the table', () => {
+    const { text, changes } = mergeTypes(generated, file);
+    expect(changes).toEqual(['updated the foreign keys of table salary']);
+    expect(text).toContain("foreignKeyName: 'salary_pay_scale_id_fkey'");
+    expect(text).toContain('// kept by hand');
+    expect(compareShapes(shapeOf(generated), shapeOf(text))).toEqual([]);
+    expect(mergeTypes(generated, text).changes).toEqual([]);
+  });
+
+  it('fill an empty list and empty a full one', () => {
+    const none = typesFile({ tables: table('salary', ['id: string', 'staff_id: string', 'pay_scale_id: string | null']) });
+    const filled = mergeTypes(generated, none);
+    expect(filled.changes).toEqual(['updated the foreign keys of table salary']);
+    expect(shapeOf(filled.text).links['public.salary']).toHaveLength(2);
+    const emptied = mergeTypes(none, file);
+    expect(shapeOf(emptied.text).links['public.salary']).toEqual([]);
+    expect(emptied.text).toContain('// kept by hand');
+  });
+});

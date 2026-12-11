@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
-import { digestSubscriptionSchema, type DigestSubscriptionInput } from '@/lib/validation';
+import { digestSubscriptionSchema, type DigestSubscriptionInput } from '@/lib/validation/reports';
 import { unexpected } from '@/lib/observability/unexpected';
 
 type Result = { error: string | null };

@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createHash } from 'node:crypto';
-import { publicEnquirySchema } from '@/lib/validation';
+import { publicEnquirySchema } from '@/lib/validation/admissions';
 import { supabaseServiceRole } from '@/lib/supabase/server';
 import { clientIpFromHeaders } from '@/lib/request-ip';
 

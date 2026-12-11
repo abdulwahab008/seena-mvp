@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { completeFollowup } from '../enquiries/actions';
-import { FOLLOWUP_OUTCOME_LABEL } from '@/lib/validation';
+import { FOLLOWUP_OUTCOME_LABEL } from '@/lib/validation/admissions';
 import { Button } from '@/components/ui/button';
 
 export function CompleteFollowupControl({ followupId, enquiryNo }: { followupId: string; enquiryNo: string }) {

@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { collectionReportSchema, finaliseCashBookDaySchema } from '@/lib/validation';
+import { collectionReportSchema, finaliseCashBookDaySchema } from '@/lib/validation/fees';
 import { supabaseServer } from '@/lib/supabase/server';
 
 export type ReportDay = { value_date: string; by_mode: Record<string, { count: number; amount_paisa: number }>; day_total_paisa: number };

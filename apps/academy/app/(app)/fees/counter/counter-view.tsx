@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { lookupChallan, collectCashPayment, printReceipt, findReceipt, type PrintResult } from './actions';
-import { COUNTER_PAYMENT_MODES } from '@/lib/validation';
+import { COUNTER_PAYMENT_MODES } from '@/lib/validation/common';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';

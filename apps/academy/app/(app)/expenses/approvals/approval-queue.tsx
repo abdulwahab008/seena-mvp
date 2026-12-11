@@ -12,7 +12,7 @@ import {
   type VoucherFilters,
   type VoucherRow,
 } from '@/lib/expenses/voucher-query';
-import { formatPaisa } from '@/lib/validation';
+import { formatPaisa } from '@/lib/validation/expenses';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';

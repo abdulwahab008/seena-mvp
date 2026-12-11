@@ -1,6 +1,6 @@
 'use server';
 
-import { dispatchAbsenteeNotificationsSchema } from '@/lib/validation';
+import { dispatchAbsenteeNotificationsSchema } from '@/lib/validation/attendance';
 import { supabaseServer } from '@/lib/supabase/server';
 
 export type NotificationRow = {

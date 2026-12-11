@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
-import { bankQuestionSchema, type BankQuestionInput } from '@/lib/validation';
+import { bankQuestionSchema, type BankQuestionInput } from '@/lib/validation/exams';
 
 const PATH = '/exams/question-bank';
 type Result = { error: string | null };

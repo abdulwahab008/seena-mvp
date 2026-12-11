@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { leaveApplicationSchema, type LeaveApplicationInput } from '@/lib/validation';
+import { leaveApplicationSchema, type LeaveApplicationInput } from '@/lib/validation/accounts';
 import { toPkDate } from '@/lib/dates';
 import { t, type Lang, type MessageKey } from '@/lib/i18n/messages';
 import { cancelLeave, submitLeave, type LeaveResult } from './actions';

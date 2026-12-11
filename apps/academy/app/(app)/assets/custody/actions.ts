@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { mapRpcError, type ActionError } from '@/lib/rpc-action';
-import { custodyAckSchema, custodyIssueSchema, custodyReturnSchema } from '@/lib/validation';
+import { custodyAckSchema, custodyIssueSchema, custodyReturnSchema } from '@/lib/validation/inventory';
 
 const MESSAGES: [string, string][] = [
   ['ASSET_IN_CUSTODY', 'This asset is already in someone\'s custody. Record its return first.'],

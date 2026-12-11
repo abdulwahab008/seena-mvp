@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { syllabusTopicSchema, syllabusUnitSchema, type SyllabusTopicInput, type SyllabusUnitInput } from '@/lib/validation';
+import { syllabusTopicSchema, syllabusUnitSchema, type SyllabusTopicInput, type SyllabusUnitInput } from '@/lib/validation/academic-setup';
 import { addTopic, addUnit, cloneSyllabus, deleteTopic, deleteUnit, linkChapter, reorderTopics, reorderUnits, unlinkChapter, updateUnit, type SyllabusScope } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

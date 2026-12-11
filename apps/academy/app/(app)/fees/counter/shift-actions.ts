@@ -12,7 +12,7 @@ import {
   type CountersignCounterSessionInput,
   type CreateCashCounterInput,
   type OpenCounterSessionInput,
-} from '@/lib/validation';
+} from '@/lib/validation/fees';
 import { unexpected } from '@/lib/observability/unexpected';
 
 type Result = { error: string | null };

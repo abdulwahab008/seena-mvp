@@ -1,7 +1,7 @@
 import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { readMarkEntryOptions } from '@/lib/exams/mark-query';
-import { MARK_APPROVER_ROLES } from '@/lib/validation';
+import { MARK_APPROVER_ROLES } from '@/lib/validation/exams';
 import { ApprovalBoard } from './approval-board';
 import { pickActiveCampus } from '@/lib/campus-context';
 

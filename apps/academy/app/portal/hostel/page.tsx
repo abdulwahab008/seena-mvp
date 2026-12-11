@@ -36,9 +36,9 @@ export default async function PortalHostelPage() {
   const boarders = [...new Map(((stays ?? []) as Boarder[]).map((b) => [b.student_id, b])).values()];
   const hours = String((setting as { value: unknown } | null)?.value ?? 24);
   const monthDays = new Map<string, number>();
-  for (const b of boarders) {
-    const { data } = await supabase.rpc('billable_mess_days', { p_student_id: b.student_id, p_month: today });
-    monthDays.set(b.student_id, Number(data ?? 0));
+  if (boarders.length > 0) {
+    const { data: days } = await supabase.rpc('billable_mess_days_many', { p_student_ids: boarders.map((b) => b.student_id), p_month: today });
+    for (const d of (days ?? []) as { student_id: string; days: number | null }[]) monthDays.set(d.student_id, Number(d.days ?? 0));
   }
   const meals = ['breakfast', 'lunch', 'dinner'] as const;
   const text = (s: Slot) => (lang === 'ur' && s.items_ur ? s.items_ur : s.items);

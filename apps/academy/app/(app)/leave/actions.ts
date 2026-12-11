@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { applyLeaveSchema, decideLeaveSchema } from '@/lib/validation';
+import { applyLeaveSchema, decideLeaveSchema } from '@/lib/validation/staff';
 import { supabaseServer } from '@/lib/supabase/server';
 
 export type ApplyLeaveState = { error: string | null };
@@ -110,7 +110,7 @@ export async function decideLeave(_prev: DecideLeaveState, formData: FormData): 
 
 export async function initializeStandardLeavePolicies(): Promise<{ error: string | null; count?: number }> {
   const supabase = await supabaseServer();
-  const { data, error } = await (supabase.rpc as any)('initialize_school_leave_policies');
+  const { data, error } = await supabase.rpc('initialize_school_leave_policies');
   if (error) {
     if (error.message.includes('FORBIDDEN')) return { error: 'Only owners, principals, or HR managers can initialize leave policies.' };
     return { error: error.message || 'Could not initialize leave policies.' };
@@ -156,7 +156,7 @@ export async function saveSchoolLeavePolicy(input: SaveLeavePolicyInput): Promis
 
   if (input.id) {
     // Update existing policy
-    const { data, error } = await (supabase.rpc as any)('update_school_leave_policy', {
+    const { data, error } = await supabase.rpc('update_school_leave_policy', {
       p_id: input.id,
       p_name_en: input.name_en,
       p_entitlement_days: input.entitlement_days,
@@ -179,7 +179,7 @@ export async function saveSchoolLeavePolicy(input: SaveLeavePolicyInput): Promis
     if (!input.code || !input.code.trim()) {
       return { error: 'Policy code is required (e.g. STUDY, BEREAVEMENT).' };
     }
-    const { data, error } = await (supabase.rpc as any)('create_custom_leave_policy', {
+    const { data, error } = await supabase.rpc('create_custom_leave_policy', {
       p_code: input.code,
       p_name_en: input.name_en,
       p_entitlement_days: input.entitlement_days,
@@ -202,7 +202,7 @@ export async function saveSchoolLeavePolicy(input: SaveLeavePolicyInput): Promis
 
 export async function toggleLeavePolicyActive(id: string, isActive: boolean): Promise<{ error: string | null }> {
   const supabase = await supabaseServer();
-  const { error } = await (supabase.rpc as any)('toggle_leave_policy_status', {
+  const { error } = await supabase.rpc('toggle_leave_policy_status', {
     p_id: id,
     p_is_active: isActive,
   });

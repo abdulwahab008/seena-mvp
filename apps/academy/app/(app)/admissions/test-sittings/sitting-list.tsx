@@ -30,7 +30,7 @@ import {
   unlockTestScores,
   type RollSlipPayload,
 } from './actions';
-import { TEST_ATTENDANCES } from '@/lib/validation';
+import { TEST_ATTENDANCES } from '@/lib/validation/admissions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';

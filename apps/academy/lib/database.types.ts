@@ -832,6 +832,13 @@ export type Database = {
             foreignKeyName: 'admission_fee_payment_consumed_by_enrolment_id_fkey'
             columns: ['consumed_by_enrolment_id']
             isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'admission_fee_payment_consumed_by_enrolment_id_fkey'
+            columns: ['consumed_by_enrolment_id']
+            isOneToOne: false
             referencedRelation: 'v_student_outstanding'
             referencedColumns: ['enrolment_id']
           },
@@ -841,6 +848,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: 'v_student_transcript'
             referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'admission_fee_payment_counter_session_id_fkey'
+            columns: ['counter_session_id']
+            isOneToOne: false
+            referencedRelation: 'cash_counter_session'
+            referencedColumns: ['id']
           },
           {
             foreignKeyName: 'admission_fee_payment_offer_id_fkey'
@@ -937,6 +951,13 @@ export type Database = {
             columns: ['consumed_by_enrolment_id']
             isOneToOne: false
             referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'admission_fee_waiver_consumed_by_enrolment_id_fkey'
+            columns: ['consumed_by_enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
             referencedColumns: ['enrolment_id']
           },
           {
@@ -1398,6 +1419,13 @@ export type Database = {
             columns: ['section_id']
             isOneToOne: false
             referencedRelation: 'v_section_seat_availability'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'admission_offer_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
             referencedColumns: ['section_id']
           },
           {
@@ -1978,6 +2006,13 @@ export type Database = {
             foreignKeyName: 'annual_result_enrolment_id_fkey'
             columns: ['enrolment_id']
             isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'annual_result_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
             referencedRelation: 'v_student_outstanding'
             referencedColumns: ['enrolment_id']
           },
@@ -2042,6 +2077,13 @@ export type Database = {
             columns: ['section_id']
             isOneToOne: false
             referencedRelation: 'v_section_seat_availability'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'annual_result_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
             referencedColumns: ['section_id']
           },
           {
@@ -3316,6 +3358,13 @@ export type Database = {
             foreignKeyName: 'attendance_audit_enrolment_id_fkey'
             columns: ['enrolment_id']
             isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'attendance_audit_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
             referencedRelation: 'v_student_outstanding'
             referencedColumns: ['enrolment_id']
           },
@@ -3461,6 +3510,13 @@ export type Database = {
             foreignKeyName: 'attendance_correction_request_enrolment_id_fkey'
             columns: ['enrolment_id']
             isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'attendance_correction_request_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
             referencedRelation: 'v_student_outstanding'
             referencedColumns: ['enrolment_id']
           },
@@ -3586,6 +3642,13 @@ export type Database = {
             foreignKeyName: 'attendance_day_enrolment_id_fkey'
             columns: ['enrolment_id']
             isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'attendance_day_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
             referencedRelation: 'v_student_outstanding'
             referencedColumns: ['enrolment_id']
           },
@@ -3643,6 +3706,13 @@ export type Database = {
             columns: ['section_id']
             isOneToOne: false
             referencedRelation: 'v_section_seat_availability'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'attendance_day_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
             referencedColumns: ['section_id']
           },
           {
@@ -3736,6 +3806,13 @@ export type Database = {
             columns: ['enrolment_id']
             isOneToOne: false
             referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'attendance_derivation_conflict_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
             referencedColumns: ['enrolment_id']
           },
           {
@@ -3880,6 +3957,13 @@ export type Database = {
             foreignKeyName: 'attendance_eligibility_adjustment_enrolment_id_fkey'
             columns: ['enrolment_id']
             isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'attendance_eligibility_adjustment_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
             referencedRelation: 'v_student_outstanding'
             referencedColumns: ['enrolment_id']
           },
@@ -3979,6 +4063,13 @@ export type Database = {
             columns: ['enrolment_id']
             isOneToOne: false
             referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'attendance_eligibility_flag_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
             referencedColumns: ['enrolment_id']
           },
           {
@@ -4103,6 +4194,13 @@ export type Database = {
             foreignKeyName: 'attendance_gap_log_section_id_fkey'
             columns: ['section_id']
             isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'attendance_gap_log_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
             referencedRelation: 'v_unallocated_section_subject'
             referencedColumns: ['section_id']
           },
@@ -4208,6 +4306,13 @@ export type Database = {
             columns: ['section_id']
             isOneToOne: false
             referencedRelation: 'v_section_seat_availability'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'attendance_lock_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
             referencedColumns: ['section_id']
           },
           {
@@ -4436,6 +4541,13 @@ export type Database = {
             foreignKeyName: 'attendance_notification_enrolment_id_fkey'
             columns: ['enrolment_id']
             isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'attendance_notification_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
             referencedRelation: 'v_student_outstanding'
             referencedColumns: ['enrolment_id']
           },
@@ -4522,6 +4634,13 @@ export type Database = {
             columns: ['enrolment_id']
             isOneToOne: false
             referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'attendance_period_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
             referencedColumns: ['enrolment_id']
           },
           {
@@ -4783,6 +4902,13 @@ export type Database = {
             foreignKeyName: 'attendance_shortage_warning_enrolment_id_fkey'
             columns: ['enrolment_id']
             isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'attendance_shortage_warning_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
             referencedRelation: 'v_student_outstanding'
             referencedColumns: ['enrolment_id']
           },
@@ -4983,6 +5109,13 @@ export type Database = {
             columns: ['section_id']
             isOneToOne: false
             referencedRelation: 'v_section_seat_availability'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'attendance_sync_log_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
             referencedColumns: ['section_id']
           },
           {
@@ -5479,13 +5612,6 @@ export type Database = {
             foreignKeyName: 'bank_recon_exception_payment_id_fkey'
             columns: ['payment_id']
             isOneToOne: false
-            referencedRelation: 'v_daily_collection'
-            referencedColumns: ['payment_id']
-          },
-          {
-            foreignKeyName: 'bank_recon_exception_payment_id_fkey'
-            columns: ['payment_id']
-            isOneToOne: false
             referencedRelation: 'v_unsettled_online_payments'
             referencedColumns: ['payment_id']
           },
@@ -5695,6 +5821,20 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: 'behaviour_rating_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'campus'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'behaviour_rating_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
             foreignKeyName: 'behaviour_rating_enrolment_id_fkey'
             columns: ['enrolment_id']
             isOneToOne: false
@@ -5702,10 +5842,59 @@ export type Database = {
             referencedColumns: ['id']
           },
           {
+            foreignKeyName: 'behaviour_rating_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'behaviour_rating_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'behaviour_rating_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_student_outstanding'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'behaviour_rating_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_student_transcript'
+            referencedColumns: ['enrolment_id']
+          },
+          {
             foreignKeyName: 'behaviour_rating_exam_term_id_fkey'
             columns: ['exam_term_id']
             isOneToOne: false
             referencedRelation: 'exam_term'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'behaviour_rating_exam_term_id_fkey'
+            columns: ['exam_term_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_section_subject_setup'
+            referencedColumns: ['exam_term_id']
+          },
+          {
+            foreignKeyName: 'behaviour_rating_exam_term_id_fkey'
+            columns: ['exam_term_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_term_selectable'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'behaviour_rating_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
             referencedColumns: ['id']
           },
           {
@@ -5739,7 +5928,15 @@ export type Database = {
           sort_order?: number
           tenant_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: 'behaviour_trait_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
+        ]
       }
       bell_calendar_rule: {
         Row: {
@@ -6947,7 +7144,43 @@ export type Database = {
         Row: { campus_id: string; class_level_id: string; is_offered: boolean; last_period: number | null; tenant_id: string }
         Insert: { campus_id: string; class_level_id: string; is_offered?: boolean; last_period?: number | null; tenant_id: string }
         Update: { campus_id?: string; class_level_id?: string; is_offered?: boolean; last_period?: number | null; tenant_id?: string }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: 'campus_class_level_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'campus'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'campus_class_level_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
+            foreignKeyName: 'campus_class_level_class_level_id_fkey'
+            columns: ['class_level_id']
+            isOneToOne: false
+            referencedRelation: 'class_level'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'campus_class_level_class_level_id_fkey'
+            columns: ['class_level_id']
+            isOneToOne: false
+            referencedRelation: 'v_rollover_decision_detail'
+            referencedColumns: ['source_class_id']
+          },
+          {
+            foreignKeyName: 'campus_class_level_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
+        ]
       }
       campus_event: {
         Row: {
@@ -7336,6 +7569,34 @@ export type Database = {
             referencedColumns: ['id']
           },
           {
+            foreignKeyName: 'campus_transfer_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'campus_transfer_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'campus_transfer_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_student_outstanding'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'campus_transfer_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_student_transcript'
+            referencedColumns: ['enrolment_id']
+          },
+          {
             foreignKeyName: 'campus_transfer_from_campus_id_fkey'
             columns: ['from_campus_id']
             isOneToOne: false
@@ -7343,10 +7604,38 @@ export type Database = {
             referencedColumns: ['id']
           },
           {
+            foreignKeyName: 'campus_transfer_from_campus_id_fkey'
+            columns: ['from_campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
             foreignKeyName: 'campus_transfer_student_id_fkey'
             columns: ['student_id']
             isOneToOne: false
             referencedRelation: 'student'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'campus_transfer_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'v_guardian_children'
+            referencedColumns: ['student_id']
+          },
+          {
+            foreignKeyName: 'campus_transfer_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'v_sibling_rank'
+            referencedColumns: ['student_id']
+          },
+          {
+            foreignKeyName: 'campus_transfer_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
             referencedColumns: ['id']
           },
           {
@@ -7357,11 +7646,67 @@ export type Database = {
             referencedColumns: ['id']
           },
           {
+            foreignKeyName: 'campus_transfer_to_campus_id_fkey'
+            columns: ['to_campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
             foreignKeyName: 'campus_transfer_to_section_id_fkey'
             columns: ['to_section_id']
             isOneToOne: false
             referencedRelation: 'class_section'
             referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'campus_transfer_to_section_id_fkey'
+            columns: ['to_section_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'campus_transfer_to_section_id_fkey'
+            columns: ['to_section_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_section_subject_setup'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'campus_transfer_to_section_id_fkey'
+            columns: ['to_section_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_subject_section'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'campus_transfer_to_section_id_fkey'
+            columns: ['to_section_id']
+            isOneToOne: false
+            referencedRelation: 'v_scheduled_vs_required_periods'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'campus_transfer_to_section_id_fkey'
+            columns: ['to_section_id']
+            isOneToOne: false
+            referencedRelation: 'v_section_seat_availability'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'campus_transfer_to_section_id_fkey'
+            columns: ['to_section_id']
+            isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'campus_transfer_to_section_id_fkey'
+            columns: ['to_section_id']
+            isOneToOne: false
+            referencedRelation: 'v_unallocated_section_subject'
+            referencedColumns: ['section_id']
           },
         ]
       }
@@ -7467,6 +7812,13 @@ export type Database = {
             referencedColumns: ['id']
           },
           {
+            foreignKeyName: 'cash_counter_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
             foreignKeyName: 'cash_counter_tenant_id_fkey'
             columns: ['tenant_id']
             isOneToOne: false
@@ -7539,18 +7891,11 @@ export type Database = {
             referencedColumns: ['id']
           },
           {
-            foreignKeyName: 'cash_counter_session_counter_id_fkey'
-            columns: ['counter_id']
+            foreignKeyName: 'cash_counter_session_campus_id_fkey'
+            columns: ['campus_id']
             isOneToOne: false
-            referencedRelation: 'cash_counter'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'cash_counter_session_opened_by_fkey'
-            columns: ['opened_by']
-            isOneToOne: false
-            referencedRelation: 'app_user'
-            referencedColumns: ['user_id']
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
           },
           {
             foreignKeyName: 'cash_counter_session_closed_by_fkey'
@@ -7560,8 +7905,22 @@ export type Database = {
             referencedColumns: ['user_id']
           },
           {
+            foreignKeyName: 'cash_counter_session_counter_id_fkey'
+            columns: ['counter_id']
+            isOneToOne: false
+            referencedRelation: 'cash_counter'
+            referencedColumns: ['id']
+          },
+          {
             foreignKeyName: 'cash_counter_session_countersigned_by_fkey'
             columns: ['countersigned_by']
+            isOneToOne: false
+            referencedRelation: 'app_user'
+            referencedColumns: ['user_id']
+          },
+          {
+            foreignKeyName: 'cash_counter_session_opened_by_fkey'
+            columns: ['opened_by']
             isOneToOne: false
             referencedRelation: 'app_user'
             referencedColumns: ['user_id']
@@ -7855,6 +8214,13 @@ export type Database = {
             columns: ['enrolment_id']
             isOneToOne: false
             referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'certificate_issue_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
             referencedColumns: ['enrolment_id']
           },
           {
@@ -8971,6 +9337,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: 'class_level_curriculum_stage_id_fkey'
+            columns: ['curriculum_stage_id']
+            isOneToOne: false
+            referencedRelation: 'curriculum_stage'
+            referencedColumns: ['id']
+          },
+          {
             foreignKeyName: 'class_level_tenant_id_fkey'
             columns: ['tenant_id']
             isOneToOne: false
@@ -9277,6 +9650,13 @@ export type Database = {
             referencedColumns: ['id']
           },
           {
+            foreignKeyName: 'class_test_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
             foreignKeyName: 'class_test_section_id_fkey'
             columns: ['section_id']
             isOneToOne: false
@@ -9284,10 +9664,66 @@ export type Database = {
             referencedColumns: ['id']
           },
           {
+            foreignKeyName: 'class_test_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'class_test_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_section_subject_setup'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'class_test_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_subject_section'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'class_test_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_scheduled_vs_required_periods'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'class_test_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_section_seat_availability'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'class_test_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'class_test_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_unallocated_section_subject'
+            referencedColumns: ['section_id']
+          },
+          {
             foreignKeyName: 'class_test_subject_id_fkey'
             columns: ['subject_id']
             isOneToOne: false
             referencedRelation: 'subject'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'class_test_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
             referencedColumns: ['id']
           },
         ]
@@ -9323,6 +9759,27 @@ export type Database = {
             columns: ['student_id']
             isOneToOne: false
             referencedRelation: 'student'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'class_test_mark_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'v_guardian_children'
+            referencedColumns: ['student_id']
+          },
+          {
+            foreignKeyName: 'class_test_mark_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'v_sibling_rank'
+            referencedColumns: ['student_id']
+          },
+          {
+            foreignKeyName: 'class_test_mark_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
             referencedColumns: ['id']
           },
           {
@@ -9418,10 +9875,31 @@ export type Database = {
             referencedColumns: ['id']
           },
           {
+            foreignKeyName: 'coaching_batch_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
             foreignKeyName: 'coaching_batch_teacher_staff_id_fkey'
             columns: ['teacher_staff_id']
             isOneToOne: false
             referencedRelation: 'staff'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'coaching_batch_teacher_staff_id_fkey'
+            columns: ['teacher_staff_id']
+            isOneToOne: false
+            referencedRelation: 'v_staff_compliance'
+            referencedColumns: ['staff_id']
+          },
+          {
+            foreignKeyName: 'coaching_batch_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
             referencedColumns: ['id']
           },
         ]
@@ -9476,10 +9954,38 @@ export type Database = {
             referencedColumns: ['id']
           },
           {
+            foreignKeyName: 'coaching_enrolment_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
             foreignKeyName: 'coaching_enrolment_student_id_fkey'
             columns: ['student_id']
             isOneToOne: false
             referencedRelation: 'student'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'coaching_enrolment_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'v_guardian_children'
+            referencedColumns: ['student_id']
+          },
+          {
+            foreignKeyName: 'coaching_enrolment_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'v_sibling_rank'
+            referencedColumns: ['student_id']
+          },
+          {
+            foreignKeyName: 'coaching_enrolment_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
             referencedColumns: ['id']
           },
         ]
@@ -9984,6 +10490,13 @@ export type Database = {
             columns: ['enrolment_id']
             isOneToOne: false
             referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'concession_award_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
             referencedColumns: ['enrolment_id']
           },
           {
@@ -11051,6 +11564,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: 'discussion_reply_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
+          {
             foreignKeyName: 'discussion_reply_thread_id_fkey'
             columns: ['thread_id']
             isOneToOne: false
@@ -11090,7 +11610,15 @@ export type Database = {
           tenant_id?: string
           title?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: 'discussion_thread_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
+        ]
       }
       document_type_policy: {
         Row: {
@@ -11169,6 +11697,13 @@ export type Database = {
             referencedRelation: 'donor'
             referencedColumns: ['id']
           },
+          {
+            foreignKeyName: 'donation_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
         ]
       }
       donor: {
@@ -11202,7 +11737,15 @@ export type Database = {
           phone?: string | null
           tenant_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: 'donor_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
+        ]
       }
       download_item: {
         Row: {
@@ -11252,6 +11795,20 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: 'download_item_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'campus'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'download_item_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
             foreignKeyName: 'download_item_class_level_id_fkey'
             columns: ['class_level_id']
             isOneToOne: false
@@ -11259,10 +11816,73 @@ export type Database = {
             referencedColumns: ['id']
           },
           {
+            foreignKeyName: 'download_item_class_level_id_fkey'
+            columns: ['class_level_id']
+            isOneToOne: false
+            referencedRelation: 'v_rollover_decision_detail'
+            referencedColumns: ['source_class_id']
+          },
+          {
             foreignKeyName: 'download_item_section_id_fkey'
             columns: ['section_id']
             isOneToOne: false
             referencedRelation: 'class_section'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'download_item_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'download_item_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_section_subject_setup'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'download_item_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_subject_section'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'download_item_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_scheduled_vs_required_periods'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'download_item_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_section_seat_availability'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'download_item_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'download_item_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_unallocated_section_subject'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'download_item_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
             referencedColumns: ['id']
           },
         ]
@@ -11441,6 +12061,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: 'v_principal_today'
             referencedColumns: ['campus_id']
+          },
+          {
+            foreignKeyName: 'employee_salary_structure_pay_scale_id_fkey'
+            columns: ['pay_scale_id']
+            isOneToOne: false
+            referencedRelation: 'pay_scale'
+            referencedColumns: ['id']
           },
           {
             foreignKeyName: 'employee_salary_structure_staff_id_fkey'
@@ -11727,6 +12354,13 @@ export type Database = {
             foreignKeyName: 'enrolment_previous_enrolment_id_fkey'
             columns: ['previous_enrolment_id']
             isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'enrolment_previous_enrolment_id_fkey'
+            columns: ['previous_enrolment_id']
+            isOneToOne: false
             referencedRelation: 'v_student_outstanding'
             referencedColumns: ['enrolment_id']
           },
@@ -11777,6 +12411,13 @@ export type Database = {
             columns: ['section_id']
             isOneToOne: false
             referencedRelation: 'v_section_seat_availability'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'enrolment_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
             referencedColumns: ['section_id']
           },
           {
@@ -11924,6 +12565,13 @@ export type Database = {
             foreignKeyName: 'exam_attempt_enrolment_id_fkey'
             columns: ['enrolment_id']
             isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'exam_attempt_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
             referencedRelation: 'v_student_outstanding'
             referencedColumns: ['enrolment_id']
           },
@@ -12042,6 +12690,13 @@ export type Database = {
             columns: ['enrolment_id']
             isOneToOne: false
             referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'exam_attendance_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
             referencedColumns: ['enrolment_id']
           },
           {
@@ -12681,6 +13336,13 @@ export type Database = {
             foreignKeyName: 'exam_paper_request_section_id_fkey'
             columns: ['section_id']
             isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'exam_paper_request_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
             referencedRelation: 'v_unallocated_section_subject'
             referencedColumns: ['section_id']
           },
@@ -12959,6 +13621,13 @@ export type Database = {
             foreignKeyName: 'exam_registration_enrolment_id_fkey'
             columns: ['enrolment_id']
             isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'exam_registration_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
             referencedRelation: 'v_student_outstanding'
             referencedColumns: ['enrolment_id']
           },
@@ -13103,10 +13772,31 @@ export type Database = {
             referencedColumns: ['id']
           },
           {
+            foreignKeyName: 'exam_result_release_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
             foreignKeyName: 'exam_result_release_exam_term_id_fkey'
             columns: ['exam_term_id']
             isOneToOne: false
             referencedRelation: 'exam_term'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'exam_result_release_exam_term_id_fkey'
+            columns: ['exam_term_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_section_subject_setup'
+            referencedColumns: ['exam_term_id']
+          },
+          {
+            foreignKeyName: 'exam_result_release_exam_term_id_fkey'
+            columns: ['exam_term_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_term_selectable'
             referencedColumns: ['id']
           },
           {
@@ -13115,6 +13805,55 @@ export type Database = {
             isOneToOne: false
             referencedRelation: 'class_section'
             referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'exam_result_release_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'exam_result_release_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_section_subject_setup'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'exam_result_release_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_subject_section'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'exam_result_release_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_scheduled_vs_required_periods'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'exam_result_release_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_section_seat_availability'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'exam_result_release_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'exam_result_release_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_unallocated_section_subject'
+            referencedColumns: ['section_id']
           },
           {
             foreignKeyName: 'exam_result_release_tenant_id_fkey'
@@ -13198,6 +13937,13 @@ export type Database = {
             foreignKeyName: 'exam_seat_allocation_enrolment_id_fkey'
             columns: ['enrolment_id']
             isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'exam_seat_allocation_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
             referencedRelation: 'v_student_outstanding'
             referencedColumns: ['enrolment_id']
           },
@@ -13255,6 +14001,13 @@ export type Database = {
             columns: ['section_id']
             isOneToOne: false
             referencedRelation: 'v_section_seat_availability'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'exam_seat_allocation_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
             referencedColumns: ['section_id']
           },
           {
@@ -14049,10 +14802,38 @@ export type Database = {
             referencedColumns: ['id']
           },
           {
+            foreignKeyName: 'external_result_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
             foreignKeyName: 'external_result_student_id_fkey'
             columns: ['student_id']
             isOneToOne: false
             referencedRelation: 'student'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'external_result_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'v_guardian_children'
+            referencedColumns: ['student_id']
+          },
+          {
+            foreignKeyName: 'external_result_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'v_sibling_rank'
+            referencedColumns: ['student_id']
+          },
+          {
+            foreignKeyName: 'external_result_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
             referencedColumns: ['id']
           },
         ]
@@ -14380,6 +15161,13 @@ export type Database = {
             foreignKeyName: 'fee_challan_enrolment_id_fkey'
             columns: ['enrolment_id']
             isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'fee_challan_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
             referencedRelation: 'v_student_outstanding'
             referencedColumns: ['enrolment_id']
           },
@@ -14503,11 +15291,81 @@ export type Database = {
             referencedColumns: ['campus_id']
           },
           {
+            foreignKeyName: 'fee_challan_batch_class_level_id_fkey'
+            columns: ['class_level_id']
+            isOneToOne: false
+            referencedRelation: 'class_level'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'fee_challan_batch_class_level_id_fkey'
+            columns: ['class_level_id']
+            isOneToOne: false
+            referencedRelation: 'v_rollover_decision_detail'
+            referencedColumns: ['source_class_id']
+          },
+          {
             foreignKeyName: 'fee_challan_batch_requested_by_fkey'
             columns: ['requested_by']
             isOneToOne: false
             referencedRelation: 'app_user'
             referencedColumns: ['user_id']
+          },
+          {
+            foreignKeyName: 'fee_challan_batch_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'class_section'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'fee_challan_batch_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'fee_challan_batch_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_section_subject_setup'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'fee_challan_batch_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_subject_section'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'fee_challan_batch_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_scheduled_vs_required_periods'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'fee_challan_batch_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_section_seat_availability'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'fee_challan_batch_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'fee_challan_batch_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_unallocated_section_subject'
+            referencedColumns: ['section_id']
           },
           {
             foreignKeyName: 'fee_challan_batch_session_id_fkey'
@@ -14574,6 +15432,13 @@ export type Database = {
             columns: ['enrolment_id']
             isOneToOne: false
             referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'fee_challan_batch_error_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
             referencedColumns: ['enrolment_id']
           },
           {
@@ -14822,11 +15687,46 @@ export type Database = {
             referencedColumns: ['id']
           },
           {
+            foreignKeyName: 'fee_commitment_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
             foreignKeyName: 'fee_commitment_enrolment_id_fkey'
             columns: ['enrolment_id']
             isOneToOne: false
             referencedRelation: 'enrolment'
             referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'fee_commitment_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'fee_commitment_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'fee_commitment_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_student_outstanding'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'fee_commitment_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_student_transcript'
+            referencedColumns: ['enrolment_id']
           },
           {
             foreignKeyName: 'fee_commitment_tenant_id_fkey'
@@ -15089,10 +15989,38 @@ export type Database = {
             referencedColumns: ['id']
           },
           {
+            foreignKeyName: 'fee_installment_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
             foreignKeyName: 'fee_installment_challan_id_fkey'
             columns: ['challan_id']
             isOneToOne: false
             referencedRelation: 'fee_challan'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'fee_installment_challan_id_fkey'
+            columns: ['challan_id']
+            isOneToOne: false
+            referencedRelation: 'v_drilldown_outstanding'
+            referencedColumns: ['challan_id']
+          },
+          {
+            foreignKeyName: 'fee_installment_challan_id_fkey'
+            columns: ['challan_id']
+            isOneToOne: false
+            referencedRelation: 'v_portal_dues'
+            referencedColumns: ['challan_id']
+          },
+          {
+            foreignKeyName: 'fee_installment_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
             referencedColumns: ['id']
           },
         ]
@@ -15252,6 +16180,13 @@ export type Database = {
             foreignKeyName: 'fee_ledger_enrolment_id_fkey'
             columns: ['enrolment_id']
             isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'fee_ledger_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
             referencedRelation: 'v_student_outstanding'
             referencedColumns: ['enrolment_id']
           },
@@ -15275,13 +16210,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: 'fee_ledger'
             referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'fee_ledger_reversal_of_id_fkey'
-            columns: ['reversal_of_id']
-            isOneToOne: false
-            referencedRelation: 'v_daily_collection'
-            referencedColumns: ['ledger_id']
           },
           {
             foreignKeyName: 'fee_ledger_session_id_fkey'
@@ -15405,6 +16333,13 @@ export type Database = {
             foreignKeyName: 'fee_payment_enrolment_id_fkey'
             columns: ['enrolment_id']
             isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'fee_payment_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
             referencedRelation: 'v_student_outstanding'
             referencedColumns: ['enrolment_id']
           },
@@ -15414,6 +16349,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: 'v_student_transcript'
             referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'fee_payment_reversed_by_fkey'
+            columns: ['reversed_by']
+            isOneToOne: false
+            referencedRelation: 'app_user'
+            referencedColumns: ['user_id']
           },
           {
             foreignKeyName: 'fee_payment_tenant_id_fkey'
@@ -15489,13 +16431,6 @@ export type Database = {
             foreignKeyName: 'fee_payment_allocation_payment_id_fkey'
             columns: ['payment_id']
             isOneToOne: false
-            referencedRelation: 'v_daily_collection'
-            referencedColumns: ['payment_id']
-          },
-          {
-            foreignKeyName: 'fee_payment_allocation_payment_id_fkey'
-            columns: ['payment_id']
-            isOneToOne: false
             referencedRelation: 'v_unsettled_online_payments'
             referencedColumns: ['payment_id']
           },
@@ -15559,6 +16494,13 @@ export type Database = {
             columns: ['enrolment_id']
             isOneToOne: true
             referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'fee_plan_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: true
+            referencedRelation: 'v_fee_defaulter'
             referencedColumns: ['enrolment_id']
           },
           {
@@ -15769,13 +16711,6 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'fee_receipt_counter_session_fk'
-            columns: ['counter_session_id']
-            isOneToOne: false
-            referencedRelation: 'cash_counter_session'
-            referencedColumns: ['id']
-          },
-          {
             foreignKeyName: 'fee_receipt_campus_id_fkey'
             columns: ['campus_id']
             isOneToOne: false
@@ -15790,18 +16725,18 @@ export type Database = {
             referencedColumns: ['campus_id']
           },
           {
-            foreignKeyName: 'fee_receipt_payment_id_fkey'
-            columns: ['payment_id']
+            foreignKeyName: 'fee_receipt_counter_session_fk'
+            columns: ['counter_session_id']
             isOneToOne: false
-            referencedRelation: 'fee_payment'
+            referencedRelation: 'cash_counter_session'
             referencedColumns: ['id']
           },
           {
             foreignKeyName: 'fee_receipt_payment_id_fkey'
             columns: ['payment_id']
             isOneToOne: false
-            referencedRelation: 'v_daily_collection'
-            referencedColumns: ['payment_id']
+            referencedRelation: 'fee_payment'
+            referencedColumns: ['id']
           },
           {
             foreignKeyName: 'fee_receipt_payment_id_fkey'
@@ -16163,6 +17098,13 @@ export type Database = {
             foreignKeyName: 'fee_settlement_enrolment_id_fkey'
             columns: ['enrolment_id']
             isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'fee_settlement_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
             referencedRelation: 'v_student_outstanding'
             referencedColumns: ['enrolment_id']
           },
@@ -16491,7 +17433,29 @@ export type Database = {
           reference?: string | null
           tenant_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: 'front_desk_entry_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'campus'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'front_desk_entry_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
+            foreignKeyName: 'front_desk_entry_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
+        ]
       }
       gateway_commission: {
         Row: {
@@ -16566,6 +17530,13 @@ export type Database = {
             foreignKeyName: 'gateway_commission_enrolment_id_fkey'
             columns: ['enrolment_id']
             isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'gateway_commission_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
             referencedRelation: 'v_student_outstanding'
             referencedColumns: ['enrolment_id']
           },
@@ -16582,13 +17553,6 @@ export type Database = {
             isOneToOne: true
             referencedRelation: 'fee_payment'
             referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'gateway_commission_payment_id_fkey'
-            columns: ['payment_id']
-            isOneToOne: true
-            referencedRelation: 'v_daily_collection'
-            referencedColumns: ['payment_id']
           },
           {
             foreignKeyName: 'gateway_commission_payment_id_fkey'
@@ -16737,13 +17701,6 @@ export type Database = {
             foreignKeyName: 'gateway_settlement_line_payment_id_fkey'
             columns: ['payment_id']
             isOneToOne: false
-            referencedRelation: 'v_daily_collection'
-            referencedColumns: ['payment_id']
-          },
-          {
-            foreignKeyName: 'gateway_settlement_line_payment_id_fkey'
-            columns: ['payment_id']
-            isOneToOne: false
             referencedRelation: 'v_unsettled_online_payments'
             referencedColumns: ['payment_id']
           },
@@ -16807,7 +17764,15 @@ export type Database = {
           tenant_id?: string
           type?: Database['public']['Enums']['gl_account_type']
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: 'gl_account_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
+        ]
       }
       gl_budget: {
         Row: { account_id: string; amount_paisa: number; id: string; month: string; tenant_id: string; updated_at: string; updated_by: string | null }
@@ -16821,13 +17786,28 @@ export type Database = {
             referencedRelation: 'gl_account'
             referencedColumns: ['id']
           },
+          {
+            foreignKeyName: 'gl_budget_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
         ]
       }
       gl_cost_center: {
         Row: { code: string; created_at: string; id: string; is_active: boolean; name: string; tenant_id: string }
         Insert: { code: string; created_at?: string; id?: string; is_active?: boolean; name: string; tenant_id: string }
         Update: { code?: string; created_at?: string; id?: string; is_active?: boolean; name?: string; tenant_id?: string }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: 'gl_cost_center_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
+        ]
       }
       gl_recurring_journal: {
         Row: {
@@ -16866,7 +17846,15 @@ export type Database = {
           next_run?: string
           tenant_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: 'gl_recurring_journal_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
+        ]
       }
       gl_recurring_journal_line: {
         Row: {
@@ -16921,6 +17909,13 @@ export type Database = {
             referencedRelation: 'gl_recurring_journal'
             referencedColumns: ['id']
           },
+          {
+            foreignKeyName: 'gl_recurring_journal_line_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
         ]
       }
       gl_recurring_journal_run: {
@@ -16929,6 +17924,13 @@ export type Database = {
         Update: { created_at?: string; entry_id?: string; run_date?: string; template_id?: string; tenant_id?: string }
         Relationships: [
           {
+            foreignKeyName: 'gl_recurring_journal_run_entry_id_fkey'
+            columns: ['entry_id']
+            isOneToOne: false
+            referencedRelation: 'journal_entry'
+            referencedColumns: ['id']
+          },
+          {
             foreignKeyName: 'gl_recurring_journal_run_template_id_fkey'
             columns: ['template_id']
             isOneToOne: false
@@ -16936,10 +17938,10 @@ export type Database = {
             referencedColumns: ['id']
           },
           {
-            foreignKeyName: 'gl_recurring_journal_run_entry_id_fkey'
-            columns: ['entry_id']
+            foreignKeyName: 'gl_recurring_journal_run_tenant_id_fkey'
+            columns: ['tenant_id']
             isOneToOne: false
-            referencedRelation: 'journal_entry'
+            referencedRelation: 'tenant'
             referencedColumns: ['id']
           },
         ]
@@ -16948,7 +17950,15 @@ export type Database = {
         Row: { locked_through: string | null; tenant_id: string; updated_at: string }
         Insert: { locked_through?: string | null; tenant_id: string; updated_at?: string }
         Update: { locked_through?: string | null; tenant_id?: string; updated_at?: string }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: 'gl_setting_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: true
+            referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
+        ]
       }
       goods_receipt: {
         Row: {
@@ -17728,11 +18738,32 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: 'halqa_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'campus'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'halqa_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
             foreignKeyName: 'halqa_teacher_id_fkey'
             columns: ['teacher_id']
             isOneToOne: false
             referencedRelation: 'app_user'
             referencedColumns: ['user_id']
+          },
+          {
+            foreignKeyName: 'halqa_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
+            referencedColumns: ['id']
           },
         ]
       }
@@ -17763,10 +18794,52 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: 'halqa_member_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'campus'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'halqa_member_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
             foreignKeyName: 'halqa_member_halqa_id_fkey'
             columns: ['halqa_id']
             isOneToOne: false
             referencedRelation: 'halqa'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'halqa_member_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'student'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'halqa_member_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'v_guardian_children'
+            referencedColumns: ['student_id']
+          },
+          {
+            foreignKeyName: 'halqa_member_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'v_sibling_rank'
+            referencedColumns: ['student_id']
+          },
+          {
+            foreignKeyName: 'halqa_member_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
             referencedColumns: ['id']
           },
         ]
@@ -17835,6 +18908,13 @@ export type Database = {
             referencedColumns: ['id']
           },
           {
+            foreignKeyName: 'hifz_lesson_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
             foreignKeyName: 'hifz_lesson_halqa_id_fkey'
             columns: ['halqa_id']
             isOneToOne: false
@@ -17846,6 +18926,27 @@ export type Database = {
             columns: ['student_id']
             isOneToOne: false
             referencedRelation: 'student'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'hifz_lesson_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'v_guardian_children'
+            referencedColumns: ['student_id']
+          },
+          {
+            foreignKeyName: 'hifz_lesson_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'v_sibling_rank'
+            referencedColumns: ['student_id']
+          },
+          {
+            foreignKeyName: 'hifz_lesson_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
             referencedColumns: ['id']
           },
         ]
@@ -18019,6 +19120,13 @@ export type Database = {
             columns: ['section_id']
             isOneToOne: false
             referencedRelation: 'v_section_seat_availability'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'homework_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
             referencedColumns: ['section_id']
           },
           {
@@ -18344,6 +19452,13 @@ export type Database = {
             foreignKeyName: 'homework_notification_enrolment_id_fkey'
             columns: ['enrolment_id']
             isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'homework_notification_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
             referencedRelation: 'v_student_outstanding'
             referencedColumns: ['enrolment_id']
           },
@@ -18504,6 +19619,13 @@ export type Database = {
             columns: ['enrolment_id']
             isOneToOne: false
             referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'homework_submission_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
             referencedColumns: ['enrolment_id']
           },
           {
@@ -18727,6 +19849,13 @@ export type Database = {
             columns: ['enrolment_id']
             isOneToOne: false
             referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'hostel_allocation_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
             referencedColumns: ['enrolment_id']
           },
           {
@@ -19261,10 +20390,38 @@ export type Database = {
             referencedColumns: ['id']
           },
           {
+            foreignKeyName: 'hostel_roll_call_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
             foreignKeyName: 'hostel_roll_call_student_id_fkey'
             columns: ['student_id']
             isOneToOne: false
             referencedRelation: 'student'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'hostel_roll_call_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'v_guardian_children'
+            referencedColumns: ['student_id']
+          },
+          {
+            foreignKeyName: 'hostel_roll_call_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'v_sibling_rank'
+            referencedColumns: ['student_id']
+          },
+          {
+            foreignKeyName: 'hostel_roll_call_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
             referencedColumns: ['id']
           },
         ]
@@ -19420,6 +20577,13 @@ export type Database = {
             foreignKeyName: 'hostel_security_deposit_enrolment_id_fkey'
             columns: ['enrolment_id']
             isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'hostel_security_deposit_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
             referencedRelation: 'v_student_outstanding'
             referencedColumns: ['enrolment_id']
           },
@@ -19436,13 +20600,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: 'fee_ledger'
             referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'hostel_security_deposit_ledger_id_fkey'
-            columns: ['ledger_id']
-            isOneToOne: false
-            referencedRelation: 'v_daily_collection'
-            referencedColumns: ['ledger_id']
           },
           {
             foreignKeyName: 'hostel_security_deposit_student_id_fkey'
@@ -20182,6 +21339,13 @@ export type Database = {
             foreignKeyName: 'import_row_enrolment_id_fkey'
             columns: ['enrolment_id']
             isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'import_row_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
             referencedRelation: 'v_student_outstanding'
             referencedColumns: ['enrolment_id']
           },
@@ -20302,6 +21466,27 @@ export type Database = {
             columns: ['application_id']
             isOneToOne: false
             referencedRelation: 'job_application'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'interview_score_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'campus'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'interview_score_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
+            foreignKeyName: 'interview_score_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
             referencedColumns: ['id']
           },
         ]
@@ -21395,10 +22580,45 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: 'job_application_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'campus'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'job_application_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
             foreignKeyName: 'job_application_job_opening_id_fkey'
             columns: ['job_opening_id']
             isOneToOne: false
             referencedRelation: 'job_opening'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'job_application_staff_id_fkey'
+            columns: ['staff_id']
+            isOneToOne: false
+            referencedRelation: 'staff'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'job_application_staff_id_fkey'
+            columns: ['staff_id']
+            isOneToOne: false
+            referencedRelation: 'v_staff_compliance'
+            referencedColumns: ['staff_id']
+          },
+          {
+            foreignKeyName: 'job_application_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
             referencedColumns: ['id']
           },
         ]
@@ -21443,6 +22663,27 @@ export type Database = {
             columns: ['application_id']
             isOneToOne: false
             referencedRelation: 'job_application'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'job_application_event_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'campus'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'job_application_event_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
+            foreignKeyName: 'job_application_event_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
             referencedColumns: ['id']
           },
         ]
@@ -21490,7 +22731,36 @@ export type Database = {
           tenant_id?: string
           title?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: 'job_opening_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'campus'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'job_opening_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
+            foreignKeyName: 'job_opening_department_id_fkey'
+            columns: ['department_id']
+            isOneToOne: false
+            referencedRelation: 'department'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'job_opening_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
+        ]
       }
       journal_counter: {
         Row: {
@@ -21558,7 +22828,29 @@ export type Database = {
           source_kind?: string | null
           tenant_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: 'journal_entry_reversal_of_fkey'
+            columns: ['reversal_of']
+            isOneToOne: false
+            referencedRelation: 'journal_entry'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'journal_entry_reversed_by_fkey'
+            columns: ['reversed_by']
+            isOneToOne: false
+            referencedRelation: 'journal_entry'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'journal_entry_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
+        ]
       }
       journal_line: {
         Row: {
@@ -21593,13 +22885,6 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'journal_line_cost_center_id_fkey'
-            columns: ['cost_center_id']
-            isOneToOne: false
-            referencedRelation: 'gl_cost_center'
-            referencedColumns: ['id']
-          },
-          {
             foreignKeyName: 'journal_line_account_id_fkey'
             columns: ['account_id']
             isOneToOne: false
@@ -21607,10 +22892,24 @@ export type Database = {
             referencedColumns: ['id']
           },
           {
+            foreignKeyName: 'journal_line_cost_center_id_fkey'
+            columns: ['cost_center_id']
+            isOneToOne: false
+            referencedRelation: 'gl_cost_center'
+            referencedColumns: ['id']
+          },
+          {
             foreignKeyName: 'journal_line_entry_id_fkey'
             columns: ['entry_id']
             isOneToOne: false
             referencedRelation: 'journal_entry'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'journal_line_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
             referencedColumns: ['id']
           },
         ]
@@ -22193,6 +23492,13 @@ export type Database = {
             columns: ['section_id']
             isOneToOne: false
             referencedRelation: 'v_section_seat_availability'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'lesson_plan_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
             referencedColumns: ['section_id']
           },
           {
@@ -22942,13 +24248,6 @@ export type Database = {
             referencedColumns: ['id']
           },
           {
-            foreignKeyName: 'library_write_off_fee_ledger_id_fkey'
-            columns: ['fee_ledger_id']
-            isOneToOne: false
-            referencedRelation: 'v_daily_collection'
-            referencedColumns: ['ledger_id']
-          },
-          {
             foreignKeyName: 'library_write_off_loan_id_fkey'
             columns: ['loan_id']
             isOneToOne: false
@@ -22961,13 +24260,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: 'fee_ledger'
             referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'library_write_off_reversal_ledger_id_fkey'
-            columns: ['reversal_ledger_id']
-            isOneToOne: false
-            referencedRelation: 'v_daily_collection'
-            referencedColumns: ['ledger_id']
           },
           {
             foreignKeyName: 'library_write_off_reversal_of_fkey'
@@ -23037,6 +24329,13 @@ export type Database = {
             referencedColumns: ['id']
           },
           {
+            foreignKeyName: 'live_class_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
             foreignKeyName: 'live_class_section_id_fkey'
             columns: ['section_id']
             isOneToOne: false
@@ -23044,10 +24343,66 @@ export type Database = {
             referencedColumns: ['id']
           },
           {
+            foreignKeyName: 'live_class_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'live_class_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_section_subject_setup'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'live_class_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_subject_section'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'live_class_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_scheduled_vs_required_periods'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'live_class_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_section_seat_availability'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'live_class_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'live_class_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_unallocated_section_subject'
+            referencedColumns: ['section_id']
+          },
+          {
             foreignKeyName: 'live_class_subject_id_fkey'
             columns: ['subject_id']
             isOneToOne: false
             referencedRelation: 'subject'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'live_class_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
             referencedColumns: ['id']
           },
         ]
@@ -23076,6 +24431,20 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: 'live_class_attendance_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'campus'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'live_class_attendance_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
             foreignKeyName: 'live_class_attendance_live_class_id_fkey'
             columns: ['live_class_id']
             isOneToOne: false
@@ -23087,6 +24456,27 @@ export type Database = {
             columns: ['student_id']
             isOneToOne: false
             referencedRelation: 'student'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'live_class_attendance_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'v_guardian_children'
+            referencedColumns: ['student_id']
+          },
+          {
+            foreignKeyName: 'live_class_attendance_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'v_sibling_rank'
+            referencedColumns: ['student_id']
+          },
+          {
+            foreignKeyName: 'live_class_attendance_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
             referencedColumns: ['id']
           },
         ]
@@ -23191,6 +24581,13 @@ export type Database = {
             columns: ['enrolment_id']
             isOneToOne: false
             referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'mark_entry_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
             referencedColumns: ['enrolment_id']
           },
           {
@@ -23347,6 +24744,13 @@ export type Database = {
             foreignKeyName: 'mark_entry_audit_enrolment_id_fkey'
             columns: ['enrolment_id']
             isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'mark_entry_audit_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
             referencedRelation: 'v_student_outstanding'
             referencedColumns: ['enrolment_id']
           },
@@ -23439,6 +24843,13 @@ export type Database = {
             columns: ['section_id']
             isOneToOne: false
             referencedRelation: 'v_section_seat_availability'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'mark_entry_audit_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
             referencedColumns: ['section_id']
           },
           {
@@ -23730,6 +25141,13 @@ export type Database = {
             foreignKeyName: 'mark_lock_section_id_fkey'
             columns: ['section_id']
             isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'mark_lock_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
             referencedRelation: 'v_unallocated_section_subject'
             referencedColumns: ['section_id']
           },
@@ -23889,6 +25307,13 @@ export type Database = {
             foreignKeyName: 'mark_moderation_section_id_fkey'
             columns: ['section_id']
             isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'mark_moderation_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
             referencedRelation: 'v_unallocated_section_subject'
             referencedColumns: ['section_id']
           },
@@ -23951,6 +25376,13 @@ export type Database = {
             columns: ['enrolment_id']
             isOneToOne: false
             referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'mark_moderation_entry_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
             referencedColumns: ['enrolment_id']
           },
           {
@@ -24162,6 +25594,13 @@ export type Database = {
             foreignKeyName: 'mark_unlock_request_section_id_fkey'
             columns: ['section_id']
             isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'mark_unlock_request_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
             referencedRelation: 'v_unallocated_section_subject'
             referencedColumns: ['section_id']
           },
@@ -24267,6 +25706,13 @@ export type Database = {
             columns: ['section_id']
             isOneToOne: false
             referencedRelation: 'v_section_seat_availability'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'marketing_gallery_export_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
             referencedColumns: ['section_id']
           },
           {
@@ -25340,6 +26786,13 @@ export type Database = {
             foreignKeyName: 'no_dues_clearance_enrolment_id_fkey'
             columns: ['enrolment_id']
             isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'no_dues_clearance_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
             referencedRelation: 'v_student_outstanding'
             referencedColumns: ['enrolment_id']
           },
@@ -25639,6 +27092,13 @@ export type Database = {
             foreignKeyName: 'ocr_mark_job_section_id_fkey'
             columns: ['section_id']
             isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'ocr_mark_job_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
             referencedRelation: 'v_unallocated_section_subject'
             referencedColumns: ['section_id']
           },
@@ -25712,6 +27172,13 @@ export type Database = {
             columns: ['enrolment_id']
             isOneToOne: false
             referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'ocr_mark_suggestion_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
             referencedColumns: ['enrolment_id']
           },
           {
@@ -25821,6 +27288,13 @@ export type Database = {
             foreignKeyName: 'ocr_review_action_enrolment_id_fkey'
             columns: ['enrolment_id']
             isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'ocr_review_action_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
             referencedRelation: 'v_student_outstanding'
             referencedColumns: ['enrolment_id']
           },
@@ -25884,7 +27358,15 @@ export type Database = {
           phone?: string | null
           tenant_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: 'office_contact_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
+        ]
       }
       onboarding_progress: {
         Row: {
@@ -26298,7 +27780,15 @@ export type Database = {
           name?: string
           tenant_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: 'pay_scale_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
+        ]
       }
       payment_alert: {
         Row: {
@@ -26533,6 +28023,13 @@ export type Database = {
             columns: ['enrolment_id']
             isOneToOne: false
             referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'payment_intent_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
             referencedColumns: ['enrolment_id']
           },
           {
@@ -26859,6 +28356,13 @@ export type Database = {
             referencedColumns: ['campus_id']
           },
           {
+            foreignKeyName: 'payroll_run_paid_by_fkey'
+            columns: ['paid_by']
+            isOneToOne: false
+            referencedRelation: 'app_user'
+            referencedColumns: ['user_id']
+          },
+          {
             foreignKeyName: 'payroll_run_tenant_id_fkey'
             columns: ['tenant_id']
             isOneToOne: false
@@ -27034,6 +28538,13 @@ export type Database = {
             referencedColumns: ['id']
           },
           {
+            foreignKeyName: 'payslip_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
             foreignKeyName: 'payslip_run_line_id_fkey'
             columns: ['run_line_id']
             isOneToOne: false
@@ -27046,6 +28557,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: 'staff'
             referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'payslip_staff_id_fkey'
+            columns: ['staff_id']
+            isOneToOne: false
+            referencedRelation: 'v_staff_compliance'
+            referencedColumns: ['staff_id']
           },
           {
             foreignKeyName: 'payslip_tenant_id_fkey'
@@ -27628,6 +29146,13 @@ export type Database = {
             columns: ['enrolment_id']
             isOneToOne: false
             referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'promotion_decision_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
             referencedColumns: ['enrolment_id']
           },
           {
@@ -28830,6 +30355,13 @@ export type Database = {
             foreignKeyName: 'question_response_mark_enrolment_id_fkey'
             columns: ['enrolment_id']
             isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'question_response_mark_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
             referencedRelation: 'v_student_outstanding'
             referencedColumns: ['enrolment_id']
           },
@@ -29067,10 +30599,80 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: 'quiz_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'campus'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'quiz_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
             foreignKeyName: 'quiz_section_id_fkey'
             columns: ['section_id']
             isOneToOne: false
             referencedRelation: 'class_section'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'quiz_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'quiz_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_section_subject_setup'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'quiz_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_subject_section'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'quiz_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_scheduled_vs_required_periods'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'quiz_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_section_seat_availability'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'quiz_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'quiz_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_unallocated_section_subject'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'quiz_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
             referencedColumns: ['id']
           },
         ]
@@ -29114,6 +30716,20 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: 'quiz_attempt_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'campus'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'quiz_attempt_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
             foreignKeyName: 'quiz_attempt_quiz_id_fkey'
             columns: ['quiz_id']
             isOneToOne: false
@@ -29125,6 +30741,27 @@ export type Database = {
             columns: ['student_id']
             isOneToOne: false
             referencedRelation: 'student'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'quiz_attempt_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'v_guardian_children'
+            referencedColumns: ['student_id']
+          },
+          {
+            foreignKeyName: 'quiz_attempt_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'v_sibling_rank'
+            referencedColumns: ['student_id']
+          },
+          {
+            foreignKeyName: 'quiz_attempt_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
             referencedColumns: ['id']
           },
         ]
@@ -29165,10 +30802,31 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: 'quiz_question_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'campus'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'quiz_question_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
             foreignKeyName: 'quiz_question_quiz_id_fkey'
             columns: ['quiz_id']
             isOneToOne: false
             referencedRelation: 'quiz'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'quiz_question_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
             referencedColumns: ['id']
           },
         ]
@@ -29482,6 +31140,13 @@ export type Database = {
             foreignKeyName: 'report_card_enrolment_id_fkey'
             columns: ['enrolment_id']
             isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'report_card_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
             referencedRelation: 'v_student_outstanding'
             referencedColumns: ['enrolment_id']
           },
@@ -29560,6 +31225,13 @@ export type Database = {
             columns: ['section_id']
             isOneToOne: false
             referencedRelation: 'v_section_seat_availability'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'report_card_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
             referencedColumns: ['section_id']
           },
           {
@@ -29775,6 +31447,13 @@ export type Database = {
             foreignKeyName: 'report_card_batch_item_enrolment_id_fkey'
             columns: ['enrolment_id']
             isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'report_card_batch_item_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
             referencedRelation: 'v_student_outstanding'
             referencedColumns: ['enrolment_id']
           },
@@ -29832,6 +31511,13 @@ export type Database = {
             columns: ['section_id']
             isOneToOne: false
             referencedRelation: 'v_section_seat_availability'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'report_card_batch_item_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
             referencedColumns: ['section_id']
           },
           {
@@ -29947,6 +31633,13 @@ export type Database = {
             columns: ['enrolment_id']
             isOneToOne: false
             referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'report_card_packet_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
             referencedColumns: ['enrolment_id']
           },
           {
@@ -30364,6 +32057,13 @@ export type Database = {
             foreignKeyName: 'resit_eligibility_enrolment_id_fkey'
             columns: ['enrolment_id']
             isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'resit_eligibility_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
             referencedRelation: 'v_student_outstanding'
             referencedColumns: ['enrolment_id']
           },
@@ -30533,6 +32233,13 @@ export type Database = {
             foreignKeyName: 'result_position_enrolment_id_fkey'
             columns: ['enrolment_id']
             isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'result_position_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
             referencedRelation: 'v_student_outstanding'
             referencedColumns: ['enrolment_id']
           },
@@ -30604,6 +32311,13 @@ export type Database = {
             columns: ['section_id']
             isOneToOne: false
             referencedRelation: 'v_section_seat_availability'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'result_position_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
             referencedColumns: ['section_id']
           },
           {
@@ -30686,11 +32400,46 @@ export type Database = {
             referencedColumns: ['id']
           },
           {
+            foreignKeyName: 'result_recheck_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
             foreignKeyName: 'result_recheck_enrolment_id_fkey'
             columns: ['enrolment_id']
             isOneToOne: false
             referencedRelation: 'enrolment'
             referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'result_recheck_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'result_recheck_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'result_recheck_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_student_outstanding'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'result_recheck_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_student_transcript'
+            referencedColumns: ['enrolment_id']
           },
           {
             foreignKeyName: 'result_recheck_exam_term_id_fkey'
@@ -30700,10 +32449,31 @@ export type Database = {
             referencedColumns: ['id']
           },
           {
+            foreignKeyName: 'result_recheck_exam_term_id_fkey'
+            columns: ['exam_term_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_section_subject_setup'
+            referencedColumns: ['exam_term_id']
+          },
+          {
+            foreignKeyName: 'result_recheck_exam_term_id_fkey'
+            columns: ['exam_term_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_term_selectable'
+            referencedColumns: ['id']
+          },
+          {
             foreignKeyName: 'result_recheck_subject_id_fkey'
             columns: ['subject_id']
             isOneToOne: false
             referencedRelation: 'subject'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'result_recheck_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
             referencedColumns: ['id']
           },
         ]
@@ -30796,6 +32566,13 @@ export type Database = {
             columns: ['enrolment_id']
             isOneToOne: false
             referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'result_withhold_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
             referencedColumns: ['enrolment_id']
           },
           {
@@ -31312,6 +33089,13 @@ export type Database = {
             foreignKeyName: 'roll_number_change_log_enrolment_id_fkey'
             columns: ['enrolment_id']
             isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'roll_number_change_log_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
             referencedRelation: 'v_student_outstanding'
             referencedColumns: ['enrolment_id']
           },
@@ -31644,6 +33428,13 @@ export type Database = {
             foreignKeyName: 'section_class_teacher_section_id_fkey'
             columns: ['section_id']
             isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'section_class_teacher_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
             referencedRelation: 'v_unallocated_section_subject'
             referencedColumns: ['section_id']
           },
@@ -31727,6 +33518,13 @@ export type Database = {
             foreignKeyName: 'section_membership_history_enrolment_id_fkey'
             columns: ['enrolment_id']
             isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'section_membership_history_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
             referencedRelation: 'v_student_outstanding'
             referencedColumns: ['enrolment_id']
           },
@@ -31784,6 +33582,13 @@ export type Database = {
             columns: ['section_id']
             isOneToOne: false
             referencedRelation: 'v_section_seat_availability'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'section_membership_history_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
             referencedColumns: ['section_id']
           },
           {
@@ -31893,6 +33698,13 @@ export type Database = {
             columns: ['section_id']
             isOneToOne: false
             referencedRelation: 'v_section_seat_availability'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'section_subject_teacher_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
             referencedColumns: ['section_id']
           },
           {
@@ -32033,6 +33845,13 @@ export type Database = {
             columns: ['enrolment_id']
             isOneToOne: false
             referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'security_deposit_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
             referencedColumns: ['enrolment_id']
           },
           {
@@ -32185,6 +34004,13 @@ export type Database = {
             foreignKeyName: 'session_rollover_decision_new_enrolment_id_fkey'
             columns: ['new_enrolment_id']
             isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'session_rollover_decision_new_enrolment_id_fkey'
+            columns: ['new_enrolment_id']
+            isOneToOne: false
             referencedRelation: 'v_student_outstanding'
             referencedColumns: ['enrolment_id']
           },
@@ -32214,6 +34040,13 @@ export type Database = {
             columns: ['source_enrolment_id']
             isOneToOne: false
             referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'session_rollover_decision_source_enrolment_id_fkey'
+            columns: ['source_enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
             referencedColumns: ['enrolment_id']
           },
           {
@@ -32305,6 +34138,13 @@ export type Database = {
             columns: ['target_section_id']
             isOneToOne: false
             referencedRelation: 'v_section_seat_availability'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'session_rollover_decision_target_section_id_fkey'
+            columns: ['target_section_id']
+            isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
             referencedColumns: ['section_id']
           },
           {
@@ -32669,6 +34509,27 @@ export type Database = {
             referencedRelation: 'student'
             referencedColumns: ['id']
           },
+          {
+            foreignKeyName: 'sponsorship_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'v_guardian_children'
+            referencedColumns: ['student_id']
+          },
+          {
+            foreignKeyName: 'sponsorship_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'v_sibling_rank'
+            referencedColumns: ['student_id']
+          },
+          {
+            foreignKeyName: 'sponsorship_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
         ]
       }
       sponsorship_payment: {
@@ -32705,10 +34566,24 @@ export type Database = {
             referencedColumns: ['id']
           },
           {
+            foreignKeyName: 'sponsorship_payment_fee_payment_id_fkey'
+            columns: ['fee_payment_id']
+            isOneToOne: false
+            referencedRelation: 'v_unsettled_online_payments'
+            referencedColumns: ['payment_id']
+          },
+          {
             foreignKeyName: 'sponsorship_payment_sponsorship_id_fkey'
             columns: ['sponsorship_id']
             isOneToOne: false
             referencedRelation: 'sponsorship'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'sponsorship_payment_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
             referencedColumns: ['id']
           },
         ]
@@ -32826,6 +34701,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: 'designation'
             referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'staff_reports_to_staff_id_fkey'
+            columns: ['reports_to_staff_id']
+            isOneToOne: false
+            referencedRelation: 'staff'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'staff_reports_to_staff_id_fkey'
+            columns: ['reports_to_staff_id']
+            isOneToOne: false
+            referencedRelation: 'v_staff_compliance'
+            referencedColumns: ['staff_id']
           },
           {
             foreignKeyName: 'staff_tenant_id_fkey'
@@ -33530,7 +35419,36 @@ export type Database = {
         Row: { created_at: string; department_id: string; staff_id: string; tenant_id: string }
         Insert: { created_at?: string; department_id: string; staff_id: string; tenant_id: string }
         Update: { created_at?: string; department_id?: string; staff_id?: string; tenant_id?: string }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: 'staff_department_department_id_fkey'
+            columns: ['department_id']
+            isOneToOne: false
+            referencedRelation: 'department'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'staff_department_staff_id_fkey'
+            columns: ['staff_id']
+            isOneToOne: false
+            referencedRelation: 'staff'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'staff_department_staff_id_fkey'
+            columns: ['staff_id']
+            isOneToOne: false
+            referencedRelation: 'v_staff_compliance'
+            referencedColumns: ['staff_id']
+          },
+          {
+            foreignKeyName: 'staff_department_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
+        ]
       }
       staff_designation_history: {
         Row: {
@@ -33792,6 +35710,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: 'app_user'
             referencedColumns: ['user_id']
+          },
+          {
+            foreignKeyName: 'staff_document_staff_record_id_fkey'
+            columns: ['staff_record_id']
+            isOneToOne: false
+            referencedRelation: 'staff'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'staff_document_staff_record_id_fkey'
+            columns: ['staff_record_id']
+            isOneToOne: false
+            referencedRelation: 'v_staff_compliance'
+            referencedColumns: ['staff_id']
           },
           {
             foreignKeyName: 'staff_document_tenant_id_fkey'
@@ -34261,6 +36193,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: 'app_user'
             referencedColumns: ['user_id']
+          },
+          {
+            foreignKeyName: 'staff_qualification_staff_record_id_fkey'
+            columns: ['staff_record_id']
+            isOneToOne: false
+            referencedRelation: 'staff'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'staff_qualification_staff_record_id_fkey'
+            columns: ['staff_record_id']
+            isOneToOne: false
+            referencedRelation: 'v_staff_compliance'
+            referencedColumns: ['staff_id']
           },
           {
             foreignKeyName: 'staff_qualification_tenant_id_fkey'
@@ -35223,10 +37169,45 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: 'student_incident_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'campus'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'student_incident_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
             foreignKeyName: 'student_incident_student_id_fkey'
             columns: ['student_id']
             isOneToOne: false
             referencedRelation: 'student'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'student_incident_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'v_guardian_children'
+            referencedColumns: ['student_id']
+          },
+          {
+            foreignKeyName: 'student_incident_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'v_sibling_rank'
+            referencedColumns: ['student_id']
+          },
+          {
+            foreignKeyName: 'student_incident_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
             referencedColumns: ['id']
           },
         ]
@@ -35313,6 +37294,13 @@ export type Database = {
             columns: ['enrolment_id']
             isOneToOne: false
             referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'student_leave_application_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
             referencedColumns: ['enrolment_id']
           },
           {
@@ -35432,6 +37420,13 @@ export type Database = {
           tenant_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: 'student_lookup_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
         ]
       }
       student_medical: {
@@ -36050,10 +38045,38 @@ export type Database = {
             referencedColumns: ['id']
           },
           {
+            foreignKeyName: 'student_vaccination_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
             foreignKeyName: 'student_vaccination_student_id_fkey'
             columns: ['student_id']
             isOneToOne: false
             referencedRelation: 'student'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'student_vaccination_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'v_guardian_children'
+            referencedColumns: ['student_id']
+          },
+          {
+            foreignKeyName: 'student_vaccination_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'v_sibling_rank'
+            referencedColumns: ['student_id']
+          },
+          {
+            foreignKeyName: 'student_vaccination_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
             referencedColumns: ['id']
           },
         ]
@@ -36254,6 +38277,13 @@ export type Database = {
             foreignKeyName: 'subject_result_enrolment_id_fkey'
             columns: ['enrolment_id']
             isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'subject_result_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
             referencedRelation: 'v_student_outstanding'
             referencedColumns: ['enrolment_id']
           },
@@ -36367,6 +38397,13 @@ export type Database = {
             columns: ['section_id']
             isOneToOne: false
             referencedRelation: 'v_section_seat_availability'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'subject_result_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
             referencedColumns: ['section_id']
           },
           {
@@ -36615,6 +38652,13 @@ export type Database = {
             columns: ['section_id']
             isOneToOne: false
             referencedRelation: 'v_section_seat_availability'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'syllabus_coverage_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
             referencedColumns: ['section_id']
           },
           {
@@ -37025,6 +39069,13 @@ export type Database = {
             foreignKeyName: 'syllabus_variance_ack_section_id_fkey'
             columns: ['section_id']
             isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'syllabus_variance_ack_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
             referencedRelation: 'v_unallocated_section_subject'
             referencedColumns: ['section_id']
           },
@@ -37376,7 +39427,22 @@ export type Database = {
           tenant_id?: string
           title?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: 'team_task_assigned_to_fkey'
+            columns: ['assigned_to']
+            isOneToOne: false
+            referencedRelation: 'app_user'
+            referencedColumns: ['user_id']
+          },
+          {
+            foreignKeyName: 'team_task_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
+        ]
       }
       template_placeholder: {
         Row: {
@@ -37799,6 +39865,20 @@ export type Database = {
             referencedColumns: ['user_id']
           },
           {
+            foreignKeyName: 'tenant_invitation_staff_id_fkey'
+            columns: ['staff_id']
+            isOneToOne: false
+            referencedRelation: 'staff'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'tenant_invitation_staff_id_fkey'
+            columns: ['staff_id']
+            isOneToOne: false
+            referencedRelation: 'v_staff_compliance'
+            referencedColumns: ['staff_id']
+          },
+          {
             foreignKeyName: 'tenant_invitation_tenant_id_fkey'
             columns: ['tenant_id']
             isOneToOne: false
@@ -37984,6 +40064,13 @@ export type Database = {
             columns: ['enrolment_id']
             isOneToOne: false
             referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'term_remark_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
             referencedColumns: ['enrolment_id']
           },
           {
@@ -38511,6 +40598,13 @@ export type Database = {
             foreignKeyName: 'timetable_parallel_group_section_id_fkey'
             columns: ['section_id']
             isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'timetable_parallel_group_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
             referencedRelation: 'v_unallocated_section_subject'
             referencedColumns: ['section_id']
           },
@@ -38622,6 +40716,13 @@ export type Database = {
             columns: ['section_id']
             isOneToOne: false
             referencedRelation: 'v_section_seat_availability'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'timetable_publish_exception_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
             referencedColumns: ['section_id']
           },
           {
@@ -38861,6 +40962,13 @@ export type Database = {
             columns: ['section_id']
             isOneToOne: false
             referencedRelation: 'v_section_seat_availability'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'timetable_slot_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
             referencedColumns: ['section_id']
           },
           {
@@ -39148,10 +41256,45 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: 'training_attendance_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'campus'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'training_attendance_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
             foreignKeyName: 'training_attendance_program_id_fkey'
             columns: ['program_id']
             isOneToOne: false
             referencedRelation: 'training_program'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'training_attendance_staff_id_fkey'
+            columns: ['staff_id']
+            isOneToOne: false
+            referencedRelation: 'staff'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'training_attendance_staff_id_fkey'
+            columns: ['staff_id']
+            isOneToOne: false
+            referencedRelation: 'v_staff_compliance'
+            referencedColumns: ['staff_id']
+          },
+          {
+            foreignKeyName: 'training_attendance_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
             referencedColumns: ['id']
           },
         ]
@@ -39193,7 +41336,29 @@ export type Database = {
           tenant_id?: string
           title?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: 'training_program_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'campus'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'training_program_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
+            foreignKeyName: 'training_program_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
+        ]
       }
       transcript_issue: {
         Row: {
@@ -39398,6 +41563,13 @@ export type Database = {
             columns: ['enrolment_id']
             isOneToOne: false
             referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'transport_allocation_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
             referencedColumns: ['enrolment_id']
           },
           {
@@ -39881,6 +42053,13 @@ export type Database = {
             referencedColumns: ['id']
           },
           {
+            foreignKeyName: 'transport_request_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
             foreignKeyName: 'transport_request_route_id_fkey'
             columns: ['route_id']
             isOneToOne: false
@@ -39888,10 +42067,38 @@ export type Database = {
             referencedColumns: ['id']
           },
           {
+            foreignKeyName: 'transport_request_route_id_fkey'
+            columns: ['route_id']
+            isOneToOne: false
+            referencedRelation: 'v_transport_route_sheet'
+            referencedColumns: ['route_id']
+          },
+          {
             foreignKeyName: 'transport_request_student_id_fkey'
             columns: ['student_id']
             isOneToOne: false
             referencedRelation: 'student'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'transport_request_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'v_guardian_children'
+            referencedColumns: ['student_id']
+          },
+          {
+            foreignKeyName: 'transport_request_student_id_fkey'
+            columns: ['student_id']
+            isOneToOne: false
+            referencedRelation: 'v_sibling_rank'
+            referencedColumns: ['student_id']
+          },
+          {
+            foreignKeyName: 'transport_request_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
             referencedColumns: ['id']
           },
         ]
@@ -41233,6 +43440,13 @@ export type Database = {
             foreignKeyName: 'annual_result_enrolment_id_fkey'
             columns: ['enrolment_id']
             isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'annual_result_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
             referencedRelation: 'v_student_outstanding'
             referencedColumns: ['enrolment_id']
           },
@@ -41297,6 +43511,13 @@ export type Database = {
             columns: ['section_id']
             isOneToOne: false
             referencedRelation: 'v_section_seat_availability'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'annual_result_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
             referencedColumns: ['section_id']
           },
           {
@@ -41487,6 +43708,13 @@ export type Database = {
             columns: ['enrolment_id']
             isOneToOne: false
             referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'attendance_eligibility_flag_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
             referencedColumns: ['enrolment_id']
           },
           {
@@ -41905,6 +44133,13 @@ export type Database = {
             columns: ['enrolment_id']
             isOneToOne: false
             referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'certificate_issue_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
             referencedColumns: ['enrolment_id']
           },
           {
@@ -42499,6 +44734,13 @@ export type Database = {
             columns: ['section_id']
             isOneToOne: false
             referencedRelation: 'v_section_seat_availability'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'timetable_slot_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
             referencedColumns: ['section_id']
           },
           {
@@ -43543,7 +45785,57 @@ export type Database = {
           session_id: string | null
           tenant_id: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: 'enrolment_class_level_id_fkey'
+            columns: ['class_id']
+            isOneToOne: false
+            referencedRelation: 'class_level'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'enrolment_class_level_id_fkey'
+            columns: ['class_id']
+            isOneToOne: false
+            referencedRelation: 'v_rollover_decision_detail'
+            referencedColumns: ['source_class_id']
+          },
+          {
+            foreignKeyName: 'fee_challan_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'campus'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'fee_challan_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
+            foreignKeyName: 'fee_challan_session_id_fkey'
+            columns: ['session_id']
+            isOneToOne: false
+            referencedRelation: 'academic_session'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'fee_challan_session_id_fkey'
+            columns: ['session_id']
+            isOneToOne: false
+            referencedRelation: 'v_session_month_index'
+            referencedColumns: ['session_id']
+          },
+          {
+            foreignKeyName: 'fee_challan_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
+        ]
       }
       v_fee_defaulter: {
         Row: {
@@ -43563,7 +45855,113 @@ export type Database = {
           student_name: string | null
           tenant_id: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: 'enrolment_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'campus'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'enrolment_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
+            foreignKeyName: 'enrolment_class_level_id_fkey'
+            columns: ['class_id']
+            isOneToOne: false
+            referencedRelation: 'class_level'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'enrolment_class_level_id_fkey'
+            columns: ['class_id']
+            isOneToOne: false
+            referencedRelation: 'v_rollover_decision_detail'
+            referencedColumns: ['source_class_id']
+          },
+          {
+            foreignKeyName: 'enrolment_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'class_section'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'enrolment_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'enrolment_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_section_subject_setup'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'enrolment_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_subject_section'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'enrolment_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_scheduled_vs_required_periods'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'enrolment_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_section_seat_availability'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'enrolment_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'enrolment_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_unallocated_section_subject'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'enrolment_session_id_fkey'
+            columns: ['session_id']
+            isOneToOne: false
+            referencedRelation: 'academic_session'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'enrolment_session_id_fkey'
+            columns: ['session_id']
+            isOneToOne: false
+            referencedRelation: 'v_session_month_index'
+            referencedColumns: ['session_id']
+          },
+          {
+            foreignKeyName: 'enrolment_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
+        ]
       }
       v_grading_scheme: {
         Row: {
@@ -44305,6 +46703,13 @@ export type Database = {
             foreignKeyName: 'mark_unlock_request_section_id_fkey'
             columns: ['section_id']
             isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'mark_unlock_request_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
             referencedRelation: 'v_unallocated_section_subject'
             referencedColumns: ['section_id']
           },
@@ -44462,6 +46867,13 @@ export type Database = {
             foreignKeyName: 'ocr_mark_job_section_id_fkey'
             columns: ['section_id']
             isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'ocr_mark_job_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
             referencedRelation: 'v_unallocated_section_subject'
             referencedColumns: ['section_id']
           },
@@ -44498,6 +46910,13 @@ export type Database = {
             columns: ['enrolment_id']
             isOneToOne: false
             referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'ocr_review_action_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
             referencedColumns: ['enrolment_id']
           },
           {
@@ -44680,6 +47099,13 @@ export type Database = {
             columns: ['enrolment_id']
             isOneToOne: false
             referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'fee_challan_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
             referencedColumns: ['enrolment_id']
           },
           {
@@ -45032,6 +47458,13 @@ export type Database = {
             foreignKeyName: 'result_position_enrolment_id_fkey'
             columns: ['enrolment_id']
             isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'result_position_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
             referencedRelation: 'v_student_outstanding'
             referencedColumns: ['enrolment_id']
           },
@@ -45109,6 +47542,13 @@ export type Database = {
             foreignKeyName: 'result_position_section_id_fkey'
             columns: ['section_id']
             isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'result_position_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
             referencedRelation: 'v_unallocated_section_subject'
             referencedColumns: ['section_id']
           },
@@ -45158,6 +47598,13 @@ export type Database = {
             columns: ['new_enrolment_id']
             isOneToOne: false
             referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'session_rollover_decision_new_enrolment_id_fkey'
+            columns: ['new_enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
             referencedColumns: ['enrolment_id']
           },
           {
@@ -45262,6 +47709,13 @@ export type Database = {
             foreignKeyName: 'session_rollover_decision_target_section_id_fkey'
             columns: ['target_section_id']
             isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'session_rollover_decision_target_section_id_fkey'
+            columns: ['target_section_id']
+            isOneToOne: false
             referencedRelation: 'v_unallocated_section_subject'
             referencedColumns: ['section_id']
           },
@@ -45326,15 +47780,7 @@ export type Database = {
           subject_id: string | null
           timetable_version_id: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: 'class_subject_subject_id_fkey'
-            columns: ['subject_id']
-            isOneToOne: false
-            referencedRelation: 'subject'
-            referencedColumns: ['id']
-          },
-        ]
+        Relationships: []
       }
       v_section_homework_load: {
         Row: {
@@ -45400,6 +47846,13 @@ export type Database = {
             columns: ['section_id']
             isOneToOne: false
             referencedRelation: 'v_section_seat_availability'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'homework_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
             referencedColumns: ['section_id']
           },
           {
@@ -45489,7 +47942,113 @@ export type Database = {
           term_name: string | null
           term_sequence: number | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: 'subject_result_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'campus'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'subject_result_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
+            foreignKeyName: 'subject_result_exam_term_id_fkey'
+            columns: ['exam_term_id']
+            isOneToOne: false
+            referencedRelation: 'exam_term'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'subject_result_exam_term_id_fkey'
+            columns: ['exam_term_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_section_subject_setup'
+            referencedColumns: ['exam_term_id']
+          },
+          {
+            foreignKeyName: 'subject_result_exam_term_id_fkey'
+            columns: ['exam_term_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_term_selectable'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'subject_result_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'class_section'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'subject_result_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'subject_result_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_section_subject_setup'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'subject_result_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_subject_section'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'subject_result_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_scheduled_vs_required_periods'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'subject_result_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_section_seat_availability'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'subject_result_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'subject_result_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_unallocated_section_subject'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'subject_result_subject_id_fkey'
+            columns: ['subject_id']
+            isOneToOne: false
+            referencedRelation: 'subject'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'subject_result_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
+        ]
       }
       v_section_timetable: {
         Row: {
@@ -45591,6 +48150,13 @@ export type Database = {
             foreignKeyName: 'timetable_slot_section_id_fkey'
             columns: ['section_id']
             isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'timetable_slot_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
             referencedRelation: 'v_unallocated_section_subject'
             referencedColumns: ['section_id']
           },
@@ -45647,7 +48213,92 @@ export type Database = {
           tenant_id: string | null
           topic_tag: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: 'class_subject_subject_id_fkey'
+            columns: ['subject_id']
+            isOneToOne: false
+            referencedRelation: 'subject'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'enrolment_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'campus'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'enrolment_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
+            foreignKeyName: 'enrolment_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'class_section'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'enrolment_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'enrolment_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_section_subject_setup'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'enrolment_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_subject_section'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'enrolment_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_scheduled_vs_required_periods'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'enrolment_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_section_seat_availability'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'enrolment_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'enrolment_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_unallocated_section_subject'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'question_response_mark_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
+        ]
       }
       v_session_month_index: {
         Row: {
@@ -45775,6 +48426,13 @@ export type Database = {
             columns: ['section_id']
             isOneToOne: false
             referencedRelation: 'v_section_seat_availability'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'timetable_slot_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
             referencedColumns: ['section_id']
           },
           {
@@ -46026,6 +48684,13 @@ export type Database = {
             foreignKeyName: 'homework_section_id_fkey'
             columns: ['section_id']
             isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'homework_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
             referencedRelation: 'v_unallocated_section_subject'
             referencedColumns: ['section_id']
           },
@@ -46210,6 +48875,13 @@ export type Database = {
             foreignKeyName: 'subject_result_enrolment_id_fkey'
             columns: ['enrolment_id']
             isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'subject_result_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
             referencedRelation: 'v_student_outstanding'
             referencedColumns: ['enrolment_id']
           },
@@ -46281,6 +48953,13 @@ export type Database = {
             columns: ['section_id']
             isOneToOne: false
             referencedRelation: 'v_section_seat_availability'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'subject_result_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
             referencedColumns: ['section_id']
           },
           {
@@ -46456,6 +49135,13 @@ export type Database = {
             foreignKeyName: 'subject_result_enrolment_id_fkey'
             columns: ['enrolment_id']
             isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'subject_result_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
             referencedRelation: 'v_student_outstanding'
             referencedColumns: ['enrolment_id']
           },
@@ -46575,6 +49261,13 @@ export type Database = {
             foreignKeyName: 'subject_result_section_id_fkey'
             columns: ['section_id']
             isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'subject_result_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
             referencedRelation: 'v_unallocated_section_subject'
             referencedColumns: ['section_id']
           },
@@ -46611,7 +49304,43 @@ export type Database = {
           subject_name: string | null
           variance_pct: number | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: 'class_section_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'campus'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'class_section_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
+            foreignKeyName: 'class_section_session_id_fkey'
+            columns: ['session_id']
+            isOneToOne: false
+            referencedRelation: 'academic_session'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'class_section_session_id_fkey'
+            columns: ['session_id']
+            isOneToOne: false
+            referencedRelation: 'v_session_month_index'
+            referencedColumns: ['session_id']
+          },
+          {
+            foreignKeyName: 'syllabus_unit_subject_id_fkey'
+            columns: ['subject_id']
+            isOneToOne: false
+            referencedRelation: 'subject'
+            referencedColumns: ['id']
+          },
+        ]
       }
       v_teach_scope_exception: {
         Row: {
@@ -46680,6 +49409,13 @@ export type Database = {
             columns: ['section_id']
             isOneToOne: false
             referencedRelation: 'v_section_seat_availability'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'timetable_slot_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
             referencedColumns: ['section_id']
           },
           {
@@ -46811,7 +49547,127 @@ export type Database = {
           tenant_id: string | null
           topic_tag: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: 'class_subject_subject_id_fkey'
+            columns: ['subject_id']
+            isOneToOne: false
+            referencedRelation: 'subject'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'enrolment_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'campus'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'enrolment_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
+            foreignKeyName: 'enrolment_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'class_section'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'enrolment_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'enrolment_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_section_subject_setup'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'enrolment_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_subject_section'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'enrolment_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_scheduled_vs_required_periods'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'enrolment_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_section_seat_availability'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'enrolment_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_syllabus_variance'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'enrolment_section_id_fkey'
+            columns: ['section_id']
+            isOneToOne: false
+            referencedRelation: 'v_unallocated_section_subject'
+            referencedColumns: ['section_id']
+          },
+          {
+            foreignKeyName: 'question_response_mark_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'enrolment'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'question_response_mark_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'question_response_mark_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'question_response_mark_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_student_outstanding'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'question_response_mark_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_student_transcript'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'question_response_mark_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
+        ]
       }
       v_transport_crew_public: {
         Row: {
@@ -47154,6 +50010,13 @@ export type Database = {
             foreignKeyName: 'fee_payment_enrolment_id_fkey'
             columns: ['enrolment_id']
             isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'fee_payment_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
             referencedRelation: 'v_student_outstanding'
             referencedColumns: ['enrolment_id']
           },
@@ -47298,6 +50161,17 @@ export type Database = {
           p_leave_id: string
           p_mime_type: string
           p_size_bytes: number
+        }
+        Returns: Json
+      }
+      add_message_template_version: {
+        Args: {
+          p_body_en: string
+          p_body_ur?: string
+          p_change_summary?: string
+          p_message_class?: string
+          p_sms_encoding?: string
+          p_template_id: string
         }
         Returns: Json
       }
@@ -47796,6 +50670,13 @@ export type Database = {
       billable_mess_days: {
         Args: { p_month: string; p_student_id: string }
         Returns: number
+      }
+      billable_mess_days_many: {
+        Args: { p_month: string; p_student_ids: string[] }
+        Returns: {
+          days: number
+          student_id: string
+        }[]
       }
       book_interview: {
         Args: {
@@ -48515,6 +51396,20 @@ export type Database = {
         }
         Returns: string
       }
+      create_circular: {
+        Args: {
+          p_attachments?: Json
+          p_body_en?: string
+          p_body_ur?: string
+          p_campus_id?: string
+          p_expires_at?: string
+          p_publish_at?: string
+          p_segment_ids?: string[]
+          p_status?: string
+          p_title: string
+        }
+        Returns: string
+      }
       create_class_level: {
         Args: {
           p_board_stage?: string
@@ -48544,9 +51439,9 @@ export type Database = {
       }
       create_custom_leave_policy: {
         Args: {
-          p_carry_forward_cap_days?: number
+          p_carry_forward_cap_days?: number | null
           p_code: string
-          p_doc_required_after_days?: number
+          p_doc_required_after_days?: number | null
           p_entitlement_days: number
           p_grant_active_staff?: boolean
           p_is_paid?: boolean
@@ -48722,6 +51617,19 @@ export type Database = {
           p_week_start: string
         }
         Returns: string
+      }
+      create_message_template: {
+        Args: {
+          p_audience_entity: Database['public']['Enums']['comm_recipient_type']
+          p_body_en: string
+          p_body_ur?: string
+          p_category?: string
+          p_description?: string
+          p_message_class?: string
+          p_name: string
+          p_sms_encoding?: string
+        }
+        Returns: Json
       }
       create_next_structure_version: {
         Args: { p_effective_from: string; p_prior_structure_id: string }
@@ -48998,6 +51906,13 @@ export type Database = {
       custom_access_token_base: { Args: { event: Json }; Returns: Json }
       custom_access_token_hook: { Args: { event: Json }; Returns: Json }
       custom_role_holder_count: { Args: { p_role_id: string }; Returns: number }
+      custom_role_holder_counts: {
+        Args: { p_role_ids: string[] }
+        Returns: {
+          holders: number
+          role_id: string
+        }[]
+      }
       daily_collection_report: {
         Args: { p_campus_id: string; p_from: string; p_to: string }
         Returns: {
@@ -50400,6 +53315,14 @@ export type Database = {
       }
       fn_reinstate_offer: { Args: { p_offer_id: string }; Returns: undefined }
       fn_relock_expired_unlocks: { Args: { p_as_of?: string }; Returns: number }
+      fn_report_builder_catalog: {
+        Args: never
+        Returns: {
+          columns: Json
+          dataset_key: string
+          display_name: string
+        }[]
+      }
       fn_report_card_batch_manifest: {
         Args: { p_batch_id: string }
         Returns: Json
@@ -50772,7 +53695,7 @@ export type Database = {
         }[]
       }
       get_expense_chart: {
-        Args: { p_campus_id?: string; p_month?: string; p_session_id?: string }
+        Args: { p_campus_id?: string | null; p_month?: string | null; p_session_id?: string | null }
         Returns: {
           actual_paisa: number
           budget_paisa: number
@@ -51305,6 +54228,19 @@ export type Database = {
           source: string
         }[]
       }
+      likely_duplicate_students: {
+        Args: { p_limit?: number }
+        Returns: {
+          dup_dob: string
+          dup_father: string
+          dup_gr: string
+          dup_name: string
+          keep_dob: string
+          keep_father: string
+          keep_gr: string
+          keep_name: string
+        }[]
+      }
       link_enrolment_promotion: {
         Args: { p_new_enrolment_id: string; p_old_enrolment_id: string }
         Returns: undefined
@@ -51509,6 +54445,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      mark_circulars_read: {
+        Args: { p_circular_ids: string[] }
+        Returns: number
       }
       mark_expense_voucher_paid: {
         Args: { p_paid_reference?: string; p_voucher_id: string }
@@ -51795,6 +54735,13 @@ export type Database = {
         Returns: undefined
       }
       portal_challan_payload: { Args: { p_challan_id: string }; Returns: Json }
+      portal_challan_payloads: {
+        Args: { p_challan_ids: string[] }
+        Returns: {
+          challan_id: string
+          payload: Json
+        }[]
+      }
       portal_download_items: {
         Args: never
         Returns: { category: string; created_at: string; id: string; original_filename: string; size_bytes: number; title: string }[]
@@ -52428,6 +55375,23 @@ export type Database = {
           p_mobile?: string
           p_passport_no?: string
           p_role?: Database['public']['Enums']['app_role']
+        }
+        Returns: Json
+      }
+      register_staff_with_pay: {
+        Args: {
+          p_campus_id: string
+          p_cnic: string
+          p_contract_type?: string
+          p_department_id?: string
+          p_dob: string
+          p_doj: string
+          p_full_name: string
+          p_gender: Database['public']['Enums']['gender']
+          p_mobile: string
+          p_notice_period_days?: number
+          p_role?: Database['public']['Enums']['app_role']
+          p_salary_paisa?: number
         }
         Returns: Json
       }
@@ -54225,6 +57189,16 @@ export type Database = {
         Args: { p_segment_id: string; p_student_id: string }
         Returns: boolean
       }
+      student_strength_report: {
+        Args: never
+        Returns: {
+          boys: number
+          class_name: string
+          girls: number
+          ordinal: number
+          section_name: string
+        }[]
+      }
       student_timetable: {
         Args: { p_date: string; p_enrolment_id: string }
         Returns: Json
@@ -54558,11 +57532,11 @@ export type Database = {
       update_expense_head: {
         Args: {
           p_id: string
-          p_is_active?: boolean
-          p_name_en?: string
-          p_name_ur?: string
-          p_parent_id?: string
-          p_requires_approval?: boolean
+          p_is_active?: boolean | null
+          p_name_en?: string | null
+          p_name_ur?: string | null
+          p_parent_id?: string | null
+          p_requires_approval?: boolean | null
           p_set_parent?: boolean
         }
         Returns: undefined
@@ -54622,8 +57596,8 @@ export type Database = {
       }
       update_school_leave_policy: {
         Args: {
-          p_carry_forward_cap_days?: number
-          p_doc_required_after_days?: number
+          p_carry_forward_cap_days?: number | null
+          p_doc_required_after_days?: number | null
           p_entitlement_days: number
           p_id: string
           p_is_active?: boolean
@@ -54731,9 +57705,9 @@ export type Database = {
       upsert_department: {
         Args: {
           p_code: string
-          p_id?: string
+          p_id?: string | null
           p_name_en: string
-          p_name_ur?: string
+          p_name_ur?: string | null
         }
         Returns: Json
       }
@@ -54826,6 +57800,13 @@ export type Database = {
           p_username: string | null
         }
         Returns: string | null
+      }
+      user_accounts_in_scope: {
+        Args: { p_user_ids: string[] }
+        Returns: {
+          kind: string
+          user_id: string
+        }[]
       }
       v_asset_custody_asof: {
         Args: { p_date: string }

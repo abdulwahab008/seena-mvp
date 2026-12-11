@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { createLateFeeRuleSchema, previewLateFeeSchema } from '@/lib/validation';
+import { createLateFeeRuleSchema, previewLateFeeSchema } from '@/lib/validation/fees';
 import { supabaseServer } from '@/lib/supabase/server';
 
 export type ActionState = { error: string | null };

@@ -25,7 +25,7 @@ const control = 'h-9 w-full rounded-md border bg-background px-2 text-sm';
 /**
  * A small form validated on the server. Fields are declared, values go to a
  * server action as strings, and the action parses them with the zod schema
- * for that FR (lib/validation.ts) before calling the RPC.
+ * for that FR (lib/validation/) before calling the RPC.
  */
 export function ActionForm({
   fields,

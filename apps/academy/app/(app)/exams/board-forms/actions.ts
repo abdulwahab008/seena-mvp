@@ -11,7 +11,7 @@ import {
   type ExportReadiness,
   type Reconciliation,
 } from '@/lib/board-exam-form';
-import { boardExamExportSchema, boardFeeScheduleSchema, examRegistrationSchema } from '@/lib/validation';
+import { boardExamExportSchema, boardFeeScheduleSchema, examRegistrationSchema } from '@/lib/validation/exams';
 
 /**
  * FR-T12. Fee schedule, registrations, the readiness-and-reconciliation check,

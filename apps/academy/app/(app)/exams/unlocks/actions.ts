@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { markUnlockError } from '@/lib/exams/errors';
-import { breakGlassUnlockSchema, rejectMarkUnlockSchema, requestMarkUnlockSchema } from '@/lib/validation';
+import { breakGlassUnlockSchema, rejectMarkUnlockSchema, requestMarkUnlockSchema } from '@/lib/validation/exams';
 
 /**
  * FR-I17. Three writes, and the split between them is the control: a request

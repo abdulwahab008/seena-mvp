@@ -10,7 +10,7 @@ import {
   type PettyCashAccountInput,
   type PettyCashPaymentInput,
   type PettyCashReplenishInput,
-} from '@/lib/validation';
+} from '@/lib/validation/expenses';
 import { unexpected } from '@/lib/observability/unexpected';
 
 export type PettyResult = { error: string | null; useVoucher?: boolean };

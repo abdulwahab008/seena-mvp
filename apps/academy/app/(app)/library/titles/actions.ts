@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
-import { libraryTitleSchema, type LibraryTitleInput } from '@/lib/validation';
+import { libraryTitleSchema, type LibraryTitleInput } from '@/lib/validation/library';
 import { libraryErrorMessage } from '@/lib/library';
 
 type Result = { error: string | null };

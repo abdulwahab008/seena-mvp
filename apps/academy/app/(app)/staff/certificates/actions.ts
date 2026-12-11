@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { certificateTemplateSchema, issueCertificateSchema } from '@/lib/validation';
+import { certificateTemplateSchema, issueCertificateSchema } from '@/lib/validation/staff';
 import { supabaseServer } from '@/lib/supabase/server';
 import { unexpected } from '@/lib/observability/unexpected';
 

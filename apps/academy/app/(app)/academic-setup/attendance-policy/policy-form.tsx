@@ -6,7 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import Link from '@/components/app-link';
 import { toast } from 'sonner';
 import { setAttendancePolicy, previewAttendanceStatus } from './actions';
-import { setAttendancePolicySchema, ATTENDANCE_MODES, type SetAttendancePolicyInput } from '@/lib/validation';
+import { setAttendancePolicySchema, ATTENDANCE_MODES, type SetAttendancePolicyInput } from '@/lib/validation/academic-setup';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';

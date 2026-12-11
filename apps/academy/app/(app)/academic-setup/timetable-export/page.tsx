@@ -1,6 +1,6 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { teachingStaff } from '@/lib/teaching-staff';
-import type { TimetableExportLayout } from '@/lib/validation';
+import type { TimetableExportLayout } from '@/lib/validation/academic-setup';
 import { TimetableExportView, type ExportJobRow, type StaffOption, type VersionOption } from './timetable-export-view';
 
 // Whole batches of PDFs are printed from here, by a browser the server starts: allow it the

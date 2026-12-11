@@ -3,7 +3,8 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
-import { messOffSchema, publishMessMenuSchema, saveMessMenuSchema } from '@/lib/validation';
+import { messOffSchema } from '@/lib/validation/common';
+import { publishMessMenuSchema, saveMessMenuSchema } from '@/lib/validation/hostel';
 import { loose, parseValues, rpcError, type ActionResult } from '@/lib/transport/rpc';
 
 const MESSAGES = {

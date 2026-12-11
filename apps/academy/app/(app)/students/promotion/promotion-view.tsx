@@ -13,7 +13,7 @@ import {
   type RolloverRunSummary,
   type RolloverDecisionRow,
 } from './actions';
-import { startRolloverSchema, type StartRolloverInput } from '@/lib/validation';
+import { startRolloverSchema, type StartRolloverInput } from '@/lib/validation/students';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';

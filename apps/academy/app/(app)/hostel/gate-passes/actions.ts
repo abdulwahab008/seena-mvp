@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
-import { cancelGatePassSchema, issueGatePassSchema } from '@/lib/validation';
+import { cancelGatePassSchema, issueGatePassSchema } from '@/lib/validation/hostel';
 import { karachiLocalToIso } from '@/lib/hostel/gate-pass';
 import { loose, parseValues, rpcError, type ActionResult } from '@/lib/transport/rpc';
 

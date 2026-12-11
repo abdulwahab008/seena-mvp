@@ -10,7 +10,8 @@ import {
   type ConsentStateRow,
   type GuardianDecisionRow,
 } from './actions';
-import { CONSENT_CHANNELS, CONSENT_DECISIONS, type ConsentChannel, type ConsentDecision } from '@/lib/validation';
+import { CONSENT_CHANNELS, CONSENT_DECISIONS } from '@/lib/validation/common';
+import type { ConsentChannel, ConsentDecision } from '@/lib/validation/students';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';

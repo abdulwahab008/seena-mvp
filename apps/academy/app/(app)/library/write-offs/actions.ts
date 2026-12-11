@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { formatPkrCompact } from '@/lib/format-money';
-import { libraryWriteOffSchema, type LibraryWriteOffInput } from '@/lib/validation';
+import { libraryWriteOffSchema, type LibraryWriteOffInput } from '@/lib/validation/library';
 import { libraryErrorMessage, pkrToPaisa } from '@/lib/library';
 
 type Result = { error: string | null; message?: string };

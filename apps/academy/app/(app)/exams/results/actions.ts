@@ -30,7 +30,7 @@ import {
   startReportCardBatchSchema,
   syncFeeWithholdsSchema,
   withholdSheetSchema,
-} from '@/lib/validation';
+} from '@/lib/validation/exams';
 
 /**
  * Audit ACAD-04. Results reach parents and students only once a section is released.

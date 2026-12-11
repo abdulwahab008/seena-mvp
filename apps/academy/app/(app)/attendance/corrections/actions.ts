@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { decideAttendanceCorrectionSchema } from '@/lib/validation';
+import { decideAttendanceCorrectionSchema } from '@/lib/validation/attendance';
 import { supabaseServer } from '@/lib/supabase/server';
 
 export type DecideCorrectionState = { error: string | null };

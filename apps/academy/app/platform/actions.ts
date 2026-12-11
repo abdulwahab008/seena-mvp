@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { provisionTenantSchema } from '@/lib/validation';
+import { provisionTenantSchema } from '@/lib/validation/school';
 import { supabaseServer } from '@/lib/supabase/server';
 import { deliverInvitation, type InviteDelivery } from '@/lib/staff-invite';
 

@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { supabaseBrowser } from '@/lib/supabase/client';
+import { loadSupabaseBrowser } from '@/lib/supabase/client-lazy';
 import { sniffMime } from '@/lib/uploads/sniff';
 import { Button } from '@/components/ui/button';
 import { findStudent, logVisit, lookupRelationship } from './actions';
@@ -62,7 +62,11 @@ export function VisitorForm() {
         }
         const ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
         photoPath = `${visited.tenantId}/${visited.campusId}/${visitId}.${ext}`;
-        const { error: upErr } = await supabaseBrowser().storage.from('hostel-visitor-photos').upload(photoPath, file, { contentType: mime });
+        // The upload code is fetched on the first upload, not with the page
+        // (lib/supabase/client-lazy.ts); failing to fetch it is an upload failure.
+        const upErr = await loadSupabaseBrowser()
+          .then((supabase) => supabase.storage.from('hostel-visitor-photos').upload(photoPath, file, { contentType: mime }))
+          .then((r) => r.error, (e: unknown) => e ?? new Error('upload failed'));
         if (upErr) {
           setError('The photograph could not be uploaded.');
           return;

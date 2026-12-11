@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { createCertificateTemplateSchema, saveCertificateTemplateSchema } from '@/lib/validation';
+import { createCertificateTemplateSchema, saveCertificateTemplateSchema } from '@/lib/validation/certificates';
 import { supabaseServer } from '@/lib/supabase/server';
 
 const PATH = '/certificates/templates';

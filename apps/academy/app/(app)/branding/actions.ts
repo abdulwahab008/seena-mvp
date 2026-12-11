@@ -4,10 +4,9 @@ import { revalidatePath } from 'next/cache';
 import {
   uploadBrandingAssetSchema,
   setTenantThemeSchema,
-  MAX_BRANDING_FILE_SIZE,
-  ALLOWED_BRANDING_MIME_TYPES,
   BRANDING_MIN_WIDTH_PX,
-} from '@/lib/validation';
+} from '@/lib/validation/school';
+import { MAX_BRANDING_FILE_SIZE, ALLOWED_BRANDING_MIME_TYPES } from '@/lib/validation/common';
 import { supabaseServer } from '@/lib/supabase/server';
 
 export type UploadBrandingAssetState = { error: string | null };

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { cancelOcrJob, promoteOcrMarks, recordOcrReviews } from './actions';
 import type { MarkEntryStudent, OcrJobSummary } from '@/lib/exams/mark-query';
-import { OCR_CANCEL_REASON_MIN, ocrReviewProgressMessage, validateMarkCell } from '@/lib/validation';
+import { OCR_CANCEL_REASON_MIN, ocrReviewProgressMessage, validateMarkCell } from '@/lib/validation/exams';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 

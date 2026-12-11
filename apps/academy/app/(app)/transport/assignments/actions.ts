@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
-import { assignTripSchema, endAssignmentSchema } from '@/lib/validation';
+import { assignTripSchema, endAssignmentSchema } from '@/lib/validation/transport';
 import { loose, parseValues, rpcError, type ActionResult } from '@/lib/transport/rpc';
 
 const MESSAGES = {

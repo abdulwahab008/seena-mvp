@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { withdrawStudent } from '../actions';
-import { WITHDRAWAL_REASON_CODES, WITHDRAWAL_REASON_LABEL } from '@/lib/validation';
+import { WITHDRAWAL_REASON_CODES, WITHDRAWAL_REASON_LABEL } from '@/lib/validation/students';
 import { todayPk } from '@/lib/dates';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

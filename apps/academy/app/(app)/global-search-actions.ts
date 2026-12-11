@@ -1,6 +1,6 @@
 'use server';
 
-import { globalSearchSchema } from '@/lib/validation';
+import { globalSearchSchema } from '@/lib/validation/school';
 import { supabaseServer } from '@/lib/supabase/server';
 
 export type GlobalSearchHit = {

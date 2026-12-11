@@ -1,5 +1,5 @@
 import { supabaseServer } from '@/lib/supabase/server';
-import { GRADING_SCHEME_ROLES } from '@/lib/validation';
+import { GRADING_SCHEME_ROLES } from '@/lib/validation/exams';
 import { GradingSchemeBoard } from './grading-board';
 import type { GradingSchemeRow } from './grading-board';
 

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { unsettledDaysSchema, type UnsettledDaysInput } from '@/lib/validation';
+import { unsettledDaysSchema, type UnsettledDaysInput } from '@/lib/validation/fees';
 import { setUnsettledDays, uploadGatewaySettlement } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

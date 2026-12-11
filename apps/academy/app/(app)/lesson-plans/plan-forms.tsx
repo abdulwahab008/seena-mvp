@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { lessonPlanSchema, type LessonPlanInput } from '@/lib/validation';
+import { lessonPlanSchema, type LessonPlanInput } from '@/lib/validation/teaching';
 import { createPlan, setPlanStatus, updatePlan } from './actions';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';

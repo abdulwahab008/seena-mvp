@@ -5,7 +5,7 @@ import { useForm, useWatch, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { previewRollover, applyRollover, type RolloverSummary } from './actions';
-import { cloneAcademicStructureSchema, type CloneAcademicStructureInput } from '@/lib/validation';
+import { cloneAcademicStructureSchema, type CloneAcademicStructureInput } from '@/lib/validation/academic-setup';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';

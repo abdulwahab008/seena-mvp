@@ -13,7 +13,7 @@ import {
   type DatesheetSlotInput,
   type ExamHallInput,
   type ExamSettingsInput,
-} from '@/lib/validation';
+} from '@/lib/validation/exams';
 
 /**
  * FR-I03. Nothing here writes a table directly: datesheet, datesheet_slot and

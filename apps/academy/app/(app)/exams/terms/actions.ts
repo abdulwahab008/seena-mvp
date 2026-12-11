@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { examTermError } from '@/lib/exams/errors';
-import { activateExamTermsSchema, examTermIdSchema, upsertExamTermSchema } from '@/lib/validation';
+import { activateExamTermsSchema, examTermIdSchema, upsertExamTermSchema } from '@/lib/validation/exams';
 
 /**
  * FR-I01. Nothing here writes to exam_term directly: the table has a SELECT

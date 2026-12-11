@@ -6,6 +6,15 @@ import { todayPk } from '@/lib/dates';
 import { getCurrentActor, one } from '@/lib/hr/current-role';
 import { parseOptionalRupees, parsePercent, parseRupees } from '@/lib/money';
 
+/** A stored JSON object read as code -> amount; anything that is not a number is left out. */
+function numberMap(value: unknown): Record<string, number> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  return Object.fromEntries(Object.entries(value).filter((e): e is [string, number] => typeof e[1] === 'number'));
+}
+
+const COMPONENT_TYPES = ['earning', 'deduction', 'employer_contribution'] as const;
+const CALC_METHODS = ['fixed_paisa', 'pct_of_basic', 'pct_of_gross'] as const;
+
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 export type SalaryComponentRow = {
@@ -157,8 +166,7 @@ function parseDbError(e: unknown): string {
 
 export async function getSalaryComponents(): Promise<SalaryComponentRow[]> {
   const supabase = await supabaseServer();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data, error } = await (supabase as any)
+  const { data, error } = await supabase
     .from('salary_component')
     .select('*')
     .order('component_type', { ascending: true })
@@ -180,8 +188,8 @@ export async function saveSalaryComponent(
   const code = formData.get('code')?.toString()?.trim().toUpperCase() || '';
   const nameEn = formData.get('name_en')?.toString()?.trim() || '';
   const nameUr = formData.get('name_ur')?.toString()?.trim() || null;
-  const componentType = formData.get('component_type')?.toString() || 'earning';
-  const calcMethod = formData.get('calc_method')?.toString() || 'fixed_paisa';
+  const componentType = COMPONENT_TYPES.find((t) => t === (formData.get('component_type')?.toString() || 'earning'));
+  const calcMethod = CALC_METHODS.find((m) => m === (formData.get('calc_method')?.toString() || 'fixed_paisa'));
   // Read as text, digit by digit: an amount never passes through a floating-point number.
   const calcValuePaisa = parseOptionalRupees(formData.get('calc_value_pkr')?.toString());
   const calcPct = parsePercent(formData.get('calc_pct')?.toString());
@@ -193,6 +201,7 @@ export async function saveSalaryComponent(
   if (!code || !nameEn) {
     return { error: 'Component code and English name are required.' };
   }
+  if (!componentType || !calcMethod) return { error: 'Choose the component type and how it is calculated.' };
   if (calcValuePaisa === null) return { error: 'Enter the amount as a plain number with at most two decimals, for example 2500 or 2500.50.' };
   if (calcPct === null || exemptionCapPct === null) return { error: 'Percentages must be between 0 and 100, with at most two decimals.' };
 
@@ -218,15 +227,13 @@ export async function saveSalaryComponent(
     };
 
     if (id) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { error } = await (supabase as any)
+      const { error } = await supabase
         .from('salary_component')
         .update(payload)
         .eq('id', id);
       if (error) throw error;
     } else {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { error } = await (supabase as any)
+      const { error } = await supabase
         .from('salary_component')
         .insert(payload);
       if (error) throw error;
@@ -243,8 +250,7 @@ export async function saveSalaryComponent(
 
 export async function getEmployeeSalaryStructures(campusId: string | null): Promise<EmployeeSalaryStructureRow[]> {
   const supabase = await supabaseServer();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let query = (supabase as any)
+  let query = supabase
     .from('employee_salary_structure')
     .select(`
       id,
@@ -271,10 +277,10 @@ export async function getEmployeeSalaryStructures(campusId: string | null): Prom
   }
 
   // Format records
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return (data || []).map((row: any) => {
+  return (data || []).map((row) => {
     // Postgres returns daterange as [start,end) with end exclusive; show the last day it covers.
-    const val = row.validity || '';
+    // The database sends a date range as text, for example [2026-08-01,).
+    const val = typeof row.validity === 'string' ? row.validity : '';
     const clean = val.replace(/[[\]()]/g, '');
     const [start, upper] = clean.split(',');
     const end = upper && upper !== 'infinity' && val.endsWith(')') ? new Date(Date.parse(upper) - 86_400_000).toISOString().slice(0, 10) : upper;
@@ -285,11 +291,11 @@ export async function getEmployeeSalaryStructures(campusId: string | null): Prom
       staff_id: row.staff_id,
       staff_name: row.staff?.full_name || 'Unknown Staff',
       employee_code: row.staff?.employee_code || '',
-      validity: row.validity,
+      validity: val,
       start_date: start || '',
       end_date: end && end !== 'infinity' ? end : null,
       basic_paisa: row.basic_paisa,
-      component_overrides: row.component_overrides || {},
+      component_overrides: numberMap(row.component_overrides),
       approved_at: row.approved_at,
       pay_scale_code: row.pay_scale?.code ?? null,
     };
@@ -325,37 +331,33 @@ export async function saveEmployeeSalaryStructure(
   const validityRange = endDate ? `[${startDate},${endDate}]` : `[${startDate},)`;
 
   try {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const userRes = await (supabase as any).auth.getUser();
+    const userRes = await supabase.auth.getUser();
     const userId = userRes.data?.user?.id;
 
     // Get tenant id from staff
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data: staffData } = await (supabase as any)
+    const { data: staffData } = await supabase
       .from('staff')
       .select('tenant_id, campus_id')
       .eq('id', staffId)
       .single();
 
-    const tenantId = staffData?.tenant_id;
-    const finalCampusId = campusId || staffData?.campus_id;
+    if (!staffData) return { error: 'Staff member not found.' };
+    const tenantId = staffData.tenant_id;
+    const finalCampusId = campusId || staffData.campus_id;
 
     // A revision starting later ends the structure that is running on that date.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data: existing } = await (supabase as any).from('employee_salary_structure').select('id, validity').eq('staff_id', staffId);
+    const { data: existing } = await supabase.from('employee_salary_structure').select('id, validity').eq('staff_id', staffId);
     const running = ((existing ?? []) as { id: string; validity: string }[]).find((r) => {
       const [lo, hi] = r.validity.replace(/[[\]()]/g, '').split(',');
       return !!lo && lo < startDate && (!hi || hi === 'infinity' || hi > startDate);
     });
     if (running) {
       const lo = running.validity.replace(/[[\]()]/g, '').split(',')[0];
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { error: closeError } = await (supabase as any).from('employee_salary_structure').update({ validity: `[${lo},${startDate})` }).eq('id', running.id);
+      const { error: closeError } = await supabase.from('employee_salary_structure').update({ validity: `[${lo},${startDate})` }).eq('id', running.id);
       if (closeError) throw closeError;
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { error } = await (supabase as any)
+    const { error } = await supabase
       .from('employee_salary_structure')
       .insert({
         tenant_id: tenantId,
@@ -372,8 +374,7 @@ export async function saveEmployeeSalaryStructure(
 
     if (error) {
       if (running) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        await (supabase as any).from('employee_salary_structure').update({ validity: running.validity }).eq('id', running.id);
+        await supabase.from('employee_salary_structure').update({ validity: running.validity }).eq('id', running.id);
       }
       throw error;
     }
@@ -389,8 +390,7 @@ export async function saveEmployeeSalaryStructure(
 
 export async function getStaffLoans(campusId: string | null): Promise<StaffLoanSummaryRow[]> {
   const supabase = await supabaseServer();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let query = (supabase as any)
+  let query = supabase
     .from('v_staff_loan_summary')
     .select('*')
     .neq('loan_type', 'security_deposit')
@@ -434,20 +434,18 @@ export async function createStaffLoan(
 
   // The database decides who may lend and whether the owner has to approve it first: a loan
   // entered by the accountant or HR manager waits, and nothing is posted until it is approved.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data: loanId, error } = await (supabase as any).rpc('request_staff_loan', {
+  const { data: loanId, error } = await supabase.rpc('request_staff_loan', {
     p_staff_id: staffId,
     p_loan_type: loanType,
     p_principal_paisa: principalPaisa,
     p_installment_paisa: installmentPaisa,
     p_disbursed_at: disbursedAt,
     p_repayment_start_month: repaymentMonth,
-    p_notes: notes,
+    p_notes: notes ?? undefined,
   });
   if (error) return { error: parseDbError(error) };
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data: loan } = await (supabase as any).from('staff_loan').select('status').eq('id', loanId).maybeSingle();
+  const { data: loan } = await supabase.from('staff_loan').select('status').eq('id', loanId).maybeSingle();
   revalidatePath('/payroll/loans');
   return { error: null, success: true, waiting: loan?.status === 'pending' };
 }
@@ -457,8 +455,7 @@ export async function decideStaffLoan(loanId: string, approve: boolean, note?: s
   if (!loanId) return { error: 'Loan not found.' };
   if (!approve && (note ?? '').trim().length < 5) return { error: 'Say why it is rejected, in a few words.' };
   const supabase = await supabaseServer();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { error } = await (supabase as any).rpc('decide_staff_loan', { p_loan_id: loanId, p_approve: approve, p_note: note?.trim() || null });
+  const { error } = await supabase.rpc('decide_staff_loan', { p_loan_id: loanId, p_approve: approve, p_note: note?.trim() || undefined });
   if (error) return { error: parseDbError(error) };
   revalidatePath('/payroll/loans');
   return { error: null, success: true };
@@ -479,8 +476,7 @@ export async function recordLoanPayoff(
 
   // The database locks the loan, checks what is still owed and records the repayment in one step,
   // so two people paying off the same loan at the same moment cannot take more than is owed.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { error } = await (supabase as any).rpc('record_loan_payoff', { p_loan_id: loanId, p_amount_paisa: amountPaisa, p_notes: notes });
+  const { error } = await supabase.rpc('record_loan_payoff', { p_loan_id: loanId, p_amount_paisa: amountPaisa, p_notes: notes });
   if (error) return { error: parseDbError(error) };
 
   revalidatePath('/payroll/loans');
@@ -491,8 +487,7 @@ export async function recordLoanPayoff(
 
 export async function getTaxSlabs(): Promise<TaxSlabRow[]> {
   const supabase = await supabaseServer();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data, error } = await (supabase as any)
+  const { data, error } = await supabase
     .from('tax_slab')
     .select(`
       id,
@@ -524,8 +519,7 @@ export async function simulateTaxCalculation(monthlySalaryPkr: number): Promise<
   const supabase = await supabaseServer();
   const monthlyPaisa = Math.round(monthlySalaryPkr * 100);
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data, error } = await (supabase as any).rpc('fn_monthly_withholding_paisa', {
+  const { data, error } = await supabase.rpc('fn_monthly_withholding_paisa', {
     p_staff_id: '00000000-0000-0000-0000-000000000000',
     p_monthly_taxable_paisa: monthlyPaisa,
   });
@@ -559,8 +553,7 @@ export async function simulateTaxCalculation(monthlySalaryPkr: number): Promise<
 
 export async function getPayrollRuns(campusId: string | null): Promise<PayrollRunRow[]> {
   const supabase = await supabaseServer();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let query = (supabase as any)
+  let query = supabase
     .from('payroll_run')
     .select(`
       id,
@@ -591,8 +584,7 @@ export async function getPayrollRuns(campusId: string | null): Promise<PayrollRu
     return [];
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return (data || []).map((row: any) => ({
+  return (data || []).map((row) => ({
     id: row.id,
     tenant_id: row.tenant_id,
     campus_id: row.campus_id,
@@ -616,8 +608,7 @@ export async function getPayrollRunDetails(runId: string): Promise<{
   lines: PayrollRunLineRow[];
 }> {
   const supabase = await supabaseServer();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data: run, error: runError } = await (supabase as any)
+  const { data: run, error: runError } = await supabase
     .from('payroll_run')
     .select('*, campus:campus_id(name)')
     .eq('id', runId)
@@ -627,8 +618,7 @@ export async function getPayrollRunDetails(runId: string): Promise<{
     return { run: null, lines: [] };
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data: lines, error: lineError } = await (supabase as any)
+  const { data: lines, error: lineError } = await supabase
     .from('payroll_run_line')
     .select(`
       *,
@@ -643,8 +633,7 @@ export async function getPayrollRunDetails(runId: string): Promise<{
     return { run, lines: [] };
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const formattedLines: PayrollRunLineRow[] = (lines || []).map((l: any) => ({
+  const formattedLines: PayrollRunLineRow[] = (lines || []).map((l) => ({
     id: l.id,
     payroll_run_id: l.payroll_run_id,
     staff_id: l.staff_id,
@@ -691,8 +680,7 @@ export async function generatePayrollRunAction(
   const supabase = await supabaseServer();
 
   try {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data, error } = await (supabase as any).rpc('generate_payroll_run', {
+    const { data, error } = await supabase.rpc('generate_payroll_run', {
       p_campus_id: campusId,
       p_period_date: periodMonth,
     });
@@ -709,8 +697,7 @@ export async function generatePayrollRunAction(
 export async function submitPayrollRunForApproval(runId: string): Promise<ActionState> {
   const supabase = await supabaseServer();
   try {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { error } = await (supabase as any).rpc('fn_submit_payroll_for_approval', {
+    const { error } = await supabase.rpc('fn_submit_payroll_for_approval', {
       p_run_id: runId,
     });
     if (error) throw error;
@@ -724,8 +711,7 @@ export async function submitPayrollRunForApproval(runId: string): Promise<Action
 export async function approvePayrollRun(runId: string): Promise<ActionState> {
   const supabase = await supabaseServer();
   try {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { error } = await (supabase as any).rpc('fn_approve_payroll_run', {
+    const { error } = await supabase.rpc('fn_approve_payroll_run', {
       p_run_id: runId,
     });
     if (error) throw error;
@@ -739,8 +725,7 @@ export async function approvePayrollRun(runId: string): Promise<ActionState> {
 export async function lockPayrollRun(runId: string): Promise<ActionState> {
   const supabase = await supabaseServer();
   try {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { error } = await (supabase as any).rpc('fn_lock_payroll_run', {
+    const { error } = await supabase.rpc('fn_lock_payroll_run', {
       p_run_id: runId,
     });
     if (error) throw error;
@@ -775,8 +760,7 @@ export async function markPayrollRunPaid(runId: string, paidOn: string, referenc
 
 export async function getStaffOptions(campusId?: string | null): Promise<Array<{ id: string; name: string; code: string }>> {
   const supabase = await supabaseServer();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let query = (supabase as any)
+  let query = supabase
     .from('staff')
     .select('id, full_name, employee_code')
     .eq('employment_status', 'active')
@@ -788,8 +772,7 @@ export async function getStaffOptions(campusId?: string | null): Promise<Array<{
 
   const { data, error } = await query;
   if (error) return [];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return (data || []).map((s: any) => ({
+  return (data || []).map((s) => ({
     id: s.id,
     name: s.full_name,
     code: s.employee_code,

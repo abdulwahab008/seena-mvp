@@ -1,6 +1,6 @@
 import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
-import { BOARD_LABEL } from '@/lib/validation';
+import { BOARD_LABEL } from '@/lib/validation/common';
 import { ActionForm } from '@/components/action-form';
 import { ActionButton } from '@/components/spec-form';
 import { PageHeader } from '@/components/ui/page-header';

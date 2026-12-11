@@ -10,12 +10,13 @@ import { DeleteReportButton } from './report-actions';
 export default async function ReportBuilderPage() {
   const supabase = await supabaseServer();
   const { data: user } = await supabase.auth.getUser();
-  const { data: ds } = await supabase.rpc('fn_report_datasets');
-  const datasets: DatasetOption[] = [];
-  for (const d of ds ?? []) {
-    const { data: cols } = await supabase.rpc('fn_report_columns', { p_dataset_key: d.dataset_key });
-    datasets.push({ key: d.dataset_key, label: d.display_name, columns: (cols ?? []).map((c) => ({ key: c.key, label: c.label, type: c.type })) });
-  }
+  // Every dataset this role may use, each with its columns, in one call.
+  const { data: catalog } = await supabase.rpc('fn_report_builder_catalog');
+  const datasets: DatasetOption[] = (catalog ?? []).map((d) => ({
+    key: d.dataset_key,
+    label: d.display_name,
+    columns: ((d.columns ?? []) as { key: string; label: string; type: string }[]).map((c) => ({ key: c.key, label: c.label, type: c.type })),
+  }));
   const { data: saved } = await supabase.from('saved_report').select('id, name, dataset_key, is_shared, owner_user_id, updated_at').order('updated_at', { ascending: false });
 
   return (

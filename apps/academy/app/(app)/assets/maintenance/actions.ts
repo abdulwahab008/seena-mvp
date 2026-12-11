@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { mapRpcError, toPaisa, type ActionError } from '@/lib/rpc-action';
-import { capitalisationThresholdSchema, maintenanceSchema, vendorSchema } from '@/lib/validation';
+import { capitalisationThresholdSchema, maintenanceSchema, vendorSchema } from '@/lib/validation/inventory';
 
 const MESSAGES: [string, string][] = [
   ['BELOW_CAPITALISATION_THRESHOLD', 'This repair is not above the capitalisation threshold, so it cannot be added to the asset\'s cost. Log it as an expense.'],

@@ -6,7 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { enrolStudentIntoSection } from '../actions';
-import { enrolStudentSchema, type EnrolStudentInput } from '@/lib/validation';
+import { enrolStudentSchema, type EnrolStudentInput } from '@/lib/validation/students';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 

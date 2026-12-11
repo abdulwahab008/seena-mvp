@@ -7,7 +7,7 @@ import {
   gradingSchemeIdSchema,
   newGradingSchemeVersionSchema,
   saveGradingSchemeSchema,
-} from '@/lib/validation';
+} from '@/lib/validation/exams';
 
 /**
  * FR-J01. Nothing here writes to grading_scheme or grading_band directly:

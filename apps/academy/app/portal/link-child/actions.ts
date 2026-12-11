@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
-import { guardianClaimSchema } from '@/lib/validation';
+import { guardianClaimSchema } from '@/lib/validation/accounts';
 import { unexpected } from '@/lib/observability/unexpected';
 
 const siblingSchema = guardianClaimSchema.pick({ grNumber: true, cnicLast6: true });

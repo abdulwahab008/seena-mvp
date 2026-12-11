@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { generateResitList, grantException, readResitSheet, recordAttempt, setPolicy } from './actions';
 import { BASIS_LABEL, POLICY_LABEL, type ResitRow, type ResitSheet } from '@/lib/exams/resit-query';
-import { RESIT_POLICIES, type ResitPolicy } from '@/lib/validation';
+import { RESIT_POLICIES, type ResitPolicy } from '@/lib/validation/exams';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
 

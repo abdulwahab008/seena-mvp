@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { LIBRARY_LANGUAGES, libraryTitleSchema, type LibraryTitleInput } from '@/lib/validation';
+import { LIBRARY_LANGUAGES, libraryTitleSchema, type LibraryTitleInput } from '@/lib/validation/library';
 import { normaliseIsbn13 } from '@/lib/library';
 import { saveTitle, uploadCover } from './actions';
 import { Button } from '@/components/ui/button';

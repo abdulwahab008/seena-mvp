@@ -110,18 +110,25 @@ export default async function ApplicationsPage() {
 
   const feeDefaults = await loadAdmissionFeeDefaults(supabase);
 
-  const rows: ApplicationRow[] = await Promise.all(
-    (apps ?? []).map(async (a) => {
+  // Seats left are the same for every application to one class of one campus and session: ask once
+  // per class, not once per application.
+  const seatKey = (a: { class_applied_id: string; session_id: string; campus_id: string }) => `${a.campus_id}|${a.session_id}|${a.class_applied_id}`;
+  const needSeats = new Map<string, { class_applied_id: string; session_id: string; campus_id: string }>();
+  for (const a of apps ?? []) {
+    if (!latestOfferByApp.get(a.id) && (a.status === 'submitted' || a.status === 'under_review')) needSeats.set(seatKey(a), a);
+  }
+  const seatsByKey = new Map<string, number>(
+    await Promise.all(
+      [...needSeats.entries()].map(async ([key, a]) => {
+        const { data } = await supabase.rpc('available_seats', { p_class_level_id: a.class_applied_id, p_session_id: a.session_id, p_campus_id: a.campus_id });
+        return [key, data ?? 0] as [string, number];
+      }),
+    ),
+  );
+
+  const rows: ApplicationRow[] = (apps ?? []).map((a) => {
       const offer = latestOfferByApp.get(a.id) ?? null;
-      let availableSeats: number | null = null;
-      if (!offer && (a.status === 'submitted' || a.status === 'under_review')) {
-        const { data } = await supabase.rpc('available_seats', {
-          p_class_level_id: a.class_applied_id,
-          p_session_id: a.session_id,
-          p_campus_id: a.campus_id,
-        });
-        availableSeats = data ?? 0;
-      }
+      const availableSeats: number | null = !offer && (a.status === 'submitted' || a.status === 'under_review') ? (seatsByKey.get(seatKey(a)) ?? 0) : null;
       const sections = (sectionRows ?? [])
         .filter((s) => s.campus_id === a.campus_id && s.session_id === a.session_id && s.class_level_id === a.class_applied_id)
         .map((s) => ({ id: s.id, name: s.name }));
@@ -145,8 +152,7 @@ export default async function ApplicationsPage() {
         waivers: offer ? (waiversByOffer.get(offer.id) ?? []) : [],
         sections,
       };
-    })
-  );
+    });
 
   return (
     <div className="space-y-6">

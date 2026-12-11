@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { moderationError } from '@/lib/exams/moderation-errors';
-import { moderationSchema, reverseModerationSchema, type ModerationInput, type ReverseModerationInput } from '@/lib/validation';
+import { moderationSchema, reverseModerationSchema, type ModerationInput, type ReverseModerationInput } from '@/lib/validation/exams';
 
 /**
  * FR-I15. mark_moderation has a SELECT policy and no write policy; marks only

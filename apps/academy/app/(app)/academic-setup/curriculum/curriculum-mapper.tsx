@@ -11,7 +11,7 @@ import {
   copyCurriculumToMultipleClasses,
   assignSubjectToMultipleClasses,
 } from './actions';
-import { upsertClassSubjectSchema, type UpsertClassSubjectInput } from '@/lib/validation';
+import { upsertClassSubjectSchema, type UpsertClassSubjectInput } from '@/lib/validation/academic-setup';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';

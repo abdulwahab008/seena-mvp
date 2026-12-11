@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { libraryCopySchema, type LibraryCopyInput } from '@/lib/validation';
+import { libraryCopySchema, type LibraryCopyInput } from '@/lib/validation/library';
 import { COPY_IMPORT_HEADER, nextAccessionNo } from '@/lib/library';
 import { importCopies, registerCopy, setCopyStatus, type ImportReport } from './actions';
 import { Button } from '@/components/ui/button';

@@ -1,5 +1,5 @@
 import { supabaseServer } from '@/lib/supabase/server';
-import { yoyQuerySchema } from '@/lib/validation';
+import { yoyQuerySchema } from '@/lib/validation/reports';
 import { formatInt, formatPaisa } from '@/lib/reports/pdf-layout';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';

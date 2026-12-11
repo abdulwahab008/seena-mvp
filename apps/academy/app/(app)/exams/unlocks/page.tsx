@@ -1,6 +1,6 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import type { MarkUnlockException, MarkUnlockRequestRow } from '@/lib/exams/mark-query';
-import { MARK_UNLOCK_APPROVER_ROLES, MARK_UNLOCK_REQUESTER_ROLES } from '@/lib/validation';
+import { MARK_UNLOCK_APPROVER_ROLES, MARK_UNLOCK_REQUESTER_ROLES } from '@/lib/validation/exams';
 import { UnlockBoard } from './unlock-board';
 
 /**

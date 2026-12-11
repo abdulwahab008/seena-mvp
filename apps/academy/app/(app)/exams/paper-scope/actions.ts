@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { nudgeWorker } from '@/lib/worker-nudge';
-import { paperScopeRequestSchema, type PaperRequestInput } from '@/lib/validation';
+import { paperScopeRequestSchema, type PaperRequestInput } from '@/lib/validation/exams';
 import { unexpected } from '@/lib/observability/unexpected';
 import { paperGeneratorAvailable } from '@/lib/exam-papers/generator';
 import { PAPERS_NOT_AVAILABLE } from './availability';

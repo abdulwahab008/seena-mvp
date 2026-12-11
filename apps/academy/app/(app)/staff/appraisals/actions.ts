@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { appraisalCycleSchema, appraisalDisputeSchema, appraisalScoresSchema } from '@/lib/validation';
+import { appraisalCycleSchema, appraisalDisputeSchema, appraisalScoresSchema } from '@/lib/validation/staff';
 import { parseCompetencies } from '@/lib/appraisal/scoring';
 import { supabaseServer } from '@/lib/supabase/server';
 import { unexpected } from '@/lib/observability/unexpected';

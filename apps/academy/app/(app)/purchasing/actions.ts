@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { mapRpcError, toPaisa, type ActionError } from '@/lib/rpc-action';
-import { goodsReceiptSchema, requisitionSchema, thresholdTiersSchema, type GoodsReceiptInput, type RequisitionInput, type ThresholdTiersInput } from '@/lib/validation';
+import { goodsReceiptSchema, requisitionSchema, thresholdTiersSchema, type GoodsReceiptInput, type RequisitionInput, type ThresholdTiersInput } from '@/lib/validation/inventory';
 
 const MESSAGES: [string, string][] = [
   ['OUT_OF_ORDER', 'An earlier approver must decide this first.'],

@@ -4,7 +4,7 @@ import { useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { uploadBrandingAsset, setTenantTheme } from './actions';
-import { BRANDING_ASSET_TYPES, BRANDING_MIN_WIDTH_PX } from '@/lib/validation';
+import { BRANDING_ASSET_TYPES, BRANDING_MIN_WIDTH_PX } from '@/lib/validation/school';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';

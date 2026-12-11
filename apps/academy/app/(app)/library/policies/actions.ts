@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
-import { libraryPolicySchema, type LibraryPolicyInput } from '@/lib/validation';
+import { libraryPolicySchema, type LibraryPolicyInput } from '@/lib/validation/library';
 import { libraryErrorMessage, pkrToPaisa } from '@/lib/library';
 
 type Result = { error: string | null };

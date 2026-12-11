@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { cloneAcademicStructureSchema } from '@/lib/validation';
+import { cloneAcademicStructureSchema } from '@/lib/validation/academic-setup';
 import { supabaseServer } from '@/lib/supabase/server';
 
 export type RolloverSummary = {

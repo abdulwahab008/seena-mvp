@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
-import { closeShortageSchema, type CloseShortageInput } from '@/lib/validation';
+import { closeShortageSchema, type CloseShortageInput } from '@/lib/validation/attendance';
 import { unexpected } from '@/lib/observability/unexpected';
 
 const resultSchema = z.object({ raised: z.number(), escalated: z.number(), recovered: z.number(), skipped: z.number() });

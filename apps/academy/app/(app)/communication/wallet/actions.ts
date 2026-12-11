@@ -18,7 +18,7 @@ export async function fetchWalletDashboardData() {
   if (!appUser?.tenant_id) throw new Error('Tenant context missing');
 
   // 1. Fetch wallet
-  const { data: wallet } = await (supabase as any)
+  const { data: wallet } = await supabase
     .from('tenant_comm_wallet')
     .select('*')
     .eq('tenant_id', appUser.tenant_id)
@@ -27,20 +27,20 @@ export async function fetchWalletDashboardData() {
   // If no wallet exists yet, initialize with 0
   const balancePaisa = wallet?.balance_paisa ? Number(wallet.balance_paisa) : 0;
   if (!wallet) {
-    await (supabase as any)
+    await supabase
       .from('tenant_comm_wallet')
       .insert({ tenant_id: appUser.tenant_id, balance_paisa: 0 });
   }
 
   // 2. Fetch rate cards
-  const { data: rateCards } = await (supabase as any)
+  const { data: rateCards } = await supabase
     .from('provider_rate_card')
     .select('*')
     .order('channel', { ascending: true })
     .order('effective_from', { ascending: false });
 
   // 3. Fetch recent wallet transactions
-  const { data: txns } = await (supabase as any)
+  const { data: txns } = await supabase
     .from('tenant_comm_wallet_txn')
     .select('*')
     .eq('tenant_id', appUser.tenant_id)
@@ -48,7 +48,7 @@ export async function fetchWalletDashboardData() {
     .limit(25);
 
   // 4. Fetch recent cost ledger rows
-  const { data: ledger } = await (supabase as any)
+  const { data: ledger } = await supabase
     .from('comm_cost_ledger')
     .select('*')
     .eq('tenant_id', appUser.tenant_id)
@@ -56,7 +56,7 @@ export async function fetchWalletDashboardData() {
     .limit(25);
 
   // 5. Monthly spend
-  const { data: monthlySpend } = await (supabase as any)
+  const { data: monthlySpend } = await supabase
     .from('v_monthly_comm_spend')
     .select('*')
     .eq('tenant_id', appUser.tenant_id);
@@ -65,9 +65,12 @@ export async function fetchWalletDashboardData() {
     balancePaisa,
     currency: wallet?.currency || 'PKR',
     rateCards: rateCards || [],
-    transactions: txns || [],
-    ledger: ledger || [],
-    monthlySpend: monthlySpend || [],
+    // The ledger and the monthly totals are views, whose columns the database reports as optional.
+    transactions: (txns ?? []).map((t) => ({ id: t.id, txn_type: t.txn_type, amount_paisa: Number(t.amount_paisa), balance_after_paisa: Number(t.balance_after_paisa), reference: t.reference ?? '', created_at: t.created_at })),
+    ledger: (ledger ?? []).flatMap((l) =>
+      l.id ? [{ id: l.id, channel: l.channel ?? '', units: Number(l.units ?? 0), cost_paisa: Number(l.cost_paisa ?? 0), conversation_id: l.conversation_id, status: l.status ?? '', created_at: l.created_at ?? '' }] : [],
+    ),
+    monthlySpend: (monthlySpend ?? []).map((m) => ({ billing_month: m.billing_month ?? '', channel: m.channel ?? '', total_units: Number(m.total_units ?? 0), total_spend_pkr: Number(m.total_spend_pkr ?? 0) })),
     role: appUser.app_role,
   };
 }
@@ -89,7 +92,7 @@ export async function topUpWalletAction(amountPkr: number, reference: string = '
   const paisa = Math.round(amountPkr * 100);
   if (!Number.isSafeInteger(paisa) || paisa <= 0) return { success: false, error: 'Top-up amount must be greater than zero' };
 
-  const { data, error } = await (supabase as any).rpc('top_up_comm_wallet', {
+  const { data, error } = await supabase.rpc('top_up_comm_wallet', {
     p_tenant_id: appUser.tenant_id,
     p_paisa: paisa,
     p_reference: reference,
@@ -107,7 +110,7 @@ export async function topUpWalletAction(amountPkr: number, reference: string = '
 export async function checkCampaignCreditGuardAction(batchId: string) {
   const supabase = await supabaseServer();
 
-  const { data, error } = await (supabase as any).rpc('guard_campaign_dispatch', {
+  const { data, error } = await supabase.rpc('guard_campaign_dispatch', {
     p_batch_id: batchId,
   });
 

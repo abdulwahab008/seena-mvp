@@ -13,7 +13,7 @@ import {
   type ExportSavedReportInput,
   type ReportDefinitionInput,
   type SaveReportInput,
-} from '@/lib/validation';
+} from '@/lib/validation/reports';
 import { unexpected } from '@/lib/observability/unexpected';
 
 export type PreviewResult = {

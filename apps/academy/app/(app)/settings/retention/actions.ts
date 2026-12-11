@@ -11,7 +11,7 @@ import {
   type RetentionHoldInput,
   type RetentionPolicyInput,
   type RetentionReleaseInput,
-} from '@/lib/validation';
+} from '@/lib/validation/school';
 import { unexpected } from '@/lib/observability/unexpected';
 
 type Result = { error: string | null };

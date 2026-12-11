@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { activateExamTerms, deleteExamTerm, lockExamTerm, upsertExamTerm } from './actions';
-import { formatWeightPct, upsertExamTermSchema, type UpsertExamTermInput } from '@/lib/validation';
+import { formatWeightPct, upsertExamTermSchema, type UpsertExamTermInput } from '@/lib/validation/exams';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';

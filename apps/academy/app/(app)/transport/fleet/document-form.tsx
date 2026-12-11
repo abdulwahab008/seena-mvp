@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { supabaseBrowser } from '@/lib/supabase/client';
+import { loadSupabaseBrowser } from '@/lib/supabase/client-lazy';
 import { sniffMime } from '@/lib/uploads/sniff';
 import { Button } from '@/components/ui/button';
 import { addDocument } from './actions';
@@ -40,7 +40,11 @@ export function DocumentForm({ tenantId, vehicles }: { tenantId: string; vehicle
           return;
         }
         filePath = `${tenantId}/${vehicleId}/${crypto.randomUUID()}-${file.name.replace(/[^\w.-]/g, '_')}`;
-        const { error: upErr } = await supabaseBrowser().storage.from('transport-documents').upload(filePath, file, { contentType: mime });
+        // The upload code is fetched on the first upload, not with the page
+        // (lib/supabase/client-lazy.ts); failing to fetch it is an upload failure.
+        const upErr = await loadSupabaseBrowser()
+          .then((supabase) => supabase.storage.from('transport-documents').upload(filePath, file, { contentType: mime }))
+          .then((r) => r.error, (e: unknown) => e ?? new Error('upload failed'));
         if (upErr) {
           setError('The file could not be uploaded.');
           return;

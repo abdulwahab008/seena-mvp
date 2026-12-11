@@ -7,7 +7,7 @@ import type {
   MarkComponentCode,
   MarkSource,
   MarkStatus,
-} from '@/lib/validation';
+} from '@/lib/validation/exams';
 
 /**
  * FR-I12. The shape fn_mark_entry_sheet() returns: FR-I02's readiness answer

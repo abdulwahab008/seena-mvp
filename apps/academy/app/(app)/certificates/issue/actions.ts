@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { issueTransferCertificateSchema } from '@/lib/validation';
+import { issueTransferCertificateSchema } from '@/lib/validation/certificates';
 import { supabaseServer } from '@/lib/supabase/server';
 import { renderAndStoreCertificate, type IssuedCertificate } from '@/lib/certificates/issue';
 

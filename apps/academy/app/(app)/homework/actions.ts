@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { createHomeworkSchema } from '@/lib/validation';
+import { createHomeworkSchema } from '@/lib/validation/teaching';
 import { supabaseServer } from '@/lib/supabase/server';
 
 export type ActionState = { error: string | null };

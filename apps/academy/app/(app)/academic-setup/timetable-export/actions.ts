@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { requestTimetableExportSchema } from '@/lib/validation';
+import { requestTimetableExportSchema } from '@/lib/validation/academic-setup';
 import { supabaseServer } from '@/lib/supabase/server';
 import { checkGlyphCoverage, parseCmapRanges, resolveNastaliqFont, NASTALIQ_FONT_FAMILY } from '@/lib/pdf/font';
 import { buildExportHtml } from '@/lib/timetable-export/html';

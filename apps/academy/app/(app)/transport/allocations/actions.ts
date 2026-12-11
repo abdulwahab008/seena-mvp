@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
-import { allocateTransportSchema, postTransportChargesSchema, transportProrateSchema, transportWaitlistSchema } from '@/lib/validation';
+import { allocateTransportSchema, postTransportChargesSchema, transportProrateSchema, transportWaitlistSchema } from '@/lib/validation/transport';
 import { loose, parseValues, rpcError, todayPk, type ActionResult, type LooseClient } from '@/lib/transport/rpc';
 import { formatDatePk } from '@/lib/dates';
 

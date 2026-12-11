@@ -2,7 +2,7 @@
 
 import { createHash } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
-import { requestAuditExportSchema } from '@/lib/validation';
+import { requestAuditExportSchema } from '@/lib/validation/reports';
 import { supabaseServer } from '@/lib/supabase/server';
 
 export type TriggerAuditExportState = {

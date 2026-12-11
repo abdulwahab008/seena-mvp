@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { triggerAuditExport } from './actions';
-import { AUDIT_EXPORT_ENTITIES } from '@/lib/validation';
+import { AUDIT_EXPORT_ENTITIES } from '@/lib/validation/reports';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';

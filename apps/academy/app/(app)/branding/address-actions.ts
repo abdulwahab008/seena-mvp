@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
-import { campusAddressSchema, type CampusAddressInput } from '@/lib/validation';
+import { campusAddressSchema, type CampusAddressInput } from '@/lib/validation/school';
 import { unexpected } from '@/lib/observability/unexpected';
 
 // FR-S09: the campus address printed under the school name on report letterhead.

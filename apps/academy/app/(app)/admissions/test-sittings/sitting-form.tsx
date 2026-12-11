@@ -6,7 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { CalendarClock, MapPin, Users, GraduationCap, Sparkles, PlusCircle } from 'lucide-react';
 import { createTestSitting } from './actions';
-import { createTestSittingSchema, type CreateTestSittingInput } from '@/lib/validation';
+import { createTestSittingSchema, type CreateTestSittingInput } from '@/lib/validation/admissions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';

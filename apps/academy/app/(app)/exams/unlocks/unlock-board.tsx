@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { breakGlassUnlock, rejectMarkUnlock, relockExpiredUnlocks } from './actions';
 import type { MarkUnlockException, MarkUnlockRequestRow } from '@/lib/exams/mark-query';
-import { DEFAULT_UNLOCK_WINDOW_MINUTES, unlockMinutesLeft } from '@/lib/validation';
+import { DEFAULT_UNLOCK_WINDOW_MINUTES, unlockMinutesLeft } from '@/lib/validation/exams';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';

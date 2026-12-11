@@ -37,7 +37,7 @@ export async function upsertDepartmentAction(formData: FormData): Promise<{
   }
 
   const supabase = await supabaseServer();
-  const { data, error } = await (supabase.rpc as any)('upsert_department', {
+  const { data, error } = await supabase.rpc('upsert_department', {
     p_code: parsed.data.code.toUpperCase(),
     p_name_en: parsed.data.nameEn.trim(),
     p_name_ur: parsed.data.nameUr?.trim() || null,
@@ -63,7 +63,7 @@ export async function deleteDepartmentAction(departmentId: string): Promise<{ er
   if (!departmentId) return { error: 'Department ID is required.' };
 
   const supabase = await supabaseServer();
-  const { error } = await (supabase.rpc as any)('delete_department', {
+  const { error } = await supabase.rpc('delete_department', {
     p_id: departmentId,
   });
 
@@ -90,7 +90,7 @@ export async function assignStaffDepartmentAction(
   if (!staffId) return { error: 'Staff ID is required.' };
 
   const supabase = await supabaseServer();
-  const { error } = await (supabase.rpc as any)('assign_staff_department', {
+  const { error } = await supabase.rpc('assign_staff_department', {
     p_staff_id: staffId,
     p_department_id: departmentId || null,
   });

@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { detectHeader } from '@/lib/bank/parse-statement';
-import { bankMappingProfileSchema, campusBankAccountSchema, type BankMappingProfileInput, type CampusBankAccountInput } from '@/lib/validation';
+import { bankMappingProfileSchema, campusBankAccountSchema, type BankMappingProfileInput, type CampusBankAccountInput } from '@/lib/validation/fees';
 import { addBankAccount, saveMappingProfile, uploadBankStatement } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

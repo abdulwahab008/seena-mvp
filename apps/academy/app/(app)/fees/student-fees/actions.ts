@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { bulkFeePlanOverrideSchema, type BulkFeePlanOverrideInput } from '@/lib/validation';
+import { bulkFeePlanOverrideSchema, type BulkFeePlanOverrideInput } from '@/lib/validation/fees';
 import { supabaseServer } from '@/lib/supabase/server';
 
 export type BulkFeeState = { error: string | null; note?: string };

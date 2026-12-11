@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { approveMarks, readApprovalQueue } from './actions';
 import { requestMarkUnlock } from '../unlocks/actions';
 import type { MarkApprovalQueue, MarkApprovalSubject, MarkSectionOption } from '@/lib/exams/mark-query';
-import { UNLOCK_REASON_MIN } from '@/lib/validation';
+import { UNLOCK_REASON_MIN } from '@/lib/validation/exams';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';

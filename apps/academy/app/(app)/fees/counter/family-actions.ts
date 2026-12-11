@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
-import { COUNTER_PAYMENT_MODES } from '@/lib/validation';
+import { COUNTER_PAYMENT_MODES } from '@/lib/validation/common';
 import type { Database } from '@/lib/database.types';
 
 export type FamilyChild = Database['public']['Functions']['family_fee_lookup']['Returns'][number];

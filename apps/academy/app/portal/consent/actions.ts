@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { recordConsentSchema } from '@/lib/validation';
+import { recordConsentSchema } from '@/lib/validation/common';
 import { supabaseServer } from '@/lib/supabase/server';
 
 export type PortalConsentState = { error: string | null; effective?: boolean };

@@ -5,7 +5,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { createLateFeeRule, previewLateFee } from './actions';
-import { LATE_FEE_BASES, createLateFeeRuleSchema, type CreateLateFeeRuleInput } from '@/lib/validation';
+import { LATE_FEE_BASES, createLateFeeRuleSchema, type CreateLateFeeRuleInput } from '@/lib/validation/fees';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';

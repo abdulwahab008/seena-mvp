@@ -40,15 +40,10 @@ export default async function PortalCircularsPage() {
   const { data: signed } = paths.length ? await supabase.storage.from('circulars').createSignedUrls(paths, 3600) : { data: [] };
   const urlFor = new Map<string, string>((signed ?? []).flatMap((x) => (x.path && x.signedUrl ? [[x.path, x.signedUrl] as [string, string]] : [])));
 
-  // AC 1: Automatically record circular read receipts for the viewing guardian
+  // AC 1: Automatically record circular read receipts for the viewing guardian, all of them in one call.
+  // For someone who is not a guardian the function records nothing.
   if (activeCirculars.length > 0) {
-    for (const circ of activeCirculars) {
-      try {
-        await client.rpc('mark_circular_read', { p_circular_id: circ.id });
-      } catch {
-        // Safe catch if viewing as non-guardian or unauthenticated
-      }
-    }
+    await client.rpc('mark_circulars_read', { p_circular_ids: activeCirculars.map((c: any) => c.id) });
   }
 
   return (

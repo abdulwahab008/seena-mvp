@@ -60,8 +60,7 @@ export async function getExpenseChartData(
   month: string | null,
 ): Promise<ExpenseHeadRow[]> {
   const supabase = await supabaseServer();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data, error } = await (supabase as any).rpc('get_expense_chart', {
+  const { data, error } = await supabase.rpc('get_expense_chart', {
     p_campus_id: campusId || null,
     p_session_id: sessionId || null,
     p_month: month || null,
@@ -118,8 +117,7 @@ export async function updateExpenseHead(
   const parentId = formData.get('parent_id') as string | null;
 
   const supabase = await supabaseServer();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { error } = await (supabase as any).rpc('update_expense_head', {
+  const { error } = await supabase.rpc('update_expense_head', {
     p_id: id,
     p_name_en: nameEn,
     p_name_ur: nameUr,
@@ -157,8 +155,7 @@ export async function saveExpenseBudget(
     return { error: 'Enter the amount as a plain number with at most two decimals, for example 15000 or 15000.50.' };
 
   const supabase = await supabaseServer();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { error } = await (supabase as any).rpc('set_expense_budget', {
+  const { error } = await supabase.rpc('set_expense_budget', {
     p_head_id: headId,
     p_campus_id: campusId,
     p_session_id: sessionId,

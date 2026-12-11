@@ -5,7 +5,7 @@ import { useState, useEffect, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { issueTransferCertificate, getClearanceSummary, type ClearanceItem } from './actions';
-import type { CertificateLanguageCode } from '@/lib/validation';
+import type { CertificateLanguageCode } from '@/lib/validation/certificates';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';

@@ -1,4 +1,4 @@
-import type { Board, MarkComponentCode } from '@/lib/validation';
+import type { Board, MarkComponentCode } from '@/lib/validation/exams';
 import type { TermResultReady } from '@/lib/exams/mark-query';
 
 /**

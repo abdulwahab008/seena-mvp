@@ -4,14 +4,14 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { activateGradingScheme, newGradingSchemeVersion, saveGradingScheme } from './actions';
+import { BOARDS } from '@/lib/validation/common';
 import {
-  BOARDS,
   FBISE_PRESET_BANDS,
   gradingBandCoverageError,
   type Board,
   type GradingBandInput,
   type GradingSchemeStatus,
-} from '@/lib/validation';
+} from '@/lib/validation/exams';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -70,7 +70,7 @@ const today = () => todayPk();
  * FR-J01's configuration screen.
  *
  * The coverage rule is checked here as you type AND again in the database
- * before a single row is written — lib/validation.ts holds the same rule
+ * before a single row is written — lib/validation/exams.ts holds the same rule
  * app.fn_grading_band_coverage_error() does. That is duplication with a
  * purpose: a boundary is far easier to fix while you can still see the band
  * that leaves the gap, and the database stays the gate either way.

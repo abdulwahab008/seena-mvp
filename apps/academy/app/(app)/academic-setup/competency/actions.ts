@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { declareCompetencySchema, verifyCompetencySchema, suggestSubstitutesSchema } from '@/lib/validation';
+import { declareCompetencySchema, verifyCompetencySchema, suggestSubstitutesSchema } from '@/lib/validation/academic-setup';
 import { supabaseServer } from '@/lib/supabase/server';
 
 export type ActionState = { error: string | null };

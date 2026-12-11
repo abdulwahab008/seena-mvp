@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { REPORT_FILTER_OPS, type ReportDefinitionInput } from '@/lib/validation';
+import { REPORT_FILTER_OPS, type ReportDefinitionInput } from '@/lib/validation/reports';
 import { previewReport, saveReport, type PreviewResult } from './actions';
 import { ReportGrid } from './report-grid';
 import { Button } from '@/components/ui/button';

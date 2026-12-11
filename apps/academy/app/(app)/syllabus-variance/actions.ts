@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
-import { varianceAckSchema, type VarianceAckInput } from '@/lib/validation';
+import { varianceAckSchema, type VarianceAckInput } from '@/lib/validation/teaching';
 import { unexpected } from '@/lib/observability/unexpected';
 
 type Result = { error: string | null };

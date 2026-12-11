@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { settlementLineSchema } from '@/lib/validation';
+import { settlementLineSchema } from '@/lib/validation/staff';
 import { parseRupeesToPaisa } from '@/lib/settlements/statement';
 import { supabaseServer } from '@/lib/supabase/server';
 import { unexpected } from '@/lib/observability/unexpected';

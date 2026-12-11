@@ -1,4 +1,4 @@
-import type { ResitPolicy } from '@/lib/validation';
+import type { ResitPolicy } from '@/lib/validation/exams';
 
 /**
  * FR-J14. The shape fn_resit_sheet() returns: everyone on the term's re-sit

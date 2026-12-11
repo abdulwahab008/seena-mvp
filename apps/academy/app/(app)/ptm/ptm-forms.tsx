@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { ptmEventSchema, type PtmEventInput } from '@/lib/validation';
+import { ptmEventSchema, type PtmEventInput } from '@/lib/validation/teaching';
 import { createEvent, generateSlots } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

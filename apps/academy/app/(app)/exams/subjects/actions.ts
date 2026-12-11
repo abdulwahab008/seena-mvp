@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { examSubjectError } from '@/lib/exams/errors';
-import { examSubjectIdSchema, upsertExamSubjectSchema } from '@/lib/validation';
+import { examSubjectIdSchema, upsertExamSubjectSchema } from '@/lib/validation/exams';
 
 /**
  * FR-I02. exam_subject and exam_subject_component have SELECT policies and

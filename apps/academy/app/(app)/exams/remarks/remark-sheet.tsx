@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { REMARK_MAX_LENGTH } from '@/lib/validation';
+import { REMARK_MAX_LENGTH } from '@/lib/validation/exams';
 import { addLibraryEntry, applyRemark, clearRemark, saveRemark, seedLibrary, setRemarksRequired } from './actions';
 import { Button } from '@/components/ui/button';
 

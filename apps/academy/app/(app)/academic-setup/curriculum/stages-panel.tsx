@@ -19,7 +19,7 @@ import {
   stageSubjectsSchema,
   type StageNameInput,
   type StageSubjectsInput,
-} from '@/lib/validation';
+} from '@/lib/validation/academic-setup';
 import { useConfirm } from '@/components/use-confirm';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

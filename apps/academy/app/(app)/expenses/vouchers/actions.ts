@@ -13,10 +13,12 @@ import { expenseError } from '@/lib/expenses/errors';
 import {
   ALLOWED_DOCUMENT_MIME_TYPES,
   MAX_DOCUMENT_FILE_SIZE,
-  markExpenseVoucherPaidSchema,
   rupeesToPaisa,
+} from '@/lib/validation/common';
+import {
+  markExpenseVoucherPaidSchema,
   submitExpenseVoucherSchema,
-} from '@/lib/validation';
+} from '@/lib/validation/expenses';
 import { contentMatchesType } from '@/lib/uploads/sniff';
 
 /**

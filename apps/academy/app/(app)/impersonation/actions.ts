@@ -9,7 +9,7 @@ import {
   grantImpersonationConsentSchema,
   revokeImpersonationConsentSchema,
   startImpersonationSchema,
-} from '@/lib/validation';
+} from '@/lib/validation/school';
 
 const PATH = '/impersonation';
 

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { bankQuestionSchema, type BankQuestionInput } from '@/lib/validation';
+import { bankQuestionSchema, type BankQuestionInput } from '@/lib/validation/exams';
 import { addBankQuestion, setBankQuestionActive } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

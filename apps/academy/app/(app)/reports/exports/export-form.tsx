@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { exportRequestSchema, type ExportRequestInput } from '@/lib/validation';
+import { exportRequestSchema, type ExportRequestInput } from '@/lib/validation/reports';
 import { requestExport } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

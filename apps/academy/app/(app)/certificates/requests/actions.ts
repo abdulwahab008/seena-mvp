@@ -2,7 +2,7 @@
 
 import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
-import { certificateRequestDecisionSchema, type CertificateRequestDecisionInput } from '@/lib/validation';
+import { certificateRequestDecisionSchema, type CertificateRequestDecisionInput } from '@/lib/validation/certificates';
 import { supabaseServer } from '@/lib/supabase/server';
 import { kickMessageWorker } from '@/lib/comm/kick';
 import { renderAndStoreCertificate, type IssuedCertificate } from '@/lib/certificates/issue';

@@ -5,7 +5,7 @@ import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { attendanceSpan, issueCharacterCertificate, type AttendanceSpan } from './actions';
-import { CHARACTER_CONDUCT_GRADES, type CertificateLanguageCode, type CharacterConductGrade } from '@/lib/validation';
+import { CHARACTER_CONDUCT_GRADES, type CertificateLanguageCode, type CharacterConductGrade } from '@/lib/validation/certificates';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';

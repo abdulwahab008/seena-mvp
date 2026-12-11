@@ -10,7 +10,7 @@ import {
   PASS_EXCEEDS_MAX,
   examSubjectTotalMax,
   type MarkComponentCode,
-} from '@/lib/validation';
+} from '@/lib/validation/exams';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';

@@ -53,7 +53,7 @@ if (check) {
     console.error('\nRun `pnpm db:types` in apps/academy with the local stack running, look at the change, and commit it.');
     process.exit(1);
   }
-  console.log('lib/database.types.ts matches the database: the same tables, columns, functions, arguments and enum values.');
+  console.log('lib/database.types.ts matches the database: the same tables, columns, foreign keys, functions, arguments and enum values.');
   process.exit(0);
 }
 

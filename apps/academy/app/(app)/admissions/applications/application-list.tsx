@@ -25,7 +25,8 @@ import {
   withdrawApplication,
   type MissingItem,
 } from './actions';
-import { OFFER_DECLINE_REASONS, DOC_STATUSES, DOCUMENT_TYPES, COUNTER_PAYMENT_MODES, GUARDIAN_RELATIONSHIPS } from '@/lib/validation';
+import { OFFER_DECLINE_REASONS, DOC_STATUSES, DOCUMENT_TYPES } from '@/lib/validation/admissions';
+import { COUNTER_PAYMENT_MODES, GUARDIAN_RELATIONSHIPS } from '@/lib/validation/common';
 import { GUARDIAN_RELATIONSHIP_LABELS, canRejectApplication, canWithdrawApplication } from '@/lib/admissions/labels';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';

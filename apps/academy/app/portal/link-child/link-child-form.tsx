@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { guardianClaimSchema, type GuardianClaimInput } from '@/lib/validation';
+import { guardianClaimSchema, type GuardianClaimInput } from '@/lib/validation/accounts';
 import { linkAnotherChild } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

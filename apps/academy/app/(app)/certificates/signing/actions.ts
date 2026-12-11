@@ -1,13 +1,12 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { ALLOWED_BRANDING_MIME_TYPES, MAX_BRANDING_FILE_SIZE } from '@/lib/validation/common';
 import {
-  ALLOWED_BRANDING_MIME_TYPES,
-  MAX_BRANDING_FILE_SIZE,
   SIGNING_IDENTITY_MIN_WIDTH_PX,
   createSigningIdentitySchema,
   retireSigningIdentitySchema,
-} from '@/lib/validation';
+} from '@/lib/validation/certificates';
 import { supabaseServer } from '@/lib/supabase/server';
 
 /**

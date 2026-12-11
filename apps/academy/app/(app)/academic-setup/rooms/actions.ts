@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { createRoomSchema } from '@/lib/validation';
+import { createRoomSchema } from '@/lib/validation/academic-setup';
 import { supabaseServer } from '@/lib/supabase/server';
 
 export type ActionState = { error: string | null };

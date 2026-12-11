@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { supabaseBrowser } from '@/lib/supabase/client';
+import { loadSupabaseBrowser } from '@/lib/supabase/client-lazy';
 import { t, type Lang } from '@/lib/i18n/messages';
 
 export type LivePosition = { vehicle_id: string; lat: number; lng: number; speed_kmh: number | null; pinged_at: string };
@@ -17,29 +17,44 @@ export function PositionPanel({ initial, lang }: { initial: LivePosition[]; lang
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
-    const supabase = supabaseBrowser();
-    let channel: ReturnType<typeof supabase.channel> | undefined;
-    let subscribed = false;
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!session || subscribed) return;
-      subscribed = true;
-      supabase.realtime.setAuth(session.access_token);
-      channel = supabase
-        .channel('transport-position')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'transport_vehicle_position_latest' }, (payload) => {
-          const next = payload.new as LivePosition | undefined;
-          if (!next?.vehicle_id) return;
-          setRows((prev) => [...prev.filter((r) => r.vehicle_id !== next.vehicle_id), next]);
-        })
-        .subscribe();
-    });
+    // The live connection is loaded after the page is on screen (see
+    // lib/supabase/client-lazy.ts); the positions the server sent show at once.
+    let left = false;
+    let disconnect: (() => void) | undefined;
+    void loadSupabaseBrowser()
+      .then((supabase) => {
+        if (left) return;
+        let channel: ReturnType<typeof supabase.channel> | undefined;
+        let subscribed = false;
+        const {
+          data: { subscription },
+        } = supabase.auth.onAuthStateChange((_event, session) => {
+          if (!session || subscribed) return;
+          subscribed = true;
+          supabase.realtime.setAuth(session.access_token);
+          channel = supabase
+            .channel('transport-position')
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'transport_vehicle_position_latest' }, (payload) => {
+              const next = payload.new as LivePosition | undefined;
+              if (!next?.vehicle_id) return;
+              setRows((prev) => [...prev.filter((r) => r.vehicle_id !== next.vehicle_id), next]);
+            })
+            .subscribe();
+        });
+        disconnect = () => {
+          subscription.unsubscribe();
+          if (channel) supabase.removeChannel(channel);
+        };
+      })
+      .catch(() => {
+        // The live connection could not be loaded: the page keeps the last
+        // position the server sent, and a reload tries again.
+      });
     const tick = setInterval(() => setNow(Date.now()), 5000);
     return () => {
-      subscription.unsubscribe();
+      left = true;
       clearInterval(tick);
-      if (channel) supabase.removeChannel(channel);
+      disconnect?.();
     };
   }, []);
 

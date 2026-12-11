@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { closeShortageSchema, type CloseShortageInput } from '@/lib/validation';
+import { closeShortageSchema, type CloseShortageInput } from '@/lib/validation/attendance';
 import { closeWarning, runEvaluation } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

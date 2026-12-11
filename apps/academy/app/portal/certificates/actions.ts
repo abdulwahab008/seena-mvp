@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { certificateRequestSchema, type CertificateRequestInput } from '@/lib/validation';
+import { certificateRequestSchema, type CertificateRequestInput } from '@/lib/validation/accounts';
 import { supabaseServer } from '@/lib/supabase/server';
 
 export type RequestResult = { error: 'invalid' | 'limit' | 'notFound' | 'generic' | null; detail?: string };

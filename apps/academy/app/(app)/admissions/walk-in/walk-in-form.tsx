@@ -26,7 +26,7 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { Checkbox } from '@/components/ui/checkbox';
 import { quickAdmission } from '@/app/(app)/admissions/applications/actions';
 import { loadWalkInChecklist, type WalkInChecklistItem } from './actions';
-import { GUARDIAN_RELATIONSHIPS } from '@/lib/validation';
+import { GUARDIAN_RELATIONSHIPS } from '@/lib/validation/common';
 import {
   DOCUMENTS_DUE_DEFAULT_DAYS,
   DOCUMENTS_DUE_MAX_DAYS,

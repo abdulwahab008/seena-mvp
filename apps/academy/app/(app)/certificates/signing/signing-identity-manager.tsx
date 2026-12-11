@@ -3,7 +3,7 @@
 import { useRef, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { createSigningIdentity, retireSigningIdentity } from './actions';
-import { SEAL_REQUIRED_DPI, SIGNING_IDENTITY_MIN_WIDTH_PX } from '@/lib/validation';
+import { SEAL_REQUIRED_DPI, SIGNING_IDENTITY_MIN_WIDTH_PX } from '@/lib/validation/certificates';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';

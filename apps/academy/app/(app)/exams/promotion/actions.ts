@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { promotionError, type PromotionSheet } from '@/lib/exams/promotion-query';
-import { evaluatePromotionSchema, overridePromotionSchema, promotionRuleSchema } from '@/lib/validation';
+import { evaluatePromotionSchema, overridePromotionSchema, promotionRuleSchema } from '@/lib/validation/exams';
 
 /**
  * FR-J04. Reading, evaluating, configuring the rule, and the Principal's

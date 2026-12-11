@@ -1,6 +1,6 @@
 'use server';
 
-import { recomputeMonthlyAttendanceSchema } from '@/lib/validation';
+import { recomputeMonthlyAttendanceSchema } from '@/lib/validation/attendance';
 import { supabaseServer } from '@/lib/supabase/server';
 
 export type SummaryRow = {

@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
-import { libraryCopySchema, type LibraryCopyInput } from '@/lib/validation';
+import { libraryCopySchema, type LibraryCopyInput } from '@/lib/validation/library';
 import { libraryErrorMessage, parseCopyCsv, pkrToPaisa } from '@/lib/library';
 import { parseCsv } from '@/lib/student-import';
 

@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { generateChallansSchema, setChallanTemplateSchema } from '@/lib/validation';
+import { generateChallansSchema, setChallanTemplateSchema } from '@/lib/validation/fees';
 import { supabaseServer } from '@/lib/supabase/server';
 
 export type GenerateResult = {

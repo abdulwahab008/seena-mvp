@@ -1,5 +1,5 @@
 import type { supabaseServer } from '@/lib/supabase/server';
-import type { CertificateType } from '@/lib/validation';
+import type { CertificateType } from '@/lib/validation/certificates';
 import type { RegisterContinuity, RegisterRow } from './register-html';
 import { allRows } from '@/lib/supabase/all-rows';
 
