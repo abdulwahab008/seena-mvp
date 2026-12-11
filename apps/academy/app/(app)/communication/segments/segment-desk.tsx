@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import React, { useState } from 'react';
 import {
   Users,
@@ -559,41 +560,41 @@ export function DynamicSegmentDesk({
 
           <div className="rounded-lg border bg-card overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-muted text-xs uppercase tracking-wider text-muted-foreground border-b">
-                  <tr>
-                    <th scope="col" className="px-4 py-3">Campaign ID</th>
-                    <th scope="col" className="px-4 py-3">Student</th>
-                    <th scope="col" className="px-4 py-3">Primary Guardian</th>
-                    <th scope="col" className="px-4 py-3">Contact</th>
-                    <th scope="col" className="px-4 py-3">Dues (PKR)</th>
-                    <th scope="col" className="px-4 py-3">Attendance</th>
-                    <th scope="col" className="px-4 py-3">Snapshotted At</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Campaign ID</TableHead>
+                    <TableHead>Student</TableHead>
+                    <TableHead>Primary Guardian</TableHead>
+                    <TableHead>Contact</TableHead>
+                    <TableHead>Dues (PKR)</TableHead>
+                    <TableHead>Attendance</TableHead>
+                    <TableHead>Snapshotted At</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {snapshots.length === 0 ? (
-                    <tr>
-                      <td colSpan={7} className="px-4 py-8 text-center text-muted-foreground text-xs">
+                    <TableRow>
+                      <TableCell colSpan={7} className="py-8 text-center text-muted-foreground text-xs">
                         No audience snapshots recorded yet. Dispatch a campaign from the Segments tab to freeze an audience.
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ) : (
                     snapshots.map((snap) => (
-                      <tr key={snap.id} className="hover:bg-muted/30 text-xs">
-                        <td className="px-4 py-3 font-mono text-[11px] text-muted-foreground">
+                      <TableRow key={snap.id} className="text-xs">
+                        <TableCell className="font-mono text-[11px] text-muted-foreground">
                           {snap.campaign_id.slice(0, 8)}...
-                        </td>
-                        <td className="px-4 py-3">
+                        </TableCell>
+                        <TableCell>
                           <div className="font-medium text-foreground">{snap.student_name}</div>
                           <div className="text-[11px] text-muted-foreground">{snap.gr_number || 'No GR'}</div>
-                        </td>
-                        <td className="px-4 py-3 text-foreground font-medium">{snap.recipient_name}</td>
-                        <td className="px-4 py-3 font-mono text-muted-foreground">{snap.recipient_phone}</td>
-                        <td className="px-4 py-3 font-semibold text-foreground">
+                        </TableCell>
+                        <TableCell className="text-foreground font-medium">{snap.recipient_name}</TableCell>
+                        <TableCell className="font-mono text-muted-foreground">{snap.recipient_phone}</TableCell>
+                        <TableCell className="font-semibold text-foreground">
                           {snap.dues_pkr ? `${formatPkr(Number(snap.dues_pkr) * 100)}` : '—'}
-                        </td>
-                        <td className="px-4 py-3">
+                        </TableCell>
+                        <TableCell>
                           {snap.attendance_status ? (
                             <span
                               className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase ${
@@ -607,15 +608,15 @@ export function DynamicSegmentDesk({
                           ) : (
                             '—'
                           )}
-                        </td>
-                        <td className="px-4 py-3 text-muted-foreground">
+                        </TableCell>
+                        <TableCell className="text-muted-foreground">
                           {formatDateTimePk(snap.snapshotted_at)}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))
                   )}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           </div>
         </div>

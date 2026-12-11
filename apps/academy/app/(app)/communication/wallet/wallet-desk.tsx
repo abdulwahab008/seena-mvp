@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import React, { useState } from 'react';
 import { topUpWalletAction, checkCampaignCreditGuardAction } from './actions';
 import { formatDateTimePk, formatTimePk } from '@/lib/dates';
@@ -289,118 +290,118 @@ export function WalletDesk({
       {/* Tab 1: Rate Cards */}
       {activeTab === 'rates' && (
         <div className="border rounded-lg overflow-hidden bg-card">
-          <table className="w-full text-xs text-left">
-            <thead className="bg-muted/50 border-b font-medium text-muted-foreground">
-              <tr>
-                <th scope="col" className="p-3">Channel</th>
-                <th scope="col" className="p-3">Encoding / Type</th>
-                <th scope="col" className="p-3">Network</th>
-                <th scope="col" className="p-3">Rate (Paisa)</th>
-                <th scope="col" className="p-3">Rate (PKR)</th>
-                <th scope="col" className="p-3">Effective From</th>
-                <th scope="col" className="p-3">Effective To</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+          <Table className="text-xs">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Channel</TableHead>
+                <TableHead>Encoding / Type</TableHead>
+                <TableHead>Network</TableHead>
+                <TableHead>Rate (Paisa)</TableHead>
+                <TableHead>Rate (PKR)</TableHead>
+                <TableHead>Effective From</TableHead>
+                <TableHead>Effective To</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {rateCards.map((rc) => (
-                <tr key={rc.id} className="hover:bg-muted/20">
-                  <td className="p-3 font-semibold uppercase">{rc.channel}</td>
-                  <td className="p-3">
+                <TableRow key={rc.id}>
+                  <TableCell className="font-semibold uppercase">{rc.channel}</TableCell>
+                  <TableCell>
                     <span className="font-mono text-xs">
                       {rc.encoding === 'ucs2' ? 'Urdu (UCS-2)' : rc.encoding === 'gsm7' ? 'English (GSM-7)' : rc.encoding}
                     </span>
-                  </td>
-                  <td className="p-3 font-medium capitalize">{rc.network}</td>
-                  <td className="p-3 font-mono font-semibold">{rc.rate_paisa} paisa</td>
-                  <td className="p-3 font-mono text-success font-bold">
+                  </TableCell>
+                  <TableCell className="font-medium capitalize">{rc.network}</TableCell>
+                  <TableCell className="font-mono font-semibold">{rc.rate_paisa} paisa</TableCell>
+                  <TableCell className="font-mono text-success font-bold">
                     PKR {(rc.rate_paisa / 100).toFixed(2)} / unit
-                  </td>
-                  <td className="p-3 text-muted-foreground">{rc.effective_from}</td>
-                  <td className="p-3 text-muted-foreground">{rc.effective_to || 'Active (Current)'}</td>
-                </tr>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">{rc.effective_from}</TableCell>
+                  <TableCell className="text-muted-foreground">{rc.effective_to || 'Active (Current)'}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 
       {/* Tab 2: Cost Ledger */}
       {activeTab === 'ledger' && (
         <div className="border rounded-lg overflow-hidden bg-card">
-          <table className="w-full text-xs text-left">
-            <thead className="bg-muted/50 border-b font-medium text-muted-foreground">
-              <tr>
-                <th scope="col" className="p-3">Time</th>
-                <th scope="col" className="p-3">Channel</th>
-                <th scope="col" className="p-3">Units</th>
-                <th scope="col" className="p-3">Cost (Paisa)</th>
-                <th scope="col" className="p-3">Cost (PKR)</th>
-                <th scope="col" className="p-3">Conversation ID</th>
-                <th scope="col" className="p-3">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+          <Table className="text-xs">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Time</TableHead>
+                <TableHead>Channel</TableHead>
+                <TableHead>Units</TableHead>
+                <TableHead>Cost (Paisa)</TableHead>
+                <TableHead>Cost (PKR)</TableHead>
+                <TableHead>Conversation ID</TableHead>
+                <TableHead>Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {ledger.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="p-4 text-center text-muted-foreground">
+                <TableRow>
+                  <TableCell colSpan={7} className="text-center text-muted-foreground">
                     No cost ledger rows recorded yet.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 ledger.map((item) => (
-                  <tr key={item.id} className="hover:bg-muted/20">
-                    <td className="p-3 whitespace-nowrap text-muted-foreground">
+                  <TableRow key={item.id}>
+                    <TableCell className="whitespace-nowrap text-muted-foreground">
                       {formatTimePk(item.created_at)}
-                    </td>
-                    <td className="p-3 font-semibold uppercase">{item.channel}</td>
-                    <td className="p-3 font-medium">{item.units}</td>
-                    <td className="p-3 font-mono">{item.cost_paisa}</td>
-                    <td className="p-3 font-mono text-success font-bold">
+                    </TableCell>
+                    <TableCell className="font-semibold uppercase">{item.channel}</TableCell>
+                    <TableCell className="font-medium">{item.units}</TableCell>
+                    <TableCell className="font-mono">{item.cost_paisa}</TableCell>
+                    <TableCell className="font-mono text-success font-bold">
                       PKR {(item.cost_paisa / 100).toFixed(2)}
-                    </td>
-                    <td className="p-3 font-mono text-muted-foreground">
+                    </TableCell>
+                    <TableCell className="font-mono text-muted-foreground">
                       {item.conversation_id || '—'}
-                    </td>
-                    <td className="p-3">
+                    </TableCell>
+                    <TableCell>
                       <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-success-muted text-success">
                         {item.status}
                       </span>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 
       {/* Tab 3: Transactions */}
       {activeTab === 'transactions' && (
         <div className="border rounded-lg overflow-hidden bg-card">
-          <table className="w-full text-xs text-left">
-            <thead className="bg-muted/50 border-b font-medium text-muted-foreground">
-              <tr>
-                <th scope="col" className="p-3">Date & Time</th>
-                <th scope="col" className="p-3">Type</th>
-                <th scope="col" className="p-3">Amount (PKR)</th>
-                <th scope="col" className="p-3">Balance After</th>
-                <th scope="col" className="p-3">Reference</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+          <Table className="text-xs">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Date & Time</TableHead>
+                <TableHead>Type</TableHead>
+                <TableHead>Amount (PKR)</TableHead>
+                <TableHead>Balance After</TableHead>
+                <TableHead>Reference</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {txnList.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="p-4 text-center text-muted-foreground">
+                <TableRow>
+                  <TableCell colSpan={5} className="text-center text-muted-foreground">
                     No wallet transactions recorded.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 txnList.map((t) => (
-                  <tr key={t.id} className="hover:bg-muted/20">
-                    <td className="p-3 text-muted-foreground whitespace-nowrap">
+                  <TableRow key={t.id}>
+                    <TableCell className="text-muted-foreground whitespace-nowrap">
                       {formatDateTimePk(t.created_at)}
-                    </td>
-                    <td className="p-3">
+                    </TableCell>
+                    <TableCell>
                       <span
                         className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase ${
                           t.txn_type === 'top_up'
@@ -410,55 +411,55 @@ export function WalletDesk({
                       >
                         {t.txn_type}
                       </span>
-                    </td>
-                    <td className="p-3 font-mono font-bold">
+                    </TableCell>
+                    <TableCell className="font-mono font-bold">
                       {t.txn_type === 'top_up' ? '+' : '-'} {formatPkr(t.amount_paisa, { paisa: 'always' })}
-                    </td>
-                    <td className="p-3 font-mono text-muted-foreground">
+                    </TableCell>
+                    <TableCell className="font-mono text-muted-foreground">
                       {formatPkr(t.balance_after_paisa, { paisa: 'always' })}
-                    </td>
-                    <td className="p-3 text-foreground">{t.reference}</td>
-                  </tr>
+                    </TableCell>
+                    <TableCell className="text-foreground">{t.reference}</TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 
       {/* Tab 4: Monthly Spend */}
       {activeTab === 'monthly' && (
         <div className="border rounded-lg overflow-hidden bg-card">
-          <table className="w-full text-xs text-left">
-            <thead className="bg-muted/50 border-b font-medium text-muted-foreground">
-              <tr>
-                <th scope="col" className="p-3">Billing Month</th>
-                <th scope="col" className="p-3">Channel</th>
-                <th scope="col" className="p-3">Total Units</th>
-                <th scope="col" className="p-3">Total Spend (PKR)</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+          <Table className="text-xs">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Billing Month</TableHead>
+                <TableHead>Channel</TableHead>
+                <TableHead>Total Units</TableHead>
+                <TableHead>Total Spend (PKR)</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {monthlySpend.length === 0 ? (
-                <tr>
-                  <td colSpan={4} className="p-4 text-center text-muted-foreground">
+                <TableRow>
+                  <TableCell colSpan={4} className="text-center text-muted-foreground">
                     No monthly spend data available.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 monthlySpend.map((ms, idx) => (
-                  <tr key={idx} className="hover:bg-muted/20">
-                    <td className="p-3 font-medium">{ms.billing_month}</td>
-                    <td className="p-3 uppercase font-semibold">{ms.channel}</td>
-                    <td className="p-3 font-mono">{ms.total_units}</td>
-                    <td className="p-3 font-mono font-bold text-foreground">
+                  <TableRow key={idx}>
+                    <TableCell className="font-medium">{ms.billing_month}</TableCell>
+                    <TableCell className="uppercase font-semibold">{ms.channel}</TableCell>
+                    <TableCell className="font-mono">{ms.total_units}</TableCell>
+                    <TableCell className="font-mono font-bold text-foreground">
                       {formatPkr(ms.total_spend_pkr * 100)}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
     </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { pkr } from '@/lib/rpc-action';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -183,30 +184,30 @@ export function RunsDesk({ initialRuns, campuses, selectedCampusId }: Props) {
       {/* Runs Table */}
       <div className="rounded-xl border border-border bg-card overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-border bg-muted/75 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                <th scope="col" className="py-3.5 px-4">Period Month</th>
-                <th scope="col" className="py-3.5 px-4">Campus</th>
-                <th scope="col" className="py-3.5 px-4">Staff Count</th>
-                <th scope="col" className="py-3.5 px-4">Total Gross</th>
-                <th scope="col" className="py-3.5 px-4">Deductions</th>
-                <th scope="col" className="py-3.5 px-4">Net Disbursable</th>
-                <th scope="col" className="py-3.5 px-4">Status</th>
-                <th scope="col" className="py-3.5 px-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border text-sm">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Period Month</TableHead>
+                <TableHead>Campus</TableHead>
+                <TableHead>Staff Count</TableHead>
+                <TableHead>Total Gross</TableHead>
+                <TableHead>Deductions</TableHead>
+                <TableHead>Net Disbursable</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="text-sm">
               {runs.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="py-8 text-center text-muted-foreground">
+                <TableRow>
+                  <TableCell colSpan={8} className="py-8 text-center text-muted-foreground">
                     No payroll runs generated yet. Click &quot;Generate Payroll Run&quot; to compute this month&apos;s salaries.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 runs.map((r) => (
-                  <tr key={r.id} className="hover:bg-muted/50 transition-colors">
-                    <td className="py-3.5 px-4 font-semibold text-foreground">
+                  <TableRow key={r.id}>
+                    <TableCell className="font-semibold text-foreground">
                       <div className="flex items-center gap-1.5 font-mono">
                         <Calendar className="w-4 h-4 text-info" />
                         {new Date(r.period_month).toLocaleDateString('en-PK', {
@@ -214,26 +215,26 @@ export function RunsDesk({ initialRuns, campuses, selectedCampusId }: Props) {
                           year: 'numeric',
                         })}
                       </div>
-                    </td>
-                    <td className="py-3.5 px-4 text-muted-foreground">
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
                       {r.campus_name}
-                    </td>
-                    <td className="py-3.5 px-4">
+                    </TableCell>
+                    <TableCell>
                       <div className="flex items-center gap-1 text-foreground font-medium">
                         <Users className="w-3.5 h-3.5 text-muted-foreground" />
                         {r.employee_count}
                       </div>
-                    </td>
-                    <td className="py-3.5 px-4 font-medium text-foreground">
+                    </TableCell>
+                    <TableCell className="font-medium text-foreground">
                       {formatPkr(r.total_gross_paisa)}
-                    </td>
-                    <td className="py-3.5 px-4 text-destructive">
+                    </TableCell>
+                    <TableCell className="text-destructive">
                       {formatPkr(r.total_deductions_paisa)}
-                    </td>
-                    <td className="py-3.5 px-4 font-bold text-success">
+                    </TableCell>
+                    <TableCell className="font-bold text-success">
                       {formatPkr(r.total_net_paisa)}
-                    </td>
-                    <td className="py-3.5 px-4">
+                    </TableCell>
+                    <TableCell>
                       {getStatusBadge(r.status, !!r.approved_at)}
                       {r.status === 'paid' && r.paid_on && (
                         <p className="mt-1 text-xs text-muted-foreground" data-testid={`run-paid-on-${r.id}`}>
@@ -241,8 +242,8 @@ export function RunsDesk({ initialRuns, campuses, selectedCampusId }: Props) {
                           {r.payment_reference ? ` · ${r.payment_reference}` : ''}
                         </p>
                       )}
-                    </td>
-                    <td className="py-3.5 px-4 text-right">
+                    </TableCell>
+                    <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-1.5">
                         {r.status === 'draft' && (
                           <Button
@@ -307,12 +308,12 @@ export function RunsDesk({ initialRuns, campuses, selectedCampusId }: Props) {
                           </Button>
                         </Link>
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </div>
 

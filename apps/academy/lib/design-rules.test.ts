@@ -107,6 +107,16 @@ describe('screens follow the house rules', () => {
     expect(hits(RAW, tokensOnly)).toEqual([]);
   });
 
+  it('builds a list with the shared Table, in the areas moved over to it', () => {
+    // <Table>, <TableHead>, <TableCell>... give every list the same spacing, header style and row
+    // hover (components/ui/table.tsx). These areas have been moved over; a hand-built <table> in
+    // one of them is drift. Add an area here once its tables are moved (the recipe is in
+    // docs/lists-forms-and-design.md, Not done yet).
+    const MOVED = ['app/(app)/payroll/', 'app/(app)/communication/'];
+    const moved = (_line: string, file: string) => MOVED.some((area) => file.startsWith(area));
+    expect(hits(/<(?:table|thead|tbody|tr|th|td)[\s>]/, moved)).toEqual([]);
+  });
+
   it('says whose GR number it is before a form is sent', () => {
     // A box for a student's GR number is <StudentGrInput> (or type 'student' in a SpecForm), which
     // names the student as the number is typed. A plain text box would let a mistyped number reach

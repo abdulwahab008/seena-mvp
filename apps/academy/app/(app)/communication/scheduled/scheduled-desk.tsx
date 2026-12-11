@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import React, { useState, useTransition, useMemo } from 'react';
 import {
   Clock,
@@ -520,27 +521,27 @@ export function ScheduledDesk({ initialData }: Props) {
       {activeTab === 'campaigns' && (
         <div className="rounded-xl border border-border/60 bg-card overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-border bg-muted/40 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                <tr>
-                  <th scope="col" className="px-5 py-3.5">Campaign Title</th>
-                  <th scope="col" className="px-5 py-3.5">Audience Segment</th>
-                  <th scope="col" className="px-5 py-3.5">Channel</th>
-                  <th scope="col" className="px-5 py-3.5">Scheduled (PKT)</th>
-                  <th scope="col" className="px-5 py-3.5">Status</th>
-                  <th scope="col" className="px-5 py-3.5">Deferred Resumption</th>
-                  <th scope="col" className="px-5 py-3.5 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/50">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Campaign Title</TableHead>
+                  <TableHead>Audience Segment</TableHead>
+                  <TableHead>Channel</TableHead>
+                  <TableHead>Scheduled (PKT)</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Deferred Resumption</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {data.campaigns.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className="px-5 py-12 text-center text-muted-foreground">
+                  <TableRow>
+                    <TableCell colSpan={7} className="py-12 text-center text-muted-foreground">
                       <Clock className="mx-auto h-8 w-8 text-muted-foreground/50 mb-2" />
                       <p className="font-medium text-foreground">No scheduled campaigns yet</p>
                       <p className="text-xs">Schedule a campaign to evaluate automated quiet hours protection.</p>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ) : (
                   data.campaigns.map((c) => {
                     const scheduledDate = new Date(c.scheduled_at).toLocaleString('en-PK', {
@@ -557,8 +558,8 @@ export function ScheduledDesk({ initialData }: Props) {
                       : '—';
 
                     return (
-                      <tr key={c.id} className="hover:bg-muted/30 transition-colors">
-                        <td className="px-5 py-4">
+                      <TableRow key={c.id}>
+                        <TableCell>
                           <div className="flex items-center gap-2">
                             <span className="font-medium text-foreground">{c.title}</span>
                             {c.is_emergency && (
@@ -571,8 +572,8 @@ export function ScheduledDesk({ initialData }: Props) {
                           <p className="text-xs text-muted-foreground line-clamp-1 max-w-sm mt-0.5">
                             {c.body}
                           </p>
-                        </td>
-                        <td className="px-5 py-4 text-muted-foreground">
+                        </TableCell>
+                        <TableCell className="text-muted-foreground">
                           {c.segment_name ? (
                             <span className="inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
                               {c.segment_name}
@@ -580,16 +581,16 @@ export function ScheduledDesk({ initialData }: Props) {
                           ) : (
                             <span className="text-xs text-muted-foreground italic">All Campus Students</span>
                           )}
-                        </td>
-                        <td className="px-5 py-4">
+                        </TableCell>
+                        <TableCell>
                           <span className="uppercase text-xs font-semibold tracking-wider text-muted-foreground">
                             {c.channel}
                           </span>
-                        </td>
-                        <td className="px-5 py-4 font-mono text-xs text-foreground">
+                        </TableCell>
+                        <TableCell className="font-mono text-xs text-foreground">
                           {scheduledDate}
-                        </td>
-                        <td className="px-5 py-4">
+                        </TableCell>
+                        <TableCell>
                           {c.status === 'draft' && (
                             <span className="inline-flex items-center rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground">
                               Draft
@@ -623,11 +624,11 @@ export function ScheduledDesk({ initialData }: Props) {
                               Cancelled
                             </span>
                           )}
-                        </td>
-                        <td className="px-5 py-4 font-mono text-xs text-warning/90">
+                        </TableCell>
+                        <TableCell className="font-mono text-xs text-warning/90">
                           {deferredDate}
-                        </td>
-                        <td className="px-5 py-4 text-right">
+                        </TableCell>
+                        <TableCell className="text-right">
                           {c.status === 'draft' && (
                             <span className="inline-flex gap-3">
                               <button
@@ -657,13 +658,13 @@ export function ScheduledDesk({ initialData }: Props) {
                               Cancel
                             </button>
                           )}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     );
                   })
                 )}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </div>
       )}
@@ -687,63 +688,63 @@ export function ScheduledDesk({ initialData }: Props) {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-border bg-muted/40 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                <tr>
-                  <th scope="col" className="px-4 py-3">Campaign</th>
-                  <th scope="col" className="px-4 py-3">Approver Role</th>
-                  <th scope="col" className="px-4 py-3">Documented Bypass Reason</th>
-                  <th scope="col" className="px-4 py-3">Scheduled Time</th>
-                  <th scope="col" className="px-4 py-3">Immediate Dispatch</th>
-                  <th scope="col" className="px-4 py-3">Compliance Verification</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/50">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Campaign</TableHead>
+                  <TableHead>Approver Role</TableHead>
+                  <TableHead>Documented Bypass Reason</TableHead>
+                  <TableHead>Scheduled Time</TableHead>
+                  <TableHead>Immediate Dispatch</TableHead>
+                  <TableHead>Compliance Verification</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {data.bypassLogs.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
+                  <TableRow>
+                    <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
                       No emergency bypasses have been executed. Standard quiet hours strictly enforced.
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ) : (
                   data.bypassLogs.map((log) => (
-                    <tr key={log.id} className="hover:bg-muted/30">
-                      <td className="px-4 py-3.5 font-medium text-foreground">
+                    <TableRow key={log.id}>
+                      <TableCell className="font-medium text-foreground">
                         {log.campaign_title}
-                      </td>
-                      <td className="px-4 py-3.5">
+                      </TableCell>
+                      <TableCell>
                         <span className="inline-flex items-center rounded-md bg-primary/10 border border-primary/20 px-2 py-0.5 text-xs font-medium text-primary capitalize">
                           {log.approver_role}
                         </span>
-                      </td>
-                      <td className="px-4 py-3.5 text-foreground max-w-md">
+                      </TableCell>
+                      <TableCell className="text-foreground max-w-md">
                         <span className="text-destructive font-medium">“{log.bypass_reason}”</span>
-                      </td>
-                      <td className="px-4 py-3.5 font-mono text-xs text-muted-foreground">
+                      </TableCell>
+                      <TableCell className="font-mono text-xs text-muted-foreground">
                         {new Date(log.scheduled_at).toLocaleString('en-PK', {
                           timeZone: 'Asia/Karachi',
                           dateStyle: 'short',
                           timeStyle: 'short',
                         })}
-                      </td>
-                      <td className="px-4 py-3.5 font-mono text-xs text-success">
+                      </TableCell>
+                      <TableCell className="font-mono text-xs text-success">
                         {new Date(log.dispatched_at).toLocaleString('en-PK', {
                           timeZone: 'Asia/Karachi',
                           dateStyle: 'short',
                           timeStyle: 'short',
                         })}
-                      </td>
-                      <td className="px-4 py-3.5">
+                      </TableCell>
+                      <TableCell>
                         <span className="inline-flex items-center gap-1 rounded bg-success/10 border border-success/30 px-2 py-0.5 text-[11px] font-medium text-success">
                           <CheckCircle2 className="h-3 w-3" />
                           PTA Compliant Audit Entry
                         </span>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))
                 )}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </div>
       )}

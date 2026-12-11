@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import * as React from 'react';
 import {
   MessageSquare,
@@ -395,21 +396,21 @@ export function WhatsAppComplianceDesk({ initialData, testTools = false }: { ini
 
           <div className="rounded-lg border bg-card overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b bg-muted/40 text-left font-medium text-muted-foreground">
-                    <th scope="col" className="p-3">Parent phone</th>
-                    <th scope="col" className="p-3">Session Window Status</th>
-                    <th scope="col" className="p-3">Window Opened At</th>
-                    <th scope="col" className="p-3">Window Expires At</th>
-                    <th scope="col" className="p-3">Time Remaining</th>
-                    <th scope="col" className="p-3 text-right">Quick Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Parent phone</TableHead>
+                    <TableHead>Session Window Status</TableHead>
+                    <TableHead>Window Opened At</TableHead>
+                    <TableHead>Window Expires At</TableHead>
+                    <TableHead>Time Remaining</TableHead>
+                    <TableHead className="text-right">Quick Action</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {filteredWindows.length === 0 ? (
-                    <tr>
-                      <td colSpan={6} className="p-8 text-center text-muted-foreground">
+                    <TableRow>
+                      <TableCell colSpan={6} className="text-center text-muted-foreground">
                         <div className="flex flex-col items-center justify-center gap-2">
                           <Clock className="h-8 w-8 text-muted-foreground/50" />
                           <p>No WhatsApp session windows found.</p>
@@ -427,8 +428,8 @@ export function WhatsAppComplianceDesk({ initialData, testTools = false }: { ini
                             </>
                           )}
                         </div>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ) : (
                     filteredWindows.map((win) => {
                       const now = new Date();
@@ -439,9 +440,9 @@ export function WhatsAppComplianceDesk({ initialData, testTools = false }: { ini
                       const minutesLeft = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
 
                       return (
-                        <tr key={win.id} className="hover:bg-muted/30">
-                          <td className="p-3 font-mono font-medium">{win.msisdn}</td>
-                          <td className="p-3">
+                        <TableRow key={win.id}>
+                          <TableCell className="font-mono font-medium">{win.msisdn}</TableCell>
+                          <TableCell>
                             {isActive ? (
                               <Badge variant="success" dot className="font-medium">
                                 Active 24h Window
@@ -451,14 +452,14 @@ export function WhatsAppComplianceDesk({ initialData, testTools = false }: { ini
                                 Window Closed
                               </Badge>
                             )}
-                          </td>
-                          <td className="p-3 text-xs text-muted-foreground">
+                          </TableCell>
+                          <TableCell className="text-xs text-muted-foreground">
                             {formatDateTimePk(win.window_opened_at)}
-                          </td>
-                          <td className="p-3 text-xs text-muted-foreground">
+                          </TableCell>
+                          <TableCell className="text-xs text-muted-foreground">
                             {formatDateTimePk(expiry)}
-                          </td>
-                          <td className="p-3">
+                          </TableCell>
+                          <TableCell>
                             {isActive ? (
                               <span className="font-medium text-success text-xs">
                                 {hoursLeft}h {minutesLeft}m remaining
@@ -468,8 +469,8 @@ export function WhatsAppComplianceDesk({ initialData, testTools = false }: { ini
                                 Expired (SMS Fallback required)
                               </span>
                             )}
-                          </td>
-                          <td className="p-3 text-right">
+                          </TableCell>
+                          <TableCell className="text-right">
                             <Button
                               variant="ghost"
                               size="sm"
@@ -481,13 +482,13 @@ export function WhatsAppComplianceDesk({ initialData, testTools = false }: { ini
                             >
                               Renew Window
                             </Button>
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       );
                     })
                   )}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           </div>
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -317,49 +318,49 @@ export function OutboxDesk({
       {/* Table */}
       <div className="rounded-md border bg-card shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b bg-muted/30 text-xs font-semibold text-muted-foreground uppercase">
-              <tr>
-                <th scope="col" className="px-4 py-3">Scheduled / Created</th>
-                <th scope="col" className="px-4 py-3">Channel</th>
-                <th scope="col" className="px-4 py-3">Recipient</th>
-                <th scope="col" className="px-4 py-3">Message Body</th>
-                <th scope="col" className="px-4 py-3">Status</th>
-                <th scope="col" className="px-4 py-3">Attempts</th>
-                <th scope="col" className="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Scheduled / Created</TableHead>
+                <TableHead>Channel</TableHead>
+                <TableHead>Recipient</TableHead>
+                <TableHead>Message Body</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Attempts</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {filteredMessages.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">
+                <TableRow>
+                  <TableCell colSpan={7} className="py-8 text-center text-muted-foreground">
                     No messages found matching current filter.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 filteredMessages.map((m) => (
-                  <tr key={m.id} className="hover:bg-muted/20">
-                    <td className="px-4 py-3 whitespace-nowrap text-xs text-muted-foreground">
+                  <TableRow key={m.id}>
+                    <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
                       {formatTimePk(m.created_at, true)}
                       <div className="text-[10px] text-muted-foreground/70">
                         {formatDatePk(m.created_at)}
                       </div>
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">
                       <span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold uppercase bg-muted text-foreground">
                         {m.channel}
                       </span>
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap font-medium text-foreground">
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap font-medium text-foreground">
                       {m.recipient_phone || m.recipient_email || '—'}
                       <div className="text-xs text-muted-foreground capitalize">
                         {m.recipient_type}
                       </div>
-                    </td>
-                    <td className="px-4 py-3 max-w-xs truncate text-muted-foreground" title={m.body}>
+                    </TableCell>
+                    <TableCell className="max-w-xs truncate text-muted-foreground" title={m.body}>
                       {m.body}
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">
                       <span
                         className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${
                           m.status === 'delivered'
@@ -382,11 +383,11 @@ export function OutboxDesk({
                           {outboxNote(m)}
                         </div>
                       )}
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap text-xs text-muted-foreground">
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
                       {m.attempts?.length || 0} attempt(s)
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap text-right">
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-right">
                       <Button
                         variant="ghost"
                         size="sm"
@@ -395,12 +396,12 @@ export function OutboxDesk({
                       >
                         Inspect
                       </Button>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </div>
 

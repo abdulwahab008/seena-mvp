@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import React, { useState, useTransition, useEffect } from 'react';
 import {
   Zap,
@@ -344,25 +345,25 @@ export function TriggerRulesDesk({ initialData }: Props) {
       {activeTab === 'rules' && (
         <div className="rounded-xl border border-border/60 bg-card overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-border bg-muted/40 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                <tr>
-                  <th scope="col" className="px-5 py-3.5">Rule Name</th>
-                  <th scope="col" className="px-5 py-3.5">Event</th>
-                  <th scope="col" className="px-5 py-3.5">Condition & Schedule</th>
-                  <th scope="col" className="px-5 py-3.5">Channel</th>
-                  <th scope="col" className="px-5 py-3.5">Status</th>
-                  <th scope="col" className="px-5 py-3.5">Last Evaluated</th>
-                  <th scope="col" className="px-5 py-3.5 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/50">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Rule Name</TableHead>
+                  <TableHead>Event</TableHead>
+                  <TableHead>Condition & Schedule</TableHead>
+                  <TableHead>Channel</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Last Evaluated</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {data.rules.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className="px-5 py-12 text-center text-muted-foreground">
+                  <TableRow>
+                    <TableCell colSpan={7} className="py-12 text-center text-muted-foreground">
                       No trigger rules defined. Click &quot;New Trigger Rule&quot; to automate notifications.
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ) : (
                   data.rules.map((rule) => {
                     const conditionSummary =
@@ -373,14 +374,14 @@ export function TriggerRulesDesk({ initialData }: Props) {
                         : JSON.stringify(rule.condition);
 
                     return (
-                      <tr key={rule.id} className="hover:bg-muted/30 transition-colors">
-                        <td className="px-5 py-4">
+                      <TableRow key={rule.id}>
+                        <TableCell>
                           <div className="font-medium text-foreground">{rule.name}</div>
                           {rule.description && (
                             <p className="text-xs text-muted-foreground line-clamp-1">{rule.description}</p>
                           )}
-                        </td>
-                        <td className="px-5 py-4">
+                        </TableCell>
+                        <TableCell>
                           <span
                             className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium ${
                               rule.event_type === 'attendance_absent'
@@ -392,14 +393,14 @@ export function TriggerRulesDesk({ initialData }: Props) {
                             {rule.event_type === 'fee_challan_overdue' && <Calendar className="h-3 w-3" />}
                             {rule.event_type}
                           </span>
-                        </td>
-                        <td className="px-5 py-4 font-mono text-xs text-muted-foreground">
+                        </TableCell>
+                        <TableCell className="font-mono text-xs text-muted-foreground">
                           {conditionSummary}
-                        </td>
-                        <td className="px-5 py-4 uppercase text-xs font-semibold text-muted-foreground">
+                        </TableCell>
+                        <TableCell className="uppercase text-xs font-semibold text-muted-foreground">
                           {rule.channel}
-                        </td>
-                        <td className="px-5 py-4">
+                        </TableCell>
+                        <TableCell>
                           <button
                             type="button"
                             onClick={() => handleToggle(rule.id, rule.is_enabled)}
@@ -412,13 +413,13 @@ export function TriggerRulesDesk({ initialData }: Props) {
                             <Power className="h-3 w-3" />
                             {rule.is_enabled ? 'Active' : 'Disabled'}
                           </button>
-                        </td>
-                        <td className="px-5 py-4 font-mono text-xs text-muted-foreground">
+                        </TableCell>
+                        <TableCell className="font-mono text-xs text-muted-foreground">
                           {rule.last_evaluated_at
                             ? formatTimePk(rule.last_evaluated_at)
                             : '—'}
-                        </td>
-                        <td className="px-5 py-4 text-right">
+                        </TableCell>
+                        <TableCell className="text-right">
                           <button
                             type="button"
                             onClick={() => handleDelete(rule.id)}
@@ -426,13 +427,13 @@ export function TriggerRulesDesk({ initialData }: Props) {
                           >
                             Delete
                           </button>
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     );
                   })
                 )}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </div>
       )}
@@ -456,33 +457,33 @@ export function TriggerRulesDesk({ initialData }: Props) {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-border bg-muted/40 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                <tr>
-                  <th scope="col" className="px-4 py-3">Rule</th>
-                  <th scope="col" className="px-4 py-3">Deduplication Key (fire_key)</th>
-                  <th scope="col" className="px-4 py-3">Status</th>
-                  <th scope="col" className="px-4 py-3">Fired At</th>
-                  <th scope="col" className="px-4 py-3">Audit Details / Skip Reason</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/50">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Rule</TableHead>
+                  <TableHead>Deduplication Key (fire_key)</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Fired At</TableHead>
+                  <TableHead>Audit Details / Skip Reason</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {data.fires.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
+                  <TableRow>
+                    <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
                       No trigger fires recorded yet. Mark student attendance as absent or run overdue evaluation to observe automatic fire logging.
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ) : (
                   data.fires.map((f) => (
-                    <tr key={f.id} className="hover:bg-muted/30">
-                      <td className="px-4 py-3.5 font-medium text-foreground">
+                    <TableRow key={f.id}>
+                      <TableCell className="font-medium text-foreground">
                         {f.rule_name}
-                      </td>
-                      <td className="px-4 py-3.5 font-mono text-xs text-foreground">
+                      </TableCell>
+                      <TableCell className="font-mono text-xs text-foreground">
                         {f.fire_key}
-                      </td>
-                      <td className="px-4 py-3.5">
+                      </TableCell>
+                      <TableCell>
                         {f.status === 'pending' && (
                           <span className="inline-flex items-center rounded-full bg-warning/10 border border-warning/30 px-2 py-0.5 text-xs font-medium text-warning">
                             Pending Enqueue
@@ -505,11 +506,11 @@ export function TriggerRulesDesk({ initialData }: Props) {
                             Skipped
                           </span>
                         )}
-                      </td>
-                      <td className="px-4 py-3.5 font-mono text-xs text-muted-foreground">
+                      </TableCell>
+                      <TableCell className="font-mono text-xs text-muted-foreground">
                         {formatTimePk(f.fired_at, true)}
-                      </td>
-                      <td className="px-4 py-3.5 text-xs text-muted-foreground">
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground">
                         {f.skip_reason ? (
                           <span className="text-destructive font-medium">{f.skip_reason}</span>
                         ) : f.enqueued_message_id ? (
@@ -517,12 +518,12 @@ export function TriggerRulesDesk({ initialData }: Props) {
                         ) : (
                           'Waiting for batch dispatch'
                         )}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))
                 )}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </div>
       )}

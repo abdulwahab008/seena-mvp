@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import React, { useState } from 'react';
 import {
   Route,
@@ -392,42 +393,42 @@ export function FallbackChainsDesk({
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left">
-              <thead className="bg-muted/30 text-muted-foreground font-semibold border-b border-border">
-                <tr>
-                  <th scope="col" className="p-3">Recipient</th>
-                  <th scope="col" className="p-3">Class</th>
-                  <th scope="col" className="p-3">Attempt Progression (Hops)</th>
-                  <th scope="col" className="p-3">Final Status</th>
-                  <th scope="col" className="p-3">Cost Ledger (Paisa)</th>
-                  <th scope="col" className="p-3">Dispatched</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
+            <Table className="text-xs">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Recipient</TableHead>
+                  <TableHead>Class</TableHead>
+                  <TableHead>Attempt Progression (Hops)</TableHead>
+                  <TableHead>Final Status</TableHead>
+                  <TableHead>Cost Ledger (Paisa)</TableHead>
+                  <TableHead>Dispatched</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {escalations.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="p-6 text-center text-muted-foreground">
+                  <TableRow>
+                    <TableCell colSpan={6} className="text-center text-muted-foreground">
                       No fallback routing messages recorded yet.
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ) : (
                   escalations.map((msg) => {
                     const totalCost = msg.costs.reduce((sum, c) => sum + c.cost_paisa, 0);
 
                     return (
-                      <tr key={msg.id} className="hover:bg-muted/20">
-                        <td className="p-3 font-mono font-medium">
+                      <TableRow key={msg.id}>
+                        <TableCell className="font-mono font-medium">
                           {msg.recipient_phone || 'N/A'}
                           <div className="text-[10px] text-muted-foreground capitalize">
                             {msg.recipient_type}
                           </div>
-                        </td>
-                        <td className="p-3">
+                        </TableCell>
+                        <TableCell>
                           <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-muted uppercase">
                             {msg.message_class}
                           </span>
-                        </td>
-                        <td className="p-3">
+                        </TableCell>
+                        <TableCell>
                           <div className="flex items-center gap-1.5 flex-wrap">
                             {msg.attempts.map((att, aIdx) => (
                               <React.Fragment key={att.id}>
@@ -455,8 +456,8 @@ export function FallbackChainsDesk({
                               </React.Fragment>
                             ))}
                           </div>
-                        </td>
-                        <td className="p-3">
+                        </TableCell>
+                        <TableCell>
                           <span
                             className={`px-2 py-0.5 rounded-full font-semibold text-[10px] ${
                               msg.final_status === 'delivered'
@@ -470,8 +471,8 @@ export function FallbackChainsDesk({
                           >
                             {msg.final_status || msg.status}
                           </span>
-                        </td>
-                        <td className="p-3">
+                        </TableCell>
+                        <TableCell>
                           <div className="font-mono font-semibold flex items-center gap-1">
                             <Coins className="w-3 h-3 text-warning" />
                             {totalCost} paisa ({(totalCost / 100).toFixed(2)} PKR)
@@ -479,16 +480,16 @@ export function FallbackChainsDesk({
                           <div className="text-[10px] text-muted-foreground">
                             {msg.costs.length} billable attempts
                           </div>
-                        </td>
-                        <td className="p-3 text-[11px] text-muted-foreground">
+                        </TableCell>
+                        <TableCell className="text-[11px] text-muted-foreground">
                           {formatTimePk(msg.created_at)}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     );
                   })
                 )}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </div>
       )}
@@ -516,41 +517,41 @@ export function FallbackChainsDesk({
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left">
-              <thead className="bg-muted/30 text-muted-foreground font-semibold border-b border-border">
-                <tr>
-                  <th scope="col" className="p-3">Recipient Identifier</th>
-                  <th scope="col" className="p-3">Suppressed Channel</th>
-                  <th scope="col" className="p-3">Reason / Source</th>
-                  <th scope="col" className="p-3">Opted-Out Date</th>
-                  <th scope="col" className="p-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
+            <Table className="text-xs">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Recipient Identifier</TableHead>
+                  <TableHead>Suppressed Channel</TableHead>
+                  <TableHead>Reason / Source</TableHead>
+                  <TableHead>Opted-Out Date</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {optOuts.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="p-6 text-center text-muted-foreground">
+                  <TableRow>
+                    <TableCell colSpan={5} className="text-center text-muted-foreground">
                       No active opt-out records found. All recipients receive notifications on all configured channels.
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ) : (
                   optOuts.map((o) => (
-                    <tr key={o.id} className="hover:bg-muted/20">
-                      <td className="p-3 font-mono font-medium">
+                    <TableRow key={o.id}>
+                      <TableCell className="font-mono font-medium">
                         {o.recipient_phone || o.recipient_email || 'N/A'}
-                      </td>
-                      <td className="p-3">
+                      </TableCell>
+                      <TableCell>
                         <span className="px-2 py-0.5 rounded font-mono uppercase text-[10px] bg-destructive-muted text-destructive font-bold">
                           {o.channel}
                         </span>
-                      </td>
-                      <td className="p-3 text-muted-foreground">
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
                         {o.reason || 'Requested by parent'}
-                      </td>
-                      <td className="p-3 text-muted-foreground font-mono">
+                      </TableCell>
+                      <TableCell className="text-muted-foreground font-mono">
                         {formatDatePk(o.opted_out_at)}
-                      </td>
-                      <td className="p-3 text-right">
+                      </TableCell>
+                      <TableCell className="text-right">
                         <Button
                           size="sm"
                           variant="ghost"
@@ -559,12 +560,12 @@ export function FallbackChainsDesk({
                         >
                           <Trash2 className="w-3 h-3 mr-1" /> Unblock
                         </Button>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))
                 )}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </div>
       )}

@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { pkr } from '@/lib/rpc-action';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -165,29 +166,29 @@ export function ComponentsDesk({ initialComponents }: Props) {
       {/* Components Table */}
       <div className="rounded-xl border border-border bg-card overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-border bg-muted/75 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                <th scope="col" className="py-3.5 px-4">Code & Name</th>
-                <th scope="col" className="py-3.5 px-4">Type</th>
-                <th scope="col" className="py-3.5 px-4">Formula / Calculation</th>
-                <th scope="col" className="py-3.5 px-4">Taxability</th>
-                <th scope="col" className="py-3.5 px-4">Absence Proration</th>
-                <th scope="col" className="py-3.5 px-4">Effective Date</th>
-                <th scope="col" className="py-3.5 px-4 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border text-sm">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Code & Name</TableHead>
+                <TableHead>Type</TableHead>
+                <TableHead>Formula / Calculation</TableHead>
+                <TableHead>Taxability</TableHead>
+                <TableHead>Absence Proration</TableHead>
+                <TableHead>Effective Date</TableHead>
+                <TableHead className="text-right">Action</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="text-sm">
               {components.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="py-8 text-center text-muted-foreground">
+                <TableRow>
+                  <TableCell colSpan={7} className="py-8 text-center text-muted-foreground">
                     No salary components configured yet. Default templates will be automatically applied on first payroll run.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 components.map((c) => (
-                  <tr key={c.id} className="hover:bg-muted/50 transition-colors">
-                    <td className="py-3.5 px-4 font-medium text-foreground">
+                  <TableRow key={c.id}>
+                    <TableCell className="font-medium text-foreground">
                       <div className="flex items-center gap-2">
                         <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded bg-muted text-foreground">
                           {c.code}
@@ -199,11 +200,11 @@ export function ComponentsDesk({ initialComponents }: Props) {
                           </span>
                         )}
                       </div>
-                    </td>
-                    <td className="py-3.5 px-4">
+                    </TableCell>
+                    <TableCell>
                       {getTypeBadge(c.component_type)}
-                    </td>
-                    <td className="py-3.5 px-4 text-muted-foreground">
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
                       {c.calc_method === 'fixed_paisa' ? (
                         <span>{formatPkr(c.calc_value_paisa)} <span className="text-xs text-muted-foreground">(Fixed)</span></span>
                       ) : c.calc_method === 'pct_of_basic' ? (
@@ -217,8 +218,8 @@ export function ComponentsDesk({ initialComponents }: Props) {
                           {c.calc_pct}% of Gross
                         </span>
                       )}
-                    </td>
-                    <td className="py-3.5 px-4">
+                    </TableCell>
+                    <TableCell>
                       {c.is_taxable ? (
                         <div className="flex items-center gap-1.5 text-foreground">
                           <CheckCircle className="w-4 h-4 text-warning" />
@@ -233,8 +234,8 @@ export function ComponentsDesk({ initialComponents }: Props) {
                           <span>Exempt</span>
                         </div>
                       )}
-                    </td>
-                    <td className="py-3.5 px-4">
+                    </TableCell>
+                    <TableCell>
                       {c.prorates_on_absence ? (
                         <Badge variant="outline" className="text-success border-success/30">
                           Prorates
@@ -244,11 +245,11 @@ export function ComponentsDesk({ initialComponents }: Props) {
                           Fixed
                         </Badge>
                       )}
-                    </td>
-                    <td className="py-3.5 px-4 text-muted-foreground font-mono text-xs">
+                    </TableCell>
+                    <TableCell className="text-muted-foreground font-mono text-xs">
                       {c.effective_from}
-                    </td>
-                    <td className="py-3.5 px-4 text-right">
+                    </TableCell>
+                    <TableCell className="text-right">
                       <Button
                         variant="ghost"
                         size="sm"
@@ -258,12 +259,12 @@ export function ComponentsDesk({ initialComponents }: Props) {
                       >
                         <Edit2 className="w-4 h-4" />
                       </Button>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </div>
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import React, { useState } from 'react';
 import {
   createCircularAction,
@@ -325,31 +326,31 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
 
       {/* Circulars List */}
       <div className="rounded-lg border bg-card text-card-foreground shadow-sm overflow-hidden">
-        <table className="w-full text-sm text-left">
-          <thead className="bg-muted/50 text-muted-foreground font-medium border-b text-xs uppercase tracking-wider">
-            <tr>
-              <th scope="col" className="px-4 py-3">Title & Preview</th>
-              <th scope="col" className="px-4 py-3">Target Audience</th>
-              <th scope="col" className="px-4 py-3">Publish Date</th>
-              <th scope="col" className="px-4 py-3">Attachments</th>
-              <th scope="col" className="px-4 py-3">Read Stats</th>
-              <th scope="col" className="px-4 py-3">Status</th>
-              <th scope="col" className="px-4 py-3 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Title & Preview</TableHead>
+              <TableHead>Target Audience</TableHead>
+              <TableHead>Publish Date</TableHead>
+              <TableHead>Attachments</TableHead>
+              <TableHead>Read Stats</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead className="text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {filteredCirculars.length === 0 ? (
-              <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">
+              <TableRow>
+                <TableCell colSpan={7} className="py-8 text-center text-muted-foreground">
                   No circulars found matching the filter criteria.
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ) : (
               filteredCirculars.map((circ) => {
                 const isFuture = new Date(circ.publish_at) > new Date();
                 return (
-                  <tr key={circ.id} className="hover:bg-muted/30 transition-colors">
-                    <td className="px-4 py-3 max-w-xs">
+                  <TableRow key={circ.id}>
+                    <TableCell className="max-w-xs">
                       <div className="font-semibold text-foreground truncate">{circ.title}</div>
                       {circ.body_en && (
                         <div className="text-xs text-muted-foreground line-clamp-1">{circ.body_en}</div>
@@ -359,8 +360,8 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
                           {circ.body_ur}
                         </div>
                       )}
-                    </td>
-                    <td className="px-4 py-3">
+                    </TableCell>
+                    <TableCell>
                       {circ.circular_audience.length === 0 ? (
                         <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-info-muted text-info">
                           All Campus Students
@@ -377,15 +378,15 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
                           ))}
                         </div>
                       )}
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">
                       <div>{formatDatePk(circ.publish_at)}</div>
                       <div className="text-xs text-muted-foreground">
                         {formatTimePk(circ.publish_at)}
                         {isFuture && <span className="ml-1 text-warning font-semibold">(Scheduled)</span>}
                       </div>
-                    </td>
-                    <td className="px-4 py-3">
+                    </TableCell>
+                    <TableCell>
                       {circ.circular_attachment.length > 0 ? (
                         <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-secondary text-secondary-foreground">
                           📎 {circ.circular_attachment.length} files
@@ -393,8 +394,8 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
                       ) : (
                         <span className="text-xs text-muted-foreground">None</span>
                       )}
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">
                       {circ.stats ? (
                         <div className="space-y-1">
                           <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-primary/10 text-primary">
@@ -410,8 +411,8 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
                       ) : (
                         <span className="text-xs text-muted-foreground">—</span>
                       )}
-                    </td>
-                    <td className="px-4 py-3">
+                    </TableCell>
+                    <TableCell>
                       <span
                         className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wider ${
                           circ.status === 'published'
@@ -425,8 +426,8 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
                       >
                         {circ.status}
                       </span>
-                    </td>
-                    <td className="px-4 py-3 text-right">
+                    </TableCell>
+                    <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-2">
                         <Button
                           id={`btn-view-stats-${circ.id}`}
@@ -457,13 +458,13 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
                           </Button>
                         )}
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
       {/* Compose Circular Modal */}

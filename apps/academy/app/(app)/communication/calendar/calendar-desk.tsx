@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import React, { useState } from 'react';
 import {
   createCampusEventAction,
@@ -324,32 +325,32 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
 
       {/* Events List Table */}
       <div className="rounded-lg border bg-card text-card-foreground shadow-sm overflow-hidden">
-        <table className="w-full text-sm text-left">
-          <thead className="bg-muted/50 text-muted-foreground font-medium border-b text-xs uppercase tracking-wider">
-            <tr>
-              <th scope="col" className="px-4 py-3">Event Details</th>
-              <th scope="col" className="px-4 py-3">Type</th>
-              <th scope="col" className="px-4 py-3">Campus Scope</th>
-              <th scope="col" className="px-4 py-3">Date & Time</th>
-              <th scope="col" className="px-4 py-3">Status & Overrides</th>
-              <th scope="col" className="px-4 py-3 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Event Details</TableHead>
+              <TableHead>Type</TableHead>
+              <TableHead>Campus Scope</TableHead>
+              <TableHead>Date & Time</TableHead>
+              <TableHead>Status & Overrides</TableHead>
+              <TableHead className="text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {filteredEvents.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
+              <TableRow>
+                <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
                   No campus events found matching the filter criteria.
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ) : (
               filteredEvents.map((ev, idx) => {
                 const isPast = new Date(ev.starts_at) < new Date();
                 const isRetroactiveHoliday = isPast && ev.event_type === 'holiday';
 
                 return (
-                  <tr key={`${ev.event_id}-${ev.campus_id}-${idx}`} className="hover:bg-muted/30 transition-colors">
-                    <td className="px-4 py-3 max-w-xs">
+                  <TableRow key={`${ev.event_id}-${ev.campus_id}-${idx}`}>
+                    <TableCell className="max-w-xs">
                       <div className="font-semibold text-foreground flex items-center gap-1.5">
                         {ev.title}
                         {ev.hijri_label && (
@@ -361,8 +362,8 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
                       {ev.description && (
                         <div className="text-xs text-muted-foreground truncate">{ev.description}</div>
                       )}
-                    </td>
-                    <td className="px-4 py-3">
+                    </TableCell>
+                    <TableCell>
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold uppercase tracking-wider ${
                           ev.event_type === 'holiday'
@@ -376,13 +377,13 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
                       >
                         {ev.event_type}
                       </span>
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">
                       <div className="font-medium text-foreground">
                         {campusMap.get(ev.campus_id) || 'Campus'}
                       </div>
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap text-xs">
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-xs">
                       <div>
                         {formatDatePk(ev.starts_at)}
                         {toPkDate(new Date(ev.ends_at)) !== toPkDate(new Date(ev.starts_at)) && (
@@ -396,8 +397,8 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
                       <div className="text-muted-foreground">
                         {ev.is_all_day ? 'All Day' : formatTimePk(ev.starts_at)}
                       </div>
-                    </td>
-                    <td className="px-4 py-3">
+                    </TableCell>
+                    <TableCell>
                       <div className="flex flex-col gap-1">
                         {ev.is_override ? (
                           <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-primary-muted text-primary">
@@ -419,8 +420,8 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
                           </span>
                         )}
                       </div>
-                    </td>
-                    <td className="px-4 py-3 text-right">
+                    </TableCell>
+                    <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-1.5">
                         <Button
                           variant="outline"
@@ -449,13 +450,13 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
                           </Button>
                         )}
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
       {/* New Event Modal */}

@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { pkr } from '@/lib/rpc-action';
 import { useState } from 'react';
 import { TaxSlabRow } from '../actions';
@@ -195,32 +196,31 @@ export function TaxSlabsDesk({ initialSlabs }: Props) {
 
         <div className="rounded-xl border border-border bg-card overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-border bg-muted/75 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  <th scope="col" className="py-3.5 px-4 w-16">Slab</th>
-                  <th scope="col" className="py-3.5 px-4">Taxable Annual Income Range</th>
-                  <th scope="col" className="py-3.5 px-4">Fixed Tax (PKR)</th>
-                  <th scope="col" className="py-3.5 px-4">Marginal Tax Rate</th>
-                  <th scope="col" className="py-3.5 px-4">Formula Rule</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border text-sm">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-16">Slab</TableHead>
+                  <TableHead>Taxable Annual Income Range</TableHead>
+                  <TableHead>Fixed Tax (PKR)</TableHead>
+                  <TableHead>Marginal Tax Rate</TableHead>
+                  <TableHead>Formula Rule</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="text-sm">
                 {slabs.map((s) => {
                   const isActive = simResult.activeSlabId === s.id;
                   return (
-                    <tr
+                    <TableRow
                       key={s.id}
                       className={`transition-colors ${
                         isActive
                           ? 'bg-info-muted/70 border-l-4 border-l-info font-medium'
                           : 'hover:bg-muted/50'
-                      }`}
-                    >
-                      <td className="py-3.5 px-4 font-mono text-xs font-semibold text-muted-foreground">
+                      }`}>
+                      <TableCell className="font-mono text-xs font-semibold text-muted-foreground">
                         #{s.sort_order}
-                      </td>
-                      <td className="py-3.5 px-4">
+                      </TableCell>
+                      <TableCell>
                         <div className="flex items-center gap-1.5 font-mono text-xs text-foreground">
                           <span>{formatPkr(s.lower_bound_paisa)}</span>
                           <span className="text-muted-foreground">&rarr;</span>
@@ -231,11 +231,11 @@ export function TaxSlabsDesk({ initialSlabs }: Props) {
                             </Badge>
                           )}
                         </div>
-                      </td>
-                      <td className="py-3.5 px-4 font-medium text-foreground">
+                      </TableCell>
+                      <TableCell className="font-medium text-foreground">
                         {formatPkr(s.fixed_amount_paisa)}
-                      </td>
-                      <td className="py-3.5 px-4">
+                      </TableCell>
+                      <TableCell>
                         {s.rate_pct === 0 ? (
                           <span className="text-success font-semibold">0% (Exempt)</span>
                         ) : (
@@ -243,17 +243,17 @@ export function TaxSlabsDesk({ initialSlabs }: Props) {
                             {s.rate_pct}%
                           </span>
                         )}
-                      </td>
-                      <td className="py-3.5 px-4 text-xs text-muted-foreground">
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground">
                         {s.rate_pct === 0
                           ? 'Zero tax on earnings under 600k PKR'
                           : `${formatPkr(s.fixed_amount_paisa)} + ${s.rate_pct}% of amount exceeding ${formatPkr(s.lower_bound_paisa)}`}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </div>
       </div>

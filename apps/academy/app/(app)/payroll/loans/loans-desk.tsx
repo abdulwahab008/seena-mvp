@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { pkr } from '@/lib/rpc-action';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -174,36 +175,36 @@ export function LoansDesk({ initialLoans, staffList, canDecide }: Props) {
       {/* Loans Table */}
       <div className="rounded-xl border border-border bg-card overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-border bg-muted/75 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                <th scope="col" className="py-3.5 px-4">Staff Member</th>
-                <th scope="col" className="py-3.5 px-4">Type</th>
-                <th scope="col" className="py-3.5 px-4">Principal Amount</th>
-                <th scope="col" className="py-3.5 px-4">Monthly Recovery</th>
-                <th scope="col" className="py-3.5 px-4">Repaid</th>
-                <th scope="col" className="py-3.5 px-4">Outstanding</th>
-                <th scope="col" className="py-3.5 px-4">Status</th>
-                <th scope="col" className="py-3.5 px-4 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border text-sm">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Staff Member</TableHead>
+                <TableHead>Type</TableHead>
+                <TableHead>Principal Amount</TableHead>
+                <TableHead>Monthly Recovery</TableHead>
+                <TableHead>Repaid</TableHead>
+                <TableHead>Outstanding</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Action</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="text-sm">
               {allLoans.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="py-8 text-center text-muted-foreground">
+                <TableRow>
+                  <TableCell colSpan={8} className="py-8 text-center text-muted-foreground">
                     No staff loans or advances recorded.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 allLoans.map((l) => (
-                  <tr key={l.id} className="hover:bg-muted/50 transition-colors" data-testid={`loan-row-${l.id}`}>
-                    <td className="py-3.5 px-4">
+                  <TableRow key={l.id} data-testid={`loan-row-${l.id}`}>
+                    <TableCell>
                       <div>
                         <div className="font-semibold text-foreground">{l.staff_name}</div>
                         <div className="text-xs font-mono text-muted-foreground">{l.employee_code}</div>
                       </div>
-                    </td>
-                    <td className="py-3.5 px-4">
+                    </TableCell>
+                    <TableCell>
                       {l.loan_type === 'salary_advance' ? (
                         <Badge variant="default" className="bg-primary-muted text-primary">
                           Advance
@@ -213,21 +214,21 @@ export function LoansDesk({ initialLoans, staffList, canDecide }: Props) {
                           Term Loan
                         </Badge>
                       )}
-                    </td>
-                    <td className="py-3.5 px-4 font-medium text-foreground">
+                    </TableCell>
+                    <TableCell className="font-medium text-foreground">
                       {formatPkr(l.principal_paisa)}
-                    </td>
-                    <td className="py-3.5 px-4 text-muted-foreground">
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
                       {formatPkr(l.installment_paisa)}
                       <span className="text-xs text-muted-foreground">/mo</span>
-                    </td>
-                    <td className="py-3.5 px-4 text-success font-medium">
+                    </TableCell>
+                    <TableCell className="text-success font-medium">
                       {formatPkr(l.total_repaid_paisa)}
-                    </td>
-                    <td className="py-3.5 px-4 font-bold text-foreground">
+                    </TableCell>
+                    <TableCell className="font-bold text-foreground">
                       {formatPkr(l.outstanding_paisa)}
-                    </td>
-                    <td className="py-3.5 px-4">
+                    </TableCell>
+                    <TableCell>
                       {l.status === 'closed' ? (
                         <Badge variant="outline" className="text-muted-foreground border-border">
                           Closed
@@ -249,8 +250,8 @@ export function LoansDesk({ initialLoans, staffList, canDecide }: Props) {
                       ) : (
                         <Badge variant="default">{l.status}</Badge>
                       )}
-                    </td>
-                    <td className="py-3.5 px-4 text-right">
+                    </TableCell>
+                    <TableCell className="text-right">
                       {l.status === 'pending' && canDecide && rejectingId !== l.id && (
                         <span className="inline-flex gap-2">
                           <Button size="sm" className="h-8 text-xs" disabled={isPending} onClick={() => decide(l, true)} data-testid={`loan-approve-${l.id}`}>
@@ -311,12 +312,12 @@ export function LoansDesk({ initialLoans, staffList, canDecide }: Props) {
                           Payoff
                         </Button>
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </div>
 

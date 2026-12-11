@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { pkr } from '@/lib/rpc-action';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -99,28 +100,28 @@ export function StructuresDesk({ initialStructures, staffList, payScales }: Prop
       {/* Structures Table */}
       <div className="rounded-xl border border-border bg-card overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-border bg-muted/75 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                <th scope="col" className="py-3.5 px-4">Employee</th>
-                <th scope="col" className="py-3.5 px-4">Basic Salary</th>
-                <th scope="col" className="py-3.5 px-4">Effective Validity Window</th>
-                <th scope="col" className="py-3.5 px-4">Component Overrides</th>
-                <th scope="col" className="py-3.5 px-4">Status</th>
-                <th scope="col" className="py-3.5 px-4">Approval</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border text-sm">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Employee</TableHead>
+                <TableHead>Basic Salary</TableHead>
+                <TableHead>Effective Validity Window</TableHead>
+                <TableHead>Component Overrides</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Approval</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="text-sm">
               {filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="py-8 text-center text-muted-foreground">
+                <TableRow>
+                  <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
                     No employee salary structures found. Click &quot;Assign / Revise Salary Structure&quot; to configure compensation.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 filtered.map((s) => (
-                  <tr key={s.id} className="hover:bg-muted/50 transition-colors">
-                    <td className="py-3.5 px-4">
+                  <TableRow key={s.id}>
+                    <TableCell>
                       <div>
                         <div className="font-semibold text-foreground flex items-center gap-2">
                           <UserCheck className="w-4 h-4 text-info" />
@@ -128,24 +129,24 @@ export function StructuresDesk({ initialStructures, staffList, payScales }: Prop
                         </div>
                         <div className="text-xs font-mono text-muted-foreground">{s.employee_code}</div>
                       </div>
-                    </td>
-                    <td className="py-3.5 px-4">
+                    </TableCell>
+                    <TableCell>
                       <div className="font-semibold text-foreground flex items-center gap-1">
                         <DollarSign className="w-3.5 h-3.5 text-success" />
                         {formatPkr(s.basic_paisa)}
                         <span className="text-xs font-normal text-muted-foreground">/mo</span>
                       </div>
                       {s.pay_scale_code && <div className="text-xs text-muted-foreground">{s.pay_scale_code}</div>}
-                    </td>
-                    <td className="py-3.5 px-4">
+                    </TableCell>
+                    <TableCell>
                       <div className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
                         <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
                         <span>{s.start_date}</span>
                         <span className="text-muted-foreground">&rarr;</span>
                         <span>{s.end_date || 'Open-ended'}</span>
                       </div>
-                    </td>
-                    <td className="py-3.5 px-4">
+                    </TableCell>
+                    <TableCell>
                       {Object.keys(s.component_overrides || {}).length > 0 ? (
                         <div className="flex flex-wrap gap-1">
                           {Object.entries(s.component_overrides).map(([k, v]) => (
@@ -157,15 +158,15 @@ export function StructuresDesk({ initialStructures, staffList, payScales }: Prop
                       ) : (
                         <span className="text-xs text-muted-foreground italic">Standard catalog formulas</span>
                       )}
-                    </td>
-                    <td className="py-3.5 px-4">
+                    </TableCell>
+                    <TableCell>
                       {!s.end_date || new Date(s.end_date) >= new Date() ? (
                         <Badge variant="default" className="bg-success">Active</Badge>
                       ) : (
                         <Badge variant="outline" className="text-muted-foreground">Expired</Badge>
                       )}
-                    </td>
-                    <td className="py-3.5 px-4 text-xs text-muted-foreground">
+                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground">
                       {s.approved_at ? (
                         <div className="flex items-center gap-1 text-success">
                           <CheckCircle2 className="w-3.5 h-3.5" />
@@ -174,12 +175,12 @@ export function StructuresDesk({ initialStructures, staffList, payScales }: Prop
                       ) : (
                         <span className="text-warning">Draft</span>
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </div>
 

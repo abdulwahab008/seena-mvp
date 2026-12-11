@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { pkr } from '@/lib/rpc-action';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -263,34 +264,34 @@ export function RunDetailDesk({ run, lines }: Props) {
       {/* Employee Lines Table */}
       <div className="rounded-xl border border-border bg-card overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[880px] text-left border-collapse">
-            <thead>
-              <tr className="border-b border-border bg-muted/75 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                <th scope="col" className="py-3.5 px-4">Staff Member</th>
-                <th scope="col" className="py-3.5 px-4">Basic</th>
-                <th scope="col" className="py-3.5 px-4">Unpaid Days</th>
-                <th scope="col" className="py-3.5 px-4">Gross Pay</th>
-                <th scope="col" className="py-3.5 px-4">Attendance Ded.</th>
-                <th scope="col" className="py-3.5 px-4">Tax Withheld</th>
-                <th scope="col" className="py-3.5 px-4">Loan Recovery</th>
-                <th scope="col" className="py-3.5 px-4">Other Ded.</th>
-                <th scope="col" className="py-3.5 px-4">Net Salary</th>
-                <th scope="col" className="py-3.5 px-4 text-right">Payslip</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border text-sm">
+          <Table className="min-w-[880px]">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Staff Member</TableHead>
+                <TableHead>Basic</TableHead>
+                <TableHead>Unpaid Days</TableHead>
+                <TableHead>Gross Pay</TableHead>
+                <TableHead>Attendance Ded.</TableHead>
+                <TableHead>Tax Withheld</TableHead>
+                <TableHead>Loan Recovery</TableHead>
+                <TableHead>Other Ded.</TableHead>
+                <TableHead>Net Salary</TableHead>
+                <TableHead className="text-right">Payslip</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="text-sm">
               {lines.map((l) => (
-                <tr key={l.id} className="hover:bg-muted/50 transition-colors">
-                  <td className="py-3.5 px-4">
+                <TableRow key={l.id}>
+                  <TableCell>
                     <div>
                       <div className="font-semibold text-foreground">{l.staff_name}</div>
                       <div className="text-xs font-mono text-muted-foreground">{l.employee_code}</div>
                     </div>
-                  </td>
-                  <td className="py-3.5 px-4 text-muted-foreground">
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">
                     {formatPkr(l.basic_paisa)}
-                  </td>
-                  <td className="py-3.5 px-4">
+                  </TableCell>
+                  <TableCell>
                     {l.unpaid_days > 0 ? (
                       <Badge variant="destructive" className="font-mono text-xs">
                         {l.unpaid_days} d
@@ -298,26 +299,26 @@ export function RunDetailDesk({ run, lines }: Props) {
                     ) : (
                       <span className="text-xs text-muted-foreground font-mono">0</span>
                     )}
-                  </td>
-                  <td className="py-3.5 px-4 font-medium text-foreground">
+                  </TableCell>
+                  <TableCell className="font-medium text-foreground">
                     {formatPkr(l.gross_paisa)}
-                  </td>
-                  <td className="py-3.5 px-4 text-destructive">
+                  </TableCell>
+                  <TableCell className="text-destructive">
                     {l.attendance_deduction_paisa > 0 ? formatPkr(l.attendance_deduction_paisa) : '-'}
-                  </td>
-                  <td className="py-3.5 px-4 text-destructive">
+                  </TableCell>
+                  <TableCell className="text-destructive">
                     {l.tax_withholding_paisa > 0 ? formatPkr(l.tax_withholding_paisa) : '-'}
-                  </td>
-                  <td className="py-3.5 px-4 text-destructive">
+                  </TableCell>
+                  <TableCell className="text-destructive">
                     {l.loan_recovery_paisa > 0 ? formatPkr(l.loan_recovery_paisa) : '-'}
-                  </td>
-                  <td className="py-3.5 px-4 text-destructive" title="Statutory and other deductions, such as EOBI">
+                  </TableCell>
+                  <TableCell className="text-destructive" title="Statutory and other deductions, such as EOBI">
                     {l.other_deductions_paisa > 0 ? formatPkr(l.other_deductions_paisa) : '-'}
-                  </td>
-                  <td className="py-3.5 px-4 font-bold text-success">
+                  </TableCell>
+                  <TableCell className="font-bold text-success">
                     {formatPkr(l.net_paisa)}
-                  </td>
-                  <td className="py-3.5 px-4 text-right">
+                  </TableCell>
+                  <TableCell className="text-right">
                     <Button
                       variant="ghost"
                       size="sm"
@@ -335,11 +336,11 @@ export function RunDetailDesk({ run, lines }: Props) {
                         PDF
                       </a>
                     )}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </div>
 

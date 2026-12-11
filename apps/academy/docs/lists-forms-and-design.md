@@ -320,11 +320,20 @@ the printed thermal receipt and the branding preview, and `bg-black/50` dims beh
 
 ## Not done yet
 
-- Sorting is on two lists. Any other list gets it by following the recipe above.
+- Sorting is on five lists (Students, Fee defaulters, Challans, the report audit trail,
+  Alumni). Any other list gets it by following the recipe above.
 - Short "recent" panels that read fewer than 100 rows (the last 20 exports, the last 30
   imports) do not say that they are the latest only.
 - Forms are still built four ways (react-hook-form, `SpecForm`, `ActionForm`, and plain state).
   Messages under fields are in the react-hook-form forms and the Add staff dialog; `SpecForm`
   and `ActionForm` show the server's one message under the form.
-- 126 files build their own `<table>` instead of `components/ui/table.tsx`. They look close
-  to it; moving them is a large change for little gain, so it is done as each screen is touched.
+- Files that build their own `<table>` instead of `components/ui/table.tsx`: 126 at the audit,
+  109 now. Payroll and Communication have been moved over, and `lib/design-rules.test.ts` keeps
+  a hand-built table out of them. Moving a screen is mechanical: `table`, `thead`, `tbody`,
+  `tfoot`, `tr`, `th`, `td` become `Table`, `TableHeader`, `TableBody`, `TableFooter`,
+  `TableRow`, `TableHead`, `TableCell`; drop the classes the components already set (padding on
+  cells, the header row's small capitals and muted text, row borders and hover, `scope="col"`),
+  keep the rest (alignment, colours, widths, a highlight on a body row), and keep the vertical
+  padding of a full-width message cell (`colSpan`). Then add the area to the test. Grids that are
+  not lists (the timetable, the mark sheet, the periods table, calendars) and printed sheets
+  keep their own markup.

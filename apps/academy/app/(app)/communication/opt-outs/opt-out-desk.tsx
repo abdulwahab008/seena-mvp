@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import React, { useState } from 'react';
 import { manualOptOutAction, resubscribeAction, simulateInboundStopAction } from './actions';
 import { formatDateTimePk, formatTimePk } from '@/lib/dates';
@@ -255,120 +256,120 @@ export function OptOutDesk({
       {/* Tab 1: Suppressions */}
       {activeTab === 'suppressions' && (
         <div className="border rounded-lg overflow-hidden bg-card">
-          <table className="w-full text-xs text-left">
-            <thead className="bg-muted/50 border-b font-medium text-muted-foreground">
-              <tr>
-                <th scope="col" className="p-3">Recipient Phone</th>
-                <th scope="col" className="p-3">Channel</th>
-                <th scope="col" className="p-3">Reason</th>
-                <th scope="col" className="p-3">Source</th>
-                <th scope="col" className="p-3">Opted-Out At</th>
-                <th scope="col" className="p-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+          <Table className="text-xs">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Recipient Phone</TableHead>
+                <TableHead>Channel</TableHead>
+                <TableHead>Reason</TableHead>
+                <TableHead>Source</TableHead>
+                <TableHead>Opted-Out At</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {optOutList.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="p-4 text-center text-muted-foreground">
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center text-muted-foreground">
                     No recipients currently suppressed. All parents can receive general announcements.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 optOutList.map((item) => (
-                  <tr key={item.id} className="hover:bg-muted/20">
-                    <td className="p-3 font-mono font-medium text-foreground">{item.recipient_phone}</td>
-                    <td className="p-3 font-semibold uppercase">{item.channel}</td>
-                    <td className="p-3 text-destructive font-medium">{item.reason}</td>
-                    <td className="p-3">
+                  <TableRow key={item.id}>
+                    <TableCell className="font-mono font-medium text-foreground">{item.recipient_phone}</TableCell>
+                    <TableCell className="font-semibold uppercase">{item.channel}</TableCell>
+                    <TableCell className="text-destructive font-medium">{item.reason}</TableCell>
+                    <TableCell>
                       <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-muted text-muted-foreground">
                         {item.source}
                       </span>
-                    </td>
-                    <td className="p-3 text-muted-foreground whitespace-nowrap">
+                    </TableCell>
+                    <TableCell className="text-muted-foreground whitespace-nowrap">
                       {formatDateTimePk(item.opted_out_at)}
-                    </td>
-                    <td className="p-3 text-right">
+                    </TableCell>
+                    <TableCell className="text-right">
                       <button
                         onClick={() => handleResubscribe(item.recipient_phone, item.channel)}
                         className="rounded border border-primary/30 hover:bg-primary hover:text-primary-foreground text-primary text-[11px] font-medium px-2.5 py-1 transition-colors"
                       >
                         Re-subscribe (AC 3)
                       </button>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 
       {/* Tab 2: Inbound */}
       {activeTab === 'inbound' && (
         <div className="border rounded-lg overflow-hidden bg-card">
-          <table className="w-full text-xs text-left">
-            <thead className="bg-muted/50 border-b font-medium text-muted-foreground">
-              <tr>
-                <th scope="col" className="p-3">Received Time</th>
-                <th scope="col" className="p-3">From Phone</th>
-                <th scope="col" className="p-3">Mask</th>
-                <th scope="col" className="p-3">Message Body</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+          <Table className="text-xs">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Received Time</TableHead>
+                <TableHead>From Phone</TableHead>
+                <TableHead>Mask</TableHead>
+                <TableHead>Message Body</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {inboundList.length === 0 ? (
-                <tr>
-                  <td colSpan={4} className="p-4 text-center text-muted-foreground">
+                <TableRow>
+                  <TableCell colSpan={4} className="text-center text-muted-foreground">
                     No inbound SMS received yet.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 inboundList.map((inb) => (
-                  <tr key={inb.id} className="hover:bg-muted/20">
-                    <td className="p-3 text-muted-foreground whitespace-nowrap">
+                  <TableRow key={inb.id}>
+                    <TableCell className="text-muted-foreground whitespace-nowrap">
                       {formatTimePk(inb.received_at, true)}
-                    </td>
-                    <td className="p-3 font-mono font-medium">{inb.from_phone}</td>
-                    <td className="p-3 font-semibold text-muted-foreground">{inb.to_mask || DEFAULT_SENDER_MASK}</td>
-                    <td className="p-3 font-mono text-foreground font-semibold">{inb.body}</td>
-                  </tr>
+                    </TableCell>
+                    <TableCell className="font-mono font-medium">{inb.from_phone}</TableCell>
+                    <TableCell className="font-semibold text-muted-foreground">{inb.to_mask || DEFAULT_SENDER_MASK}</TableCell>
+                    <TableCell className="font-mono text-foreground font-semibold">{inb.body}</TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 
       {/* Tab 3: Audits */}
       {activeTab === 'audits' && (
         <div className="border rounded-lg overflow-hidden bg-card">
-          <table className="w-full text-xs text-left">
-            <thead className="bg-muted/50 border-b font-medium text-muted-foreground">
-              <tr>
-                <th scope="col" className="p-3">Date & Time</th>
-                <th scope="col" className="p-3">Recipient Phone</th>
-                <th scope="col" className="p-3">Channel</th>
-                <th scope="col" className="p-3">Action</th>
-                <th scope="col" className="p-3">Actor</th>
-                <th scope="col" className="p-3">Reason</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+          <Table className="text-xs">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Date & Time</TableHead>
+                <TableHead>Recipient Phone</TableHead>
+                <TableHead>Channel</TableHead>
+                <TableHead>Action</TableHead>
+                <TableHead>Actor</TableHead>
+                <TableHead>Reason</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {auditList.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="p-4 text-center text-muted-foreground">
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center text-muted-foreground">
                     No audit events recorded yet.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 auditList.map((a) => (
-                  <tr key={a.id} className="hover:bg-muted/20">
-                    <td className="p-3 text-muted-foreground whitespace-nowrap">
+                  <TableRow key={a.id}>
+                    <TableCell className="text-muted-foreground whitespace-nowrap">
                       {formatDateTimePk(a.created_at)}
-                    </td>
-                    <td className="p-3 font-mono">{a.recipient_phone}</td>
-                    <td className="p-3 uppercase font-medium">{a.channel}</td>
-                    <td className="p-3">
+                    </TableCell>
+                    <TableCell className="font-mono">{a.recipient_phone}</TableCell>
+                    <TableCell className="uppercase font-medium">{a.channel}</TableCell>
+                    <TableCell>
                       <span
                         className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase ${
                           a.action === 'resubscribe'
@@ -378,14 +379,14 @@ export function OptOutDesk({
                       >
                         {a.action}
                       </span>
-                    </td>
-                    <td className="p-3 font-mono text-muted-foreground">{a.actor_id ? a.actor_id.slice(0, 8) + '...' : 'System'}</td>
-                    <td className="p-3 text-muted-foreground">{a.reason || '—'}</td>
-                  </tr>
+                    </TableCell>
+                    <TableCell className="font-mono text-muted-foreground">{a.actor_id ? a.actor_id.slice(0, 8) + '...' : 'System'}</TableCell>
+                    <TableCell className="text-muted-foreground">{a.reason || '—'}</TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
     </div>
