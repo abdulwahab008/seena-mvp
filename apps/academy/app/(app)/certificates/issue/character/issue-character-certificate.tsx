@@ -61,15 +61,18 @@ export function IssueCharacterCertificate({
   students,
   issued,
   templates,
+  initialStudentId,
 }: {
   students: StudentRow[];
   issued: IssuedRow[];
   templates: TemplateOption[];
+  /** From a link on the student's page: the form opens on that student. */
+  initialStudentId?: string;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
-  const [studentId, setStudentId] = useState<string>('');
+  const [studentId, setStudentId] = useState<string>(students.some((s) => s.id === initialStudentId) ? (initialStudentId ?? '') : '');
   const [conduct, setConduct] = useState<CharacterConductGrade>('Excellent');
   const [periodFrom, setPeriodFrom] = useState('');
   const [periodTo, setPeriodTo] = useState('');

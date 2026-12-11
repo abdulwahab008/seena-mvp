@@ -26,8 +26,8 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 | | Critical | High | Medium | Low | Total |
 | --- | --- | --- | --- | --- | --- |
 | Findings | 4 | 43 | 67 | 29 | 143 |
-| Fixed | 3 | 37 | 55 | 26 | 121 |
-| Partial | 0 | 4 | 9 | 3 | 16 |
+| Fixed | 3 | 38 | 55 | 26 | 122 |
+| Partial | 0 | 3 | 9 | 3 | 15 |
 | Needs owner | 1 | 2 | 3 | 0 | 6 |
 | Open | 0 | 0 | 0 | 0 | 0 |
 
@@ -97,7 +97,7 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 
 | # | Id | Sev. | Finding | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 42 | UX-03 | High | The busiest screens ask for avoidable clicks and accept no context | Partial | Done: the register loads itself, accepts a link naming the section and date, and keeps Save pinned to the bottom; mark entry reopens the sheet used last and accepts a link naming the section and subject; the cash counter is keyboard-only (scan or type, Enter looks up, Enter collects, Enter prints, cursor returns to the challan box) and accepts a link naming the challan; the teacher dashboard opens the register and each mark sheet directly. Not done: the receipt still needs one Enter to print (printing by itself would mark the first copy as a duplicate on the next press, so it needs a product decision), mark entry does not yet list the teacher's own papers first or offer Next subject, and the other daily screens (homework, challans, defaulters, leave, certificates) still cannot be opened pre-filled. Tests `e2e/quick-paths.spec.ts`, two added to `e2e/teacher-mark-entry.spec.ts`. |
+| 42 | UX-03 | High | The busiest screens ask for avoidable clicks and accept no context | Fixed | Done in two passes. First pass: the register loads itself, accepts a link naming the section and date, and keeps Save pinned to the bottom; mark entry reopens the sheet used last and accepts a link naming the section and subject; the cash counter is keyboard-only (scan or type, Enter looks up, Enter collects, Enter fetches the receipt, cursor returns to the challan box) and accepts a link naming the challan; the teacher dashboard opens the register and each mark sheet directly. Second pass (step 3.37): mark entry lists the teacher's own papers first in both pickers, opens the first own paper on a device with nothing remembered, and has Next, which saves what was typed and opens the next paper; homework, the challan generator, the staff leave form and the transfer and character certificate forms open pre-filled from a link (the defaulter list already did), with new links on the teacher dashboard (set homework), the class fee report (challans, who owes), the staff page (Record leave) and the student page (certificates); the leave form has Today and Tomorrow buttons and To follows From. The counter has a tick box, kept on the device and off until the cashier turns it on, that fetches the receipt and opens the slip for printing as the payment is taken. It is off by default on purpose: the first copy fetched is the original and every later one is marked DUPLICATE, so the screen does not take the original without being asked. Anything a link names that is not the person's to use is ignored. Tests: `e2e/quick-paths.spec.ts`, `e2e/teacher-mark-entry.spec.ts`, `e2e/cash-counter-receipt.spec.ts`, `lib/exams/mark-papers.test.ts`. See docs/navigation-and-approvals.md. |
 | 135 | UX-12 | Low | Search results stop one step short of the record | Fixed | A staff result opens that person's page; a challan result opens the cash counter with the challan looked up (for owner and accountant; other roles keep the challan list); arrow keys reach page results; the hint shows Ctrl K off a Mac. Migration `20270105060000`, tests `audit_search_links` and `e2e/quick-paths.spec.ts`. |
 
 ### Step 1.9: Loading, error, not-found and no-access screens; set-up dead ends

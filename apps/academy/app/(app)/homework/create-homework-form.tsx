@@ -17,7 +17,14 @@ type Assignment = { sectionId: string; sectionLabel: string; subjectId: string; 
 
 const todayIso = () => todayPk();
 
-export function CreateHomeworkForm({ assignments }: { assignments: Assignment[] }) {
+export function CreateHomeworkForm({
+  assignments,
+  initial,
+}: {
+  assignments: Assignment[];
+  /** Audit UX-03. From a link: the class and subject the form starts on, and the caret in Title. */
+  initial?: { sectionId: string; subjectId: string };
+}) {
   const [pending, startTransition] = useTransition();
   const [publishNow, setPublishNow] = useState(false);
   const key = (a: Assignment) => `${a.sectionId}::${a.subjectId}`;
@@ -32,8 +39,8 @@ export function CreateHomeworkForm({ assignments }: { assignments: Assignment[] 
   } = useForm<CreateHomeworkInput>({
     resolver: zodResolver(createHomeworkSchema),
     defaultValues: {
-      sectionId: assignments[0]?.sectionId,
-      subjectId: assignments[0]?.subjectId,
+      sectionId: initial?.sectionId ?? assignments[0]?.sectionId,
+      subjectId: initial?.subjectId ?? assignments[0]?.subjectId,
       assignedDate: todayIso(),
       // '' not undefined: the DatePicker is only controlled while its value is a string, so an
       // undefined (reset) value would leave the previous date on screen while the form is empty.
@@ -97,7 +104,7 @@ export function CreateHomeworkForm({ assignments }: { assignments: Assignment[] 
       </div>
       <div className="col-span-2 space-y-1 md:col-span-2">
         <Label htmlFor="title">Title</Label>
-        <Input id="title" placeholder="Chapter 3 exercises" {...register('title')} />
+        <Input id="title" placeholder="Chapter 3 exercises" autoFocus={Boolean(initial)} {...register('title')} />
         {errors.title && <p className="text-xs text-destructive">{errors.title.message}</p>}
       </div>
       <div className="col-span-2 space-y-1 md:col-span-4">

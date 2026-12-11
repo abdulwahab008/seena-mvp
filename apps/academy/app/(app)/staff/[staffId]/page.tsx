@@ -14,6 +14,7 @@ import { staffUsername } from '@/lib/auth/staff-username';
 import { roleLabel } from '@/lib/staff-roles';
 import { ActionForm } from '@/components/action-form';
 import { ActionButton } from '@/components/spec-form';
+import { Button } from '@/components/ui/button';
 import { CONTRACT_TYPE_LABEL } from '@/lib/validation/staff';
 import { formatDatePk, formatDateTimePk, todayPk } from '@/lib/dates';
 import { pkr } from '@/lib/rpc-action';
@@ -161,20 +162,30 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
             <p className="text-sm text-muted-foreground">{[roleName ?? 'Role not set', department, staff.employee_code].filter(Boolean).join(' · ')}</p>
           </div>
         </div>
-        {canManage && (
-          <StaffActionsMenu
-            label="Manage"
-            actorRole={actor?.role ?? ''}
-            departments={departmentList ?? []}
-            designations={designationList ?? []}
-            staff={{
-              id: staff.id,
-              name: staff.full_name,
-              role: staff.login_role ?? account?.app_role ?? null,
-              login: staff.user_id ? { username: account?.username ?? null, active: account?.status === 'active' } : null,
-            }}
-          />
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Audit UX-03. Opens the leave form on this person; the same roles may apply for a colleague. */}
+          {canManage && staff.employment_status === 'active' && (
+            <Button asChild variant="outline" size="sm">
+              <Link href={`/leave?staff=${staff.id}`} data-testid="staff-record-leave">
+                Record leave
+              </Link>
+            </Button>
+          )}
+          {canManage && (
+            <StaffActionsMenu
+              label="Manage"
+              actorRole={actor?.role ?? ''}
+              departments={departmentList ?? []}
+              designations={designationList ?? []}
+              staff={{
+                id: staff.id,
+                name: staff.full_name,
+                role: staff.login_role ?? account?.app_role ?? null,
+                login: staff.user_id ? { username: account?.username ?? null, active: account?.status === 'active' } : null,
+              }}
+            />
+          )}
+        </div>
       </div>
 
       <Card>

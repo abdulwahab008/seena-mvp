@@ -3,7 +3,8 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { readMarkEntryOptions } from '@/lib/exams/mark-query';
 import { MarkGrid } from './mark-grid';
 import { pickActiveCampus } from '@/lib/campus-context';
-import { frameCampuses } from '@/lib/frame';
+import { frameActor, frameCampuses } from '@/lib/frame';
+import { todayPk } from '@/lib/dates';
 
 export const metadata = { title: 'Mark entry' };
 
@@ -60,7 +61,23 @@ export default async function MarkEntryPage({ searchParams }: { searchParams: Pr
     );
   }
 
-  const { sections, subjects } = await readMarkEntryOptions(supabase, campus.id, session.id);
+  // Audit UX-03. The papers allocated to the person signed in are listed first and walked by
+  // "Next". This is a convenience only: who may type marks is decided by fn_mark_entry_sheet().
+  const actor = await frameActor();
+  const [{ sections, subjects }, { data: allocated }] = await Promise.all([
+    readMarkEntryOptions(supabase, campus.id, session.id),
+    actor
+      ? supabase
+          .from('section_subject_teacher')
+          .select('section_id, subject_id')
+          .eq('staff_id', actor.userId)
+          .eq('campus_id', campus.id)
+          .eq('session_id', session.id)
+          .lte('effective_from', todayPk())
+          .or(`effective_to.is.null,effective_to.gte.${todayPk()}`)
+      : Promise.resolve({ data: [] as { section_id: string; subject_id: string }[] }),
+  ]);
+  const ownPapers = (allocated ?? []).map((r) => ({ sectionId: r.section_id, subjectId: r.subject_id }));
 
   return (
     <div className="space-y-6">
@@ -93,7 +110,7 @@ export default async function MarkEntryPage({ searchParams }: { searchParams: Pr
         ))}
       </div>
 
-      <MarkGrid examTermId={term.id} sections={sections} subjects={subjects} initialSectionId={params.section} initialSubjectId={params.subject} />
+      <MarkGrid examTermId={term.id} sections={sections} subjects={subjects} initialSectionId={params.section} initialSubjectId={params.subject} ownPapers={ownPapers} />
     </div>
   );
 }

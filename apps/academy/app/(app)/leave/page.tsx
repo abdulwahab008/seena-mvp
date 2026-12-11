@@ -15,7 +15,13 @@ function one<T>(v: T | T[] | null): T | null {
   return Array.isArray(v) ? (v[0] ?? null) : v;
 }
 
-export default async function LeavePage() {
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+// Audit UX-03. ?staff=<staff id>&from=YYYY-MM-DD&to=YYYY-MM-DD opens the application form on that
+// person and those days (the "Record leave" link on a staff page). Naming somebody else is for
+// the roles who may apply on a colleague's behalf; for anyone else only the dates are used.
+export default async function LeavePage({ searchParams }: { searchParams: Promise<{ staff?: string; from?: string; to?: string }> }) {
+  const link = await searchParams;
   const supabase = await supabaseServer();
   const {
     data: { user },
@@ -157,8 +163,14 @@ export default async function LeavePage() {
     .filter((p) => p.is_paid && p.is_active)
     .reduce((sum, p) => sum + p.entitlement_days, 0);
 
+  const linkFrom = link.from && ISO_DATE.test(link.from) ? link.from : undefined;
+  const linkTo = link.to && ISO_DATE.test(link.to) && (!linkFrom || link.to >= linkFrom) ? link.to : undefined;
+  const linkStaff = isApprover && staffList.some((s) => s.id === link.staff) ? link.staff : undefined;
+  const initialApply = linkStaff || linkFrom ? { staffId: linkStaff, fromDate: linkFrom, toDate: linkTo ?? linkFrom } : undefined;
+
   return (
     <LeaveDashboard
+      initialApply={initialApply}
       isApprover={isApprover}
       userRole={appUser?.app_role ?? 'staff'}
       staffId={staff?.id}

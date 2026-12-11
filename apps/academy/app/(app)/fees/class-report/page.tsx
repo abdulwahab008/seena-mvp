@@ -106,7 +106,17 @@ export default async function FeeClassReportPage({ searchParams }: { searchParam
               <TableBody>
                 {rows.map((r) => (
                   <TableRow key={r.class_level_id} data-testid="class-fee-row">
-                    <TableCell className="font-medium">{r.class_name}</TableCell>
+                    <TableCell className="font-medium">
+                      {r.class_name}
+                      {/* Opens the challan generator on this class (hidden on paper). */}
+                      <Link
+                        href={`/fees/challans?class=${r.class_level_id}`}
+                        className="ml-2 text-xs font-normal text-primary underline print:hidden"
+                        data-testid={`class-challans-link-${r.class_level_id}`}
+                      >
+                        challans
+                      </Link>
+                    </TableCell>
                     <TableCell className="tabular text-right">{r.students}</TableCell>
                     {money.map((k) => (
                       <TableCell key={k} className="tabular text-right">
@@ -145,7 +155,17 @@ export default async function FeeClassReportPage({ searchParams }: { searchParam
               <TableBody>
                 {rows.map((r) => (
                   <TableRow key={r.class_level_id} data-testid="aging-row">
-                    <TableCell className="font-medium">{r.class_name}</TableCell>
+                    <TableCell className="font-medium">
+                      {r.class_name}
+                      {/* Opens the defaulter list on this class (hidden on paper). */}
+                      <Link
+                        href={`/fees/defaulters?class=${r.class_level_id}`}
+                        className="ml-2 text-xs font-normal text-primary underline print:hidden"
+                        data-testid={`class-defaulters-link-${r.class_level_id}`}
+                      >
+                        who owes
+                      </Link>
+                    </TableCell>
                     {aging.map((k) => (
                       <TableCell key={k} className={`tabular text-right ${k === 'due_90_plus_paisa' && r[k] > 0 ? 'font-medium text-destructive' : ''}`}>
                         {pkr(r[k])}

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 import { pkNow } from './support/pk-time';
@@ -89,11 +89,8 @@ async function seedOwnerWithPublishedStructure() {
   return { email, password };
 }
 
-test('an accountant collects a cash payment at the counter and prints a receipt, with a reprint watermarked duplicate', async ({
-  page,
-}) => {
-  const { email, password } = await seedOwnerWithPublishedStructure();
-
+// Signs in, admits one child into Class 1 · A and bills the month: hands back the challan number.
+async function signInAdmitAndBill(page: Page, email: string, password: string, childName: string) {
   await page.goto('/login');
   await page.waitForLoadState('networkidle');
   await page.getByLabel('Email').fill(email);
@@ -105,7 +102,7 @@ test('an accountant collects a cash payment at the counter and prints a receipt,
   await page.waitForLoadState('networkidle');
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Male', exact: true }).click();
-  await page.getByLabel('Name', { exact: true }).fill('Cash Counter Child');
+  await page.getByLabel('Name', { exact: true }).fill(childName);
   await page.getByLabel('Date of birth').fill('2015-04-12');
   await page.getByRole('button', { name: 'Admit student' }).click();
   await expect(page).toHaveURL(/\/students\/[0-9a-f-]+$/);
@@ -122,7 +119,15 @@ test('an accountant collects a cash payment at the counter and prints a receipt,
   await expect(page.getByText('Challans generated.')).toBeVisible();
 
   const challanRow = page.locator('[data-testid^="challan-row-"]');
-  const challanNo = (await challanRow.first().getAttribute('data-testid'))!.replace('challan-row-', '');
+  return (await challanRow.first().getAttribute('data-testid'))!.replace('challan-row-', '');
+}
+
+test('an accountant collects a cash payment at the counter and prints a receipt, with a reprint watermarked duplicate', async ({
+  page,
+}) => {
+  const { email, password } = await seedOwnerWithPublishedStructure();
+
+  const challanNo = await signInAdmitAndBill(page, email, password, 'Cash Counter Child');
 
   await page.goto('/fees/counter');
   await page.waitForLoadState('networkidle');
@@ -171,4 +176,65 @@ test('an accountant collects a cash payment at the counter and prints a receipt,
   await expect(page.getByText('Counter closed.')).toBeVisible();
   await expect(page.getByTestId('no-open-session')).toBeVisible();
   await expect(page.getByTestId('shift-Front desk')).toContainText('difference PKR 0');
+});
+
+// Audit UX-03: a desk that always hands over a slip can have it printed as the payment is taken.
+// It is a choice kept on the device, and the copy it prints is the original, not a duplicate.
+test('with the box ticked, taking a payment prints the slip without another press', async ({ page }) => {
+  const { email, password } = await seedOwnerWithPublishedStructure();
+  // The printer is the browser's own dialog: count the calls instead of opening it.
+  await page.addInitScript(() => {
+    const w = window as unknown as { __prints: number };
+    w.__prints = 0;
+    window.print = () => {
+      w.__prints += 1;
+    };
+  });
+  const challanNo = await signInAdmitAndBill(page, email, password, 'Auto Print Child');
+
+  await page.goto('/fees/counter');
+  await page.waitForLoadState('networkidle');
+  await page.getByLabel('Counter name').fill('Front desk');
+  await page.getByTestId('create-counter').click();
+  await expect(page.getByText('Counter added.')).toBeVisible();
+  await page.getByTestId('open-counter').click();
+  await expect(page.getByText('Counter opened.')).toBeVisible();
+
+  await page.getByTestId('counter-challan-no-input').fill(challanNo);
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('counter-lookup-result')).toContainText('Auto Print Child');
+  // Off until the cashier asks for it.
+  const autoPrint = page.getByTestId('counter-auto-print');
+  await expect(autoPrint).not.toBeChecked();
+  await autoPrint.check();
+
+  // Part of the fee now, so the same challan can be paid again below.
+  const amount = page.getByTestId('counter-amount-input');
+  await amount.fill('2000');
+  await amount.press('Enter');
+  await expect(page.getByText('Payment collected.')).toBeVisible();
+  // No press on Print: the receipt is on screen, it is the original, and the printer was called once.
+  const printResult = page.getByTestId('counter-print-result');
+  await expect(printResult).toContainText('Auto Print Child');
+  await expect(printResult).toContainText('Still due after this payment: PKR 3,000');
+  await expect(page.getByTestId('counter-duplicate-watermark')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __prints: number }).__prints)).toBe(1);
+  await expect(page.getByTestId('counter-challan-no-input')).toBeFocused();
+  // Asking again is a second copy, and says so.
+  await page.getByTestId('counter-print-button').click();
+  await expect(page.getByTestId('counter-duplicate-watermark')).toContainText('DUPLICATE');
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __prints: number }).__prints)).toBe(1);
+
+  // The choice stays on this device, and the next payment prints the same way.
+  await page.reload();
+  await page.waitForLoadState('networkidle');
+  await page.getByTestId('counter-challan-no-input').fill(challanNo);
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('counter-lookup-result')).toContainText('Still due PKR 3,000');
+  await expect(page.getByTestId('counter-auto-print')).toBeChecked();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Payment collected.')).toBeVisible();
+  await expect(page.getByTestId('counter-print-result')).toContainText('Still due after this payment: PKR 0');
+  await expect(page.getByTestId('counter-duplicate-watermark')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __prints: number }).__prints)).toBe(1);
 });

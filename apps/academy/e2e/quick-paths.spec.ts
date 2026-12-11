@@ -103,7 +103,7 @@ async function seedSchool() {
   });
   if (e8) throw e8;
 
-  return { email, password, sectionB };
+  return { email, password, sectionB, tenantId: tenantId as string, campusId: campus!.id as string, classLevelId: classLevel!.id as string };
 }
 
 test('the register opens loaded from a link, and the cash counter runs from search with the Enter key alone', async ({ page }) => {
@@ -206,4 +206,56 @@ test('the search box names the right shortcut key and opens a page with Enter', 
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(new RegExp(`${second.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`));
+});
+
+// Audit fix UX-03, second part: the leave form and the challan generator open on what a link names.
+test('the leave form and the challan generator open pre-filled from a link', async ({ page }) => {
+  const { email, password, sectionB, tenantId, campusId, classLevelId } = await seedSchool();
+  const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false } });
+  const { data: staff, error } = await admin
+    .from('staff')
+    .insert([
+      { tenant_id: tenantId, campus_id: campusId, employee_code: 'QP-01', cnic: '11101-0000001-1', full_name: 'Aisha Quick', gender: 'female' },
+      { tenant_id: tenantId, campus_id: campusId, employee_code: 'QP-02', cnic: '11102-0000002-1', full_name: 'Bilal Quick', gender: 'male' },
+    ])
+    .select('id, full_name');
+  if (error) throw error;
+  const bilal = staff!.find((x) => x.full_name === 'Bilal Quick')!.id;
+  const today = pkNow().toISOString().slice(0, 10);
+  const tomorrow = new Date(pkNow().getTime() + 86_400_000).toISOString().slice(0, 10);
+
+  await page.goto('/login');
+  await page.waitForLoadState('networkidle');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill(password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+
+  // A link that names the person and the day: nothing is left to choose but the leave type.
+  await page.goto(`/leave?staff=${bilal}&from=${today}`);
+  await expect(page.locator('#staff-select')).toContainText('Bilal Quick');
+  await expect(page.getByTestId('leave-from-date')).toHaveValue(today);
+  await expect(page.getByTestId('leave-to-date')).toHaveValue(today);
+  // One press for the other common day; To follows From.
+  await page.getByTestId('leave-tomorrow').click();
+  await expect(page.getByTestId('leave-from-date')).toHaveValue(tomorrow);
+  await expect(page.getByTestId('leave-to-date')).toHaveValue(tomorrow);
+
+  // The staff page carries that link.
+  await page.goto(`/staff/${bilal}`);
+  await page.getByTestId('staff-record-leave').click();
+  await expect(page).toHaveURL(new RegExp(`/leave\\?staff=${bilal}$`));
+  await expect(page.locator('#staff-select')).toContainText('Bilal Quick');
+
+  // A date that is not a date, and a person who is not on the staff, are ignored.
+  await page.goto(`/leave?staff=${randomUUID()}&from=tomorrow`);
+  await expect(page.locator('#staff-select')).toContainText('Aisha Quick');
+  await expect(page.getByTestId('leave-from-date')).toHaveValue('');
+
+  // The challan generator on one class and section.
+  await page.goto(`/fees/challans?class=${classLevelId}&section=${sectionB}`);
+  await expect(page.getByTestId('challan-class-select')).toHaveValue(classLevelId);
+  await expect(page.getByTestId('challan-section-select')).toHaveValue(sectionB);
+  await page.goto(`/fees/challans?class=${randomUUID()}`);
+  await expect(page.getByTestId('challan-class-select')).toHaveValue('');
 });

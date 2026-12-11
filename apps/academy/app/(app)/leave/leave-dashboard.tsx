@@ -33,7 +33,7 @@ import {
   Pencil,
   Power,
 } from 'lucide-react';
-import { ApplyLeaveForm, type LeaveType, type StaffOption } from './apply-leave-form';
+import { ApplyLeaveForm, type InitialLeave, type LeaveType, type StaffOption } from './apply-leave-form';
 import { ApplicationList, type ApplicationRow } from './application-list';
 import { ApprovalQueue, type PendingRow } from './approval-queue';
 import { cancelLeave, initializeStandardLeavePolicies, toggleLeavePolicyActive } from './actions';
@@ -73,6 +73,8 @@ export type LeaveDashboardProps = {
   userRole: string;
   staffId?: string | null;
   staffList: StaffOption[];
+  /** From a link: the form opens on this person and these days, on the Apply tab. */
+  initialApply?: InitialLeave;
   leaveTypes: LeaveType[];
   balances: Record<string, number>;
   myApplications: ApplicationRow[];
@@ -121,6 +123,7 @@ export function LeaveDashboard({
   userRole,
   staffId,
   staffList,
+  initialApply,
   leaveTypes,
   balances,
   myApplications,
@@ -132,7 +135,7 @@ export function LeaveDashboard({
   // If the user is an approver and has pending items, default to 'approvals'
   // Otherwise, default to 'apply' for teachers and self-service.
   const [activeTab, setActiveTab] = useState<string>(
-    isApprover && pendingApplications.length > 0 ? 'approvals' : 'apply'
+    isApprover && pendingApplications.length > 0 && !initialApply ? 'approvals' : 'apply'
   );
 
   // Search & Filter state for Roster
@@ -372,6 +375,7 @@ export function LeaveDashboard({
             balances={balances}
             staffList={staffList}
             isApprover={isApprover}
+            initial={initialApply}
           />
           {(staffId || myApplications.length > 0) && (
             <ApplicationList applications={myApplications} />

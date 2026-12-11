@@ -25,6 +25,8 @@ type LookupState = {
   status: string;
 };
 
+const AUTO_PRINT_KEY = 'academy.counter.autoPrint';
+
 export function CounterView({ initialChallanNo = '' }: { initialChallanNo?: string }) {
   const [ask, confirmDialog] = useConfirm();
   const [pending, startTransition] = useTransition();
@@ -53,6 +55,33 @@ export function CounterView({ initialChallanNo = '' }: { initialChallanNo?: stri
   const [receiptId, setReceiptId] = useState<string | null>(null);
   const [printResult, setPrintResult] = useState<PrintResult | null>(null);
   const [reprintNo, setReprintNo] = useState('');
+  // Audit UX-03: a desk that always hands over a slip can skip the Enter between taking the money
+  // and the receipt. The choice is about the printer on this desk, so it is kept on this device, and
+  // it is off until the cashier turns it on: the first copy is the original, and every press after it
+  // is marked DUPLICATE, so the screen must not take that first copy without being asked to.
+  const [autoPrint, setAutoPrint] = useState(false);
+  const slipDue = useRef(false);
+  useEffect(() => {
+    try {
+      setAutoPrint(window.localStorage.getItem(AUTO_PRINT_KEY) === '1');
+    } catch {
+      // Storage is closed (private window): the box simply starts unticked.
+    }
+  }, []);
+  const chooseAutoPrint = (on: boolean) => {
+    setAutoPrint(on);
+    try {
+      window.localStorage.setItem(AUTO_PRINT_KEY, on ? '1' : '0');
+    } catch {
+      // Kept for this visit only.
+    }
+  };
+  // The slip is drawn from the receipt that came back, so the printer is called once it is on the page.
+  useEffect(() => {
+    if (!printResult || !slipDue.current) return;
+    slipDue.current = false;
+    window.print();
+  }, [printResult]);
   const [reprintChoices, setReprintChoices] = useState<{ id: string; campusName: string }[]>([]);
 
   const onLookup = (number = challanNo) => {
@@ -160,11 +189,14 @@ export function CounterView({ initialChallanNo = '' }: { initialChallanNo?: stri
         setAmount((fresh.outstandingPaisa! / 100).toString());
         setIdemKey(crypto.randomUUID());
       }
-      wantFocus.current = 'print';
+      // A payment that was already taken (the same click sent twice) is only shown again: its slip
+      // may have been handed over, so printing it is left to the cashier.
+      if (autoPrint && !result.isReplay) onPrint(result.receiptId!, true);
+      else wantFocus.current = 'print';
     });
   };
 
-  const onPrint = (id = receiptId) => {
+  const onPrint = (id = receiptId, withSlip = false) => {
     if (!id) return;
     const fd = new FormData();
     fd.set('receiptId', id);
@@ -174,6 +206,7 @@ export function CounterView({ initialChallanNo = '' }: { initialChallanNo?: stri
         toast.error(result.error);
         return;
       }
+      slipDue.current = withSlip;
       setPrintResult(result);
       // Back to the challan box, selected: the next scan replaces the number, and a stray Enter can't reprint.
       wantFocus.current = 'challan';
@@ -319,6 +352,16 @@ export function CounterView({ initialChallanNo = '' }: { initialChallanNo?: stri
                 {pending ? 'Collecting…' : 'Collect payment'}
               </Button>
             </form>
+            <label className="flex min-h-6 items-center gap-2 text-xs text-muted-foreground">
+              <input
+                type="checkbox"
+                className="h-4 w-4"
+                checked={autoPrint}
+                onChange={(e) => chooseAutoPrint(e.target.checked)}
+                data-testid="counter-auto-print"
+              />
+              Print the slip as soon as the payment is taken (on this device)
+            </label>
           </CardContent>
         </Card>
       )}

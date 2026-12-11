@@ -60,3 +60,37 @@ The decision is still taken on the queue's own screen, one click from the inbox.
 - On the leadership "Today" page, a section that has not marked attendance opens its register with the section already chosen, and an absent student opens the student list at that student.
 
 One access rule changed with this: the two "Today" lists refused an owner whose sign-in carried no campus (an owner created after their campus is not linked to it), while the figures above the lists loaded. The owner and the super admin are now let in by role for any campus of their own school, as everywhere else. Principals and vice principals are still held to their own campuses.
+
+## Screens that open with the work already chosen
+
+A daily screen reads what a link names, so the page that knows the class, the person or the day can hand it over. Anything a link names that is not the person's to use (another campus's class, somebody who is not on the staff, a date that is not a date) is ignored and the screen opens as it would with no link.
+
+| Screen | Link | Who links to it |
+| --- | --- | --- |
+| Attendance register | `/attendance/register?section=…&date=…` | teacher dashboard, leadership "Today" |
+| Mark entry | `/exams/marks?section=…&subject=…` (and `term=…`) | teacher dashboard |
+| Cash counter | `/fees/counter?challan=…` | search results |
+| Homework | `/homework?section=…&subject=…` | teacher dashboard ("set homework") |
+| Challan generator | `/fees/challans?class=…&section=…` | class fee report ("challans") |
+| Defaulters | `/fees/defaulters?class=…&bucket=…` | class fee report ("who owes") |
+| Staff leave | `/leave?staff=…&from=…&to=…` | staff page ("Record leave") |
+| Transfer certificate | `/certificates/issue?student=…` | student page |
+| Character certificate | `/certificates/issue/character?student=…` | student page |
+
+`staff=` on the leave form is honoured only for the roles who may apply for a colleague (owner, principal, HR manager); for anyone else only the dates are used. The leave form also has **Today** and **Tomorrow** buttons, and choosing a From date fills To when To is empty or earlier.
+
+### Mark entry: own papers first
+
+A paper is one subject of one section. `app/(app)/exams/marks/page.tsx` reads the papers allocated to the person signed in (`section_subject_teacher`, current allocations of this campus and school year) and the grid uses them three ways:
+
+- the Section and Subject pickers list them first, under "Your sections" and "Your subjects";
+- on a device that has never opened a sheet for the term, the first own paper is open on arrival (a link, then the sheet opened last, still come first);
+- **Next: …** opens the paper after the one on screen. What was typed is saved first, and the button does nothing but warn if a mark could not be saved. For a person's own papers it walks them in picker order, across sections. For anybody else (the exam office, a class teacher) it is the next subject of the same section. After the last one there is no button.
+
+The order is worked out in `lib/exams/mark-papers.ts` (`ownPapersInOrder`, `nextPaper`, tested in `mark-papers.test.ts`). This is a convenience only: who may type marks is still decided by `fn_mark_entry_sheet()` and `fn_upsert_marks()`.
+
+### Cash counter: the slip without another press
+
+The counter is worked from the keyboard: Enter looks the challan up, Enter takes the payment, Enter fetches the receipt, and the cursor is back in the challan box. The first time a receipt is fetched it is the original; every time after that it is marked DUPLICATE. For that reason the screen does not fetch it by itself unless the cashier asks.
+
+The tick box **Print the slip as soon as the payment is taken (on this device)** under the Collect button asks for exactly that. With it on, taking a payment fetches the receipt (as the original) and opens the browser's print window for the 80 mm slip, with no second press. The choice is kept in the browser of that desk (`localStorage`, key `academy.counter.autoPrint`), because it is about the printer on the desk and not about the person. A payment that turns out to have been taken already (the same press sent twice) is only shown again and is not printed by itself. Covered by `e2e/cash-counter-receipt.spec.ts`.

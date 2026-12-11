@@ -15,7 +15,9 @@ export const maxDuration = 60;
 // database is what actually enforces it.
 const ISSUE_ROLES = ['super_admin', 'owner', 'principal', 'admissions_officer'];
 
-export default async function IssueCharacterCertificatePage() {
+// ?student=<id> opens the form on that student (the link on a student's own page).
+export default async function IssueCharacterCertificatePage({ searchParams }: { searchParams: Promise<{ student?: string }> }) {
+  const { student: linkedStudentId } = await searchParams;
   const supabase = await supabaseServer();
   const { data: appUser } = await frameRole();
   const role = appUser?.app_role ?? 'none';
@@ -73,7 +75,7 @@ export default async function IssueCharacterCertificatePage() {
           Only an Owner, Super Admin, Principal or Admissions Officer can issue certificates.
         </p>
       ) : (
-        <IssueCharacterCertificate students={students} issued={issued} templates={templates} />
+        <IssueCharacterCertificate students={students} issued={issued} templates={templates} initialStudentId={linkedStudentId} />
       )}
     </div>
   );

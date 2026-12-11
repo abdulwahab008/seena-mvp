@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { DatePicker } from '@/components/ui/date-picker';
 import { Badge } from '@/components/ui/badge';
 import { AlertCircle } from 'lucide-react';
+import { dayAfter, todayPk } from '@/lib/dates';
 
 export type LeaveType = {
   id: string;
@@ -30,18 +31,23 @@ export type StaffOption = {
   employee_code: string;
 };
 
+/** Audit UX-03. What a link fills in: the person (for those who may apply for a colleague) and the days. */
+export type InitialLeave = { staffId?: string; fromDate?: string; toDate?: string };
+
 export function ApplyLeaveForm({
   staffId,
   leaveTypes,
   balances,
   staffList = [],
   isApprover = false,
+  initial,
 }: {
   staffId?: string | null;
   leaveTypes: LeaveType[];
   balances: Record<string, number>;
   staffList?: StaffOption[];
   isApprover?: boolean;
+  initial?: InitialLeave;
 }) {
   const [pending, startTransition] = useTransition();
   const [fetchingStaff, startStaffTransition] = useTransition();
@@ -57,7 +63,7 @@ export function ApplyLeaveForm({
 
   // Selected staff ID: default to current staffId or first staff member in staffList
   const [selectedStaffId, setSelectedStaffId] = useState<string>(
-    staffId || (staffList.length > 0 && staffList[0] ? staffList[0].id : '')
+    initial?.staffId || staffId || (staffList.length > 0 && staffList[0] ? staffList[0].id : '')
   );
   const [activeLeaveTypes, setActiveLeaveTypes] = useState<LeaveType[]>(leaveTypes);
   const [activeBalances, setActiveBalances] = useState<Record<string, number>>(balances);
@@ -93,12 +99,23 @@ export function ApplyLeaveForm({
     resolver: zodResolver(applyLeaveSchema),
     defaultValues: {
       leaveTypeId: leaveTypes[0]?.id ?? '',
-      fromDate: '',
-      toDate: '',
+      fromDate: initial?.fromDate ?? '',
+      toDate: initial?.toDate ?? initial?.fromDate ?? '',
       isHalfDay: false,
       reason: '',
     },
   });
+
+  // One day's leave is the common case: a From date fills To when To is empty or earlier.
+  const pickFrom = (date: string) => {
+    setValue('fromDate', date, { shouldValidate: true, shouldDirty: true });
+    const to = watch('toDate');
+    if (date && (!to || to < date)) setValue('toDate', date, { shouldValidate: true, shouldDirty: true });
+  };
+  const oneDay = (date: string) => {
+    setValue('fromDate', date, { shouldValidate: true, shouldDirty: true });
+    setValue('toDate', date, { shouldValidate: true, shouldDirty: true });
+  };
 
   const isHalfDay = watch('isHalfDay');
   const currentLeaveTypeId = watch('leaveTypeId');
@@ -268,13 +285,21 @@ export function ApplyLeaveForm({
                 id="fromDate"
                 name="fromDate"
                 value={field.value}
-                onChange={field.onChange}
+                onChange={pickFrom}
                 onBlur={field.onBlur}
                 placeholder="From date"
                 data-testid="leave-from-date"
               />
             )}
           />
+          <div className="flex gap-1.5">
+            <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => oneDay(todayPk())} data-testid="leave-today">
+              Today
+            </Button>
+            <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => oneDay(dayAfter(todayPk()))} data-testid="leave-tomorrow">
+              Tomorrow
+            </Button>
+          </div>
           {errors.fromDate && <p className="text-xs text-destructive">{errors.fromDate.message}</p>}
         </div>
 

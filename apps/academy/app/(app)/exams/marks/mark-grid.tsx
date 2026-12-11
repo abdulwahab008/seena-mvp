@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { readMarkEntrySheet, saveMarks, setExamAttendance } from './actions';
 import { OcrReviewPanel } from './ocr-review-panel';
 import type { MarkEntrySheet, MarkSectionOption, MarkSubjectOption } from '@/lib/exams/mark-query';
+import { nextPaper, ownPapersInOrder, type MarkPaper } from '@/lib/exams/mark-papers';
 import {
   ABSENCE_REASONS_BY_STATUS,
   EXAM_ATTENDANCE_STATUSES,
@@ -68,6 +69,8 @@ type Props = {
   /** From a link (?section=…&subject=…): open straight on that sheet. */
   initialSectionId?: string;
   initialSubjectId?: string;
+  /** Audit UX-03. The papers allocated to the person signed in; listed first and walked by "Next". */
+  ownPapers?: MarkPaper[];
 };
 
 /** The section and subject a teacher last opened for a term, kept on this device so the next visit starts there. */
@@ -88,7 +91,7 @@ const rowStatus = (
   enrolmentId: string,
 ): ExamAttendanceStatus => attendance[enrolmentId]?.status ?? 'present';
 
-export function MarkGrid({ examTermId, sections, subjects, initialSectionId, initialSubjectId }: Props) {
+export function MarkGrid({ examTermId, sections, subjects, initialSectionId, initialSubjectId, ownPapers = [] }: Props) {
   const [sectionId, setSectionId] = useState('');
   const [subjectId, setSubjectId] = useState('');
   // Set when the section and subject were filled in for the teacher (from a link or from their last
@@ -129,6 +132,17 @@ export function MarkGrid({ examTermId, sections, subjects, initialSectionId, ini
   const sectionsSubjects = subjects.filter(
     (s) => s.classLevelId === sections.find((sec) => sec.id === sectionId)?.classLevelId,
   );
+
+  // Audit UX-03. A subject teacher's own papers come first in both pickers, and "Next" walks them.
+  const own = ownPapersInOrder(sections, subjects, ownPapers);
+  const ownSectionIds = new Set(own.map((p) => p.sectionId));
+  const ownSubjectIds = new Set(own.filter((p) => p.sectionId === sectionId).map((p) => p.subjectId));
+  const ownSections = sections.filter((s) => ownSectionIds.has(s.id));
+  const otherSections = sections.filter((s) => !ownSectionIds.has(s.id));
+  const ownSubjects = sectionsSubjects.filter((s) => ownSubjectIds.has(s.subjectId));
+  const otherSubjects = sectionsSubjects.filter((s) => !ownSubjectIds.has(s.subjectId));
+  // Offered for the sheet on screen, not for a half-made choice in the pickers.
+  const upNext = sheet && !loading && sectionId && subjectId ? nextPaper(sections, subjects, own, { sectionId, subjectId }) : null;
 
   /** Every cell typed and not yet confirmed by the server, counted once. */
   const countWaiting = () => {
@@ -287,7 +301,8 @@ export function MarkGrid({ examTermId, sections, subjects, initialSectionId, ini
   }, [flush]);
 
   // Start where the teacher left off: a link's section and subject win, then the last sheet opened
-  // for this term on this device. Anything no longer on offer (a section since closed) is ignored.
+  // for this term on this device, then their first own paper. Anything no longer on offer (a
+  // section since closed) is ignored.
   useEffect(() => {
     let section = initialSectionId ?? '';
     let subject = initialSubjectId ?? '';
@@ -299,6 +314,12 @@ export function MarkGrid({ examTermId, sections, subjects, initialSectionId, ini
       } catch {
         // Unreadable or blocked storage: start empty, as before.
       }
+    }
+    // Audit UX-03. A first visit with nothing remembered starts on the teacher's first own paper.
+    if (!sections.some((x) => x.id === section)) {
+      const first = ownPapersInOrder(sections, subjects, ownPapers)[0];
+      section = first?.sectionId ?? '';
+      subject = first?.subjectId ?? '';
     }
     const sec = sections.find((x) => x.id === section);
     if (!sec) return;
@@ -360,6 +381,23 @@ export function MarkGrid({ examTermId, sections, subjects, initialSectionId, ini
     setSaveProblem(null);
     setStatus('');
     setSheet(result.sheet);
+  };
+
+  /** A choice made by hand while a sheet is still on its way: that sheet is no longer wanted. */
+  const dropOpening = () => {
+    openSeqRef.current += 1;
+    autoOpenRef.current = false;
+    setLoading(false);
+  };
+
+  /** Audit UX-03. Save what was typed, then open the next paper without touching the pickers. */
+  const openNext = (next: MarkPaper) => {
+    leaveSheet(() => {
+      openSeqRef.current += 1;
+      autoOpenRef.current = true;
+      setSectionId(next.sectionId);
+      setSubjectId(next.subjectId);
+    });
   };
 
   const discardUnsaved = async () => {
@@ -485,6 +523,7 @@ export function MarkGrid({ examTermId, sections, subjects, initialSectionId, ini
             onChange={(e) => {
               const next = e.target.value;
               leaveSheet(() => {
+                dropOpening();
                 setSectionId(next);
                 setSubjectId('');
                 setSheet(null);
@@ -492,11 +531,32 @@ export function MarkGrid({ examTermId, sections, subjects, initialSectionId, ini
             }}
           >
             <option value="">Choose a section…</option>
-            {sections.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.label}
-              </option>
-            ))}
+            {ownSections.length > 0 ? (
+              <>
+                <optgroup label="Your sections" data-testid="mark-own-sections">
+                  {ownSections.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.label}
+                    </option>
+                  ))}
+                </optgroup>
+                {otherSections.length > 0 && (
+                  <optgroup label="Other sections">
+                    {otherSections.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+              </>
+            ) : (
+              sections.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.label}
+                </option>
+              ))
+            )}
           </select>
         </div>
         <div className="space-y-1">
@@ -509,22 +569,49 @@ export function MarkGrid({ examTermId, sections, subjects, initialSectionId, ini
             onChange={(e) => {
               const next = e.target.value;
               leaveSheet(() => {
+                dropOpening();
                 setSubjectId(next);
                 setSheet(null);
               });
             }}
           >
             <option value="">Choose a subject…</option>
-            {sectionsSubjects.map((s) => (
-              <option key={s.subjectId} value={s.subjectId}>
-                {s.subjectName}
-              </option>
-            ))}
+            {ownSubjects.length > 0 ? (
+              <>
+                <optgroup label="Your subjects" data-testid="mark-own-subjects">
+                  {ownSubjects.map((s) => (
+                    <option key={s.subjectId} value={s.subjectId}>
+                      {s.subjectName}
+                    </option>
+                  ))}
+                </optgroup>
+                {otherSubjects.length > 0 && (
+                  <optgroup label="Other subjects">
+                    {otherSubjects.map((s) => (
+                      <option key={s.subjectId} value={s.subjectId}>
+                        {s.subjectName}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+              </>
+            ) : (
+              sectionsSubjects.map((s) => (
+                <option key={s.subjectId} value={s.subjectId}>
+                  {s.subjectName}
+                </option>
+              ))
+            )}
           </select>
         </div>
         <Button variant="outline" disabled={loading} data-testid="open-mark-entry" onClick={() => void open()}>
           {loading ? 'Opening…' : 'Open mark entry'}
         </Button>
+        {upNext && (
+          <Button variant="outline" className="ml-auto" data-testid="next-mark-paper" onClick={() => openNext(upNext)}>
+            Next: {upNext.label}
+          </Button>
+        )}
       </section>
 
       {sheet && !sheet.ready && (
@@ -792,6 +879,13 @@ export function MarkGrid({ examTermId, sections, subjects, initialSectionId, ini
               ))}
             </tbody>
           </table>
+          {upNext && (
+            <div className="flex justify-end">
+              <Button variant="outline" data-testid="next-mark-paper-below" onClick={() => openNext(upNext)}>
+                Next: {upNext.label}
+              </Button>
+            </div>
+          )}
         </div>
       )}
     </div>

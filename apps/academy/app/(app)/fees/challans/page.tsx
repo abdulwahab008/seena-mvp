@@ -181,7 +181,19 @@ export default async function ChallansPage({ searchParams }: { searchParams: Pro
               <ChallanTemplateForm campusId={campus.id} template={template} />
             </div>
           )}
-          <ChallanGenerator campusId={campus.id} sessionId={session.id} batch={batch} batchErrors={batchErrors} challans={challans} classes={classes} printPlan={printPlan} />
+          <ChallanGenerator
+            campusId={campus.id}
+            sessionId={session.id}
+            batch={batch}
+            batchErrors={batchErrors}
+            challans={challans}
+            classes={classes}
+            printPlan={printPlan}
+            // Audit UX-03. ?class=…&section=… alone (the class fee report's link) opens the
+            // generator on that class; anything that is not one of this campus's is ignored.
+            initialClassId={classes.some((c) => c.id === sp.class) ? sp.class : undefined}
+            initialSectionId={classes.find((c) => c.id === sp.class)?.sections.some((s) => s.id === sp.section) ? sp.section : undefined}
+          />
           <LatestOnlyNote shown={challans.length} limit={100} what="challans. Find any other from the student's page or the fee counter" />
         </>
       ) : (

@@ -123,6 +123,8 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
   // FR-A15: mirrors soft_delete()'s own FORBIDDEN role list — the roles who
   // can admit a student are the roles who can undo admitting one.
   const canDelete = role === 'super_admin' || role === 'owner' || role === 'principal' || role === 'admissions_officer';
+  // Mirrors the role check of issue_transfer_certificate() and issue_character_certificate().
+  const canIssueCertificate = canDelete;
   // Mirrors withdraw_student()'s own role check.
   const isLeadership = role === 'super_admin' || role === 'owner' || role === 'principal';
   const canWithdraw = isLeadership && (student.status === 'active' || student.status === 'on_leave');
@@ -376,9 +378,24 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
 
       <Section id="enrolment" title="Enrolment">
         {classLevel && enrolledSection ? (
-          <p data-testid="student-enrolment" className="text-sm">
-            {classLevel.name_en} · Section {enrolledSection.name} · Roll {enrolment!.roll_no ?? '—'}
-          </p>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-sm">
+            <p data-testid="student-enrolment">
+              {classLevel.name_en} · Section {enrolledSection.name} · Roll {enrolment!.roll_no ?? '—'}
+            </p>
+            {/* Audit UX-03. Each opens its screen with this student already chosen. */}
+            {canIssueCertificate && (
+              <p className="text-muted-foreground" data-testid="student-certificate-links">
+                Issue a{' '}
+                <Link href={`/certificates/issue/character?student=${student.id}`} className="text-primary underline" data-testid="issue-cc-link">
+                  character certificate
+                </Link>
+                {' '}or a{' '}
+                <Link href={`/certificates/issue?student=${student.id}`} className="text-primary underline" data-testid="issue-tc-link">
+                  transfer certificate
+                </Link>
+              </p>
+            )}
+          </div>
         ) : student.status === 'left' ? (
           <p data-testid="student-left" className="text-sm">
             Left the school{leftEnrolment?.left_on ? ` on ${formatDatePk(leftEnrolment.left_on)}` : ''} and is listed in the{' '}
@@ -395,11 +412,19 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
                 .
               </>
             )}
-            {' '}Issue the{' '}
-            <Link href="/certificates/issue" className="underline" data-testid="issue-tc-link">
-              transfer certificate
-            </Link>
-            .
+            {canIssueCertificate && (
+              <>
+                {' '}Issue the{' '}
+                <Link href={`/certificates/issue?student=${student.id}`} className="underline" data-testid="issue-tc-link">
+                  transfer certificate
+                </Link>
+                {' '}or a{' '}
+                <Link href={`/certificates/issue/character?student=${student.id}`} className="underline" data-testid="issue-cc-link">
+                  character certificate
+                </Link>
+                .
+              </>
+            )}
           </p>
         ) : (
           <EnrolForm studentId={student.id} sections={sections ?? []} />

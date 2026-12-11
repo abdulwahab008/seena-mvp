@@ -148,6 +148,14 @@ export async function TeacherDashboard({ userId }: { userId: string }) {
                   >
                     enter marks
                   </Link>
+                  {/* And the homework form on this class and subject, with the caret in Title. */}
+                  <Link
+                    href={`/homework?section=${r.section_id}&subject=${r.subject_id}`}
+                    className="ml-2 text-primary underline"
+                    data-testid={`teacher-homework-link-${r.section_id}-${r.subject_id}`}
+                  >
+                    set homework
+                  </Link>
                 </p>
               ))}
             </>

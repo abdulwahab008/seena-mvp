@@ -12,8 +12,10 @@ export const metadata = { title: 'Homework' };
 
 const ADMIN_ROLES = ['super_admin', 'owner', 'principal'];
 
-export default async function HomeworkPage({ searchParams }: { searchParams: Promise<{ loadSection?: string }> }) {
-  const { loadSection } = await searchParams;
+// Audit UX-03. ?section=…&subject=… opens the form on that class and subject (the teacher
+// dashboard's "set homework" link), and the load calendar on the same section.
+export default async function HomeworkPage({ searchParams }: { searchParams: Promise<{ loadSection?: string; section?: string; subject?: string }> }) {
+  const { loadSection, section: linkSection, subject: linkSubject } = await searchParams;
   const supabase = await supabaseServer();
   const {
     data: { user },
@@ -115,7 +117,9 @@ export default async function HomeworkPage({ searchParams }: { searchParams: Pro
     sectionId,
     sectionLabel,
   }));
-  const selectedLoadSectionId = loadSection ?? loadSections[0]?.sectionId ?? null;
+  // A link's choice counts only when it is one of this person's own class and subject pairs.
+  const linked = assignments.find((a) => a.sectionId === linkSection && (!linkSubject || a.subjectId === linkSubject)) ?? null;
+  const selectedLoadSectionId = loadSection ?? linked?.sectionId ?? loadSections[0]?.sectionId ?? null;
   const todayIso = todayPk();
   const { data: loadRows } = selectedLoadSectionId
     ? await supabase
@@ -149,7 +153,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: Pro
           )}
         </p>
       ) : (
-        <CreateHomeworkForm assignments={assignments} />
+        <CreateHomeworkForm assignments={assignments} initial={linked ? { sectionId: linked.sectionId, subjectId: linked.subjectId } : undefined} />
       )}
       <HomeworkList
         rows={(homeworkRows ?? []).map((h) => {

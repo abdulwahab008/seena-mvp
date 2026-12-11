@@ -72,6 +72,8 @@ export function ChallanGenerator({
   challans,
   classes = [],
   printPlan = null,
+  initialClassId,
+  initialSectionId,
 }: {
   campusId: string;
   sessionId: string;
@@ -80,14 +82,17 @@ export function ChallanGenerator({
   challans: ChallanRow[];
   classes?: ClassChoice[];
   printPlan?: PrintPlan;
+  /** From a link: the class, and optionally the section, the generator starts on. */
+  initialClassId?: string;
+  initialSectionId?: string;
 }) {
   const [pending, startTransition] = useTransition();
   // Starts on this month (school time): the month being billed nine times out of ten.
   const [period, setPeriod] = useState(printPlan?.period ?? todayPk().slice(0, 7));
   const [result, setResult] = useState<GenerateResult>({ error: null });
   // Audit FIN-13: '' means every class / every section of the chosen class.
-  const [classId, setClassId] = useState(printPlan?.classLevelId ?? '');
-  const [sectionId, setSectionId] = useState(printPlan?.sectionId ?? '');
+  const [classId, setClassId] = useState(printPlan?.classLevelId ?? initialClassId ?? '');
+  const [sectionId, setSectionId] = useState(printPlan?.sectionId ?? initialSectionId ?? '');
   // The list of files belongs to the month and scope it was worked out for.
   const printFiles =
     printPlan && printPlan.period === period && (printPlan.classLevelId ?? '') === classId && (printPlan.sectionId ?? '') === sectionId
