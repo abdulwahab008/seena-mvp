@@ -77,8 +77,7 @@ export type WhatsAppComplianceData = {
  */
 async function resolveTenantAndCampus() {
   const supabase = await supabaseServer();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const client = supabase as any;
+  const client = supabase;
 
   const { data: userData } = await client.auth.getUser();
   const userId = userData?.user?.id;
@@ -397,7 +396,7 @@ export async function testWhatsAppDispatch(input: {
     return {
       success: true,
       messageId: msg.id,
-      validationResult: valResult,
+      validationResult: valResult as unknown as { valid: boolean; error?: string; mode?: string; template?: string; escalated_to_attempt?: string } | undefined,
       attempts: attempts || [],
     };
   } catch (err: unknown) {

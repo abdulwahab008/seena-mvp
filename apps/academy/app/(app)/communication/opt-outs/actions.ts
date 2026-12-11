@@ -1,6 +1,7 @@
 'use server';
 
 import { supabaseServer } from '@/lib/supabase/server';
+import type { Database } from '@/lib/database.types';
 import { revalidatePath } from 'next/cache';
 import { allRows } from '@/lib/supabase/all-rows';
 import { testToolsMessage, testToolsRefusal } from '@/lib/test-tools';
@@ -22,7 +23,7 @@ export async function fetchOptOutDashboardData() {
   // 1. Fetch active opt-outs
   //    In full: this is the list of numbers the school must not message.
   const { data: optOuts } = await allRows<any>((from, to) =>
-    (supabase as any)
+    supabase
       .from('comm_opt_out')
       .select('*')
       .eq('tenant_id', appUser.tenant_id)
@@ -32,7 +33,7 @@ export async function fetchOptOutDashboardData() {
   );
 
   // 2. Fetch inbound SMS
-  const { data: inbounds } = await (supabase as any)
+  const { data: inbounds } = await supabase
     .from('inbound_sms')
     .select('*')
     .eq('tenant_id', appUser.tenant_id)
@@ -40,7 +41,7 @@ export async function fetchOptOutDashboardData() {
     .limit(50);
 
   // 3. Fetch audit log
-  const { data: audits } = await (supabase as any)
+  const { data: audits } = await supabase
     .from('comm_opt_out_audit')
     .select('*')
     .eq('tenant_id', appUser.tenant_id)
@@ -69,12 +70,12 @@ export async function manualOptOutAction(phone: string, channel: string = 'sms',
 
   if (!appUser?.tenant_id) return { success: false, error: 'Tenant context missing' };
 
-  const { error } = await (supabase as any)
+  const { error } = await supabase
     .from('comm_opt_out')
     .upsert({
       tenant_id: appUser.tenant_id,
       recipient_phone: phone.trim(),
-      channel,
+      channel: channel as Database['public']['Enums']['comm_channel'],
       reason,
       source: 'staff',
       created_by: user.id,
@@ -103,10 +104,10 @@ export async function resubscribeAction(phone: string, channel: string = 'sms', 
 
   if (!appUser?.tenant_id) return { success: false, error: 'Tenant context missing' };
 
-  const { data, error } = await (supabase as any).rpc('resubscribe_recipient', {
+  const { data, error } = await supabase.rpc('resubscribe_recipient', {
     p_tenant_id: appUser.tenant_id,
     p_phone: phone.trim(),
-    p_channel: channel,
+    p_channel: channel as Database['public']['Enums']['comm_channel'],
     p_actor_id: user.id,
     p_reason: reason,
   });
@@ -135,7 +136,7 @@ export async function simulateInboundStopAction(phone: string, keyword: string) 
 
   if (!appUser?.tenant_id) return { success: false, error: 'Tenant context missing' };
 
-  const { data, error } = await (supabase as any)
+  const { data, error } = await supabase
     .from('inbound_sms')
     .insert({
       tenant_id: appUser.tenant_id,

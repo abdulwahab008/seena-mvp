@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { loadSupabaseBrowser } from '@/lib/supabase/client-lazy';
 import { sniffMime } from '@/lib/uploads/sniff';
+import { discardUnusedUpload } from '@/lib/uploads/discard';
 import { Button } from '@/components/ui/button';
 import { findStudent, logVisit, lookupRelationship } from './actions';
 
@@ -81,6 +82,8 @@ export function VisitorForm() {
         phone: String(fd.get('phone') ?? ''),
         photoPath,
       });
+      // The photograph was uploaded for a visit that was not logged: hand it back so it is deleted.
+      if (r.error && photoPath) void discardUnusedUpload('hostel-visitor-photos', photoPath);
       setError(r.error);
       if (!r.error) {
         toast.success(r.message ?? 'Visitor logged.');

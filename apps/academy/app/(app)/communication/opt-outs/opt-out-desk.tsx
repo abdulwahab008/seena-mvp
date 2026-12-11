@@ -71,7 +71,7 @@ export function OptOutDesk({
           type: 'success',
         });
         // Optimistic append
-        setInboundList((prev) => [res.record, ...prev]);
+        setInboundList((prev) => (res.record ? [res.record as InboundSmsItem, ...prev] : prev));
         setOptOutList((prev) => [
           {
             id: 'temp-' + Date.now(),

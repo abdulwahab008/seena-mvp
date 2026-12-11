@@ -37,7 +37,7 @@ export interface CreateCircularPayload {
 export async function fetchCircularsDashboardData() {
   const supabase = await supabaseServer();
 
-  const client = supabase as any;
+  const client = supabase;
 
   const [circularsRes, segmentsRes, campusesRes, statsRes] = await Promise.all([
     client
@@ -157,7 +157,7 @@ export async function createCircularAction(payload: CreateCircularPayload) {
   // One database call saves the circular, its attachments and its audience together: a circular
   // published from this form is never visible to parents without its audience, and a failure
   // part-way leaves nothing behind.
-  const client = supabase as any;
+  const client = supabase;
   const { data: circularId, error: circError } = await client.rpc('create_circular', {
     p_title: payload.title.trim(),
     p_body_en: payload.body_en?.trim() || null,
@@ -187,7 +187,7 @@ export async function createCircularAction(payload: CreateCircularPayload) {
 export async function publishCircularAction(circularId: string, publishAt?: string) {
   const supabase = await supabaseServer();
 
-  const { data, error } = await supabase.rpc('publish_circular' as any, {
+  const { data, error } = await supabase.rpc('publish_circular', {
     p_circular_id: circularId,
     p_publish_at: publishAt || new Date().toISOString(),
   });
@@ -204,7 +204,7 @@ export async function publishCircularAction(circularId: string, publishAt?: stri
 export async function unpublishCircularAction(circularId: string) {
   const supabase = await supabaseServer();
 
-  const { data, error } = await supabase.rpc('unpublish_circular' as any, {
+  const { data, error } = await supabase.rpc('unpublish_circular', {
     p_circular_id: circularId,
   });
 
@@ -219,7 +219,7 @@ export async function unpublishCircularAction(circularId: string) {
 
 export async function fetchCircularStatsAction(circularId: string) {
   const supabase = await supabaseServer();
-  const client = supabase as any;
+  const client = supabase;
 
   const [statsRes, unreadRes] = await Promise.all([
     client
@@ -246,7 +246,7 @@ export async function exportUnreadSegmentAction(circularId: string, segmentName:
     return { success: false, error: 'Segment name is required.' };
   }
 
-  const { data, error } = await (supabase as any).rpc('export_circular_unread_segment', {
+  const { data, error } = await supabase.rpc('export_circular_unread_segment', {
     p_circular_id: circularId,
     p_segment_name: segmentName.trim(),
   });
@@ -263,7 +263,7 @@ export async function exportUnreadSegmentAction(circularId: string, segmentName:
 export async function recordCircularReadAction(circularId: string, guardianId?: string) {
   const supabase = await supabaseServer();
 
-  const { data, error } = await (supabase as any).rpc('mark_circular_read', {
+  const { data, error } = await supabase.rpc('mark_circular_read', {
     p_circular_id: circularId,
     p_guardian_id: guardianId || null,
   });

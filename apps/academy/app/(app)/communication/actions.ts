@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
+import type { Database } from '@/lib/database.types';
 import { runMessageWorker, type MessageWorkerSummary } from '@/lib/comm/worker';
 import { OUTBOX_ROLES } from '@/lib/comm/outbox-roles';
 
@@ -62,8 +63,7 @@ export async function getOutboxMessages(params: {
   limit?: number;
 }): Promise<OutboxMessageRow[]> {
   const supabase = await supabaseServer();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let query = (supabase as any)
+  let query = supabase
     .from('message')
     .select(`
       *,
@@ -76,10 +76,10 @@ export async function getOutboxMessages(params: {
     query = query.eq('campus_id', params.campusId);
   }
   if (params.status && params.status !== 'all') {
-    query = query.eq('status', params.status);
+    query = query.eq('status', params.status as Database['public']['Enums']['message_status']);
   }
   if (params.channel && params.channel !== 'all') {
-    query = query.eq('channel', params.channel);
+    query = query.eq('channel', params.channel as Database['public']['Enums']['comm_channel']);
   }
 
   const { data, error } = await query;
@@ -87,7 +87,7 @@ export async function getOutboxMessages(params: {
     console.error('Failed to fetch outbox messages:', error);
     return [];
   }
-  return data || [];
+  return (data || []) as unknown as OutboxMessageRow[];
 }
 
 export async function getOutboxStats(campusId?: string | null): Promise<OutboxStats> {
@@ -96,8 +96,7 @@ export async function getOutboxStats(campusId?: string | null): Promise<OutboxSt
   // and the API hands back 1,000 rows at most, so after a school's first 1,000 messages "Total"
   // stayed at 1,000 and the other figures described an arbitrary 1,000 of them.
   const countOf = async (status?: (typeof OUTBOX_STAT_STATUSES)[number]): Promise<number> => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    let query = (supabase as any).from('message').select('id', { count: 'exact', head: true });
+    let query = supabase.from('message').select('id', { count: 'exact', head: true });
     if (campusId) query = query.eq('campus_id', campusId);
     if (status) query = query.eq('status', status);
     const { count } = await query;
@@ -130,8 +129,7 @@ export async function createOutboundMessage(input: {
     if (!me || me.status !== 'active' || !OUTBOX_ROLES.includes(me.app_role)) {
       return { success: false, error: 'Your role cannot send from the Outbox.' };
     }
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data: campus } = await (supabase as any)
+    const { data: campus } = await supabase
       .from('campus')
       .select('tenant_id')
       .eq('id', input.campusId)
@@ -142,8 +140,7 @@ export async function createOutboundMessage(input: {
       return { success: false, error: 'Could not determine tenant for selected campus' };
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data, error } = await (supabase as any)
+    const { data, error } = await supabase
       .from('message')
       .insert({
         tenant_id: tenantId,
@@ -204,8 +201,7 @@ export async function resolveUnknownOutboxAttempt(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const supabase = await supabaseServer();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { error } = await (supabase as any).rpc('resolve_unknown_attempt', {
+    const { error } = await supabase.rpc('resolve_unknown_attempt', {
       p_attempt_id: attemptId,
       p_resolved_status: status,
       p_provider_ref: providerRef,

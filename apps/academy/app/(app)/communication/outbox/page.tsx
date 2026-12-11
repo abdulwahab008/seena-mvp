@@ -19,8 +19,7 @@ export default async function CommunicationOutboxPage({
   const campusId = params.campus || null;
 
   const supabase = await supabaseServer();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data: campuses } = await (supabase as any)
+  const { data: campuses } = await supabase
     .from('campus')
     .select('id, code, name')
     .eq('status', 'active')

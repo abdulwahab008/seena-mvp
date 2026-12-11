@@ -28,7 +28,7 @@ export interface CampusEventOverrideInput {
 
 export async function fetchCampusEventsDashboardData() {
   const supabase = await supabaseServer();
-  const client = supabase as any;
+  const client = supabase;
 
   const [eventsRes, campusesRes, overridesRes] = await Promise.all([
     client
@@ -54,7 +54,7 @@ export async function fetchCampusEventsDashboardData() {
 
 export async function createCampusEventAction(payload: CampusEventInput) {
   const supabase = await supabaseServer();
-  const client = supabase as any;
+  const client = supabase;
 
   if (!payload.title || !payload.title.trim()) {
     return { success: false, error: 'Event title is required.' };
@@ -80,7 +80,7 @@ export async function createCampusEventAction(payload: CampusEventInput) {
   const { data: userProfile } = await client
     .from('app_user')
     .select('tenant_id')
-    .eq('user_id', userId)
+    .eq('user_id', userId ?? '')
     .single();
 
   const tenantId = userProfile?.tenant_id;
@@ -120,7 +120,7 @@ export async function createCampusEventAction(payload: CampusEventInput) {
 
 export async function createCampusEventOverrideAction(payload: CampusEventOverrideInput) {
   const supabase = await supabaseServer();
-  const client = supabase as any;
+  const client = supabase;
 
   if (!payload.event_id || !payload.campus_id) {
     return { success: false, error: 'Event ID and Campus ID are required.' };
@@ -158,7 +158,7 @@ export async function createCampusEventOverrideAction(payload: CampusEventOverri
 
 export async function generateGuardianIcsTokenAction(guardianId?: string) {
   const supabase = await supabaseServer();
-  const client = supabase as any;
+  const client = supabase;
 
   const { data, error } = await client.rpc('generate_guardian_ics_token', {
     p_guardian_id: guardianId || null,
@@ -173,7 +173,7 @@ export async function generateGuardianIcsTokenAction(guardianId?: string) {
 
 export async function revokeGuardianIcsTokenAction(token: string) {
   const supabase = await supabaseServer();
-  const client = supabase as any;
+  const client = supabase;
 
   const { data, error } = await client.rpc('revoke_guardian_ics_token', {
     p_token: token,
@@ -188,7 +188,7 @@ export async function revokeGuardianIcsTokenAction(token: string) {
 
 export async function recomputeRetroactiveHolidayAction(eventId: string) {
   const supabase = await supabaseServer();
-  const client = supabase as any;
+  const client = supabase;
 
   const { data, error } = await client.rpc('recompute_past_holiday_impact', {
     p_event_id: eventId,

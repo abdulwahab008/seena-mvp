@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { loadSupabaseBrowser } from '@/lib/supabase/client-lazy';
 import { sniffMime } from '@/lib/uploads/sniff';
+import { discardUnusedUpload } from '@/lib/uploads/discard';
 import { Button } from '@/components/ui/button';
 import { addDocument } from './actions';
 import { DatePicker } from '@/components/ui/date-picker';
@@ -59,6 +60,8 @@ export function DocumentForm({ tenantId, vehicles }: { tenantId: string; vehicle
         filePath,
         mandatory: String(fd.get('mandatory') === 'on'),
       });
+      // The scan was uploaded for a record that was not saved: hand it back so it is deleted.
+      if (r.error && filePath) void discardUnusedUpload('transport-documents', filePath);
       setError(r.error);
       if (!r.error) {
         toast.success('Document recorded.');

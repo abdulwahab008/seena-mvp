@@ -156,7 +156,11 @@ hand, and the code relies on them.
   what is new or changed, and drops what is gone. It prints what it did.
 - Then `pnpm typecheck`. Where a function's arguments changed, its hand-written `| null` is gone
   and the type check shows you where to put it back.
-- `pnpm check:db-types` only compares, and is what CI runs: the same tables, columns, functions,
-  arguments and enum values, or the build fails.
+- `pnpm check:db-types` only compares, and is what CI runs: the same tables, columns, foreign
+  keys, functions, arguments and enum values, or the build fails.
+- Foreign keys are in the file as each table's `Relationships`. The typed client needs them to
+  read through a link (`select('*, campus(name)')`); without the link the result is typed as an
+  error and the code has to cast, which hides real mistakes. When only a table's foreign keys
+  changed, `pnpm db:types` rewrites its `Relationships` and leaves the rest of its text alone.
 
 Do not resolve a merge conflict in this file by hand. Take either side, then run `pnpm db:types`.

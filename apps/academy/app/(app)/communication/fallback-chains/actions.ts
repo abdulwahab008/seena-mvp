@@ -72,8 +72,7 @@ export type FallbackMessageReportRow = {
  */
 export async function getChannelChains(): Promise<CommChannelChainRow[]> {
   const supabase = await supabaseServer();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const client = supabase as any;
+  const client = supabase;
 
   const { data, error } = await client
     .from('comm_channel_chain')
@@ -100,8 +99,7 @@ export async function saveChannelChain(input: {
   is_active?: boolean;
 }): Promise<{ success: boolean; error?: string }> {
   const supabase = await supabaseServer();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const client = supabase as any;
+  const client = supabase;
 
   const {
     data: { user },
@@ -156,8 +154,7 @@ export async function saveChannelChain(input: {
  */
 export async function getOptOuts(): Promise<CommOptOutRow[]> {
   const supabase = await supabaseServer();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const client = supabase as any;
+  const client = supabase;
 
   const { data, error } = await allRows<CommOptOutRow>((from, to) =>
     client.from('comm_opt_out').select('*').order('opted_out_at', { ascending: false }).order('id').range(from, to),
@@ -181,8 +178,7 @@ export async function saveOptOut(input: {
   reason?: string;
 }): Promise<{ success: boolean; error?: string }> {
   const supabase = await supabaseServer();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const client = supabase as any;
+  const client = supabase;
 
   const {
     data: { user },
@@ -224,8 +220,7 @@ export async function saveOptOut(input: {
  */
 export async function removeOptOut(id: string): Promise<{ success: boolean; error?: string }> {
   const supabase = await supabaseServer();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const client = supabase as any;
+  const client = supabase;
 
   const { error } = await client.from('comm_opt_out').delete().eq('id', id);
 
@@ -247,8 +242,7 @@ export async function triggerTimeoutScan(): Promise<{
   error?: string;
 }> {
   const supabase = await supabaseServer();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const client = supabase as any;
+  const client = supabase;
 
   const { data, error } = await client.rpc('escalate_timed_out_attempts');
 
@@ -273,8 +267,7 @@ export async function simulateReceiptWebhook(input: {
   const refused = testToolsRefusal();
   if (refused) return refused;
   const supabase = await supabaseServer();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const client = supabase as any;
+  const client = supabase;
 
   const { data, error } = await client.rpc('apply_receipt', {
     p_attempt_id: input.attempt_id,
@@ -298,8 +291,7 @@ export async function simulateReceiptWebhook(input: {
  */
 export async function getRecentEscalations(): Promise<FallbackMessageReportRow[]> {
   const supabase = await supabaseServer();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const client = supabase as any;
+  const client = supabase;
 
   const { data, error } = await client
     .from('message')

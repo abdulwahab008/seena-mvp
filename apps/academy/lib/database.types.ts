@@ -50167,8 +50167,8 @@ export type Database = {
       add_message_template_version: {
         Args: {
           p_body_en: string
-          p_body_ur?: string
-          p_change_summary?: string
+          p_body_ur?: string | null
+          p_change_summary?: string | null
           p_message_class?: string
           p_sms_encoding?: string
           p_template_id: string
@@ -50387,7 +50387,7 @@ export type Database = {
         | {
             Args: {
               p_attempt_id: string
-              p_error_code?: string
+              p_error_code?: string | null
               p_raw_response?: Json
               p_receipt_status: string
             }
@@ -51399,11 +51399,11 @@ export type Database = {
       create_circular: {
         Args: {
           p_attachments?: Json
-          p_body_en?: string
-          p_body_ur?: string
-          p_campus_id?: string
-          p_expires_at?: string
-          p_publish_at?: string
+          p_body_en?: string | null
+          p_body_ur?: string | null
+          p_campus_id?: string | null
+          p_expires_at?: string | null
+          p_publish_at?: string | null
           p_segment_ids?: string[]
           p_status?: string
           p_title: string
@@ -51622,9 +51622,9 @@ export type Database = {
         Args: {
           p_audience_entity: Database['public']['Enums']['comm_recipient_type']
           p_body_en: string
-          p_body_ur?: string
+          p_body_ur?: string | null
           p_category?: string
-          p_description?: string
+          p_description?: string | null
           p_message_class?: string
           p_name: string
           p_sms_encoding?: string
@@ -52075,6 +52075,10 @@ export type Database = {
           p_settlement_id: string
         }
         Returns: Json
+      }
+      discard_unused_upload: {
+        Args: { p_bucket: string; p_path: string }
+        Returns: boolean
       }
       dispatch_absentee_notifications: {
         Args: {
@@ -53651,7 +53655,7 @@ export type Database = {
         Returns: Json
       }
       generate_guardian_ics_token: {
-        Args: { p_guardian_id?: string }
+        Args: { p_guardian_id?: string | null }
         Returns: string
       }
       generate_payroll_run: {
@@ -54430,7 +54434,7 @@ export type Database = {
         Returns: undefined
       }
       mark_circular_read: {
-        Args: { p_circular_id: string; p_guardian_id?: string }
+        Args: { p_circular_id: string; p_guardian_id?: string | null }
         Returns: {
           circular_id: string
           first_read_at: string
@@ -56310,13 +56314,13 @@ export type Database = {
       schedule_campaign: {
         Args: {
           p_body: string
-          p_campus_id?: string
+          p_campus_id?: string | null
           p_channel: string
-          p_emergency_bypass_reason?: string
+          p_emergency_bypass_reason?: string | null
           p_is_emergency?: boolean
           p_scheduled_at: string
-          p_segment_id: string
-          p_template_id: string
+          p_segment_id: string | null
+          p_template_id: string | null
           p_timezone?: string
           p_title: string
         }
@@ -56440,7 +56444,7 @@ export type Database = {
         Returns: undefined
       }
       seed_default_trigger_rules: {
-        Args: { p_campus_id?: string; p_tenant_id: string }
+        Args: { p_campus_id?: string | null; p_tenant_id: string }
         Returns: undefined
       }
       seed_default_versioned_templates: {
@@ -57353,7 +57357,7 @@ export type Database = {
       sync_wa_template_status: {
         Args: {
           p_new_status: Database['public']['Enums']['wa_template_status']
-          p_rejection_reason?: string
+          p_rejection_reason?: string | null
           p_template_id: string
         }
         Returns: undefined

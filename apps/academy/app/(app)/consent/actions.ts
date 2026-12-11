@@ -9,6 +9,7 @@ import {
 import { buildGalleryExportSchema } from '@/lib/validation/students';
 import { supabaseServer } from '@/lib/supabase/server';
 import { contentMatchesType } from '@/lib/uploads/sniff';
+import { discardUnusedUpload } from '@/lib/uploads/discard';
 
 const PATH = '/consent';
 
@@ -82,7 +83,11 @@ export async function recordConsent(_prev: RecordConsentState, formData: FormDat
     p_channel: parsed.data.channel,
     p_evidence_path: evidencePath,
   });
-  if (error) return { error: consentError(error.message) ?? 'Could not record the consent.' };
+  if (error) {
+    // The scan was uploaded for a decision that was not recorded: hand it back so it is deleted.
+    await discardUnusedUpload('consent-evidence', evidencePath);
+    return { error: consentError(error.message) ?? 'Could not record the consent.' };
+  }
 
   const result = data as { consent_record_id: string; effective: boolean };
   revalidatePath(PATH);

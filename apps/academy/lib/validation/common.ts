@@ -2,7 +2,7 @@
  * Rules and lists used by more than one module of the app: file limits, shared option lists and small helpers.
  *
  * One file per module of the app, so a screen downloads only the rules for its own forms. A rule
- * used by more than one module lives in ./common. See docs/architecture.md, "Form rules".
+ * used by more than one module lives in ./common. See docs/architecture.md, "What the browser downloads".
  */
 import { z } from 'zod';
 import './error-map';

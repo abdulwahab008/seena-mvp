@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatDatePk, formatTimePk } from '@/lib/dates';
 import { toast } from 'sonner';
+import { discardUnusedUpload } from '@/lib/uploads/discard';
 
 interface MessageSegment {
   id: string;
@@ -160,6 +161,8 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
         setAttachmentError(
           `Attachment "${file.name}" (${(file.size / 1024 / 1024).toFixed(2)} MB) exceeds the 10 MB maximum limit.`
         );
+        // Keep the files that did upload before this one, so they are not left behind unseen.
+        setAttachments([...attachments, ...newAttachments]);
         return;
       }
 
@@ -168,6 +171,7 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
       const uploaded = await uploadCircularFile(fd);
       if (uploaded.error || !uploaded.storagePath) {
         setAttachmentError(uploaded.error ?? 'Could not upload the file.');
+        setAttachments([...attachments, ...newAttachments]);
         return;
       }
       newAttachments.push({
@@ -182,6 +186,10 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
   };
 
   const removeAttachment = (index: number) => {
+    // A file taken off before the circular is saved is handed back so it is deleted. For a file
+    // that a saved circular already uses, the database does nothing.
+    const removed = attachments[index];
+    if (removed) void discardUnusedUpload('circulars', removed.storage_path);
     setAttachments(attachments.filter((_, idx) => idx !== index));
   };
 

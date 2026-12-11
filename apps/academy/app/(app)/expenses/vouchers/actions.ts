@@ -20,6 +20,7 @@ import {
   submitExpenseVoucherSchema,
 } from '@/lib/validation/expenses';
 import { contentMatchesType } from '@/lib/uploads/sniff';
+import { discardUnusedUpload } from '@/lib/uploads/discard';
 
 /**
  * FR-L11. Nothing here writes to expense_voucher directly:
@@ -110,6 +111,8 @@ export async function submitExpenseVoucher(
   // FR-A16 AC3. app.tg_block_impersonated_write() raised and took the whole
   // transaction with it, so the durable record has to be written by a second
   // one — this error path is the only place that knows the attempt happened.
+  // The bill was uploaded for a voucher that was not saved: hand it back so it is deleted.
+  if (error || !data) await discardUnusedUpload('expense-attachments', attachmentPath);
   if (error && isImpersonationWriteBlocked(error.message)) {
     await recordBlockedWrite(supabase, 'expense_voucher', 'submit_expense_voucher');
     return { error: IMPERSONATION_WRITE_BLOCKED_MESSAGE };

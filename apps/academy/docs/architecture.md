@@ -87,6 +87,63 @@ the hosting platform calls them once a day as a fallback (`vercel.json`).
 [background-jobs.md](background-jobs.md) has the list and what to set up on a new project.
 Failures are logged and can raise an alert ([monitoring.md](monitoring.md)).
 
+## One save, one call; one list, one read
+
+**A save that writes more than one row is one database function**, so it happens completely or not
+at all. A server action does not make a second write after a first has succeeded: if the second
+fails, the first stays, and the person is shown an error for something that is half done.
+`create_circular` (the circular, its attachments and its audience), `create_message_template`
+(the template and its first version), `add_message_template_version` (takes the next version
+number under a lock) and `register_staff_with_pay` (one imported row: the staff record, the salary
+and the contract) are the models.
+
+Where a save needs something outside the database, do the outside step, then the database call,
+and undo the outside step when the call fails:
+
+- A sign-in account: `lib/staff-login.ts` creates the account, links it, and deletes the account
+  again if the link is refused.
+- A file: reserve the row first and remove it if the upload fails (`app/(app)/branding/actions.ts`),
+  or, where the file is uploaded before its record, hand the file back when the save fails with
+  `discardUnusedUpload` (`lib/uploads/discard.ts`). The database queues the deletion only for a
+  file the caller uploaded themselves, in their own school's folder, that no record refers to; a
+  new upload-first form has to be added to `public.discard_unused_upload` by bucket and column.
+
+Setup screens that save a list of independent items (rooms, sections, streams, class subjects,
+timetable teachers) still make one call per item. Each item is complete by itself, so a failure
+part-way leaves the earlier items saved and correct; it does not leave a half-written record.
+
+**A page reads a list once**, never once per row. Use `.in('id', ids)`, a function that takes an
+array (`billable_mess_days_many`, `custom_role_holder_counts`, `portal_challan_payloads`,
+`user_accounts_in_scope`, `mark_circulars_read`), or `createSignedUrls` for a set of files. The
+array functions cap what one call may ask for and leave out an id the caller may not see, instead
+of failing the whole call. Background workers that take one job at a time and reads that page
+through a long table (`lib/supabase/all-rows.ts`) are loops on purpose.
+
+## What the browser downloads
+
+Every page shares about 100 kB of compressed JavaScript (React, Next.js, the shell). What a page
+adds on top is kept small by two rules, each held by a test:
+
+- **Form rules are one file per module**: `lib/validation/fees.ts`, `exams.ts`, `admissions.ts`
+  and so on, with the few rules that more than one module uses in `common.ts`. A screen downloads
+  only the files its own forms import. A rules file imports `./common` and nothing else from the
+  folder, and there is no file that re-exports everything (`lib/validation/structure.test.ts`).
+  Put a new rule in the file of the module that uses it; move it to `common.ts` the day a second
+  module needs it.
+- **The Supabase browser client is loaded after the page is showing.** It is about 62 kB
+  compressed and no screen needs it to draw: it is used for live updates and for uploads from the
+  browser. Client components call `loadSupabaseBrowser()` (`lib/supabase/client-lazy.ts`) inside
+  an effect or a click handler and never import `lib/supabase/client` directly
+  (`lib/supabase/client-lazy.test.ts`).
+
+The main part of a screen (a desk, a grid) is not loaded lazily: it is what the person came for,
+and fetching it separately would only add a round trip. Load on demand what is not needed to draw
+the page.
+
+To see what a page costs, run `pnpm build` and read the "First Load JS" column. In December 2026
+the largest page was 200 kB, nine pages in ten were at or under 166 kB, and the middle page was
+128 kB.
+
 ## Where a change goes
 
 | You want to | Put it |
@@ -94,6 +151,7 @@ Failures are logged and can raise an alert ([monitoring.md](monitoring.md)).
 | Change who may do something | A migration (the function or row rule) and a database test. Then the menu (`lib/navigation.ts`) so people are only shown what will work ([roles.md](roles.md)) |
 | Add a column, table or function | A migration that follows [migrations.md](migrations.md), then `pnpm db:types` |
 | Add a business rule | The database function that does the write, with a database test |
+| Add or change what a form accepts | The module's file in `lib/validation/` (see "What the browser downloads"). The database function still checks everything; the form rule only gives an earlier, friendlier message |
 | Add a screen | A folder under the module in `app/(app)/`, an entry in `lib/navigation.ts`, the shared list and form parts ([lists-forms-and-design.md](lists-forms-and-design.md)) |
 | Print something | A route under `app/api/` that calls `renderPdf` (`lib/pdf/render.ts`), added to `pdf-routes.mjs` ([pdf.md](pdf.md)) |
 | Send a message | The messaging queue, never a provider directly ([messaging.md](messaging.md)) |

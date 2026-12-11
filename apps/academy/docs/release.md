@@ -13,6 +13,7 @@ a backup plan). They are marked **Owner**. Until they are done, the page says wh
 | Production database | Supabase project ref | _owner to fill in_ |
 | Staging database | Supabase project ref | _does not exist yet; see below_ |
 | Production app | Vercel project, production branch `main` | _owner to fill in_ |
+| Production database region | Supabase dashboard, Project Settings, General | _owner to fill in; see "Where the app runs" below_ |
 | Supabase plan | decides backups (below) | _owner to fill in_ |
 | Vercel plan | decides how far back a rollback can go (below) | _owner to fill in_ |
 | Who may run a release | people with access to both | _owner to fill in_ |
@@ -45,6 +46,25 @@ Without staging, the first place a migration meets real amounts of data is produ
 
 A Supabase persistent branch does the same job as a second project and is set up from the
 dashboard; a second project is described here because it works on every plan.
+
+### Where the app runs (**Owner**: to decide)
+
+A page makes a dozen or more calls from the app to the database, one after another, so the distance
+between the two matters more than the distance between the school and the app. The app's region
+is the `regions` line in `vercel.json`, today `hnd1` (Tokyo). The database's region was chosen
+when the Supabase project was created and is not recorded in this repository.
+
+1. Read the database's region in the Supabase dashboard (Project Settings, General) and write it
+   in the table above.
+2. Set `regions` in `vercel.json` to the Vercel region in the same place: `bom1` for Mumbai
+   (`ap-south-1`), `sin1` for Singapore (`ap-southeast-1`), `hnd1` for Tokyo (`ap-northeast-1`).
+   If they already match, change nothing.
+3. Mumbai is the closest of these to Pakistan. A Supabase project cannot be moved between
+   regions: it means a new project and a restore into it (see "Backups"), with the app pointed at
+   the new project afterwards. Do that only once staging exists and the restore has been practised
+   there.
+4. Before and after a change, time a busy page (the dashboard, the fee counter) in the browser's
+   network panel, a few times each, and keep the two figures. If the page is not faster, go back.
 
 ## The order of a release
 

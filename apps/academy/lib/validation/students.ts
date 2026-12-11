@@ -2,7 +2,7 @@
  * Form and input rules for student records, houses and consent.
  *
  * One file per module of the app, so a screen downloads only the rules for its own forms. A rule
- * used by more than one module lives in ./common. See docs/architecture.md, "Form rules".
+ * used by more than one module lives in ./common. See docs/architecture.md, "What the browser downloads".
  */
 import { z } from 'zod';
 import { todayPk } from '../dates';

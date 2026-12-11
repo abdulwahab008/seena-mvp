@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
+import type { Database } from '@/lib/database.types';
 
 export type CommRecipientType = 'parent' | 'guardian' | 'student' | 'staff' | 'custom';
 export type MessageClass = 'transactional' | 'promotional' | 'emergency' | 'reminder';
@@ -55,8 +56,7 @@ export async function getTemplates(filters?: {
   search?: string | null;
 }): Promise<MessageTemplateRow[]> {
   const supabase = await supabaseServer();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const client = supabase as any;
+  const client = supabase;
 
   let query = client
     .from('message_template')
@@ -93,7 +93,7 @@ export async function getTemplates(filters?: {
   }
 
   if (filters?.audience && filters.audience !== 'all') {
-    query = query.eq('audience_entity', filters.audience);
+    query = query.eq('audience_entity', filters.audience as Database['public']['Enums']['comm_recipient_type']);
   }
 
   const { data, error } = await query;
@@ -155,8 +155,7 @@ export async function getTemplateDetails(templateId: string): Promise<{
   placeholders: TemplatePlaceholderRow[];
 }> {
   const supabase = await supabaseServer();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const client = supabase as any;
+  const client = supabase;
 
   const { data: tmpl, error: tmplError } = await client
     .from('message_template')
@@ -192,8 +191,7 @@ export async function getTemplateDetails(templateId: string): Promise<{
  */
 export async function getPlaceholders(entity?: CommRecipientType): Promise<TemplatePlaceholderRow[]> {
   const supabase = await supabaseServer();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const client = supabase as any;
+  const client = supabase;
 
   let query = client.from('template_placeholder').select('*').order('token');
   if (entity) {
@@ -224,8 +222,7 @@ export async function createTemplate(input: {
   publish_immediately?: boolean;
 }): Promise<{ success: boolean; templateId?: string; versionId?: string; error?: string }> {
   const supabase = await supabaseServer();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const client = supabase as any;
+  const client = supabase;
 
   // The template and its first version are saved together: no template is left without a version.
   const { data: created, error: createErr } = await client.rpc('create_message_template', {
@@ -276,8 +273,7 @@ export async function createNextVersion(input: {
   publish_immediately?: boolean;
 }): Promise<{ success: boolean; versionId?: string; error?: string }> {
   const supabase = await supabaseServer();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const client = supabase as any;
+  const client = supabase;
 
   // The next version number is taken inside the database, so two people saving at once get two numbers.
   const { data: added, error: verErr } = await client.rpc('add_message_template_version', {
@@ -316,8 +312,7 @@ export async function createNextVersion(input: {
  */
 export async function publishTemplateVersion(versionId: string): Promise<{ success: boolean; error?: string }> {
   const supabase = await supabaseServer();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const client = supabase as any;
+  const client = supabase;
 
   const { error } = await client.rpc('publish_template_version', {
     p_version_id: versionId,
@@ -336,8 +331,7 @@ export async function publishTemplateVersion(versionId: string): Promise<{ succe
  */
 export async function validateVersionTokens(versionId: string): Promise<{ valid: boolean; invalidTokens: string[] }> {
   const supabase = await supabaseServer();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const client = supabase as any;
+  const client = supabase;
 
   const { data, error } = await client.rpc('validate_template_tokens', {
     p_version_id: versionId,
@@ -364,8 +358,7 @@ export async function previewRender(
   lang: 'en' | 'ur' = 'en'
 ): Promise<{ success: boolean; renderedText?: string; error?: string }> {
   const supabase = await supabaseServer();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const client = supabase as any;
+  const client = supabase;
 
   const { data, error } = await client.rpc('render_template', {
     p_version_id: versionId,
