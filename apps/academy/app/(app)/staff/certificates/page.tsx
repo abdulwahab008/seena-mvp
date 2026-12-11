@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { supabaseServer } from '@/lib/supabase/server';
 import { isHrWriter, one } from '@/lib/hr/current-role';
 import { PageHeader } from '@/components/ui/page-header';
@@ -65,37 +66,37 @@ export default async function StaffCertificatesPage() {
             No certificates have been issued.
           </p>
         ) : (
-          <table className="w-full text-sm" data-testid="certificate-list">
-            <thead className="text-left text-xs text-muted-foreground">
-              <tr className="border-b">
-                <th scope="col" className="px-5 py-2 font-medium">Number</th>
-                <th scope="col" className="px-3 py-2 font-medium">Staff</th>
-                <th scope="col" className="px-3 py-2 font-medium">Certificate</th>
-                <th scope="col" className="px-3 py-2 font-medium">Issued</th>
-                <th scope="col" className="px-5 py-2" />
-              </tr>
-            </thead>
-            <tbody className="divide-y">
+          <Table data-testid="certificate-list">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Number</TableHead>
+                <TableHead>Staff</TableHead>
+                <TableHead>Certificate</TableHead>
+                <TableHead>Issued</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {(certs ?? []).map((c) => (
-                <tr key={c.id} data-testid="certificate-row">
-                  <td className="px-5 py-3 font-medium tabular-nums">{c.certificate_no}</td>
-                  <td className="px-3 py-3">{one(c.staff)?.full_name}</td>
-                  <td className="px-3 py-3">{TYPE_LABEL[c.cert_type] ?? c.cert_type}</td>
-                  <td className="px-3 py-3 text-muted-foreground">
+                <TableRow key={c.id} data-testid="certificate-row">
+                  <TableCell className="font-medium tabular-nums">{c.certificate_no}</TableCell>
+                  <TableCell>{one(c.staff)?.full_name}</TableCell>
+                  <TableCell>{TYPE_LABEL[c.cert_type] ?? c.cert_type}</TableCell>
+                  <TableCell className="text-muted-foreground">
                     {formatDatePk(c.issued_at)}
                     {c.override_id ? ' · released by Owner override' : ''}
-                  </td>
-                  <td className="px-5 py-3 text-right">
+                  </TableCell>
+                  <TableCell className="text-right">
                     <Button asChild size="sm" variant="outline">
                       <a href={`/api/staff-certificates/${c.id}/pdf`} target="_blank" rel="noreferrer" data-testid="print-certificate">
                         Print
                       </a>
                     </Button>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         )}
       </section>
 

@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { humanize } from '@/lib/utils';
 import { formatDatePk } from '@/lib/dates';
 import Link from '@/components/app-link';
@@ -85,34 +86,34 @@ export default async function SettlementPage({ params }: { params: Promise<{ exi
             <CardTitle className="text-base">Statement</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
-            <table className="w-full" data-testid="settlement-lines">
-              <thead>
-                <tr className="border-b text-left text-muted-foreground">
-                  <th scope="col" className="py-2">Description</th>
-                  <th scope="col" className="py-2 text-right">Dues</th>
-                  <th scope="col" className="py-2 text-right">Deductions</th>
-                  <th scope="col" />
-                </tr>
-              </thead>
-              <tbody>
+            <Table data-testid="settlement-lines">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Description</TableHead>
+                  <TableHead className="text-right">Dues</TableHead>
+                  <TableHead className="text-right">Deductions</TableHead>
+                  <TableHead />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {rows.map((r) => (
-                  <tr key={r.id} className="border-b" data-testid={`line-${r.line_type}`}>
-                    <td className="py-2">{r.description}</td>
-                    <td className="py-2 text-right tabular-nums">{r.signV === 1 ? formatRupees(r.amountPaisa) : ''}</td>
-                    <td className="py-2 text-right tabular-nums">{r.signV === -1 ? formatRupees(r.amountPaisa) : ''}</td>
-                    <td className="py-2 text-right">{draft && r.is_manual && <RemoveLineButton exitId={exitId} lineId={r.id} />}</td>
-                  </tr>
+                  <TableRow key={r.id} data-testid={`line-${r.line_type}`}>
+                    <TableCell>{r.description}</TableCell>
+                    <TableCell className="text-right tabular-nums">{r.signV === 1 ? formatRupees(r.amountPaisa) : ''}</TableCell>
+                    <TableCell className="text-right tabular-nums">{r.signV === -1 ? formatRupees(r.amountPaisa) : ''}</TableCell>
+                    <TableCell className="text-right">{draft && r.is_manual && <RemoveLineButton exitId={exitId} lineId={r.id} />}</TableCell>
+                  </TableRow>
                 ))}
-                <tr className="font-semibold">
-                  <td className="py-2">{net >= 0 ? 'Net payable to the employee' : 'Net recoverable from the employee'}</td>
-                  <td className="py-2 text-right tabular-nums" colSpan={2} data-testid="settlement-net">
+                <TableRow className="font-semibold">
+                  <TableCell>{net >= 0 ? 'Net payable to the employee' : 'Net recoverable from the employee'}</TableCell>
+                  <TableCell className="py-2 text-right tabular-nums" colSpan={2} data-testid="settlement-net">
                     {net < 0 ? '-' : ''}
                     {formatRupees(net)}
-                  </td>
-                  <td />
-                </tr>
-              </tbody>
-            </table>
+                  </TableCell>
+                  <TableCell />
+                </TableRow>
+              </TableBody>
+            </Table>
 
             <div className="flex flex-wrap items-start gap-3">
               {draft && <ComputeButton exitId={exitId} label="Recompute computed lines" />}

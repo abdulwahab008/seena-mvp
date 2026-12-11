@@ -112,8 +112,20 @@ describe('screens follow the house rules', () => {
     // hover (components/ui/table.tsx). These areas have been moved over; a hand-built <table> in
     // one of them is drift. Add an area here once its tables are moved (the recipe is in
     // docs/lists-forms-and-design.md, Not done yet).
-    const MOVED = ['app/(app)/payroll/', 'app/(app)/communication/'];
-    const moved = (_line: string, file: string) => MOVED.some((area) => file.startsWith(area));
+    const MOVED = [
+      'app/(app)/payroll/',
+      'app/(app)/communication/',
+      'app/(app)/staff/',
+      'app/(app)/transport/',
+      'app/(app)/hostel/',
+      'app/(app)/library/',
+      'app/(app)/inventory/',
+      'app/(app)/assets/',
+    ];
+    // Not lists, so they keep their own markup: the week's menu is a grid of inputs, and the route
+    // sheet is printed.
+    const KEEP = ['app/(app)/hostel/mess/menu-editor.tsx', 'app/(app)/transport/routes/[routeId]/sheet/page.tsx'];
+    const moved = (_line: string, file: string) => MOVED.some((area) => file.startsWith(area)) && !KEEP.includes(file);
     expect(hits(/<(?:table|thead|tbody|tr|th|td)[\s>]/, moved)).toEqual([]);
   });
 

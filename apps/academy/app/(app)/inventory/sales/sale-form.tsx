@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -37,24 +38,24 @@ export function SaleForm({ studentId, items }: { studentId: string; items: SaleI
 
   return (
     <div className="space-y-3" data-testid="sale-form">
-      <table className="w-full text-sm">
-        <thead className="text-left text-muted-foreground">
-          <tr>
-            <th scope="col" className="py-1">Item</th>
-            <th scope="col">Price</th>
-            <th scope="col">Quantity</th>
-            <th scope="col">Admission package</th>
-          </tr>
-        </thead>
-        <tbody>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Item</TableHead>
+            <TableHead>Price</TableHead>
+            <TableHead>Quantity</TableHead>
+            <TableHead>Admission package</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {items.map((i) => (
-            <tr key={i.id} className="border-t" data-testid="sale-item-row">
-              <td className="py-1">
+            <TableRow key={i.id} data-testid="sale-item-row">
+              <TableCell>
                 {i.code} · {i.name}
                 {i.size ? ` (${i.size})` : ''}
-              </td>
-              <td>{formatPkr(i.pricePaisa)}</td>
-              <td>
+              </TableCell>
+              <TableCell>{formatPkr(i.pricePaisa)}</TableCell>
+              <TableCell>
                 <input
                   aria-label={`Quantity of ${i.code}`}
                   type="number"
@@ -63,8 +64,8 @@ export function SaleForm({ studentId, items }: { studentId: string; items: SaleI
                   value={qty[i.id] ?? ''}
                   onChange={(e) => setQty({ ...qty, [i.id]: e.target.value })}
                 />
-              </td>
-              <td>
+              </TableCell>
+              <TableCell>
                 {i.packageRemaining > 0 ? (
                   <label className="flex items-center gap-2">
                     <input aria-label={`Issue ${i.code} from package`} type="checkbox" checked={!!fromPackage[i.id]} onChange={(e) => setFromPackage({ ...fromPackage, [i.id]: e.target.checked })} />
@@ -73,11 +74,11 @@ export function SaleForm({ studentId, items }: { studentId: string; items: SaleI
                 ) : (
                   <span className="text-muted-foreground">—</span>
                 )}
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
       <div className="flex flex-wrap items-end gap-4">
         <div className="space-y-1">
           <Label htmlFor="settlement">Settlement</Label>

@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table';
 import Link from '@/components/app-link';
 import { formatDatePk } from '@/lib/dates';
 import { notFound } from 'next/navigation';
@@ -106,16 +107,16 @@ export default async function AppraisalCyclePage({ params, searchParams }: { par
               <PublishButton cycleId={cycleId} />
             </>
           ) : (
-            <table className="w-full" data-testid="competency-table">
-              <tbody>
+            <Table data-testid="competency-table">
+              <TableBody>
                 {(competencies ?? []).map((c) => (
-                  <tr key={c.id} className="border-b">
-                    <td className="py-1">{c.name}</td>
-                    <td className="py-1 text-right tabular-nums">{Number(c.weight_pct)}%</td>
-                  </tr>
+                  <TableRow key={c.id}>
+                    <TableCell>{c.name}</TableCell>
+                    <TableCell className="text-right tabular-nums">{Number(c.weight_pct)}%</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           )}
         </CardContent>
       </Card>

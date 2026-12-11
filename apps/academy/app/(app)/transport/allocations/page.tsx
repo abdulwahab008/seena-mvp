@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -99,32 +100,32 @@ export default async function AllocationsPage({ searchParams }: { searchParams: 
           <CardTitle className="text-base">Current allocations</CardTitle>
         </CardHeader>
         <CardContent>
-          <table className="w-full text-sm" data-testid="allocation-list">
-            <thead>
-              <tr className="text-left text-muted-foreground">
-                <th scope="col" className="py-1">Student</th>
-                <th scope="col">Route</th>
-                <th scope="col">Pickup stop</th>
-                <th scope="col">From</th>
-                <th scope="col">Until</th>
-                {canAllocate && <th scope="col" />}
-              </tr>
-            </thead>
-            <tbody>
+          <Table data-testid="allocation-list">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Student</TableHead>
+                <TableHead>Route</TableHead>
+                <TableHead>Pickup stop</TableHead>
+                <TableHead>From</TableHead>
+                <TableHead>Until</TableHead>
+                {canAllocate && <TableHead />}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {allocRows.map((a) => (
-                <tr key={a.id} className="border-t" data-testid="allocation-row">
-                  <td className="py-1">
+                <TableRow key={a.id} data-testid="allocation-row">
+                  <TableCell>
                     {one(a.student)?.name_en} <span className="text-muted-foreground">({one(a.student)?.gr_number})</span>
-                  </td>
-                  <td>{routeRows.find((r) => r.id === a.route_id)?.code}</td>
-                  <td>{one(a.pickup)?.name}</td>
-                  <td>{a.starts_on}</td>
-                  <td>{a.ends_on ?? 'ongoing'}</td>
-                  {canAllocate && <td>{!a.ends_on && <ActionButton label="End today" variant="ghost" confirm="End this student's bus service today?" action={endAllocation} args={[a.id]} />}</td>}
-                </tr>
+                  </TableCell>
+                  <TableCell>{routeRows.find((r) => r.id === a.route_id)?.code}</TableCell>
+                  <TableCell>{one(a.pickup)?.name}</TableCell>
+                  <TableCell>{a.starts_on}</TableCell>
+                  <TableCell>{a.ends_on ?? 'ongoing'}</TableCell>
+                  {canAllocate && <TableCell>{!a.ends_on && <ActionButton label="End today" variant="ghost" confirm="End this student's bus service today?" action={endAllocation} args={[a.id]} />}</TableCell>}
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
 

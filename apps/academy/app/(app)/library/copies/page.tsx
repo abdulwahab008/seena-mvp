@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { libraryViewer } from '@/lib/library-session';
 import { activeCampusFirst } from '@/lib/campus-context';
 import { formatPkrCompact } from '@/lib/format-money';
@@ -88,38 +89,38 @@ export default async function LibraryCopiesPage({ searchParams }: { searchParams
                 ))}
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm" data-testid="copy-table">
-                  <thead className="text-muted-foreground">
-                    <tr>
-                      <th scope="col" className="py-1 pr-3">Accession</th>
-                      <th scope="col" className="pr-3">Barcode</th>
-                      <th scope="col" className="pr-3">Campus</th>
-                      <th scope="col" className="pr-3">Shelf</th>
-                      <th scope="col" className="pr-3">Cost</th>
-                      <th scope="col" className="pr-3">Status</th>
-                      {isStaff && <th scope="col" />}
-                    </tr>
-                  </thead>
-                  <tbody>
+                <Table data-testid="copy-table">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Accession</TableHead>
+                      <TableHead>Barcode</TableHead>
+                      <TableHead>Campus</TableHead>
+                      <TableHead>Shelf</TableHead>
+                      <TableHead>Cost</TableHead>
+                      <TableHead>Status</TableHead>
+                      {isStaff && <TableHead />}
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {copies.map((c) => (
-                      <tr key={c.id} className="border-t" data-testid="copy-row">
-                        <td className="py-1 pr-3 font-mono">{c.accession_no}</td>
-                        <td className="pr-3 font-mono">{c.barcode}</td>
-                        <td className="pr-3">{c.campus}</td>
-                        <td className="pr-3">{c.shelf ?? ''}</td>
-                        <td className="pr-3">{c.purchase_cost != null ? formatPkrCompact(c.purchase_cost) : ''}</td>
-                        <td className="pr-3">
+                      <TableRow key={c.id} data-testid="copy-row">
+                        <TableCell className="font-mono">{c.accession_no}</TableCell>
+                        <TableCell className="font-mono">{c.barcode}</TableCell>
+                        <TableCell>{c.campus}</TableCell>
+                        <TableCell>{c.shelf ?? ''}</TableCell>
+                        <TableCell>{c.purchase_cost != null ? formatPkrCompact(c.purchase_cost) : ''}</TableCell>
+                        <TableCell>
                           <Badge variant={c.status === 'available' ? 'success' : 'outline'}>{STATUS_LABEL[c.status] ?? c.status}</Badge>
-                        </td>
+                        </TableCell>
                         {isStaff && (
-                          <td>
+                          <TableCell>
                             <CopyStatusButtons copyId={c.id} status={c.status} />
-                          </td>
+                          </TableCell>
                         )}
-                      </tr>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
             </CardContent>
           </Card>

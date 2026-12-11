@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { one } from '@/lib/hr/current-role';
@@ -85,35 +86,35 @@ export default async function StaffTicketsPage({ searchParams }: { searchParams:
         <p className="rounded-lg border border-dashed bg-card px-5 py-10 text-center text-sm text-muted-foreground">Nothing here.</p>
       ) : (
         <div className="overflow-x-auto rounded-lg border bg-card">
-          <table className="w-full min-w-[720px] text-sm" data-testid="ticket-list">
-            <thead className="text-left text-xs text-muted-foreground">
-              <tr className="border-b">
-                <th scope="col" className="px-5 py-2.5 font-medium">Number</th>
-                <th scope="col" className="px-3 py-2.5 font-medium">Complaint</th>
-                <th scope="col" className="px-3 py-2.5 font-medium">About</th>
-                <th scope="col" className="px-3 py-2.5 font-medium">Assigned to</th>
-                <th scope="col" className="px-5 py-2.5 font-medium">{show === 'done' ? 'Raised' : 'Reply by'}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
+          <Table className="min-w-[720px]" data-testid="ticket-list">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Number</TableHead>
+                <TableHead>Complaint</TableHead>
+                <TableHead>About</TableHead>
+                <TableHead>Assigned to</TableHead>
+                <TableHead>{show === 'done' ? 'Raised' : 'Reply by'}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {rows.map((t) => {
                 const student = one(t.student);
                 return (
-                  <tr key={t.id} className={cn(overdue(t) && 'bg-destructive/5')} data-testid="ticket-row">
-                    <td className="px-5 py-3 font-mono text-xs">
+                  <TableRow key={t.id} className={cn(overdue(t) && 'bg-destructive/5')} data-testid="ticket-row">
+                    <TableCell className="font-mono text-xs">
                       <Link href={`/staff/tickets/${t.id}`} className="text-primary hover:underline">
                         {t.ticket_no}
                       </Link>
-                    </td>
-                    <td className="px-3 py-3">
+                    </TableCell>
+                    <TableCell>
                       <Link href={`/staff/tickets/${t.id}`} className="font-medium hover:underline">
                         {t.subject}
                       </Link>
                       {student && <span className="block text-xs text-muted-foreground">{student.name_en} · {student.gr_number}</span>}
-                    </td>
-                    <td className="px-3 py-3 text-muted-foreground">{CATEGORY[t.category] ?? t.category}</td>
-                    <td className="px-3 py-3 text-muted-foreground">{t.assigned_to ? staffName.get(t.assigned_to) ?? 'Staff member' : 'No one yet'}</td>
-                    <td className="px-5 py-3">
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">{CATEGORY[t.category] ?? t.category}</TableCell>
+                    <TableCell className="text-muted-foreground">{t.assigned_to ? staffName.get(t.assigned_to) ?? 'Staff member' : 'No one yet'}</TableCell>
+                    <TableCell>
                       {show === 'done' ? (
                         <span className="text-muted-foreground">{formatDatePk(t.created_at.slice(0, 10))}</span>
                       ) : overdue(t) ? (
@@ -121,12 +122,12 @@ export default async function StaffTicketsPage({ searchParams }: { searchParams:
                       ) : (
                         <span className="text-muted-foreground">{formatDateTimePk(t.sla_due_at)}</span>
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
       <LatestOnlyNote shown={all.length} limit={300} what="tickets" />

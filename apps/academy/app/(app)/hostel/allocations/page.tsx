@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ActionButton, SpecForm } from '@/components/spec-form';
@@ -70,30 +71,30 @@ export default async function HostelAllocationsPage({ searchParams }: { searchPa
           <CardTitle className="text-base">Current stays</CardTitle>
         </CardHeader>
         <CardContent>
-          <table className="w-full text-sm" data-testid="stay-list">
-            <thead>
-              <tr className="text-left text-muted-foreground">
-                <th scope="col" className="py-1">Student</th>
-                <th scope="col">Bed</th>
-                <th scope="col">From</th>
-                <th scope="col">Last night</th>
-                <th scope="col" />
-              </tr>
-            </thead>
-            <tbody>
+          <Table data-testid="stay-list">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Student</TableHead>
+                <TableHead>Bed</TableHead>
+                <TableHead>From</TableHead>
+                <TableHead>Last night</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {((rows ?? []) as Row[]).map((r) => (
-                <tr key={r.id} className="border-t" data-testid="stay-row">
-                  <td className="py-1">
+                <TableRow key={r.id} data-testid="stay-row">
+                  <TableCell>
                     {one(r.student)?.name_en} <span className="text-muted-foreground">({one(r.student)?.gr_number})</span>
-                  </td>
-                  <td>{one(r.bed)?.bed_code}</td>
-                  <td>{r.starts_on}</td>
-                  <td>{r.ends_on ?? 'open'}</td>
-                  <td>{!r.ends_on && <ActionButton label="End today" variant="ghost" confirm="End this student's hostel stay tonight?" action={vacate} args={[r.id]} />}</td>
-                </tr>
+                  </TableCell>
+                  <TableCell>{one(r.bed)?.bed_code}</TableCell>
+                  <TableCell>{r.starts_on}</TableCell>
+                  <TableCell>{r.ends_on ?? 'open'}</TableCell>
+                  <TableCell>{!r.ends_on && <ActionButton label="End today" variant="ghost" confirm="End this student's hostel stay tonight?" action={vacate} args={[r.id]} />}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
 

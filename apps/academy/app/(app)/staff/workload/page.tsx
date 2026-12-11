@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { todayKarachi } from '@/lib/hr/current-role';
@@ -90,59 +91,57 @@ export default async function TeacherWorkloadPage({ searchParams }: { searchPara
       ) : (
         <div className="space-y-2">
           <div className="overflow-x-auto rounded-lg border bg-card">
-            <table className="w-full min-w-[760px] text-sm" data-testid="workload-table">
-              <thead className="text-left text-xs text-muted-foreground">
-                <tr className="border-b">
-                  <th scope="col" className="px-4 py-2.5 font-medium">Teacher</th>
-                  <th scope="col" className="px-3 py-2.5 text-right font-medium">In contract</th>
-                  <th scope="col" className="px-3 py-2.5 text-right font-medium">On timetable</th>
-                  <th scope="col" className="px-3 py-2.5 text-right font-medium">Difference</th>
-                  <th scope="col" className="px-3 py-2.5 text-right font-medium">Taught</th>
-                  <th scope="col" className="px-3 py-2.5 text-right font-medium">Missed</th>
-                  <th scope="col" className="px-3 py-2.5 text-right font-medium">Covered for others</th>
-                  <th scope="col" className="px-4 py-2.5 font-medium" />
-                </tr>
-              </thead>
-              <tbody className="divide-y">
+            <Table className="min-w-[760px]" data-testid="workload-table">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Teacher</TableHead>
+                  <TableHead className="text-right">In contract</TableHead>
+                  <TableHead className="text-right">On timetable</TableHead>
+                  <TableHead className="text-right">Difference</TableHead>
+                  <TableHead className="text-right">Taught</TableHead>
+                  <TableHead className="text-right">Missed</TableHead>
+                  <TableHead className="text-right">Covered for others</TableHead>
+                  <TableHead />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {rows.map((r) => (
-                  <tr
+                  <TableRow
                     key={r.staff_id}
                     className={cn(r.all_not_delivered ? 'bg-destructive/5' : r.is_overloaded ? 'bg-warning-muted/60' : '')}
-                    data-testid={`workload-row-${r.employee_code}`}
-                  >
-                    <td className="px-4 py-2.5">
+                    data-testid={`workload-row-${r.employee_code}`}>
+                    <TableCell>
                       <span className="font-medium">{r.staff_name}</span> <span className="text-xs text-muted-foreground">{r.employee_code}</span>
-                    </td>
-                    <td className="px-3 py-2.5 text-right tabular-nums">{r.contracted_periods ?? <span className="text-muted-foreground">Not set</span>}</td>
-                    <td className="px-3 py-2.5 text-right tabular-nums">{r.timetabled_periods}</td>
-                    <td
-                      className={cn('px-3 py-2.5 text-right font-medium tabular-nums', (r.variance ?? 0) > 0 ? 'text-warning' : (r.variance ?? 0) < 0 ? 'text-info' : '')}
-                      data-testid="variance"
-                    >
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">{r.contracted_periods ?? <span className="text-muted-foreground">Not set</span>}</TableCell>
+                    <TableCell className="text-right tabular-nums">{r.timetabled_periods}</TableCell>
+                    <TableCell
+                      className={cn('text-right font-medium tabular-nums', (r.variance ?? 0) > 0 ? 'text-warning' : (r.variance ?? 0) < 0 ? 'text-info' : '')}
+                      data-testid="variance">
                       {formatVariance(r.variance)}
-                    </td>
-                    <td className="px-3 py-2.5 text-right tabular-nums">{r.delivered_periods}</td>
-                    <td className="px-3 py-2.5 text-right tabular-nums">{r.not_delivered_periods}</td>
-                    <td className="px-3 py-2.5 text-right tabular-nums" data-testid="substituted">
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">{r.delivered_periods}</TableCell>
+                    <TableCell className="text-right tabular-nums">{r.not_delivered_periods}</TableCell>
+                    <TableCell className="text-right tabular-nums" data-testid="substituted">
                       {r.substituted_periods}
-                    </td>
-                    <td className="px-4 py-2.5">{workloadFlag(r) && <Badge variant={r.all_not_delivered ? 'destructive' : 'warning'}>{workloadFlag(r)}</Badge>}</td>
-                  </tr>
+                    </TableCell>
+                    <TableCell>{workloadFlag(r) && <Badge variant={r.all_not_delivered ? 'destructive' : 'warning'}>{workloadFlag(r)}</Badge>}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-              <tfoot className="border-t-2 font-semibold">
-                <tr>
-                  <td className="px-4 py-2.5">Total ({rows.length} teachers)</td>
-                  <td />
-                  <td className="px-3 py-2.5 text-right tabular-nums">{total('timetabled_periods')}</td>
-                  <td />
-                  <td className="px-3 py-2.5 text-right tabular-nums">{total('delivered_periods')}</td>
-                  <td className="px-3 py-2.5 text-right tabular-nums">{total('not_delivered_periods')}</td>
-                  <td className="px-3 py-2.5 text-right tabular-nums">{total('substituted_periods')}</td>
-                  <td />
-                </tr>
-              </tfoot>
-            </table>
+              </TableBody>
+              <TableFooter className="border-t-2 font-semibold">
+                <TableRow>
+                  <TableCell>Total ({rows.length} teachers)</TableCell>
+                  <TableCell />
+                  <TableCell className="text-right tabular-nums">{total('timetabled_periods')}</TableCell>
+                  <TableCell />
+                  <TableCell className="text-right tabular-nums">{total('delivered_periods')}</TableCell>
+                  <TableCell className="text-right tabular-nums">{total('not_delivered_periods')}</TableCell>
+                  <TableCell className="text-right tabular-nums">{total('substituted_periods')}</TableCell>
+                  <TableCell />
+                </TableRow>
+              </TableFooter>
+            </Table>
           </div>
           <p className="text-xs text-muted-foreground">
             {noContract > 0 && <>{noContract} {noContract === 1 ? 'teacher has' : 'teachers have'} no periods set in their contract; add them in the Contract section of the teacher&apos;s profile. </>}

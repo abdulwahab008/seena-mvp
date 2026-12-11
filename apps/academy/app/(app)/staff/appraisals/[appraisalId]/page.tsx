@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
@@ -108,24 +109,24 @@ export default async function AppraisalPage({ params }: { params: Promise<{ appr
             <CardTitle className="text-base">Scores</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
-            <table className="w-full" data-testid="score-table">
-              <thead>
-                <tr className="border-b text-left text-muted-foreground">
-                  <th scope="col" className="py-1">Competency</th>
-                  <th scope="col" className="py-1 text-right">Weight</th>
-                  <th scope="col" className="py-1 text-right">Rating (of 5)</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table data-testid="score-table">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Competency</TableHead>
+                  <TableHead className="text-right">Weight</TableHead>
+                  <TableHead className="text-right">Rating (of 5)</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {snapshot.map((c) => (
-                  <tr key={c.id} className="border-b">
-                    <td className="py-1">{c.name}</td>
-                    <td className="py-1 text-right tabular-nums">{Number(c.weight_pct)}%</td>
-                    <td className="py-1 text-right tabular-nums">{ratings[c.id] ?? '—'}</td>
-                  </tr>
+                  <TableRow key={c.id}>
+                    <TableCell>{c.name}</TableCell>
+                    <TableCell className="text-right tabular-nums">{Number(c.weight_pct)}%</TableCell>
+                    <TableCell className="text-right tabular-nums">{ratings[c.id] ?? '—'}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
             <p className="text-base font-semibold" data-testid="appraisal-total">
               Total: {a.total_score === null ? '—' : Number(a.total_score).toFixed(2)} of 100
             </p>

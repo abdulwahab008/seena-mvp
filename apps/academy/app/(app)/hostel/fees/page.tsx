@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -60,28 +61,28 @@ export default async function HostelFeesPage({ searchParams }: { searchParams: P
           <CardTitle className="text-base">Tariffs</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4 text-sm">
-          <table className="w-full" data-testid="tariff-list">
-            <thead>
-              <tr className="text-left text-muted-foreground">
-                <th scope="col" className="py-1">Room type</th>
-                <th scope="col">Monthly</th>
-                <th scope="col">Mess per day</th>
-                <th scope="col">Deposit</th>
-                <th scope="col">From</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table data-testid="tariff-list">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Room type</TableHead>
+                <TableHead>Monthly</TableHead>
+                <TableHead>Mess per day</TableHead>
+                <TableHead>Deposit</TableHead>
+                <TableHead>From</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {((tariffs ?? []) as Tariff[]).map((t) => (
-                <tr key={t.id} className="border-t" data-testid="tariff-row">
-                  <td className="py-1">{t.room_type}</td>
-                  <td>{pkr(t.monthly_amount_paisa)}</td>
-                  <td>{pkr(t.mess_rate_per_day_paisa)}</td>
-                  <td>{pkr(t.security_deposit_paisa)}</td>
-                  <td>{t.effective_from}</td>
-                </tr>
+                <TableRow key={t.id} data-testid="tariff-row">
+                  <TableCell>{t.room_type}</TableCell>
+                  <TableCell>{pkr(t.monthly_amount_paisa)}</TableCell>
+                  <TableCell>{pkr(t.mess_rate_per_day_paisa)}</TableCell>
+                  <TableCell>{pkr(t.security_deposit_paisa)}</TableCell>
+                  <TableCell>{t.effective_from}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
           {canEdit && (
             <SpecForm
               testId="tariff-form"

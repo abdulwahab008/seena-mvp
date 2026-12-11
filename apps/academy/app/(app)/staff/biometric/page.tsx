@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { supabaseServer } from '@/lib/supabase/server';
 import { isHrWriter, todayKarachi } from '@/lib/hr/current-role';
 import { Badge } from '@/components/ui/badge';
@@ -68,30 +69,30 @@ export default async function BiometricPage({ searchParams }: { searchParams: Pr
               Nothing to review in the last 14 days.
             </p>
           ) : (
-            <table className="w-full text-sm" data-testid="exception-list">
-              <thead className="text-left text-xs text-muted-foreground">
-                <tr className="border-b">
-                  <th scope="col" className="px-5 py-2 font-medium">Date</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Staff</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Arrival</th>
-                  <th scope="col" className="px-5 py-2 font-medium">Problem</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
+            <Table data-testid="exception-list">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Staff</TableHead>
+                  <TableHead>Arrival</TableHead>
+                  <TableHead>Problem</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {exceptionRows.map((x) => (
-                  <tr key={`${x.staff_id}-${x.att_date}`} data-testid="exception-row">
-                    <td className="px-5 py-2.5 tabular-nums">{formatDatePk(x.att_date)}</td>
-                    <td className="px-3 py-2.5">
+                  <TableRow key={`${x.staff_id}-${x.att_date}`} data-testid="exception-row">
+                    <TableCell className="tabular-nums">{formatDatePk(x.att_date)}</TableCell>
+                    <TableCell>
                       {x.full_name ?? staffName.get(x.staff_id)} <span className="text-xs text-muted-foreground">{x.employee_code}</span>
-                    </td>
-                    <td className="px-3 py-2.5">
+                    </TableCell>
+                    <TableCell>
                       <Badge variant={x.status === 'late' ? 'warning' : 'success'}>{x.status === 'late' ? 'Late' : 'On time'}</Badge>
-                    </td>
-                    <td className="px-5 py-2.5">{x.anomaly === 'missing_out_punch' ? 'No sign-out punch' : x.anomaly}</td>
-                  </tr>
+                    </TableCell>
+                    <TableCell>{x.anomaly === 'missing_out_punch' ? 'No sign-out punch' : x.anomaly}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           )}
         </section>
 
@@ -175,24 +176,24 @@ export default async function BiometricPage({ searchParams }: { searchParams: Pr
             </div>
             <MapCodeForm devices={deviceList} staff={staffOptions} />
             {campusMaps.length > 0 && (
-              <table className="w-full text-sm">
-                <thead className="text-left text-xs text-muted-foreground">
-                  <tr className="border-b">
-                    <th scope="col" className="py-2 font-medium">Staff</th>
-                    <th scope="col" className="py-2 font-medium">Machine</th>
-                    <th scope="col" className="py-2 text-right font-medium">Number</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Staff</TableHead>
+                    <TableHead>Machine</TableHead>
+                    <TableHead className="text-right">Number</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {campusMaps.map((m) => (
-                    <tr key={`${m.device_id}-${m.staff_device_code}`}>
-                      <td className="py-2">{staffName.get(m.staff_id) ?? 'Former staff'}</td>
-                      <td className="py-2 text-muted-foreground">{serialOf.get(m.device_id)}</td>
-                      <td className="py-2 text-right tabular-nums">{m.staff_device_code}</td>
-                    </tr>
+                    <TableRow key={`${m.device_id}-${m.staff_device_code}`}>
+                      <TableCell>{staffName.get(m.staff_id) ?? 'Former staff'}</TableCell>
+                      <TableCell className="text-muted-foreground">{serialOf.get(m.device_id)}</TableCell>
+                      <TableCell className="text-right tabular-nums">{m.staff_device_code}</TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             )}
           </section>
         )}

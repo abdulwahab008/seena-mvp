@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -57,45 +58,45 @@ export default async function VisitorsPage({ searchParams }: { searchParams: Pro
           <CardTitle className="text-base">Inside now ({open.length})</CardTitle>
         </CardHeader>
         <CardContent>
-          <table className="w-full text-sm" data-testid="open-visits">
-            <thead>
-              <tr className="text-left text-muted-foreground">
-                <th scope="col" className="py-1">Entered</th>
-                <th scope="col">Visitor</th>
-                <th scope="col">CNIC</th>
-                <th scope="col">Visiting</th>
-                <th scope="col">Relationship</th>
-                <th scope="col" />
-              </tr>
-            </thead>
-            <tbody>
+          <Table data-testid="open-visits">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Entered</TableHead>
+                <TableHead>Visitor</TableHead>
+                <TableHead>CNIC</TableHead>
+                <TableHead>Visiting</TableHead>
+                <TableHead>Relationship</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {open.map((v) => (
-                <tr key={v.id} className={`border-t ${v.verified ? '' : 'bg-warning-muted'}`} data-testid="open-visit-row">
-                  <td className="py-1">{clock(v.entered_at)}</td>
-                  <td>
+                <TableRow key={v.id} className={v.verified ? undefined : 'bg-warning-muted'} data-testid="open-visit-row">
+                  <TableCell>{clock(v.entered_at)}</TableCell>
+                  <TableCell>
                     {v.visitor_name} {photos.has(v.id) && <a className="ms-1 underline" href={photos.get(v.id)} target="_blank" rel="noreferrer">photo</a>}
-                  </td>
-                  <td>{v.visitor_cnic}</td>
-                  <td>
+                  </TableCell>
+                  <TableCell>{v.visitor_cnic}</TableCell>
+                  <TableCell>
                     {v.student_name} ({v.gr_number})
-                  </td>
-                  <td>
+                  </TableCell>
+                  <TableCell>
                     {v.relationship ?? '-'} {v.verified ? <Badge variant="success">verified</Badge> : <Badge variant="warning">unverified</Badge>}
-                  </td>
-                  <td>
+                  </TableCell>
+                  <TableCell>
                     <ActionButton label="Sign out" testId={`signout-${v.visitor_name}`} action={signOutVisitor} args={[v.id]} />
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
               {open.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="py-2 text-muted-foreground">
+                <TableRow>
+                  <TableCell colSpan={6} className="py-2 text-muted-foreground">
                     Nobody is inside.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
       {['owner', 'super_admin', 'principal'].includes(role) && (

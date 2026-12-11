@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table';
 import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
@@ -47,23 +48,23 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
               {r.student.class ? (/^class\b/i.test(r.student.class) ? r.student.class : `Class ${r.student.class}`) : 'No class'} · {formatDateTimePk(r.sold_at)} · {r.settlement === 'cash' ? 'Cash' : 'Charged to fee'}
             </p>
           </div>
-          <table className="w-full">
-            <tbody>
+          <Table>
+            <TableBody>
               {r.lines.map((l) => (
-                <tr key={l.item_id} className="border-t">
-                  <td className="py-2 pr-3">
+                <TableRow key={l.item_id}>
+                  <TableCell>
                     {l.name}
                     {l.size ? ` (${l.size})` : ''}
                     {l.from_package ? ' · from admission package' : ''}
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-2 text-right text-muted-foreground">
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-right text-muted-foreground">
                     {Number(l.qty)} × {pkr(l.unit_price_paisa)}
-                  </td>
-                  <td className="whitespace-nowrap py-2 pl-3 text-right">{pkr(l.amount_paisa)}</td>
-                </tr>
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-right">{pkr(l.amount_paisa)}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
           <p className="text-right text-base font-semibold" data-testid="receipt-total">
             Total {pkr(r.total_paisa)}
           </p>

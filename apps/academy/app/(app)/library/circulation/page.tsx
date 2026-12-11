@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { libraryViewer } from '@/lib/library-session';
 import { PageHeader } from '@/components/ui/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -80,43 +81,43 @@ export default async function LibraryCirculationPage({ searchParams }: { searchP
           </CardTitle>
         </CardHeader>
         <CardContent className="overflow-x-auto">
-          <table className="w-full text-left text-sm" data-testid="open-loans">
-            <thead className="text-muted-foreground">
-              <tr>
-                <th scope="col" className="py-1 pr-3">Title</th>
-                <th scope="col" className="pr-3">Accession</th>
-                <th scope="col" className="pr-3">Borrower</th>
-                <th scope="col" className="pr-3">Due</th>
-                <th scope="col" />
-              </tr>
-            </thead>
-            <tbody>
+          <Table data-testid="open-loans">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Title</TableHead>
+                <TableHead>Accession</TableHead>
+                <TableHead>Borrower</TableHead>
+                <TableHead>Due</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {(loans ?? []).map((l) => {
                 const copy = one(l.copy);
                 const title = copy ? one(copy.title) : null;
                 return (
-                  <tr key={l.id} className="border-t" data-testid="loan-row">
-                    <td className="py-1 pr-3">{title?.title}</td>
-                    <td className="pr-3 font-mono">{copy?.accession_no}</td>
-                    <td className="pr-3">{names.get(l.borrower_id) ?? l.borrower_role}</td>
-                    <td className="pr-3">
+                  <TableRow key={l.id} data-testid="loan-row">
+                    <TableCell>{title?.title}</TableCell>
+                    <TableCell className="font-mono">{copy?.accession_no}</TableCell>
+                    <TableCell>{names.get(l.borrower_id) ?? l.borrower_role}</TableCell>
+                    <TableCell>
                       {l.due_on} {l.due_on < today && <Badge variant="destructive">Overdue</Badge>}
-                    </td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       <RenewButton loanId={l.id} />
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
               {(loans ?? []).length === 0 && (
-                <tr>
-                  <td colSpan={5} className="py-3 text-muted-foreground">
+                <TableRow>
+                  <TableCell colSpan={5} className="py-3 text-muted-foreground">
                     No books are out.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
           <div className="mt-3">
             <Pager window={pager} hrefFor={(p) => (p > 1 ? `/library/circulation?page=${p}` : '/library/circulation')} what={pager.total === 1 ? 'book on loan' : 'books on loan'} />
           </div>

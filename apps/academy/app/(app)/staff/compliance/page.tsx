@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table';
 import { supabaseServer } from '@/lib/supabase/server';
 import { isHrWriter, todayKarachi } from '@/lib/hr/current-role';
 import { Badge } from '@/components/ui/badge';
@@ -101,24 +102,24 @@ export default async function StaffCompliancePage() {
         {rows.length === 0 ? (
           <p className="px-5 py-6 text-center text-sm text-muted-foreground">No staff records yet.</p>
         ) : (
-          <table className="w-full text-sm" data-testid="compliance-list">
-            <tbody className="divide-y">
+          <Table data-testid="compliance-list">
+            <TableBody>
               {rows.map((r) => (
-                <tr key={r.staff_id} data-testid="compliance-row">
-                  <td className="px-5 py-3">
+                <TableRow key={r.staff_id} data-testid="compliance-row">
+                  <TableCell>
                     {r.full_name} <span className="text-xs text-muted-foreground">({r.employee_code})</span>
-                  </td>
-                  <td className="px-3 py-3 text-xs">
+                  </TableCell>
+                  <TableCell className="text-xs">
                     {(r.expired_types ?? []).length > 0 && <span className="text-destructive">Expired: {papers(r.expired_types)}. </span>}
                     {(r.missing_types ?? []).length > 0 && <span className="text-muted-foreground">Missing: {papers(r.missing_types)}</span>}
-                  </td>
-                  <td className="px-5 py-3 text-right">
+                  </TableCell>
+                  <TableCell className="text-right">
                     <Badge variant={STATUS_VARIANT[r.compliance_status ?? 'incomplete'] ?? 'outline'}>{STATUS_LABEL[r.compliance_status ?? ''] ?? r.compliance_status}</Badge>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         )}
       </section>
 

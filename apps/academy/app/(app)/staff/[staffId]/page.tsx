@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
@@ -295,38 +296,38 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
                   : 'No contract saved yet. Add one so the final settlement and security deposit know their salary.'}
               </p>
             ) : (
-              <table className="w-full">
-                <thead className="text-left text-muted-foreground">
-                  <tr>
-                    <th scope="col" className="py-1 pr-3">Type</th>
-                    <th scope="col" className="pr-3">From</th>
-                    <th scope="col" className="pr-3">To</th>
-                    <th scope="col" className="pr-3 text-right">Gross / month</th>
-                    <th scope="col" className="pr-3">Notice</th>
-                    <th scope="col" />
-                  </tr>
-                </thead>
-                <tbody>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Type</TableHead>
+                    <TableHead>From</TableHead>
+                    <TableHead>To</TableHead>
+                    <TableHead className="text-right">Gross / month</TableHead>
+                    <TableHead>Notice</TableHead>
+                    <TableHead />
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {(contracts ?? []).map((c) => {
                     const gross = one(c.staff_contract_pay)?.gross_salary;
                     return (
-                      <tr key={c.id} className="border-t" data-testid="contract-row">
-                        <td className="py-1 pr-3">{CONTRACT_TYPE_LABEL[c.contract_type]}</td>
-                        <td className="pr-3">{formatDatePk(c.start_date)}</td>
-                        <td className="pr-3">{c.end_date ? formatDatePk(c.end_date) : 'Current'}</td>
-                        <td className="pr-3 text-right tabular">{gross == null ? '-' : pkr(Math.round(Number(gross) * 100))}</td>
-                        <td className="pr-3">{c.notice_period_days ? `${c.notice_period_days} days` : '-'}</td>
-                        <td className="text-right">
+                      <TableRow key={c.id} data-testid="contract-row">
+                        <TableCell>{CONTRACT_TYPE_LABEL[c.contract_type]}</TableCell>
+                        <TableCell>{formatDatePk(c.start_date)}</TableCell>
+                        <TableCell>{c.end_date ? formatDatePk(c.end_date) : 'Current'}</TableCell>
+                        <TableCell className="text-right tabular">{gross == null ? '-' : pkr(Math.round(Number(gross) * 100))}</TableCell>
+                        <TableCell>{c.notice_period_days ? `${c.notice_period_days} days` : '-'}</TableCell>
+                        <TableCell className="text-right">
                           {c.contract_type === 'probation' && !c.end_date && !c.probation_confirmed_at && (
                             <ActionButton label="Confirm probation" testId="confirm-probation" action={confirmProbation} args={[staffId, c.id]} />
                           )}
                           {c.probation_confirmed_at && <Badge variant="success">Confirmed</Badge>}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     );
                   })}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             )}
             <div>
               {(contracts ?? []).length > 0 && <h3 className="mb-2 font-medium">New contract or salary revision</h3>}

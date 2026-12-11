@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -78,46 +79,46 @@ export default async function MessPage({ searchParams }: { searchParams: Promise
           <CardTitle className="text-base">Mess-off requests and away periods</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4 text-sm">
-          <table className="w-full" data-testid="mess-off-list">
-            <thead>
-              <tr className="text-left text-muted-foreground">
-                <th scope="col" className="py-1">Student</th>
-                <th scope="col">From</th>
-                <th scope="col">To</th>
-                <th scope="col">Status</th>
-                <th scope="col" />
-              </tr>
-            </thead>
-            <tbody>
+          <Table data-testid="mess-off-list">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Student</TableHead>
+                <TableHead>From</TableHead>
+                <TableHead>To</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {rows.map((o) => (
-                <tr key={o.id} className="border-t" data-testid="mess-off-row">
-                  <td className="py-1">
+                <TableRow key={o.id} data-testid="mess-off-row">
+                  <TableCell>
                     {one(o.student)?.name_en} <span className="text-muted-foreground">({one(o.student)?.gr_number})</span>
-                  </td>
-                  <td>{o.starts_on}</td>
-                  <td>{o.ends_on}</td>
-                  <td>
+                  </TableCell>
+                  <TableCell>{o.starts_on}</TableCell>
+                  <TableCell>{o.ends_on}</TableCell>
+                  <TableCell>
                     <Badge variant={o.status === 'approved' ? 'success' : o.status === 'pending' ? 'warning' : 'outline'}>{o.status}</Badge>
-                  </td>
-                  <td className="space-x-1">
+                  </TableCell>
+                  <TableCell className="space-x-1">
                     {o.status === 'pending' && (
                       <>
                         <ActionButton label="Approve" testId={`approve-${one(o.student)?.gr_number}`} action={decideAway} args={[o.id, true]} />
                         <ActionButton label="Reject" variant="ghost" action={decideAway} args={[o.id, false]} />
                       </>
                     )}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
               {rows.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="py-2 text-muted-foreground">
+                <TableRow>
+                  <TableCell colSpan={5} className="py-2 text-muted-foreground">
                     No current or upcoming mess-off.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
           <SpecForm
             testId="away-form"
             submitLabel="Record away period"

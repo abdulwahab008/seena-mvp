@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { one } from '@/lib/hr/current-role';
@@ -114,30 +115,30 @@ export default async function DisciplineWorklistPage() {
           {open.length === 0 ? (
             <p className="px-5 py-5 text-sm text-muted-foreground">Nothing recorded.</p>
           ) : (
-            <table className="w-full text-sm" data-testid="disciplinary-matters">
-              <thead className="text-left text-xs text-muted-foreground">
-                <tr className="border-b">
-                  <th scope="col" className="px-5 py-2 font-medium">Staff</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Matter</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Raised</th>
-                  <th scope="col" className="px-5 py-2 font-medium">Outcome</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
+            <Table data-testid="disciplinary-matters">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Staff</TableHead>
+                  <TableHead>Matter</TableHead>
+                  <TableHead>Raised</TableHead>
+                  <TableHead>Outcome</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {open.map((r) => (
-                  <tr key={r.id}>
-                    <td className="px-5 py-2.5">
+                  <TableRow key={r.id}>
+                    <TableCell>
                       <Link href={`/staff/${r.staff_id}`} className="font-medium hover:underline">
                         {one(r.staff)?.full_name ?? 'Staff member'}
                       </Link>
-                    </td>
-                    <td className="px-3 py-2.5">{TYPE[r.action_type] ?? r.action_type}</td>
-                    <td className="px-3 py-2.5 text-muted-foreground">{formatDatePk(r.issued_on)}</td>
-                    <td className="px-5 py-2.5 text-muted-foreground">{r.outcome ?? (r.response_due_on ? `Reply due ${formatDatePk(r.response_due_on)}` : 'Open')}</td>
-                  </tr>
+                    </TableCell>
+                    <TableCell>{TYPE[r.action_type] ?? r.action_type}</TableCell>
+                    <TableCell className="text-muted-foreground">{formatDatePk(r.issued_on)}</TableCell>
+                    <TableCell className="text-muted-foreground">{r.outcome ?? (r.response_due_on ? `Reply due ${formatDatePk(r.response_due_on)}` : 'Open')}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           )}
         </section>
       </div>

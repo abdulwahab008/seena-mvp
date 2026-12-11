@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
@@ -85,26 +86,26 @@ export default async function TransportRoutesPage({ searchParams }: { searchPara
           <CardTitle className="text-base">Fare slabs</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4 text-sm">
-          <table className="w-full" data-testid="slab-list">
-            <thead>
-              <tr className="text-left text-muted-foreground">
-                <th scope="col" className="py-1">Slab</th>
-                <th scope="col">Monthly fare</th>
-                <th scope="col">Effective from</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table data-testid="slab-list">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Slab</TableHead>
+                <TableHead>Monthly fare</TableHead>
+                <TableHead>Effective from</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {((slabs ?? []) as Slab[]).map((s) => (
-                <tr key={s.id} className="border-t" data-testid="slab-row">
-                  <td className="py-1">
+                <TableRow key={s.id} data-testid="slab-row">
+                  <TableCell>
                     {s.code} · {s.name}
-                  </td>
-                  <td>{pkr(s.monthly_amount_paisa)}</td>
-                  <td>{s.effective_from}</td>
-                </tr>
+                  </TableCell>
+                  <TableCell>{pkr(s.monthly_amount_paisa)}</TableCell>
+                  <TableCell>{s.effective_from}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
           {canManage && (
             <section className="space-y-3 border-t pt-4">
               <div className="space-y-1">

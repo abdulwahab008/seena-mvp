@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
@@ -70,41 +71,41 @@ export default async function GatePassesPage({ searchParams }: { searchParams: P
           <CardTitle className="text-base">Passes</CardTitle>
         </CardHeader>
         <CardContent>
-          <table className="w-full text-sm" data-testid="pass-list">
-            <thead>
-              <tr className="text-left text-muted-foreground">
-                <th scope="col" className="py-1">Serial</th>
-                <th scope="col">Student</th>
-                <th scope="col">Purpose</th>
-                <th scope="col">Due back</th>
-                <th scope="col">Status</th>
-                <th scope="col" />
-              </tr>
-            </thead>
-            <tbody>
+          <Table data-testid="pass-list">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Serial</TableHead>
+                <TableHead>Student</TableHead>
+                <TableHead>Purpose</TableHead>
+                <TableHead>Due back</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {passes.map((p) => (
-                <tr key={p.id} className="border-t" data-testid="pass-row">
-                  <td className="py-1">
+                <TableRow key={p.id} data-testid="pass-row">
+                  <TableCell>
                     <Link className="font-medium hover:underline" href={`/hostel/gate-passes/${p.id}`}>
                       {p.serial}
                     </Link>
-                  </td>
-                  <td>
+                  </TableCell>
+                  <TableCell>
                     {one(p.student)?.name_en} <span className="text-muted-foreground">({one(p.student)?.gr_number})</span>
-                  </td>
-                  <td>
+                  </TableCell>
+                  <TableCell>
                     {p.purpose}
                     {p.override_reason && <Badge variant="warning" className="ms-2">override</Badge>}
-                  </td>
-                  <td>{fmt(p.expected_back_at)}</td>
-                  <td>
+                  </TableCell>
+                  <TableCell>{fmt(p.expected_back_at)}</TableCell>
+                  <TableCell>
                     <Badge variant={VARIANT[p.status as keyof typeof VARIANT] ?? 'outline'}>{p.status}</Badge>
-                  </td>
-                  <td>{(p.status === 'open' || p.status === 'overdue') && <ActionButton label="Mark returned" testId={`return-${p.serial}`} action={returnPass} args={[p.id]} />}</td>
-                </tr>
+                  </TableCell>
+                  <TableCell>{(p.status === 'open' || p.status === 'overdue') && <ActionButton label="Mark returned" testId={`return-${p.serial}`} action={returnPass} args={[p.id]} />}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
     </div>

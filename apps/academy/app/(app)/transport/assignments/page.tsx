@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SpecForm } from '@/components/spec-form';
@@ -42,34 +43,34 @@ export default async function AssignmentsPage({ searchParams }: { searchParams: 
           <CardTitle className="text-base">In service today</CardTitle>
         </CardHeader>
         <CardContent>
-          <table className="w-full text-sm" data-testid="assignment-list">
-            <thead>
-              <tr className="text-left text-muted-foreground">
-                <th scope="col" className="py-1">Route</th>
-                <th scope="col">Vehicle</th>
-                <th scope="col">Driver</th>
-                <th scope="col">Conductor</th>
-                <th scope="col">Attendant</th>
-                <th scope="col">Dates</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table data-testid="assignment-list">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Route</TableHead>
+                <TableHead>Vehicle</TableHead>
+                <TableHead>Driver</TableHead>
+                <TableHead>Conductor</TableHead>
+                <TableHead>Attendant</TableHead>
+                <TableHead>Dates</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {((current ?? []) as Assignment[]).map((a) => (
-                <tr key={a.assignment_id} className="border-t" data-testid="assignment-row">
-                  <td className="py-1">{routeName.get(a.route_id) ?? a.route_id}</td>
-                  <td>
+                <TableRow key={a.assignment_id} data-testid="assignment-row">
+                  <TableCell>{routeName.get(a.route_id) ?? a.route_id}</TableCell>
+                  <TableCell>
                     {a.vehicle_reg_no} ({a.seat_capacity})
-                  </td>
-                  <td>{a.driver_name}</td>
-                  <td>{a.conductor_name ?? '-'}</td>
-                  <td>{a.attendant_name ?? '-'}</td>
-                  <td>
+                  </TableCell>
+                  <TableCell>{a.driver_name}</TableCell>
+                  <TableCell>{a.conductor_name ?? '-'}</TableCell>
+                  <TableCell>{a.attendant_name ?? '-'}</TableCell>
+                  <TableCell>
                     {a.effective_from} to {a.effective_to ?? 'open'}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
       {canManage && ((current ?? []) as Assignment[]).length > 0 && (

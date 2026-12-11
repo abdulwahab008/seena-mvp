@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { assetCategoryLabel } from '@/lib/asset-category';
 import { formatDatePk } from '@/lib/dates';
 import { notFound } from 'next/navigation';
@@ -92,26 +93,26 @@ export default async function AssetLedgerPage({ params }: { params: Promise<{ id
           <CardTitle className="text-base">Depreciation schedule</CardTitle>
         </CardHeader>
         <CardContent className="overflow-x-auto text-sm">
-          <table className="w-full">
-            <thead className="text-left text-muted-foreground">
-              <tr>
-                <th scope="col" className="py-1">Period</th>
-                <th scope="col" className="text-right">Opening</th>
-                <th scope="col" className="text-right">Depreciation</th>
-                <th scope="col" className="text-right">Closing</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Period</TableHead>
+                <TableHead className="text-right">Opening</TableHead>
+                <TableHead className="text-right">Depreciation</TableHead>
+                <TableHead className="text-right">Closing</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {(entries ?? []).map((e) => (
-                <tr key={e.period} className="border-t" data-testid="dep-row">
-                  <td className="py-1">{e.period.slice(0, 7)}</td>
-                  <td className="text-right">{pkr(e.opening_wdv)}</td>
-                  <td className="text-right">{pkr(e.amount)}</td>
-                  <td className="text-right">{pkr(e.closing_wdv)}</td>
-                </tr>
+                <TableRow key={e.period} data-testid="dep-row">
+                  <TableCell>{e.period.slice(0, 7)}</TableCell>
+                  <TableCell className="text-right">{pkr(e.opening_wdv)}</TableCell>
+                  <TableCell className="text-right">{pkr(e.amount)}</TableCell>
+                  <TableCell className="text-right">{pkr(e.closing_wdv)}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
           {(entries ?? []).length === 0 && <p className="text-muted-foreground">No depreciation has been posted yet.</p>}
         </CardContent>
       </Card>

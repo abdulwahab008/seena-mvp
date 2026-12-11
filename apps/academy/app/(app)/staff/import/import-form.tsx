@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useState, useTransition } from 'react';
 import Link from '@/components/app-link';
 import { useRouter } from 'next/navigation';
@@ -99,24 +100,24 @@ export function StaffImportForm({ campusId, campusName }: { campusId: string; ca
             )}
           </p>
           <div className="max-h-[28rem] overflow-y-auto rounded-md border">
-            <table className="w-full text-sm">
-              <thead className="sticky top-0 bg-muted/60 text-left text-xs text-muted-foreground">
-                <tr>
-                  <th scope="col" className="px-3 py-2 font-medium">Row</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Name</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Role</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Login</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Check</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
+            <Table>
+              <TableHeader className="sticky top-0">
+                <TableRow>
+                  <TableHead>Row</TableHead>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Role</TableHead>
+                  <TableHead>Login</TableHead>
+                  <TableHead>Check</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {rows.map((r) => (
-                  <tr key={r.rowNo} data-testid={`staff-row-${r.rowNo}`}>
-                    <td className="px-3 py-2 tabular-nums text-muted-foreground">{r.rowNo}</td>
-                    <td className="px-3 py-2">{r.name || '—'}</td>
-                    <td className="px-3 py-2 text-muted-foreground">{r.values ? (r.values.role ? roleLabel(r.values.role) : 'Not set') : ''}</td>
-                    <td className="px-3 py-2 text-muted-foreground">{r.values ? (!r.values.role ? 'After the role is set' : r.values.email ? 'Email invitation' : giveLogins ? 'Username' : 'None yet') : ''}</td>
-                    <td className="px-3 py-2">
+                  <TableRow key={r.rowNo} data-testid={`staff-row-${r.rowNo}`}>
+                    <TableCell className="tabular-nums text-muted-foreground">{r.rowNo}</TableCell>
+                    <TableCell>{r.name || '—'}</TableCell>
+                    <TableCell className="text-muted-foreground">{r.values ? (r.values.role ? roleLabel(r.values.role) : 'Not set') : ''}</TableCell>
+                    <TableCell className="text-muted-foreground">{r.values ? (!r.values.role ? 'After the role is set' : r.values.email ? 'Email invitation' : giveLogins ? 'Username' : 'None yet') : ''}</TableCell>
+                    <TableCell>
                       {r.values ? (
                         <>
                           <span className="text-success">Ready</span>
@@ -135,11 +136,11 @@ export function StaffImportForm({ campusId, campusName }: { campusId: string; ca
                           ))}
                         </ul>
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" className="mt-1" checked={giveLogins} onChange={(e) => setGiveLogins(e.target.checked)} data-testid="give-logins" />

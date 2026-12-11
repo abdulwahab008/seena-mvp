@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useState, useEffect, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -452,31 +453,27 @@ export function DepartmentsView({
         /* Table View */
         <div className="rounded-xl border bg-card shadow-xs overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b bg-muted/40 text-muted-foreground uppercase font-medium">
-                <tr>
-                  <th scope="col" className="px-4 py-3">Code</th>
-                  <th scope="col" className="px-4 py-3">Department</th>
-                  <th scope="col" className="px-4 py-3">Teachers</th>
-                  <th scope="col" className="px-4 py-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/50">
+            <Table className="text-xs">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Code</TableHead>
+                  <TableHead>Department</TableHead>
+                  <TableHead>Teachers</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {filteredDepts.map((dept) => (
-                  <tr
-                    key={dept.id}
-                    data-testid={`department-card-${dept.code}`}
-                    className="hover:bg-muted/30 transition-colors"
-                  >
-                    <td className="px-4 py-3">
+                  <TableRow key={dept.id} data-testid={`department-card-${dept.code}`}>
+                    <TableCell>
                       <span className="inline-flex items-center rounded-md bg-muted px-2 py-0.5 font-mono text-xs font-bold text-foreground/80">
                         {dept.code}
                       </span>
-                    </td>
-                    <td className="px-4 py-3 font-semibold text-foreground">
+                    </TableCell>
+                    <TableCell className="font-semibold text-foreground">
                       {dept.name_en}
-                    </td>
-                    <td className="px-4 py-3">
+                    </TableCell>
+                    <TableCell>
                       {dept.teachers.length > 0 ? (
                         <div className="flex flex-wrap gap-1.5">
                           {dept.teachers.map((t) => (
@@ -500,8 +497,8 @@ export function DepartmentsView({
                       ) : (
                         <span className="text-muted-foreground/60 italic text-[11px]">No teachers yet</span>
                       )}
-                    </td>
-                    <td className="px-4 py-3 text-right">
+                    </TableCell>
+                    <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-1.5">
                         <button
                           type="button"
@@ -532,11 +529,11 @@ export function DepartmentsView({
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </div>
       )}

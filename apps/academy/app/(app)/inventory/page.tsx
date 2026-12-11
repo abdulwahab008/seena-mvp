@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -63,40 +64,40 @@ export default async function InventoryPage() {
             </CardTitle>
           </CardHeader>
           <CardContent className="overflow-x-auto text-sm">
-            <table className="w-full">
-              <thead className="text-left text-muted-foreground">
-                <tr>
-                  <th scope="col" className="py-1 pr-3">Code</th>
-                  <th scope="col" className="pr-3">Item</th>
-                  <th scope="col" className="pr-3">Size</th>
-                  <th scope="col" className="pr-3 text-right">On hand</th>
-                  <th scope="col" className="pr-3 text-right">Reorder at</th>
-                  <th scope="col" className="pr-3 text-right">Price</th>
-                  <th scope="col" />
-                </tr>
-              </thead>
-              <tbody>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Code</TableHead>
+                  <TableHead>Item</TableHead>
+                  <TableHead>Size</TableHead>
+                  <TableHead className="text-right">On hand</TableHead>
+                  <TableHead className="text-right">Reorder at</TableHead>
+                  <TableHead className="text-right">Price</TableHead>
+                  <TableHead />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {itemRows.map((i) => {
                   const b = balance.get(`${s.id}:${i.id}`);
                   const qty = Number(b?.on_hand ?? 0);
                   return (
-                    <tr key={i.id} className="border-t" data-testid="stock-row">
-                      <td className="py-1 pr-3 font-mono">{i.item_code}</td>
-                      <td className="pr-3">
+                    <TableRow key={i.id} data-testid="stock-row">
+                      <TableCell className="font-mono">{i.item_code}</TableCell>
+                      <TableCell>
                         {i.name} {!i.active && <Badge variant="outline">Inactive</Badge>}
-                      </td>
-                      <td className="pr-3">{i.size ?? '—'}</td>
-                      <td className="pr-3 text-right" data-testid={`on-hand-${i.item_code}`}>
+                      </TableCell>
+                      <TableCell>{i.size ?? '—'}</TableCell>
+                      <TableCell className="text-right" data-testid={`on-hand-${i.item_code}`}>
                         {qty}
-                      </td>
-                      <td className="pr-3 text-right">{Number(i.reorder_level)}</td>
-                      <td className="pr-3 text-right">{pkr(i.sale_price)}</td>
-                      <td>{alerted.has(`${s.id}:${i.id}`) && <Badge variant="outline">Reorder</Badge>}</td>
-                    </tr>
+                      </TableCell>
+                      <TableCell className="text-right">{Number(i.reorder_level)}</TableCell>
+                      <TableCell className="text-right">{pkr(i.sale_price)}</TableCell>
+                      <TableCell>{alerted.has(`${s.id}:${i.id}`) && <Badge variant="outline">Reorder</Badge>}</TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
             {itemRows.length === 0 && <p className="text-muted-foreground">No items yet.</p>}
           </CardContent>
         </Card>

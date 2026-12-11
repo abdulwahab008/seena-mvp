@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { allRows, allRowsFor } from '@/lib/supabase/all-rows';
 import { libraryViewer } from '@/lib/library-session';
 import { formatPkrCompact } from '@/lib/format-money';
@@ -73,41 +74,41 @@ export default async function LibraryFinesPage() {
           <CardTitle className="text-base">Unpaid fines by borrower</CardTitle>
         </CardHeader>
         <CardContent className="overflow-x-auto">
-          <table className="w-full text-left text-sm" data-testid="fine-table">
-            <thead className="text-muted-foreground">
-              <tr>
-                <th scope="col" className="py-1 pr-3">Borrower</th>
-                <th scope="col" className="pr-3">Outstanding</th>
-                <th scope="col" className="pr-3">Loans</th>
-                <th scope="col" className="pr-3">Block at</th>
-                <th scope="col" className="pr-3">Status</th>
-                {canSettle && <th scope="col" />}
-              </tr>
-            </thead>
-            <tbody>
+          <Table data-testid="fine-table">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Borrower</TableHead>
+                <TableHead>Outstanding</TableHead>
+                <TableHead>Loans</TableHead>
+                <TableHead>Block at</TableHead>
+                <TableHead>Status</TableHead>
+                {canSettle && <TableHead />}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {(outstanding ?? []).map((o) => (
-                <tr key={o.borrower_id!} className="border-t" data-testid="fine-row">
-                  <td className="py-1 pr-3">{names.get(o.borrower_id!) ?? 'You / your child'}</td>
-                  <td className="pr-3 font-medium">{formatPkrCompact(o.outstanding_paisa ?? 0)}</td>
-                  <td className="pr-3">{o.loans_with_fines}</td>
-                  <td className="pr-3">{o.block_threshold != null ? formatPkrCompact(o.block_threshold) : 'Never'}</td>
-                  <td className="pr-3">{o.is_blocked ? <Badge variant="destructive">Blocked</Badge> : <Badge variant="outline">Can borrow</Badge>}</td>
+                <TableRow key={o.borrower_id!} data-testid="fine-row">
+                  <TableCell>{names.get(o.borrower_id!) ?? 'You / your child'}</TableCell>
+                  <TableCell className="font-medium">{formatPkrCompact(o.outstanding_paisa ?? 0)}</TableCell>
+                  <TableCell>{o.loans_with_fines}</TableCell>
+                  <TableCell>{o.block_threshold != null ? formatPkrCompact(o.block_threshold) : 'Never'}</TableCell>
+                  <TableCell>{o.is_blocked ? <Badge variant="destructive">Blocked</Badge> : <Badge variant="outline">Can borrow</Badge>}</TableCell>
                   {canSettle && (
-                    <td>
+                    <TableCell>
                       <FineActions borrowerId={o.borrower_id!} name={names.get(o.borrower_id!) ?? 'borrower'} />
-                    </td>
+                    </TableCell>
                   )}
-                </tr>
+                </TableRow>
               ))}
               {(outstanding ?? []).length === 0 && (
-                <tr>
-                  <td colSpan={6} className="py-3 text-muted-foreground">
+                <TableRow>
+                  <TableCell colSpan={6} className="py-3 text-muted-foreground">
                     No unpaid library fines.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
       <Card>
@@ -115,28 +116,28 @@ export default async function LibraryFinesPage() {
           <CardTitle className="text-base">Fine register by loan</CardTitle>
         </CardHeader>
         <CardContent className="overflow-x-auto">
-          <table className="w-full text-left text-sm" data-testid="loan-fine-table">
-            <thead className="text-muted-foreground">
-              <tr>
-                <th scope="col" className="py-1 pr-3">Title</th>
-                <th scope="col" className="pr-3">Due</th>
-                <th scope="col" className="pr-3">Days fined</th>
-                <th scope="col" className="pr-3">Total fine</th>
-                <th scope="col" className="pr-3">Still unpaid</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table data-testid="loan-fine-table">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Title</TableHead>
+                <TableHead>Due</TableHead>
+                <TableHead>Days fined</TableHead>
+                <TableHead>Total fine</TableHead>
+                <TableHead>Still unpaid</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {[...perLoan.entries()].map(([loanId, l]) => (
-                <tr key={loanId} className="border-t">
-                  <td className="py-1 pr-3">{l.title}</td>
-                  <td className="pr-3">{l.dueOn}</td>
-                  <td className="pr-3">{l.days}</td>
-                  <td className="pr-3">{formatPkrCompact(l.total)}</td>
-                  <td className="pr-3">{formatPkrCompact(l.outstanding)}</td>
-                </tr>
+                <TableRow key={loanId}>
+                  <TableCell>{l.title}</TableCell>
+                  <TableCell>{l.dueOn}</TableCell>
+                  <TableCell>{l.days}</TableCell>
+                  <TableCell>{formatPkrCompact(l.total)}</TableCell>
+                  <TableCell>{formatPkrCompact(l.outstanding)}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
           {(latest ?? []).length >= RECENT_FINE_ROWS && (
             <p className="mt-2 text-sm text-muted-foreground" data-testid="latest-only-note">
               Showing the loans fined most recently. Older loans are kept but not listed here.

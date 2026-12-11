@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import Link from '@/components/app-link';
 import { redirect } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
@@ -76,29 +77,29 @@ export default async function StaffImportPage() {
       <section className="rounded-lg border bg-card" data-testid="staff-import-guide">
         <h2 className="border-b px-5 py-3 font-semibold">What to write in each column</h2>
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
-              <tr>
-                <th scope="col" className="px-4 py-2 font-medium">Column</th>
-                <th scope="col" className="px-4 py-2 font-medium">What to write</th>
-                <th scope="col" className="px-4 py-2 font-medium">Example</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Column</TableHead>
+                <TableHead>What to write</TableHead>
+                <TableHead>Example</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {guide.map((g) => (
-                <tr key={g.column} className="align-top">
-                  <td className="whitespace-nowrap px-4 py-2 font-medium">
+                <TableRow key={g.column} className="[&>td]:align-top">
+                  <TableCell className="whitespace-nowrap font-medium">
                     {g.column}
                     <span className={`ml-2 rounded px-1.5 py-0.5 text-xs font-normal ${g.required ? 'bg-destructive/10 text-destructive' : 'bg-muted text-muted-foreground'}`}>
                       {g.required ? 'Required' : 'Optional'}
                     </span>
-                  </td>
-                  <td className="px-4 py-2">{g.write}</td>
-                  <td className="whitespace-nowrap px-4 py-2 font-mono text-xs text-muted-foreground">{g.example}</td>
-                </tr>
+                  </TableCell>
+                  <TableCell>{g.write}</TableCell>
+                  <TableCell className="whitespace-nowrap font-mono text-xs text-muted-foreground">{g.example}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </section>
       {campus ? (

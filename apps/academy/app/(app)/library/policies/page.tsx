@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { libraryViewer } from '@/lib/library-session';
 import { formatPkrCompact } from '@/lib/format-money';
 import { PageHeader } from '@/components/ui/page-header';
@@ -42,45 +43,45 @@ export default async function LibraryPoliciesPage() {
           <CardTitle className="text-base">Policies in force and scheduled</CardTitle>
         </CardHeader>
         <CardContent className="overflow-x-auto">
-          <table className="w-full text-left text-sm" data-testid="policy-table">
-            <thead className="text-muted-foreground">
-              <tr>
-                <th scope="col" className="py-1 pr-3">Role</th>
-                <th scope="col" className="pr-3">Band</th>
-                <th scope="col" className="pr-3">Campus</th>
-                <th scope="col" className="pr-3">Loans</th>
-                <th scope="col" className="pr-3">Days</th>
-                <th scope="col" className="pr-3">Renewals</th>
-                <th scope="col" className="pr-3">Fine / day</th>
-                <th scope="col" className="pr-3">Cap</th>
-                <th scope="col" className="pr-3">Block at</th>
-                <th scope="col" className="pr-3">Effective</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table data-testid="policy-table">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Role</TableHead>
+                <TableHead>Band</TableHead>
+                <TableHead>Campus</TableHead>
+                <TableHead>Loans</TableHead>
+                <TableHead>Days</TableHead>
+                <TableHead>Renewals</TableHead>
+                <TableHead>Fine / day</TableHead>
+                <TableHead>Cap</TableHead>
+                <TableHead>Block at</TableHead>
+                <TableHead>Effective</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {(policies ?? []).map((p) => (
-                <tr key={p.id} className="border-t" data-testid="policy-row">
-                  <td className="py-1 pr-3 capitalize">{p.role}</td>
-                  <td className="pr-3">{p.class_band_from != null && p.class_band_to != null ? `${className(p.class_band_from)} to ${className(p.class_band_to)}` : 'All'}</td>
-                  <td className="pr-3">{campusName(p.campus_id)}</td>
-                  <td className="pr-3">{p.max_loans}</td>
-                  <td className="pr-3">{p.loan_days}</td>
-                  <td className="pr-3">{p.max_renewals}</td>
-                  <td className="pr-3">{formatPkrCompact(p.fine_per_day)}</td>
-                  <td className="pr-3">{p.fine_cap != null ? formatPkrCompact(p.fine_cap) : 'None'}</td>
-                  <td className="pr-3">{p.block_threshold != null ? formatPkrCompact(p.block_threshold) : 'Never'}</td>
-                  <td className="pr-3">{p.effective_from}</td>
-                </tr>
+                <TableRow key={p.id} data-testid="policy-row">
+                  <TableCell className="capitalize">{p.role}</TableCell>
+                  <TableCell>{p.class_band_from != null && p.class_band_to != null ? `${className(p.class_band_from)} to ${className(p.class_band_to)}` : 'All'}</TableCell>
+                  <TableCell>{campusName(p.campus_id)}</TableCell>
+                  <TableCell>{p.max_loans}</TableCell>
+                  <TableCell>{p.loan_days}</TableCell>
+                  <TableCell>{p.max_renewals}</TableCell>
+                  <TableCell>{formatPkrCompact(p.fine_per_day)}</TableCell>
+                  <TableCell>{p.fine_cap != null ? formatPkrCompact(p.fine_cap) : 'None'}</TableCell>
+                  <TableCell>{p.block_threshold != null ? formatPkrCompact(p.block_threshold) : 'Never'}</TableCell>
+                  <TableCell>{p.effective_from}</TableCell>
+                </TableRow>
               ))}
               {(policies ?? []).length === 0 && (
-                <tr>
-                  <td colSpan={10} className="py-3 text-muted-foreground">
+                <TableRow>
+                  <TableCell colSpan={10} className="py-3 text-muted-foreground">
                     No policy yet: nobody can borrow until the Principal sets one.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
     </div>

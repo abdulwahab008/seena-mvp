@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { allRows, allRowsFor } from '@/lib/supabase/all-rows';
 import { libraryViewer } from '@/lib/library-session';
 import { PageHeader } from '@/components/ui/page-header';
@@ -56,41 +57,41 @@ export default async function LibraryReservationsPage() {
           <CardTitle className="text-base">Waiting and held ({reservations?.length ?? 0})</CardTitle>
         </CardHeader>
         <CardContent className="overflow-x-auto">
-          <table className="w-full text-left text-sm" data-testid="reservation-table">
-            <thead className="text-muted-foreground">
-              <tr>
-                <th scope="col" className="py-1 pr-3">Title</th>
-                {isStaff && <th scope="col" className="pr-3">Borrower</th>}
-                <th scope="col" className="pr-3">Status</th>
-                <th scope="col" className="pr-3">Detail</th>
-                <th scope="col" />
-              </tr>
-            </thead>
-            <tbody>
+          <Table data-testid="reservation-table">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Title</TableHead>
+                {isStaff && <TableHead>Borrower</TableHead>}
+                <TableHead>Status</TableHead>
+                <TableHead>Detail</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {(reservations ?? []).map((r) => (
-                <tr key={r.id} className="border-t" data-testid="reservation-row">
-                  <td className="py-1 pr-3">{one(r.title)?.title}</td>
-                  {isStaff && <td className="pr-3">{names.get(r.borrower_id) ?? ''}</td>}
-                  <td className="pr-3">
+                <TableRow key={r.id} data-testid="reservation-row">
+                  <TableCell>{one(r.title)?.title}</TableCell>
+                  {isStaff && <TableCell>{names.get(r.borrower_id) ?? ''}</TableCell>}
+                  <TableCell>
                     <Badge variant={r.status === 'held' ? 'success' : 'outline'}>{r.status === 'held' ? 'Held for collection' : 'Waiting'}</Badge>
-                  </td>
-                  <td className="pr-3 text-muted-foreground">
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">
                     {r.status === 'waiting' ? `Queue position ${position.get(r.id) ?? '?'}` : `Collect ${one(r.copy)?.accession_no ?? ''} before ${formatDateTimePk(r.hold_expires_at!)}`}
-                  </td>
-                  <td>
+                  </TableCell>
+                  <TableCell>
                     <CancelReservationButton reservationId={r.id} />
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
               {(reservations ?? []).length === 0 && (
-                <tr>
-                  <td colSpan={5} className="py-3 text-muted-foreground">
+                <TableRow>
+                  <TableCell colSpan={5} className="py-3 text-muted-foreground">
                     No active reservations.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
     </div>

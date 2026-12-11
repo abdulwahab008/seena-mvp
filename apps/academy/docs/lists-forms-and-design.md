@@ -328,12 +328,14 @@ the printed thermal receipt and the branding preview, and `bg-black/50` dims beh
   Messages under fields are in the react-hook-form forms and the Add staff dialog; `SpecForm`
   and `ActionForm` show the server's one message under the form.
 - Files that build their own `<table>` instead of `components/ui/table.tsx`: 126 at the audit,
-  109 now. Payroll and Communication have been moved over, and `lib/design-rules.test.ts` keeps
-  a hand-built table out of them. Moving a screen is mechanical: `table`, `thead`, `tbody`,
-  `tfoot`, `tr`, `th`, `td` become `Table`, `TableHeader`, `TableBody`, `TableFooter`,
-  `TableRow`, `TableHead`, `TableCell`; drop the classes the components already set (padding on
-  cells, the header row's small capitals and muted text, row borders and hover, `scope="col"`),
-  keep the rest (alignment, colours, widths, a highlight on a body row), and keep the vertical
-  padding of a full-width message cell (`colSpan`). Then add the area to the test. Grids that are
-  not lists (the timetable, the mark sheet, the periods table, calendars) and printed sheets
-  keep their own markup.
+  69 now. Payroll, Communication, Staff, Transport, Hostel, Library, Inventory and Assets have
+  been moved over, and `lib/design-rules.test.ts` keeps a hand-built table out of them (the
+  weekly mess menu and the printed route sheet keep their own markup). Moving a screen is
+  mechanical: `table`, `thead`, `tbody`, `tfoot`, `tr`, `th`, `td` become `Table`,
+  `TableHeader`, `TableBody`, `TableFooter`, `TableRow`, `TableHead`, `TableCell`; drop the
+  classes the components already set (padding on cells, the header row's small capitals and
+  muted text, row borders and hover, `scope="col"`), keep the rest (alignment, colours, widths,
+  a highlight on a body row; a row's own `align-top` becomes `[&>td]:align-top`, as the cell
+  sets its own), and keep the vertical padding of a full-width message cell (`colSpan`). Then
+  add the area to the test. Grids that are not lists (the timetable, the mark sheet, the periods
+  table, calendars) and printed sheets keep their own markup.

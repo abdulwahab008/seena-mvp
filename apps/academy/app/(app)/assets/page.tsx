@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ASSET_CATEGORIES, assetCategoryLabel } from '@/lib/asset-category';
 import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
@@ -42,40 +43,40 @@ export default async function AssetsPage() {
           <CardTitle className="text-base">Assets</CardTitle>
         </CardHeader>
         <CardContent className="overflow-x-auto text-sm">
-          <table className="w-full" data-testid="asset-table">
-            <thead className="text-left text-muted-foreground">
-              <tr>
-                <th scope="col" className="py-1 pr-3">Tag</th>
-                <th scope="col" className="pr-3">Name</th>
-                <th scope="col" className="pr-3">Method</th>
-                <th scope="col" className="pr-3 text-right">Cost</th>
-                <th scope="col" className="pr-3 text-right">Accumulated</th>
-                <th scope="col" className="pr-3 text-right">Net book value</th>
-                <th scope="col">Status</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table data-testid="asset-table">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Tag</TableHead>
+                <TableHead>Name</TableHead>
+                <TableHead>Method</TableHead>
+                <TableHead className="text-right">Cost</TableHead>
+                <TableHead className="text-right">Accumulated</TableHead>
+                <TableHead className="text-right">Net book value</TableHead>
+                <TableHead>Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {(assets ?? []).map((a) => (
-                <tr key={a.asset_id} className="border-t" data-testid="asset-row">
-                  <td className="py-1 pr-3 font-mono">
+                <TableRow key={a.asset_id} data-testid="asset-row">
+                  <TableCell className="font-mono">
                     <Link href={`/assets/${a.asset_id}`} className="underline">
                       {a.tag_no}
                     </Link>
-                  </td>
-                  <td className="pr-3">{a.name}</td>
-                  <td className="pr-3">{a.method === 'SL' ? 'Straight line' : 'Reducing balance'}</td>
-                  <td className="pr-3 text-right">{pkr(a.capitalised_cost)}</td>
-                  <td className="pr-3 text-right">{pkr(a.accumulated_depreciation)}</td>
-                  <td className="pr-3 text-right" data-testid={`nbv-${a.tag_no}`}>
+                  </TableCell>
+                  <TableCell>{a.name}</TableCell>
+                  <TableCell>{a.method === 'SL' ? 'Straight line' : 'Reducing balance'}</TableCell>
+                  <TableCell className="text-right">{pkr(a.capitalised_cost)}</TableCell>
+                  <TableCell className="text-right">{pkr(a.accumulated_depreciation)}</TableCell>
+                  <TableCell className="text-right" data-testid={`nbv-${a.tag_no}`}>
                     {pkr(a.net_book_value)}
-                  </td>
-                  <td>
+                  </TableCell>
+                  <TableCell>
                     <Badge variant={a.status === 'active' ? 'success' : 'outline'}>{(a.status ?? '').replace('_', ' ')}</Badge>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
           {(assets ?? []).length === 0 && <p className="text-muted-foreground">No assets registered yet.</p>}
         </CardContent>
       </Card>

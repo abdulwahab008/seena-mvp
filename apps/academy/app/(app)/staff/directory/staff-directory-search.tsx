@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useState, useEffect, useTransition, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from '@/components/app-link';
@@ -221,10 +222,10 @@ export function StaffDirectorySearch({
       )}
 
       <div className="overflow-x-auto rounded-lg border bg-card">
-        <table className="w-full text-sm">
-          <thead className="border-b bg-muted/30 text-left text-xs font-medium text-muted-foreground">
-            <tr>
-              <th scope="col" className="w-10 px-4 py-2.5">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-10">
                 <input
                   type="checkbox"
                   aria-label="Select everyone shown"
@@ -232,24 +233,24 @@ export function StaffDirectorySearch({
                   onChange={(e) => setSelected(e.target.checked ? new Set(filteredResults.map((r) => r.staff_id)) : new Set())}
                   data-testid="select-all-staff"
                 />
-              </th>
-              <th scope="col" className="px-3 py-2.5 font-medium">Name</th>
-              <th scope="col" className="px-3 py-2.5 font-medium">Role</th>
-              <th scope="col" className="px-3 py-2.5 font-medium">Department</th>
-              <th scope="col" className="px-3 py-2.5 font-medium">Mobile</th>
-              <th scope="col" className="px-3 py-2.5 font-medium">CNIC</th>
-              <th scope="col" className="w-10 px-2 py-2.5">
+              </TableHead>
+              <TableHead>Name</TableHead>
+              <TableHead>Role</TableHead>
+              <TableHead>Department</TableHead>
+              <TableHead>Mobile</TableHead>
+              <TableHead>CNIC</TableHead>
+              <TableHead className="w-10">
                 <span className="sr-only">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {filteredResults.map((r) => (
-              <tr key={r.staff_id} data-testid={`staff-directory-row-${r.full_name}`} className={selected.has(r.staff_id) ? 'bg-primary/5' : 'hover:bg-muted/30'}>
-                <td className="px-4 py-3">
+              <TableRow key={r.staff_id} data-testid={`staff-directory-row-${r.full_name}`} className={selected.has(r.staff_id) ? 'bg-primary/5' : undefined}>
+                <TableCell>
                   <input type="checkbox" aria-label={`Select ${r.full_name}`} checked={selected.has(r.staff_id)} onChange={(e) => toggle(r.staff_id, e.target.checked)} />
-                </td>
-                <td className="px-3 py-3">
+                </TableCell>
+                <TableCell>
                   <Link href={`/staff/${r.staff_id}`} className="font-medium hover:underline" data-testid={`staff-profile-link-${r.full_name}`}>
                     {r.full_name}
                   </Link>
@@ -262,21 +263,21 @@ export function StaffDirectorySearch({
                     <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">{r.employment_status.replace('_', ' ')}</span>
                   )}
                   <div className="font-mono text-xs text-muted-foreground">{r.employee_code}</div>
-                </td>
-                <td className="px-3 py-3" data-testid={`staff-designation-${r.full_name}`}>
+                </TableCell>
+                <TableCell data-testid={`staff-designation-${r.full_name}`}>
                   {r.designation ?? (r.role ? roleLabel(r.role) : <span className="rounded bg-warning-muted px-1.5 py-0.5 text-xs text-foreground">Role not set</span>)}
                   {r.alsoTeaches && <span className="ml-1.5 text-xs text-muted-foreground">· also teaches</span>}
-                </td>
-                <td className="px-3 py-3" data-testid={`staff-dept-${r.full_name}`}>
+                </TableCell>
+                <TableCell data-testid={`staff-dept-${r.full_name}`}>
                   {r.department ?? <span className="text-muted-foreground">—</span>}
-                </td>
-                <td className="whitespace-nowrap px-3 py-3 font-mono text-xs text-muted-foreground" data-testid={`staff-directory-mobile-${r.full_name}`}>
+                </TableCell>
+                <TableCell className="whitespace-nowrap font-mono text-xs text-muted-foreground" data-testid={`staff-directory-mobile-${r.full_name}`}>
                   {r.mobile ?? '—'}
-                </td>
-                <td className="whitespace-nowrap px-3 py-3 font-mono text-xs text-muted-foreground" data-testid={`staff-directory-idnum-${r.full_name}`}>
+                </TableCell>
+                <TableCell className="whitespace-nowrap font-mono text-xs text-muted-foreground" data-testid={`staff-directory-idnum-${r.full_name}`}>
                   {r.identity_document_number ?? '—'}
-                </td>
-                <td className="px-2 py-3 text-right">
+                </TableCell>
+                <TableCell className="text-right">
                   <StaffActionsMenu
                     staff={{ id: r.staff_id, name: r.full_name, role: r.role, login: r.login }}
                     actorRole={actorRole}
@@ -288,18 +289,18 @@ export function StaffDirectorySearch({
                       setReassignDeptId(currentDept ? currentDept.id : 'none');
                     }}
                   />
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
             {filteredResults.length === 0 && (
-              <tr>
-                <td className="p-6 text-center text-muted-foreground" colSpan={7}>
+              <TableRow>
+                <TableCell className="text-center text-muted-foreground" colSpan={7}>
                   No staff found.
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
       {filteredResults.length > 0 && (
         <p className="text-xs text-muted-foreground">
