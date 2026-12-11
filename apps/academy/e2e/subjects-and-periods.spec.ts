@@ -64,6 +64,8 @@ test('an owner starts stages from the national scheme, makes them their own, and
   await expect(cell('Class 11', 'English')).toHaveValue('5');
 
   // Deleting a stage keeps its classes' subjects; the class is just no longer in a stage.
+  // Quick fill starts closed once the table has numbers.
+  await panel.locator('summary', { hasText: 'Quick fill' }).click();
   await open('Senior School');
   await stage('Senior School').getByRole('button', { name: 'Delete stage' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Delete stage' }).click();
@@ -105,7 +107,7 @@ test('an elective group counts once in the week totals, by its subject with the 
   await page.goto('/academic-setup/curriculum');
   const row = page.getByTestId('periods-table').getByRole('row').filter({ has: page.getByRole('cell', { name: 'Class 9', exact: true }) });
   await expect(row.getByTestId('week-total')).toHaveText(/^8 \/ 36\s*incl\. 3 elective$/);
-  await expect(row.getByTestId('elective-group')).toHaveText(['Group 1', 'Group 1']);
+  await expect(row.getByTestId('elective-group')).toHaveText(['Elective 1', 'Elective 1']);
 
   // Changing an elective's number keeps it in its group, with its marks.
   await row.getByRole('spinbutton', { name: 'Class 9 Biology periods a week' }).fill('4');
@@ -116,10 +118,8 @@ test('an elective group counts once in the week totals, by its subject with the 
   expect(bioRow).toEqual({ weekly_periods: 4, is_compulsory: false, elective_bucket: 1, choose_n: 1, max_marks: 75 });
   await page.reload();
 
-  // The same 8 of the real 36 under More options.
-  await page.getByText('More options: electives').click();
-  await page.getByTestId('curriculum-class-trigger').click();
-  await page.getByRole('option', { name: 'Class 9', exact: true }).click();
+  // The same 8 of the real 36 in the class's own panel.
+  await page.getByRole('table').getByRole('button', { name: 'Class 9', exact: true }).click();
   await expect(page.getByTestId('curriculum-total')).toHaveText('Periods a week: 9 / 36');
 });
 
@@ -153,7 +153,7 @@ test('a stage subject in an elective group fills into each class as an elective'
   const table = page.getByTestId('periods-table');
   await table.getByTestId('fill-from-stages').click();
   const row = table.getByRole('row').filter({ has: page.getByRole('cell', { name: 'Class 10', exact: true }) });
-  await expect(row.getByTestId('elective-group')).toHaveText(['Group 1', 'Group 1']);
+  await expect(row.getByTestId('elective-group')).toHaveText(['Elective 1', 'Elective 1']);
   await table.getByTestId('save-periods').click();
   await expect(page.getByText('Subjects and periods saved.')).toBeVisible();
   const { data: bioRow } = await db.from('class_subject').select('weekly_periods, is_compulsory, elective_bucket, choose_n').eq('class_level_id', class10!.id).eq('subject_id', bio).single();

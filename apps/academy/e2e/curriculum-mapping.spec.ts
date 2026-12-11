@@ -47,10 +47,7 @@ test('an owner maps a subject onto class 9 and sees the weekly-period total upda
 
   await page.goto('/academic-setup/curriculum');
   await page.waitForLoadState('networkidle');
-  await page.getByText('More options: electives').click();
-
-  await page.getByTestId('curriculum-class-trigger').click();
-  await page.getByRole('option', { name: 'Class 9', exact: true }).click();
+  await page.getByRole('table').getByRole('button', { name: 'Class 9', exact: true }).click();
 
   await page.getByTestId('curriculum-subject-trigger').click();
   await page.getByRole('option', { name: 'Mathematics', exact: true }).click();
@@ -61,7 +58,7 @@ test('an owner maps a subject onto class 9 and sees the weekly-period total upda
   const row = page.getByTestId('curriculum-row-Mathematics');
   await expect(row).toBeVisible();
   await expect(row).toContainText('6');
-  await expect(row).toContainText('Compulsory');
+  await expect(row).toContainText('Everyone');
   await expect(page.getByTestId('curriculum-total')).toHaveText('Periods a week: 6'); // no school timings yet, so no week to compare with
 });
 
@@ -77,10 +74,7 @@ test('submitting with no subject chosen shows a field error instead of silently 
 
   await page.goto('/academic-setup/curriculum');
   await page.waitForLoadState('networkidle');
-  await page.getByText('More options: electives').click();
-
-  await page.getByTestId('curriculum-class-trigger').click();
-  await page.getByRole('option', { name: 'Class 9', exact: true }).click();
+  await page.getByRole('table').getByRole('button', { name: 'Class 9', exact: true }).click();
 
   // No subject chosen, but weekly periods filled — previously this
   // silently failed react-hook-form's internal validation with no visible
@@ -104,10 +98,7 @@ test('weekly periods over 12 is rejected with a visible error, not silently save
 
   await page.goto('/academic-setup/curriculum');
   await page.waitForLoadState('networkidle');
-  await page.getByText('More options: electives').click();
-
-  await page.getByTestId('curriculum-class-trigger').click();
-  await page.getByRole('option', { name: 'Class 9', exact: true }).click();
+  await page.getByRole('table').getByRole('button', { name: 'Class 9', exact: true }).click();
 
   await page.getByTestId('curriculum-subject-trigger').click();
   await page.getByRole('option', { name: 'Mathematics', exact: true }).click();

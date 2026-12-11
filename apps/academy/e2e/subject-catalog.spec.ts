@@ -75,7 +75,7 @@ test('Subject catalog, adding new subject, and verifying competency & class curr
   // 5. Verify Curriculum Mapping page has active subjects in dropdown for assigning to classes
   await page.goto('/academic-setup/curriculum');
   await page.waitForLoadState('networkidle');
-  await page.getByText('More options: electives').click();
+  await page.getByRole('table').getByRole('button').first().click();
 
   const curriculumSubjectTrigger = page.getByTestId('curriculum-subject-trigger');
   await expect(curriculumSubjectTrigger).toBeVisible();
