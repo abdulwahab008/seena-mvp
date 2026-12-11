@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { boardingBatchSchema, openLegSchema } from '@/lib/validation/transport';
-import { loose, parseValues, rpcError, todayPk, type ActionResult } from '@/lib/transport/rpc';
+import { parseValues, rpcError, todayPk, type ActionResult } from '@/lib/transport/rpc';
 
 const MESSAGES = {
   NO_ASSIGNMENT: 'No vehicle and crew are assigned to this route today.',
@@ -15,7 +15,7 @@ const MESSAGES = {
 export async function openLeg(values: Record<string, string>): Promise<ActionResult & { legId?: string }> {
   const p = parseValues(openLegSchema, values);
   if (!p.ok) return { error: p.error };
-  const supabase = loose(await supabaseServer());
+  const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('open_trip_leg', { p_route_id: p.data.routeId, p_date: todayPk(), p_leg_type: p.data.legType });
   if (error) return { error: rpcError(error.message, MESSAGES) };
   return { error: null, legId: data as string };
@@ -25,7 +25,7 @@ export async function openLeg(values: Record<string, string>): Promise<ActionRes
 export async function syncBoarding(events: unknown): Promise<ActionResult & { counts?: Record<string, number> }> {
   const p = parseValues(boardingBatchSchema, events);
   if (!p.ok) return { error: p.error };
-  const supabase = loose(await supabaseServer());
+  const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('sync_boarding_batch', { p_events: p.data });
   if (error) return { error: rpcError(error.message, MESSAGES) };
   revalidatePath('/transport/boarding');
@@ -34,7 +34,7 @@ export async function syncBoarding(events: unknown): Promise<ActionResult & { co
 
 export async function completeLeg(legId: string): Promise<ActionResult> {
   if (!z.string().uuid().safeParse(legId).success) return { error: 'Invalid trip.' };
-  const supabase = loose(await supabaseServer());
+  const supabase = await supabaseServer();
   const { error } = await supabase.rpc('complete_trip_leg', { p_leg_id: legId });
   if (error) return { error: rpcError(error.message, MESSAGES) };
   revalidatePath('/transport/boarding');

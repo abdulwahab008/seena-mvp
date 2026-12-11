@@ -8,7 +8,7 @@ export const generateMetadata = portalTitle('nav.remarks');
 export default async function PortalRemarksPage() {
   const lang = await getLang();
   const supabase = await supabaseServer();
-  const client = supabase as any;
+  const client = supabase;
 
   // Query approved remarks visible to this guardian via RLS
   const { data: remarks, error } = await client

@@ -144,4 +144,34 @@ test.describe('FR-M06: Dynamic Audience Segments & Immutable Snapshot Engine', (
     await expect(row).not.toContainText('Invalid');
     await expect(row).toContainText(String(new Date().getFullYear()));
   });
+  // Audit DB-16: the third kind on offer was saved as "custom", which the database refuses, so it
+  // could never be created. It is now "Every enrolled student's parents" (class_level).
+  test("a segment of every enrolled student's parents can be created and is filed under Other", async ({ page }) => {
+    const owner = await seedSchoolOwner('audience-segments-all');
+    await seedDefaultSegments(owner);
+    await page.goto('/login');
+    await page.waitForLoadState('networkidle');
+    await page.getByLabel('Email').fill(owner.email);
+    await page.getByLabel('Password').fill(owner.password);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page).toHaveURL(/\/dashboard/);
+
+    await page.goto('/communication/segments');
+    await page.waitForLoadState('networkidle');
+    const name = `All parents ${Date.now()}`;
+    await page.getByRole('button', { name: 'New Segment' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByPlaceholder('e.g. Fee Defaulters (> PKR 5,000)').fill(name);
+    await dialog.getByLabel('Segment Type').selectOption('class_level');
+    await dialog.getByRole('button', { name: 'Create Segment' }).click();
+    await expect(page.getByRole('heading', { name: 'Create Dynamic Segment' })).not.toBeVisible({ timeout: 10000 });
+
+    const card = page.locator('.rounded-lg', { hasText: name });
+    await expect(card).toBeVisible({ timeout: 15000 });
+    await expect(card).toContainText('Every enrolled student');
+
+    await page.getByLabel('Segment type', { exact: true }).selectOption('other');
+    await expect(card).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Unexcused Absentees Today' })).toHaveCount(0);
+  });
 });

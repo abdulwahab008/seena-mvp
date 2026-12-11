@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { messOffSchema } from '@/lib/validation/common';
-import { loose, parseValues, rpcError, type ActionResult } from '@/lib/transport/rpc';
+import { parseValues, rpcError, type ActionResult } from '@/lib/transport/rpc';
 
 const MESSAGES = {
   MESS_OFF_OVERLAP: 'You already have a request covering some of these days.',
@@ -17,7 +17,7 @@ export async function requestMessOff(values: Record<string, string>): Promise<Ac
   const p = parseValues(messOffSchema, values);
   if (!p.ok) return { error: p.error };
   if (!p.data.studentId) return { error: 'Choose your child.' };
-  const supabase = loose(await supabaseServer());
+  const supabase = await supabaseServer();
   const { error } = await supabase.rpc('request_mess_off', { p_student_id: p.data.studentId, p_from: p.data.from, p_to: p.data.to, p_reason: p.data.reason });
   if (error) return { error: rpcError(error.message, MESSAGES) };
   revalidatePath('/portal/hostel');

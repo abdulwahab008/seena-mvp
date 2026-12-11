@@ -138,7 +138,7 @@ export async function createSection(formData: FormData): Promise<{ error: string
   }
 
   const supabase = await supabaseServer();
-  const { data, error } = await (supabase.rpc as any)('create_section', {
+  const { data, error } = await supabase.rpc('create_section', {
     p_campus_id: parsed.data.campusId,
     p_session_id: parsed.data.sessionId,
     p_class_level_id: parsed.data.classLevelId,
@@ -245,7 +245,7 @@ export async function assignClassTeacher(formData: FormData): Promise<{ error: s
   }
 
   const supabase = await supabaseServer();
-  const { data, error } = await (supabase.rpc as any)('assign_class_teacher', {
+  const { data, error } = await supabase.rpc('assign_class_teacher', {
     p_section_id: parsed.data.sectionId,
     p_staff_id: parsed.data.staffId,
     p_effective_from: parsed.data.effectiveFrom,
@@ -261,7 +261,9 @@ export async function assignClassTeacher(formData: FormData): Promise<{ error: s
   }
 
   revalidatePath('/academic-setup/classes-sections');
-  return { error: null, warning: data?.warning ?? null };
+  // assign_class_teacher returns { id, warning }, warning 'DUAL_CLASS_TEACHER' or null.
+  const result = data as { id?: string; warning?: string | null } | null;
+  return { error: null, warning: result?.warning ?? null };
 }
 
 export async function autoPlaceStudents(classLevelId: string, sessionId: string, studentIds: string[]): Promise<{ error: string | null; message?: string }> {

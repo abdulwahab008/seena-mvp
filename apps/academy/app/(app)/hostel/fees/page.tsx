@@ -2,7 +2,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ActionButton, SpecForm } from '@/components/spec-form';
-import { currentRole, loose, pickCampus, pkr, todayPk } from '@/lib/transport/rpc';
+import { currentRole, pickCampus, pkr, todayPk } from '@/lib/transport/rpc';
 import { postCharges, receiveDeposit, refundDeposit, saveTariff } from './actions';
 import { DatePicker } from '@/components/ui/date-picker';
 import { AutoSubmit } from '@/components/ui/auto-submit';
@@ -20,7 +20,7 @@ const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? nu
 
 export default async function HostelFeesPage({ searchParams }: { searchParams: Promise<{ campus_id?: string; gr?: string; month?: string }> }) {
   const sp = await searchParams;
-  const supabase = loose(await supabaseServer());
+  const supabase = await supabaseServer();
   const [campus, role] = await Promise.all([pickCampus(supabase, sp.campus_id), currentRole(supabase)]);
   if (!campus) return <p className="text-sm text-muted-foreground">No campus is assigned to you.</p>;
   const canEdit = ['owner', 'super_admin', 'principal', 'accountant'].includes(role);

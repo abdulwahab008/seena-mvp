@@ -21,7 +21,7 @@ export async function createSectionAction(
   }
 
   const supabase = await supabaseServer();
-  const { data, error } = await (supabase.rpc as any)('create_section', {
+  const { data, error } = await supabase.rpc('create_section', {
     p_campus_id: campusId,
     p_session_id: sessionId,
     p_class_level_id: classLevelId,

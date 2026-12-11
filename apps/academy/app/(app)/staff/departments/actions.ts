@@ -1,5 +1,6 @@
 'use server';
 
+import { jsonFields, text } from '@/lib/json-result';
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
@@ -56,7 +57,10 @@ export async function upsertDepartmentAction(formData: FormData): Promise<{
   revalidatePath('/staff/departments');
   revalidatePath('/staff');
   revalidatePath('/staff/directory');
-  return { error: null, data: data as any };
+  // upsert_department answers { id, code, name_en, name_ur }.
+  const saved = jsonFields(data);
+  const id = text(saved.id);
+  return { error: null, data: id ? { id, code: text(saved.code) ?? parsed.data.code, name_en: text(saved.name_en) ?? '', name_ur: text(saved.name_ur) ?? null } : undefined };
 }
 
 export async function deleteDepartmentAction(departmentId: string): Promise<{ error: string | null }> {

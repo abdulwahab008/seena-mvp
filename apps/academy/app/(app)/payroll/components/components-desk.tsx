@@ -293,7 +293,7 @@ export function ComponentsDesk({ initialComponents }: Props) {
               <select
                 id="component_type"
                 value={componentType}
-                onChange={(e) => setComponentType(e.target.value as any)}
+                onChange={(e) => setComponentType(e.target.value as typeof componentType)}
                 className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm"
               >
                 <option value="earning">Earning Allowance</option>
@@ -333,7 +333,7 @@ export function ComponentsDesk({ initialComponents }: Props) {
               <select
                 id="calc_method"
                 value={calcMethod}
-                onChange={(e) => setCalcMethod(e.target.value as any)}
+                onChange={(e) => setCalcMethod(e.target.value as typeof calcMethod)}
                 className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm"
               >
                 <option value="fixed_paisa">Fixed Amount (PKR)</option>

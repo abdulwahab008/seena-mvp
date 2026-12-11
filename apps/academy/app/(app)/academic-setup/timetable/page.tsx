@@ -9,7 +9,7 @@ import { ActionForm } from '@/components/action-form';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
 import Link from '@/components/app-link';
-import { currentRole, loose } from '@/lib/transport/rpc';
+import { currentRole} from '@/lib/transport/rpc';
 import { saveTimetableRules } from './rules-actions';
 import { teachingStaff } from '@/lib/teaching-staff';
 import { CheckPanel, ClassTally } from './check-panel';
@@ -210,7 +210,7 @@ export default async function TimetablePage({
   const versionSectionIds = new Set(sectionOptions.map((s) => s.id));
   const shortfalls = tally.filter((t) => t.scheduled_periods < t.required_periods && versionSectionIds.has(t.section_id));
 
-  const role = await currentRole(loose(supabase));
+  const role = await currentRole(supabase);
   const canSetRules = ['super_admin', 'owner', 'principal'].includes(role);
   const { data: ruleRows } = campusId
     ? await supabase.from('timetable_constraint').select('key, int_value, is_enabled').eq('campus_id', campusId)

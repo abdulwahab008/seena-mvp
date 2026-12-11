@@ -521,7 +521,7 @@ export function OutboxDesk({
               <label className="block text-xs font-medium text-muted-foreground mb-1">Channel</label>
               <select aria-label="Channel"
                 value={composeChannel}
-                onChange={(e) => setComposeChannel(e.target.value as any)}
+                onChange={(e) => setComposeChannel(e.target.value as typeof composeChannel)}
                 className="w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm"
               >
                 <option value="sms">SMS</option>
@@ -601,7 +601,7 @@ export function OutboxDesk({
               <label className="block text-xs font-medium text-muted-foreground mb-1">Verified Status</label>
               <select aria-label="Verified Status"
                 value={resolveStatus}
-                onChange={(e) => setResolveStatus(e.target.value as any)}
+                onChange={(e) => setResolveStatus(e.target.value as typeof resolveStatus)}
                 className="w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm"
               >
                 <option value="delivered">Delivered</option>

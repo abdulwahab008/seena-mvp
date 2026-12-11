@@ -63,7 +63,7 @@ export async function upsertClassSubject(_prev: UpsertClassSubjectState, formDat
 
 export async function deleteClassSubject(id: string): Promise<{ error: string | null }> {
   const supabase = await supabaseServer();
-  const { error } = await (supabase.rpc as any)('delete_class_subject', { p_id: id });
+  const { error } = await supabase.rpc('delete_class_subject', { p_id: id });
 
   if (error) {
     if (error.message.includes('FORBIDDEN')) {

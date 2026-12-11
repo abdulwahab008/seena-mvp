@@ -2,6 +2,10 @@
 
 import { supabaseServer } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
+import { Constants, type Database } from '@/lib/database.types';
+
+type TicketCategory = Database['public']['Enums']['ticket_category'];
+const isTicketCategory = (v: string): v is TicketCategory => (Constants.public.Enums.ticket_category as readonly string[]).includes(v);
 
 export async function createTicketAction(formData: FormData) {
   const supabase = await supabaseServer();
@@ -16,13 +20,17 @@ export async function createTicketAction(formData: FormData) {
     return { error: 'Please provide all required fields.' };
   }
 
+  if (!isTicketCategory(category)) {
+    return { error: 'Choose what the ticket is about.' };
+  }
+
   if (subject.length < 3) {
     return { error: 'Subject must be at least 3 characters.' };
   }
 
   const { data, error } = await supabase.rpc('create_support_ticket', {
     p_campus_id: campusId,
-    p_category: category as any,
+    p_category: category,
     p_subject: subject,
     p_description: description,
     p_student_id: studentId,

@@ -57,13 +57,13 @@ export async function updateRoom(roomId: string, _prev: ActionState, formData: F
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
 
   const supabase = await supabaseServer();
-  const { error } = await (supabase.rpc as any)('update_room', {
+  const { error } = await supabase.rpc('update_room', {
     p_id: roomId,
     p_code: parsed.data.code,
     p_name: parsed.data.name,
     p_room_type: parsed.data.roomType,
     p_capacity: parsed.data.capacity,
-    p_block_label: parsed.data.blockLabel ?? null,
+    p_block_label: parsed.data.blockLabel ?? undefined,
   });
   if (error) {
     if (error.message.includes('ROOM_CODE_DUPLICATE')) return { error: `A room coded "${parsed.data.code}" already exists at this campus.` };

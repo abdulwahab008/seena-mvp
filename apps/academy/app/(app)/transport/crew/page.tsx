@@ -2,7 +2,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SpecForm } from '@/components/spec-form';
-import { currentRole, loose, pickCampus, todayPk } from '@/lib/transport/rpc';
+import { currentRole, pickCampus, todayPk } from '@/lib/transport/rpc';
 import { saveCrew } from './actions';
 
 export const metadata = { title: 'Drivers and crew' };
@@ -18,7 +18,7 @@ const EDITORS = ['owner', 'super_admin', 'principal', 'transport_manager', 'hr_m
 
 export default async function CrewPage({ searchParams }: { searchParams: Promise<{ campus_id?: string }> }) {
   const sp = await searchParams;
-  const supabase = loose(await supabaseServer());
+  const supabase = await supabaseServer();
   const [campus, role] = await Promise.all([pickCampus(supabase, sp.campus_id), currentRole(supabase)]);
   if (!campus) return <p className="text-sm text-muted-foreground">No campus is assigned to you.</p>;
   const today = todayPk();

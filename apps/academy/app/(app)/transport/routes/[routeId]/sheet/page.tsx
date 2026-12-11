@@ -1,7 +1,7 @@
 import { humanize } from '@/lib/utils';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { loose, pkr } from '@/lib/transport/rpc';
+import { pkr } from '@/lib/transport/rpc';
 import { PrintButton } from './print-button';
 
 export const metadata = { title: 'Route sheet' };
@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic';
 // drop time. The parent portal shows the same rows from the same view.
 export default async function RouteSheetPage({ params }: { params: Promise<{ routeId: string }> }) {
   const { routeId } = await params;
-  const supabase = loose(await supabaseServer());
+  const supabase = await supabaseServer();
   const { data: route } = await supabase.from('transport_route').select('id, code, name, shift').eq('id', routeId).maybeSingle();
   if (!route) notFound();
   const { data: stops } = await supabase

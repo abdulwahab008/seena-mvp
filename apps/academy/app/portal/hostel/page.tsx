@@ -3,7 +3,7 @@ import { getLang } from '@/lib/i18n/server';
 import { t, type MessageKey } from '@/lib/i18n/messages';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SpecForm } from '@/components/spec-form';
-import { loose, todayPk } from '@/lib/transport/rpc';
+import { todayPk } from '@/lib/transport/rpc';
 import { requestMessOff } from './actions';
 import { portalTitle } from '@/lib/portal/page-title';
 
@@ -25,7 +25,7 @@ function mondayOf(iso: string): string {
 // FR-Q05: the published weekly menu (in the parent's language) and the mess-off request form.
 export default async function PortalHostelPage() {
   const lang = await getLang();
-  const supabase = loose(await supabaseServer());
+  const supabase = await supabaseServer();
   const today = todayPk();
   const week = mondayOf(today);
   const [{ data: menu }, { data: stays }, { data: offs }, { data: setting }] = await Promise.all([

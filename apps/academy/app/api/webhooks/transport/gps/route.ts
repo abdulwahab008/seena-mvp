@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseServiceRole } from '@/lib/supabase/server';
 import { GpsPayloadError, adapterFor } from '@/lib/transport/gps-adapter';
-import { loose } from '@/lib/transport/rpc';
 
 // FR-P06 ingest hook. One way in, and it fails closed:
 //   x-device-key: "<credential id>.<secret>", made on the Live tracking page (only a hash is
@@ -23,7 +22,7 @@ export async function POST(req: NextRequest) {
   const raw = await req.text();
   // 100 pings are a few kilobytes; anything near this size is not a batch of pings.
   if (Buffer.byteLength(raw, 'utf8') > MAX_BODY_BYTES) return json({ error: 'payload too large' }, 413);
-  const db = loose(supabaseServiceRole());
+  const db = supabaseServiceRole();
 
   let tenantId: string | null = null;
   const deviceKey = req.headers.get('x-device-key');

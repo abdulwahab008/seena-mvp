@@ -109,7 +109,7 @@ export default async function PortalTicketDetailPage({
           <CardTitle className="text-xl">{ticket.subject}</CardTitle>
           {ticket.student && (
             <CardDescription>
-              {t(lang, 'tickets.regarding', { name: (ticket.student as any).name_en, gr: String((ticket.student as any).gr_number) })}
+              {t(lang, 'tickets.regarding', { name: ticket.student.name_en, gr: String(ticket.student.gr_number) })}
             </CardDescription>
           )}
         </CardHeader>

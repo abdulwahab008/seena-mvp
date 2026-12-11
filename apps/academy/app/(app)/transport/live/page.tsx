@@ -1,7 +1,7 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { currentRole, loose } from '@/lib/transport/rpc';
+import { currentRole} from '@/lib/transport/rpc';
 import { KeyForm } from './key-form';
 
 export const metadata = { title: 'Live bus tracking' };
@@ -13,7 +13,7 @@ type Daily = { vehicle_id: string; day: string; distance_km: number; ping_count:
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 
 export default async function LiveTrackingPage() {
-  const supabase = loose(await supabaseServer());
+  const supabase = await supabaseServer();
   const role = await currentRole(supabase);
   const [{ data: features }, { data: positions }, { data: daily }] = await Promise.all([
     supabase.rpc('resolved_features'),

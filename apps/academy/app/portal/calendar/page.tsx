@@ -10,7 +10,7 @@ export default async function PortalCalendarPage() {
   const lang = await getLang();
   const dateLocale = lang === 'ur' ? localeFor(lang) : 'en-GB';
   const supabase = await supabaseServer();
-  const client = supabase as any;
+  const client = supabase;
 
   // Query effective events for active children's campuses (RLS enforced)
   const { data: events } = await client

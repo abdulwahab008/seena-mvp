@@ -5,7 +5,6 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
 import { pkr } from '@/lib/rpc-action';
-import { loose } from '@/lib/transport/rpc';
 import { RequisitionForm, ThresholdForm } from './purchasing-forms';
 import { frameCampuses } from '@/lib/frame';
 
@@ -22,7 +21,7 @@ export default async function PurchasingPage() {
     frameCampuses('name'),
     supabase.from('department').select('id, name_en').order('name_en'),
     // a requester (a head of department, a teacher) cannot read inv_item itself, so the picker reads code + name through a definer function
-    loose(supabase).rpc('list_requisition_items'),
+    supabase.rpc('list_requisition_items'),
     supabase.from('purchase_threshold').select('level, upto_amount, approver_role, effective_from, campus_id').is('campus_id', null).order('effective_from', { ascending: false }).order('level'),
     supabase.auth.getUser(),
   ]);

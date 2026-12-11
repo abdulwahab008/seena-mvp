@@ -2,7 +2,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ActionButton, SpecForm } from '@/components/spec-form';
-import { currentRole, loose, pickCampus } from '@/lib/transport/rpc';
+import { currentRole, pickCampus } from '@/lib/transport/rpc';
 import { saveHostelSettings, signOutVisitor } from './actions';
 import { VisitorForm } from './visitor-form';
 
@@ -15,7 +15,7 @@ const clock = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour:
 
 export default async function VisitorsPage({ searchParams }: { searchParams: Promise<{ campus_id?: string }> }) {
   const sp = await searchParams;
-  const supabase = loose(await supabaseServer());
+  const supabase = await supabaseServer();
   const [campus, role] = await Promise.all([pickCampus(supabase, sp.campus_id), currentRole(supabase)]);
   if (!campus) return <p className="text-sm text-muted-foreground">No campus is assigned to you.</p>;
   const [{ data }, { data: settings }] = await Promise.all([

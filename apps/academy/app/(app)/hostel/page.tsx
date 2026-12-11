@@ -3,7 +3,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SpecForm } from '@/components/spec-form';
-import { currentRole, HOSTEL_STAFF, loose, pickCampus } from '@/lib/transport/rpc';
+import { currentRole, HOSTEL_STAFF, pickCampus } from '@/lib/transport/rpc';
 import { createBlock } from './actions';
 
 export const metadata = { title: 'Hostel' };
@@ -14,7 +14,7 @@ type Occ = { block_id: string; code: string; name: string; gender: string; rooms
 
 export default async function HostelPage({ searchParams }: { searchParams: Promise<{ campus_id?: string }> }) {
   const sp = await searchParams;
-  const supabase = loose(await supabaseServer());
+  const supabase = await supabaseServer();
   const [campus, role] = await Promise.all([pickCampus(supabase, sp.campus_id), currentRole(supabase)]);
   if (!campus) return <p className="text-sm text-muted-foreground">No campus is assigned to you.</p>;
   const [{ data: occ }, { data: staff }] = await Promise.all([

@@ -157,24 +157,24 @@ export async function registerStaffMember(formData: FormData): Promise<{
   }
 
   const supabase = await supabaseServer();
-  const { data, error } = await (supabase.rpc as any)('register_staff_member', {
+  const { data, error } = await supabase.rpc('register_staff_member', {
     p_campus_id: parsed.data.campusId,
     p_full_name: parsed.data.fullName.trim(),
     p_gender: parsed.data.gender,
     p_id_document_type: parsed.data.idDocumentType,
-    p_cnic: parsed.data.cnic?.trim() || null,
-    p_passport_no: parsed.data.passportNo?.trim() || null,
-    p_full_name_ur: parsed.data.fullNameUr?.trim() || null,
+    p_cnic: parsed.data.cnic?.trim() || undefined,
+    p_passport_no: parsed.data.passportNo?.trim() || undefined,
+    p_full_name_ur: parsed.data.fullNameUr?.trim() || undefined,
     p_contract_type: parsed.data.contractType,
     p_dob: parsed.data.dob,
     p_doj: parsed.data.doj,
-    p_mobile: parsed.data.mobile?.trim() || null,
-    p_alt_mobile: parsed.data.altMobile?.trim() || null,
-    p_address: parsed.data.address?.trim() || null,
-    p_emergency_contact: parsed.data.emergencyContact?.trim() || null,
+    p_mobile: parsed.data.mobile?.trim() || undefined,
+    p_alt_mobile: parsed.data.altMobile?.trim() || undefined,
+    p_address: parsed.data.address?.trim() || undefined,
+    p_emergency_contact: parsed.data.emergencyContact?.trim() || undefined,
     p_role: parsed.data.role,
-    p_email: parsed.data.email || null,
-    p_department_id: parsed.data.departmentId || null,
+    p_email: parsed.data.email || undefined,
+    p_department_id: parsed.data.departmentId || undefined,
   });
 
   if (error) {

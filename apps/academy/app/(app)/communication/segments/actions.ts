@@ -4,21 +4,10 @@ import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { todayPk } from '@/lib/dates';
 import { allRows } from '@/lib/supabase/all-rows';
+import type { Json, TablesUpdate } from '@/lib/database.types';
+import { toSegmentRow, type MessageSegmentRow, type SegmentType } from '@/lib/comm/segment-types';
 
-export type SegmentType = 'defaulters' | 'absent_today' | 'custom';
-
-export type MessageSegmentRow = {
-  id: string;
-  tenant_id: string;
-  campus_id: string | null;
-  name: string;
-  description: string | null;
-  segment_type: SegmentType;
-  definition: Record<string, any>;
-  is_active: boolean;
-  created_at: string;
-  updated_at: string;
-};
+export type { MessageSegmentRow, SegmentType } from '@/lib/comm/segment-types';
 
 export type SegmentRecipientRow = {
   student_id: string;
@@ -30,7 +19,7 @@ export type SegmentRecipientRow = {
   guardian_phone: string;
   dues_pkr: number | null;
   attendance_status: string | null;
-  meta: Record<string, any>;
+  meta: Json;
 };
 
 export type AudienceSnapshotRow = {
@@ -68,7 +57,7 @@ export type SegmentDataResult = {
 async function resolveTenantAndCampus() {
   const supabase = await supabaseServer();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const client = supabase as any;
+  const client = supabase;
 
   const { data: userData } = await client.auth.getUser();
   const userId = userData?.user?.id;
@@ -154,9 +143,8 @@ export async function getSegmentsData(): Promise<SegmentDataResult> {
     .order('resolved_at', { ascending: false })
     .limit(50);
 
-  const segmentList: MessageSegmentRow[] = segments || [];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const snapshotList: AudienceSnapshotRow[] = ((snapshots as any[] | null) ?? []).map((row) => {
+  const segmentList: MessageSegmentRow[] = (segments ?? []).map(toSegmentRow);
+  const snapshotList: AudienceSnapshotRow[] = (snapshots ?? []).map((row) => {
     const meta = (row.snapshot_meta ?? {}) as { dues_pkr?: number | null; attendance_status?: string | null; resolved_meta?: Record<string, unknown> };
     return {
       id: row.id,
@@ -179,7 +167,7 @@ export async function getSegmentsData(): Promise<SegmentDataResult> {
     totalSegments: segmentList.length,
     defaulterSegments: segmentList.filter((s) => s.segment_type === 'defaulters').length,
     absenteeSegments: segmentList.filter((s) => s.segment_type === 'absent_today').length,
-    customSegments: segmentList.filter((s) => s.segment_type === 'custom').length,
+    customSegments: segmentList.filter((s) => s.segment_type !== 'defaulters' && s.segment_type !== 'absent_today').length,
     totalSnapshots: snapshotList.length,
   };
 
@@ -287,7 +275,7 @@ export async function createSegment(payload: {
   }
 
   revalidatePath('/communication/segments');
-  return { success: true, segment: data };
+  return { success: true, segment: toSegmentRow(data) };
 }
 
 /**
@@ -308,7 +296,7 @@ export async function updateSegment(
     return { success: false, error: 'Tenant context could not be resolved' };
   }
 
-  const updateFields: Record<string, any> = {
+  const updateFields: TablesUpdate<'message_segment'> = {
     updated_at: new Date().toISOString(),
   };
 

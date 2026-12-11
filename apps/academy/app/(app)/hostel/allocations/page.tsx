@@ -1,7 +1,7 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ActionButton, SpecForm } from '@/components/spec-form';
-import { loose, pickCampus, todayPk } from '@/lib/transport/rpc';
+import { pickCampus, todayPk } from '@/lib/transport/rpc';
 import { allocateBed, transferBed, vacate } from './actions';
 
 export const metadata = { title: 'Bed allocation' };
@@ -17,7 +17,7 @@ const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? nu
 
 export default async function HostelAllocationsPage({ searchParams }: { searchParams: Promise<{ campus_id?: string }> }) {
   const sp = await searchParams;
-  const supabase = loose(await supabaseServer());
+  const supabase = await supabaseServer();
   const campus = await pickCampus(supabase, sp.campus_id);
   if (!campus) return <p className="text-sm text-muted-foreground">No campus is assigned to you.</p>;
   const today = todayPk();

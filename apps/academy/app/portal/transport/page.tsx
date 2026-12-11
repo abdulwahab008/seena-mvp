@@ -1,7 +1,7 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { getLang } from '@/lib/i18n/server';
 import { t } from '@/lib/i18n/messages';
-import { loose, todayPk } from '@/lib/transport/rpc';
+import { todayPk } from '@/lib/transport/rpc';
 import { PositionPanel } from './position-panel';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SpecForm } from '@/components/spec-form';
@@ -24,7 +24,7 @@ const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? nu
 // the rows to routes the child is allocated to.
 export default async function PortalTransportPage() {
   const lang = await getLang();
-  const supabase = loose(await supabaseServer());
+  const supabase = await supabaseServer();
   const today = todayPk();
   const { data: allocs } = await supabase
     .from('transport_allocation')

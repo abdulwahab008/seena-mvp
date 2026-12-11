@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { fareSlabSchema, transportRouteSchema, transportStopEditSchema, transportStopSchema } from '@/lib/validation/transport';
-import { loose, parseValues, rpcError, rupeesToPaisa, type ActionResult } from '@/lib/transport/rpc';
+import { parseValues, rpcError, rupeesToPaisa, type ActionResult } from '@/lib/transport/rpc';
 
 const MESSAGES = {
   ROUTE_CODE_EXISTS: 'A route with this code already exists on this campus.',
@@ -20,7 +20,7 @@ const MESSAGES = {
 export async function createRoute(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(transportRouteSchema, values);
   if (!p.ok) return { error: p.error };
-  const supabase = loose(await supabaseServer());
+  const supabase = await supabaseServer();
   const { error } = await supabase.rpc('save_transport_route', {
     p_campus_id: p.data.campusId, p_code: p.data.code, p_name: p.data.name, p_shift: p.data.shift, p_active: p.data.active,
   });
@@ -32,7 +32,7 @@ export async function createRoute(values: Record<string, string>): Promise<Actio
 export async function saveFareSlab(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(fareSlabSchema, values);
   if (!p.ok) return { error: p.error };
-  const supabase = loose(await supabaseServer());
+  const supabase = await supabaseServer();
   const { error } = await supabase.rpc('save_fare_slab', {
     p_campus_id: p.data.campusId, p_code: p.data.code, p_name: p.data.name,
     p_monthly_amount_paisa: rupeesToPaisa(p.data.amount), p_effective_from: p.data.effectiveFrom,
@@ -45,7 +45,7 @@ export async function saveFareSlab(values: Record<string, string>): Promise<Acti
 export async function addStop(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(transportStopSchema, values);
   if (!p.ok) return { error: p.error };
-  const supabase = loose(await supabaseServer());
+  const supabase = await supabaseServer();
   const { data: sameName } = await supabase
     .from('transport_stop')
     .select('id')
@@ -66,7 +66,7 @@ export async function addStop(values: Record<string, string>): Promise<ActionRes
 export async function editStop(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(transportStopEditSchema, values);
   if (!p.ok) return { error: p.error };
-  const supabase = loose(await supabaseServer());
+  const supabase = await supabaseServer();
   const { data: stop } = await supabase
     .from('transport_stop')
     .select('route_id, name, name_ur, lat, lng, pickup_time, drop_time, fare_slab_id')
@@ -77,12 +77,13 @@ export async function editStop(values: Record<string, string>): Promise<ActionRe
   const { error } = await supabase.rpc('update_transport_stop', {
     p_stop_id: p.data.stopId,
     p_name: p.data.name ?? stop.name,
-    p_name_ur: p.data.nameUr ?? stop.name_ur,
-    p_lat: stop.lat,
-    p_lng: stop.lng,
-    p_pickup_time: p.data.pickupTime ?? stop.pickup_time,
-    p_drop_time: p.data.dropTime ?? stop.drop_time,
-    p_fare_slab_id: p.data.fareSlabId ?? stop.fare_slab_id,
+    // These parameters default to null, so a value the stop does not have is left out.
+    p_name_ur: p.data.nameUr ?? stop.name_ur ?? undefined,
+    p_lat: stop.lat ?? undefined,
+    p_lng: stop.lng ?? undefined,
+    p_pickup_time: p.data.pickupTime ?? stop.pickup_time ?? undefined,
+    p_drop_time: p.data.dropTime ?? stop.drop_time ?? undefined,
+    p_fare_slab_id: p.data.fareSlabId ?? stop.fare_slab_id ?? undefined,
   });
   if (error) return { error: rpcError(error.message, MESSAGES) };
   revalidatePath(`/transport/routes/${stop.route_id}`);
@@ -91,7 +92,7 @@ export async function editStop(values: Record<string, string>): Promise<ActionRe
 
 export async function moveStop(routeId: string, stopId: string, newSeq: number): Promise<ActionResult> {
   if (!z.string().uuid().safeParse(stopId).success || !Number.isInteger(newSeq) || newSeq < 1) return { error: 'Invalid stop.' };
-  const supabase = loose(await supabaseServer());
+  const supabase = await supabaseServer();
   const { error } = await supabase.rpc('move_transport_stop', { p_stop_id: stopId, p_new_seq: newSeq });
   if (error) return { error: rpcError(error.message, MESSAGES) };
   revalidatePath(`/transport/routes/${routeId}`);
@@ -100,7 +101,7 @@ export async function moveStop(routeId: string, stopId: string, newSeq: number):
 
 export async function removeStop(routeId: string, stopId: string): Promise<ActionResult> {
   if (!z.string().uuid().safeParse(stopId).success) return { error: 'Invalid stop.' };
-  const supabase = loose(await supabaseServer());
+  const supabase = await supabaseServer();
   const { error } = await supabase.rpc('remove_transport_stop', { p_stop_id: stopId });
   if (error) return { error: rpcError(error.message, MESSAGES) };
   revalidatePath(`/transport/routes/${routeId}`);

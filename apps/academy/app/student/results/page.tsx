@@ -82,7 +82,7 @@ export default async function StudentResultsPage() {
                 ) : null}
               </div>
               <p className="text-xs text-muted-foreground mt-1">
-                Section Rank · Term: {Array.isArray(latestPosition.exam_term) ? latestPosition.exam_term[0]?.name : (latestPosition.exam_term as any)?.name ?? 'Current'}
+                Section Rank · Term: {(Array.isArray(latestPosition.exam_term) ? latestPosition.exam_term[0] : latestPosition.exam_term)?.name ?? 'Current'}
               </p>
             </CardContent>
           </Card>

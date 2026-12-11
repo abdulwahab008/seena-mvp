@@ -10,7 +10,7 @@ export default async function PortalCircularsPage() {
   const lang = await getLang();
   const supabase = await supabaseServer();
 
-  const client = supabase as any;
+  const client = supabase;
 
   // Queries circular table directly - RLS enforces status = 'published' AND publish_at <= now()
   // AND matches child's enrolled class/segment
@@ -35,14 +35,14 @@ export default async function PortalCircularsPage() {
     .order('publish_at', { ascending: false });
 
   const activeCirculars = circulars || [];
-  const paths = activeCirculars.flatMap((c: any) => (c.circular_attachment ?? []).map((a: any) => a.storage_path as string));
+  const paths = activeCirculars.flatMap((c) => (c.circular_attachment ?? []).map((a) => a.storage_path));
   const { data: signed } = paths.length ? await supabase.storage.from('circulars').createSignedUrls(paths, 3600) : { data: [] };
   const urlFor = new Map<string, string>((signed ?? []).flatMap((x) => (x.path && x.signedUrl ? [[x.path, x.signedUrl] as [string, string]] : [])));
 
   // AC 1: Automatically record circular read receipts for the viewing guardian, all of them in one call.
   // For someone who is not a guardian the function records nothing.
   if (activeCirculars.length > 0) {
-    await client.rpc('mark_circulars_read', { p_circular_ids: activeCirculars.map((c: any) => c.id) });
+    await client.rpc('mark_circulars_read', { p_circular_ids: activeCirculars.map((c) => c.id) });
   }
 
   return (
@@ -60,7 +60,7 @@ export default async function PortalCircularsPage() {
         </div>
       ) : (
         <div className="space-y-4">
-          {activeCirculars.map((circ: any) => (
+          {activeCirculars.map((circ) => (
             <div
               key={circ.id}
               className="p-5 rounded-lg border bg-card text-card-foreground shadow-sm space-y-3"
@@ -95,7 +95,7 @@ export default async function PortalCircularsPage() {
                     {t(lang, 'circulars.attachments', { count: String(circ.circular_attachment.length) })}
                   </span>
                   <div className="flex flex-wrap gap-2">
-                    {circ.circular_attachment.map((att: any) => (
+                    {circ.circular_attachment.map((att) => (
                       <a
                         key={att.id}
                         href={urlFor.get(att.storage_path) ?? undefined}

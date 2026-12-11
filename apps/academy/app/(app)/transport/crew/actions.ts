@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { transportCrewSchema } from '@/lib/validation/transport';
-import { loose, parseValues, rpcError, type ActionResult } from '@/lib/transport/rpc';
+import { parseValues, rpcError, type ActionResult } from '@/lib/transport/rpc';
 
 const MESSAGES = {
   DUPLICATE_CNIC: 'A crew member with this CNIC already exists.',
@@ -15,7 +15,7 @@ const MESSAGES = {
 export async function saveCrew(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(transportCrewSchema, values);
   if (!p.ok) return { error: p.error };
-  const supabase = loose(await supabaseServer());
+  const supabase = await supabaseServer();
   const { error } = await supabase.rpc('save_transport_crew', {
     p_campus_id: p.data.campusId, p_full_name: p.data.fullName, p_cnic: p.data.cnic, p_crew_role: p.data.crewRole, p_phone: p.data.phone,
     p_licence_no: p.data.licenceNo, p_licence_class: p.data.licenceClass, p_licence_expires_on: p.data.licenceExpiresOn,

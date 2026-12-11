@@ -14,7 +14,7 @@ export async function GET(
 
     const supabase = await supabaseServer();
 
-    const client = supabase as any;
+    const client = supabase;
 
     // Query circular - RLS automatically enforces:
     // 1. Staff permissions

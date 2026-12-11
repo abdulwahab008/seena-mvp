@@ -2,7 +2,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SpecForm } from '@/components/spec-form';
-import { currentRole, loose, pickCampus, todayPk, TRANSPORT_STAFF } from '@/lib/transport/rpc';
+import { currentRole, pickCampus, todayPk, TRANSPORT_STAFF } from '@/lib/transport/rpc';
 import { overrideVehicleBlock, saveVehicle, setTokenTaxPolicy } from './actions';
 import { DocumentForm } from './document-form';
 import { frameActor } from '@/lib/frame';
@@ -22,7 +22,7 @@ function daysBetween(a: string, b: string): number {
 
 export default async function FleetPage({ searchParams }: { searchParams: Promise<{ campus_id?: string }> }) {
   const sp = await searchParams;
-  const supabase = loose(await supabaseServer());
+  const supabase = await supabaseServer();
   const [campus, role] = await Promise.all([pickCampus(supabase, sp.campus_id), currentRole(supabase)]);
   if (!campus) return <p className="text-sm text-muted-foreground">No campus is assigned to you.</p>;
   const canManage = TRANSPORT_STAFF.includes(role);

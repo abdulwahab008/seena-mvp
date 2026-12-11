@@ -12,7 +12,7 @@ export async function GET(
     return new NextResponse('Unauthorized: Missing calendar token', { status: 401 });
   }
 
-  const client = supabaseServiceRole() as any;
+  const client = supabaseServiceRole();
 
   // AC 3: Query guardian ICS events. Throws 42501 if invalid or revoked.
   const { data: events, error } = await client.rpc('get_guardian_ics_events', {

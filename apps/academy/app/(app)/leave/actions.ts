@@ -1,5 +1,6 @@
 'use server';
 
+import { count, jsonFields, text } from '@/lib/json-result';
 import { revalidatePath } from 'next/cache';
 import { applyLeaveSchema, decideLeaveSchema } from '@/lib/validation/staff';
 import { supabaseServer } from '@/lib/supabase/server';
@@ -117,7 +118,7 @@ export async function initializeStandardLeavePolicies(): Promise<{ error: string
     return { error: error.message || 'Could not initialize leave policies.' };
   }
   revalidatePath('/leave');
-  return { error: null, count: (data as any)?.leave_types_created ?? 0 };
+  return { error: null, count: count(jsonFields(data).leave_types_created) ?? 0 };
 }
 
 export async function getStaffLeaveBalances(staffId: string): Promise<{
@@ -174,7 +175,7 @@ export async function saveSchoolLeavePolicy(input: SaveLeavePolicyInput): Promis
       return { error: error.message || 'Could not update leave policy.' };
     }
     revalidatePath('/leave');
-    return { error: null, id: (data as any)?.id };
+    return { error: null, id: text(jsonFields(data).id) };
   } else {
     // Create new custom policy
     if (!input.code || !input.code.trim()) {
@@ -197,7 +198,7 @@ export async function saveSchoolLeavePolicy(input: SaveLeavePolicyInput): Promis
       return { error: error.message || 'Could not create leave policy.' };
     }
     revalidatePath('/leave');
-    return { error: null, id: (data as any)?.id };
+    return { error: null, id: text(jsonFields(data).id) };
   }
 }
 

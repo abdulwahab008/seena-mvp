@@ -5,7 +5,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SpecForm } from '@/components/spec-form';
-import { currentRole, loose, pkr, TRANSPORT_STAFF } from '@/lib/transport/rpc';
+import { currentRole, pkr, TRANSPORT_STAFF } from '@/lib/transport/rpc';
 import { addStop, editStop } from '../actions';
 import { StopControls } from './stop-controls';
 
@@ -17,7 +17,7 @@ type Stop = { id: string; seq: number; name: string; name_ur: string | null; pic
 
 export default async function RouteDetailPage({ params }: { params: Promise<{ routeId: string }> }) {
   const { routeId } = await params;
-  const supabase = loose(await supabaseServer());
+  const supabase = await supabaseServer();
   const role = await currentRole(supabase);
   const { data: route } = await supabase.from('transport_route').select('id, campus_id, code, name, shift, active').eq('id', routeId).maybeSingle();
   if (!route) notFound();

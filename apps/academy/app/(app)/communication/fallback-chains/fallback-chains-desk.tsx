@@ -604,7 +604,7 @@ export function FallbackChainsDesk({
                 <label className="text-xs font-semibold block mb-1">Receipt Status</label>
                 <select aria-label="Receipt Status"
                   value={simStatus}
-                  onChange={(e) => setSimStatus(e.target.value as any)}
+                  onChange={(e) => setSimStatus(e.target.value as typeof simStatus)}
                   className="w-full text-xs border border-input rounded-md px-2.5 py-2 bg-background"
                 >
                   <option value="undelivered">undelivered (tries the next channel)</option>

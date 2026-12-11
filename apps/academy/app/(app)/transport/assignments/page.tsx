@@ -1,7 +1,7 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SpecForm } from '@/components/spec-form';
-import { currentRole, loose, pickCampus, TRANSPORT_STAFF } from '@/lib/transport/rpc';
+import { currentRole, pickCampus, TRANSPORT_STAFF } from '@/lib/transport/rpc';
 import { assignTrip, endAssignment } from './actions';
 
 export const metadata = { title: 'Vehicle and crew assignment' };
@@ -12,7 +12,7 @@ type Assignment = { assignment_id: string; route_id: string; shift: string; effe
 
 export default async function AssignmentsPage({ searchParams }: { searchParams: Promise<{ campus_id?: string }> }) {
   const sp = await searchParams;
-  const supabase = loose(await supabaseServer());
+  const supabase = await supabaseServer();
   const [campus, role] = await Promise.all([pickCampus(supabase, sp.campus_id), currentRole(supabase)]);
   if (!campus) return <p className="text-sm text-muted-foreground">No campus is assigned to you.</p>;
   const canManage = TRANSPORT_STAFF.includes(role);

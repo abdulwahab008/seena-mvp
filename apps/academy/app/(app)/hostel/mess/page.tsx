@@ -2,7 +2,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ActionButton, SpecForm } from '@/components/spec-form';
-import { loose, pickCampus, todayPk } from '@/lib/transport/rpc';
+import { pickCampus, todayPk } from '@/lib/transport/rpc';
 import { decideAway, recordAway } from './actions';
 import { MenuEditor, type MenuSlot } from './menu-editor';
 import { DatePicker } from '@/components/ui/date-picker';
@@ -26,7 +26,7 @@ function mondayOf(iso: string): string {
 
 export default async function MessPage({ searchParams }: { searchParams: Promise<{ week?: string; campus_id?: string }> }) {
   const sp = await searchParams;
-  const supabase = loose(await supabaseServer());
+  const supabase = await supabaseServer();
   const campus = await pickCampus(supabase, sp.campus_id);
   if (!campus) return <p className="text-sm text-muted-foreground">No campus is assigned to you.</p>;
   const week = mondayOf(/^\d{4}-\d{2}-\d{2}$/.test(sp.week ?? '') ? (sp.week as string) : todayPk());

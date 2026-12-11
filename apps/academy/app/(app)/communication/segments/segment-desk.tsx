@@ -45,6 +45,7 @@ import { useConfirm } from '@/components/use-confirm';
 import { stripLeadingZeros } from '@/components/ui/input';
 import { toast } from 'sonner';
 import { formatPkr } from '@/lib/format-money';
+import { segmentFilterMatches, segmentRuleLabel, type SegmentTypeFilter } from '@/lib/comm/segment-types';
 
 interface Props {
   initialSegments: MessageSegmentRow[];
@@ -71,7 +72,7 @@ export function DynamicSegmentDesk({
 
   const [activeTab, setActiveTab] = useState<'segments' | 'snapshots' | 'cutoff'>('segments');
   const [searchQuery, setSearchQuery] = useState('');
-  const [typeFilter, setTypeFilter] = useState<'all' | SegmentType>('all');
+  const [typeFilter, setTypeFilter] = useState<SegmentTypeFilter>('all');
 
   // Preview / Resolver Modal State
   const [previewSegmentId, setPreviewSegmentId] = useState<string | null>(null);
@@ -111,7 +112,7 @@ export function DynamicSegmentDesk({
     const matchesSearch =
       s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (s.description && s.description.toLowerCase().includes(searchQuery.toLowerCase()));
-    const matchesType = typeFilter === 'all' || s.segment_type === typeFilter;
+    const matchesType = segmentFilterMatches(typeFilter, s.segment_type);
     return matchesSearch && matchesType;
   });
 
@@ -198,8 +199,6 @@ export function DynamicSegmentDesk({
     } else if (segmentType === 'absent_today') {
       definition.enforce_cutoff = enforceCutoff;
       definition.cutoff_time = cutoffTime;
-    } else {
-      definition.rule = 'custom';
     }
 
     try {
@@ -242,7 +241,7 @@ export function DynamicSegmentDesk({
           absenteeSegments:
             segmentType === 'absent_today' ? prev.absenteeSegments + 1 : prev.absenteeSegments,
           customSegments:
-            segmentType === 'custom' ? prev.customSegments + 1 : prev.customSegments,
+            segmentType !== 'defaulters' && segmentType !== 'absent_today' ? prev.customSegments + 1 : prev.customSegments,
         }));
       }
 
@@ -404,13 +403,13 @@ export function DynamicSegmentDesk({
               <span className="text-xs text-muted-foreground">Type:</span>
               <select aria-label="Segment type"
                 value={typeFilter}
-                onChange={(e) => setTypeFilter(e.target.value as any)}
+                onChange={(e) => setTypeFilter(e.target.value as SegmentTypeFilter)}
                 className="border rounded-md px-3 py-1.5 text-sm bg-background"
               >
                 <option value="all">All Types</option>
                 <option value="defaulters">Fee Defaulters</option>
                 <option value="absent_today">Absentee Alerts</option>
-                <option value="custom">Custom Filters</option>
+                <option value="other">Other segments</option>
               </select>
             </div>
           </div>
@@ -496,7 +495,7 @@ export function DynamicSegmentDesk({
                         {!isDefaulter && !isAbsentee && (
                           <div className="flex justify-between">
                             <span className="text-muted-foreground">Rule Type:</span>
-                            <span className="font-medium text-foreground">Custom Filter</span>
+                            <span className="font-medium text-foreground">{segmentRuleLabel(segment.segment_type, segment.definition)}</span>
                           </div>
                         )}
                       </div>
@@ -902,7 +901,7 @@ export function DynamicSegmentDesk({
             >
               <option value="defaulters">Fee Defaulters (with Hardship Waiver Exclusion)</option>
               <option value="absent_today">Unexcused Absentees Today (with Cutoff Guard)</option>
-              <option value="custom">Custom Rules Filter</option>
+              <option value="class_level">Every enrolled student&apos;s parents</option>
             </select>
           </div>
 

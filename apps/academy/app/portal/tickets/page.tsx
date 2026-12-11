@@ -106,7 +106,7 @@ export default async function PortalTicketsPage() {
                       <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
                         {ticket.student && (
                           <span>
-                            {t(lang, 'tickets.child', { name: (ticket.student as any).name_en, gr: String((ticket.student as any).gr_number) })}
+                            {t(lang, 'tickets.child', { name: ticket.student.name_en, gr: String(ticket.student.gr_number) })}
                           </span>
                         )}
                         <span>

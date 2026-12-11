@@ -2,7 +2,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ActionButton, SpecForm } from '@/components/spec-form';
-import { currentRole, loose, pickCampus, pkr, todayPk } from '@/lib/transport/rpc';
+import { currentRole, pickCampus, pkr, todayPk } from '@/lib/transport/rpc';
 import { allocateStudent, endAllocation, joinWaitlist, moveStudent, postCharges, setProratePolicy } from './actions';
 import { allRows } from '@/lib/supabase/all-rows';
 
@@ -22,7 +22,7 @@ const POLICY_EDITORS = ['owner', 'super_admin', 'principal', 'accountant'];
 
 export default async function AllocationsPage({ searchParams }: { searchParams: Promise<{ campus_id?: string }> }) {
   const sp = await searchParams;
-  const supabase = loose(await supabaseServer());
+  const supabase = await supabaseServer();
   const [campus, role] = await Promise.all([pickCampus(supabase, sp.campus_id), currentRole(supabase)]);
   if (!campus) return <p className="text-sm text-muted-foreground">No campus is assigned to you.</p>;
   const today = todayPk();
@@ -34,7 +34,7 @@ export default async function AllocationsPage({ searchParams }: { searchParams: 
     allRows((from, to) =>
       supabase
         .from('transport_allocation')
-        .select('id, starts_on, ends_on, route_id, fare_slab_id, student:student_id(name_en, gr_number), pickup:pickup_stop_id(name)')
+        .select('id, starts_on, ends_on, route_id, fare_slab_id, student:student_id(name_en, gr_number), pickup:transport_stop!pickup_stop_id(name)')
         .eq('campus_id', campus.id)
         .or(`ends_on.is.null,ends_on.gte.${today}`)
         .order('starts_on', { ascending: false })

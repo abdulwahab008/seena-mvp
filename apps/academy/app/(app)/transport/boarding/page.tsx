@@ -2,7 +2,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { requireSession } from '@/lib/auth/require-session';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { loose, pickCampus, todayPk } from '@/lib/transport/rpc';
+import { pickCampus, todayPk } from '@/lib/transport/rpc';
 import { BoardingSheet, type ManifestRow } from './boarding-sheet';
 import { LegOpener } from './leg-opener';
 
@@ -16,7 +16,7 @@ export default async function BoardingPage({ searchParams }: { searchParams: Pro
   const sp = await searchParams;
   // Whose sheet this is: each person has their own offline queue on a shared phone.
   const user = await requireSession();
-  const supabase = loose(await supabaseServer());
+  const supabase = await supabaseServer();
   const campus = await pickCampus(supabase, sp.campus_id);
   if (!campus) return <p className="text-sm text-muted-foreground">No campus is assigned to you.</p>;
   const today = todayPk();
