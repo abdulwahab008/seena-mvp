@@ -9,6 +9,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatDateTimePk } from '@/lib/dates';
+import { PersonPicker } from '@/components/ui/person-picker';
 
 export type VersionOption = {
   id: string;
@@ -147,21 +148,17 @@ export function TimetableExportView({
           {canChooseStaff && layout === 'teacher' && (
             <div className="space-y-1">
               <Label htmlFor="export-staff">Teacher</Label>
-              <Select value={staffId} onValueChange={setStaffId}>
-                <SelectTrigger id="export-staff" className="min-w-56" data-testid="timetable-export-staff-trigger">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={ALL_STAFF} data-testid="timetable-export-staff-all">
-                    Every teacher
-                  </SelectItem>
-                  {staff.map((s) => (
-                    <SelectItem key={s.user_id} value={s.user_id} data-testid={`timetable-export-staff-${s.user_id}`}>
-                      {s.full_name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <PersonPicker
+                id="export-staff"
+                className="min-w-56"
+                data-testid="timetable-export-staff-trigger"
+                value={staffId}
+                onValueChange={setStaffId}
+                options={[
+                  { value: ALL_STAFF, label: 'Every teacher', testId: 'timetable-export-staff-all' },
+                  ...staff.map((s) => ({ value: s.user_id, label: s.full_name, testId: `timetable-export-staff-${s.user_id}` })),
+                ]}
+              />
             </div>
           )}
         </div>

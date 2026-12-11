@@ -15,6 +15,7 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { Badge } from '@/components/ui/badge';
 import { AlertCircle } from 'lucide-react';
 import { dayAfter, todayPk } from '@/lib/dates';
+import { PersonPicker } from '@/components/ui/person-picker';
 
 export type LeaveType = {
   id: string;
@@ -198,18 +199,15 @@ export function ApplyLeaveForm({
               <Badge variant="primary" className="text-[10px] py-0">Self</Badge>
             )}
           </div>
-          <Select value={selectedStaffId} onValueChange={handleStaffChange}>
-            <SelectTrigger id="staff-select" className="bg-background">
-              <SelectValue placeholder="Choose staff member" />
-            </SelectTrigger>
-            <SelectContent>
-              {staffList.map((s) => (
-                <SelectItem key={s.id} value={s.id}>
-                  {s.full_name} ({s.employee_code}) {s.id === staffId ? '— (You)' : ''}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <PersonPicker
+            id="staff-select"
+            data-testid="leave-staff-trigger"
+            value={selectedStaffId}
+            onValueChange={handleStaffChange}
+            placeholder="Choose staff member"
+            searchPlaceholder="Type a name or staff code…"
+            options={staffList.map((s) => ({ value: s.id, label: `${s.full_name} (${s.employee_code})${s.id === staffId ? ' — (You)' : ''}` }))}
+          />
         </div>
       )}
 

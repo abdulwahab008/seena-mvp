@@ -25,6 +25,7 @@ import { SectionActions } from './section-actions';
 import { todayPk } from '@/lib/dates';
 import { roleLabel } from '@/lib/staff-roles';
 import { useRouter } from 'next/navigation';
+import { PersonPicker } from '@/components/ui/person-picker';
 
 export interface ClassesSectionsViewProps {
   campus: { id: string; name: string; code: string } | null;
@@ -756,18 +757,14 @@ export function ClassesSectionsView({
         <form onSubmit={handleAssignTeacher} className="mt-4 space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="teacher-select">Teacher</Label>
-            <Select value={selectedStaffId} onValueChange={setSelectedStaffId}>
-              <SelectTrigger id="teacher-select" data-testid="select-teacher-trigger">
-                <SelectValue placeholder="Choose a teacher" />
-              </SelectTrigger>
-              <SelectContent>
-                {staffList.map((staff) => (
-                  <SelectItem key={staff.user_id} value={staff.user_id}>
-                    {staff.full_name} ({roleLabel(staff.app_role)})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <PersonPicker
+              id="teacher-select"
+              data-testid="select-teacher-trigger"
+              value={selectedStaffId}
+              onValueChange={setSelectedStaffId}
+              placeholder="Choose a teacher"
+              options={staffList.map((staff) => ({ value: staff.user_id, label: `${staff.full_name} (${roleLabel(staff.app_role)})` }))}
+            />
           </div>
 
           <div className="space-y-1.5">

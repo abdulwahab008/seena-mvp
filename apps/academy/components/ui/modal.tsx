@@ -93,6 +93,9 @@ export function Modal({
     const el = e.target as HTMLElement;
     if (!el.matches?.('input, textarea, select')) return;
     if (el.closest('[data-not-work]')) return;
+    // A dialog opened from inside this one keeps its own count: what is chosen there (and saved
+    // or dropped there) is not work left in this one. React passes its events up to this one too.
+    if (el.closest('dialog') !== ref.current) return;
     touched.current = true;
   };
 

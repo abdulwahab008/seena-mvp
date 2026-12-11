@@ -111,6 +111,9 @@ so they close at once, and so does a dialog nobody has typed in.
   search). `ConfirmDialog` already does.
 - Mark a field inside a guarded dialog as "not work" with `data-not-work` on it or a parent
   (the type-to-find box below does this).
+- A dialog opened from inside another keeps its own count: what is chosen in the inner one does
+  not make the outer one ask. A panel whose every change is saved as it is made (the class panel
+  on Subjects & Periods) passes `guardUnsaved={false}`.
 
 ### A long dropdown of people gets a find box
 
@@ -130,8 +133,37 @@ so the form library, validation and what the form sends are unchanged.
   label names, and that must stay the dropdown.
 - Matching is in `findOptions` (`lib/select-finder.ts`): every word typed must appear, in any
   order; names that start with it come first; accents are ignored.
-- It works on a plain `<select>` only. The Radix `<Select>` has its own first-letter jump and is
-  not covered (ten dropdowns of people still use it; see the tracker).
+- It works on a plain `<select>` only. For the styled dropdown, use the picker below.
+
+### A styled dropdown of people: `<PersonPicker>`
+
+Where a screen uses the styled dropdown (`<Select>` from `components/ui/select.tsx`) for a list
+of people, use `<PersonPicker>` (`components/ui/person-picker.tsx`) instead. It looks and opens
+the same, and the open list has a search box on top:
+
+```tsx
+<PersonPicker
+  id="cert-issue-student"
+  data-testid="cert-issue-student-trigger"
+  value={enrolmentId}
+  onValueChange={setEnrolmentId}
+  placeholder="Choose a student"
+  options={candidates.map((c) => ({ value: c.id, label: candidateLabel(c), testId: `cert-issue-student-${c.student?.gr_number}` }))}
+/>
+```
+
+- Typing narrows the list with the same matching as the find box (name, GR number, class, in
+  any order). The arrow keys move, Enter takes the entry, Escape closes without choosing. A
+  letter typed on the closed dropdown opens it with that letter already in the box.
+- An option is `{ value, label, hint?, testId?, disabled? }`. `label` is what is shown and
+  searched; `hint` is extra text in the list only (the timetable shows "busy: 9-A" there).
+- In a test, drive it as before: click the button (its `data-testid`), then the option (its
+  `testId`, or by role `option` and its label). The search box is `<data-testid>-search`.
+- Pass `name` when the value must go out in a plain form post; a hidden field carries it.
+- Twelve dropdowns use it: the transfer and character certificate students, consent, the
+  teacher for competency, teachable subjects, the class teacher and a timetable period, the
+  timetable export, staff qualifications, staff leave, and the two support-access lists.
+- Short fixed lists (a relationship, a decision, a guardian of one child) stay on `<Select>`.
 
 ### Dates
 
@@ -193,7 +225,6 @@ own `bg-indigo-600` or `bg-blue-600`. Status colours come from the tokens (`succ
 - Sorting is on two lists. Any other list gets it by following the recipe above.
 - Short "recent" panels that read fewer than 100 rows (the last 20 exports, the last 30
   imports) do not say that they are the latest only.
-- Field-by-field error messages, the seventeen-field Add Staff dialog, and the ten Radix
-  dropdowns of people are unchanged.
+- Field-by-field error messages and the seventeen-field Add Staff dialog are unchanged.
 - Payroll and Communication screens still use raw palette colours for text, borders and chips
   (about 1,000 class names). Only their buttons were moved to the brand colour.

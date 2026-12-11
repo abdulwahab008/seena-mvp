@@ -17,6 +17,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatDatePk } from '@/lib/dates';
+import { PersonPicker } from '@/components/ui/person-picker';
 
 export type StudentOption = { id: string; name_en: string; gr_number: string | null };
 
@@ -239,19 +240,20 @@ export function ConsentManager({
         <h2 className="text-lg font-medium">Student consent</h2>
         <div className="space-y-1">
           <Label htmlFor="consent-student">Student</Label>
-          <Select value={studentId} onValueChange={setStudentId}>
-            <SelectTrigger id="consent-student" className="max-w-md" data-testid="consent-student-trigger">
-              <SelectValue placeholder="Choose a student" />
-            </SelectTrigger>
-            <SelectContent>
-              {students.map((s) => (
-                <SelectItem key={s.id} value={s.id} data-testid={`consent-student-option-${s.name_en}`}>
-                  {s.name_en}
-                  {s.gr_number ? ` (GR ${s.gr_number})` : ''}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <PersonPicker
+            id="consent-student"
+            className="max-w-md"
+            data-testid="consent-student-trigger"
+            value={studentId}
+            onValueChange={setStudentId}
+            placeholder="Choose a student"
+            searchPlaceholder="Type a name or GR number…"
+            options={students.map((s) => ({
+              value: s.id,
+              label: `${s.name_en}${s.gr_number ? ` (GR ${s.gr_number})` : ''}`,
+              testId: `consent-student-option-${s.name_en}`,
+            }))}
+          />
         </div>
 
         {detail && (

@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { PersonPicker } from '@/components/ui/person-picker';
 
 type StaffOption = { id: string; full_name: string };
 type SubjectOption = { id: string; name_en: string };
@@ -111,18 +112,14 @@ export function CompetencyRegistry({
             control={control}
             name="staffId"
             render={({ field }) => (
-              <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger id="staffId" data-testid="competency-staff-trigger">
-                  <SelectValue placeholder="Select a teacher" />
-                </SelectTrigger>
-                <SelectContent>
-                  {staff.map((s) => (
-                    <SelectItem key={s.id} value={s.id}>
-                      {s.full_name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <PersonPicker
+                id="staffId"
+                data-testid="competency-staff-trigger"
+                value={field.value}
+                onValueChange={field.onChange}
+                placeholder="Select a teacher"
+                options={staff.map((s) => ({ value: s.id, label: s.full_name }))}
+              />
             )}
           />
           {errors.staffId && <p className="text-xs text-destructive">{errors.staffId.message}</p>}

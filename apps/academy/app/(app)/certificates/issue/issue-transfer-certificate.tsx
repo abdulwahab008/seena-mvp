@@ -17,6 +17,7 @@ import { Badge } from '@/components/ui/badge';
 import { CheckCircle2, AlertTriangle } from 'lucide-react';
 import { formatDatePk, todayPk } from '@/lib/dates';
 import { formatPkr } from '@/lib/format-money';
+import { PersonPicker } from '@/components/ui/person-picker';
 
 export type CandidateRow = {
   id: string;
@@ -183,18 +184,15 @@ export function IssueTransferCertificate({
             <>
               <div className="space-y-2">
                 <Label htmlFor="cert-issue-student">Student</Label>
-                <Select value={enrolmentId} onValueChange={setEnrolmentId}>
-                  <SelectTrigger id="cert-issue-student" data-testid="cert-issue-student-trigger">
-                    <SelectValue placeholder="Choose a student" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {candidates.map((c) => (
-                      <SelectItem key={c.id} value={c.id} data-testid={`cert-issue-student-${c.student?.gr_number}`}>
-                        {candidateLabel(c)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <PersonPicker
+                  id="cert-issue-student"
+                  data-testid="cert-issue-student-trigger"
+                  value={enrolmentId}
+                  onValueChange={setEnrolmentId}
+                  placeholder="Choose a student"
+                  searchPlaceholder="Type a name, GR number or class…"
+                  options={candidates.map((c) => ({ value: c.id, label: candidateLabel(c), testId: `cert-issue-student-${c.student?.gr_number}` }))}
+                />
                 {selectedCandidate && (
                   <p className="text-xs text-muted-foreground" data-testid="cert-issue-student-summary">
                     GR {selectedCandidate.student?.gr_number} · {selectedCandidate.class_level?.name_en}{' '}

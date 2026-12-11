@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { PersonPicker } from '@/components/ui/person-picker';
 
 export type StaffOption = { id: string; name: string };
 export type QualificationRow = {
@@ -109,18 +110,14 @@ export function QualificationRegistry({ staff, qualifications, canVerify }: { st
                   control={control}
                   name="staffId"
                   render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger aria-label="Staff member" data-testid="qualification-staff-trigger">
-                        <SelectValue placeholder="Choose staff member" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {staff.map((s) => (
-                          <SelectItem key={s.id} value={s.id}>
-                            {s.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <PersonPicker
+                      aria-label="Staff member"
+                      data-testid="qualification-staff-trigger"
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      placeholder="Choose staff member"
+                      options={staff.map((s) => ({ value: s.id, label: s.name }))}
+                    />
                   )}
                 />
                 {errors.staffId && <p className="text-xs text-destructive">Choose a staff member.</p>}

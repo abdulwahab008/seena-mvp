@@ -9,10 +9,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { endSession, grantConsent, startSession, withdrawConsent, type ImpersonationActionState } from './actions';
 import { formatDateTimePk } from '@/lib/dates';
+import { PersonPicker } from '@/components/ui/person-picker';
 
 export type UserOption = { id: string; name: string; role: string };
 
@@ -121,19 +121,18 @@ export function ImpersonationView({
           <CardContent className="flex flex-wrap items-end gap-3">
             <div className="space-y-2">
               <Label htmlFor="consent-target">Who support may act as</Label>
-              <Select value={consentTarget} onValueChange={setConsentTarget} disabled={pending}>
-                <SelectTrigger id="consent-target" className="w-72" data-testid="consent-target">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={WHOLE_SCHOOL}>Anyone in the school</SelectItem>
-                  {users.map((u) => (
-                    <SelectItem key={u.id} value={u.id}>
-                      {u.name} ({u.role.replace(/_/g, ' ')})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <PersonPicker
+                id="consent-target"
+                className="w-72"
+                data-testid="consent-target"
+                value={consentTarget}
+                onValueChange={setConsentTarget}
+                disabled={pending}
+                options={[
+                  { value: WHOLE_SCHOOL, label: 'Anyone in the school' },
+                  ...users.map((u) => ({ value: u.id, label: `${u.name} (${u.role.replace(/_/g, ' ')})` })),
+                ]}
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="consent-hours">Hours (1–24)</Label>
@@ -169,18 +168,16 @@ export function ImpersonationView({
           <CardContent className="flex flex-wrap items-end gap-3">
             <div className="space-y-2">
               <Label htmlFor="impersonation-target">Act as</Label>
-              <Select value={sessionTarget} onValueChange={setSessionTarget} disabled={pending}>
-                <SelectTrigger id="impersonation-target" className="w-72" data-testid="impersonation-target">
-                  <SelectValue placeholder="Choose a user" />
-                </SelectTrigger>
-                <SelectContent>
-                  {users.map((u) => (
-                    <SelectItem key={u.id} value={u.id}>
-                      {u.name} ({u.role.replace(/_/g, ' ')})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <PersonPicker
+                id="impersonation-target"
+                className="w-72"
+                data-testid="impersonation-target"
+                value={sessionTarget}
+                onValueChange={setSessionTarget}
+                disabled={pending}
+                placeholder="Choose a user"
+                options={users.map((u) => ({ value: u.id, label: `${u.name} (${u.role.replace(/_/g, ' ')})` }))}
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="impersonation-minutes">Minutes (1–60)</Label>

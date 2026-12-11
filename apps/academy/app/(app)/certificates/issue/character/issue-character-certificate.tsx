@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/date-picker';
+import { PersonPicker } from '@/components/ui/person-picker';
 
 export type StudentRow = {
   id: string;
@@ -148,18 +149,19 @@ export function IssueCharacterCertificate({
             <>
               <div className="space-y-2">
                 <Label htmlFor="cc-issue-student">Student</Label>
-                <Select value={studentId} onValueChange={setStudentId}>
-                  <SelectTrigger id="cc-issue-student" data-testid="cc-issue-student-trigger">
-                    <SelectValue placeholder="Choose a student" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {students.map((s) => (
-                      <SelectItem key={s.id} value={s.id} data-testid={`cc-issue-student-${s.gr_number}`}>
-                        {s.name_en} ({s.gr_number}) — {s.status.replace('_', ' ')}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <PersonPicker
+                  id="cc-issue-student"
+                  data-testid="cc-issue-student-trigger"
+                  value={studentId}
+                  onValueChange={setStudentId}
+                  placeholder="Choose a student"
+                  searchPlaceholder="Type a name or GR number…"
+                  options={students.map((s) => ({
+                    value: s.id,
+                    label: `${s.name_en} (${s.gr_number}) — ${s.status.replace('_', ' ')}`,
+                    testId: `cc-issue-student-${s.gr_number}`,
+                  }))}
+                />
                 {span &&
                   (span.periodFrom && span.periodTo ? (
                     <p className="text-xs text-muted-foreground" data-testid="cc-issue-derived-period">

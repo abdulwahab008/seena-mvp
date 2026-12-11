@@ -9,6 +9,7 @@ import { createTeachableSubjectSchema, type CreateTeachableSubjectInput } from '
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { PersonPicker } from '@/components/ui/person-picker';
 
 const NONE = '__none__';
 
@@ -62,18 +63,14 @@ export function CreateTeachableSubjectForm({
           control={control}
           name="staffId"
           render={({ field }) => (
-            <Select value={field.value ?? ''} onValueChange={field.onChange}>
-              <SelectTrigger id="grant-staff" data-testid="grant-staff-trigger">
-                <SelectValue placeholder="Choose teacher" />
-              </SelectTrigger>
-              <SelectContent>
-                {staff.map((s) => (
-                  <SelectItem key={s.user_id} value={s.user_id}>
-                    {s.full_name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <PersonPicker
+              id="grant-staff"
+              data-testid="grant-staff-trigger"
+              value={field.value ?? ''}
+              onValueChange={field.onChange}
+              placeholder="Choose teacher"
+              options={staff.map((s) => ({ value: s.user_id, label: s.full_name }))}
+            />
           )}
         />
         {errors.staffId && <p className="text-xs text-destructive">{errors.staffId.message}</p>}

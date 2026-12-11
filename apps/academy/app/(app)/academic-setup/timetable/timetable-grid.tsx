@@ -17,6 +17,7 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { cn } from '@/lib/utils';
 import { todayPk } from '@/lib/dates';
 import { dayName, lessonDays } from '@/lib/school-days';
+import { PersonPicker } from '@/components/ui/person-picker';
 
 type Weekday = { value: number; label: string };
 
@@ -302,7 +303,9 @@ function WriteSlotForm({
           control={control}
           name="staffId"
           render={({ field }) => (
-            <Select
+            <PersonPicker
+              id="slot-staff"
+              data-testid="slot-staff-trigger"
               value={field.value || NONE}
               onValueChange={(v) => {
                 staffTouchedRef.current = true;
@@ -310,23 +313,19 @@ function WriteSlotForm({
                 setOverrideReason('');
                 field.onChange(v === NONE ? undefined : v);
               }}
-            >
-              <SelectTrigger id="slot-staff" data-testid="slot-staff-trigger">
-                <SelectValue placeholder="None" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NONE}>None</SelectItem>
-                {staff.map((s) => {
+              placeholder="None"
+              options={[
+                { value: NONE, label: 'None' },
+                ...staff.map((s) => {
                   const elsewhere = busy.find((b) => b.staff_id === s.user_id && b.weekday === Number(weekday) && b.period_no === Number(periodNo));
-                  return (
-                    <SelectItem key={s.user_id} value={s.user_id}>
-                      {s.full_name}
-                      {elsewhere && <span className="text-muted-foreground"> (busy: {elsewhere.label})</span>}
-                    </SelectItem>
-                  );
-                })}
-              </SelectContent>
-            </Select>
+                  return {
+                    value: s.user_id,
+                    label: s.full_name,
+                    hint: elsewhere ? <span className="text-muted-foreground"> (busy: {elsewhere.label})</span> : undefined,
+                  };
+                }),
+              ]}
+            />
           )}
         />
       </div>

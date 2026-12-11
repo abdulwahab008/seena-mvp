@@ -277,7 +277,9 @@ export function PeriodsTable({
           </Button>
         )}
       </div>
-      <Modal open={openClass !== null} onClose={() => setOpenClass(null)} title={`${openClass?.name_en ?? ''} subjects`} size="xl">
+      {/* Every change in this panel is saved as it is made, so Escape closes it without asking. The
+          copy dialog inside it still asks for itself. */}
+      <Modal open={openClass !== null} onClose={() => setOpenClass(null)} title={`${openClass?.name_en ?? ''} subjects`} size="xl" guardUnsaved={false}>
         {openClass && (
           <CurriculumMapper
             classLevelId={openClass.id}
