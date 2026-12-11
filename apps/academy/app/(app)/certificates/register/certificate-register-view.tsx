@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -198,38 +199,37 @@ export function CertificateRegisterView({
         </p>
       ) : (
         <div className="overflow-x-auto rounded-lg border">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b bg-muted/50">
-                <th scope="col" className="p-2 text-left font-medium">#</th>
-                <th scope="col" className="p-2 text-left font-medium">Serial no.</th>
-                <th scope="col" className="p-2 text-left font-medium">Issued on</th>
-                <th scope="col" className="p-2 text-left font-medium">GR no.</th>
-                <th scope="col" className="p-2 text-left font-medium">Student</th>
-                <th scope="col" className="p-2 text-left font-medium">Class</th>
-                <th scope="col" className="p-2 text-left font-medium">Status</th>
-                <th scope="col" className="p-2 text-left font-medium">Cancellation</th>
-                <th scope="col" className="p-2 text-left font-medium">Cross-reference</th>
-                <th scope="col" className="p-2 text-left font-medium" />
-              </tr>
-            </thead>
-            <tbody>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>#</TableHead>
+                <TableHead>Serial no.</TableHead>
+                <TableHead>Issued on</TableHead>
+                <TableHead>GR no.</TableHead>
+                <TableHead>Student</TableHead>
+                <TableHead>Class</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Cancellation</TableHead>
+                <TableHead>Cross-reference</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {rows.map((row) => (
-                <tr
+                <TableRow
                   key={row.id}
-                  className={`border-b last:border-0 ${row.status === 'cancelled' ? 'bg-muted/40' : ''}`}
-                  data-testid={`register-row-${row.serial_no}`}
-                >
-                  <td className="p-2 tabular-nums text-muted-foreground">{row.serial_seq ?? '—'}</td>
-                  <td className={`p-2 font-mono ${row.status === 'issued' ? '' : 'line-through'}`}>{row.serial_no}</td>
-                  <td className="p-2">{registerDate(row.issued_at)}</td>
-                  <td className="p-2">{row.gr_number ?? '—'}</td>
-                  <td className="p-2">{row.student_name ?? '—'}</td>
-                  <td className="p-2">{[row.class_name, row.section_name].filter(Boolean).join(' · ') || '—'}</td>
-                  <td className="p-2 font-medium" data-testid={`register-status-${row.serial_no}`}>
+                  className={row.status === 'cancelled' ? 'bg-muted/40' : undefined}
+                  data-testid={`register-row-${row.serial_no}`}>
+                  <TableCell className="tabular-nums text-muted-foreground">{row.serial_seq ?? '—'}</TableCell>
+                  <TableCell className={`font-mono ${row.status === 'issued' ? '' : 'line-through'}`}>{row.serial_no}</TableCell>
+                  <TableCell>{registerDate(row.issued_at)}</TableCell>
+                  <TableCell>{row.gr_number ?? '—'}</TableCell>
+                  <TableCell>{row.student_name ?? '—'}</TableCell>
+                  <TableCell>{[row.class_name, row.section_name].filter(Boolean).join(' · ') || '—'}</TableCell>
+                  <TableCell className="font-medium" data-testid={`register-status-${row.serial_no}`}>
                     {STATUS_LABEL[row.status]}
-                  </td>
-                  <td className="p-2 text-xs text-muted-foreground">
+                  </TableCell>
+                  <TableCell className="text-xs text-muted-foreground">
                     {row.status === 'cancelled'
                       ? [row.cancelled_reason, row.cancelled_by_name ? `by ${row.cancelled_by_name}` : null, registerDate(row.cancelled_at)]
                           .filter(Boolean)
@@ -237,15 +237,15 @@ export function CertificateRegisterView({
                       : row.status === 'void'
                         ? 'Document never issued'
                         : ''}
-                  </td>
-                  <td className="p-2 text-xs" data-testid={`register-crossref-${row.serial_no}`}>
+                  </TableCell>
+                  <TableCell className="text-xs" data-testid={`register-crossref-${row.serial_no}`}>
                     {row.replaced_by_serial_no
                       ? `Replaced by ${row.replaced_by_serial_no}`
                       : row.replaces_serial_no
                         ? `Replaces ${row.replaces_serial_no}`
                         : ''}
-                  </td>
-                  <td className="p-2 text-right">
+                  </TableCell>
+                  <TableCell className="text-right">
                     {row.status === 'issued' && (
                       <Button
                         type="button"
@@ -274,11 +274,11 @@ export function CertificateRegisterView({
                         Link replacement
                       </Button>
                     )}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 

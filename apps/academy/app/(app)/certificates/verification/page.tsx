@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
@@ -46,34 +47,34 @@ export default async function VerificationActivityPage() {
           <CardTitle className="text-base">By day and serial range</CardTitle>
         </CardHeader>
         <CardContent className="overflow-x-auto text-sm">
-          <table className="w-full" data-testid="verify-activity">
-            <thead className="text-left text-muted-foreground">
-              <tr>
-                <th scope="col" className="py-1">Day</th>
-                <th scope="col">Type</th>
-                <th scope="col">Serials</th>
-                <th scope="col" className="text-right">Valid</th>
-                <th scope="col" className="text-right">Cancelled</th>
-                <th scope="col" className="text-right">Addresses</th>
-                <th scope="col" className="text-right">Total</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table data-testid="verify-activity">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Day</TableHead>
+                <TableHead>Type</TableHead>
+                <TableHead>Serials</TableHead>
+                <TableHead className="text-right">Valid</TableHead>
+                <TableHead className="text-right">Cancelled</TableHead>
+                <TableHead className="text-right">Addresses</TableHead>
+                <TableHead className="text-right">Total</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {(activity ?? []).map((a, i) => (
-                <tr key={i} className="border-t">
-                  <td className="py-1">{a.day}</td>
-                  <td>{LABEL[a.certificate_type ?? ''] ?? a.certificate_type}</td>
-                  <td>
+                <TableRow key={i}>
+                  <TableCell>{a.day}</TableCell>
+                  <TableCell>{LABEL[a.certificate_type ?? ''] ?? a.certificate_type}</TableCell>
+                  <TableCell>
                     {a.serial_bucket_start}–{(a.serial_bucket_start ?? 0) + 49}
-                  </td>
-                  <td className="text-right">{a.valid_scans}</td>
-                  <td className="text-right">{a.cancelled_scans}</td>
-                  <td className="text-right">{a.distinct_addresses}</td>
-                  <td className="text-right font-medium">{a.total_scans}</td>
-                </tr>
+                  </TableCell>
+                  <TableCell className="text-right">{a.valid_scans}</TableCell>
+                  <TableCell className="text-right">{a.cancelled_scans}</TableCell>
+                  <TableCell className="text-right">{a.distinct_addresses}</TableCell>
+                  <TableCell className="text-right font-medium">{a.total_scans}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
           {(activity ?? []).length === 0 && <p className="text-muted-foreground">No certificate has been verified yet.</p>}
         </CardContent>
       </Card>

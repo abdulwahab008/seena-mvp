@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { NoChild } from '../no-child';
 import { childHref, pickChildFromAddress } from '@/lib/portal/children';
 import { rememberedChildId } from '@/lib/portal/children-server';
@@ -144,34 +145,34 @@ export default async function PortalDatesheetPage({ searchParams }: { searchPara
                 </p>
               )}
 
-              <table className="w-full text-sm" data-testid="portal-datesheet-table">
-                <thead className="text-start text-muted-foreground">
-                  <tr>
-                    <th scope="col" className="py-1 text-start">{t(lang, 'datesheet.col.date')}</th>
-                    <th scope="col" className="py-1 text-start">{t(lang, 'datesheet.col.time')}</th>
-                    <th scope="col" className="py-1 text-start">{t(lang, 'datesheet.col.subject')}</th>
-                    <th scope="col" className="py-1 text-start">{t(lang, 'datesheet.col.hall')}</th>
-                  </tr>
-                </thead>
-                <tbody>
+              <Table data-testid="portal-datesheet-table">
+                <TableHeader className="text-start">
+                  <TableRow>
+                    <TableHead className="text-start">{t(lang, 'datesheet.col.date')}</TableHead>
+                    <TableHead className="text-start">{t(lang, 'datesheet.col.time')}</TableHead>
+                    <TableHead className="text-start">{t(lang, 'datesheet.col.subject')}</TableHead>
+                    <TableHead className="text-start">{t(lang, 'datesheet.col.hall')}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {(sheet.rows ?? []).map((r) => (
-                    <tr key={`${r.subject_name_en}-${r.start_at}`} className={r.changed ? 'bg-warning-muted font-medium' : ''} data-testid="portal-datesheet-row" data-changed={r.changed ? 'true' : 'false'}>
-                      <td className="py-1">
+                    <TableRow key={`${r.subject_name_en}-${r.start_at}`} className={r.changed ? 'bg-warning-muted font-medium' : ''} data-testid="portal-datesheet-row" data-changed={r.changed ? 'true' : 'false'}>
+                      <TableCell>
                         {fmtDate(r.start_at)}
                         {r.changed && r.previous_start_at && <span className="block text-xs text-muted-foreground">{t(lang, 'datesheet.was', { date: fmtDate(r.previous_start_at) })}</span>}
-                      </td>
-                      <td className="py-1">
+                      </TableCell>
+                      <TableCell>
                         {fmtTime(r.start_at)} – {fmtTime(r.end_at)}
-                      </td>
-                      <td className="py-1">
+                      </TableCell>
+                      <TableCell>
                         {r.subject_name_en}
                         {r.subject_name_ur && <span dir="rtl" className="block text-muted-foreground">{r.subject_name_ur}</span>}
-                      </td>
-                      <td className="py-1">{r.hall_name ?? '—'}</td>
-                    </tr>
+                      </TableCell>
+                      <TableCell>{r.hall_name ?? '—'}</TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
 
               {(sheet.versions?.length ?? 0) > 1 && (
                 <div className="space-y-1 text-sm" data-testid="portal-datesheet-versions">

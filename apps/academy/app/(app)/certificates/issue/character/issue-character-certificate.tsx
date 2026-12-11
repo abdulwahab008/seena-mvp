@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import Link from '@/components/app-link';
 import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -283,35 +284,35 @@ export function IssueCharacterCertificate({
           </p>
         ) : (
           <div className="overflow-x-auto rounded-lg border">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b bg-muted/50">
-                  <th scope="col" className="p-2 text-left font-medium">Serial</th>
-                  <th scope="col" className="p-2 text-left font-medium">Student</th>
-                  <th scope="col" className="p-2 text-left font-medium">Period</th>
-                  <th scope="col" className="p-2 text-left font-medium">Conduct</th>
-                  <th scope="col" className="p-2 text-left font-medium">Status</th>
-                  <th scope="col" className="p-2 text-left font-medium">Document</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Serial</TableHead>
+                  <TableHead>Student</TableHead>
+                  <TableHead>Period</TableHead>
+                  <TableHead>Conduct</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Document</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {issued.map((r) => (
-                  <tr key={r.id} className="border-b last:border-0" data-testid={`cc-issue-row-${r.serial_no}`}>
-                    <td className="p-2 font-mono">{r.serial_no}</td>
-                    <td className="p-2">
+                  <TableRow key={r.id} className="last:border-0" data-testid={`cc-issue-row-${r.serial_no}`}>
+                    <TableCell className="font-mono">{r.serial_no}</TableCell>
+                    <TableCell>
                       {r.student?.name_en}
                       <span className="ml-2 text-xs text-muted-foreground">{r.student?.gr_number}</span>
-                    </td>
-                    <td className="p-2">
+                    </TableCell>
+                    <TableCell>
                       {r.payload_snapshot?.values?.['character.period_from']} –{' '}
                       {r.payload_snapshot?.values?.['character.period_to']}
-                    </td>
-                    <td className="p-2">{r.payload_snapshot?.values?.['character.conduct_grade']}</td>
-                    <td className="p-2" data-testid={`cc-issue-status-${r.serial_no}`}>
+                    </TableCell>
+                    <TableCell>{r.payload_snapshot?.values?.['character.conduct_grade']}</TableCell>
+                    <TableCell data-testid={`cc-issue-status-${r.serial_no}`}>
                       {r.status}
                       {r.revoke_reason && <span className="ml-2 text-xs text-muted-foreground">{r.revoke_reason}</span>}
-                    </td>
-                    <td className="p-2">
+                    </TableCell>
+                    <TableCell>
                       {r.downloadUrl ? (
                         <a className="underline" href={r.downloadUrl} data-testid={`cc-issue-download-${r.serial_no}`}>
                           Download
@@ -319,11 +320,11 @@ export function IssueCharacterCertificate({
                       ) : (
                         '—'
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
       </div>

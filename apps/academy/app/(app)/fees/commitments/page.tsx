@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { supabaseServer } from '@/lib/supabase/server';
 import { formatPkrCompact } from '@/lib/format-money';
 import { formatDatePk, todayPk } from '@/lib/dates';
@@ -89,42 +90,42 @@ export default async function FeeCommitmentsPage() {
             />
           ) : (
             <div className="overflow-x-auto rounded-md border">
-              <table className="w-full min-w-[640px] text-sm" data-testid="commitment-table">
-                <thead className="bg-muted/50 text-left">
-                  <tr>
-                    <th scope="col" className="p-2">Date</th>
-                    <th scope="col" className="p-2">GR</th>
-                    <th scope="col" className="p-2">Student</th>
-                    <th scope="col" className="p-2">Amount</th>
-                    <th scope="col" className="p-2">Note</th>
-                    <th scope="col" className="p-2" />
-                  </tr>
-                </thead>
-                <tbody>
+              <Table className="min-w-[640px]" data-testid="commitment-table">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Date</TableHead>
+                    <TableHead>GR</TableHead>
+                    <TableHead>Student</TableHead>
+                    <TableHead>Amount</TableHead>
+                    <TableHead>Note</TableHead>
+                    <TableHead />
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {rows.map((r) => {
                     const s = (r.enrolment as Who)?.student;
                     return (
-                      <tr key={r.id} className="border-t">
-                        <td className="p-2">
+                      <TableRow key={r.id}>
+                        <TableCell>
                           {formatDatePk(r.promised_date)}{' '}
                           {r.promised_date < today ? (
                             <Badge variant="destructive">overdue</Badge>
                           ) : r.promised_date === today ? (
                             <Badge variant="warning">today</Badge>
                           ) : null}
-                        </td>
-                        <td className="p-2">{s?.gr_number ?? '—'}</td>
-                        <td className="p-2">{s?.name_en ?? '—'}</td>
-                        <td className="p-2">{formatPkrCompact(Number(r.amount_paisa))}</td>
-                        <td className="p-2 text-muted-foreground">{r.note ?? ''}</td>
-                        <td className="p-2">
+                        </TableCell>
+                        <TableCell>{s?.gr_number ?? '—'}</TableCell>
+                        <TableCell>{s?.name_en ?? '—'}</TableCell>
+                        <TableCell>{formatPkrCompact(Number(r.amount_paisa))}</TableCell>
+                        <TableCell className="text-muted-foreground">{r.note ?? ''}</TableCell>
+                        <TableCell>
                           <CommitmentStatusButtons id={r.id} />
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     );
                   })}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           )}
         </CardContent>
@@ -140,35 +141,35 @@ export default async function FeeCommitmentsPage() {
           </CardHeader>
           <CardContent>
             <div className="overflow-x-auto rounded-md border">
-              <table className="w-full min-w-[640px] text-sm">
-                <thead className="bg-muted/50 text-left">
-                  <tr>
-                    <th scope="col" className="p-2">Asked on</th>
-                    <th scope="col" className="p-2">GR</th>
-                    <th scope="col" className="p-2">Student</th>
-                    <th scope="col" className="p-2">Amount</th>
-                    <th scope="col" className="p-2">Reason</th>
-                    <th scope="col" className="p-2" />
-                  </tr>
-                </thead>
-                <tbody>
+              <Table className="min-w-[640px]">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Asked on</TableHead>
+                    <TableHead>GR</TableHead>
+                    <TableHead>Student</TableHead>
+                    <TableHead>Amount</TableHead>
+                    <TableHead>Reason</TableHead>
+                    <TableHead />
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {waiting.map((d) => {
                     const s = (d.enrolment as Who)?.student;
                     return (
-                      <tr key={d.id} className="border-t" data-testid={`write-off-waiting-row-${d.id}`}>
-                        <td className="p-2">{formatDatePk(d.written_off_on)}</td>
-                        <td className="p-2">{s?.gr_number ?? '—'}</td>
-                        <td className="p-2">{s?.name_en ?? '—'}</td>
-                        <td className="p-2">{formatPkrCompact(Number(d.amount_paisa))}</td>
-                        <td className="p-2 text-muted-foreground">{d.reason}</td>
-                        <td className="p-2">
+                      <TableRow key={d.id} data-testid={`write-off-waiting-row-${d.id}`}>
+                        <TableCell>{formatDatePk(d.written_off_on)}</TableCell>
+                        <TableCell>{s?.gr_number ?? '—'}</TableCell>
+                        <TableCell>{s?.name_en ?? '—'}</TableCell>
+                        <TableCell>{formatPkrCompact(Number(d.amount_paisa))}</TableCell>
+                        <TableCell className="text-muted-foreground">{d.reason}</TableCell>
+                        <TableCell>
                           {canDecide ? <WriteOffDecisionButtons id={d.id} /> : <Badge variant="warning">waiting for the owner</Badge>}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     );
                   })}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           </CardContent>
         </Card>
@@ -191,31 +192,31 @@ export default async function FeeCommitmentsPage() {
             />
           ) : (
             <div className="overflow-x-auto rounded-md border">
-              <table className="w-full min-w-[560px] text-sm">
-                <thead className="bg-muted/50 text-left">
-                  <tr>
-                    <th scope="col" className="p-2">Date</th>
-                    <th scope="col" className="p-2">GR</th>
-                    <th scope="col" className="p-2">Student</th>
-                    <th scope="col" className="p-2">Amount</th>
-                    <th scope="col" className="p-2">Reason</th>
-                  </tr>
-                </thead>
-                <tbody>
+              <Table className="min-w-[560px]">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Date</TableHead>
+                    <TableHead>GR</TableHead>
+                    <TableHead>Student</TableHead>
+                    <TableHead>Amount</TableHead>
+                    <TableHead>Reason</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {(debts ?? []).map((d) => {
                     const s = (d.enrolment as Who)?.student;
                     return (
-                      <tr key={d.id} className="border-t">
-                        <td className="p-2">{formatDatePk(d.written_off_on)}</td>
-                        <td className="p-2">{s?.gr_number ?? '—'}</td>
-                        <td className="p-2">{s?.name_en ?? '—'}</td>
-                        <td className="p-2">{formatPkrCompact(Number(d.amount_paisa))}</td>
-                        <td className="p-2 text-muted-foreground">{d.reason}</td>
-                      </tr>
+                      <TableRow key={d.id}>
+                        <TableCell>{formatDatePk(d.written_off_on)}</TableCell>
+                        <TableCell>{s?.gr_number ?? '—'}</TableCell>
+                        <TableCell>{s?.name_en ?? '—'}</TableCell>
+                        <TableCell>{formatPkrCompact(Number(d.amount_paisa))}</TableCell>
+                        <TableCell className="text-muted-foreground">{d.reason}</TableCell>
+                      </TableRow>
                     );
                   })}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           )}
         </CardContent>

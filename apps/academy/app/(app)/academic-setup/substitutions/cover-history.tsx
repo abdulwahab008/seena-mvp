@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useEffect, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -80,30 +81,30 @@ export function CoverHistory({ campusId }: { campusId: string }) {
               </ul>
             </div>
             <div className="overflow-x-auto rounded-md border">
-              <table className="w-full text-sm" data-testid="history-table">
-                <thead className="bg-muted/50 text-left">
-                  <tr>
+              <Table data-testid="history-table">
+                <TableHeader>
+                  <TableRow>
                     {['Date', 'Period', 'Class', 'Subject', 'Away', 'Covered by', 'Status'].map((h) => (
-                      <th scope="col" key={h} className="p-2 font-medium">
+                      <TableHead key={h}>
                         {h}
-                      </th>
+                      </TableHead>
                     ))}
-                  </tr>
-                </thead>
-                <tbody>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {rows.map((r, i) => (
-                    <tr key={i} className="border-t">
-                      <td className="whitespace-nowrap p-2">{formatDatePk(r.date)}</td>
-                      <td className="p-2 tabular-nums">{r.periodNo}</td>
-                      <td className="p-2">{r.className}</td>
-                      <td className="p-2">{r.subject}</td>
-                      <td className="p-2">{r.absent}</td>
-                      <td className="p-2">{r.cover}</td>
-                      <td className="p-2">{r.status}</td>
-                    </tr>
+                    <TableRow key={i}>
+                      <TableCell className="whitespace-nowrap">{formatDatePk(r.date)}</TableCell>
+                      <TableCell className="tabular-nums">{r.periodNo}</TableCell>
+                      <TableCell>{r.className}</TableCell>
+                      <TableCell>{r.subject}</TableCell>
+                      <TableCell>{r.absent}</TableCell>
+                      <TableCell>{r.cover}</TableCell>
+                      <TableCell>{r.status}</TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           </>
         )}

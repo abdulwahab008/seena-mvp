@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table';
 import Link from '@/components/app-link';
 import {
   ArrowRight,
@@ -328,16 +329,16 @@ export default async function DashboardPage() {
                 {(sum?.receivable_by_month.length ?? 0) === 0 ? (
                   <p className="text-sm text-muted-foreground">No unpaid challans.</p>
                 ) : (
-                  <table className="w-full text-sm">
-                    <tbody>
+                  <Table>
+                    <TableBody>
                       {sum!.receivable_by_month.map((r) => (
-                        <tr key={r.month} className="border-b last:border-0">
-                          <td className="py-1.5">{r.month < yearStart ? 'Previous balance' : MONTH.format(new Date(r.month))}</td>
-                          <td className="tabular py-1.5 text-right font-medium">{formatPkrCompact(r.paisa)}</td>
-                        </tr>
+                        <TableRow key={r.month} className="last:border-0">
+                          <TableCell>{r.month < yearStart ? 'Previous balance' : MONTH.format(new Date(r.month))}</TableCell>
+                          <TableCell className="tabular text-right font-medium">{formatPkrCompact(r.paisa)}</TableCell>
+                        </TableRow>
                       ))}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 )}
                 <p className="mt-2 text-xs text-muted-foreground">Unpaid and part-paid challans by billing month.</p>
               </CardContent>

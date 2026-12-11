@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { supabaseServer } from '@/lib/supabase/server';
 import { yoyQuerySchema } from '@/lib/validation/reports';
 import { formatInt, formatPaisa } from '@/lib/reports/pdf-layout';
@@ -142,37 +143,37 @@ export default async function YearOnYearPage({ searchParams }: { searchParams: P
           )}
 
           <div className="overflow-x-auto rounded-md border" data-testid="yoy-table">
-            <table className="w-full min-w-[720px] text-sm">
-              <thead className="bg-muted/50 text-left">
-                <tr>
-                  <th scope="col" className="p-2">Month of session</th>
-                  <th scope="col" className="p-2">{current.name}</th>
-                  <th scope="col" className="p-2">{prior.name}</th>
-                  <th scope="col" className="p-2">Change</th>
-                  <th scope="col" className="p-2">Change %</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table className="min-w-[720px]">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Month of session</TableHead>
+                  <TableHead>{current.name}</TableHead>
+                  <TableHead>{prior.name}</TableHead>
+                  <TableHead>Change</TableHead>
+                  <TableHead>Change %</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {rows.map((r) => (
-                  <tr key={r.month_index} className="border-t" data-testid="yoy-row" data-status={r.status}>
-                    <td className="p-2">
+                  <TableRow key={r.month_index} data-testid="yoy-row" data-status={r.status}>
+                    <TableCell>
                       <div className="font-medium">{r.month_index}</div>
                       <div className="text-xs text-muted-foreground">
                         {r.current_label ?? '—'} · {r.prior_label ?? '—'}
                       </div>
-                    </td>
-                    <td className="p-2">{fmt(metric.unit, r.current_value)}</td>
-                    <td className="p-2">{fmt(metric.unit, r.prior_value)}</td>
-                    <td className="p-2" data-testid="yoy-abs">
+                    </TableCell>
+                    <TableCell>{fmt(metric.unit, r.current_value)}</TableCell>
+                    <TableCell>{fmt(metric.unit, r.prior_value)}</TableCell>
+                    <TableCell data-testid="yoy-abs">
                       {r.abs_change === null ? '—' : signed(r.abs_change, fmt(metric.unit, r.abs_change))}
-                    </td>
-                    <td className="p-2" data-testid="yoy-pct">
+                    </TableCell>
+                    <TableCell data-testid="yoy-pct">
                       {r.status === 'no_data' ? <Badge variant="outline">no data</Badge> : r.status === 'no_baseline' ? <Badge variant="outline">no baseline</Badge> : r.pct_change === null ? '—' : signed(r.pct_change, `${r.pct_change.toFixed(1)}%`)}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
 
           <Card>
@@ -181,31 +182,31 @@ export default async function YearOnYearPage({ searchParams }: { searchParams: P
             </CardHeader>
             <CardContent className="overflow-x-auto text-sm" data-testid="yoy-classes">
               <p className="mb-2 text-muted-foreground">Matched on the stable class and group codes, so a renamed class stays one row.</p>
-              <table className="w-full min-w-[480px]">
-                <thead className="text-left text-muted-foreground">
-                  <tr>
-                    <th scope="col" className="p-2">Class</th>
-                    <th scope="col" className="p-2">{current.name}</th>
-                    <th scope="col" className="p-2">{prior.name}</th>
-                    <th scope="col" className="p-2">Change</th>
-                  </tr>
-                </thead>
-                <tbody>
+              <Table className="min-w-[480px]">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Class</TableHead>
+                    <TableHead>{current.name}</TableHead>
+                    <TableHead>{prior.name}</TableHead>
+                    <TableHead>Change</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {classKeys.map(([key, name]) => {
                     const cur = classes.find((c) => `${c.class_code}|${c.group_code}` === key && c.session_id === current.id)?.enrolled ?? null;
                     const pri = classes.find((c) => `${c.class_code}|${c.group_code}` === key && c.session_id === prior.id)?.enrolled ?? null;
                     const pct = cur !== null && pri !== null && pri !== 0 ? Math.round(((cur - pri) * 1000) / pri) / 10 : null;
                     return (
-                      <tr key={key} className="border-t" data-testid="yoy-class-row">
-                        <td className="p-2">{name}</td>
-                        <td className="p-2">{cur ?? 'no data'}</td>
-                        <td className="p-2">{pri ?? 'no data'}</td>
-                        <td className="p-2">{cur !== null && pri !== null ? `${signed(cur - pri, String(cur - pri))}${pct !== null ? ` (${signed(pct, pct.toFixed(1))}%)` : ''}` : '—'}</td>
-                      </tr>
+                      <TableRow key={key} data-testid="yoy-class-row">
+                        <TableCell>{name}</TableCell>
+                        <TableCell>{cur ?? 'no data'}</TableCell>
+                        <TableCell>{pri ?? 'no data'}</TableCell>
+                        <TableCell>{cur !== null && pri !== null ? `${signed(cur - pri, String(cur - pri))}${pct !== null ? ` (${signed(pct, pct.toFixed(1))}%)` : ''}` : '—'}</TableCell>
+                      </TableRow>
                     );
                   })}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </CardContent>
           </Card>
         </>

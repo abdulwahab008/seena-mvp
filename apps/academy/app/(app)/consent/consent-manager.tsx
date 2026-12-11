@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useEffect, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import {
@@ -259,33 +260,33 @@ export function ConsentManager({
         {detail && (
           <>
             <div className="overflow-x-auto rounded-lg border">
-              <table className="w-full text-sm">
-                <thead className="bg-muted/50 text-left">
-                  <tr>
-                    <th scope="col" className="p-2">Purpose</th>
-                    <th scope="col" className="p-2">Effective</th>
-                    <th scope="col" className="p-2">Guardians</th>
-                    <th scope="col" className="p-2">Flags</th>
-                  </tr>
-                </thead>
-                <tbody>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Purpose</TableHead>
+                    <TableHead>Effective</TableHead>
+                    <TableHead>Guardians</TableHead>
+                    <TableHead>Flags</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {detail.purposes.map((p) => (
-                    <tr key={p.purpose_code} className="border-t" data-testid={`consent-purpose-${p.purpose_code}`}>
-                      <td className="p-2">
+                    <TableRow key={p.purpose_code} data-testid={`consent-purpose-${p.purpose_code}`}>
+                      <TableCell>
                         <span className="font-medium">{p.purpose_code.replace(/_/g, ' ')}</span>
                         <span className="block text-xs text-muted-foreground">{p.description_en}</span>
-                      </td>
-                      <td className="p-2" data-testid={`consent-effective-${p.purpose_code}`}>
+                      </TableCell>
+                      <TableCell data-testid={`consent-effective-${p.purpose_code}`}>
                         {p.effective ? 'Yes' : 'No'}
-                      </td>
-                      <td className="p-2 text-xs text-muted-foreground">
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground">
                         {p.guardian_count === 0
                           ? p.requires_explicit_grant
                             ? 'Never asked — treated as no'
                             : 'Never asked — treated as yes'
                           : `${p.granted_count} granted / ${p.denied_count} denied`}
-                      </td>
-                      <td className="p-2 text-xs">
+                      </TableCell>
+                      <TableCell className="text-xs">
                         {p.has_conflict && (
                           <span className="mr-2 text-destructive" data-testid={`consent-flag-conflict-${p.purpose_code}`}>
                             Conflict
@@ -294,11 +295,11 @@ export function ConsentManager({
                         {p.reconsent_required && (
                           <span data-testid={`consent-flag-reconsent-${p.purpose_code}`}>Re-consent required (v{p.current_version})</span>
                         )}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
 
             {detail.decisions.length > 0 && (

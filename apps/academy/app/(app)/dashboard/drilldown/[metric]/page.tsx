@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
@@ -157,28 +158,28 @@ export default async function DrilldownPage({ params, searchParams }: { params: 
             </CardTitle>
           </CardHeader>
           <CardContent className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-sm" data-testid="drilldown-table">
-              <thead className="text-left text-muted-foreground">
-                <tr>
+            <Table className="min-w-[720px]" data-testid="drilldown-table">
+              <TableHeader>
+                <TableRow>
                   {columns.map((c) => (
-                    <th scope="col" key={c.key} className="p-2">
+                    <TableHead key={c.key}>
                       {c.label}
-                    </th>
+                    </TableHead>
                   ))}
-                </tr>
-              </thead>
-              <tbody>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {rows.map((r, i) => (
-                  <tr key={i} className="border-t" data-testid="drilldown-row">
+                  <TableRow key={i} data-testid="drilldown-row">
                     {columns.map((c) => (
-                      <td key={c.key} className="p-2">
+                      <TableCell key={c.key}>
                         {c.money ? pkr(Number(r[c.key] ?? 0)) : (r[c.key] ?? '—')}
-                      </td>
+                      </TableCell>
                     ))}
-                  </tr>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </CardContent>
         </Card>
       )}

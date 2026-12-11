@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useState, useTransition } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -196,26 +197,26 @@ export function CompetencyRegistry({
       </form>
 
       <div className="rounded-lg border">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b text-left text-muted-foreground">
-              <th scope="col" className="p-2">Teacher</th>
-              <th scope="col" className="p-2">Subject</th>
-              <th scope="col" className="p-2">Range</th>
-              <th scope="col" className="p-2">Source</th>
-              <th scope="col" className="p-2" />
-            </tr>
-          </thead>
-          <tbody>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Teacher</TableHead>
+              <TableHead>Subject</TableHead>
+              <TableHead>Range</TableHead>
+              <TableHead>Source</TableHead>
+              <TableHead />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {competencies.map((c) => (
-              <tr key={c.id} data-testid={`competency-row-${staffName(c.staff_id)}-${subjectName(c.subject_id)}`} className="border-b last:border-0">
-                <td className="p-2">{staffName(c.staff_id)}</td>
-                <td className="p-2">{subjectName(c.subject_id)}</td>
-                <td className="p-2">
+              <TableRow key={c.id} data-testid={`competency-row-${staffName(c.staff_id)}-${subjectName(c.subject_id)}`} className="last:border-0">
+                <TableCell>{staffName(c.staff_id)}</TableCell>
+                <TableCell>{subjectName(c.subject_id)}</TableCell>
+                <TableCell>
                   {classLabel(c.min_class_ordinal)} – {classLabel(c.max_class_ordinal)}
-                </td>
-                <td className="p-2 text-muted-foreground">{c.source}</td>
-                <td className="p-2">
+                </TableCell>
+                <TableCell className="text-muted-foreground">{c.source}</TableCell>
+                <TableCell>
                   {c.source !== 'VERIFIED' && (
                     <Button
                       type="button"
@@ -227,18 +228,18 @@ export function CompetencyRegistry({
                       Verify
                     </Button>
                   )}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
             {competencies.length === 0 && (
-              <tr>
-                <td className="p-2 text-muted-foreground" colSpan={5}>
+              <TableRow>
+                <TableCell className="text-muted-foreground" colSpan={5}>
                   No competencies declared yet.
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
       <div className="space-y-3 rounded-lg border p-4">

@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useCallback, useEffect, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { loadAbsenteeNotifications, runAbsenteeDispatch, type NotificationRow, type SectionNotMarked } from './actions';
@@ -88,32 +89,32 @@ export function AbsenteeNotificationsView({ campusId, isAdmin }: { campusId: str
         ) : (
           <div className="space-y-4">
             <div className="overflow-x-auto rounded-lg border">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b bg-muted/50 text-left">
-                    <th scope="col" className="p-2">Student</th>
-                    <th scope="col" className="p-2">Status</th>
-                    <th scope="col" className="p-2">Language</th>
-                    <th scope="col" className="p-2">Recipient</th>
-                    <th scope="col" className="p-2">Cost (paisa)</th>
-                  </tr>
-                </thead>
-                <tbody>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Student</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Language</TableHead>
+                    <TableHead>Recipient</TableHead>
+                    <TableHead>Cost (paisa)</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {rows.map((r) => (
-                    <tr key={r.enrolmentId} className="border-b" data-testid={`absentee-row-${r.enrolmentId}`}>
-                      <td className="p-2">
+                    <TableRow key={r.enrolmentId} data-testid={`absentee-row-${r.enrolmentId}`}>
+                      <TableCell>
                         {r.studentName} <span className="text-muted-foreground">({r.grNumber})</span>
-                      </td>
-                      <td className="p-2" data-testid={`absentee-status-${r.enrolmentId}`}>
+                      </TableCell>
+                      <TableCell data-testid={`absentee-status-${r.enrolmentId}`}>
                         {r.status}
-                      </td>
-                      <td className="p-2">{r.language}</td>
-                      <td className="p-2">{r.recipientMsisdn ?? '—'}</td>
-                      <td className="p-2">{r.costPaisa}</td>
-                    </tr>
+                      </TableCell>
+                      <TableCell>{r.language}</TableCell>
+                      <TableCell>{r.recipientMsisdn ?? '—'}</TableCell>
+                      <TableCell>{r.costPaisa}</TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
 
             {exceptions.length > 0 && (

@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { formatDateTimePk } from '@/lib/dates';
 import { formatInt, formatPaisa } from '@/lib/reports/pdf-layout';
 
@@ -22,28 +23,28 @@ function cell(type: string, v: string | number | boolean | null): string {
 export function ReportGrid({ columns, rows }: { columns: GridColumn[]; rows: GridRow[] }) {
   return (
     <div className="overflow-x-auto rounded-md border" data-testid="report-grid">
-      <table className="w-full min-w-[640px] text-sm">
-        <thead className="bg-muted/50 text-left">
-          <tr>
+      <Table className="min-w-[640px]">
+        <TableHeader>
+          <TableRow>
             {columns.map((c) => (
-              <th scope="col" key={c.key} className="p-2">
+              <TableHead key={c.key}>
                 {c.label}
-              </th>
+              </TableHead>
             ))}
-          </tr>
-        </thead>
-        <tbody>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {rows.map((r, i) => (
-            <tr key={i} className="border-t" data-testid="report-row">
+            <TableRow key={i} data-testid="report-row">
               {columns.map((c) => (
-                <td key={c.key} className={`p-2 ${c.type === 'money' || c.type === 'int' || c.type === 'numeric' ? 'text-right tabular-nums' : ''}`}>
+                <TableCell key={c.key} className={`${c.type === 'money' || c.type === 'int' || c.type === 'numeric' ? 'text-right tabular-nums' : ''}`}>
                   {cell(c.type, r[c.key] ?? null)}
-                </td>
+                </TableCell>
               ))}
-            </tr>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AutoAssignPanel, DeleteHouseButton, HouseForm, MoveForm, PointsForm } from './house-forms';
@@ -69,42 +70,42 @@ export default async function HousesPage({ searchParams }: { searchParams: Promi
             </button>
             <AutoSubmit />
           </form>
-          <table className="w-full text-left" data-testid="house-table">
-            <thead>
-              <tr className="border-b text-muted-foreground">
-                <th scope="col" className="py-1">House</th>
-                <th scope="col">Members</th>
-                <th scope="col">Points</th>
-                <th scope="col" />
-              </tr>
-            </thead>
-            <tbody>
+          <Table data-testid="house-table">
+            <TableHeader>
+              <TableRow>
+                <TableHead>House</TableHead>
+                <TableHead>Members</TableHead>
+                <TableHead>Points</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {(houses ?? []).length === 0 && (
-                <tr>
-                  <td colSpan={4} className="py-2 text-muted-foreground">
+                <TableRow>
+                  <TableCell colSpan={4} className="py-2 text-muted-foreground">
                     No houses yet.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               )}
               {(houses ?? []).map((h) => {
                 const s = rows.find((r) => r.house_id === h.id);
                 return (
-                  <tr key={h.id} className="border-b" data-testid="house-row">
-                    <td className="py-2">
+                  <TableRow key={h.id} data-testid="house-row">
+                    <TableCell>
                       <span className="mr-2 inline-block h-3 w-3 rounded-full align-middle" style={{ backgroundColor: h.colour_hex }} />
                       {h.name}
                       {h.motto && <span className="ml-2 text-xs text-muted-foreground">{h.motto}</span>}
-                    </td>
-                    <td data-testid="house-members">{s?.members ?? 0}</td>
-                    <td data-testid="house-points">{s?.points ?? 0}</td>
-                    <td className="text-right">
+                    </TableCell>
+                    <TableCell data-testid="house-members">{s?.members ?? 0}</TableCell>
+                    <TableCell data-testid="house-points">{s?.points ?? 0}</TableCell>
+                    <TableCell className="text-right">
                       <DeleteHouseButton houseId={h.id} />
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
 

@@ -6,13 +6,20 @@ import { cn } from '@/lib/utils';
  * Every table in the app must be inside one — see the responsive rule in the
  * UI guidelines: the body scrolls, the document does not.
  */
-export const Table = React.forwardRef<HTMLTableElement, React.TableHTMLAttributes<HTMLTableElement>>(
-  ({ className, ...props }, ref) => (
-    <div className="relative w-full overflow-x-auto">
-      <table ref={ref} className={cn('w-full caption-bottom text-sm', className)} {...props} />
-    </div>
-  ),
-);
+export const Table = React.forwardRef<
+  HTMLTableElement,
+  // `compact` gives a wide list (ten columns or more) tighter cells, so it still fits a laptop
+  // screen without scrolling sideways.
+  React.TableHTMLAttributes<HTMLTableElement> & { compact?: boolean }
+>(({ className, compact, ...props }, ref) => (
+  <div className="relative w-full overflow-x-auto">
+    <table
+      ref={ref}
+      className={cn('w-full caption-bottom text-sm', compact && '[&_td]:py-2 sm:[&_td]:px-2.5 sm:[&_th]:px-2.5', className)}
+      {...props}
+    />
+  </div>
+));
 Table.displayName = 'Table';
 
 export const TableHeader = React.forwardRef<
@@ -64,7 +71,8 @@ export const TableHead = React.forwardRef<
     // A header cell says which way it heads: down its column unless the caller says `scope="row"`.
     scope={scope}
     className={cn(
-      'h-11 whitespace-nowrap px-4 text-left align-middle text-xs font-semibold uppercase tracking-wide text-muted-foreground',
+      // Tighter at the sides on a phone, so a four-column list fits a narrow screen.
+      'h-11 whitespace-nowrap px-2 text-left align-middle text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:px-4',
       numeric && 'numeric text-right',
       className,
     )}
@@ -79,7 +87,7 @@ export const TableCell = React.forwardRef<
 >(({ className, numeric, ...props }, ref) => (
   <td
     ref={ref}
-    className={cn('px-4 py-3 align-middle', numeric && 'numeric text-right', className)}
+    className={cn('px-2 py-3 align-middle sm:px-4', numeric && 'numeric text-right', className)}
     {...props}
   />
 ));

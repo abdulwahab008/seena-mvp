@@ -107,26 +107,27 @@ describe('screens follow the house rules', () => {
     expect(hits(RAW, tokensOnly)).toEqual([]);
   });
 
-  it('builds a list with the shared Table, in the areas moved over to it', () => {
+  it('builds a list with the shared Table', () => {
     // <Table>, <TableHead>, <TableCell>... give every list the same spacing, header style and row
-    // hover (components/ui/table.tsx). These areas have been moved over; a hand-built <table> in
-    // one of them is drift. Add an area here once its tables are moved (the recipe is in
-    // docs/lists-forms-and-design.md, Not done yet).
-    const MOVED = [
-      'app/(app)/payroll/',
-      'app/(app)/communication/',
-      'app/(app)/staff/',
-      'app/(app)/transport/',
-      'app/(app)/hostel/',
-      'app/(app)/library/',
-      'app/(app)/inventory/',
-      'app/(app)/assets/',
+    // hover (components/ui/table.tsx), so a hand-built <table> is drift. Exams is still to be moved
+    // (its mark sheets and boards are mostly grids of inputs); the files named here are not lists
+    // and keep their own markup: grids of inputs, timetables and calendars, and printed sheets.
+    const NOT_YET = ['app/(app)/exams/'];
+    const KEEP = [
+      'app/(app)/academic-setup/timetable/timetable-grid.tsx',
+      'app/(app)/academic-setup/curriculum/periods-table.tsx',
+      'app/(app)/hostel/mess/menu-editor.tsx',
+      'app/(app)/homework/section-load-calendar.tsx',
+      'app/(app)/my-timetable/page.tsx',
+      'app/(app)/transport/routes/[routeId]/sheet/page.tsx',
+      'app/portal/fees/challan-actions-client.tsx',
+      'components/section-week.tsx',
+      'components/subject-trend-chart.tsx',
+      'components/ui/table.tsx',
     ];
-    // Not lists, so they keep their own markup: the week's menu is a grid of inputs, and the route
-    // sheet is printed.
-    const KEEP = ['app/(app)/hostel/mess/menu-editor.tsx', 'app/(app)/transport/routes/[routeId]/sheet/page.tsx'];
-    const moved = (_line: string, file: string) => MOVED.some((area) => file.startsWith(area)) && !KEEP.includes(file);
-    expect(hits(/<(?:table|thead|tbody|tr|th|td)[\s>]/, moved)).toEqual([]);
+    const lists = (_line: string, file: string) =>
+      !NOT_YET.some((area) => file.startsWith(area)) && !KEEP.includes(file) && !/\.test\.tsx?$/.test(file);
+    expect(hits(/<(?:table|thead|tbody|tr|th|td)[\s>]/, lists)).toEqual([]);
   });
 
   it('says whose GR number it is before a form is sent', () => {

@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { sessionStatusText, type TranscriptSnapshot } from '@/lib/transcripts/html';
@@ -96,32 +97,32 @@ export default async function TranscriptsPage({ searchParams }: { searchParams: 
           {t.sessions.length === 0 ? (
             <p className="text-sm text-muted-foreground">No enrolment on record.</p>
           ) : (
-            <table className="w-full text-sm">
-              <thead className="text-left text-muted-foreground">
-                <tr>
-                  <th scope="col" className="py-1">Session</th>
-                  <th scope="col" className="py-1">Class</th>
-                  <th scope="col" className="py-1">Campus</th>
-                  <th scope="col" className="py-1">Terms completed</th>
-                  <th scope="col" className="py-1">Standing</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Session</TableHead>
+                  <TableHead>Class</TableHead>
+                  <TableHead>Campus</TableHead>
+                  <TableHead>Terms completed</TableHead>
+                  <TableHead>Standing</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {t.sessions.map((s) => (
-                  <tr key={s.session_id + s.class_name} className="border-t" data-testid={`transcript-session-${s.session_name}`}>
-                    <td className="py-1 font-medium">{s.session_name}</td>
-                    <td className="py-1">
+                  <TableRow key={s.session_id + s.class_name} data-testid={`transcript-session-${s.session_name}`}>
+                    <TableCell className="font-medium">{s.session_name}</TableCell>
+                    <TableCell>
                       {s.class_name} {s.section_name}
-                    </td>
-                    <td className="py-1">{s.campus_name}</td>
-                    <td className="py-1">{s.status === 'withheld' ? '—' : s.terms_completed.join(', ') || '—'}</td>
-                    <td className="py-1" data-testid={`transcript-standing-${s.session_name}`}>
+                    </TableCell>
+                    <TableCell>{s.campus_name}</TableCell>
+                    <TableCell>{s.status === 'withheld' ? '—' : s.terms_completed.join(', ') || '—'}</TableCell>
+                    <TableCell data-testid={`transcript-standing-${s.session_name}`}>
                       {sessionStatusText(s)}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           )}
           <IssueForm studentId={studentId!} />
 

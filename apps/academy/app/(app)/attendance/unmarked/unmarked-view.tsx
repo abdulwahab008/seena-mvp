@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { runUnmarkedAttendanceCheck, type UnmarkedSection } from './actions';
@@ -61,26 +62,26 @@ export function UnmarkedView({ campusId }: { campusId: string }) {
 
       {ran && !skipped && sections.length > 0 && (
         <div className="overflow-x-auto rounded-lg border">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b bg-muted/50 text-left">
-                <th scope="col" className="p-2">Section</th>
-                <th scope="col" className="p-2">Class teacher</th>
-                <th scope="col" className="p-2">Status</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Section</TableHead>
+                <TableHead>Class teacher</TableHead>
+                <TableHead>Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {sections.map((s) => (
-                <tr key={s.sectionId} className="border-b" data-testid={`unmarked-row-${s.sectionId}`}>
-                  <td className="p-2">{s.sectionLabel}</td>
-                  <td className="p-2">{s.classTeacherName}</td>
-                  <td className="p-2" data-testid={`unmarked-status-${s.sectionId}`}>
+                <TableRow key={s.sectionId} data-testid={`unmarked-row-${s.sectionId}`}>
+                  <TableCell>{s.sectionLabel}</TableCell>
+                  <TableCell>{s.classTeacherName}</TableCell>
+                  <TableCell data-testid={`unmarked-status-${s.sectionId}`}>
                     {s.status}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
     </div>

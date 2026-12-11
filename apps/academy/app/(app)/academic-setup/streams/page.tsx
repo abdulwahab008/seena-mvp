@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { BOARD_LABEL } from '@/lib/validation/common';
@@ -144,29 +145,31 @@ export default async function StreamsPage() {
           </p>
         )}
         {(streams ?? []).length > 0 && (
-          <table className="w-full text-sm" data-testid="stream-list">
-            <thead className="text-left text-xs text-muted-foreground">
-              <tr>
-                <th scope="col" className="py-1 pr-3 font-medium">Group</th>
-                <th scope="col" className="pr-3 font-medium">From</th>
-                <th scope="col" />
-              </tr>
-            </thead>
-            <tbody className="divide-y">
+          <Table data-testid="stream-list">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Group</TableHead>
+                <TableHead>From</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {(streams ?? []).map((s) => (
-                <tr key={s.id} data-testid={`stream-${s.code}`}>
-                  <td className="py-1.5 pr-3">
+                <TableRow key={s.id} data-testid={`stream-${s.code}`}>
+                  <TableCell>
                     {s.name_en} {!s.is_active && <span className="text-xs text-muted-foreground">(Inactive)</span>}
-                  </td>
-                  <td className="pr-3 text-muted-foreground">{className.get(s.applies_from_ordinal) ?? '—'}</td>
-                  <td className="flex justify-end gap-1 py-1">
-                    <ActionButton label={s.is_active ? 'Stop using' : 'Use again'} variant="ghost" testId={`stream-toggle-${s.code}`} action={setStreamActive} args={[s.id, !s.is_active]} />
-                    <ActionButton label="Delete" variant="ghost" confirm={`Delete the ${s.name_en} group?`} action={deleteStream} args={[s.id]} />
-                  </td>
-                </tr>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">{className.get(s.applies_from_ordinal) ?? '—'}</TableCell>
+                  <TableCell>
+                    <div className="flex justify-end gap-1">
+                      <ActionButton label={s.is_active ? 'Stop using' : 'Use again'} variant="ghost" testId={`stream-toggle-${s.code}`} action={setStreamActive} args={[s.id, !s.is_active]} />
+                      <ActionButton label="Delete" variant="ghost" confirm={`Delete the ${s.name_en} group?`} action={deleteStream} args={[s.id]} />
+                    </div>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         )}
         {groupSections.length > 0 && activeStreams.length > 0 && (
           <div className="space-y-2">

@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { formatDatePk, formatTimePk, todayPk } from '@/lib/dates';
@@ -89,28 +90,28 @@ export default async function MyWorkPage() {
           {(attendance ?? []).length === 0 ? (
             <p className="px-5 pb-5 text-sm text-muted-foreground">Nothing recorded yet this month.</p>
           ) : (
-            <table className="w-full text-sm">
-              <thead className="text-left text-xs text-muted-foreground">
-                <tr className="border-y">
-                  <th scope="col" className="px-5 py-2 font-medium">Date</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Arrived</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Left</th>
-                  <th scope="col" className="px-5 py-2 text-right font-medium">Marked as</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
+            <Table>
+              <TableHeader>
+                <TableRow className="border-t">
+                  <TableHead>Date</TableHead>
+                  <TableHead>Arrived</TableHead>
+                  <TableHead>Left</TableHead>
+                  <TableHead className="text-right">Marked as</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {(attendance ?? []).slice(0, 10).map((a) => (
-                  <tr key={a.att_date}>
-                    <td className="px-5 py-2.5">{formatDatePk(a.att_date)}</td>
-                    <td className="px-3 py-2.5 tabular-nums">{a.first_punch_at ? formatTimePk(a.first_punch_at) : '—'}</td>
-                    <td className="px-3 py-2.5 tabular-nums">{a.last_punch_at && a.last_punch_at !== a.first_punch_at ? formatTimePk(a.last_punch_at) : '—'}</td>
-                    <td className="px-5 py-2.5 text-right">
+                  <TableRow key={a.att_date}>
+                    <TableCell>{formatDatePk(a.att_date)}</TableCell>
+                    <TableCell className="tabular-nums">{a.first_punch_at ? formatTimePk(a.first_punch_at) : '—'}</TableCell>
+                    <TableCell className="tabular-nums">{a.last_punch_at && a.last_punch_at !== a.first_punch_at ? formatTimePk(a.last_punch_at) : '—'}</TableCell>
+                    <TableCell className="text-right">
                       <Badge variant={STATUS[a.status]?.variant ?? 'outline'}>{STATUS[a.status]?.label ?? a.status}</Badge>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           )}
         </section>
 

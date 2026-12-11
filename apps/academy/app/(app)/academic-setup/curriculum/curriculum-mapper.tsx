@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useMemo, useState, useTransition } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -215,33 +216,29 @@ export function CurriculumMapper({
 
       <div className="overflow-hidden rounded-md border">
         {/* Subjects Table */}
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b bg-muted/50 text-left text-xs text-muted-foreground">
-              <th scope="col" className="px-3 py-2 font-medium">Subject</th>
-              <th scope="col" className="px-3 py-2 font-medium">Periods a week</th>
-              <th scope="col" className="px-3 py-2 font-medium">Who takes it</th>
-              <th scope="col" className="px-3 py-2">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Subject</TableHead>
+              <TableHead>Periods a week</TableHead>
+              <TableHead>Who takes it</TableHead>
+              <TableHead>
                 <span className="sr-only">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {rows.map((r) => {
               const sName = subjectName(r.subject_id);
               return (
-                <tr
-                  key={r.id}
-                  data-testid={`curriculum-row-${sName}`}
-                  className="hover:bg-muted/30"
-                >
-                  <td className="px-3 py-2 font-medium">{sName}</td>
-                  <td className="px-3 py-2 tabular-nums">{r.weekly_periods}</td>
-                  <td className="px-3 py-2 text-muted-foreground">
+                <TableRow key={r.id} data-testid={`curriculum-row-${sName}`}>
+                  <TableCell className="font-medium">{sName}</TableCell>
+                  <TableCell className="tabular-nums">{r.weekly_periods}</TableCell>
+                  <TableCell className="text-muted-foreground">
                     {r.is_compulsory ? 'Everyone' : `Elective group ${r.elective_bucket}`}
-                  </td>
+                  </TableCell>
                   {/* Delete Button */}
-                  <td className="px-3 py-1 text-right">
+                  <TableCell className="text-right">
                     <Button
                       type="button"
                       variant="ghost"
@@ -253,23 +250,23 @@ export function CurriculumMapper({
                     >
                       <Trash2 className="w-4 h-4" />
                     </Button>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               );
             })}
 
             {rows.length === 0 && (
-              <tr>
-                <td colSpan={4} className="py-8 text-center text-muted-foreground">
+              <TableRow>
+                <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
                   <div className="font-semibold text-foreground text-sm">{currentClass?.name_en} has no subjects yet</div>
                   <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
                     Add subjects with the form below, or copy them from another class.
                   </p>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
       <div className="space-y-4 rounded-md border p-4">

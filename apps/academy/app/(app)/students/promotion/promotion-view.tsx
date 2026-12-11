@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useMemo, useState, useTransition } from 'react';
 import { useForm, useWatch, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -301,25 +302,25 @@ export function PromotionView({ campuses, sessions }: { campuses: CampusOption[]
             )}
           </div>
           <div className="overflow-x-auto rounded-lg border">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b bg-muted/50 text-left">
-                  {canEdit && <th scope="col" className="p-2"></th>}
-                  <th scope="col" className="p-2">GR</th>
-                  <th scope="col" className="p-2">Student</th>
-                  <th scope="col" className="p-2">Current class</th>
-                  <th scope="col" className="p-2">Decision</th>
-                  <th scope="col" className="p-2">Target class</th>
-                  <th scope="col" className="p-2">Status</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  {canEdit && <TableHead></TableHead>}
+                  <TableHead>GR</TableHead>
+                  <TableHead>Student</TableHead>
+                  <TableHead>Current class</TableHead>
+                  <TableHead>Decision</TableHead>
+                  <TableHead>Target class</TableHead>
+                  <TableHead>Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {decisions.map((d) => {
                   const rowEditable = canEdit && d.processedAt === null;
                   return (
-                    <tr key={d.id} className="border-b" data-testid={`promotion-decision-row-${d.studentId}`}>
+                    <TableRow key={d.id} data-testid={`promotion-decision-row-${d.studentId}`}>
                       {canEdit && (
-                        <td className="p-2">
+                        <TableCell>
                           {rowEditable && (
                             <input aria-label={`Select ${d.studentName}`}
                               type="checkbox"
@@ -328,12 +329,12 @@ export function PromotionView({ campuses, sessions }: { campuses: CampusOption[]
                               data-testid={`promotion-select-${d.studentId}`}
                             />
                           )}
-                        </td>
+                        </TableCell>
                       )}
-                      <td className="p-2">{d.grNumber}</td>
-                      <td className="p-2">{d.studentName}</td>
-                      <td className="p-2">{d.sourceClassName}</td>
-                      <td className="p-2">
+                      <TableCell>{d.grNumber}</TableCell>
+                      <TableCell>{d.studentName}</TableCell>
+                      <TableCell>{d.sourceClassName}</TableCell>
+                      <TableCell>
                         {rowEditable ? (
                           <select aria-label={`Decision for ${d.studentName}`}
                             value={d.decision === 'hold' ? 'promote' : d.decision}
@@ -351,9 +352,9 @@ export function PromotionView({ campuses, sessions }: { campuses: CampusOption[]
                         ) : (
                           <span data-testid={`promotion-decision-value-${d.studentId}`}>{d.decision}</span>
                         )}
-                      </td>
-                      <td className="p-2">{d.targetClassName ?? '—'}</td>
-                      <td className="p-2" data-testid={`promotion-row-status-${d.studentId}`}>
+                      </TableCell>
+                      <TableCell>{d.targetClassName ?? '—'}</TableCell>
+                      <TableCell data-testid={`promotion-row-status-${d.studentId}`}>
                         {d.errorCode ? (
                           <span className="text-destructive">
                             {isFailure(d) ? 'Not moved' : 'Held'} — {HOLD_REASON[d.errorCode] ?? d.errorCode}
@@ -363,12 +364,12 @@ export function PromotionView({ campuses, sessions }: { campuses: CampusOption[]
                         ) : (
                           'Pending'
                         )}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </div>
       )}
@@ -377,30 +378,30 @@ export function PromotionView({ campuses, sessions }: { campuses: CampusOption[]
         <div className="space-y-2">
           <h2 className="text-lg font-medium">Exception list</h2>
           <div className="overflow-x-auto rounded-lg border" data-testid="promotion-exception-list">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b bg-muted/50 text-left">
-                  <th scope="col" className="p-2">GR</th>
-                  <th scope="col" className="p-2">Student</th>
-                  <th scope="col" className="p-2">Current class</th>
-                  <th scope="col" className="p-2">What happened</th>
-                  <th scope="col" className="p-2">Reason</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>GR</TableHead>
+                  <TableHead>Student</TableHead>
+                  <TableHead>Current class</TableHead>
+                  <TableHead>What happened</TableHead>
+                  <TableHead>Reason</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {exceptions.map((d) => (
-                  <tr key={d.id} className="border-b" data-testid={`promotion-exception-row-${d.studentId}`}>
-                    <td className="p-2">{d.grNumber}</td>
-                    <td className="p-2">{d.studentName}</td>
-                    <td className="p-2">{d.sourceClassName}</td>
-                    <td className="p-2" data-testid={`promotion-exception-kind-${d.studentId}`}>
+                  <TableRow key={d.id} data-testid={`promotion-exception-row-${d.studentId}`}>
+                    <TableCell>{d.grNumber}</TableCell>
+                    <TableCell>{d.studentName}</TableCell>
+                    <TableCell>{d.sourceClassName}</TableCell>
+                    <TableCell data-testid={`promotion-exception-kind-${d.studentId}`}>
                       {isFailure(d) ? 'Not moved (error)' : 'Held'}
-                    </td>
-                    <td className="p-2 text-destructive">{(d.errorCode && HOLD_REASON[d.errorCode]) ?? d.errorCode}</td>
-                  </tr>
+                    </TableCell>
+                    <TableCell className="text-destructive">{(d.errorCode && HOLD_REASON[d.errorCode]) ?? d.errorCode}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </div>
       )}

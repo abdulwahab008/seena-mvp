@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { supabaseServer } from '@/lib/supabase/server';
 import { frameRole } from '@/lib/frame';
 
@@ -68,48 +69,47 @@ export default async function CertificateSerialsPage() {
         </p>
       ) : (
         <div className="overflow-x-auto rounded-lg border">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b bg-muted/50">
-                <th scope="col" className="p-2 text-left font-medium">Campus</th>
-                <th scope="col" className="p-2 text-left font-medium">Certificate</th>
-                <th scope="col" className="p-2 text-left font-medium">Academic year</th>
-                <th scope="col" className="p-2 text-left font-medium">Format</th>
-                <th scope="col" className="p-2 text-right font-medium">Issued</th>
-                <th scope="col" className="p-2 text-left font-medium">Last serial</th>
-                <th scope="col" className="p-2 text-left font-medium">Next serial</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Campus</TableHead>
+                <TableHead>Certificate</TableHead>
+                <TableHead>Academic year</TableHead>
+                <TableHead>Format</TableHead>
+                <TableHead className="text-right">Issued</TableHead>
+                <TableHead>Last serial</TableHead>
+                <TableHead>Next serial</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {series.map((s) => (
-                <tr
+                <TableRow
                   key={`${s.campus_id}-${s.certificate_type}-${s.session_id}`}
-                  className="border-b last:border-0"
-                  data-testid={`cert-serial-row-${s.campus_code}-${s.certificate_type}`}
-                >
-                  <td className="p-2">
+                  className="last:border-0"
+                  data-testid={`cert-serial-row-${s.campus_code}-${s.certificate_type}`}>
+                  <TableCell>
                     <span className="font-medium">{s.campus_code}</span>
                     <span className="ml-2 text-xs text-muted-foreground">{s.campus_name}</span>
-                  </td>
-                  <td className="p-2">{TYPE_LABELS[s.certificate_type] ?? s.certificate_type}</td>
-                  <td className="p-2">
+                  </TableCell>
+                  <TableCell>{TYPE_LABELS[s.certificate_type] ?? s.certificate_type}</TableCell>
+                  <TableCell>
                     {s.academic_year}
                     <span className="ml-2 text-xs text-muted-foreground">{s.session_name}</span>
-                  </td>
-                  <td className="p-2 font-mono text-xs text-muted-foreground">{s.prefix_pattern}</td>
-                  <td className="p-2 text-right tabular-nums" data-testid={`cert-serial-count-${s.campus_code}-${s.certificate_type}`}>
+                  </TableCell>
+                  <TableCell className="font-mono text-xs text-muted-foreground">{s.prefix_pattern}</TableCell>
+                  <TableCell className="text-right tabular-nums" data-testid={`cert-serial-count-${s.campus_code}-${s.certificate_type}`}>
                     {s.current_value}
-                  </td>
-                  <td className="p-2 font-mono" data-testid={`cert-serial-last-${s.campus_code}-${s.certificate_type}`}>
+                  </TableCell>
+                  <TableCell className="font-mono" data-testid={`cert-serial-last-${s.campus_code}-${s.certificate_type}`}>
                     {s.last_serial ?? '—'}
-                  </td>
-                  <td className="p-2 font-mono" data-testid={`cert-serial-next-${s.campus_code}-${s.certificate_type}`}>
+                  </TableCell>
+                  <TableCell className="font-mono" data-testid={`cert-serial-next-${s.campus_code}-${s.certificate_type}`}>
                     {s.next_serial}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
     </div>

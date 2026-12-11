@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import Link from '@/components/app-link';
 import { activeCampusFirst, withCampusLabel } from '@/lib/campus-context';
 import { supabaseServer } from '@/lib/supabase/server';
@@ -216,26 +217,26 @@ export default async function StudentImportPage({ searchParams }: { searchParams
               Every row is ready to import.
             </p>
           ) : (
-            <table className="w-full text-left text-sm" data-testid="import-report-table">
-              <thead className="text-xs uppercase text-muted-foreground">
-                <tr>
-                  <th scope="col" className="py-2 pr-4 font-medium">Row</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">Column</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">Problem</th>
-                  <th scope="col" className="py-2 font-medium">Severity</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table data-testid="import-report-table">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Row</TableHead>
+                  <TableHead>Column</TableHead>
+                  <TableHead>Problem</TableHead>
+                  <TableHead>Severity</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {issues.map((issue, i) => (
-                  <tr key={`${issue.rowNo}-${issue.column}-${i}`} className="border-t align-top" data-testid={`import-issue-${issue.rowNo}-${issue.column}`}>
-                    <td className="py-2 pr-4 tabular-nums">{issue.rowNo}</td>
-                    <td className="py-2 pr-4 font-mono text-xs">{issue.column}</td>
-                    <td className="py-2 pr-4">{issue.message}</td>
-                    <td className="py-2 text-xs uppercase">{issue.severity === 'warning' ? 'Warning' : 'Blocked'}</td>
-                  </tr>
+                  <TableRow key={`${issue.rowNo}-${issue.column}-${i}`} className="[&>td]:align-top" data-testid={`import-issue-${issue.rowNo}-${issue.column}`}>
+                    <TableCell className="tabular-nums">{issue.rowNo}</TableCell>
+                    <TableCell className="font-mono text-xs">{issue.column}</TableCell>
+                    <TableCell>{issue.message}</TableCell>
+                    <TableCell className="text-xs uppercase">{issue.severity === 'warning' ? 'Warning' : 'Blocked'}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           )}
 
           {shownRows === REPORT_LIMIT && batch.error_rows! + batch.warning_rows! > REPORT_LIMIT && (

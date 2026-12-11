@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import Link from '@/components/app-link';
 import { useState, useEffect, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -229,24 +230,24 @@ export function IssueTransferCertificate({
                             This student has {clearanceItems.length} unpaid challan(s). Clearance is required before TC release or provide an authorized principal override below:
                           </p>
                           <div className="rounded border bg-background overflow-hidden">
-                            <table className="w-full text-left text-xs">
-                              <thead className="bg-muted/50 border-b text-[11px] text-muted-foreground">
-                                <tr>
-                                  <th scope="col" className="p-1.5 font-medium">Challan / Item</th>
-                                  <th scope="col" className="p-1.5 font-medium">Amount</th>
-                                  <th scope="col" className="p-1.5 font-medium">Overdue</th>
-                                </tr>
-                              </thead>
-                              <tbody className="divide-y divide-border">
+                            <Table className="text-xs">
+                              <TableHeader className="text-[11px]">
+                                <TableRow>
+                                  <TableHead>Challan / Item</TableHead>
+                                  <TableHead>Amount</TableHead>
+                                  <TableHead>Overdue</TableHead>
+                                </TableRow>
+                              </TableHeader>
+                              <TableBody>
                                 {clearanceItems.map((item, idx) => (
-                                  <tr key={idx} className="text-foreground">
-                                    <td className="p-1.5">{item.description}</td>
-                                    <td className="p-1.5 font-mono font-medium">{formatPkr(item.amount * 100)}</td>
-                                    <td className="p-1.5 text-muted-foreground">{item.days_outstanding} day(s)</td>
-                                  </tr>
+                                  <TableRow key={idx} className="text-foreground">
+                                    <TableCell>{item.description}</TableCell>
+                                    <TableCell className="font-mono font-medium">{formatPkr(item.amount * 100)}</TableCell>
+                                    <TableCell className="text-muted-foreground">{item.days_outstanding} day(s)</TableCell>
+                                  </TableRow>
                                 ))}
-                              </tbody>
-                            </table>
+                              </TableBody>
+                            </Table>
                           </div>
                         </div>
                       </Alert>
@@ -373,30 +374,30 @@ export function IssueTransferCertificate({
           </p>
         ) : (
           <div className="overflow-x-auto rounded-lg border">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b bg-muted/50">
-                  <th scope="col" className="p-2 text-left font-medium">Serial</th>
-                  <th scope="col" className="p-2 text-left font-medium">Student</th>
-                  <th scope="col" className="p-2 text-left font-medium">Issued</th>
-                  <th scope="col" className="p-2 text-left font-medium">Status</th>
-                  <th scope="col" className="p-2 text-left font-medium">Document</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Serial</TableHead>
+                  <TableHead>Student</TableHead>
+                  <TableHead>Issued</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Document</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {issued.map((r) => (
-                  <tr key={r.id} className="border-b last:border-0" data-testid={`cert-issue-row-${r.serial_no}`}>
-                    <td className="p-2 font-mono">{r.serial_no}</td>
-                    <td className="p-2">
+                  <TableRow key={r.id} className="last:border-0" data-testid={`cert-issue-row-${r.serial_no}`}>
+                    <TableCell className="font-mono">{r.serial_no}</TableCell>
+                    <TableCell>
                       {r.student?.name_en}
                       <span className="ml-2 text-xs text-muted-foreground">{r.student?.gr_number}</span>
-                    </td>
-                    <td className="p-2">{formatDatePk(r.issued_at)}</td>
-                    <td className="p-2" data-testid={`cert-issue-status-${r.serial_no}`}>
+                    </TableCell>
+                    <TableCell>{formatDatePk(r.issued_at)}</TableCell>
+                    <TableCell data-testid={`cert-issue-status-${r.serial_no}`}>
                       {r.status}
                       {r.revoke_reason && <span className="ml-2 text-xs text-muted-foreground">{r.revoke_reason}</span>}
-                    </td>
-                    <td className="p-2">
+                    </TableCell>
+                    <TableCell>
                       {r.downloadUrl ? (
                         <a className="underline" href={r.downloadUrl} data-testid={`cert-issue-download-${r.serial_no}`}>
                           Download
@@ -404,11 +405,11 @@ export function IssueTransferCertificate({
                       ) : (
                         '—'
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
       </div>

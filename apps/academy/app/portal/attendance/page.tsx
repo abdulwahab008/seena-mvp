@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { NoChild } from '../no-child';
 import { childHref, pickChildFromAddress } from '@/lib/portal/children';
 import { rememberedChildId } from '@/lib/portal/children-server';
@@ -267,16 +268,16 @@ export default async function PortalAttendancePage({
                 </div>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full text-sm" data-testid="attendance-records-table">
-                    <thead>
-                      <tr className="border-b text-start text-xs font-medium text-muted-foreground">
-                        <th scope="col" className="pb-2 text-start">{t(lang, 'att.col.date')}</th>
-                        <th scope="col" className="pb-2 text-start">{t(lang, 'att.col.day')}</th>
-                        <th scope="col" className="pb-2 text-start">{t(lang, 'att.col.status')}</th>
-                        <th scope="col" className="pb-2 text-end">{t(lang, 'att.col.timeIn')}</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y">
+                  <Table data-testid="attendance-records-table">
+                    <TableHeader>
+                      <TableRow className="text-start">
+                        <TableHead className="text-start">{t(lang, 'att.col.date')}</TableHead>
+                        <TableHead className="text-start">{t(lang, 'att.col.day')}</TableHead>
+                        <TableHead className="text-start">{t(lang, 'att.col.status')}</TableHead>
+                        <TableHead className="text-end">{t(lang, 'att.col.timeIn')}</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {records.map((r) => {
                         const dateObj = new Date(`${r.attendance_date}T00:00:00`);
                         const dayName = dateObj.toLocaleDateString(localeFor(lang), { weekday: 'short' });
@@ -286,10 +287,10 @@ export default async function PortalAttendancePage({
                         };
 
                         return (
-                          <tr key={r.id} className="hover:bg-muted/40 transition-colors" data-testid={`attendance-row-${r.attendance_date}`}>
-                            <td className="py-2.5 font-medium">{r.attendance_date}</td>
-                            <td className="py-2.5 text-muted-foreground">{dayName}</td>
-                            <td className="py-2.5">
+                          <TableRow key={r.id} data-testid={`attendance-row-${r.attendance_date}`}>
+                            <TableCell className="font-medium">{r.attendance_date}</TableCell>
+                            <TableCell className="text-muted-foreground">{dayName}</TableCell>
+                            <TableCell>
                               <span
                                 className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${cfg.badgeClass}`}
                                 data-testid={`attendance-status-${r.attendance_date}`}
@@ -297,15 +298,15 @@ export default async function PortalAttendancePage({
                                 <span className={`h-1.5 w-1.5 rounded-full ${cfg.dotClass}`} />
                                 {tCode(lang, 'att.status', r.status)}
                               </span>
-                            </td>
-                            <td className="py-2.5 text-end font-mono text-xs text-muted-foreground">
+                            </TableCell>
+                            <TableCell className="text-end font-mono text-xs text-muted-foreground">
                               {r.arrival_time ?? '—'}
-                            </td>
-                          </tr>
+                            </TableCell>
+                          </TableRow>
                         );
                       })}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
               )}
             </CardContent>

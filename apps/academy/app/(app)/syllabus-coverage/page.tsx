@@ -1,3 +1,4 @@
+import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CoverageRow, type CoverageUnit } from './coverage-row';
@@ -110,23 +111,23 @@ export default async function SyllabusCoveragePage({ searchParams }: { searchPar
               <p className="text-sm text-muted-foreground">No syllabus has been defined for this class and subject yet.</p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead>
-                    <tr className="border-b text-muted-foreground">
-                      <th scope="col" className="py-1">Chapter</th>
-                      <th scope="col">Status</th>
-                      <th scope="col">Started</th>
-                      <th scope="col">Completed</th>
-                      <th scope="col">Periods used</th>
-                      <th scope="col" />
-                    </tr>
-                  </thead>
-                  <tbody>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Chapter</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Started</TableHead>
+                      <TableHead>Completed</TableHead>
+                      <TableHead>Periods used</TableHead>
+                      <TableHead />
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {units.map((u) => (
                       <CoverageRow key={`${u.unitId}-${u.status}-${u.completedOn}-${u.startedOn}`} sectionId={chosen.sectionId} subjectId={chosen.subjectId} unit={u} />
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
             )}
           </CardContent>

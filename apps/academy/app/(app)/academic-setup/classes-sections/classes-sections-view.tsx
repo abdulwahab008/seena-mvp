@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import * as React from 'react';
 import { toast } from 'sonner';
 import {
@@ -420,16 +421,16 @@ export function ClassesSectionsView({
                       </button>
                     </p>
                   ) : (
-                    <table className="w-full text-sm">
-                      <thead>
-                        <tr className="text-left text-xs text-muted-foreground">
-                          <th scope="col" className="pb-2 font-medium">Section</th>
-                          <th scope="col" className="pb-2 font-medium">Students</th>
-                          <th scope="col" className="pb-2 font-medium">Class teacher</th>
-                          <th scope="col" className="pb-2" />
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Section</TableHead>
+                          <TableHead>Students</TableHead>
+                          <TableHead>Class teacher</TableHead>
+                          <TableHead />
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
                         {classSections.map((sec) => {
                           const enrolled = studentCountMap[sec.id] ?? 0;
                           const capacity = sec.capacity || 40;
@@ -438,16 +439,16 @@ export function ClassesSectionsView({
                           const teacherName = teacherId ? staffMap[teacherId] : null;
 
                           return (
-                            <tr key={sec.id} data-testid={`section-card-${sec.name}`}>
-                              <td className="py-2.5 pr-3">
+                            <TableRow key={sec.id} data-testid={`section-card-${sec.name}`}>
+                              <TableCell>
                                 <span className="font-medium text-foreground">{sec.name}</span>
                                 {sec.shift === 'AFTERNOON' && <span className="ml-2 text-xs text-muted-foreground">Afternoon</span>}
                                 {sec.medium === 'URDU' && <span className="ml-2 text-xs text-muted-foreground">Urdu medium</span>}
                                 {sec.home_room_id && (
                                   <span className="ml-2 text-xs text-muted-foreground">Room {rooms.find((r) => r.id === sec.home_room_id)?.code}</span>
                                 )}
-                              </td>
-                              <td className="py-2.5 pr-3">
+                              </TableCell>
+                              <TableCell>
                                 <div className="flex items-center gap-2">
                                   <span className="tabular-nums">
                                     {enrolled} / {capacity}
@@ -460,15 +461,15 @@ export function ClassesSectionsView({
                                   </div>
                                   {occupancy >= 100 && <span className="text-xs text-destructive">Full</span>}
                                 </div>
-                              </td>
-                              <td className="py-2.5 pr-3">
+                              </TableCell>
+                              <TableCell>
                                 {teacherName ? (
                                   <span className="text-foreground">{teacherName}</span>
                                 ) : (
                                   <span className="text-muted-foreground">None yet</span>
                                 )}
-                              </td>
-                              <td className="py-2.5 text-right whitespace-nowrap">
+                              </TableCell>
+                              <TableCell className="text-right whitespace-nowrap">
                                 <Button
                                   size="sm"
                                   variant="ghost"
@@ -488,12 +489,12 @@ export function ClassesSectionsView({
                                   Seats
                                 </Button>
                                 <SectionActions section={sec} className={cl.name_en} rooms={rooms} />
-                              </td>
-                            </tr>
+                              </TableCell>
+                            </TableRow>
                           );
                         })}
-                      </tbody>
-                    </table>
+                      </TableBody>
+                    </Table>
                   )}
                 </CardContent>
               </Card>

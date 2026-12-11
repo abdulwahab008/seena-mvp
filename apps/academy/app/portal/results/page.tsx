@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { NoChild } from '../no-child';
 import { childHref, pickChildFromAddress } from '@/lib/portal/children';
 import { rememberedChildId } from '@/lib/portal/children-server';
@@ -177,28 +178,28 @@ export default async function PortalResultsPage({ searchParams }: { searchParams
               {result.exam_term_name ? t(lang, 'results.noneForTerm', { term: result.exam_term_name }) : t(lang, 'results.none')}.
             </p>
           ) : (
-            <table className="w-full text-sm" data-testid="portal-result-table">
-              <thead className="text-start text-muted-foreground">
-                <tr>
-                  <th scope="col" className="py-1 text-start">{t(lang, 'results.col.subject')}</th>
-                  <th scope="col" className="py-1 text-start">{t(lang, 'results.col.marks')}</th>
-                  <th scope="col" className="py-1 text-start">%</th>
-                  <th scope="col" className="py-1 text-start">{t(lang, 'results.col.grade')}</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table data-testid="portal-result-table">
+              <TableHeader className="text-start">
+                <TableRow>
+                  <TableHead className="text-start">{t(lang, 'results.col.subject')}</TableHead>
+                  <TableHead className="text-start">{t(lang, 'results.col.marks')}</TableHead>
+                  <TableHead className="text-start">%</TableHead>
+                  <TableHead className="text-start">{t(lang, 'results.col.grade')}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {result.subjects.map((s) => (
-                  <tr key={s.subject_name} data-testid={`portal-result-${s.subject_name}`}>
-                    <td className="py-1 font-medium">{s.subject_name}</td>
-                    <td className="py-1">
+                  <TableRow key={s.subject_name} data-testid={`portal-result-${s.subject_name}`}>
+                    <TableCell className="font-medium">{s.subject_name}</TableCell>
+                    <TableCell>
                       {s.obtained ?? '—'} / {s.max_marks ?? '—'}
-                    </td>
-                    <td className="py-1">{s.pct === null ? '—' : Number(s.pct).toFixed(2)}</td>
-                    <td className="py-1">{s.grade_label ?? '—'}</td>
-                  </tr>
+                    </TableCell>
+                    <TableCell>{s.pct === null ? '—' : Number(s.pct).toFixed(2)}</TableCell>
+                    <TableCell>{s.grade_label ?? '—'}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           )}
         </>
       )}

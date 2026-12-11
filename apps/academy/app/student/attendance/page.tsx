@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -102,35 +103,35 @@ export default async function StudentAttendancePage() {
         </div>
       ) : (
         <div className="overflow-hidden rounded-lg border bg-card shadow-sm">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b bg-muted/50 text-left">
-                <th scope="col" className="p-3 font-semibold text-muted-foreground">Date</th>
-                <th scope="col" className="p-3 font-semibold text-muted-foreground">Status</th>
-                <th scope="col" className="p-3 font-semibold text-muted-foreground">Arrival</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Date</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Arrival</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {days.map((record) => {
                 const cfg = STATUS_CONFIG[record.status] ?? STATUS_CONFIG.present!;
                 const Icon = cfg.icon;
                 return (
-                  <tr key={record.id} className="border-b last:border-b-0 hover:bg-muted/20">
-                    <td className="p-3 font-medium">{record.attendance_date}</td>
-                    <td className="p-3">
+                  <TableRow key={record.id} className="last:border-b-0">
+                    <TableCell className="font-medium">{record.attendance_date}</TableCell>
+                    <TableCell>
                       <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${cfg.badgeClass}`}>
                         <Icon className="h-3 w-3" />
                         {cfg.label}
                       </span>
-                    </td>
-                    <td className="p-3 text-muted-foreground">
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
                       {record.arrival_time ? record.arrival_time.slice(0, 5) : '—'}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
     </div>

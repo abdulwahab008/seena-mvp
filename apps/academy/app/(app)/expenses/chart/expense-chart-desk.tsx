@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { pkr } from '@/lib/rpc-action';
 import {
   useActionState,
@@ -134,12 +135,11 @@ function HeadRow({
 
   return (
     <>
-      <tr
-        className={`border-b hover:bg-muted/40 transition-colors ${!node.is_active ? 'opacity-50' : ''}`}
-        data-testid={`head-row-${node.code}`}
-      >
+      <TableRow
+        className={node.is_active ? undefined : 'opacity-50'}
+        data-testid={`head-row-${node.code}`}>
         {/* Indent + expand toggle */}
-        <td className="py-2 px-3 text-sm font-mono">
+        <TableCell className="text-sm font-mono">
           <div className="flex items-center gap-1" style={{ paddingLeft: depth * 20 }}>
             {node.children.length > 0 ? (
               <button
@@ -154,8 +154,8 @@ function HeadRow({
             )}
             <span className="font-semibold">{node.code}</span>
           </div>
-        </td>
-        <td className="py-2 px-3 text-sm">
+        </TableCell>
+        <TableCell className="text-sm">
           <div>
             <span>{node.name_en}</span>
             {node.name_ur && (
@@ -164,54 +164,53 @@ function HeadRow({
               </span>
             )}
           </div>
-        </td>
-        <td className="py-2 px-3">
+        </TableCell>
+        <TableCell>
           <LevelBadge level={node.level} />
-        </td>
-        <td className="py-2 px-3 text-sm">
+        </TableCell>
+        <TableCell className="text-sm">
           {node.is_leaf ? (
             <span className="text-success text-xs font-medium">Leaf</span>
           ) : (
             <span className="text-muted-foreground text-xs">Group</span>
           )}
-        </td>
-        <td className="py-2 px-3 text-sm">
+        </TableCell>
+        <TableCell className="text-sm">
           {node.requires_approval && (
             <span className="rounded bg-warning-muted text-foreground px-1.5 py-0.5 text-xs">
               Needs approval
             </span>
           )}
-        </td>
+        </TableCell>
         {/* Budget column */}
-        <td className="py-2 px-3 text-sm text-right font-mono">
+        <TableCell className="text-sm text-right font-mono">
           {node.budget_paisa !== null ? formatPKR(node.budget_paisa) : '—'}
-        </td>
+        </TableCell>
         {/* Actual spend */}
-        <td className="py-2 px-3 text-sm text-right font-mono">
+        <TableCell className="text-sm text-right font-mono">
           {node.actual_paisa !== null ? formatPKR(node.actual_paisa) : '—'}
-        </td>
+        </TableCell>
         {/* Remaining */}
-        <td
-          className={`py-2 px-3 text-sm text-right font-mono ${node.is_overspent ? 'text-destructive font-semibold' : ''}`}
-        >
+        <TableCell
+          className={`text-right font-mono ${node.is_overspent ? 'font-semibold text-destructive' : ''}`}>
           {node.remaining_paisa !== null ? formatPKR(node.remaining_paisa) : '—'}
           {node.is_overspent && (
             <span className="ml-1 rounded bg-destructive-muted text-destructive px-1 py-0.5 text-xs">
               Over!
             </span>
           )}
-        </td>
+        </TableCell>
         {/* Progress bar */}
-        <td className="py-2 px-3">
+        <TableCell>
           <SpendBar
             actual={node.actual_paisa}
             budget={node.budget_paisa}
             isOverspent={node.is_overspent}
           />
-        </td>
+        </TableCell>
         {/* Actions */}
         {canEdit && (
-          <td className="py-2 px-3 text-right">
+          <TableCell className="text-right">
             <div className="flex gap-1 justify-end">
               <Button
                 variant="outline"
@@ -230,9 +229,9 @@ function HeadRow({
                 Edit
               </Button>
             </div>
-          </td>
+          </TableCell>
         )}
-      </tr>
+      </TableRow>
       {open &&
         node.children.map((child) => (
           <HeadRow
@@ -665,24 +664,24 @@ export function ExpenseChartDesk({
         </div>
       ) : (
         <div className="overflow-x-auto rounded-lg border">
-          <table className="w-full text-sm" data-testid="expense-chart-table">
-            <thead className="bg-muted/50">
-              <tr>
-                <th scope="col" className="py-2 px-3 text-left font-medium text-muted-foreground">Code</th>
-                <th scope="col" className="py-2 px-3 text-left font-medium text-muted-foreground">Name</th>
-                <th scope="col" className="py-2 px-3 text-left font-medium text-muted-foreground">Level</th>
-                <th scope="col" className="py-2 px-3 text-left font-medium text-muted-foreground">Type</th>
-                <th scope="col" className="py-2 px-3 text-left font-medium text-muted-foreground">Flags</th>
-                <th scope="col" className="py-2 px-3 text-right font-medium text-muted-foreground">Budget</th>
-                <th scope="col" className="py-2 px-3 text-right font-medium text-muted-foreground">Actual</th>
-                <th scope="col" className="py-2 px-3 text-right font-medium text-muted-foreground">Remaining</th>
-                <th scope="col" className="py-2 px-3 text-left font-medium text-muted-foreground">Progress</th>
+          <Table compact data-testid="expense-chart-table">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Code</TableHead>
+                <TableHead>Name</TableHead>
+                <TableHead>Level</TableHead>
+                <TableHead>Type</TableHead>
+                <TableHead>Flags</TableHead>
+                <TableHead className="text-right">Budget</TableHead>
+                <TableHead className="text-right">Actual</TableHead>
+                <TableHead className="text-right">Remaining</TableHead>
+                <TableHead>Progress</TableHead>
                 {canEdit && (
-                  <th scope="col" className="py-2 px-3 text-right font-medium text-muted-foreground">Actions</th>
+                  <TableHead className="text-right">Actions</TableHead>
                 )}
-              </tr>
-            </thead>
-            <tbody>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {tree.map((node) => (
                 <HeadRow
                   key={node.id}
@@ -697,8 +696,8 @@ export function ExpenseChartDesk({
                   onEdit={setEditHead}
                 />
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 

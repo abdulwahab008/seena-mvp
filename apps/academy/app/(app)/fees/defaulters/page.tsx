@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { formatPkrCompact } from '@/lib/format-money';
@@ -122,53 +123,53 @@ export default async function DefaultersPage({ searchParams }: { searchParams: P
         <EmptyState title="No defaulters match" description="Nothing is overdue for this filter." />
       ) : (
         <div className="overflow-x-auto rounded-md border" data-testid="defaulter-table">
-          <table className="w-full min-w-[900px] text-sm">
-            <thead className="bg-muted/50 text-left">
-              <tr>
-                <th scope="col" className="p-2" aria-sort={ariaSort(sort, 'gr')}>
+          <Table className="min-w-[900px]">
+            <TableHeader>
+              <TableRow>
+                <TableHead aria-sort={ariaSort(sort, 'gr')}>
                   <SortLink label="GR" column="gr" sort={sort} href={sortHref} />
-                </th>
-                <th scope="col" className="p-2" aria-sort={ariaSort(sort, 'student')}>
+                </TableHead>
+                <TableHead aria-sort={ariaSort(sort, 'student')}>
                   <SortLink label="Student" column="student" sort={sort} href={sortHref} />
-                </th>
-                <th scope="col" className="p-2" aria-sort={ariaSort(sort, 'outstanding')}>
+                </TableHead>
+                <TableHead aria-sort={ariaSort(sort, 'outstanding')}>
                   <SortLink label="Outstanding" column="outstanding" sort={sort} href={sortHref} firstDir="desc" />
-                </th>
-                <th scope="col" className="p-2" aria-sort={ariaSort(sort, 'due')}>
+                </TableHead>
+                <TableHead aria-sort={ariaSort(sort, 'due')}>
                   <SortLink label="Oldest due" column="due" sort={sort} href={sortHref} />
-                </th>
-                <th scope="col" className="p-2" aria-sort={ariaSort(sort, 'days')}>
+                </TableHead>
+                <TableHead aria-sort={ariaSort(sort, 'days')}>
                   <SortLink label="Days" column="days" sort={sort} href={sortHref} firstDir="desc" />
-                </th>
-                <th scope="col" className="p-2">Bucket</th>
-                <th scope="col" className="p-2">Guardian</th>
-                <th scope="col" className="p-2" />
-              </tr>
-            </thead>
-            <tbody>
+                </TableHead>
+                <TableHead>Bucket</TableHead>
+                <TableHead>Guardian</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {(rows ?? []).map((r) => (
-                <tr key={r.enrolment_id} className="border-t" data-testid="defaulter-row">
-                  <td className="p-2">{r.gr_number}</td>
-                  <td className="p-2">
+                <TableRow key={r.enrolment_id} data-testid="defaulter-row">
+                  <TableCell>{r.gr_number}</TableCell>
+                  <TableCell>
                     {r.student_name} {r.has_active_concession && <Badge variant="info">hardship concession</Badge>}
-                  </td>
-                  <td className="p-2">{formatPkrCompact(Number(r.outstanding_paisa))}</td>
-                  <td className="p-2">{r.oldest_due_date}</td>
-                  <td className="p-2">{r.days_overdue}</td>
-                  <td className="p-2">{r.bucket}</td>
-                  <td className="p-2">{r.guardian_phone ?? '—'}</td>
-                  <td className="p-2">
+                  </TableCell>
+                  <TableCell>{formatPkrCompact(Number(r.outstanding_paisa))}</TableCell>
+                  <TableCell>{r.oldest_due_date}</TableCell>
+                  <TableCell>{r.days_overdue}</TableCell>
+                  <TableCell>{r.bucket}</TableCell>
+                  <TableCell>{r.guardian_phone ?? '—'}</TableCell>
+                  <TableCell>
                     {r.enrolment_id && (
                       <div className="flex gap-1">
                         <PromiseButton enrolmentId={r.enrolment_id} studentName={r.student_name ?? ''} outstandingRupees={Math.round(Number(r.outstanding_paisa) / 100)} />
                         {canWriteOff && <WriteOffButton enrolmentId={r.enrolment_id} studentName={r.student_name ?? ''} outstandingRupees={Math.round(Number(r.outstanding_paisa) / 100)} />}
                       </div>
                     )}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 

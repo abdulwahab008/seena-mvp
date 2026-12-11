@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { supabaseServer } from '@/lib/supabase/server';
 import { getLang } from '@/lib/i18n/server';
 import { t, type MessageKey } from '@/lib/i18n/messages';
@@ -62,33 +63,33 @@ export default async function PortalHostelPage() {
               <p className="text-xs text-muted-foreground" data-testid="menu-published">
                 {t(lang, 'hostel.published', { when: new Date(publishedAt!).toLocaleString(lang === 'ur' ? 'ur-PK-u-nu-latn' : 'en-GB', { timeZone: 'Asia/Karachi' }) })}
               </p>
-              <table className="w-full">
-                <thead>
-                  <tr>
-                    <th scope="col" />
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead />
                     {meals.map((m) => (
-                      <th scope="col" key={m} className="text-start">
+                      <TableHead key={m} className="text-start">
                         {t(lang, `hostel.${m}` as MessageKey)}
-                      </th>
+                      </TableHead>
                     ))}
-                  </tr>
-                </thead>
-                <tbody>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {[1, 2, 3, 4, 5, 6, 7].map((d) => (
-                    <tr key={d} className="border-t align-top">
-                      <td className="py-1 pe-2 font-medium">{t(lang, `hostel.day${d}` as MessageKey)}</td>
+                    <TableRow key={d} className="[&>td]:align-top">
+                      <TableCell className="font-medium">{t(lang, `hostel.day${d}` as MessageKey)}</TableCell>
                       {meals.map((m) => {
                         const s = slots.find((x) => x.day_of_week === d && x.meal === m);
                         return (
-                          <td key={m} data-testid="menu-slot">
+                          <TableCell key={m} data-testid="menu-slot">
                             {s ? text(s) : '-'}
-                          </td>
+                          </TableCell>
                         );
                       })}
-                    </tr>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </>
           )}
         </CardContent>

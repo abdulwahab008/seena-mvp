@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { supabaseServer } from '@/lib/supabase/server';
 import { allRowsFor } from '@/lib/supabase/all-rows';
 import { Badge } from '@/components/ui/badge';
@@ -80,37 +81,37 @@ export default async function PtmPage() {
                 {e.booking_opens_at ? `Booking opens ${fmt(e.booking_opens_at)}. ` : ''}Booking closes {fmt(e.booking_cutoff_at)}. {e.slot_minutes}-minute slots.
               </p>
               <SlotsForm eventId={e.id} teachers={teachers} />
-              <table className="w-full text-left" data-testid="ptm-bookings">
-                <thead>
-                  <tr className="border-b text-muted-foreground">
-                    <th scope="col" className="py-1">Time</th>
-                    <th scope="col">Teacher</th>
-                    <th scope="col">Student</th>
-                    <th scope="col">Parent</th>
-                  </tr>
-                </thead>
-                <tbody>
+              <Table data-testid="ptm-bookings">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Time</TableHead>
+                    <TableHead>Teacher</TableHead>
+                    <TableHead>Student</TableHead>
+                    <TableHead>Parent</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {eventBookings.length === 0 && (
-                    <tr>
-                      <td colSpan={4} className="py-2 text-muted-foreground">
+                    <TableRow>
+                      <TableCell colSpan={4} className="py-2 text-muted-foreground">
                         No bookings yet.
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   )}
                   {[...eventBookings]
                     .sort((a, b) => (one(a.slot)?.starts_at ?? '').localeCompare(one(b.slot)?.starts_at ?? ''))
                     .map((b) => (
-                      <tr key={b.id} className="border-b" data-testid="ptm-booking-row">
-                        <td className="py-1">{one(b.slot)?.starts_at ? fmt(one(b.slot)!.starts_at) : ''}</td>
-                        <td>{one(b.teacher)?.full_name}</td>
-                        <td>
+                      <TableRow key={b.id} data-testid="ptm-booking-row">
+                        <TableCell>{one(b.slot)?.starts_at ? fmt(one(b.slot)!.starts_at) : ''}</TableCell>
+                        <TableCell>{one(b.teacher)?.full_name}</TableCell>
+                        <TableCell>
                           {one(b.student)?.name_en} ({one(b.student)?.gr_number})
-                        </td>
-                        <td>{one(b.guardian)?.name_en}</td>
-                      </tr>
+                        </TableCell>
+                        <TableCell>{one(b.guardian)?.name_en}</TableCell>
+                      </TableRow>
                     ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </CardContent>
           </Card>
         );

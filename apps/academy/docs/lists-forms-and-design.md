@@ -328,14 +328,18 @@ the printed thermal receipt and the branding preview, and `bg-black/50` dims beh
   Messages under fields are in the react-hook-form forms and the Add staff dialog; `SpecForm`
   and `ActionForm` show the server's one message under the form.
 - Files that build their own `<table>` instead of `components/ui/table.tsx`: 126 at the audit,
-  69 now. Payroll, Communication, Staff, Transport, Hostel, Library, Inventory and Assets have
-  been moved over, and `lib/design-rules.test.ts` keeps a hand-built table out of them (the
-  weekly mess menu and the printed route sheet keep their own markup). Moving a screen is
-  mechanical: `table`, `thead`, `tbody`, `tfoot`, `tr`, `th`, `td` become `Table`,
-  `TableHeader`, `TableBody`, `TableFooter`, `TableRow`, `TableHead`, `TableCell`; drop the
-  classes the components already set (padding on cells, the header row's small capitals and
-  muted text, row borders and hover, `scope="col"`), keep the rest (alignment, colours, widths,
-  a highlight on a body row; a row's own `align-top` becomes `[&>td]:align-top`, as the cell
-  sets its own), and keep the vertical padding of a full-width message cell (`colSpan`). Then
-  add the area to the test. Grids that are not lists (the timetable, the mark sheet, the periods
-  table, calendars) and printed sheets keep their own markup.
+  29 now: the 20 in Exams, still to be moved, and 9 that are not lists and keep their own markup
+  on purpose (the timetable, the periods table, the weekly mess menu, the homework load
+  calendar, the teacher's week, the section week, the printed route sheet, the parent's challan
+  slip and the small table under the subject trend chart). `lib/design-rules.test.ts` fails on a
+  hand-built table anywhere else and names these files. Moving a screen is mechanical: `table`,
+  `thead`, `tbody`, `tfoot`, `tr`, `th`, `td` become `Table`, `TableHeader`, `TableBody`,
+  `TableFooter`, `TableRow`, `TableHead`, `TableCell`; drop the classes the components already
+  set (padding on cells, the header row's small capitals and muted text, row borders and hover,
+  `scope="col"`), keep the rest (alignment, colours, widths, a highlight on a body row; a row's
+  own `align-top` becomes `[&>td]:align-top`, as the cell sets its own), keep the vertical
+  padding of a full-width message cell (`colSpan`), and put a row of buttons in a `div` inside
+  the cell rather than making the cell itself `flex`. A wide list (ten columns or more) takes
+  `<Table compact>`, with tighter cells, so it fits a laptop screen without scrolling sideways
+  (the expense chart does). On a phone every table's cells are 8px at the sides instead of 16px,
+  so a four-column list in the parent portal fits.

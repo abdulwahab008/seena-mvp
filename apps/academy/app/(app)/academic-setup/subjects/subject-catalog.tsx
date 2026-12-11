@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useState, useMemo, useTransition } from 'react';
 import Link from '@/components/app-link';
 import { toast } from 'sonner';
@@ -119,38 +120,34 @@ export function SubjectCatalog({
 
       {/* Subjects Table */}
       <div className="rounded-lg border bg-card overflow-hidden">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b text-left text-xs font-medium text-muted-foreground">
-              <th scope="col" className="py-3 px-4">Subject</th>
-              <th scope="col" className="py-3 px-4">Code</th>
-              <th scope="col" className="py-3 px-4">Type</th>
-              <th scope="col" className="py-3 px-4">In exams</th>
-              {canManage && <th scope="col" className="py-3 px-4 text-right">Actions</th>}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border/60">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Subject</TableHead>
+              <TableHead>Code</TableHead>
+              <TableHead>Type</TableHead>
+              <TableHead>In exams</TableHead>
+              {canManage && <TableHead className="text-right">Actions</TableHead>}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {filtered.map((s) => (
-              <tr
-                key={s.id}
-                data-testid={`subject-row-${s.code}`}
-                className="hover:bg-muted/20 transition-colors"
-              >
-                <td className="py-3 px-4 font-medium text-foreground">
+              <TableRow key={s.id} data-testid={`subject-row-${s.code}`}>
+                <TableCell className="font-medium text-foreground">
                   {s.name_en}
                   {!s.is_active && <span className="ml-2 text-xs font-normal text-muted-foreground">(not in use)</span>}
-                </td>
-                <td className="py-3 px-4 font-mono text-xs text-muted-foreground">{s.code}</td>
+                </TableCell>
+                <TableCell className="font-mono text-xs text-muted-foreground">{s.code}</TableCell>
 
-                <td className="py-3 px-4 text-muted-foreground">{TYPE_LABELS[s.subject_type] ?? s.subject_type}</td>
+                <TableCell className="text-muted-foreground">{TYPE_LABELS[s.subject_type] ?? s.subject_type}</TableCell>
 
-                <td className="py-3 px-4 text-muted-foreground">
+                <TableCell className="text-muted-foreground">
                   {s.is_examinable ? `Yes, out of ${s.default_max_marks ?? 100}` : 'No'}
-                </td>
+                </TableCell>
 
                 {/* Actions */}
                 {canManage && (
-                  <td className="py-3 px-4 text-right">
+                  <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-1.5">
                       <Button
                         type="button"
@@ -182,17 +179,16 @@ export function SubjectCatalog({
                         {s.is_active ? 'Stop using' : 'Use again'}
                       </Button>
                     </div>
-                  </td>
+                  </TableCell>
                 )}
-              </tr>
+              </TableRow>
             ))}
 
             {filtered.length === 0 && (
-              <tr>
-                <td
+              <TableRow>
+                <TableCell
                   colSpan={canManage ? 5 : 4}
-                  className="py-10 text-center text-muted-foreground text-sm"
-                >
+                  className="py-10 text-center text-muted-foreground text-sm">
                   {subjects.length === 0 ? (
                     <>
                       No subjects yet. Use Add Subject, or add the common ones in one click on{' '}
@@ -204,11 +200,11 @@ export function SubjectCatalog({
                   ) : (
                     'No subjects match your search.'
                   )}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
       {/* In-app Modal */}

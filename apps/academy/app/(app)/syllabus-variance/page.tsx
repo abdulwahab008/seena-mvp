@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -88,43 +89,43 @@ export default async function SyllabusVariancePage({ searchParams }: { searchPar
           <CardTitle className="text-base">Class-subject grid ({rows.length})</CardTitle>
         </CardHeader>
         <CardContent className="overflow-x-auto">
-          <table className="w-full text-left text-sm" data-testid="variance-grid">
-            <thead>
-              <tr className="border-b text-muted-foreground">
-                <th scope="col" className="py-1">Class</th>
-                <th scope="col">Subject</th>
-                <th scope="col">Expected</th>
-                <th scope="col">Actual</th>
-                <th scope="col">Variance</th>
-                <th scope="col">Status</th>
-                <th scope="col" />
-              </tr>
-            </thead>
-            <tbody>
+          <Table data-testid="variance-grid">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Class</TableHead>
+                <TableHead>Subject</TableHead>
+                <TableHead>Expected</TableHead>
+                <TableHead>Actual</TableHead>
+                <TableHead>Variance</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {rows.length === 0 && (
-                <tr>
-                  <td colSpan={7} className="py-2 text-muted-foreground">
+                <TableRow>
+                  <TableCell colSpan={7} className="py-2 text-muted-foreground">
                     No syllabus pairs yet. Define a syllabus, then refresh.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               )}
               {rows.map((r) => (
-                <tr key={`${r.section_id}-${r.subject_id}`} className="border-b" data-testid="variance-row">
-                  <td className="py-2">
+                <TableRow key={`${r.section_id}-${r.subject_id}`} data-testid="variance-row">
+                  <TableCell>
                     {r.class_name} {r.section_name}
-                  </td>
-                  <td>{r.subject_name}</td>
-                  <td>{r.expected_pct === null ? '—' : `${r.expected_pct}%`}</td>
-                  <td>{r.actual_pct}%</td>
-                  <td>{r.variance_pct === null ? '—' : r.variance_pct}</td>
-                  <td>
+                  </TableCell>
+                  <TableCell>{r.subject_name}</TableCell>
+                  <TableCell>{r.expected_pct === null ? '—' : `${r.expected_pct}%`}</TableCell>
+                  <TableCell>{r.actual_pct}%</TableCell>
+                  <TableCell>{r.variance_pct === null ? '—' : r.variance_pct}</TableCell>
+                  <TableCell>
                     <Badge variant={r.classification === 'behind' ? 'destructive' : r.classification === 'on_track' ? 'success' : 'outline'}>{LABEL[r.classification ?? ''] ?? r.classification}</Badge>
-                  </td>
-                  <td>{r.classification === 'behind' && <AckControl sectionId={r.section_id!} subjectId={r.subject_id!} reason={r.ack_reason} />}</td>
-                </tr>
+                  </TableCell>
+                  <TableCell>{r.classification === 'behind' && <AckControl sectionId={r.section_id!} subjectId={r.subject_id!} reason={r.ack_reason} />}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
     </div>

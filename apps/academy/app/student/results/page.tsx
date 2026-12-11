@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Award, CheckCircle2, XCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -97,30 +98,30 @@ export default async function StudentResultsPage() {
         </div>
       ) : (
         <div className="overflow-hidden rounded-lg border bg-card shadow-sm">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b bg-muted/50 text-left">
-                <th scope="col" className="p-3 font-semibold text-muted-foreground">Term</th>
-                <th scope="col" className="p-3 font-semibold text-muted-foreground">Subject</th>
-                <th scope="col" className="p-3 font-semibold text-muted-foreground text-center">Marks Obtained</th>
-                <th scope="col" className="p-3 font-semibold text-muted-foreground text-center">Max Marks</th>
-                <th scope="col" className="p-3 font-semibold text-muted-foreground text-center">Percentage</th>
-                <th scope="col" className="p-3 font-semibold text-muted-foreground text-center">Status</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Term</TableHead>
+                <TableHead>Subject</TableHead>
+                <TableHead className="text-center">Marks Obtained</TableHead>
+                <TableHead className="text-center">Max Marks</TableHead>
+                <TableHead className="text-center">Percentage</TableHead>
+                <TableHead className="text-center">Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {results.map((r) => {
                 const term = Array.isArray(r.exam_term) ? r.exam_term[0] : r.exam_term;
                 const subject = Array.isArray(r.subject) ? r.subject[0] : r.subject;
                 const pct = r.max_marks && r.max_marks > 0 ? Math.round(((r.obtained ?? 0) / r.max_marks) * 100) : 0;
                 return (
-                  <tr key={r.id} className="border-b last:border-b-0 hover:bg-muted/20">
-                    <td className="p-3 font-medium text-muted-foreground">{term?.name ?? '—'}</td>
-                    <td className="p-3 font-semibold text-foreground">{subject?.name_en ?? '—'}</td>
-                    <td className="p-3 text-center font-bold">{r.obtained}</td>
-                    <td className="p-3 text-center text-muted-foreground">{r.max_marks}</td>
-                    <td className="p-3 text-center font-medium">{pct}%</td>
-                    <td className="p-3 text-center">
+                  <TableRow key={r.id} className="last:border-b-0">
+                    <TableCell className="font-medium text-muted-foreground">{term?.name ?? '—'}</TableCell>
+                    <TableCell className="font-semibold text-foreground">{subject?.name_en ?? '—'}</TableCell>
+                    <TableCell className="text-center font-bold">{r.obtained}</TableCell>
+                    <TableCell className="text-center text-muted-foreground">{r.max_marks}</TableCell>
+                    <TableCell className="text-center font-medium">{pct}%</TableCell>
+                    <TableCell className="text-center">
                       {r.is_pass ? (
                         <Badge variant="outline" className="border-success/30 text-success bg-success-muted ">
                           <CheckCircle2 className="mr-1 h-3 w-3" /> Pass
@@ -130,12 +131,12 @@ export default async function StudentResultsPage() {
                           <XCircle className="mr-1 h-3 w-3" /> Fail
                         </Badge>
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
     </div>

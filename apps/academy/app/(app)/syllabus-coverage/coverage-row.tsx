@@ -1,5 +1,6 @@
 'use client';
 
+import { TableCell, TableRow } from '@/components/ui/table';
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { saveCoverage } from './actions';
@@ -44,29 +45,29 @@ export function CoverageRow({ sectionId, subjectId, unit }: { sectionId: string;
     });
 
   return (
-    <tr className="border-b align-top" data-testid="coverage-row">
-      <td className="py-2 pr-2">
+    <TableRow className="[&>td]:align-top" data-testid="coverage-row">
+      <TableCell>
         {unit.sequence}. {unit.title}
         <span className="block text-xs text-muted-foreground">{unit.plannedPeriods} planned periods</span>
         {unit.inferred && <span className="block text-xs text-muted-foreground">start date inferred</span>}
-      </td>
-      <td className="pr-2">
+      </TableCell>
+      <TableCell>
         <select aria-label={`Status of ${unit.title}`} value={status} onChange={(e) => setStatus(e.target.value as CoverageUnit['status'])} className="h-9 rounded-md border bg-background px-2">
           <option value="not_started">Not started</option>
           <option value="in_progress">In progress</option>
           <option value="completed">Completed</option>
         </select>
-      </td>
-      <td className="pr-2">
+      </TableCell>
+      <TableCell>
         <DatePicker aria-label={`Started on for ${unit.title}`} value={startedOn} disabled={status === 'not_started'} onChange={setStartedOn} className="w-44" />
-      </td>
-      <td className="pr-2">
+      </TableCell>
+      <TableCell>
         <DatePicker aria-label={`Completed on for ${unit.title}`} value={completedOn} disabled={status !== 'completed'} onChange={setCompletedOn} className="w-44" />
-      </td>
-      <td className="pr-2">
+      </TableCell>
+      <TableCell>
         <input type="number" min={0} aria-label={`Periods used for ${unit.title}`} value={periods} onChange={(e) => setPeriods(e.target.value)} className="h-9 w-20 rounded-md border bg-background px-2" />
-      </td>
-      <td>
+      </TableCell>
+      <TableCell>
         <Button size="sm" disabled={pending} onClick={save} data-testid="save-coverage">
           Save
         </Button>
@@ -75,7 +76,7 @@ export function CoverageRow({ sectionId, subjectId, unit }: { sectionId: string;
             {error}
           </p>
         )}
-      </td>
-    </tr>
+      </TableCell>
+    </TableRow>
   );
 }

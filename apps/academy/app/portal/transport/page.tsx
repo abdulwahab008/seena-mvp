@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { supabaseServer } from '@/lib/supabase/server';
 import { getLang } from '@/lib/i18n/server';
 import { t } from '@/lib/i18n/messages';
@@ -82,29 +83,29 @@ export default async function PortalTransportPage() {
                   </li>
                 ))}
               </ul>
-              <table className="w-full">
-                <thead>
-                  <tr className="text-start text-muted-foreground">
-                    <th scope="col" className="py-1 text-start">#</th>
-                    <th scope="col" className="text-start">{t(lang, 'transport.stop')}</th>
-                    <th scope="col" className="text-start">{t(lang, 'transport.pickup')}</th>
-                    <th scope="col" className="text-start">{t(lang, 'transport.drop')}</th>
-                  </tr>
-                </thead>
-                <tbody>
+              <Table>
+                <TableHeader>
+                  <TableRow className="text-start">
+                    <TableHead className="text-start">#</TableHead>
+                    <TableHead className="text-start">{t(lang, 'transport.stop')}</TableHead>
+                    <TableHead className="text-start">{t(lang, 'transport.pickup')}</TableHead>
+                    <TableHead className="text-start">{t(lang, 'transport.drop')}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {routeStops.map((s) => (
-                    <tr key={s.stop_id} className={`border-t ${s.stop_id === a.pickup_stop_id ? 'bg-muted/50 font-medium' : ''}`} data-testid="portal-stop-row">
-                      <td className="py-1">{s.seq}</td>
-                      <td>
+                    <TableRow key={s.stop_id} className={s.stop_id === a.pickup_stop_id ? 'bg-muted/50 font-medium' : undefined} data-testid="portal-stop-row">
+                      <TableCell>{s.seq}</TableCell>
+                      <TableCell>
                         {stopName(s)}
                         {s.stop_id === a.pickup_stop_id && <span className="ms-2 text-xs text-muted-foreground">{t(lang, 'transport.yourStop')}</span>}
-                      </td>
-                      <td>{hhmm(s.pickup_time)}</td>
-                      <td>{hhmm(s.drop_time)}</td>
-                    </tr>
+                      </TableCell>
+                      <TableCell>{hhmm(s.pickup_time)}</TableCell>
+                      <TableCell>{hhmm(s.drop_time)}</TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </CardContent>
           </Card>
         );
