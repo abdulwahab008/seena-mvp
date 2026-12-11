@@ -62,7 +62,8 @@ const sortHref = (order: string) => listHref('/students', sp, { sort: order, pag
 
 Sortable today: Students (name, father name, GR number), Fee defaulters (GR, student,
 outstanding, oldest due, days), Challans on `/fees/challans` (newest, challan number, month,
-due date, amount, status) and the report audit trail (when, report, rows). A list drawn as cards, not a table, puts the `<SortLink>`s in a
+due date, amount, status), the report audit trail (when, report, rows) and Alumni (name, GR
+number). A list drawn as cards, not a table, puts the `<SortLink>`s in a
 "Sort by" row above the cards (`challan-list.tsx`).
 
 Finding a row by a student's name on a list of something else (a challan, a receipt): filter
@@ -96,7 +97,7 @@ be replaced with `hint="…"` where it does not fit: a queue that empties as it 
 rest appear here as these are done."), a list with a date filter ("Choose a shorter span of
 dates to see the others."), a picker with another way in.
 
-Every page that reads 100 rows or more with a fixed limit carries the note (44 pages), and
+Every page that reads 100 rows or more with a fixed limit carries the note (42 pages), and
 `lib/design-rules.test.ts` fails, naming the page, when one does not. Where the rows are worked
 on after they are read (counted, filtered, turned into a roster), the note says what was worked
 out from them.
@@ -107,7 +108,7 @@ the end with `allRows()` ([long-lists.md](long-lists.md), which also covers the 
 ones among them, so the oldest debt was the first to drop out of sight. It now reads them all.
 So is a report that adds its rows up: the stock movement report's In and Out totals were sums
 over the newest 500 movements, and it now reads the whole period it shows. A long list someone
-browses (challans, the report audit trail) is paged with `<Pager>` instead, and no longer needs
+browses (challans, the report audit trail, alumni, open library loans) is paged with `<Pager>` instead, and no longer needs
 the note.
 
 ## Forms

@@ -7,15 +7,18 @@ import { ReturnDesk } from './return-desk';
 import { RenewButton } from '../reservations/reservation-forms';
 import { RemindOverdueButton } from './remind-overdue-button';
 import { pickActiveCampus } from '@/lib/campus-context';
-import { LatestOnlyNote } from '@/components/ui/latest-only-note';
+import { Pager } from '@/components/ui/list-controls';
+import { pageWindow } from '@/lib/list-controls';
 import { frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Circulation desk' };
 
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 const todayIso = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
+const PAGE_SIZE = 50;
 
-export default async function LibraryCirculationPage() {
+export default async function LibraryCirculationPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const sp = await searchParams;
   const { supabase, isStaff } = await libraryViewer();
   if (!isStaff) {
     return (
@@ -25,22 +28,30 @@ export default async function LibraryCirculationPage() {
     );
   }
 
-  const { data: loans } = await supabase
-    .from('library_loan')
-    .select('id, borrower_id, borrower_role, issued_at, due_on, copy:copy_id(accession_no, title:title_id(title))')
-    .is('returned_at', null)
-    .order('due_on')
-    .limit(200);
+  // Audit UX-07: every open loan, soonest due first, a page at a time; the heading counts all of
+  // them and the overdue reminder looks at all of them, not at the first 200.
+  const today = todayIso();
+  const requestedPage = Number(sp.page) || 1;
+  const from = (Math.max(1, requestedPage) - 1) * PAGE_SIZE;
+  const [{ data: loans, count }, { count: overdue }] = await Promise.all([
+    supabase
+      .from('library_loan')
+      .select('id, borrower_id, borrower_role, issued_at, due_on, copy:copy_id(accession_no, title:title_id(title))', { count: 'exact' })
+      .is('returned_at', null)
+      .order('due_on')
+      .order('id')
+      .range(from, from + PAGE_SIZE - 1),
+    supabase.from('library_loan').select('id', { count: 'exact', head: true }).is('returned_at', null).eq('borrower_role', 'student').lt('due_on', today),
+  ]);
+  const pager = pageWindow(count ?? 0, PAGE_SIZE, requestedPage);
   const ids = [...new Set((loans ?? []).map((l) => l.borrower_id))];
   const [{ data: students }, { data: staff }] = await Promise.all([
     ids.length ? supabase.from('student').select('id, name_en').in('id', ids) : Promise.resolve({ data: [] as { id: string; name_en: string }[] }),
     ids.length ? supabase.from('app_user').select('user_id, full_name').in('user_id', ids) : Promise.resolve({ data: [] as { user_id: string; full_name: string }[] }),
   ]);
   const names = new Map<string, string>([...(students ?? []).map((s) => [s.id, s.name_en] as const), ...(staff ?? []).map((s) => [s.user_id, s.full_name] as const)]);
-  const today = todayIso();
   const { data: campuses } = await frameCampuses();
   const campus = await pickActiveCampus(campuses);
-  const overdue = (loans ?? []).filter((l) => l.due_on < today && l.borrower_role === 'student').length;
 
   return (
     <div className="space-y-6">
@@ -64,8 +75,8 @@ export default async function LibraryCirculationPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex flex-wrap items-center justify-between gap-2 text-base">
-            <span>Open loans ({loans?.length ?? 0})</span>
-            {campus && overdue > 0 && <RemindOverdueButton campusId={campus.id} />}
+            <span data-testid="open-loans-title">Open loans ({(count ?? 0).toLocaleString('en-PK')})</span>
+            {campus && (overdue ?? 0) > 0 && <RemindOverdueButton campusId={campus.id} />}
           </CardTitle>
         </CardHeader>
         <CardContent className="overflow-x-auto">
@@ -106,7 +117,9 @@ export default async function LibraryCirculationPage() {
               )}
             </tbody>
           </table>
-          <LatestOnlyNote shown={(loans ?? []).length} limit={200} what="books on loan, soonest due first" first />
+          <div className="mt-3">
+            <Pager window={pager} hrefFor={(p) => (p > 1 ? `/library/circulation?page=${p}` : '/library/circulation')} what={pager.total === 1 ? 'book on loan' : 'books on loan'} />
+          </div>
         </CardContent>
       </Card>
     </div>

@@ -46,6 +46,8 @@ test('a librarian issues books by scan; the loan limit and the fine block are en
   }
   await expect(page.getByTestId('issue-ok')).toContainText('2 of 2 loans in use');
   await expect(page.getByTestId('loan-row')).toHaveCount(2);
+  await expect(page.getByTestId('open-loans-title')).toHaveText('Open loans (2)');
+  await expect(page.getByTestId('pager-range')).toHaveText('Showing 1–2 of 2 books on loan');
 
   await page.getByTestId('issue-desk').getByLabel('Book barcode').fill('BC3');
   await page.getByTestId('issue-copy').click();
