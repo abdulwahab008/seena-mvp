@@ -55,6 +55,7 @@ export function OtpForm() {
         <div className="space-y-2">
           <Label htmlFor="phone">Mobile number</Label>
           <Input id="phone" type="tel" placeholder="03001234567" autoComplete="tel" {...phoneForm.register('phone')} />
+          <p className="text-xs text-muted-foreground">Outside Pakistan? Start with + and your country code, e.g. +971 50 1234567.</p>
           {phoneForm.formState.errors.phone && (
             <p className="text-sm text-destructive">{phoneForm.formState.errors.phone.message}</p>
           )}
@@ -73,7 +74,9 @@ export function OtpForm() {
 
   return (
     <form onSubmit={onVerify} className="space-y-4" noValidate>
-      <p className="text-sm text-muted-foreground">Code sent to {phone}.</p>
+      <p className="text-sm text-muted-foreground" data-testid="otp-sent-note">
+        If {phone} is registered with a school, a 6-digit code is on its way by SMS.
+      </p>
       <div className="space-y-2">
         <Label htmlFor="code">6-digit code</Label>
         <Input id="code" type="text" inputMode="numeric" autoComplete="one-time-code" {...codeForm.register('code')} />

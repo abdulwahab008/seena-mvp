@@ -13,6 +13,11 @@ function toGoTruePhone(phoneE164: string): string {
 
 export type RequestOtpState = { error: string | null; phone: string | null };
 
+// What the auth service answers when the number has no account and it was told not to create one.
+function isNoAccount(error: { code?: string; message?: string }): boolean {
+  return error.code === 'otp_disabled' || error.code === 'user_not_found' || /signups not allowed/i.test(error.message ?? '');
+}
+
 export async function requestOtp(_prev: RequestOtpState, formData: FormData): Promise<RequestOtpState> {
   const parsed = otpPhoneSchema.safeParse({ phone: formData.get('phone') });
   if (!parsed.success) return { error: 'Enter a phone number.', phone: null };
@@ -23,7 +28,7 @@ export async function requestOtp(_prev: RequestOtpState, formData: FormData): Pr
   if (issueError) {
     const message = issueError.message.includes('OTP_RATE_LIMITED')
       ? 'Too many codes requested. Try again in an hour.'
-      : 'Enter a valid phone number, e.g. 03001234567.';
+      : 'Enter a valid mobile number, e.g. 03001234567. For a number outside Pakistan, start with + and the country code, e.g. +971 50 1234567.';
     return { error: message, phone: null };
   }
 
@@ -36,7 +41,9 @@ export async function requestOtp(_prev: RequestOtpState, formData: FormData): Pr
     // rather than silently creating a fresh, tenant-less account.
     options: { shouldCreateUser: false },
   });
-  if (sendError) return { error: 'Could not send the code. Try again shortly.', phone: null };
+  // A number with no account gets the same answer as one with an account: the next screen, and no
+  // code. Saying "no account" here would let anyone test which phone numbers belong to parents.
+  if (sendError && !isNoAccount(sendError)) return { error: 'Could not send the code. Try again shortly.', phone: null };
 
   return { error: null, phone: phoneE164 };
 }

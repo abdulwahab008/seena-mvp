@@ -68,7 +68,8 @@ export function GuardianForm({ studentId, firstGuardianName }: { studentId: stri
       </div>
       <div className="space-y-1">
         <Label htmlFor="phone">Phone (optional)</Label>
-        <Input id="phone" {...register('phone')} />
+        <Input id="phone" placeholder="0300 1234567" {...register('phone')} />
+        <p className="text-xs text-muted-foreground">Abroad? Start with + and the country code, e.g. +971 50 1234567.</p>
       </div>
       <div className="space-y-1">
         <Label htmlFor="relationship">Relationship</Label>

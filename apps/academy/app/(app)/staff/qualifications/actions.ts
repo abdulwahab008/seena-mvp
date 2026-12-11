@@ -40,8 +40,12 @@ export async function addStaffQualification(_prev: ActionState, formData: FormDa
       return { error: 'Document must be less than 10 MB.' };
     }
 
-    const ext = file.name.includes('.') ? file.name.split('.').pop()!.toLowerCase() : 'pdf';
-    const storagePath = `${parsed.data.staffId}/${crypto.randomUUID()}.${ext}`;
+    // The file is written with the server's own key, which no storage rule limits, so the
+    // database is asked whether this person may file it before anything is written.
+    const { data: folder, error: folderError } = await supabase.rpc('staff_document_folder', { p_staff_id: parsed.data.staffId });
+    if (folderError || !folder) return { error: mapError(folderError?.message ?? 'FORBIDDEN') };
+    const ext = ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'application/pdf': 'pdf' } as Record<string, string>)[file.type] ?? 'pdf';
+    const storagePath = `${folder}/${crypto.randomUUID()}.${ext}`;
 
     const admin = supabaseServiceRole();
     const { error: uploadError } = await admin.storage
@@ -111,11 +115,17 @@ export async function getStaffDocumentSignedUrl(
   const supabase = await supabaseServer();
   const { data: doc, error: fetchError } = await supabase
     .from('staff_document')
-    .select('id, label, storage_path')
+    .select('id, label, storage_path, staff_id, staff_record_id')
     .eq('id', documentId)
     .single();
 
   if (fetchError || !doc || !doc.storage_path) {
+    return { error: 'Document not found or has no attached file.', url: null };
+  }
+  // The link below is made with the server's own key. A scan is only ever stored in the folder
+  // of the member of staff it is filed against; a row that points anywhere else is not served.
+  const folder = doc.storage_path.split('/')[0];
+  if (doc.storage_path.includes('..') || (folder !== doc.staff_id && folder !== doc.staff_record_id)) {
     return { error: 'Document not found or has no attached file.', url: null };
   }
 

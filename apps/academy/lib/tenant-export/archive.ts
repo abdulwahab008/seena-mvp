@@ -21,15 +21,17 @@ export const UTF8_BOM = '﻿';
 /**
  * Lossless, because the point of the file is that the school owns its records: numbers,
  * booleans, dates and Urdu text come out exactly as stored. The only change is defusing a
- * text cell that a spreadsheet would run as a formula (leading = or @, or +/- followed by
- * something that is not part of a number): that gets a leading apostrophe.
+ * text cell that a spreadsheet would run as a formula (leading = or @, or a leading + or -
+ * unless the whole cell is one plain number): that gets a leading apostrophe. Checking only the
+ * character after the sign was not enough: "-1+HYPERLINK(...)" starts like a number and is a
+ * formula.
  */
 export function csvCell(value: unknown): string {
   if (value === null || value === undefined) return '';
   let s: string;
   if (typeof value === 'string') {
     s = value;
-    if (/^[=@\t\r]/.test(s) || /^[+-](?![\d.])/.test(s)) s = `'${s}`;
+    if (/^[=@\t\r]/.test(s) || (/^[+-]/.test(s) && !/^[+-]?\d+(\.\d+)?$/.test(s))) s = `'${s}`;
   } else if (typeof value === 'object') {
     s = JSON.stringify(value);
   } else {

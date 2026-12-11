@@ -163,3 +163,33 @@ height, because Nastaliq hangs well below the line.
   is withheld.
 - The titles on the browser tab.
 - The "page not found" and "something went wrong" screens show both languages together.
+
+## Claiming a child: the limits, and what to do when a family is locked out
+
+A parent with no invitation can claim their child on `/guardian/claim` with the school code, the
+child's GR number and the last six digits of their own CNIC. A code then goes to the phone number
+the school holds; nobody can type a different number. Three limits stop guessing:
+
+| Limit | Counts | Locks |
+|---|---|---|
+| This browser | 3 wrong tries in 10 minutes | that browser, for 30 minutes |
+| This network | 20 wrong tries in an hour, whatever browser or cookie | that network, until the hour passes |
+| This child | 10 wrong tries in an hour from the public page | the public page for that GR number, until the hour passes |
+
+The network limit was added in January 2027: the browser limit is kept in a cookie, and throwing
+the cookie away used to start the count again.
+
+**A locked-out family is not stuck.** The child limit protects the family, but it also means a
+stranger who knows the school code and a GR number can pause that child's sign-up. So:
+
+- The page tells the parent to ask the office for an invitation link, which does not go through
+  the public page and works straight away.
+- Admissions → Parent portal claims shows "Sign-up paused right now" with the child's name and a
+  link to the child, where the office sends the invitation.
+- A parent who is already signed in and adds a brother or sister (Portal → Link a child) is held
+  only by their own limit. Strangers' wrong tries do not block them, and their own typing
+  mistakes no longer pause the public page for that child.
+
+Migration `20270118030000_audit_claim_limits.sql`; `guardian_claim_paused()` is what the office
+screen reads.
+

@@ -98,6 +98,12 @@ the variable from the server if it is set.
 While a school is suspended or closed its key opens nothing: the answer is `401`, the same as
 for a wrong key. The key works again, unchanged, when the school is active.
 
+A batch is judged one position at a time. A position with a vehicle id that is not an id, an
+unknown registration, a missing time or impossible coordinates is counted under `rejected`; the
+rest of the batch is stored and the answer is still `200` with the three counts. (A malformed
+vehicle id used to fail the whole batch with `500`, and a tracker that retries would send the
+same batch for ever.)
+
 ## Fingerprint devices
 
 A device serial is unique within a school, not across schools: cheap devices ship with repeated

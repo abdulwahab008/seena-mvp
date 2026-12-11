@@ -17535,6 +17535,7 @@ export type Database = {
           device_hash: string
           gr_digits: string | null
           id: string
+          network_hash: string | null
           outcome: string
           tenant_id: string | null
         }
@@ -17543,6 +17544,7 @@ export type Database = {
           device_hash: string
           gr_digits?: string | null
           id?: string
+          network_hash?: string | null
           outcome: string
           tenant_id?: string | null
         }
@@ -17551,6 +17553,7 @@ export type Database = {
           device_hash?: string
           gr_digits?: string | null
           id?: string
+          network_hash?: string | null
           outcome?: string
           tenant_id?: string | null
         }
@@ -50957,6 +50960,17 @@ export type Database = {
         Args: { p_campus_id: string; p_circular_id: string }
         Returns: boolean
       }
+      guardian_claim_paused: {
+        Args: never
+        Returns: {
+          failed_attempts: number
+          gr_digits: string
+          gr_number: string
+          last_attempt_at: string
+          student_id: string
+          student_name: string
+        }[]
+      }
       guardian_ids_by_cnic: { Args: { p_cnic: string }; Returns: string[] }
       guardian_invite_phone: { Args: { p_token: string }; Returns: string }
       halqa_progress: {
@@ -51659,6 +51673,7 @@ export type Database = {
         Returns: number
       }
       normalise_isbn13: { Args: { p_raw: string }; Returns: string }
+      normalize_phone_e164: { Args: { p_phone: string }; Returns: string }
       normalize_pk_phone: { Args: { p_phone: string }; Returns: string }
       note_payslip_source: {
         Args: { p_payslip_id: string; p_source_sha256: string }
@@ -52833,6 +52848,10 @@ export type Database = {
       resolve_student_login: {
         Args: { p_campus_id?: string; p_identifier: string }
         Returns: Json
+      }
+      resolve_student_login_at: {
+        Args: { p_identifier: string; p_school_code?: string }
+        Returns: string
       }
       resolve_ticket: {
         Args: { p_resolution_note?: string; p_ticket_id: string }
@@ -54099,6 +54118,10 @@ export type Database = {
         Args: { p_campus_id: string; p_year: number }
         Returns: { full_name: string; hours: number; mandatory_missed: number; programs: number; staff_id: string }[]
       }
+      staff_document_folder: {
+        Args: { p_compliance?: boolean; p_staff_id: string }
+        Returns: string
+      }
       staff_exit_checks: { Args: { p_exit_id: string }; Returns: Json }
       staff_grievance_handlers: {
         Args: never
@@ -54147,6 +54170,7 @@ export type Database = {
           p_cnic_last6: string
           p_device_hash: string
           p_gr_no: string
+          p_network_hash?: string
           p_school_code: string
         }
         Returns: Json

@@ -130,3 +130,52 @@ The rule is unchanged: at least the minimum length in `supabase/config.toml`, an
 obvious ones (`lib/auth/password.ts`). On the hosted project the owner can also switch on Supabase's
 "leaked password protection" (Dashboard → Authentication → Attack Protection; Pro plan and above),
 which refuses passwords known from published breaches.
+
+## What someone signs in with
+
+| They are | They type | Where |
+|---|---|---|
+| Staff with an email | the email | the sign-in page |
+| Staff with a username | `username@school-code`, or just the username on the school's own link | the sign-in page, or `/login?school=school-code` |
+| A student | `GR-number@school-code`, or just the GR number on the school's own link | the same |
+| A parent | the mobile number, then the code sent by SMS | "Sign in with phone" |
+
+The school code is the one shown on the Users page. Student login slips print the full form
+(`GR-1001@school-code`).
+
+**A GR number belongs to one school.** Two schools can both have a `GR-1001`. The number is looked
+up inside the school named by the code or the link. On the plain sign-in page, with no school
+named, a GR number or username works only when exactly one school uses it; otherwise the person is
+asked to use their school's link or the `@school-code` form. Before January 2027 the newest
+school's student was picked silently, so a student of an older school could not sign in and each
+try counted against a stranger's lock-out. The lookup is `resolve_student_login_at()`; it runs on
+the server only.
+
+**A wrong sign-in says the same thing whoever was named.** The message depends on what was typed
+(a bare name, or an address), never on whether the name exists. The same holds for "Sign in with
+phone": a number with no account gets the code screen and the sentence "If +92… is registered
+with a school, a code is on its way", and no code. The password reset page already worked this
+way. What is not hidden: a real account takes a little longer to refuse, because the password is
+actually checked.
+
+**Numbers from abroad.** A parent who lives outside Pakistan types the number with `+` (or `00`)
+and the country code: `+971 50 1234567`. The office records it the same way on the child's page
+(Guardians → Add). Pakistani numbers are read as before. Two limits remain: the admission forms
+and the student import still take Pakistani numbers only (add the number on the child's page
+afterwards), and the school's own SMS route does not deliver abroad, so fee and attendance SMS
+will not reach that number. The sign-in code is sent by the sign-in service's own SMS provider;
+whether it delivers to a given country depends on that provider's settings in the hosted project.
+
+Migration `20270118020000_audit_sign_in_lookups.sql`; tests in
+`supabase/tests/database/audit_access_small_items.test.sql` and
+`e2e/audit-access-small-items.spec.ts`.
+
+## Paths the gate does not cover
+
+Every request goes through the gate in `middleware.ts` except the files the app itself ships:
+`/_next/static`, `/_next/image`, `/favicon.ico`, `/icon.svg`, `/apple-icon.png` and `/icons/…`.
+The list used to end with "any path ending in .png, .jpg, .svg…", which let a request for
+`/anything.png` skip the session check, the second step and the temporary-password rule. A new
+static file that must be public goes under `public/icons/` or is added to the matcher by name.
+Checked by `lib/auth/gate-matcher.test.ts`.
+

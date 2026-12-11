@@ -14,7 +14,7 @@ import { issueStudentLogins, resetSectionPasswords, type ResetSlip } from './bul
 const SELECT = 'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm';
 const schema = z.object({ sectionId: z.string().min(1, 'Choose a section') });
 
-export function BulkPasswordReset({ sections, campuses }: { sections: { id: string; label: string }[]; campuses: { id: string; name: string; loginClass: number }[] }) {
+export function BulkPasswordReset({ sections, campuses, schoolSlug = '' }: { sections: { id: string; label: string }[]; campuses: { id: string; name: string; loginClass: number }[]; schoolSlug?: string }) {
   const [pending, startTransition] = useTransition();
   const [confirming, setConfirming] = useState(false);
   const [slips, setSlips] = useState<ResetSlip[] | null>(null);
@@ -102,7 +102,10 @@ export function BulkPasswordReset({ sections, campuses }: { sections: { id: stri
               {slips.map((s) => (
                 <div key={s.grNumber} className="rounded-md border border-dashed p-3 text-sm" data-testid="reset-slip">
                   <p className="font-medium">{s.name}</p>
-                  <p>Sign in with GR number: {s.grNumber}</p>
+                  {/* A GR number belongs to one school, so the slip names the school too. */}
+                  <p>
+                    Sign in as: <span className="font-medium" data-testid="slip-sign-in">{schoolSlug ? `${s.grNumber}@${schoolSlug}` : s.grNumber}</span>
+                  </p>
                   <p>
                     Temporary password: <span className="font-mono">{s.password}</span>
                   </p>

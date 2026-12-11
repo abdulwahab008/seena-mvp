@@ -4,7 +4,7 @@ import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { supabaseServiceRole } from '@/lib/supabase/server';
 import { guardianClaimSchema, type GuardianClaimInput } from '@/lib/validation';
-import { CLAIM_DEVICE_COOKIE, claimDeviceKey, claimResultSchema, newClaimDeviceId } from '@/lib/guardian-claim';
+import { CLAIM_DEVICE_COOKIE, claimDeviceKey, claimNetworkKey, claimResultSchema, newClaimDeviceId } from '@/lib/guardian-claim';
 import { clientIpFromHeaders } from '@/lib/request-ip';
 import { unexpected } from '@/lib/observability/unexpected';
 
@@ -31,6 +31,7 @@ export async function startGuardianClaim(input: GuardianClaimInput): Promise<Cla
     p_gr_no: parsed.data.grNumber,
     p_cnic_last6: parsed.data.cnicLast6,
     p_device_hash: claimDeviceKey(deviceId, ip),
+    p_network_hash: claimNetworkKey(ip) ?? undefined,
   });
   const result = claimResultSchema.safeParse(data);
   if (error || !result.success) return { error: unexpected(error ?? 'start_guardian_claim answered in a shape the page does not know', 'guardian/claim'), notice: null };
@@ -45,7 +46,10 @@ export async function startGuardianClaim(input: GuardianClaimInput): Promise<Cla
     case 'blocked':
       return { error: 'The school office has switched off portal access to this child for you. Please contact the office.', notice: null };
     case 'locked':
-      return { error: 'Too many attempts. Try again in 30 minutes.', notice: null };
+      return {
+        error: 'Too many wrong attempts, so sign-up from this page is paused for up to an hour. You do not have to wait: ask the school office to send you an invitation link, which works straight away.',
+        notice: null,
+      };
     case 'not_found':
       return { error: NOT_FOUND, notice: null };
   }

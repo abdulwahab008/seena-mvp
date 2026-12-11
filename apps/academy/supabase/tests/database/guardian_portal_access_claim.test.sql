@@ -49,9 +49,9 @@ select ok(
   (select count(*) from pg_policies where tablename in ('guardian_claim', 'guardian_claim_attempt')) >= 2,
   'both new tables carry at least one policy'
 );
-select is(has_function_privilege('anon', 'public.start_guardian_claim(text,text,text,text)', 'execute'), false, 'anon cannot call start_guardian_claim directly');
-select is(has_function_privilege('authenticated', 'public.start_guardian_claim(text,text,text,text)', 'execute'), false, 'authenticated cannot call start_guardian_claim directly');
-select is(has_function_privilege('service_role', 'public.start_guardian_claim(text,text,text,text)', 'execute'), true, 'service_role can call start_guardian_claim');
+select is(has_function_privilege('anon', 'public.start_guardian_claim(text,text,text,text,text)', 'execute'), false, 'anon cannot call start_guardian_claim directly');
+select is(has_function_privilege('authenticated', 'public.start_guardian_claim(text,text,text,text,text)', 'execute'), false, 'authenticated cannot call start_guardian_claim directly');
+select is(has_function_privilege('service_role', 'public.start_guardian_claim(text,text,text,text,text)', 'execute'), true, 'service_role can call start_guardian_claim');
 
 -- ── happy path ────────────────────────────────────────────────────────────
 

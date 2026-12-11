@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
+import Link from '@/components/app-link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useForm } from 'react-hook-form';
@@ -26,6 +27,7 @@ export type ClaimRow = {
   hasPhone: boolean;
 };
 export type AttemptRow = { id: string; gr: string | null; outcome: string; at: string };
+export type PausedRow = { gr: string; studentId: string | null; studentName: string | null; tries: number; lastAt: string };
 
 const noteSchema = z.object({ note: z.string().trim().max(500).optional() });
 type NoteInput = z.infer<typeof noteSchema>;
@@ -111,11 +113,38 @@ function ClaimCard({ claim }: { claim: ClaimRow }) {
   );
 }
 
-export function ClaimsDesk({ claims, attempts }: { claims: ClaimRow[]; attempts: AttemptRow[] }) {
+export function ClaimsDesk({ claims, attempts, paused = [] }: { claims: ClaimRow[]; attempts: AttemptRow[]; paused?: PausedRow[] }) {
   const queue = claims.filter((c) => c.status === 'manual_review');
   const rest = claims.filter((c) => c.status !== 'manual_review');
   return (
     <div className="space-y-6">
+      {paused.length > 0 && (
+        <section className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950/30" data-testid="claims-paused">
+          <h2 className="text-lg font-medium">Sign-up paused right now ({paused.length})</h2>
+          <p className="text-sm text-muted-foreground">
+            Someone typed the wrong details for these children ten times in an hour, so the public sign-up page is paused for them. The family is
+            not stuck: open the child and send the parent an invitation link, which works straight away.
+          </p>
+          <ul className="divide-y rounded-md border bg-background text-sm">
+            {paused.map((p) => (
+              <li key={`${p.gr}-${p.studentId ?? 'none'}`} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                <span>
+                  GR {p.gr}
+                  {p.studentName ? ` · ${p.studentName}` : ' · no child with this number at your campus'}
+                </span>
+                <span className="flex items-center gap-3 text-muted-foreground">
+                  {p.tries} wrong tries · last {formatTimePk(p.lastAt, true)}
+                  {p.studentId && (
+                    <Link href={`/students/${p.studentId}`} className="font-medium text-foreground underline">
+                      Open child
+                    </Link>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section className="space-y-3">
         <h2 className="text-lg font-medium">Awaiting verification ({queue.length})</h2>
         {queue.length === 0 ? (

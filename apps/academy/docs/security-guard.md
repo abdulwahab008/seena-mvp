@@ -119,3 +119,33 @@ on anything but a local database. **Never turn either switch on in production.**
 ```sql
 select public.test_tools_enabled();  -- must be false in production
 ```
+
+## 7. File paths that come from the caller
+
+Some files are read with the server's own key, which no storage rule limits (generated returns,
+staff scans). For those, a path is never trusted because a row holds it:
+
+- **When it is stored.** The function that records the path checks it is the one the app writes:
+  `attach_census_file()` accepts only `<school>/<campus>/<name>-<run id>.csv|xlsx`;
+  `add_staff_document()` and `add_staff_compliance_document()` accept only a file in the folder of
+  the member of staff the document is filed against. Anything else is `FILE_PATH_INVALID`.
+- **When it is read.** The census download route and the staff document preview check the stored
+  path again before using the server's key, so a row written before the check existed is not
+  served either.
+- **Before it is written.** The two staff document screens ask `staff_document_folder()` whether
+  this person may file a document for that member of staff before the file is uploaded. They used
+  to upload first and ask afterwards.
+
+The other functions that take a path from a signed-in user were reviewed in January 2027. None is
+read back with the server's key today: the file is read through storage rules scoped to the
+school, or the stored path is never read at all (`request_concession_award`, `verify_competency`,
+`start_bank_statement_import`, `start_gateway_settlement_import`, `complete_board_export_run`,
+`complete_board_exam_form_export`, `complete_timetable_export`). **If you add a download for one
+of these that uses the server's key, add the path check first.**
+
+The timetable export also stores a download link written by whoever asked for the export. The
+page shows it only when it is a signed link to this app's own `timetable-exports` store.
+
+Migration `20270118010000_audit_file_paths_and_gps.sql`; tests in
+`supabase/tests/database/audit_access_small_items.test.sql`.
+

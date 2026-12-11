@@ -80,7 +80,7 @@ export default async function UsersPage() {
           </>
         )}
       </div>
-      <BulkPasswordReset sections={sectionOptions} campuses={loginCampuses} />
+      <BulkPasswordReset sections={sectionOptions} campuses={loginCampuses} schoolSlug={tenant?.slug ?? ''} />
     </>
   );
 }

@@ -24,7 +24,7 @@ export async function linkAnotherChild(input: LinkChildInput): Promise<LinkChild
   const result = resultSchema.safeParse(data);
   if (error || !result.success) return { error: unexpected(error ?? 'claim_additional_student answered in a shape the page does not know', 'portal/link-child'), linked: false };
 
-  if (result.data.status === 'locked') return { error: 'Too many attempts. Try again in 30 minutes.', linked: false };
+  if (result.data.status === 'locked') return { error: 'Too many wrong attempts. Try again in 30 minutes, or ask the school office to link the child for you.', linked: false };
   if (result.data.status === 'blocked') {
     return { error: 'The school office has switched off portal access to this child for you. Please contact the office.', linked: false };
   }

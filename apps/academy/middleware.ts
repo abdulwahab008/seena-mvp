@@ -243,6 +243,10 @@ export async function middleware(request: NextRequest) {
   return response;
 }
 
+// Everything goes through the gate except the files the app itself ships: its compiled code and
+// its icons. The list used to end with "any path that ends in .png, .jpg, .svg…", which let a
+// request for /anything/at/all.png walk past the gate altogether: no session check, no second
+// step, no "change your password first". Named files only.
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)'],
+  matcher: ['/((?!_next/static|_next/image|favicon\\.ico$|icon\\.svg$|apple-icon\\.png$|icons/).*)'],
 };

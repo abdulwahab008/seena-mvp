@@ -23,7 +23,13 @@ describe('csv', () => {
     expect(csvCell('-cmd')).toBe("'-cmd");
     expect(csvCell('+cmd|calc')).toBe("'+cmd|calc");
     expect(csvCell('+923001234567')).toBe('+923001234567');
+    expect(csvCell('-12.50')).toBe('-12.50');
     expect(csvCell(-1)).toBe('-1');
+    // A sign and a digit do not make a number: these start like one and are formulas.
+    expect(csvCell('-1+HYPERLINK("http://example.test","x")')).toBe(`"'-1+HYPERLINK(""http://example.test"",""x"")"`);
+    expect(csvCell('+1-1+cmd|calc')).toBe("'+1-1+cmd|calc");
+    expect(csvCell('-.5*A1')).toBe("'-.5*A1");
+    expect(csvCell('+92 300 1234567')).toBe("'+92 300 1234567");
   });
   it('serialises json columns as json text', () => {
     expect(csvCell({ a: 1 })).toBe('"{""a"":1}"');

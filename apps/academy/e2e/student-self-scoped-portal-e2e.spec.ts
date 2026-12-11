@@ -322,7 +322,7 @@ test.describe('FR-N09: Student self-scoped portal', () => {
     // ─────────────────────────────────────────────────────────────────────────
     // 6. AC 4: First login with GR number forces password change
     // ─────────────────────────────────────────────────────────────────────────
-    await page.goto('/login');
+    await page.goto(`/login?school=student-e2e-${runId}`);
     await page.fill('input[id="email"]', grNumber);
     await page.fill('input[id="password"]', initialPassword);
     await page.click('button[type="submit"]');

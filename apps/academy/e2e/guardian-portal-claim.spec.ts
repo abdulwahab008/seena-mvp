@@ -83,7 +83,7 @@ test.describe('FR-N01: guardian portal access claim', () => {
 
     // 4th attempt from the same device is refused even with correct details.
     await submit(slug, gr, cnicTail);
-    await expect(page.getByTestId('claim-error')).toHaveText('Too many attempts. Try again in 30 minutes.');
+    await expect(page.getByTestId('claim-error')).toContainText('Too many wrong attempts');
     await lockedOut.close();
 
     // A different device with the right details gets through to activation.

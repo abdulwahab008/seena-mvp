@@ -14,6 +14,13 @@ export function claimDeviceKey(deviceId: string, ip: string | null): string {
   return createHash('sha256').update(`${deviceId}|${ip ?? 'no-ip'}`).digest('hex');
 }
 
+// The network on its own, without the cookie. Throwing the cookie away gives a new device key
+// but not a new network key; start_guardian_claim() locks a network after 20 wrong tries in an
+// hour. Null when the address is unknown, in which case only the other two limits apply.
+export function claimNetworkKey(ip: string | null): string | null {
+  return ip ? createHash('sha256').update(`network|${ip}`).digest('hex') : null;
+}
+
 export const claimResultSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('otp'), claim_id: z.string().uuid(), token: z.string().min(1), phone_masked: z.string().nullable() }),
   z.object({ status: z.literal('manual_review'), claim_id: z.string().uuid() }),

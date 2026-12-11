@@ -10,6 +10,17 @@ export const maxDuration = 300;
 const ADMIN_ROLES = ['super_admin', 'owner', 'principal', 'vice_principal', 'exam_controller'];
 const TEACHING_ROLES = ['class_teacher', 'subject_teacher', 'head_of_department'];
 
+function ownTimetableLink(url: string | null): string | null {
+  if (!url) return null;
+  try {
+    const link = new URL(url);
+    const store = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '');
+    return link.origin === store.origin && link.pathname.startsWith('/storage/v1/object/sign/timetable-exports/') ? url : null;
+  } catch {
+    return null;
+  }
+}
+
 export default async function TimetableExportPage() {
   const supabase = await supabaseServer();
   const {
@@ -58,7 +69,10 @@ export default async function TimetableExportPage() {
       .select('id, layout, status, page_count, missing_glyph_count, font_family, download_url, download_expires_at, requested_at, error')
       .order('requested_at', { ascending: false })
       .limit(20);
-    jobs = (jobRows ?? []) as ExportJobRow[];
+    // The stored link is written by whoever asked for the export. Only a signed link to this
+    // app's own timetable store is shown as "Download"; anything else is left out, so nobody can
+    // plant a link to another site under that word.
+    jobs = ((jobRows ?? []) as ExportJobRow[]).map((j) => ({ ...j, download_url: ownTimetableLink(j.download_url) }));
   }
 
   return (

@@ -20,7 +20,7 @@ import {
 import { siteUrl } from '@/lib/auth/recovery';
 import { IMPERSONATION_WRITE_BLOCKED_MESSAGE, isImpersonationWriteBlocked } from '@/lib/impersonation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { toPkMobile } from '@/lib/student-import';
+import { toMobileE164 } from '@/lib/phone';
 
 export type CreateStudentState = { error: string | null; studentId: string | null; enrolError?: string | null };
 
@@ -85,8 +85,9 @@ export async function linkGuardianToStudent(studentId: string, _prev: LinkGuardi
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
   // Stored as typed ("0300…"), the number could neither receive SMS nor sign in to the portal.
-  const phone = parsed.data.phone ? toPkMobile(parsed.data.phone) : undefined;
-  if (phone === null) return { error: 'Enter a Pakistani mobile number, e.g. 0300 1234567.' };
+  // A parent who lives abroad is recorded with the country code, so they can still sign in.
+  const phone = parsed.data.phone ? toMobileE164(parsed.data.phone) : undefined;
+  if (phone === null) return { error: 'Enter a mobile number, e.g. 0300 1234567. For a number outside Pakistan, start with + and the country code, e.g. +971 50 1234567.' };
 
   const supabase = await supabaseServer();
   // The same person linked again in the same role is how a missing phone or CNIC gets added:

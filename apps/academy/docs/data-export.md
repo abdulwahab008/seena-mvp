@@ -18,6 +18,10 @@ Every id in `data/` resolves inside the archive: if an exported table points to 
 that table is exported too. The only exceptions are the application's own fixed lists
 (permissions, plans, tax slabs), which are the same for every school.
 
+A text value that a spreadsheet would run as a formula gets a leading apostrophe: anything that
+starts with `=` or `@`, and anything that starts with `+` or `-` unless the whole value is one
+plain number. `-12.50` and `+923001234567` are left alone; `-1+HYPERLINK(...)` is not.
+
 ## What is not in the file
 
 - **Uploaded files.** Photographs, scanned documents and generated PDFs are not in the archive.

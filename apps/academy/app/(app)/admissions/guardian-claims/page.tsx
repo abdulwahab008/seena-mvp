@@ -1,5 +1,5 @@
 import { supabaseServer } from '@/lib/supabase/server';
-import { ClaimsDesk, type ClaimRow, type AttemptRow } from './claims-desk';
+import { ClaimsDesk, type ClaimRow, type AttemptRow, type PausedRow } from './claims-desk';
 
 function one<T>(v: T | T[] | null): T | null {
   return Array.isArray(v) ? (v[0] ?? null) : v;
@@ -9,7 +9,7 @@ export default async function GuardianClaimsPage() {
   const supabase = await supabaseServer();
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
 
-  const [claimsRes, attemptsRes] = await Promise.all([
+  const [claimsRes, attemptsRes, pausedRes] = await Promise.all([
     supabase
       .from('guardian_claim')
       .select('id, status, review_reason, review_note, created_at, student:student_id(name_en, gr_number), guardian:guardian_id(name_en, phone_e164)')
@@ -22,6 +22,8 @@ export default async function GuardianClaimsPage() {
       .gte('created_at', since)
       .order('created_at', { ascending: false })
       .limit(50),
+    // Children whose sign-up from the public page is paused right now (ten wrong tries in an hour).
+    supabase.rpc('guardian_claim_paused'),
   ]);
 
   const claims: ClaimRow[] = (claimsRes.data ?? []).map((c) => ({
@@ -42,6 +44,14 @@ export default async function GuardianClaimsPage() {
     at: a.created_at,
   }));
 
+  const paused: PausedRow[] = (pausedRes.data ?? []).map((r) => ({
+    gr: r.gr_number ?? r.gr_digits,
+    studentId: r.student_id,
+    studentName: r.student_name,
+    tries: r.failed_attempts,
+    lastAt: r.last_attempt_at,
+  }));
+
   return (
     <div className="space-y-6">
       <div>
@@ -51,7 +61,7 @@ export default async function GuardianClaimsPage() {
           guardian record, then approve; nobody can self-enter a different number.
         </p>
       </div>
-      <ClaimsDesk claims={claims} attempts={attempts} />
+      <ClaimsDesk claims={claims} attempts={attempts} paused={paused} />
     </div>
   );
 }

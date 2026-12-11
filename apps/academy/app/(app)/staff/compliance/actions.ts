@@ -8,11 +8,14 @@ import { unexpected } from '@/lib/observability/unexpected';
 
 export type ActionState = { error: string | null; message?: string | null };
 
+const STAFF_DOC_EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'application/pdf': 'pdf' };
+
 function mapError(message: string): string {
   if (message.includes('FORBIDDEN')) return 'Only HR can change compliance documents.';
   if (message.includes('STAFF_NOT_FOUND')) return 'That staff member has no login yet, so a document cannot be filed against them.';
   if (message.includes('DOCUMENT_TYPE_UNKNOWN')) return 'That document type is not configured for your school.';
   if (message.includes('DOCUMENT_NOT_FOUND')) return 'Document not found.';
+  if (message.includes('FILE_PATH_INVALID')) return 'The file could not be filed against this member of staff. Please try again.';
   return unexpected(message, 'staff/compliance');
 }
 
@@ -34,8 +37,11 @@ export async function addComplianceDocument(_prev: ActionState, formData: FormDa
     if (!['image/jpeg', 'image/png', 'application/pdf'].includes(file.type)) return { error: 'Only PDF, JPEG, and PNG files are accepted.' };
     if (!(await contentMatchesType(file))) return { error: 'That file is not really a JPEG, PNG or PDF.' };
     if (file.size > 10 * 1024 * 1024) return { error: 'Document must be less than 10 MB.' };
-    const ext = file.name.includes('.') ? file.name.split('.').pop()!.toLowerCase() : 'pdf';
-    storagePath = `${parsed.data.staffUserId}/${crypto.randomUUID()}.${ext}`;
+    // The file is written with the server's own key, which no storage rule limits, so the
+    // database is asked whether this person may file it before anything is written.
+    const { data: folder, error: folderError } = await supabase.rpc('staff_document_folder', { p_staff_id: parsed.data.staffUserId, p_compliance: true });
+    if (folderError || !folder) return { error: mapError(folderError?.message ?? 'FORBIDDEN') };
+    storagePath = `${folder}/${crypto.randomUUID()}.${STAFF_DOC_EXT[file.type] ?? 'pdf'}`;
     const { error: uploadError } = await admin.storage.from('staff-docs').upload(storagePath, file, { contentType: file.type, upsert: false });
     if (uploadError) return { error: 'Failed to upload the document file. Please try again.' };
   }
