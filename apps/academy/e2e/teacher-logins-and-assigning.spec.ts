@@ -128,18 +128,19 @@ test('login slips made from the class teacher dialog are gone when it is opened 
     .select('id, name')
     .order('name');
   if (error) throw new Error(error.message);
+  const [first, second] = sections!;
   const staffError = (await db.from('staff').insert({ tenant_id: tenantId, campus_id: campusId, employee_code: `T1-${runId}`, cnic: '42101-1234567-1', gender: 'female', full_name: 'Ayesha Khan', doj: '2020-01-01' })).error;
   if (staffError) throw new Error(staffError.message);
 
   await signInAs(page, owner.email);
   await page.goto('/academic-setup/classes-sections');
-  await page.getByTestId(`assign-teacher-${sections![0].id}`).click();
+  await page.getByTestId(`assign-teacher-${first!.id}`).click();
   await page.getByTestId('create-teacher-logins').click();
   await page.getByTestId('confirm-teacher-logins').click();
   await expect(page.getByTestId('teacher-login-slips')).toContainText('Ayesha Khan');
   await page.getByRole('button', { name: 'Cancel' }).last().click();
 
-  await page.getByTestId(`assign-teacher-${sections![1].id}`).click();
+  await page.getByTestId(`assign-teacher-${second!.id}`).click();
   await expect(page.getByTestId('select-teacher-trigger')).toBeVisible();
   await expect(page.getByTestId('teacher-login-slips')).toHaveCount(0);
 });
