@@ -1,7 +1,6 @@
 import { supabaseServer } from '@/lib/supabase/server';
-import { CurriculumMapper } from './curriculum-mapper';
 import { PeriodsTable } from './periods-table';
-import { StagesPanel, type Stage } from './stages-panel';
+import type { Stage } from './stages-panel';
 import { PageHeader } from '@/components/ui/page-header';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { weekPeriods, weeklyTeachingPeriods } from '@/lib/weekly-periods';
@@ -122,11 +121,6 @@ export default async function CurriculumPage({ searchParams }: { searchParams: P
         <p className="text-sm text-muted-foreground">No campus or current school year found. Set them up first.</p>
       ) : (
         <>
-          <StagesPanel
-            stages={stages}
-            classes={(classLevels ?? []).map((c) => ({ id: c.id, name_en: c.name_en, stageId: c.curriculum_stage_id }))}
-            subjects={subjects ?? []}
-          />
           {(streams ?? []).length > 0 && (
             <nav className="flex flex-wrap items-center gap-2 text-sm" aria-label="Group" data-testid="group-picker">
               <span className="text-muted-foreground">Subjects for:</span>
@@ -154,21 +148,9 @@ export default async function CurriculumPage({ searchParams }: { searchParams: P
             weeklyPeriods={weeklyPeriods}
             commonTotals={group ? commonTotals : undefined}
             stages={group ? [] : stages}
+            stageClasses={(classLevels ?? []).map((c) => ({ id: c.id, name_en: c.name_en, stageId: c.curriculum_stage_id }))}
+            weeklyLoad={weeklyLoad ?? []}
           />
-          <details className="rounded-lg border bg-card p-4">
-            <summary className="cursor-pointer select-none text-sm font-medium">More options: electives, groups, copying between classes</summary>
-            <div className="pt-4">
-              <CurriculumMapper
-                campusId={campusId}
-                sessionId={sessionId}
-                classLevels={taught}
-                subjects={subjects ?? []}
-                mappings={mappings ?? []}
-                weeklyLoad={weeklyLoad ?? []}
-                weeklyPeriods={weeklyPeriods}
-              />
-            </div>
-          </details>
         </>
       )}
     </div>

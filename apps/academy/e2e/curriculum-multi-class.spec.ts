@@ -28,11 +28,7 @@ test('curriculum mapping: single-class one-by-one mapping and bulk multi-class a
   // 2. Navigate to Curriculum Mapping
   await page.goto('/academic-setup/curriculum');
   await page.waitForLoadState('networkidle');
-  await page.getByText('More options: electives').click();
-
-  // Verify class selector and switch to Class 1
-  await page.getByTestId('curriculum-class-trigger').click();
-  await page.getByRole('option', { name: 'Class 1', exact: true }).click();
+  await page.getByRole('table').getByRole('button', { name: 'Class 1', exact: true }).click();
   await page.waitForTimeout(300);
 
   // Capture screenshot of single-class view
@@ -52,7 +48,7 @@ test('curriculum mapping: single-class one-by-one mapping and bulk multi-class a
 
   // Click Class 2, Class 3, Class 4, Class 5 buttons
   for (const className of ['Class 2', 'Class 3', 'Class 4', 'Class 5']) {
-    await page.getByRole('button', { name: className, exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: className, exact: true }).click();
   }
 
   // Click "Add to class"
@@ -78,8 +74,7 @@ test('curriculum mapping: single-class one-by-one mapping and bulk multi-class a
   await copyBtn.click();
 
   // Verify modal is open
-  await expect(page.getByRole('dialog')).toBeVisible();
-  await expect(page.getByText('Copy subjects from Class 1')).toBeVisible();
+  await expect(page.getByRole('dialog').filter({ hasText: 'Copy subjects from Class 1' }).last()).toBeVisible();
   await page.waitForTimeout(250);
 
   // Capture screenshot of Copy subjects Modal
@@ -97,8 +92,8 @@ test('curriculum mapping: single-class one-by-one mapping and bulk multi-class a
   await expect(page.getByText(/Subjects copied to/i)).toBeVisible();
 
   // 6. Switch to Class 5 and verify it has both English and Mathematics copied!
-  await page.getByTestId('curriculum-class-trigger').click();
-  await page.getByRole('option', { name: 'Class 5', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('table').getByRole('button', { name: 'Class 5', exact: true }).click();
   await page.waitForTimeout(400);
 
   await expect(page.getByTestId('curriculum-row-English')).toBeVisible();

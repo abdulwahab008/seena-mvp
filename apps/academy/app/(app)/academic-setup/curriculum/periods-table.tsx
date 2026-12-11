@@ -8,11 +8,20 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { fitToWeek, weekPeriods } from '@/lib/weekly-periods';
-import type { Stage } from './stages-panel';
+import { Modal } from '@/components/ui/modal';
+import { StagesPanel, type Stage } from './stages-panel';
+import { CurriculumMapper } from './curriculum-mapper';
 
-type ClassLevel = { id: string; name_en: string; curriculum_stage_id: string | null };
-type Subject = { id: string; name_en: string };
-type Mapping = { id: string; class_level_id: string; subject_id: string; weekly_periods: number; elective_bucket: number | null };
+type ClassLevel = { id: string; code: string; name_en: string; ordinal: number; curriculum_stage_id: string | null };
+type Subject = { id: string; code: string; name_en: string };
+type Mapping = {
+  id: string;
+  class_level_id: string;
+  subject_id: string;
+  weekly_periods: number;
+  is_compulsory: boolean;
+  elective_bucket: number | null;
+};
 // A class's periods a week of a subject, and the elective group it belongs to (null: everyone takes it).
 type Cell = { n: number; bucket: number | null };
 
@@ -28,6 +37,8 @@ export function PeriodsTable({
   weeklyPeriods,
   commonTotals,
   stages,
+  stageClasses,
+  weeklyLoad,
 }: {
   campusId: string;
   sessionId: string;
@@ -38,10 +49,13 @@ export function PeriodsTable({
   mappings: Mapping[];
   weeklyPeriods: Record<string, number | null>;
   stages: Stage[];
+  stageClasses: { id: string; name_en: string; stageId: string | null }[];
+  weeklyLoad: { class_level_id: string | null; total_weekly_periods: number | null }[];
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [newSubject, setNewSubject] = useState('');
+  const [openClass, setOpenClass] = useState<ClassLevel | null>(null);
   const saved = useMemo(() => new Map(mappings.map((m) => [key(m.class_level_id, m.subject_id), m])), [mappings]);
   const [draft, setDraft] = useState<Map<string, Cell>>(new Map());
 
@@ -122,6 +136,21 @@ export function PeriodsTable({
 
   return (
     <div className="space-y-4 rounded-lg border bg-card p-4" data-testid="periods-table">
+      {streamId === null && (
+        <StagesPanel stages={stages} classes={stageClasses} subjects={subjects} startOpen={mappings.length === 0}>
+          {staged.length > 0 && (
+            <div className="flex flex-wrap items-center gap-3 border-t pt-4">
+              <Button type="button" disabled={pending} onClick={fillFromStages} data-testid="fill-from-stages">
+                Fill from stages
+              </Button>
+              <label className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                <input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} />
+                Replace numbers already in the table
+              </label>
+            </div>
+          )}
+        </StagesPanel>
+      )}
       <div className="flex flex-wrap items-end gap-2">
         <form
           className="flex gap-2"
@@ -141,26 +170,10 @@ export function PeriodsTable({
             Add subject
           </Button>
         </form>
-        {offWeek.length > 0 && (
-          <Button type="button" variant="outline" disabled={pending} onClick={fitAll} data-testid="fit-to-week" title="Change each class's numbers so they fit its school week">
-            Fit {offWeek.length === 1 ? '1 class' : `${offWeek.length} classes`} to the school week
-          </Button>
-        )}
-        {staged.length > 0 && (
-          <div className="flex items-center gap-3">
-            <Button type="button" variant="outline" disabled={pending} onClick={fillFromStages} data-testid="fill-from-stages">
-              Fill from stages
-            </Button>
-            <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} />
-              Replace numbers already there
-            </label>
-          </div>
-        )}
       </div>
 
       {subjects.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No subjects yet. Click &ldquo;Start from the national scheme&rdquo; above, or add a subject here.</p>
+        <p className="text-sm text-muted-foreground">No subjects yet. Open &ldquo;Quick fill&rdquo; above and start from the national scheme, or add a subject here.</p>
       ) : (
         <div className="overflow-x-auto rounded-md border">
           <table className="w-full border-separate border-spacing-0 text-sm">
@@ -182,7 +195,20 @@ export function PeriodsTable({
                 const electives = electivesOf(c.id);
                 return (
                   <tr key={c.id} className="group [&>td]:border-b [&:last-child>td]:border-b-0">
-                    <td className="sticky left-0 z-10 whitespace-nowrap border-r bg-card px-3 py-1.5 font-medium group-hover:bg-muted">{c.name_en}</td>
+                    <td className="sticky left-0 z-10 whitespace-nowrap border-r bg-card px-3 py-1.5 font-medium group-hover:bg-muted">
+                      {streamId === null ? (
+                        <button
+                          type="button"
+                          onClick={() => setOpenClass(c)}
+                          className="underline decoration-dotted underline-offset-4 hover:text-primary"
+                          title={`Electives and copying for ${c.name_en}`}
+                        >
+                          {c.name_en}
+                        </button>
+                      ) : (
+                        c.name_en
+                      )}
+                    </td>
                     {subjects.map((s) => {
                       const k = key(c.id, s.id);
                       const dirty = draft.has(k) && differs(k, draft.get(k)!);
@@ -206,7 +232,7 @@ export function PeriodsTable({
                           />
                           {group !== null && (
                             <span className="block text-[11px] text-blue-600" data-testid="elective-group">
-                              Group {group}
+                              Elective {group}
                             </span>
                           )}
                         </td>
@@ -231,14 +257,44 @@ export function PeriodsTable({
         </div>
       )}
 
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <Button type="button" onClick={save} disabled={pending || changed.length === 0} data-testid="save-periods">
           {pending ? 'Saving…' : 'Save'}
         </Button>
         <p className="text-xs text-muted-foreground">
-          {changed.length > 0 ? `${changed.length} unsaved ${changed.length === 1 ? 'change' : 'changes'}.` : 'Each box is how many periods a week that class has of that subject. Leave it empty if the class does not study it.'}
+          {changed.length > 0
+            ? `${changed.length} unsaved ${changed.length === 1 ? 'change' : 'changes'}.`
+            : 'Each box is how many periods a week that class has of that subject. Leave it empty if the class does not study it.'}
+          {streamId === null && ' Click a class name for electives and copying.'}
         </p>
+        {offWeek.length > 0 && (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={pending}
+            onClick={fitAll}
+            data-testid="fit-to-week"
+            title="Change each class's numbers so they fit its school week"
+            className="ml-auto"
+          >
+            Fit {offWeek.length === 1 ? '1 class' : `${offWeek.length} classes`} to the school week
+          </Button>
+        )}
       </div>
+      <Modal open={openClass !== null} onClose={() => setOpenClass(null)} title={`${openClass?.name_en ?? ''} subjects`} size="xl">
+        {openClass && (
+          <CurriculumMapper
+            classLevelId={openClass.id}
+            campusId={campusId}
+            sessionId={sessionId}
+            classLevels={classLevels}
+            subjects={subjects}
+            mappings={mappings}
+            weeklyLoad={weeklyLoad}
+            weeklyPeriods={weeklyPeriods}
+          />
+        )}
+      </Modal>
     </div>
   );
 }
