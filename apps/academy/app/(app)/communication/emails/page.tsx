@@ -1,6 +1,5 @@
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor } from '@/lib/hr/current-role';
 import { formatDateTimePk } from '@/lib/dates';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -12,6 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import type { Database } from '@/lib/database.types';
 import { DatePicker } from '@/components/ui/date-picker';
 import { AutoSubmit } from '@/components/ui/auto-submit';
+import { frameActor } from '@/lib/frame';
 
 export const metadata = { title: 'Email log' };
 
@@ -33,7 +33,7 @@ const groupOf = (s: Status) => (Object.keys(GROUPS) as Group[]).find((g) => (GRO
 const SELECT = 'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm';
 
 export default async function EmailLogPage({ searchParams }: { searchParams: Promise<{ status?: string; from?: string; to?: string }> }) {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || !ROLES.includes(actor.role)) notFound();
   const params = await searchParams;
   const status = params.status && params.status in GROUPS ? (params.status as Group) : null;

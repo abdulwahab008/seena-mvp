@@ -1,11 +1,11 @@
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor } from '@/lib/hr/current-role';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { todayPk } from '@/lib/dates';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Breakdown, KpiGrid } from '@/components/module-dashboard';
+import { frameActor, frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Transport dashboard' };
 
@@ -14,10 +14,10 @@ export const dynamic = 'force-dynamic';
 const ROLES = ['super_admin', 'owner', 'principal', 'vice_principal', 'transport_manager', 'accountant'];
 
 export default async function TransportDashboardPage() {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || !ROLES.includes(actor.role)) notFound();
   const supabase = await supabaseServer();
-  const { data: campuses } = await supabase.from('campus').select('id, name').eq('status', 'active').order('code');
+  const { data: campuses } = await frameCampuses();
   const campus = await pickActiveCampus(campuses);
   if (!campus) return <EmptyState title="No campus selected" description="Choose a campus from the switcher at the top." />;
 

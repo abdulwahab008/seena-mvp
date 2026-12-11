@@ -3,7 +3,7 @@ import { InviteForm } from '../invite-form';
 import { InvitationRow } from '../invitation-row';
 import { roleLabel } from '@/lib/staff-roles';
 import { pickActiveCampus } from '@/lib/campus-context';
-import { getCurrentActor } from '@/lib/hr/current-role';
+import { frameActor, frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Invitations' };
 
@@ -11,9 +11,9 @@ export const dynamic = 'force-dynamic';
 
 export default async function StaffInvitationsPage() {
   const supabase = await supabaseServer();
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
 
-  const { data: campuses } = await supabase.from('campus').select('id, name').eq('status', 'active').order('code');
+  const { data: campuses } = await frameCampuses();
   const { data: invitations } = await supabase
     .from('tenant_invitation')
     .select('id, email, app_role, expires_at, accepted_at')

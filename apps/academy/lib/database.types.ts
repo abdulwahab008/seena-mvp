@@ -50352,6 +50352,7 @@ export type Database = {
       }
       am_i_hostel_warden: { Args: Record<PropertyKey, never>; Returns: boolean }
       amount_in_words: { Args: { p_amount_paisa: number }; Returns: string }
+      app_frame: { Args: Record<PropertyKey, never>; Returns: Json }
       apply_advance_credit: {
         Args: { p_challan_id: string; p_enrolment_id: string }
         Returns: number

@@ -1,13 +1,14 @@
 import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor, one } from '@/lib/hr/current-role';
+import { one } from '@/lib/hr/current-role';
 import { formatDatePk } from '@/lib/dates';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { DecideButtons } from '@/components/decide-buttons';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { decideTransportRequest } from './actions';
+import { frameActor } from '@/lib/frame';
 
 export const metadata = { title: 'Transport requests' };
 
@@ -18,7 +19,7 @@ const KIND = { start: 'Start bus', stop: 'Stop bus', change_route: 'Change route
 const STATUS_TONE = { pending: 'warning', approved: 'success', rejected: 'destructive' } as const;
 
 export default async function TransportRequestsPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || !ROLES.includes(actor.role)) notFound();
   const { status: raw } = await searchParams;
   const status = raw && raw in STATUS_TONE ? (raw as keyof typeof STATUS_TONE) : 'pending';

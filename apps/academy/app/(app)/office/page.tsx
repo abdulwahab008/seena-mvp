@@ -1,6 +1,5 @@
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor } from '@/lib/hr/current-role';
 import { formatDatePk, todayPk } from '@/lib/dates';
 import { cn } from '@/lib/utils';
 import { PageHeader } from '@/components/ui/page-header';
@@ -10,13 +9,14 @@ import { CATEGORY_LABEL, type ContactInput } from './schema';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { AutoSubmit } from '@/components/ui/auto-submit';
+import { frameActor } from '@/lib/frame';
 
 export const metadata = { title: 'Tasks and contacts' };
 
 export const dynamic = 'force-dynamic';
 
 export default async function OfficePage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || ['parent', 'student'].includes(actor.role)) notFound();
   const q = ((await searchParams).q ?? '').trim();
   const supabase = await supabaseServer();

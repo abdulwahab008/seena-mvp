@@ -18,6 +18,7 @@ import { Sidebar } from './sidebar';
 import { PORTAL_HOME } from '@/lib/portal/pages';
 import { HOSTEL_MENU_ROLES, actsAsFor } from '@/lib/navigation';
 import { MAIN_CONTENT_ID, SkipLink } from '@/components/skip-link';
+import { loadFrame } from '@/lib/frame';
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireSession();
@@ -26,16 +27,16 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // FR-A16. Read off the verified token rather than off a route or a cookie:
   // this is the same claim the database is reading when it decides what the
   // request may see, so the banner cannot disagree with the enforcement.
-  const [{ data: verified }, { data: appUser, error: appUserError }] = await Promise.all([
-    supabase.auth.getClaims(),
-    supabase.from('app_user').select('app_role, tenant_id').eq('user_id', user.id).maybeSingle(),
-  ]);
+  //
+  // Everything else the frame needs comes from one call (audit fix ARCH-01, lib/frame.ts). It used
+  // to be eleven reads before the page itself could start.
+  const [{ data: verified }, answer] = await Promise.all([supabase.auth.getClaims(), loadFrame()]);
   const imp = parseImpersonationClaim(verified?.claims);
 
   // AC4: app.auth_tenant_id() re-checks the session and the consent on every
   // RLS-mediated read, so a withdrawal lands here — on the next request —
   // rather than at the next token refresh.
-  if (imp && appUserError && isImpersonationSessionEnded(appUserError.message)) {
+  if (imp && answer.kind === 'refused' && isImpersonationSessionEnded(answer.message)) {
     return <ImpersonationEnded />;
   }
 
@@ -48,56 +49,26 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   //    linked through guardian.auth_user_id, and custom_access_token_hook
   //    gives them app_role 'parent'). They have a home — it is the portal.
   //  - anyone else: credentials but no school, e.g. straight from /sign-up.
-  if (!appUser) {
-    const { data: student } = await supabase
-      .from('student_portal_account')
-      .select('id, status')
-      .eq('user_id', user.id)
-      .maybeSingle();
-    if (student && student.status === 'active') {
+  if (answer.kind !== 'staff') {
+    // The frame says which of them this is. If the database refused the frame itself, the two
+    // questions are asked directly, as they were before there was a frame.
+    const who = answer.kind === 'no-staff-account' ? answer : await whoHasNoStaffAccount(supabase, user.id);
+    if (who.studentAccountStatus === 'active') {
       redirect('/student/timetable');
     }
-
-    const { data: guardian } = await supabase
-      .from('guardian')
-      .select('id')
-      .eq('auth_user_id', user.id)
-      .maybeSingle();
-    redirect(guardian ? PORTAL_HOME : '/no-school');
+    redirect(who.isGuardian ? PORTAL_HOME : '/no-school');
   }
 
-  // Everything else the frame needs is asked for together (audit fix ARCH-01): these used to be
-  // nine calls one after another before the page itself could start.
-  //
-  // The feature read may fail without taking the page down: resolveFeatureSet() falls back to the
-  // last set that was read successfully, so it is made with a client that hands the failure back.
-  const featureClient = await supabaseServer({ failedReads: 'return' });
-  const [
-    { data: target },
-    { data: activeCampuses },
-    { data: tenant },
-    { data: logo },
-    { data: campusRows },
-    { count: unreadCount },
-    { data: resolved, error: featureError },
-    { data: myStaff },
-    { data: inboxRows },
-    { data: namedWarden },
-  ] = await Promise.all([
-    imp ? supabase.from('app_user').select('full_name').eq('user_id', imp.sub).maybeSingle() : Promise.resolve({ data: null }),
-    supabase.from('user_campus').select('campus_id').eq('user_id', user.id).eq('is_active', true),
-    supabase.from('tenant').select('name, name_ur, setup_finished_at').limit(1).maybeSingle(),
-    supabase.from('branding_asset').select('storage_path').eq('asset_type', 'logo').eq('is_current', true).is('campus_id', null).limit(1).maybeSingle(),
-    supabase.from('campus').select('id, name').eq('status', 'active').order('code'),
-    supabase.from('user_notification').select('id', { count: 'exact', head: true }).is('read_at', null),
-    featureClient.rpc('resolved_features'),
-    supabase.from('staff').select('id').eq('user_id', user.id).maybeSingle(),
-    // Audit UX-04: what waits for this person's decision. A failure here costs the badge, not the page.
-    featureClient.rpc('approvals_inbox'),
-    // Audit HR-15: a teacher named as the warden of a hostel block is shown the hostel pages.
-    // Not asked for the roles that see them anyway. A failure costs the menu entries, not the page.
-    HOSTEL_MENU_ROLES.includes(appUser.app_role) ? Promise.resolve({ data: false }) : featureClient.rpc('am_i_hostel_warden'),
-  ]);
+  const frame = answer.frame;
+  const appUser = frame.appUser;
+  const tenant = frame.tenant;
+  const campusRows = frame.campuses;
+  // A teacher named as the warden of a hostel block is shown the hostel pages (audit HR-15). The
+  // roles that see them anyway are not asked.
+  const namedWarden = !HOSTEL_MENU_ROLES.includes(appUser.app_role) && frame.hostelWarden;
+  // The modules may fail to resolve without taking the page down: resolveFeatureSet() falls back
+  // to the last set that was read successfully.
+  const featureError = frame.featuresError ? { message: frame.featuresError } : null;
 
   // The banner is built before the campus gate below so it renders on that
   // screen too — an engineer who lands on a dead end must still be told, and
@@ -105,7 +76,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const banner: React.ReactNode = imp ? (
     <ImpersonationBanner
       sessionId={imp.sid}
-      targetName={target?.full_name ?? 'this user'}
+      targetName={frame.impersonatedName ?? 'this user'}
       targetRole={String(verified?.claims.app_role ?? appUser.app_role)}
       engineerEmail={user.email ?? 'your support account'}
       endsAt={imp.exp}
@@ -118,7 +89,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // policy already returns zero rows for them (campus_id = any('{}') is
   // never true), so this is purely a friendlier "why is everything empty"
   // screen, not an additional access-control layer.
-  if (hasNoCampusAssigned(appUser.app_role, activeCampuses?.length ?? 0)) {
+  if (hasNoCampusAssigned(appUser.app_role, frame.activeCampusIds.length)) {
     return (
       <div className={cn('flex min-h-screen items-center justify-center p-6', imp && 'pt-16')}>
         {banner}
@@ -135,18 +106,18 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     );
   }
 
-  const [schoolLogoUrl, activeCampus] = await Promise.all([signedLogo(logo?.storage_path), pickActiveCampus(campusRows)]);
+  const [schoolLogoUrl, activeCampus] = await Promise.all([signedLogo(frame.logoPath), pickActiveCampus(campusRows)]);
   const schoolName = tenant?.name ?? 'Your school';
 
   // FR-A17: the resolved flag set travels with the session bootstrap, and a
   // failed resolve falls back to the last-known-good set rather than blacking
   // out every optional module. Hiding a nav item is presentation only — each
   // gated module is enforced by its own RLS policy and write trigger.
-  const navState = { setupFinished: !!tenant?.setup_finished_at, hasStaffRecord: !!myStaff, actsAs: actsAsFor({ namedHostelWarden: namedWarden === true }) };
+  const navState = { setupFinished: !!tenant?.setup_finished_at, hasStaffRecord: !!frame.staffId, actsAs: actsAsFor({ namedHostelWarden: namedWarden }) };
   // Null when no queue is routed to this person: the header then shows no inbox at all.
-  const inbox = buildInbox(inboxRows);
+  const inbox = buildInbox(frame.inbox);
   const approvalsWaiting = inbox.length > 0 ? inboxTotal(inbox) : null;
-  const { features, stale } = resolveFeatureSet(appUser.tenant_id, resolved, featureError);
+  const { features, stale } = resolveFeatureSet(appUser.tenant_id, frame.features, featureError);
   if (stale) logFeatureResolveFailure(appUser.tenant_id, featureError);
 
   return (
@@ -162,9 +133,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           schoolLogoUrl={schoolLogoUrl}
           features={features}
           impersonating={!!imp}
-          campuses={campusRows ?? []}
+          campuses={campusRows.map((c) => ({ id: c.id, name: c.name }))}
           activeCampusId={activeCampus?.id ?? null}
-          unreadCount={unreadCount ?? 0}
+          unreadCount={frame.unreadNotifications}
           navState={navState}
           userId={user.id}
           approvalsWaiting={approvalsWaiting}
@@ -176,4 +147,16 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </div>
     </div>
   );
+}
+
+/** Asked directly only when the frame itself was refused: is this a student, a parent, or neither. */
+async function whoHasNoStaffAccount(
+  supabase: Awaited<ReturnType<typeof supabaseServer>>,
+  userId: string,
+): Promise<{ studentAccountStatus: string | null; isGuardian: boolean }> {
+  const [{ data: student }, { data: guardian }] = await Promise.all([
+    supabase.from('student_portal_account').select('id, status').eq('user_id', userId).maybeSingle(),
+    supabase.from('guardian').select('id').eq('auth_user_id', userId).maybeSingle(),
+  ]);
+  return { studentAccountStatus: student?.status ?? null, isGuardian: !!guardian };
 }

@@ -3,6 +3,7 @@ import { formatDatePk } from '@/lib/dates';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DecideTransfer, TransferRequestForm } from './transfer-forms';
+import { frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Campus transfers' };
 
@@ -19,7 +20,7 @@ export default async function TransfersPage() {
       .order('requested_at', { ascending: false })
       .limit(200),
     supabase.from('class_section').select('id, name, campus_id, class_level(name_en, ordinal), session:session_id(name, is_current, status)').eq('is_active', true),
-    supabase.from('campus').select('id, name').eq('status', 'active').order('name'),
+    frameCampuses('name'),
   ]);
   const campusName = new Map((campuses ?? []).map((c) => [c.id, c.name]));
   const sectionOptions = (sections ?? [])

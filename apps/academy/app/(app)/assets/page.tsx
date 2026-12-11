@@ -9,6 +9,7 @@ import { pkr } from '@/lib/rpc-action';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { createAssetAction, disposeAssetAction, runDepreciationAction } from './actions';
 import { allRows } from '@/lib/supabase/all-rows';
+import { frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Asset register' };
 
@@ -24,7 +25,7 @@ export default async function AssetsPage() {
         .order('asset_id')
         .range(from, to),
     ),
-    supabase.from('campus').select('id, name').eq('status', 'active').order('name'),
+    frameCampuses('name'),
   ]);
   const live = (assets ?? []).filter((a) => a.status === 'active' || a.status === 'in_repair');
   const monthDefault = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' }).slice(0, 7);

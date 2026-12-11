@@ -1,12 +1,12 @@
 import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor } from '@/lib/hr/current-role';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { roleLabel } from '@/lib/staff-roles';
 import { staffUsername } from '@/lib/auth/staff-username';
 import { GiveLoginForm } from '../give-login-form';
+import { frameActor } from '@/lib/frame';
 
 export const metadata = { title: 'Staff without a login' };
 
@@ -16,7 +16,7 @@ export const dynamic = 'force-dynamic';
 const CAN_GIVE = ['super_admin', 'owner', 'principal'];
 
 export default async function StaffLoginsPage() {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || !CAN_GIVE.includes(actor.role)) notFound();
   const supabase = await supabaseServer();
   const [{ data: noLogin }, { data: invites }, { data: school }] = await Promise.all([

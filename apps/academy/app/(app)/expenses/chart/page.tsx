@@ -2,6 +2,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { ExpenseChartDesk } from './expense-chart-desk';
 import { getExpenseChartData } from './actions';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { frameCampuses, frameRole } from '@/lib/frame';
 
 export const metadata = { title: 'Expense Chart & Budgets' };
 
@@ -25,15 +26,8 @@ export default async function ExpenseChartPage({
   const params = await searchParams;
   const supabase = await supabaseServer();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
 
-  const { data: appUser } = await supabase
-    .from('app_user')
-    .select('app_role')
-    .eq('user_id', user!.id)
-    .single();
+  const { data: appUser } = await frameRole();
 
   const role = appUser?.app_role ?? 'none';
 
@@ -51,11 +45,7 @@ export default async function ExpenseChartPage({
 
   // Load campuses and sessions for the filter dropdowns.
   const [{ data: campusRows }, { data: sessionRows }] = await Promise.all([
-    supabase
-      .from('campus')
-      .select('id, code, name')
-      .eq('status', 'active')
-      .order('code'),
+    frameCampuses(),
     supabase
       .from('academic_session')
       .select('id, name, status, campus_id')

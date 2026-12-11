@@ -1,6 +1,7 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { TermSetEditor, type ExamTermRow } from './term-set-editor';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { frameCampuses, frameRole } from '@/lib/frame';
 
 export const metadata = { title: 'Exam terms' };
 
@@ -16,10 +17,7 @@ const TERM_ROLES = ['super_admin', 'owner', 'principal', 'exam_controller'];
 
 export default async function ExamTermsPage() {
   const supabase = await supabaseServer();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: appUser } = await supabase.from('app_user').select('app_role').eq('user_id', user!.id).single();
+  const { data: appUser } = await frameRole();
   const role = appUser?.app_role ?? 'none';
 
   // Alphabetically-first active campus and that campus's current session,
@@ -27,7 +25,7 @@ export default async function ExamTermsPage() {
   // (academic-setup/curriculum, fees/challans, fees/reports). Deriving the
   // acting user's own campus assignment instead is a cross-cutting gap
   // shared by all of them, not one to solve here.
-  const { data: campuses } = await supabase.from('campus').select('id, name').eq('status', 'active').order('code');
+  const { data: campuses } = await frameCampuses();
   const campus = (await pickActiveCampus(campuses));
   const { data: sessions } = campus
     ? await supabase

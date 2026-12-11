@@ -2,6 +2,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import type { MarkUnlockException, MarkUnlockRequestRow } from '@/lib/exams/mark-query';
 import { MARK_UNLOCK_APPROVER_ROLES, MARK_UNLOCK_REQUESTER_ROLES } from '@/lib/validation/exams';
 import { UnlockBoard } from './unlock-board';
+import { frameRole } from '@/lib/frame';
 
 export const metadata = { title: 'Emergency unlocks' };
 
@@ -22,7 +23,7 @@ export default async function MarkUnlocksPage() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const { data: appUser } = await supabase.from('app_user').select('app_role').eq('user_id', user!.id).single();
+  const { data: appUser } = await frameRole();
   const role = appUser?.app_role ?? 'none';
 
   if (!MARK_UNLOCK_REQUESTER_ROLES.includes(role as (typeof MARK_UNLOCK_REQUESTER_ROLES)[number])) {

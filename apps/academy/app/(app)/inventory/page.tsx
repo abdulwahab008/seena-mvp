@@ -8,8 +8,8 @@ import { STOCK_REASON_CODES } from '@/lib/validation/inventory';
 import { createItem, createStore, postStockTake, receiveStock, transferStock, updateItem } from './actions';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { allRows } from '@/lib/supabase/all-rows';
-import { getCurrentActor } from '@/lib/hr/current-role';
 import { canKeepStock, canMoveStock, VIEW_ONLY_STOCK } from '@/lib/stores-access';
+import { frameActor, frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Stores and stock' };
 
@@ -18,7 +18,7 @@ const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? nu
 export default async function InventoryPage() {
   const supabase = await supabaseServer();
   const [actor, stores, items, onHand, classes, subjects, campuses, alerts] = await Promise.all([
-    getCurrentActor(),
+    frameActor(),
     supabase.from('inv_store').select('id, name, campus_id, campus:campus_id(name)').order('name'),
     // Both in full: an item (or its count in a store) past the first 1,000 rows read as "none in stock".
     allRows((from, to) =>
@@ -27,7 +27,7 @@ export default async function InventoryPage() {
     allRows((from, to) => supabase.from('v_stock_on_hand').select('store_id, item_id, on_hand, movement_count').order('store_id').order('item_id').range(from, to)),
     supabase.from('class_level').select('id, name_en').eq('is_active', true).order('ordinal'),
     supabase.from('subject').select('id, name_en').order('name_en'),
-    supabase.from('campus').select('id, name').eq('status', 'active').order('name'),
+    frameCampuses('name'),
     supabase.from('inv_reorder_alert').select('store_id, item_id, on_hand, reorder_level').is('resolved_at', null),
   ]);
   // Which forms to show. The database functions behind them make the same decision (lib/stores-access.ts).

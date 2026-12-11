@@ -11,6 +11,7 @@ import { RollCallForm, type Resident } from './roll-call-form';
 import { ROLL_SESSIONS } from './statuses';
 import { DatePicker } from '@/components/ui/date-picker';
 import { AutoSubmit } from '@/components/ui/auto-submit';
+import { frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Hostel roll call' };
 
@@ -23,7 +24,7 @@ export default async function HostelRollCallPage({ searchParams }: { searchParam
   const session = f.session === 'morning' ? 'morning' : 'night';
 
   const supabase = await supabaseServer();
-  const { data: campuses } = await supabase.from('campus').select('id, name').eq('status', 'active').order('code');
+  const { data: campuses } = await frameCampuses();
   const campus = await pickActiveCampus(campuses);
   if (!campus) return <EmptyState title="No campus selected" description="Choose a campus from the switcher at the top." />;
 

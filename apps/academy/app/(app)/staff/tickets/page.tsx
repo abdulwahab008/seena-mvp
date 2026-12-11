@@ -1,12 +1,13 @@
 import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor, one } from '@/lib/hr/current-role';
+import { one } from '@/lib/hr/current-role';
 import { formatDatePk, formatDateTimePk } from '@/lib/dates';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { PageHeader } from '@/components/ui/page-header';
 import { LogComplaintButton } from './ticket-desk';
 import { allRows } from '@/lib/supabase/all-rows';
+import { frameActor, frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Complaints and queries' };
 
@@ -22,7 +23,7 @@ const FILTERS = [
 
 export default async function StaffTicketsPage({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
   const { show = 'open' } = await searchParams;
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   const supabase = await supabaseServer();
 
   const [{ data: tickets }, { data: campuses }, { data: students }, { data: staff }] = await Promise.all([
@@ -31,7 +32,7 @@ export default async function StaffTicketsPage({ searchParams }: { searchParams:
       .select('id, ticket_no, category, status, subject, created_at, sla_due_at, breached_at, assigned_to, student:student_id(name_en, gr_number)')
       .order('created_at', { ascending: false })
       .limit(300),
-    supabase.from('campus').select('id, name').eq('status', 'active').order('name'),
+    frameCampuses('name'),
     // In full, or a school with more than 1,000 students cannot pick the later ones for a ticket.
     allRows((from, to) => supabase.from('student').select('id, name_en, gr_number, campus_id').eq('status', 'active').order('name_en').order('id').range(from, to)),
     supabase.from('app_user').select('user_id, full_name').eq('status', 'active').not('app_role', 'in', '(parent,student)'),

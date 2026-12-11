@@ -8,6 +8,7 @@ import { ReportCardBoard } from './report-card-board';
 import { ReleaseBoard } from './release-board';
 import { readReleaseBoard } from './actions';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Term results' };
 
@@ -33,12 +34,7 @@ export default async function SubjectResultsPage({ searchParams }: { searchParam
   const params = await searchParams;
   const supabase = await supabaseServer();
 
-  const { data: campuses } = await supabase
-    .from('campus')
-    .select('id, name')
-    .eq('status', 'active')
-    .order('code')
-    ;
+  const { data: campuses } = await frameCampuses();
   const campus = (await pickActiveCampus(campuses));
   const { data: sessions } = campus
     ? await supabase

@@ -2,19 +2,20 @@ import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor, one } from '@/lib/hr/current-role';
+import { one } from '@/lib/hr/current-role';
 import { formatDatePk } from '@/lib/dates';
 import { Stat } from '@/components/ui/page-header';
 import { PrintButton } from '@/components/print-button';
 import { CLASS_TEST_ROLES } from '../schemas';
 import { MarksGrid, type MarkRow } from './marks-grid';
+import { frameActor } from '@/lib/frame';
 
 export const metadata = { title: 'Class test' };
 
 export const dynamic = 'force-dynamic';
 
 export default async function ClassTestPage({ params }: { params: Promise<{ testId: string }> }) {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || !CLASS_TEST_ROLES.includes(actor.role)) notFound();
   const { testId } = await params;
   if (!z.string().uuid().safeParse(testId).success) notFound();

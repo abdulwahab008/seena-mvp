@@ -1,7 +1,6 @@
 import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor } from '@/lib/hr/current-role';
 import { hasFeeAccess } from '@/lib/auth/fee-access';
 import { formatDatePk, todayPk } from '@/lib/dates';
 import { PrintButton } from '@/components/print-button';
@@ -11,6 +10,7 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import { DatePicker } from '@/components/ui/date-picker';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 import { formatRupees } from '@/lib/format-money';
+import { frameActor } from '@/lib/frame';
 
 export const metadata = { title: 'Fee reports' };
 
@@ -30,7 +30,7 @@ const OTHER = [
 ];
 
 export default async function FeeClassReportPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string }> }) {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || !hasFeeAccess(actor.role)) notFound();
   const f = await searchParams;
   const today = todayPk();

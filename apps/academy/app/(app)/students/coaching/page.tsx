@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { BatchForm, CoachingEnrolForm, EditBatchButton, EndEnrolmentButton, PostChargesForm } from './coaching-forms';
+import { frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Extra coaching' };
 
@@ -15,7 +16,7 @@ const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? nu
 
 export default async function CoachingPage() {
   const supabase = await supabaseServer();
-  const { data: campuses } = await supabase.from('campus').select('id').eq('status', 'active').order('code');
+  const { data: campuses } = await frameCampuses();
   const campus = await pickActiveCampus(campuses);
   if (!campus) return <p className="text-sm text-muted-foreground">No campus is assigned to you.</p>;
 

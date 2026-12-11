@@ -1,10 +1,11 @@
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor, one } from '@/lib/hr/current-role';
+import { one } from '@/lib/hr/current-role';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ManagerForm } from './manager-form';
+import { frameActor } from '@/lib/frame';
 
 export const metadata = { title: 'Org chart' };
 
@@ -37,7 +38,7 @@ function Branch({ person, reports }: { person: Person; reports: Map<string, Pers
 }
 
 export default async function OrgChartPage() {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || ['parent', 'student'].includes(actor.role)) notFound();
   const supabase = await supabaseServer();
   const { data } = await supabase

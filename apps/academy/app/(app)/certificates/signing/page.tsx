@@ -1,6 +1,7 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { activeCampusFirst } from '@/lib/campus-context';
 import { SigningIdentityManager, type CampusOption, type IdentityRow } from './signing-identity-manager';
+import { frameCampuses, frameRole } from '@/lib/frame';
 
 export const metadata = { title: 'Certificate signing identity' };
 
@@ -13,10 +14,7 @@ const SIGNING_ROLES = ['super_admin', 'owner'];
 
 export default async function SigningIdentityPage() {
   const supabase = await supabaseServer();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: appUser } = await supabase.from('app_user').select('app_role').eq('user_id', user!.id).single();
+  const { data: appUser } = await frameRole();
   const canManage = SIGNING_ROLES.includes(appUser?.app_role ?? 'none');
 
   let campuses: CampusOption[] = [];
@@ -24,7 +22,7 @@ export default async function SigningIdentityPage() {
 
   if (canManage) {
     const [{ data: campusRows }, { data: identityRows }] = await Promise.all([
-      supabase.from('campus').select('id, code, name').eq('status', 'active').order('code'),
+      frameCampuses(),
       supabase
         .from('signing_identity')
         .select(

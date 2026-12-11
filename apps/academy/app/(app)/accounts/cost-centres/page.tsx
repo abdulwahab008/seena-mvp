@@ -1,7 +1,6 @@
 import { notFound } from 'next/navigation';
 import { Building2 } from 'lucide-react';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor } from '@/lib/hr/current-role';
 import { formatPkr } from '@/lib/challan/html';
 import { todayPk } from '@/lib/dates';
 import { PageHeader } from '@/components/ui/page-header';
@@ -11,6 +10,7 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import { CostCenterActiveButton, CostCenterForm } from './forms';
 import { DatePicker } from '@/components/ui/date-picker';
 import { AutoSubmit } from '@/components/ui/auto-submit';
+import { frameActor } from '@/lib/frame';
 
 export const metadata = { title: 'Cost centres' };
 
@@ -23,7 +23,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 type CentreTotal = { key: string; code: string | null; name: string; income: number; expense: number; lines: { code: string; name: string; amount: number }[] };
 
 export default async function CostCentresPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string }> }) {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || !READERS.includes(actor.role)) notFound();
   const canWrite = WRITERS.includes(actor.role);
   const sp = await searchParams;

@@ -1,12 +1,12 @@
 import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor } from '@/lib/hr/current-role';
 import { formatDatePk, formatTimePk, todayPk } from '@/lib/dates';
 import { isoWeekOf } from '@/lib/reports/teacher-workload';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
+import { frameActor } from '@/lib/frame';
 
 export const metadata = { title: 'My work' };
 
@@ -31,7 +31,7 @@ const NOTICE: Record<string, string> = {
 const APPRAISAL: Record<string, string> = { released: 'Ready for you to read', awaiting_acknowledgement: 'Waiting for HR', final: 'Closed' };
 
 export default async function MyWorkPage() {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   const supabase = await supabaseServer();
   const { data: me } = actor ? await supabase.from('staff').select('id, full_name').eq('user_id', actor.userId).maybeSingle() : { data: null };
 

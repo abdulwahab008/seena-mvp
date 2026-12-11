@@ -1,7 +1,7 @@
 import { Metadata } from 'next';
 import { getStaffLoans, getStaffOptions } from '../actions';
-import { getCurrentActor } from '@/lib/hr/current-role';
 import { LoansDesk } from './loans-desk';
+import { frameActor } from '@/lib/frame';
 
 export const metadata: Metadata = {
   title: 'Staff Loans & Advances',
@@ -11,7 +11,7 @@ export default async function StaffLoansPage() {
   const [loans, staffList, actor] = await Promise.all([
     getStaffLoans(null),
     getStaffOptions(null),
-    getCurrentActor(),
+    frameActor(),
   ]);
   const canDecide = actor?.role === 'owner' || actor?.role === 'super_admin';
 

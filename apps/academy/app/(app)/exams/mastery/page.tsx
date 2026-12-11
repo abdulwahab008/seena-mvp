@@ -4,6 +4,7 @@ import { readMarkEntryOptions } from '@/lib/exams/mark-query';
 import { summaryLine, uncapturedMessage, type MasterySheet } from '@/lib/exams/mastery';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { AutoSubmit } from '@/components/ui/auto-submit';
+import { frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Topic mastery' };
 
@@ -21,12 +22,7 @@ type SearchParams = { section?: string; student?: string };
 export default async function MasteryPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
   const supabase = await supabaseServer();
-  const { data: campuses } = await supabase
-    .from('campus')
-    .select('id, name')
-    .eq('status', 'active')
-    .order('code')
-    ;
+  const { data: campuses } = await frameCampuses();
   const campus = (await pickActiveCampus(campuses));
   const { data: sessions } = campus
     ? await supabase

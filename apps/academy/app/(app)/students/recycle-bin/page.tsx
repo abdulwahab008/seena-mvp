@@ -1,15 +1,13 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { allRows, allRowsFor } from '@/lib/supabase/all-rows';
 import { RecycleBinList, type RecycleBinRow } from './recycle-bin-list';
+import { frameRole } from '@/lib/frame';
 
 export const metadata = { title: 'Recycle Bin' };
 
 export default async function RecycleBinPage() {
   const supabase = await supabaseServer();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: appUser } = await supabase.from('app_user').select('app_role').eq('user_id', user!.id).single();
+  const { data: appUser } = await frameRole();
   const role = appUser?.app_role;
   // FR-A15 AC2: "When an Owner opens the Recycle Bin" — Owner/Super Admin
   // only, mirroring restore_record()'s own FORBIDDEN check and the

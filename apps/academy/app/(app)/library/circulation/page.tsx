@@ -8,6 +8,7 @@ import { RenewButton } from '../reservations/reservation-forms';
 import { RemindOverdueButton } from './remind-overdue-button';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { LatestOnlyNote } from '@/components/ui/latest-only-note';
+import { frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Circulation desk' };
 
@@ -37,7 +38,7 @@ export default async function LibraryCirculationPage() {
   ]);
   const names = new Map<string, string>([...(students ?? []).map((s) => [s.id, s.name_en] as const), ...(staff ?? []).map((s) => [s.user_id, s.full_name] as const)]);
   const today = todayIso();
-  const { data: campuses } = await supabase.from('campus').select('id, name').eq('status', 'active').order('code');
+  const { data: campuses } = await frameCampuses();
   const campus = await pickActiveCampus(campuses);
   const overdue = (loans ?? []).filter((l) => l.due_on < today && l.borrower_role === 'student').length;
 

@@ -1,19 +1,19 @@
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor } from '@/lib/hr/current-role';
 import { PageHeader } from '@/components/ui/page-header';
 import { GatewayForm } from './gateway-form';
 import { ReceiptKeyCard } from './receipt-key-card';
 import { headers } from 'next/headers';
 import { ownOrigin } from '@/lib/own-origin';
 import { formatDateTimePk } from '@/lib/dates';
+import { frameActor } from '@/lib/frame';
 
 export const metadata = { title: 'SMS provider' };
 
 export const dynamic = 'force-dynamic';
 
 export default async function SmsGatewayPage() {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || !['super_admin', 'owner'].includes(actor.role)) notFound();
   const supabase = await supabaseServer();
   const { data } = await supabase.rpc('sms_gateway_settings').maybeSingle();

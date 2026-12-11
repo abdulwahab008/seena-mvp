@@ -2,12 +2,13 @@ import { humanize } from '@/lib/utils';
 import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor, isHrWriter, one } from '@/lib/hr/current-role';
+import { isHrWriter, one } from '@/lib/hr/current-role';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ClearButton, CompleteExitForm, WaiveForm } from '../exit-forms';
 import { formatDateTimePk, formatDatePk } from '@/lib/dates';
 import { formatPkr } from '@/lib/challan/html';
+import { frameActor } from '@/lib/frame';
 
 export const metadata = { title: 'Staff exit' };
 
@@ -16,7 +17,7 @@ export const dynamic = 'force-dynamic';
 export default async function StaffExitPage({ params }: { params: Promise<{ exitId: string }> }) {
   const { exitId } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(exitId)) notFound();
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   const supabase = await supabaseServer();
   const { data: exit } = await supabase
     .from('staff_exit')

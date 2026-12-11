@@ -5,6 +5,7 @@ import { AckControl, ParentVisibilityToggle, RefreshButton } from './variance-co
 import { pickActiveCampus } from '@/lib/campus-context';
 import { allRows } from '@/lib/supabase/all-rows';
 import { AutoSubmit } from '@/components/ui/auto-submit';
+import { frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Syllabus variance' };
 
@@ -15,7 +16,7 @@ export default async function SyllabusVariancePage({ searchParams }: { searchPar
   const sp = await searchParams;
   const status = sp.status && sp.status in LABEL ? sp.status : '';
   const supabase = await supabaseServer();
-  const { data: campuses } = await supabase.from('campus').select('id').eq('status', 'active').order('code');
+  const { data: campuses } = await frameCampuses();
   const campusId = (await pickActiveCampus(campuses))?.id;
 
   // Worst first: behind pairs by largest shortfall, then the rest.

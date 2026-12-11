@@ -1,21 +1,17 @@
-import { supabaseServer } from '@/lib/supabase/server';
 import { AbsenteeNotificationsView } from './absentee-notifications-view';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { frameCampuses, frameRole } from '@/lib/frame';
 
 export const metadata = { title: 'Absentee Notifications' };
 
 const ADMIN_ROLES = ['super_admin', 'owner', 'principal'];
 
 export default async function AbsenteeNotificationsPage() {
-  const supabase = await supabaseServer();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
 
-  const { data: appUser } = await supabase.from('app_user').select('app_role').eq('user_id', user!.id).single();
+  const { data: appUser } = await frameRole();
   const isAdmin = !!appUser && ADMIN_ROLES.includes(appUser.app_role);
 
-  const { data: campuses } = await supabase.from('campus').select('id').eq('status', 'active').order('code');
+  const { data: campuses } = await frameCampuses();
   const campusId = (await pickActiveCampus(campuses))?.id;
 
   return (

@@ -1,7 +1,7 @@
 import { pkr } from '@/lib/rpc-action';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor, one } from '@/lib/hr/current-role';
+import { one } from '@/lib/hr/current-role';
 import { formatDatePk, todayPk } from '@/lib/dates';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,6 +9,7 @@ import { Stat } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { getStaffOptions } from '../actions';
 import { DepositForm } from './deposit-form';
+import { frameActor } from '@/lib/frame';
 
 export const metadata = { title: 'Staff security deposits' };
 
@@ -16,7 +17,7 @@ export const dynamic = 'force-dynamic';
 
 const ROLES = ['super_admin', 'owner', 'principal', 'hr_manager', 'accountant'];
 export default async function SecurityDepositsPage() {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || !ROLES.includes(actor.role)) notFound();
   const supabase = await supabaseServer();
   const [{ data: deposits, error }, staff] = await Promise.all([

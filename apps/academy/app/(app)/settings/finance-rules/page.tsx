@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
 import { setExpenseApprovalLimits, setPettyCashLimits, setReturnWindow, setSettlementThreshold, setTcNoDues } from './actions';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Finance rules' };
 
@@ -15,7 +16,7 @@ const rupees = (paisa: number | null | undefined) => (paisa == null ? '' : Strin
 export default async function FinanceRulesPage() {
   const supabase = await supabaseServer();
   const [{ data: campuses }, { data: bands }, { data: petty }, { data: settlement }, { data: noDues }, { data: inv }] = await Promise.all([
-    supabase.from('campus').select('id, name').eq('status', 'active').order('name'),
+    frameCampuses('name'),
     supabase.from('approval_threshold').select('campus_id, min_amount_paisa, max_amount_paisa, required_role').order('min_amount_paisa'),
     supabase.from('petty_cash_account').select('id, campus_id, float_paisa, txn_cap_paisa'),
     supabase.from('fee_settlement_policy').select('owner_threshold_paisa').maybeSingle(),

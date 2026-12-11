@@ -3,6 +3,7 @@ import { CreateRoomForm } from './create-room-form';
 import { RoomList, type RoomRow } from './room-list';
 import { Building, MapPin } from 'lucide-react';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { frameCampuses, frameRole } from '@/lib/frame';
 
 export const metadata = { title: 'Rooms' };
 
@@ -23,16 +24,12 @@ export default async function RoomsPage({
     data: { user },
   } = await supabase.auth.getUser();
   const { data: appUser } = user
-    ? await supabase.from('app_user').select('app_role').eq('user_id', user.id).single()
+    ? await frameRole()
     : { data: null };
   const canManage = MANAGE_ROLES.includes(appUser?.app_role ?? '');
 
   // Fetch active campuses
-  const { data: campuses } = await supabase
-    .from('campus')
-    .select('id, code, name')
-    .eq('status', 'active')
-    .order('code');
+  const { data: campuses } = await frameCampuses();
 
   const selectedCampusId = resolvedParams.campus_id || (await pickActiveCampus(campuses))?.id;
   const currentCampus = campuses?.find((c) => c.id === selectedCampusId) || (await pickActiveCampus(campuses));

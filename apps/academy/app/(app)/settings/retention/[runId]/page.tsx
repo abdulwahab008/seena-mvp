@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ApproveListButton, CancelListForm } from '../purge-controls';
 import { CATEGORY, RUN_STATE, actionLabel, fmtDate, isPast, reasonLabel } from '../run-labels';
+import { frameRole } from '@/lib/frame';
 
 export const metadata = { title: 'Retention run' };
 
@@ -26,12 +27,11 @@ export default async function RetentionRunPage({ params }: { params: Promise<{ r
     .maybeSingle();
   if (!run) notFound();
 
-  const [{ data: summary }, { data: students }, { data: me }] = await Promise.all([
+  const [{ data: summary }, { data: students }] = await Promise.all([
     supabase.rpc('retention_run_summary', { p_run_id: runId }),
     supabase.rpc('retention_run_students', { p_run_id: runId, p_limit: SHOWN }),
-    supabase.auth.getUser(),
   ]);
-  const { data: profile } = await supabase.from('app_user').select('app_role').eq('user_id', me.user?.id ?? '').maybeSingle();
+  const { data: profile } = await frameRole();
   const canManage = profile?.app_role === 'super_admin' || profile?.app_role === 'owner';
 
   const rows = summary ?? [];

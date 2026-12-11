@@ -1,7 +1,7 @@
 import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor, isHrWriter, one } from '@/lib/hr/current-role';
+import { isHrWriter, one } from '@/lib/hr/current-role';
 import { PhotoUpload } from '@/components/photo-upload';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -18,6 +18,7 @@ import { CONTRACT_TYPE_LABEL } from '@/lib/validation/staff';
 import { formatDatePk, formatDateTimePk, todayPk } from '@/lib/dates';
 import { pkr } from '@/lib/rpc-action';
 import { addStaffContract, confirmProbation, linkStaffLogin, setStaffBankAccount } from './contract-actions';
+import { frameActor } from '@/lib/frame';
 
 export const metadata = { title: 'Staff member' };
 
@@ -51,7 +52,7 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
   const { staffId } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(staffId)) notFound();
   const supabase = await supabaseServer();
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
 
   const { data: staff } = await supabase
     .from('staff')

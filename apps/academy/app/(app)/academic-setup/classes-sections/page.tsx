@@ -5,6 +5,7 @@ import { pickActiveCampus } from '@/lib/campus-context';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AutoPlace } from './auto-place';
 import { allRows } from '@/lib/supabase/all-rows';
+import { frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Classes & Sections' };
 
@@ -14,11 +15,7 @@ export default async function ClassesSectionsPage() {
   const supabase = await supabaseServer();
 
   // 1. Fetch campus and active sessions
-  const { data: campuses } = await supabase
-    .from('campus')
-    .select('id, name, code')
-    .eq('status', 'active')
-    .order('code');
+  const { data: campuses } = await frameCampuses();
 
   const campus = (await pickActiveCampus(campuses));
 

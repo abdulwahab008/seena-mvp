@@ -3,6 +3,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { readMarkEntryOptions } from '@/lib/exams/mark-query';
 import { PromotionBoard } from './promotion-board';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Promotion decisions' };
 
@@ -16,12 +17,7 @@ export const metadata = { title: 'Promotion decisions' };
  */
 export default async function PromotionPage() {
   const supabase = await supabaseServer();
-  const { data: campuses } = await supabase
-    .from('campus')
-    .select('id, name')
-    .eq('status', 'active')
-    .order('code')
-    ;
+  const { data: campuses } = await frameCampuses();
   const campus = (await pickActiveCampus(campuses));
   const { data: sessions } = campus
     ? await supabase

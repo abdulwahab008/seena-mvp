@@ -1,4 +1,5 @@
 import { supabaseServer } from '@/lib/supabase/server';
+import { frameRole } from '@/lib/frame';
 
 export const metadata = { title: 'Certificate serial register' };
 
@@ -30,10 +31,7 @@ type SerialSeries = {
 
 export default async function CertificateSerialsPage() {
   const supabase = await supabaseServer();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: appUser } = await supabase.from('app_user').select('app_role').eq('user_id', user!.id).single();
+  const { data: appUser } = await frameRole();
   const role = appUser?.app_role ?? 'none';
   const canView = REGISTER_ROLES.includes(role);
 

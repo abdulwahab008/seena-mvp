@@ -1,13 +1,13 @@
 import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor } from '@/lib/hr/current-role';
 import { formatPkr } from '@/lib/challan/html';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PayScaleForm } from './pay-scale-form';
+import { frameActor } from '@/lib/frame';
 
 export const metadata = { title: 'Pay scales' };
 
@@ -17,7 +17,7 @@ const READ_ROLES = ['super_admin', 'owner', 'principal', 'hr_manager', 'accounta
 const WRITE_ROLES = ['super_admin', 'owner', 'hr_manager'];
 
 export default async function PayScalesPage({ searchParams }: { searchParams: Promise<{ edit?: string }> }) {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || !READ_ROLES.includes(actor.role)) notFound();
   const { edit } = await searchParams;
   const canWrite = WRITE_ROLES.includes(actor.role);

@@ -3,6 +3,7 @@ import { todayPk } from '@/lib/dates';
 import { loadAdmissionFeeDefaults } from '@/lib/admissions/admission-fee-defaults';
 import { WalkInForm } from './walk-in-form';
 import { activeCampusFirst } from '@/lib/campus-context';
+import { frameCampuses } from '@/lib/frame';
 
 export const metadata = {
   title: 'Walk-in admission desk',
@@ -18,7 +19,7 @@ export default async function WalkInAdmissionPage() {
     { data: sections },
     { data: recentStudents },
   ] = await Promise.all([
-    supabase.from('campus').select('id, code, name').eq('status', 'active').order('code'),
+    frameCampuses(),
     supabase.from('academic_session').select('id, name, campus_id').order('is_current', { ascending: false }).order('starts_on', { ascending: false }),
     supabase.from('class_level').select('id, code, name_en').eq('is_active', true).order('ordinal'),
     supabase.from('class_section').select('id, campus_id, session_id, class_level_id, name').eq('is_active', true),

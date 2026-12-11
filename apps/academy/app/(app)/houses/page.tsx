@@ -4,6 +4,7 @@ import { AutoAssignPanel, DeleteHouseButton, HouseForm, MoveForm, PointsForm } f
 import { pickActiveCampus, pickSessionForCampus } from '@/lib/campus-context';
 import { DatePicker } from '@/components/ui/date-picker';
 import { AutoSubmit } from '@/components/ui/auto-submit';
+import { frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Houses' };
 
@@ -16,7 +17,7 @@ export default async function HousesPage({ searchParams }: { searchParams: Promi
   const from = isoDate.test(sp.from ?? '') ? (sp.from as string) : `${today.slice(0, 4)}-01-01`;
   const to = isoDate.test(sp.to ?? '') ? (sp.to as string) : today;
   const supabase = await supabaseServer();
-  const { data: campuses } = await supabase.from('campus').select('id').eq('status', 'active').order('code');
+  const { data: campuses } = await frameCampuses();
   const campusId = (await pickActiveCampus(campuses))?.id;
   const { data: sessions } = await supabase.from('academic_session').select('id, is_current, campus_id').order('starts_on', { ascending: false });
   const sessionId = pickSessionForCampus(sessions, campusId)?.id;

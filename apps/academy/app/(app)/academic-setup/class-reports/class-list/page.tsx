@@ -8,6 +8,7 @@ import { ActionButton } from '@/components/spec-form';
 import { renumberAlphabetically } from './actions';
 import { RollInput } from './roll-input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { frameRole } from '@/lib/frame';
 
 export const metadata = { title: 'Class list' };
 
@@ -19,9 +20,6 @@ export default async function ClassListPage({ searchParams }: { searchParams: Pr
   const section = z.string().uuid().safeParse((await searchParams).section);
   if (!section.success) notFound();
   const supabase = await supabaseServer();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
   const [{ data: sec }, { data: rows }, { data: appUser }] = await Promise.all([
     supabase.from('class_section').select('name, session_id, class_level:class_level_id(name_en)').eq('id', section.data).maybeSingle(),
     supabase
@@ -30,7 +28,7 @@ export default async function ClassListPage({ searchParams }: { searchParams: Pr
       .eq('section_id', section.data)
       .eq('status', 'active')
       .is('deleted_at', null),
-    supabase.from('app_user').select('app_role').eq('user_id', user!.id).single(),
+    frameRole(),
   ]);
   // Mirrors fn_set_roll_no()'s roles.
   const canEditRolls = ['super_admin', 'owner', 'principal', 'class_teacher'].includes(appUser?.app_role ?? '');

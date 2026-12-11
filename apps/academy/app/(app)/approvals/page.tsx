@@ -1,7 +1,7 @@
 import Link from '@/components/app-link';
 import { CheckCircle2, ChevronRight, Inbox } from 'lucide-react';
 import { supabaseServer } from '@/lib/supabase/server';
-import { requireSession } from '@/lib/auth/require-session';
+import { loadFrame } from '@/lib/frame';
 import { buildInbox, inboxTotal, waitingSince, type InboxEntry } from '@/lib/approvals';
 import { resolveFeatureSet, visibleNavSections } from '@/lib/features';
 import { NAV_SECTIONS, navSectionsForRole } from '@/lib/navigation';
@@ -25,23 +25,23 @@ type PendingConcession = { id: string; studentId: string; studentName: string; g
  * decision itself is still taken on the queue's own screen, where its details are.
  */
 export default async function ApprovalsInboxPage() {
-  const user = await requireSession();
   const supabase = await supabaseServer();
-  const featureClient = await supabaseServer({ failedReads: 'return' });
-  const [{ data: rows }, { data: appUser }, { data: resolved, error: featureError }] = await Promise.all([
-    supabase.rpc('approvals_inbox'),
-    supabase.from('app_user').select('app_role, tenant_id').eq('user_id', user.id).maybeSingle(),
-    featureClient.rpc('resolved_features'),
-  ]);
-  const role = appUser?.app_role ?? 'none';
-  const inbox = buildInbox(rows);
+  // The counts, the person's role and the school's modules all come with the page frame
+  // (lib/frame.ts), which has already asked for them: nothing is read a second time here.
+  const answer = await loadFrame();
+  const frame = answer.kind === 'staff' ? answer.frame : null;
+  // In the header a failed inbox only costs the badge. Here the inbox is the page: say it could not
+  // be loaded rather than show "nothing is waiting".
+  if (frame && frame.inbox === null) throw new Error('The approvals inbox could not be read.');
+  const role = frame?.appUser.app_role ?? 'none';
+  const inbox = buildInbox(frame?.inbox);
   const total = inboxTotal(inbox);
   const waiting = inbox.filter((e) => e.waiting > 0);
 
   // An empty queue is only worth listing when its screen is in this person's menu: a school that has
   // switched transport off should not be told that no transport requests are waiting.
   const forRole = navSectionsForRole(NAV_SECTIONS, role);
-  const { features } = resolveFeatureSet(appUser?.tenant_id ?? '', resolved, featureError);
+  const { features } = resolveFeatureSet(frame?.appUser.tenant_id ?? '', frame?.features, frame?.featuresError ? { message: frame.featuresError } : null);
   const inMenu = new Set(visibleNavSections(forRole, features).flatMap((s) => s.items.flatMap((i) => [i.href, ...(i.tabs?.map((t) => t.href) ?? [])])));
   const quiet = inbox.filter((e) => e.waiting === 0 && (inMenu.has(e.href) || e.key === 'concession_award'));
 
@@ -59,7 +59,7 @@ export default async function ApprovalsInboxPage() {
       const student = one(one(a.enrolment)?.student);
       // The same rule as the count: the scheme names the approving role and nobody approves what
       // they asked for themselves (audit FIN-18); the owner may decide any.
-      const mine = role === 'owner' || role === 'super_admin' || (scheme?.approver_role === role && a.requested_by !== user.id);
+      const mine = role === 'owner' || role === 'super_admin' || (scheme?.approver_role === role && a.requested_by !== frame?.appUser.user_id);
       return student && mine ? [{ id: a.id, studentId: student.id, studentName: student.name_en, grNumber: student.gr_number, scheme: scheme?.name_en ?? 'Concession' }] : [];
     });
   }

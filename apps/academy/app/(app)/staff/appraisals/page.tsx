@@ -1,11 +1,12 @@
 import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { withCampusLabel } from '@/lib/campus-context';
-import { getCurrentActor, isHrWriter, one } from '@/lib/hr/current-role';
+import { isHrWriter, one } from '@/lib/hr/current-role';
 import { Badge } from '@/components/ui/badge';
 import { PageHeader } from '@/components/ui/page-header';
 import { formatDatePk } from '@/lib/dates';
 import { CreateCycleForm } from './appraisal-forms';
+import { frameActor } from '@/lib/frame';
 
 export const metadata = { title: 'Staff appraisals' };
 
@@ -20,7 +21,7 @@ const STATUS_VARIANT: Record<string, 'info' | 'warning' | 'success' | 'outline'>
 };
 
 export default async function AppraisalsPage() {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   const supabase = await supabaseServer();
   const canManage = isHrWriter(actor?.role);
   const canSeeCycles = canManage || actor?.role === 'principal';

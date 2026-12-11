@@ -2,6 +2,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { isImpersonatable } from '@/lib/impersonation';
 import { ImpersonationView, type ConsentRow, type SessionRow, type UserOption } from './impersonation-view';
 import { allRows } from '@/lib/supabase/all-rows';
+import { frameRole } from '@/lib/frame';
 
 export const metadata = { title: 'Support access' };
 
@@ -15,7 +16,7 @@ export default async function ImpersonationPage() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const { data: appUser } = await supabase.from('app_user').select('app_role').eq('user_id', user!.id).maybeSingle();
+  const { data: appUser } = await frameRole();
   const role = appUser?.app_role ?? 'none';
   const canView = VIEW_ROLES.includes(role);
 

@@ -2,6 +2,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { teachingStaff } from '@/lib/teaching-staff';
 import type { TimetableExportLayout } from '@/lib/validation/academic-setup';
 import { TimetableExportView, type ExportJobRow, type StaffOption, type VersionOption } from './timetable-export-view';
+import { frameRole } from '@/lib/frame';
 
 export const metadata = { title: 'Timetable print & export' };
 
@@ -25,10 +26,7 @@ function ownTimetableLink(url: string | null): string | null {
 
 export default async function TimetableExportPage() {
   const supabase = await supabaseServer();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: appUser } = await supabase.from('app_user').select('app_role').eq('user_id', user!.id).single();
+  const { data: appUser } = await frameRole();
   const role = appUser?.app_role ?? 'none';
 
   const isAdmin = ADMIN_ROLES.includes(role);

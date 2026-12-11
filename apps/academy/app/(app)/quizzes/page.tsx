@@ -1,7 +1,7 @@
 import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor, one } from '@/lib/hr/current-role';
+import { one } from '@/lib/hr/current-role';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { formatDateTimePk } from '@/lib/dates';
 import { PageHeader } from '@/components/ui/page-header';
@@ -9,16 +9,17 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { NewQuizForm } from './quiz-forms';
+import { frameActor, frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Online quizzes' };
 
 export const dynamic = 'force-dynamic';
 
 export default async function QuizzesPage() {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || ['parent', 'student'].includes(actor.role)) notFound();
   const supabase = await supabaseServer();
-  const { data: campuses } = await supabase.from('campus').select('id, name').eq('status', 'active').order('code');
+  const { data: campuses } = await frameCampuses();
   const campus = await pickActiveCampus(campuses);
   if (!campus) return <EmptyState title="No campus selected" description="Choose a campus from the switcher at the top." />;
 

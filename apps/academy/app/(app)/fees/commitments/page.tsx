@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { CommitmentStatusButtons, WriteOffDecisionButtons } from './commitment-forms';
+import { frameRole } from '@/lib/frame';
 
 export const metadata = { title: 'Fee commitments and bad debts' };
 
@@ -15,11 +16,8 @@ type Who = { student: { name_en: string; gr_number: string } | null } | null;
 export default async function FeeCommitmentsPage() {
   const supabase = await supabaseServer();
   const today = todayPk();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
   const [{ data: appUser }, { data: open }, { data: allDebts }] = await Promise.all([
-    supabase.from('app_user').select('app_role').eq('user_id', user!.id).maybeSingle(),
+    frameRole(),
     supabase
       .from('fee_commitment')
       .select(

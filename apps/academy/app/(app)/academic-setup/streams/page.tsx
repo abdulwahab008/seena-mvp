@@ -7,6 +7,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { createStream, deleteStream, setClassOffered, setSubjectBoardCode, setStreamActive } from './actions';
 import { BoardPicker, RulesForm, SectionGroupSelect, StandardGroupButtons } from './board-and-groups';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Board, groups and rules' };
 
@@ -31,7 +32,7 @@ export default async function StreamsPage() {
   const [{ data: streams }, { data: classes }, { data: campuses }, { data: settings }, { data: sections }, { data: loads }, { data: notifyCap }] = await Promise.all([
     supabase.from('stream').select('id, code, name_en, board, applies_from_ordinal, is_active').order('code'),
     supabase.from('class_level').select('name_en, ordinal').eq('is_active', true).order('ordinal'),
-    supabase.from('campus').select('id, name').eq('status', 'active').order('name'),
+    frameCampuses('name'),
     supabase.from('campus_setting').select('campus_id, key, value').in('key', ['board', 'board_name', 'mark_precision']),
     supabase
       .from('class_section')

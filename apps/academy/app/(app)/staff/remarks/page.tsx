@@ -1,8 +1,9 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { allRows, allRowsFor } from '@/lib/supabase/all-rows';
-import { getCurrentActor, one } from '@/lib/hr/current-role';
+import { one } from '@/lib/hr/current-role';
 import { PageHeader } from '@/components/ui/page-header';
 import { RemarksDesk, type Note, type StudentOption } from './remarks-desk';
+import { frameActor, frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Notes for parents' };
 export const dynamic = 'force-dynamic';
@@ -11,7 +12,7 @@ const LEADERS = ['super_admin', 'owner', 'principal', 'vice_principal'];
 const APPROVERS = ['super_admin', 'owner', 'principal'];
 
 export default async function StaffRemarksPage() {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   const supabase = await supabaseServer();
   const role = actor?.role ?? '';
   const isLeader = LEADERS.includes(role);
@@ -50,7 +51,7 @@ export default async function StaffRemarksPage() {
 
   const [{ data: remarks }, { data: campuses }, { data: policies }] = await Promise.all([
     supabase.from('student_remark').select('id, author_id, status, current_version_id, campus_id, student:student_id(name_en, gr_number)').order('created_at', { ascending: false }).limit(300),
-    supabase.from('campus').select('id, name').eq('status', 'active').order('name'),
+    frameCampuses('name'),
     supabase.from('campus_portal_policy').select('campus_id, require_remark_approval'),
   ]);
   // The wording and the writers of the notes shown, and only of those. Both used to be read for the

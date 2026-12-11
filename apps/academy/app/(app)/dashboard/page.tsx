@@ -33,6 +33,7 @@ import { TeacherDashboard } from './teacher-dashboard';
 import { isPageHiddenFromRole } from '@/lib/navigation';
 import { canOpenOutbox } from '@/lib/comm/outbox-roles';
 import { buildInbox, inboxTotal } from '@/lib/approvals';
+import { frameCampuses, loadFrame } from '@/lib/frame';
 
 export const metadata = { title: 'Dashboard' };
 
@@ -121,7 +122,7 @@ export default async function DashboardPage() {
   // percentage worked out from the first 1,000 only.
   const marksToday = () =>
     supabase.from('attendance_day').select('id, enrolment!inner(id)', { count: 'exact', head: true }).eq('attendance_date', today).is('enrolment.deleted_at', null);
-  const [summary, sections, markedToday, presentToday, recentStudents, setup, inboxRows] = await Promise.all([
+  const [summary, sections, markedToday, presentToday, recentStudents, answer] = await Promise.all([
     supabase.rpc('dashboard_summary'),
     supabase.from('class_section').select('id', { count: 'exact', head: true }).eq('is_active', true).eq('is_current', true),
     marksToday(),
@@ -132,11 +133,13 @@ export default async function DashboardPage() {
       .is('deleted_at', null)
       .order('created_at', { ascending: false })
       .limit(6),
-    supabase.from('tenant').select('setup_finished_at').maybeSingle(),
-    supabase.rpc('approvals_inbox'),
+    // Whether set-up is finished and what waits for this person's decision both come with the page
+    // frame (lib/frame.ts), which has already asked.
+    loadFrame(),
   ]);
+  const frame = answer.kind === 'staff' ? answer.frame : null;
   // Null when nothing is ever routed to this person for a decision: then there is no tile.
-  const inbox = buildInbox(inboxRows.data);
+  const inbox = buildInbox(frame?.inbox);
   const approvalsWaiting = inbox.length > 0 ? inboxTotal(inbox) : null;
 
   // A new school opened onto a page of zeros with nothing saying where to start. Until setup is
@@ -144,9 +147,9 @@ export default async function DashboardPage() {
   let nextStep: { title: string; why: string } | undefined;
   let stepsDone = 0;
   let stepsTotal = 0;
-  if (['owner', 'principal', 'super_admin'].includes(String(role)) && setup.data && !setup.data.setup_finished_at) {
+  if (['owner', 'principal', 'super_admin'].includes(String(role)) && frame?.tenant && !frame.tenant.setup_finished_at) {
     const [{ data: campuses }, { data: sessions }] = await Promise.all([
-      supabase.from('campus').select('id').eq('status', 'active').order('code'),
+      frameCampuses(),
       supabase.from('academic_session').select('id, campus_id').eq('is_current', true),
     ]);
     const campus = await pickActiveCampus(campuses);

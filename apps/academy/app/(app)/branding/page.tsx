@@ -4,17 +4,17 @@ import { PageHeader } from '@/components/ui/page-header';
 import { BrandingSlots, ThemeForm, type AssetRow } from './branding-list';
 import { AddressForm } from './address-form';
 import { SchoolNameForm } from './school-name-form';
-import { getCurrentActor } from '@/lib/hr/current-role';
+import { frameActor, frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'School branding' };
 
 export default async function BrandingPage() {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || !['owner', 'super_admin'].includes(actor.role)) redirect('/dashboard');
   const supabase = await supabaseServer();
 
   const [{ data: campuses }, { data: assets }, { data: theme }, { data: addresses }, { data: tenant }] = await Promise.all([
-    supabase.from('campus').select('id, code, name').eq('status', 'active').order('code'),
+    frameCampuses(),
     supabase
       .from('branding_asset')
       .select('id, asset_type, campus_id, version, width_px, height_px, storage_path')

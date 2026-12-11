@@ -2,6 +2,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { activeCampusFirst } from '@/lib/campus-context';
 import { isTenantWideRole } from '@/lib/campus-scope';
 import { CollectionReportView } from './collection-report-view';
+import { frameCampuses, frameRole } from '@/lib/frame';
 
 export const metadata = { title: 'Daily collection report' };
 
@@ -10,7 +11,7 @@ export default async function CollectionReportsPage() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const { data: appUser } = await supabase.from('app_user').select('app_role').eq('user_id', user!.id).single();
+  const { data: appUser } = await frameRole();
   const role = appUser?.app_role;
   const canView = role === 'super_admin' || role === 'owner' || role === 'accountant' || role === 'principal';
   const canFinalise = role === 'super_admin' || role === 'owner' || role === 'accountant';
@@ -22,7 +23,7 @@ export default async function CollectionReportsPage() {
   // instead of the raw campus table.
   const campuses =
     role && isTenantWideRole(role)
-      ? ((await supabase.from('campus').select('id, code, name').eq('status', 'active').order('code')).data ?? [])
+      ? ((await frameCampuses()).data ?? [])
       : await (async () => {
           const { data: scoped } = await supabase.from('user_campus').select('campus_id').eq('user_id', user!.id).eq('is_active', true);
           const ids = (scoped ?? []).map((r) => r.campus_id);

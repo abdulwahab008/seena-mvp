@@ -1,16 +1,17 @@
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor, isHrWriter, one } from '@/lib/hr/current-role';
+import { isHrWriter, one } from '@/lib/hr/current-role';
 import { PageHeader } from '@/components/ui/page-header';
 import { Button } from '@/components/ui/button';
 import { IssueCertificateForm, TemplateForm } from './certificate-forms';
 import { formatDatePk } from '@/lib/dates';
+import { frameActor } from '@/lib/frame';
 
 export const metadata = { title: 'Certificates' };
 
 export const dynamic = 'force-dynamic';
 
 export default async function StaffCertificatesPage() {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   const supabase = await supabaseServer();
   const canIssue = isHrWriter(actor?.role);
 

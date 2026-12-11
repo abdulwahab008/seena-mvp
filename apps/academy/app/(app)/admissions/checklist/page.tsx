@@ -2,13 +2,14 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { RequirementForm } from './requirement-form';
 import { RequirementList } from './requirement-list';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Document checklist' };
 
 export default async function ChecklistPage() {
   const supabase = await supabaseServer();
 
-  const { data: campuses } = await supabase.from('campus').select('id').eq('status', 'active').order('code');
+  const { data: campuses } = await frameCampuses();
   const campusId = (await pickActiveCampus(campuses))?.id;
 
   const [{ data: classLevels }, { data: requirements }] = await Promise.all([

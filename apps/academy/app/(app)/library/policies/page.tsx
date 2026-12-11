@@ -3,6 +3,7 @@ import { formatPkrCompact } from '@/lib/format-money';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PolicyForm } from './policy-form';
+import { frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Borrowing policy' };
 
@@ -12,7 +13,7 @@ export default async function LibraryPoliciesPage() {
 
   const [{ data: policies }, { data: campusRows }, { data: levels }] = await Promise.all([
     supabase.from('library_borrower_policy').select('*').order('role').order('effective_from', { ascending: false }),
-    supabase.from('campus').select('id, name').eq('status', 'active').order('code'),
+    frameCampuses(),
     supabase.from('class_level').select('ordinal, name_en').order('ordinal'),
   ]);
   const campuses = (campusRows ?? []).map((c) => ({ id: c.id, name: c.name }));

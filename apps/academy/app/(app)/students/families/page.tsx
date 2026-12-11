@@ -1,11 +1,11 @@
 import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { allRows } from '@/lib/supabase/all-rows';
-import { getCurrentActor } from '@/lib/hr/current-role';
 import { canReadGuardianIdentity } from '@/lib/students/guardian-identity';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AutoSubmit } from '@/components/ui/auto-submit';
+import { frameActor } from '@/lib/frame';
 
 export const metadata = { title: 'Family list' };
 
@@ -17,7 +17,7 @@ const localPhone = (e164: string) => (e164.startsWith('+92') ? `0${e164.slice(3)
 export default async function FamilyListPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const q = (await searchParams).q?.trim() ?? '';
   const supabase = await supabaseServer();
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   // The father's CNIC is shown to, and searched by, only the roles that handle identity papers.
   // It is read through a function that answers nobody else; the family list itself has no CNIC.
   const showCnic = canReadGuardianIdentity(actor?.role);

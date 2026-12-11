@@ -2,6 +2,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { allRows } from '@/lib/supabase/all-rows';
 import { certificateDownloadPath } from '@/lib/certificates/issue';
 import { IssueCharacterCertificate, type IssuedRow, type StudentRow, type TemplateOption } from './issue-character-certificate';
+import { frameRole } from '@/lib/frame';
 
 export const metadata = { title: 'Issue a Character Certificate' };
 
@@ -16,10 +17,7 @@ const ISSUE_ROLES = ['super_admin', 'owner', 'principal', 'admissions_officer'];
 
 export default async function IssueCharacterCertificatePage() {
   const supabase = await supabaseServer();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: appUser } = await supabase.from('app_user').select('app_role').eq('user_id', user!.id).single();
+  const { data: appUser } = await frameRole();
   const role = appUser?.app_role ?? 'none';
   const canIssue = ISSUE_ROLES.includes(role);
 

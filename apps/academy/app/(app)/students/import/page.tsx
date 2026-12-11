@@ -7,6 +7,7 @@ import { ImportForm } from './import-form';
 import { GuardianImportForm } from './guardian-import-form';
 import { formatDateTimePk } from '@/lib/dates';
 import { allRows } from '@/lib/supabase/all-rows';
+import { frameCampuses, frameRole } from '@/lib/frame';
 
 export const metadata = { title: 'Bulk student import' };
 
@@ -44,10 +45,7 @@ function toIssues(rows: Array<{ row_no: number; errors: Json }>): ReportIssue[] 
 export default async function StudentImportPage({ searchParams }: { searchParams: Promise<{ batch?: string }> }) {
   const { batch: batchId } = await searchParams;
   const supabase = await supabaseServer();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: appUser } = await supabase.from('app_user').select('app_role').eq('user_id', user!.id).single();
+  const { data: appUser } = await frameRole();
 
   const heading = (
     <div>
@@ -71,7 +69,7 @@ export default async function StudentImportPage({ searchParams }: { searchParams
   }
 
   const [{ data: campuses }, { data: sessions }, { data: batches }] = await Promise.all([
-    supabase.from('campus').select('id, code, name').eq('status', 'active').order('code'),
+    frameCampuses(),
     supabase.from('academic_session').select('id, name, campus:campus_id(name)').order('starts_on', { ascending: false }),
     supabase
       .from('v_import_batch')

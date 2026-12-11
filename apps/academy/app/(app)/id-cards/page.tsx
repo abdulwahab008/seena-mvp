@@ -1,23 +1,24 @@
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor, one } from '@/lib/hr/current-role';
+import { one } from '@/lib/hr/current-role';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { ID_CARD_ROLES } from '@/lib/id-cards/html';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { IdCardForm } from './id-card-form';
+import { frameActor, frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'ID cards' };
 
 export const dynamic = 'force-dynamic';
 
 export default async function IdCardsPage() {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || !ID_CARD_ROLES.includes(actor.role)) notFound();
 
   const supabase = await supabaseServer();
-  const { data: campuses } = await supabase.from('campus').select('id, name').eq('status', 'active').order('code');
+  const { data: campuses } = await frameCampuses();
   const campus = await pickActiveCampus(campuses);
   const { data: sections } = campus
     ? await supabase

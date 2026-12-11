@@ -1,10 +1,10 @@
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor } from '@/lib/hr/current-role';
 import { formatDatePk } from '@/lib/dates';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CnicExpiryForm } from './cnic-expiry-form';
+import { frameActor } from '@/lib/frame';
 
 export const metadata = { title: 'HR dashboard' };
 
@@ -21,7 +21,7 @@ type Dashboard = {
 };
 
 export default async function HrDashboardPage() {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || !HR.includes(actor.role)) notFound();
   const supabase = await supabaseServer();
   const { data } = await supabase.rpc('hr_dashboard', {});

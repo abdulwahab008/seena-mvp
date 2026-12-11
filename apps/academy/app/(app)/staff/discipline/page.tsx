@@ -1,10 +1,11 @@
 import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor, one } from '@/lib/hr/current-role';
+import { one } from '@/lib/hr/current-role';
 import { formatDatePk } from '@/lib/dates';
 import { Badge } from '@/components/ui/badge';
 import { PageHeader } from '@/components/ui/page-header';
 import { NewDisciplinaryButton } from '../[staffId]/discipline-forms';
+import { frameActor } from '@/lib/frame';
 
 export const metadata = { title: 'Disciplinary' };
 
@@ -20,7 +21,7 @@ const TYPE: Record<string, string> = {
 };
 
 export default async function DisciplineWorklistPage() {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   const isHr = actor?.role === 'hr_manager' || actor?.role === 'owner';
   const isPrincipal = actor?.role === 'principal';
   if (!isHr && !isPrincipal) {

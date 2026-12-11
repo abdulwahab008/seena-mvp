@@ -1,5 +1,6 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { SubjectCatalog } from './subject-catalog';
+import { frameRole } from '@/lib/frame';
 
 export const metadata = { title: 'Subjects' };
 
@@ -15,7 +16,7 @@ export default async function SubjectsPage() {
   } = await supabase.auth.getUser();
 
   const { data: appUser } = user
-    ? await supabase.from('app_user').select('app_role').eq('user_id', user.id).single()
+    ? await frameRole()
     : { data: null };
 
   const role = appUser?.app_role ?? 'none';

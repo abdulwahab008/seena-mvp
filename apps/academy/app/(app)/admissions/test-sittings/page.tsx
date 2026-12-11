@@ -3,6 +3,7 @@ import { allRows, allRowsFor } from '@/lib/supabase/all-rows';
 import { SittingForm } from './sitting-form';
 import { SittingList, type SittingRow, type EligibleApplication, type CandidateRow } from './sitting-list';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Admission test sittings' };
 
@@ -14,7 +15,7 @@ export default async function TestSittingsPage() {
   const supabase = await supabaseServer();
 
   const [{ data: campuses }, { data: classLevels }] = await Promise.all([
-    supabase.from('campus').select('id, name, code').eq('status', 'active').order('code'),
+    frameCampuses(),
     supabase.from('class_level').select('id, name_en, code').eq('is_active', true).order('ordinal'),
   ]);
   const activeCampus = (await pickActiveCampus(campuses));

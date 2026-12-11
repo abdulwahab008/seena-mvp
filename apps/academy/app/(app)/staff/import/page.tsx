@@ -2,10 +2,10 @@ import Link from '@/components/app-link';
 import { redirect } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
 import { pickActiveCampus } from '@/lib/campus-context';
-import { getCurrentActor } from '@/lib/hr/current-role';
 import { PageHeader } from '@/components/ui/page-header';
 import { StaffImportForm } from './import-form';
 import { IMPORT_ROLES } from '@/lib/staff-import';
+import { frameActor, frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Import staff' };
 
@@ -15,10 +15,10 @@ const STAFF_REGISTRAR_ROLES = ['super_admin', 'owner', 'principal', 'hr_manager'
 export const dynamic = 'force-dynamic';
 
 export default async function StaffImportPage() {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || !STAFF_REGISTRAR_ROLES.includes(actor.role)) redirect('/staff');
   const supabase = await supabaseServer();
-  const { data: campuses } = await supabase.from('campus').select('id, name').eq('status', 'active').order('code');
+  const { data: campuses } = await frameCampuses();
   const campus = await pickActiveCampus(campuses);
   const { data: departments } = await supabase.from('department').select('name_en').order('name_en');
   const guide: { column: string; required: boolean; write: React.ReactNode; example: string }[] = [

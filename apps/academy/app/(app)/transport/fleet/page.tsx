@@ -5,6 +5,7 @@ import { SpecForm } from '@/components/spec-form';
 import { currentRole, loose, pickCampus, todayPk, TRANSPORT_STAFF } from '@/lib/transport/rpc';
 import { overrideVehicleBlock, saveVehicle, setTokenTaxPolicy } from './actions';
 import { DocumentForm } from './document-form';
+import { frameActor } from '@/lib/frame';
 
 export const metadata = { title: 'Fleet and vehicle documents' };
 
@@ -27,10 +28,10 @@ export default async function FleetPage({ searchParams }: { searchParams: Promis
   const canManage = TRANSPORT_STAFF.includes(role);
   const today = todayPk();
 
-  const [{ data: vehicles }, { data: docs }, { data: appUser }, { data: setting }, { data: overrides }] = await Promise.all([
+  const [{ data: vehicles }, { data: docs }, actor, { data: setting }, { data: overrides }] = await Promise.all([
     supabase.from('transport_vehicle').select('id, reg_no, make, model, seat_capacity, fuel, ownership, active').eq('campus_id', campus.id).order('reg_no'),
     supabase.from('transport_vehicle_document').select('id, vehicle_id, doc_type, doc_no, expires_on, mandatory').eq('campus_id', campus.id).order('expires_on', { ascending: false }),
-    supabase.from('app_user').select('tenant_id').maybeSingle(),
+    frameActor(),
     supabase.from('tenant_setting').select('value').eq('key', 'transport.token_tax_mandatory_for_contracted').maybeSingle(),
     supabase.from('transport_vehicle_override').select('id, vehicle_id, valid_from, valid_to, reason').eq('campus_id', campus.id).gte('valid_to', today).order('valid_from'),
   ]);
@@ -122,7 +123,7 @@ export default async function FleetPage({ searchParams }: { searchParams: Promis
               <CardTitle className="text-base">Record a document</CardTitle>
             </CardHeader>
             <CardContent>
-              <DocumentForm tenantId={(appUser as { tenant_id: string } | null)?.tenant_id ?? ''} vehicles={list.map((v) => ({ id: v.id, label: v.reg_no }))} />
+              <DocumentForm tenantId={actor?.tenantId ?? ''} vehicles={list.map((v) => ({ id: v.id, label: v.reg_no }))} />
             </CardContent>
           </Card>
         </>

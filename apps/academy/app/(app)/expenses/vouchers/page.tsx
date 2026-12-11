@@ -2,6 +2,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { activeCampusFirst } from '@/lib/campus-context';
 import { readVouchers, type VoucherStatus } from '@/lib/expenses/voucher-query';
 import { VoucherDesk } from './voucher-desk';
+import { frameCampuses, frameRole } from '@/lib/frame';
 
 export const metadata = { title: 'Expense vouchers' };
 
@@ -22,10 +23,7 @@ type SearchParams = { campus?: string; status?: string };
 export default async function ExpenseVouchersPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
   const supabase = await supabaseServer();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: appUser } = await supabase.from('app_user').select('app_role').eq('user_id', user!.id).single();
+  const { data: appUser } = await frameRole();
   const role = appUser?.app_role ?? 'none';
 
   if (!VOUCHER_ROLES.includes(role)) {
@@ -40,7 +38,7 @@ export default async function ExpenseVouchersPage({ searchParams }: { searchPara
   }
 
   const [{ data: campusRows }, { data: headRows }] = await Promise.all([
-    supabase.from('campus').select('id, code, name').eq('status', 'active').order('code'),
+    frameCampuses(),
     supabase.from('expense_head').select('id, code, name_en, requires_approval').eq('is_active', true).order('code'),
   ]);
   const campuses = campusRows ?? [];

@@ -2,13 +2,14 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { PolicyForm } from './policy-form';
 import { WeightForm } from './weight-form';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Attendance Policy' };
 
 export default async function AttendancePolicyPage() {
   const supabase = await supabaseServer();
 
-  const { data: campuses } = await supabase.from('campus').select('id').eq('status', 'active').order('code');
+  const { data: campuses } = await frameCampuses();
   const campusId = (await pickActiveCampus(campuses))?.id;
 
   const { data: sessions } = campusId

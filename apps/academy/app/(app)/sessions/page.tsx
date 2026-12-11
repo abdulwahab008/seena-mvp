@@ -2,13 +2,14 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { SessionList, type SessionRow } from './session-list';
 import { CreateSessionForm } from './create-session-form';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'School Years' };
 
 export default async function SessionsPage() {
   const supabase = await supabaseServer();
 
-  const { data: campuses } = await supabase.from('campus').select('id, name').eq('status', 'active').order('code');
+  const { data: campuses } = await frameCampuses();
   const { data: sessions } = await supabase
     .from('academic_session')
     .select('id, name, starts_on, ends_on, status, is_current, campus:campus_id(name), academic_term(name, starts_on, ends_on, weightage)')

@@ -1,7 +1,7 @@
 import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor, one } from '@/lib/hr/current-role';
+import { one } from '@/lib/hr/current-role';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { formatDatePk } from '@/lib/dates';
 import { cn } from '@/lib/utils';
@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AddMemberForm, HalqaForm, LessonForm } from './hifz-forms';
 import { allRows } from '@/lib/supabase/all-rows';
+import { frameActor, frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Hifz & Quran' };
 
@@ -20,13 +21,13 @@ const ADMINS = ['super_admin', 'owner', 'principal', 'vice_principal', 'head_of_
 const STREAM_LABEL: Record<string, string> = { hifz: 'Hifz', nazra: 'Nazra', qaida: 'Qaida' };
 
 export default async function HifzPage({ searchParams }: { searchParams: Promise<{ halqa?: string }> }) {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || ['parent', 'student'].includes(actor.role)) notFound();
   const isAdmin = ADMINS.includes(actor.role);
   const { halqa: halqaParam } = await searchParams;
 
   const supabase = await supabaseServer();
-  const { data: campuses } = await supabase.from('campus').select('id, name').eq('status', 'active').order('code');
+  const { data: campuses } = await frameCampuses();
   const campus = await pickActiveCampus(campuses);
   if (!campus) return <EmptyState title="No campus selected" description="Choose a campus from the switcher at the top." />;
 

@@ -3,11 +3,12 @@ import { formatDatePk } from '@/lib/dates';
 import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor, one } from '@/lib/hr/current-role';
+import { one } from '@/lib/hr/current-role';
 import { formatRupees, netPayablePaisa } from '@/lib/settlements/statement';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AddLineForm, ApproveButton, ComputeButton, PaidButton, RemoveLineButton, ReviseButton } from './settlement-forms';
+import { frameActor } from '@/lib/frame';
 
 export const metadata = { title: 'Final settlement' };
 
@@ -16,7 +17,7 @@ export const dynamic = 'force-dynamic';
 export default async function SettlementPage({ params }: { params: Promise<{ exitId: string }> }) {
   const { exitId } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(exitId)) notFound();
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   const supabase = await supabaseServer();
   const allowed = ['super_admin', 'owner', 'hr_manager', 'accountant'].includes(actor?.role ?? '');
   if (!allowed) {

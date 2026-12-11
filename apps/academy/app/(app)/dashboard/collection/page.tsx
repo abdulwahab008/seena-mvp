@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ExportCollectionButton } from './export-button';
 import { formatDateTimePk } from '@/lib/dates';
 import { AutoSubmit } from '@/components/ui/auto-submit';
+import { frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Billing versus collection' };
 
@@ -46,7 +47,7 @@ export default async function CollectionDashboardPage({ searchParams }: { search
   const [monthRes, trendRes, campusRes, classRes] = await Promise.all([
     monthQuery,
     supabase.rpc('fn_fee_collection_trend', { p_campus_id: campusId, p_months: 12 }),
-    supabase.from('campus').select('id, name').eq('status', 'active').order('name'),
+    frameCampuses('name'),
     supabase.from('class_level').select('id, name_en').order('ordinal'),
   ]);
   const rows = monthRes.data ?? [];

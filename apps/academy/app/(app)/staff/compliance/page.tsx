@@ -1,11 +1,12 @@
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor, isHrWriter, todayKarachi } from '@/lib/hr/current-role';
+import { isHrWriter, todayKarachi } from '@/lib/hr/current-role';
 import { Badge } from '@/components/ui/badge';
 import { PageHeader } from '@/components/ui/page-header';
 import { formatDatePk } from '@/lib/dates';
 import { AddDocumentForm, RenewForm, RunCheckButton } from './compliance-forms';
 import { ActionForm } from '@/components/action-form';
 import { saveDocumentPolicy } from './actions';
+import { frameActor } from '@/lib/frame';
 
 export const metadata = { title: 'Compliance' };
 
@@ -19,7 +20,7 @@ function daysUntil(iso: string, today: string): number {
 }
 
 export default async function StaffCompliancePage() {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   const supabase = await supabaseServer();
   const today = todayKarachi();
   const canWrite = isHrWriter(actor?.role);

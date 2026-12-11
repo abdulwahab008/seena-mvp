@@ -1,6 +1,5 @@
 import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor } from '@/lib/hr/current-role';
 import { allRows } from '@/lib/supabase/all-rows';
 import { formatDatePk, todayPk } from '@/lib/dates';
 import { cn } from '@/lib/utils';
@@ -11,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DatePicker } from '@/components/ui/date-picker';
 import { AutoSubmit } from '@/components/ui/auto-submit';
+import { frameActor } from '@/lib/frame';
 
 export const metadata = { title: 'Daily attendance report' };
 
@@ -33,7 +33,7 @@ export default async function DailyAttendanceReportPage({ searchParams }: { sear
   const f = await searchParams;
   const today = todayPk();
   const date = f.date && /^\d{4}-\d{2}-\d{2}$/.test(f.date) && f.date <= today ? f.date : today;
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   const seesStaff = SEES_STAFF.includes(actor?.role ?? '');
   const who = f.who === 'staff' && seesStaff ? 'staff' : 'students';
   const status = f.status && f.status in LABEL ? (f.status as Group) : null;

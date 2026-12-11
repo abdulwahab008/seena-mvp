@@ -1,13 +1,12 @@
-import { supabaseServer } from '@/lib/supabase/server';
 import { SubstitutionBoard } from './substitution-board';
 import { CoverHistory } from './cover-history';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Substitutions' };
 
 export default async function SubstitutionsPage() {
-  const supabase = await supabaseServer();
-  const { data: campuses } = await supabase.from('campus').select('id').eq('status', 'active').order('code');
+  const { data: campuses } = await frameCampuses();
   const campusId = (await pickActiveCampus(campuses))?.id;
 
   return (

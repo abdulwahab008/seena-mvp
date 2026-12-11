@@ -2,10 +2,11 @@ import Link from '@/components/app-link';
 import { formatDatePk } from '@/lib/dates';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor, isHrWriter, one } from '@/lib/hr/current-role';
+import { isHrWriter, one } from '@/lib/hr/current-role';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CompetenciesForm, PublishButton } from '../../appraisal-forms';
+import { frameActor } from '@/lib/frame';
 
 export const metadata = { title: 'Appraisal cycle' };
 
@@ -20,7 +21,7 @@ export default async function AppraisalCyclePage({ params, searchParams }: { par
   const { cycleId } = await params;
   const { copyFrom } = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(cycleId)) notFound();
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!isHrWriter(actor?.role)) {
     return (
       <div className="space-y-2">

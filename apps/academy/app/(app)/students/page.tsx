@@ -3,12 +3,12 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { Button } from '@/components/ui/button';
 import { NewStudentForm } from './new-student-form';
 import { StudentList, type StudentRow } from './student-list';
-import { getCurrentActor } from '@/lib/hr/current-role';
 import { activeCampusFirst } from '@/lib/campus-context';
 import { canReadGuardianIdentity } from '@/lib/students/guardian-identity';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 import { Pager } from '@/components/ui/list-controls';
 import { listHref, pageWindow, parseSort, sortParam } from '@/lib/list-controls';
+import { frameActor, frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Students' };
 
@@ -35,7 +35,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
   const requestedPage = Math.max(1, Number(f.page) || 1);
   const sort = parseSort(f.sort, ['gr', 'name', 'father'], DEFAULT_SORT);
   const supabase = await supabaseServer();
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   // A parent's CNIC is searched only by the roles that handle identity papers. Everyone else is
   // not offered the choice, and the database answers them with nothing.
   const canSearchCnic = canReadGuardianIdentity(actor?.role);
@@ -83,7 +83,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
   let ordered = query.order(SORT_COLUMNS[sort.key], { ascending: sort.dir === 'asc', nullsFirst: false });
   if (sort.key !== 'gr') ordered = ordered.order('gr_number');
   const [{ data: campuses }, { data, count }, { data: sections }, { data: categories }] = await Promise.all([
-    supabase.from('campus').select('id, code, name').eq('status', 'active').order('code'),
+    frameCampuses(),
     ordered.range(from, from + PAGE_SIZE - 1),
     supabase.from('class_section').select('id, name, campus_id, campus:campus_id(code), class_level:class_level_id(id, name_en, ordinal)').eq('is_active', true).eq('is_current', true),
     supabase.from('student_lookup').select('id, name').eq('kind', 'category').eq('is_active', true).order('name'),

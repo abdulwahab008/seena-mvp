@@ -1,11 +1,12 @@
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor, one } from '@/lib/hr/current-role';
+import { one } from '@/lib/hr/current-role';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { DownloadList } from './download-list';
 import { UploadForm } from './upload-form';
+import { frameActor, frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Download centre' };
 
@@ -14,11 +15,11 @@ export const dynamic = 'force-dynamic';
 const DOWNLOAD_ROLES = ['super_admin', 'owner', 'principal', 'vice_principal', 'head_of_department', 'class_teacher', 'subject_teacher', 'exam_controller', 'admissions_officer'];
 
 export default async function DownloadsPage() {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || !DOWNLOAD_ROLES.includes(actor.role)) notFound();
 
   const supabase = await supabaseServer();
-  const { data: campuses } = await supabase.from('campus').select('id, name').eq('status', 'active').order('code');
+  const { data: campuses } = await frameCampuses();
   const campus = await pickActiveCampus(campuses);
   if (!campus) return <EmptyState title="No campus selected" description="Choose a campus from the switcher at the top." />;
 

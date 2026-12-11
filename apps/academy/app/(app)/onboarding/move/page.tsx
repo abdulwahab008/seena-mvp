@@ -2,9 +2,9 @@ import Link from '@/components/app-link';
 import { redirect } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
 import { pickActiveCampus, pickSessionForCampus } from '@/lib/campus-context';
-import { getCurrentActor } from '@/lib/hr/current-role';
 import { canCollectFees } from '@/lib/auth/fee-access';
 import { PageHeader } from '@/components/ui/page-header';
+import { frameActor, frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Move your school here' };
 
@@ -14,11 +14,11 @@ type Step = { no: number; title: string; text: string; count: string; done: bool
 
 /** One page for a school moving in from another system: the three imports, in order, with how far each has got. */
 export default async function MoveYourSchoolPage() {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || !['super_admin', 'owner', 'principal'].includes(actor.role)) redirect('/dashboard');
   const supabase = await supabaseServer();
   const [{ data: campuses }, { data: sessions }] = await Promise.all([
-    supabase.from('campus').select('id, name').eq('status', 'active').order('code'),
+    frameCampuses(),
     supabase.from('academic_session').select('id, name, is_current, campus_id').eq('is_current', true),
   ]);
   const campus = await pickActiveCampus(campuses);

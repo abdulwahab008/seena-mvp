@@ -8,6 +8,7 @@ import { pickActiveCampus } from '@/lib/campus-context';
 import { lessonDays, schoolDays } from '@/lib/school-days';
 import { SchoolDaysForm } from './school-days-form';
 import { SetupChecklist } from '../timetable/setup-checklist';
+import { frameRole } from '@/lib/frame';
 
 export const metadata = { title: 'School timings' };
 
@@ -16,12 +17,9 @@ const SHIFTS = ['MORNING', 'AFTERNOON'] as const;
 export default async function BellTemplatesPage() {
   const supabase = await supabaseServer();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
   const [{ data: campuses }, { data: appUser }] = await Promise.all([
     supabase.from('campus').select('id, working_days').eq('status', 'active').order('code'),
-    supabase.from('app_user').select('app_role').eq('user_id', user!.id).single(),
+    frameRole(),
   ]);
   // Mirrors replace_bell_template()'s roles.
   const canEdit = ['super_admin', 'owner', 'principal'].includes(appUser?.app_role ?? '');

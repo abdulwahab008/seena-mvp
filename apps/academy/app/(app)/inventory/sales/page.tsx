@@ -8,8 +8,8 @@ import { pkr } from '@/lib/rpc-action';
 import { SaleForm, type SaleItem } from './sale-form';
 import { grantPackageItem, returnItemAction } from './actions';
 import { AutoSubmit } from '@/components/ui/auto-submit';
-import { getCurrentActor } from '@/lib/hr/current-role';
 import { canSellAtCounter, VIEW_ONLY_COUNTER } from '@/lib/stores-access';
+import { frameActor } from '@/lib/frame';
 
 export const metadata = { title: 'Counter sales' };
 
@@ -19,7 +19,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
   const sp = await searchParams;
   const supabase = await supabaseServer();
   // Which forms to show. create_sale() and return_sale_items() make the same decision (lib/stores-access.ts).
-  const sells = canSellAtCounter((await getCurrentActor())?.role);
+  const sells = canSellAtCounter((await frameActor())?.role);
   const gr = sells ? (sp.gr ?? '').trim() : '';
 
   const { data: student } = gr

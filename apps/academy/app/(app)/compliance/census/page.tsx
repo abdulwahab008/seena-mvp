@@ -3,6 +3,7 @@ import { activeCampusFirst } from '@/lib/campus-context';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CensusForm } from './census-form';
+import { frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Census & EMIS returns' };
 
@@ -11,7 +12,7 @@ export const metadata = { title: 'Census & EMIS returns' };
 export default async function CensusPage() {
   const supabase = await supabaseServer();
   const [{ data: campuses }, { data: specs }, { data: runs }] = await Promise.all([
-    supabase.from('campus').select('id, name').eq('status', 'active').order('name'),
+    frameCampuses('name'),
     supabase.from('census_framework_spec').select('framework, display_name, output_format').order('display_name'),
     supabase.from('census_return_run').select('id, campus_id, framework, census_date, status, total_students, unknown_age_count, incomplete, reconciliation_ok, file_path, file_sha256, generated_at').order('generated_at', { ascending: false }).limit(30),
   ]);

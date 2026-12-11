@@ -2,6 +2,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { activeCampusFirst } from '@/lib/campus-context';
 import { allRows } from '@/lib/supabase/all-rows';
 import { ConsentManager, type AttentionRow, type StudentOption } from './consent-manager';
+import { frameCampuses, frameRole } from '@/lib/frame';
 
 export const metadata = { title: 'Consent' };
 
@@ -13,10 +14,7 @@ const CONSENT_ROLES = ['super_admin', 'owner', 'principal', 'admissions_officer'
 
 export default async function ConsentPage() {
   const supabase = await supabaseServer();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: appUser } = await supabase.from('app_user').select('app_role').eq('user_id', user!.id).single();
+  const { data: appUser } = await frameRole();
   const role = appUser?.app_role ?? 'none';
   const canView = CONSENT_ROLES.includes(role);
 
@@ -27,7 +25,7 @@ export default async function ConsentPage() {
 
   if (canView) {
     const [{ data: campusRows }, { data: studentRows }, { data: attentionRows }, { data: purposeRows }] = await Promise.all([
-      supabase.from('campus').select('id, code, name').eq('status', 'active').order('code'),
+      frameCampuses(),
       allRows((from, to) => supabase.from('student').select('id, name_en, gr_number').eq('status', 'active').order('name_en').order('id').range(from, to)),
       supabase
         .from('v_consent_attention')

@@ -21,6 +21,7 @@ import { PhotoUpload } from '@/components/photo-upload';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatPkr } from '@/lib/format-money';
+import { frameRole } from '@/lib/frame';
 
 export const metadata = { title: 'Student profile' };
 
@@ -47,9 +48,6 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
     .maybeSingle();
   if (!student) notFound();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
   const { data: incidents } = await supabase
     .from('student_incident')
     .select('id, occurred_on, category, severity, description, action_taken, parent_informed')
@@ -78,7 +76,7 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
       .select('guardian_id, relationship, is_primary, receives_billing, may_collect_child, portal_access, portal_blocked_at, guardian(name_en, phone_e164, auth_user_id, profession_id)')
       .eq('student_id', id)
       .is('to_date', null),
-    supabase.from('app_user').select('app_role').eq('user_id', user!.id).single(),
+    frameRole(),
     supabase.from('student_lookup').select('id, kind, name, area, is_active').order('name'),
   ]);
 

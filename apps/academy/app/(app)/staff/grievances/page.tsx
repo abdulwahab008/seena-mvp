@@ -1,9 +1,9 @@
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor } from '@/lib/hr/current-role';
 import { PageHeader } from '@/components/ui/page-header';
 import { GrievanceList, RaiseForm } from './grievance-forms';
 import { roleLabel } from '@/lib/staff-roles';
+import { frameActor } from '@/lib/frame';
 
 export const metadata = { title: 'Grievances' };
 
@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic';
 const HANDLERS = ['super_admin', 'owner', 'hr_manager'];
 
 export default async function GrievancesPage() {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || ['parent', 'student'].includes(actor.role)) notFound();
   const handler = HANDLERS.includes(actor.role);
 

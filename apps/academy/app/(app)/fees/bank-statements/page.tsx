@@ -4,6 +4,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { BankAccountForm, UploadForm, ProfileForm } from './bank-forms';
 import { formatDatePk } from '@/lib/dates';
+import { frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Bank statements' };
 
@@ -16,7 +17,7 @@ export default async function BankStatementsPage() {
       .select('id, file_name, row_count, parsed_count, failed_count, status, created_at')
       .order('created_at', { ascending: false })
       .limit(30),
-    supabase.from('campus').select('id, name').eq('status', 'active').order('name'),
+    frameCampuses('name'),
   ]);
   const accounts = (accountsRes.data ?? []).map((a) => ({ id: a.id, label: `${a.bank_name} · ${a.title} · ${a.account_no}`, hasProfile: Boolean(a.mapping_profile_id) }));
 

@@ -3,6 +3,7 @@ import { BookingForm } from './booking-form';
 import { InterviewList, type InterviewRow } from './interview-list';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { allRows } from '@/lib/supabase/all-rows';
+import { frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Admission interviews' };
 
@@ -13,7 +14,7 @@ function one<T>(v: T | T[] | null): T | null {
 export default async function InterviewsPage() {
   const supabase = await supabaseServer();
 
-  const { data: campuses } = await supabase.from('campus').select('id').eq('status', 'active').order('code');
+  const { data: campuses } = await frameCampuses();
   const campusId = (await pickActiveCampus(campuses))?.id;
 
   const [{ data: appRows }, { data: panelRows }, { data: interviewRows }] = await Promise.all([

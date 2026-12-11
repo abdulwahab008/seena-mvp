@@ -2,13 +2,13 @@ import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { Repeat } from 'lucide-react';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor } from '@/lib/hr/current-role';
 import { formatPkr } from '@/lib/challan/html';
 import { formatDatePk, todayPk } from '@/lib/dates';
 import { PageHeader } from '@/components/ui/page-header';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PostDueButton, RecurringActiveButton, RecurringForm, type RecurringValues } from './forms';
+import { frameActor } from '@/lib/frame';
 
 export const metadata = { title: 'Recurring vouchers' };
 
@@ -20,7 +20,7 @@ const FREQUENCY: Record<string, string> = { monthly: 'Every month', quarterly: '
 const rupees = (paisa: number) => (paisa ? String(paisa / 100) : '');
 
 export default async function RecurringPage({ searchParams }: { searchParams: Promise<{ edit?: string }> }) {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || !READERS.includes(actor.role)) notFound();
   const canWrite = WRITERS.includes(actor.role);
   const { edit } = await searchParams;

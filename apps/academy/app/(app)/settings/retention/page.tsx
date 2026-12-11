@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DryRunButton, PolicyRow } from './policy-forms';
 import { HoldForm, PrepareListButton, PurgeSwitch, ReleaseHoldButton } from './purge-controls';
 import { RUN_STATE, fmtDate } from './run-labels';
+import { frameRole } from '@/lib/frame';
 
 export const metadata = { title: 'Data retention' };
 
@@ -29,8 +30,7 @@ export default async function RetentionPage() {
     supabase.from('retention_setting').select('purge_enabled, changed_at').maybeSingle(),
     supabase.from('retention_hold').select('id, reason, placed_at, student:student_id(name_en, gr_number)').is('released_at', null).order('placed_at', { ascending: false }).limit(200),
   ]);
-  const { data: me } = await supabase.auth.getUser();
-  const { data: profile } = await supabase.from('app_user').select('app_role').eq('user_id', me.user?.id ?? '').maybeSingle();
+  const { data: profile } = await frameRole();
   const canEdit = profile?.app_role === 'super_admin';
   const canManage = profile?.app_role === 'super_admin' || profile?.app_role === 'owner';
   const years = (cat: string) => (policies ?? []).find((p) => p.data_category === cat && p.tenant_id !== null)?.retention_years ?? (policies ?? []).find((p) => p.data_category === cat)?.retention_years ?? 0;

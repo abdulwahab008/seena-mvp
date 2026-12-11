@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { AutoSubmit } from '@/components/ui/auto-submit';
+import { frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Year-on-year comparison' };
 
@@ -33,7 +34,7 @@ export default async function YearOnYearPage({ searchParams }: { searchParams: P
   const supabase = await supabaseServer();
   const [{ data: sessions }, { data: campuses }] = await Promise.all([
     supabase.from('academic_session').select('id, tenant_id, name, starts_on, ends_on, campus_id').order('starts_on', { ascending: false }),
-    supabase.from('campus').select('id, name').eq('status', 'active').order('name'),
+    frameCampuses('name'),
   ]);
   const all = sessions ?? [];
   const tenantId = all[0]?.tenant_id;

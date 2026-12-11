@@ -1,14 +1,12 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { PromotionView } from './promotion-view';
+import { frameCampuses, frameRole } from '@/lib/frame';
 
 export const metadata = { title: 'Student promotion' };
 
 export default async function PromotionPage() {
   const supabase = await supabaseServer();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: appUser } = await supabase.from('app_user').select('app_role').eq('user_id', user!.id).single();
+  const { data: appUser } = await frameRole();
   const role = appUser?.app_role;
   // Same roles start_session_rollover() itself admits — the RPC is the real
   // gate, this only keeps the surface out of a class teacher's nav.
@@ -18,7 +16,7 @@ export default async function PromotionPage() {
   let sessions: Array<{ id: string; name: string; campus_id: string | null }> = [];
   if (canView) {
     const [{ data: campusRows }, { data: sessionRows }] = await Promise.all([
-      supabase.from('campus').select('id, name').eq('status', 'active').order('code'),
+      frameCampuses(),
       supabase.from('academic_session').select('id, name, campus_id').order('starts_on', { ascending: false }),
     ]);
     campuses = campusRows ?? [];

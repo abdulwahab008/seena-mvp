@@ -2,6 +2,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { formatPkr } from '@/lib/challan/html';
 import { BoardFormsBoard } from './board-forms-board';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Board examination forms' };
 
@@ -15,12 +16,7 @@ export const metadata = { title: 'Board examination forms' };
  */
 export default async function BoardFormsPage() {
   const supabase = await supabaseServer();
-  const { data: campuses } = await supabase
-    .from('campus')
-    .select('id, name')
-    .eq('status', 'active')
-    .order('code')
-    ;
+  const { data: campuses } = await frameCampuses();
   const campus = (await pickActiveCampus(campuses));
   const { data: sessions } = campus
     ? await supabase

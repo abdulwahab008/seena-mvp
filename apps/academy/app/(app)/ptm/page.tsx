@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EventForm, SlotsForm } from './ptm-forms';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Parent-teacher meetings' };
 
@@ -12,7 +13,7 @@ const fmt = (iso: string) => new Date(iso).toLocaleString('en-GB', { timeZone: '
 
 export default async function PtmPage() {
   const supabase = await supabaseServer();
-  const { data: campuses } = await supabase.from('campus').select('id').eq('status', 'active').order('code');
+  const { data: campuses } = await frameCampuses();
   const campusId = (await pickActiveCampus(campuses))?.id;
 
   const [{ data: events }, { data: staff }] = await Promise.all([

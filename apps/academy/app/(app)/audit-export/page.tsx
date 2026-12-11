@@ -1,14 +1,12 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { AuditExportView, type AuditExportJobRow } from './audit-export-view';
+import { frameCampuses, frameRole } from '@/lib/frame';
 
 export const metadata = { title: 'Audit trail export' };
 
 export default async function AuditExportPage() {
   const supabase = await supabaseServer();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: appUser } = await supabase.from('app_user').select('app_role').eq('user_id', user!.id).single();
+  const { data: appUser } = await frameRole();
   const role = appUser?.app_role;
   // FR-T14: Owner/Super Admin-only UI surface — request_audit_export's own
   // RPC also permits Principal (AC3 needs a Principal's own request to
@@ -20,7 +18,7 @@ export default async function AuditExportPage() {
   let campuses: Array<{ id: string; code: string; name: string }> = [];
   let jobs: AuditExportJobRow[] = [];
   if (canView) {
-    const { data: campusRows } = await supabase.from('campus').select('id, code, name').eq('status', 'active').order('code');
+    const { data: campusRows } = await frameCampuses();
     campuses = campusRows ?? [];
 
     const { data: jobRows } = await supabase

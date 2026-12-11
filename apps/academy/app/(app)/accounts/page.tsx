@@ -1,7 +1,6 @@
 import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor } from '@/lib/hr/current-role';
 import { formatPkr } from '@/lib/challan/html';
 import { formatDatePk, todayPk } from '@/lib/dates';
 import { cn } from '@/lib/utils';
@@ -11,6 +10,7 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import { AccountForm, BackfillButton, CloseYearForm, HeadAccountSelect, OpeningBalancesForm, ReverseButton, SetupChartButton, VoucherForm } from './ledger-forms';
 import { DatePicker } from '@/components/ui/date-picker';
 import { AutoSubmit } from '@/components/ui/auto-submit';
+import { frameActor } from '@/lib/frame';
 
 export const metadata = { title: 'Accounts' };
 
@@ -53,7 +53,7 @@ function fyStart(today: string): string {
 const TYPE_LABEL: Record<string, string> = { asset: 'Asset', liability: 'Liability', equity: 'Equity', income: 'Income', expense: 'Expense' };
 
 export default async function AccountsPage({ searchParams }: { searchParams: Promise<{ tab?: string; asOf?: string; from?: string; to?: string }> }) {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || !READERS.includes(actor.role)) notFound();
   const canWrite = WRITERS.includes(actor.role);
   const sp = await searchParams;

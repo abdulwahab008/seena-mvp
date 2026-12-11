@@ -1,13 +1,14 @@
 import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor, one } from '@/lib/hr/current-role';
+import { one } from '@/lib/hr/current-role';
 import { formatDatePk, todayPk } from '@/lib/dates';
 import { PrintButton } from '@/components/print-button';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DatePicker } from '@/components/ui/date-picker';
 import { AutoSubmit } from '@/components/ui/auto-submit';
+import { frameActor } from '@/lib/frame';
 
 export const metadata = { title: 'Hifz progress register' };
 
@@ -17,7 +18,7 @@ const TYPES = { sabaq: 'Sabaq', sabqi: 'Sabqi', manzil: 'Manzil' } as const;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export default async function HifzProgressPage({ searchParams }: { searchParams: Promise<{ halqa?: string; type?: string; from?: string; to?: string; q?: string }> }) {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || ['parent', 'student'].includes(actor.role)) notFound();
   const f = await searchParams;
   const to = f.to && DATE.test(f.to) ? f.to : todayPk();

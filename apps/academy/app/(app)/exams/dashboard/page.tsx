@@ -1,12 +1,12 @@
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor } from '@/lib/hr/current-role';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { formatDateTimePk } from '@/lib/dates';
 import { formatPct } from '@/lib/format-money';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Breakdown, KpiGrid } from '@/components/module-dashboard';
+import { frameActor, frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Exams dashboard' };
 
@@ -16,10 +16,10 @@ const ROLES = ['super_admin', 'owner', 'principal', 'vice_principal', 'exam_cont
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 
 export default async function ExamsDashboardPage() {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || !ROLES.includes(actor.role)) notFound();
   const supabase = await supabaseServer();
-  const { data: campuses } = await supabase.from('campus').select('id, name').eq('status', 'active').order('code');
+  const { data: campuses } = await frameCampuses();
   const campus = await pickActiveCampus(campuses);
   if (!campus) return <EmptyState title="No campus selected" description="Choose a campus from the switcher at the top." />;
 

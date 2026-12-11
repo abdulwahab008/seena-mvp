@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CloseForm, RunButton } from './controls';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { formatDatePk } from '@/lib/dates';
+import { frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Attendance shortage warnings' };
 
@@ -12,7 +13,7 @@ const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? nu
 export default async function ShortagePage({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
   const supabase = await supabaseServer();
   const minDays = Math.min(Math.max(Number((await searchParams).days) || 3, 2), 30);
-  const { data: campuses } = await supabase.from('campus').select('id').eq('status', 'active').order('code');
+  const { data: campuses } = await frameCampuses();
   const campus = await pickActiveCampus(campuses);
   const { data: absentees } = campus ? await supabase.rpc('consecutive_absentees', { p_campus_id: campus.id, p_min_days: minDays }) : { data: [] };
   const { data: warnings } = await supabase

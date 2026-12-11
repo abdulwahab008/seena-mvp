@@ -5,6 +5,7 @@ import { groupTrend } from '@/lib/exams/trend';
 import { SubjectTrendChart } from '@/components/subject-trend-chart';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { AutoSubmit } from '@/components/ui/auto-submit';
+import { frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Subject analytics' };
 
@@ -23,12 +24,7 @@ export default async function SubjectAnalyticsPage({ searchParams }: { searchPar
   const params = await searchParams;
   const supabase = await supabaseServer();
 
-  const { data: campuses } = await supabase
-    .from('campus')
-    .select('id, name')
-    .eq('status', 'active')
-    .order('code')
-    ;
+  const { data: campuses } = await frameCampuses();
   const campus = (await pickActiveCampus(campuses));
   const { data: sessions } = campus
     ? await supabase

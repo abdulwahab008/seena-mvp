@@ -1,11 +1,12 @@
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor, one } from '@/lib/hr/current-role';
+import { one } from '@/lib/hr/current-role';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { todayPk } from '@/lib/dates';
 import { EmptyState } from '@/components/ui/empty-state';
 import { roleLabel } from '@/lib/staff-roles';
 import { StaffAttendanceDate, StaffRegister, type StaffMark } from './staff-register';
+import { frameActor, frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Staff attendance' };
 
@@ -14,13 +15,13 @@ export const dynamic = 'force-dynamic';
 const MARKING_ROLES = ['super_admin', 'owner', 'principal', 'hr_manager'];
 
 export default async function StaffAttendancePage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || !MARKING_ROLES.includes(actor.role)) notFound();
   const raw = (await searchParams).date;
   const date = raw && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : todayPk();
 
   const supabase = await supabaseServer();
-  const { data: campuses } = await supabase.from('campus').select('id, name').eq('status', 'active').order('code');
+  const { data: campuses } = await frameCampuses();
   const campus = await pickActiveCampus(campuses);
   if (!campus) return <EmptyState title="No campus selected" description="Choose a campus from the switcher at the top." />;
 

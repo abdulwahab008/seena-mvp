@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CopyStatusButtons, ImportCopiesForm, RegisterCopyForm } from './copy-forms';
 import { AutoSubmit } from '@/components/ui/auto-submit';
+import { frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Copies and accession register' };
 
@@ -20,7 +21,7 @@ export default async function LibraryCopiesPage({ searchParams }: { searchParams
 
   const [{ data: found }, { data: campusRows }] = await Promise.all([
     q ? supabase.rpc('search_library_titles', { p_query: q, p_limit: 10 }) : Promise.resolve({ data: [] as { id: string; title: string; title_ur: string | null }[] }),
-    supabase.from('campus').select('id, name').eq('status', 'active').order('code'),
+    frameCampuses(),
   ]);
   const campuses = (campusRows ?? []).map((c) => ({ id: c.id, name: c.name }));
 

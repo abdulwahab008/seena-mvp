@@ -1,6 +1,7 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { certificateDownloadPath } from '@/lib/certificates/issue';
 import { IssueLeavingCertificate, type LeaverOption, type LeavingIssued, type LeavingTemplate } from './leaving-form';
+import { frameRole } from '@/lib/frame';
 
 export const metadata = { title: 'Issue a School Leaving Certificate' };
 
@@ -14,10 +15,7 @@ const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? nu
 
 export default async function IssueLeavingCertificatePage() {
   const supabase = await supabaseServer();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: appUser } = await supabase.from('app_user').select('app_role').eq('user_id', user!.id).single();
+  const { data: appUser } = await frameRole();
   const canIssue = ISSUE_ROLES.includes(appUser?.app_role ?? 'none');
 
   let leavers: LeaverOption[] = [];

@@ -1,7 +1,7 @@
 import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor, one } from '@/lib/hr/current-role';
+import { one } from '@/lib/hr/current-role';
 import { PrintButton } from '@/components/print-button';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -10,6 +10,7 @@ import { getStaffOptions } from '../actions';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 import { SelectFinder } from '@/components/ui/select-finder';
 import { formatRupees } from '@/lib/format-money';
+import { frameActor } from '@/lib/frame';
 
 export const metadata = { title: 'Payroll reports' };
 
@@ -28,7 +29,7 @@ const LINKS = [
 ];
 
 export default async function PayrollReportsPage({ searchParams }: { searchParams: Promise<{ staff?: string }> }) {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || !ROLES.includes(actor.role)) notFound();
   const { staff: staffId } = await searchParams;
   const supabase = await supabaseServer();

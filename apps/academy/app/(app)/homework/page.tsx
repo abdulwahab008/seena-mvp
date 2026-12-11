@@ -6,6 +6,7 @@ import { HomeworkList } from './homework-list';
 import { SectionLoadCalendar } from './section-load-calendar';
 import { todayPk } from '@/lib/dates';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { frameCampuses, frameRole } from '@/lib/frame';
 
 export const metadata = { title: 'Homework' };
 
@@ -18,10 +19,10 @@ export default async function HomeworkPage({ searchParams }: { searchParams: Pro
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { data: appUser } = await supabase.from('app_user').select('app_role').eq('user_id', user!.id).single();
+  const { data: appUser } = await frameRole();
   const isAdmin = !!appUser && ADMIN_ROLES.includes(appUser.app_role);
 
-  const { data: campuses } = await supabase.from('campus').select('id').eq('status', 'active').order('code');
+  const { data: campuses } = await frameCampuses();
   const campusId = (await pickActiveCampus(campuses))?.id;
 
   type Assignment = { sectionId: string; sectionLabel: string; subjectId: string; subjectLabel: string };

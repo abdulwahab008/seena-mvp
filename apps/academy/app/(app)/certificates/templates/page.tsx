@@ -1,6 +1,7 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { activeCampusFirst } from '@/lib/campus-context';
 import { TemplateDesigner, type CampusOption, type CatalogRow, type TemplateRow } from './template-designer';
+import { frameCampuses, frameRole } from '@/lib/frame';
 
 export const metadata = { title: 'Certificate layouts' };
 
@@ -11,10 +12,7 @@ const AUTHOR_ROLES = ['super_admin', 'owner', 'principal'];
 
 export default async function CertificateTemplatesPage() {
   const supabase = await supabaseServer();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: appUser } = await supabase.from('app_user').select('app_role').eq('user_id', user!.id).single();
+  const { data: appUser } = await frameRole();
   const role = appUser?.app_role ?? 'none';
   const canAuthor = AUTHOR_ROLES.includes(role);
   // Only an Owner or Super Admin may author the tenant-wide default that
@@ -38,7 +36,7 @@ export default async function CertificateTemplatesPage() {
         .from('certificate_type_field_catalog')
         .select('certificate_type, field_path, required, label_en')
         .order('field_path'),
-      supabase.from('campus').select('id, code, name').eq('status', 'active').order('code'),
+      frameCampuses(),
     ]);
     templates = (templateRows ?? []) as unknown as TemplateRow[];
     catalog = (catalogRows ?? []) as CatalogRow[];

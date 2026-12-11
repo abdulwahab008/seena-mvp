@@ -34,8 +34,11 @@ convenience for the user, not a protection.
 ## One page load
 
 1. `middleware.ts` checks the session.
-2. `app/(app)/layout.tsx` reads who the person is and what their school has switched on, and builds
-   the menu from `lib/navigation.ts`.
+2. `app/(app)/layout.tsx` draws the frame around every staff page: the menu (from
+   `lib/navigation.ts`), the header, the campus picker, the bell and the approvals badge.
+   Everything it needs comes from one database call, `app_frame()`, made by `loadFrame()` in
+   `lib/frame.ts`: who the person is, their campuses, the school's name and logo, unread
+   notifications, the modules that are switched on, their staff record and their inbox.
 3. The page is a server component. It reads through `supabaseServer()` (`lib/supabase/server.ts`),
    which carries the person's token, so the row rules apply to every read. A read that fails
    because the database is unreachable throws, instead of showing an empty list
@@ -44,6 +47,21 @@ convenience for the user, not a protection.
    with zod, call one database function, turn the function's error code into a sentence with
    `mapRpcError` (`lib/rpc-action.ts`), and call `revalidatePath` for the page, which sends the
    fresh page back with the action's own answer.
+
+**A page inside the frame does not ask again.** The frame's answer is kept for the length of one
+page render, so a page that needs the signed-in person's role, name or school, or the list of
+active campuses, takes them from `frameRole()`, `frameActor()` and `frameCampuses()` in
+`lib/frame.ts` and makes no extra call. A test (`lib/frame-usage.test.ts`) fails if a page under
+`app/(app)` reads them from `app_user` or `campus` itself. Two limits:
+
+- This is for `page.tsx` files under `app/(app)` only. A server action or a route handler has no
+  frame; it reads what it needs directly (`getCurrentActor()` in `lib/hr/current-role.ts`).
+- `app_frame()` runs with the caller's own rights, so it returns exactly what the row rules allow
+  and nothing of another school. Three parts of it may fail without taking the page down (modules,
+  inbox, hostel warden check); each reports its failure under its own key.
+
+Adding something to the frame means adding it to `app_frame()` in a new migration, to
+`parseFrame()` in `lib/frame.ts`, and to the test `supabase/tests/database/audit_page_frame.test.sql`.
 
 ## One school cannot see another
 

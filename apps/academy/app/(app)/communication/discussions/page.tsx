@@ -1,19 +1,19 @@
 import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor } from '@/lib/hr/current-role';
 import { formatDateTimePk } from '@/lib/dates';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ThreadForm } from './forms';
+import { frameActor } from '@/lib/frame';
 
 export const metadata = { title: 'Staff discussions' };
 
 export const dynamic = 'force-dynamic';
 
 export default async function DiscussionsPage() {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || ['parent', 'student', 'none'].includes(actor.role)) notFound();
   const supabase = await supabaseServer();
   const { data: threads } = await supabase

@@ -3,6 +3,7 @@ import { activeCampusFirst } from '@/lib/campus-context';
 import { CounterView } from './counter-view';
 import { FamilyCounterView } from './family-view';
 import { ManagePanel, ShiftPanel, type CounterOption, type OpenSession, type RecentSession } from './shift-panel';
+import { frameCampuses, frameRole } from '@/lib/frame';
 
 export const metadata = { title: 'Cash counter' };
 
@@ -13,7 +14,7 @@ export default async function CashCounterPage({ searchParams }: { searchParams: 
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const { data: appUser } = await supabase.from('app_user').select('app_role').eq('user_id', user!.id).single();
+  const { data: appUser } = await frameRole();
   const role = appUser?.app_role;
   // Front-desk staff run a shift for admission-fee cash; only fee collectors take challan payments here.
   const canCollect = role === 'super_admin' || role === 'owner' || role === 'accountant';
@@ -56,7 +57,7 @@ export default async function CashCounterPage({ searchParams }: { searchParams: 
   let recent: RecentSession[] = [];
   let counterList: { id: string; name: string; campusName: string; thresholdPaisa: number }[] = [];
   if (canManage) {
-    const { data: campusRows } = await supabase.from('campus').select('id, name').eq('status', 'active').order('name');
+    const { data: campusRows } = await frameCampuses('name');
     const { data: allCounters } = await supabase
       .from('cash_counter')
       .select('id, name, variance_threshold_paisa, campus:campus_id(name)')

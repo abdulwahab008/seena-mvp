@@ -1,7 +1,7 @@
 import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor, one } from '@/lib/hr/current-role';
+import { one } from '@/lib/hr/current-role';
 import { loadStatutoryReport } from '@/lib/payroll/statutory-load';
 import { formatPkr } from '@/lib/challan/html';
 import { PageHeader } from '@/components/ui/page-header';
@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AutoSubmit } from '@/components/ui/auto-submit';
+import { frameActor } from '@/lib/frame';
 
 export const metadata = { title: 'Statutory deductions' };
 
@@ -18,7 +19,7 @@ const ROLES = ['super_admin', 'owner', 'principal', 'hr_manager', 'accountant'];
 const monthLabel = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 export default async function StatutoryPage({ searchParams }: { searchParams: Promise<{ run?: string }> }) {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || !ROLES.includes(actor.role)) notFound();
   const { run: runParam } = await searchParams;
 

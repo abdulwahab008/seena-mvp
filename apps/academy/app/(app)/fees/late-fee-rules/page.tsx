@@ -1,6 +1,7 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { LateFeeRuleView, type RuleRow, type ChallanOption } from './late-fee-rule-view';
 import { pickActiveCampus, pickSessionForCampus } from '@/lib/campus-context';
+import { frameCampuses, frameRole } from '@/lib/frame';
 
 export const metadata = { title: 'Late fee rules' };
 
@@ -8,7 +9,7 @@ export default async function LateFeeRulesPage() {
   const supabase = await supabaseServer();
 
   const [{ data: campuses }, { data: sessions }] = await Promise.all([
-    supabase.from('campus').select('id').eq('status', 'active').order('code'),
+    frameCampuses(),
     supabase.from('academic_session').select('id, is_current, campus_id').eq('is_current', true).order('starts_on', { ascending: false }),
   ]);
 
@@ -21,10 +22,7 @@ export default async function LateFeeRulesPage() {
   let canConfigure = false;
 
   if (campus && session) {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    const { data: appUser } = await supabase.from('app_user').select('app_role').eq('user_id', user!.id).single();
+    const { data: appUser } = await frameRole();
     canConfigure = appUser?.app_role === 'super_admin' || appUser?.app_role === 'owner';
 
     const [{ data: ruleRows }, { data: challanRows }] = await Promise.all([

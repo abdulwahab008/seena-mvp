@@ -1,8 +1,8 @@
 import { redirect } from 'next/navigation';
-import { getCurrentActor } from '@/lib/hr/current-role';
 import { todayPk } from '@/lib/dates';
 import { PageHeader } from '@/components/ui/page-header';
 import { OpeningBalanceForm } from './balance-form';
+import { frameActor } from '@/lib/frame';
 
 export const metadata = { title: 'Previous dues' };
 
@@ -12,7 +12,7 @@ const ROLES = ['super_admin', 'owner', 'accountant'];
 export const dynamic = 'force-dynamic';
 
 export default async function OpeningBalancesPage() {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || !ROLES.includes(actor.role)) redirect('/fees/challans');
 
   return (

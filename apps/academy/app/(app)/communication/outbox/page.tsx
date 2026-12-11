@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
 import { activeCampusFirst } from '@/lib/campus-context';
-import { supabaseServer } from '@/lib/supabase/server';
+import { frameCampuses } from '@/lib/frame';
 import { getOutboxMessages, getOutboxStats } from '../actions';
 import { OutboxDesk } from './outbox-desk';
 
@@ -18,12 +18,7 @@ export default async function CommunicationOutboxPage({
   const params = await searchParams;
   const campusId = params.campus || null;
 
-  const supabase = await supabaseServer();
-  const { data: campuses } = await supabase
-    .from('campus')
-    .select('id, code, name')
-    .eq('status', 'active')
-    .order('name');
+  const { data: campuses } = await frameCampuses('name');
 
   const [messages, stats] = await Promise.all([
     getOutboxMessages({ campusId, status: params.status, channel: params.channel }),

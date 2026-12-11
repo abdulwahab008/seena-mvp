@@ -1,10 +1,11 @@
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor, one } from '@/lib/hr/current-role';
+import { one } from '@/lib/hr/current-role';
 import { hasFeeAccess } from '@/lib/auth/fee-access';
 import { pickActiveCampus, pickSessionForCampus } from '@/lib/campus-context';
 import { StudentFeesDesk, type StudentFeeRow } from './student-fees-desk';
 import { AutoSubmit } from '@/components/ui/auto-submit';
+import { frameActor, frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Student fees' };
 
@@ -13,13 +14,13 @@ export const dynamic = 'force-dynamic';
 const select = 'h-9 rounded-md border bg-background px-2 text-sm';
 
 export default async function StudentFeesPage({ searchParams }: { searchParams: Promise<{ cls?: string; head?: string }> }) {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || !hasFeeAccess(actor.role)) notFound();
   const f = await searchParams;
   const supabase = await supabaseServer();
 
   const [{ data: campuses }, { data: sessions }, { data: classLevels }, { data: feeHeads }] = await Promise.all([
-    supabase.from('campus').select('id').eq('status', 'active').order('code'),
+    frameCampuses(),
     supabase.from('academic_session').select('id, is_current, campus_id').eq('is_current', true).order('starts_on', { ascending: false }),
     supabase.from('class_level').select('id, name_en').eq('is_active', true).order('ordinal'),
     supabase.from('fee_head').select('id, code, name_en').eq('is_active', true).order('code'),

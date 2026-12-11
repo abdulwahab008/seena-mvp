@@ -1,7 +1,7 @@
 import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { pickActiveCampus } from '@/lib/campus-context';
-import { getCurrentActor, one } from '@/lib/hr/current-role';
+import { one } from '@/lib/hr/current-role';
 import { PageHeader } from '@/components/ui/page-header';
 import { BulkAssign, SectionTeachersGrid, TeacherDays, type Current, type Section } from './teachers-desk';
 import { lessonDays } from '@/lib/school-days';
@@ -9,6 +9,7 @@ import { TEACHING_ROLES, teachingStaff } from '@/lib/teaching-staff';
 import { CreateTeacherLogins } from './create-logins';
 import { schoolDays } from '@/lib/school-days';
 import { cn } from '@/lib/utils';
+import { frameActor } from '@/lib/frame';
 
 export const metadata = { title: 'Teachers' };
 
@@ -17,7 +18,7 @@ export const dynamic = 'force-dynamic';
 // Who can be given a subject in a section: anyone who teaches, including the principal and vice principal.
 
 export default async function TimetableTeachersPage() {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   const canEdit = ['super_admin', 'owner', 'principal'].includes(actor?.role ?? '');
   const supabase = await supabaseServer();
   const { data: campuses } = await supabase.from('campus').select('id, working_days').eq('status', 'active').order('code');

@@ -1,10 +1,11 @@
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor, isHrWriter, todayKarachi } from '@/lib/hr/current-role';
+import { isHrWriter, todayKarachi } from '@/lib/hr/current-role';
 import { Badge } from '@/components/ui/badge';
 import { PageHeader } from '@/components/ui/page-header';
 import { cn } from '@/lib/utils';
 import { AttendanceRuleForm, ClockOffsetForm, MapCodeForm, RegisterDeviceForm } from './biometric-forms';
 import { formatDatePk, formatDateTimePk } from '@/lib/dates';
+import { frameActor, frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Biometric attendance' };
 
@@ -18,10 +19,10 @@ function daysAgo(iso: string, n: number): string {
 
 export default async function BiometricPage({ searchParams }: { searchParams: Promise<{ campus?: string }> }) {
   const sp = await searchParams;
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   const canWrite = isHrWriter(actor?.role);
   const supabase = await supabaseServer();
-  const { data: campuses } = await supabase.from('campus').select('id, name').eq('status', 'active').order('name');
+  const { data: campuses } = await frameCampuses('name');
   const campus = (campuses ?? []).find((c) => c.id === sp.campus) ?? (campuses ?? [])[0];
   if (!campus) return <p className="text-sm text-muted-foreground">No campus is available to your account.</p>;
 

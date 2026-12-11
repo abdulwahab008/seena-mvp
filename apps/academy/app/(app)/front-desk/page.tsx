@@ -1,7 +1,7 @@
 import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor, one } from '@/lib/hr/current-role';
+import { one } from '@/lib/hr/current-role';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { cn } from '@/lib/utils';
 import { PageHeader, Stat } from '@/components/ui/page-header';
@@ -11,19 +11,20 @@ import { FRONT_DESK_KINDS, FRONT_DESK_ROLES, KIND_CONFIG, type FrontDeskKind } f
 import { EntryList } from './entry-list';
 import { NewEntryForm } from './new-entry-form';
 import { QuickSmsPanel } from './quick-sms-panel';
+import { frameActor, frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Front desk' };
 
 export const dynamic = 'force-dynamic';
 
 export default async function FrontDeskPage({ searchParams }: { searchParams: Promise<{ kind?: string }> }) {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || !FRONT_DESK_ROLES.includes(actor.role)) notFound();
   const { kind: rawKind } = await searchParams;
   const kind: FrontDeskKind = (FRONT_DESK_KINDS as readonly string[]).includes(rawKind ?? '') ? (rawKind as FrontDeskKind) : 'visitor';
 
   const supabase = await supabaseServer();
-  const { data: campuses } = await supabase.from('campus').select('id, name').eq('status', 'active').order('code');
+  const { data: campuses } = await frameCampuses();
   const campus = await pickActiveCampus(campuses);
   if (!campus) return <EmptyState title="No campus selected" description="Choose a campus from the switcher at the top." />;
 

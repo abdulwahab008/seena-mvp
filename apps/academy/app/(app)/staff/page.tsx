@@ -5,8 +5,8 @@ import { StaffDirectorySearch } from './directory/staff-directory-search';
 import { AddStaffModal } from './add-staff-modal';
 import type { StaffDirectoryRow } from './directory/actions';
 import { pickActiveCampus } from '@/lib/campus-context';
-import { getCurrentActor } from '@/lib/hr/current-role';
 import { withLoginRoles } from '@/lib/staff-directory';
+import { frameActor, frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'All Staff' };
 
@@ -17,10 +17,10 @@ export const dynamic = 'force-dynamic';
 
 export default async function StaffPage() {
   const supabase = await supabaseServer();
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   const [{ data }, { data: campuses }, { data: departments }] = await Promise.all([
     supabase.rpc('search_staff', { p_include_former: false }),
-    supabase.from('campus').select('id, name').eq('status', 'active').order('code'),
+    frameCampuses(),
     supabase.from('department').select('id, name_en, code').order('code'),
   ]);
   const { data: designations } = await supabase.from('designation').select('id, name_en').order('name_en');

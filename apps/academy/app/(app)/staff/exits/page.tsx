@@ -1,11 +1,12 @@
 import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor, one } from '@/lib/hr/current-role';
+import { one } from '@/lib/hr/current-role';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
 import { formatDatePk } from '@/lib/dates';
 import { StartExitButton } from './exit-forms';
+import { frameActor } from '@/lib/frame';
 
 export const metadata = { title: 'Staff exits' };
 
@@ -14,7 +15,7 @@ export const dynamic = 'force-dynamic';
 const STATUS_VARIANT: Record<string, 'info' | 'warning' | 'success'> = { initiated: 'info', clearance: 'warning', completed: 'success' };
 
 export default async function StaffExitsPage() {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   const supabase = await supabaseServer();
   const { data: exits } = await supabase
     .from('staff_exit')

@@ -5,6 +5,7 @@ import { pickActiveCampus } from '@/lib/campus-context';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { SendFeeSlips } from './send-fee-slips';
+import { frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Fee analytics' };
 
@@ -19,7 +20,7 @@ export default async function FeeAnalyticsPage() {
   const [{ data: months }, { data: ageing }, { data: campuses }] = await Promise.all([
     supabase.rpc('fee_collection_by_month', { p_from: yearAgo, p_to: today }),
     supabase.rpc('fee_outstanding_ageing', { p_as_of: today }),
-    supabase.from('campus').select('id, name').eq('status', 'active').order('code'),
+    frameCampuses(),
   ]);
   const campus = await pickActiveCampus(campuses);
   const billed = (months ?? []).reduce((s, m) => s + m.billed_paisa, 0);

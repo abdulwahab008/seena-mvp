@@ -1,6 +1,7 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { SiblingDiscountView, type RankRow } from './sibling-discount-view';
 import { pickActiveCampus, pickSessionForCampus } from '@/lib/campus-context';
+import { frameCampuses, frameRole } from '@/lib/frame';
 
 export const metadata = { title: 'Sibling discounts' };
 
@@ -8,7 +9,7 @@ export default async function SiblingDiscountsPage() {
   const supabase = await supabaseServer();
 
   const [{ data: campuses }, { data: sessions }, { data: schemes }] = await Promise.all([
-    supabase.from('campus').select('id').eq('status', 'active').order('code'),
+    frameCampuses(),
     supabase.from('academic_session').select('id, is_current, campus_id').eq('is_current', true).order('starts_on', { ascending: false }),
     supabase.from('concession_scheme').select('id, code, name_en').eq('is_active', true).order('code'),
   ]);
@@ -21,10 +22,7 @@ export default async function SiblingDiscountsPage() {
   let canConfigure = false;
 
   if (campus && session) {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    const { data: appUser } = await supabase.from('app_user').select('app_role').eq('user_id', user!.id).single();
+    const { data: appUser } = await frameRole();
     canConfigure = appUser?.app_role === 'super_admin' || appUser?.app_role === 'owner';
 
     const { data: rankRows } = await supabase

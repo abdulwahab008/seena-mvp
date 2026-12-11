@@ -1,12 +1,12 @@
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor } from '@/lib/hr/current-role';
 import { formatPkr } from '@/lib/challan/html';
 import { formatDatePk } from '@/lib/dates';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ProvidentFundForm } from './pf-form';
+import { frameActor } from '@/lib/frame';
 
 export const metadata = { title: 'Gratuity and provident fund' };
 
@@ -15,7 +15,7 @@ export const dynamic = 'force-dynamic';
 const ROLES = ['super_admin', 'owner', 'hr_manager', 'accountant'];
 
 export default async function GratuityPage() {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || !ROLES.includes(actor.role)) notFound();
   const supabase = await supabaseServer();
   const [{ data: rows }, { data: pf }] = await Promise.all([

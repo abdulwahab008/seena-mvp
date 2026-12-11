@@ -1,7 +1,6 @@
 import { notFound } from 'next/navigation';
 import { activeCampusFirst } from '@/lib/campus-context';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor } from '@/lib/hr/current-role';
 import { rolesToGrant } from '@/lib/staff-roles';
 import { Alert } from '@/components/ui/alert';
 import { PageHeader } from '@/components/ui/page-header';
@@ -10,6 +9,7 @@ import { UserList } from './user-list';
 import { BulkPasswordReset } from './bulk-reset';
 import { TwoStepRule } from './two-step-rule';
 import { allRows } from '@/lib/supabase/all-rows';
+import { frameActor, frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'User accounts' };
 
@@ -18,7 +18,7 @@ export const dynamic = 'force-dynamic';
 const MANAGERS = ['super_admin', 'owner', 'principal'];
 
 export default async function UsersPage() {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || !MANAGERS.includes(actor.role)) notFound();
 
   const supabase = await supabaseServer();
@@ -28,7 +28,7 @@ export default async function UsersPage() {
       // 1,000 in an ordinary school, and it is sorted students first: the accounts that fell off the
       // end were the staff.
       allRows((from, to) => supabase.rpc('list_user_accounts').order('kind', { ascending: false }).order('full_name').order('user_id').range(from, to)),
-      supabase.from('campus').select('id, name, code').eq('status', 'active').order('code'),
+      frameCampuses(),
       supabase.from('tenant').select('slug').eq('id', actor.tenantId).maybeSingle(),
       supabase
         .from('class_section')

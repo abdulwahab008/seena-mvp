@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor, one } from '@/lib/hr/current-role';
+import { one } from '@/lib/hr/current-role';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { freeAt } from '@/lib/timetable-free';
 import { dayName, lessonDays } from '@/lib/school-days';
@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AutoSubmit } from '@/components/ui/auto-submit';
+import { frameActor } from '@/lib/frame';
 
 export const metadata = { title: 'Free teachers and rooms' };
 
@@ -18,7 +19,7 @@ const TEACHING_ROLES = ['principal', 'vice_principal', 'head_of_department', 'cl
 type Shift = 'MORNING' | 'AFTERNOON';
 
 export default async function FreePeriodsPage({ searchParams }: { searchParams: Promise<{ day?: string; period?: string; shift?: string }> }) {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || ['parent', 'student'].includes(actor.role)) notFound();
   const sp = await searchParams;
 

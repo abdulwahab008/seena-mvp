@@ -1,13 +1,14 @@
 import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor, isHrWriter, one } from '@/lib/hr/current-role';
+import { isHrWriter, one } from '@/lib/hr/current-role';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AckForm, FinaliseButton, ScoreForm } from '../appraisal-forms';
 import { ActionForm } from '@/components/action-form';
 import { reassignRater } from './rater-actions';
 import { formatDateTimePk } from '@/lib/dates';
+import { frameActor } from '@/lib/frame';
 
 export const metadata = { title: 'Appraisal' };
 
@@ -18,7 +19,7 @@ type Snapshot = { id: string; name: string; weight_pct: number }[];
 export default async function AppraisalPage({ params }: { params: Promise<{ appraisalId: string }> }) {
   const { appraisalId } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(appraisalId)) notFound();
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   const supabase = await supabaseServer();
   // Row-level security decides whether this person may see the appraisal at all: the rater, HR and the
   // Owner always; the staff member only once it has been released.

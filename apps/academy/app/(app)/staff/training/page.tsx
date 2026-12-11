@@ -1,6 +1,5 @@
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor } from '@/lib/hr/current-role';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { formatDatePk } from '@/lib/dates';
 import { PageHeader } from '@/components/ui/page-header';
@@ -12,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import Link from '@/components/app-link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { ProgramForm } from './program-form';
+import { frameActor, frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Staff training' };
 
@@ -20,13 +20,13 @@ export const dynamic = 'force-dynamic';
 const ROLES = ['super_admin', 'owner', 'principal', 'hr_manager'];
 
 export default async function TrainingPage({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || !ROLES.includes(actor.role)) notFound();
   const thisYear = new Date().getFullYear();
   const year = Math.min(Math.max(Number((await searchParams).year) || thisYear, 2000), thisYear + 1);
 
   const supabase = await supabaseServer();
-  const { data: campuses } = await supabase.from('campus').select('id, name').eq('status', 'active').order('code');
+  const { data: campuses } = await frameCampuses();
   const campus = await pickActiveCampus(campuses);
   if (!campus) return <EmptyState title="No campus selected" description="Choose a campus from the switcher at the top." />;
 

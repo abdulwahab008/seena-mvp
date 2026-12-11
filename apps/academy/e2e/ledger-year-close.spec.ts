@@ -14,6 +14,8 @@ test('an accountant enters opening balances, the owner closes the last financial
 
   await page.goto('/accounts');
   await page.getByRole('button', { name: 'Set up the standard chart of accounts' }).click();
+  // Wait for the chart to be there before moving on: leaving at once raced the save.
+  await expect(page.getByRole('button', { name: 'Set up the standard chart of accounts' })).toHaveCount(0);
 
   await page.goto('/accounts?tab=year');
   await page.getByLabel('As of').fill(`${fyStartYear - 1}-07-01`);

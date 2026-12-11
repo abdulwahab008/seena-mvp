@@ -1,7 +1,6 @@
 import { notFound } from 'next/navigation';
 import { PiggyBank } from 'lucide-react';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor } from '@/lib/hr/current-role';
 import { formatPkr } from '@/lib/challan/html';
 import { todayPk } from '@/lib/dates';
 import { cn } from '@/lib/utils';
@@ -10,6 +9,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { BudgetForm } from './forms';
 import { AutoSubmit } from '@/components/ui/auto-submit';
+import { frameActor } from '@/lib/frame';
 
 export const metadata = { title: 'Budget vs actual' };
 
@@ -27,7 +27,7 @@ function monthOf(fyStartYear: number, i: number): string {
 type Line = { accountId: string; code: string; name: string; type: string; budget: number; actual: number };
 
 export default async function BudgetsPage({ searchParams }: { searchParams: Promise<{ fy?: string; month?: string }> }) {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || !READERS.includes(actor.role)) notFound();
   const canWrite = WRITERS.includes(actor.role);
   const sp = await searchParams;

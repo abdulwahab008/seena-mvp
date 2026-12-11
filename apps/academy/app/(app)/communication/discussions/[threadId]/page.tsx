@@ -1,11 +1,11 @@
 import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor } from '@/lib/hr/current-role';
 import { formatDateTimePk } from '@/lib/dates';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent } from '@/components/ui/card';
 import { ReplyForm } from '../forms';
+import { frameActor } from '@/lib/frame';
 
 export const metadata = { title: 'Discussion' };
 
@@ -14,7 +14,7 @@ export const dynamic = 'force-dynamic';
 export default async function DiscussionThreadPage({ params }: { params: Promise<{ threadId: string }> }) {
   const { threadId } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(threadId)) notFound();
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || ['parent', 'student', 'none'].includes(actor.role)) notFound();
   const supabase = await supabaseServer();
   const [{ data: thread }, { data: replies }] = await Promise.all([
