@@ -31,6 +31,8 @@ async function seedSchool() {
   if (e3) throw e3;
 
   const { data: campus } = await admin.from('campus').select('id').eq('tenant_id', tenantId as string).single();
+  // The register is refused on a weekly off day, so this school works all seven: the test passes whatever day it runs.
+  await admin.from('campus').update({ working_days: [1, 2, 3, 4, 5, 6, 7] }).eq('id', campus!.id);
   const { data: session } = await admin.from('academic_session').select('id').eq('tenant_id', tenantId as string).single();
   const { data: classLevel } = await admin
     .from('class_level')

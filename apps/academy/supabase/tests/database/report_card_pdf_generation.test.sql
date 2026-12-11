@@ -232,6 +232,8 @@ insert into public.attendance_month_summary (
 ) values
   (:'tenant_id', :'campus_a', :'session_a', :'enr_ayesha', 2026, 4, 90, 84, 6, 0, 0, 0, 93.33, now()),
   (:'tenant_id', :'campus_a', :'session_a', :'enr_ayesha', 2026, 5, 90, 84, 6, 0, 0, 0, 93.33, now());
+-- the register was taken on every one of those days
+update public.attendance_month_summary set marked_days = working_days where tenant_id = :'tenant_id';
 set local role authenticated;
 select set_config(
   'request.jwt.claims',

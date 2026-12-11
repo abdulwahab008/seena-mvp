@@ -40,7 +40,8 @@ export async function issueOffer(applicationId: string, _prev: IssueOfferState, 
   if (error) {
     if (error.message.includes('NO_SEATS_AVAILABLE')) return { error: 'No seats available for this class.' };
     if (error.message.includes('DOCUMENTS_INCOMPLETE')) return { error: 'Required documents are missing. Mark each one verified (or promised with a deadline) before making an offer.' };
-    if (error.message.includes('FORBIDDEN')) return { error: 'You do not have permission to issue offers.' };
+    if (error.message.includes('FORBIDDEN')) return { error: 'You do not have permission to issue offers for this campus.' };
+    if (error.message.includes('OFFER_VALID_DAYS_INVALID')) return { error: 'An offer can be valid for 1 to 90 days.' };
     if (error.message.includes('duplicate key')) return { error: 'An active offer already exists for this application.' };
     return { error: 'Could not issue the offer.' };
   }
@@ -539,7 +540,8 @@ export async function extendOffer(offerId: string, newExpiry: string, reason: st
   });
   if (error) {
     if (error.message.includes('OFFER_NOT_EXTENDABLE')) return { error: 'Only an open offer can be extended.' };
-    if (error.message.includes('FORBIDDEN')) return { error: 'Only the principal or owner can extend an offer.' };
+    if (error.message.includes('FORBIDDEN')) return { error: 'Only the Owner, or a Principal of this campus, can extend an offer.' };
+    if (error.message.includes('OFFER_EXPIRY_INVALID')) return { error: 'The new expiry date must be in the future and no more than 180 days away.' };
     return { error: 'Could not extend the offer.' };
   }
   revalidatePath('/admissions/applications');

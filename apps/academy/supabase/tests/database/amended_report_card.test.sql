@@ -203,6 +203,8 @@ insert into public.attendance_month_summary (
 ) values
   (:'tenant_id', :'campus_a', :'session_a', :'enr_ayesha', 2026, 4, 90, 84, 6, 0, 0, 0, 93.33, now()),
   (:'tenant_id', :'campus_a', :'session_a', :'enr_ayesha', 2026, 5, 90, 84, 6, 0, 0, 0, 93.33, now());
+-- the register was taken on every one of those days
+update public.attendance_month_summary set marked_days = working_days where tenant_id = :'tenant_id';
 set local role authenticated;
 select set_config(
   'request.jwt.claims',
@@ -363,6 +365,7 @@ select is((app.fn_report_card_attendance(:'enr_ayesha'::uuid, :'session_a'::uuid
 insert into public.attendance_month_summary (tenant_id, campus_id, session_id, enrolment_id, year, month, working_days, present_days, absent_days, late_count, half_day_count, leave_days, attendance_pct, computed_at)
 values (:'tenant_id', :'campus_a', :'session_a', :'enr_bilal', 2026, 4, 20, 18, 2, 0, 0, 0, 90.00, now()),
        (:'tenant_id', :'campus_a', :'session_a', :'enr_bilal', 2026, 5, 25, 24, 1, 0, 0, 0, 96.00, now());
+update public.attendance_month_summary set marked_days = working_days where tenant_id = :'tenant_id';
 select is((app.fn_report_card_attendance(:'enr_bilal'::uuid, :'session_a'::uuid) ->> 'pct')::numeric, 93.33::numeric, 'G15 AC3: 42 of 45 days is 93.33%, not the 93.00% an average of 90% and 96% would give');
 select is((app.fn_report_card_attendance(:'enr_bilal'::uuid, :'session_a'::uuid) ->> 'working_days')::int, 45, 'G15 AC3: working_days is the sum across the range');
 select is((app.fn_report_card_attendance(:'enr_chandni'::uuid, :'session_a'::uuid) ->> 'pct'), null, 'G15 AC2: nothing summarised for the range -> pct is NULL, never 0');

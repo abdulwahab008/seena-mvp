@@ -1,18 +1,45 @@
 'use server';
 
-import { bulkMarkAttendanceSchema, requestAttendanceCorrectionSchema, syncQueuedRegisterSchema } from '@/lib/validation';
+import { backfillRegisterSchema, bulkMarkAttendanceSchema, requestAttendanceCorrectionSchema, syncQueuedRegisterSchema } from '@/lib/validation';
 import { supabaseServer } from '@/lib/supabase/server';
 import type { SyncOutcome } from '@/lib/offline-queue';
 import { todayPk } from '@/lib/dates';
 
-export type RosterStudent = { enrolmentId: string; name: string; grNumber: string; currentStatus: string | null };
+export type RosterStudent = { enrolmentId: string; name: string; grNumber: string; currentStatus: string | null; onLeave: boolean };
+/** Why no register can be taken for the chosen day, when that is so. */
+export type DayBlock = 'future' | 'weekly_off' | 'outside_session' | null;
 export type LoadRegisterState = {
   error: string | null;
   holiday: string | null;
+  dayBlock: DayBlock;
   students: RosterStudent[];
   locked: boolean;
   lockedAt: string | null;
+  /** The day is locked and nobody took the register: an Owner, Principal or Vice Principal can fill it in. */
+  canBackfill: boolean;
 };
+
+type DayInfo = {
+  holiday: string | null;
+  future: boolean;
+  weekly_off: boolean;
+  outside_session: boolean;
+  can_backfill: boolean;
+  marked_count: number;
+  on_leave: string[];
+};
+
+/** The register's refusals, in words. Shared by the live save, the upload of a saved register and the back-fill. */
+function registerError(message: string): string | null {
+  if (message.startsWith('HOLIDAY:')) return `This is a declared holiday (${message.split(':')[1]}).`;
+  if (message.includes('ATT_FUTURE_DATE')) return 'Attendance can only be marked for today or earlier.';
+  if (message.includes('NOT_A_SCHOOL_DAY')) return 'This is not a school day for this campus, so there is no register to take.';
+  if (message.includes('ATT_OUTSIDE_SESSION')) return "This date is outside the section's school year.";
+  if (message.includes('POLICY_NOT_CONFIGURED')) return 'Attendance policy not configured for this session — contact your Principal.';
+  if (message.includes('FORBIDDEN')) return 'You do not have permission to mark this section.';
+  if (message.includes('SECTION_NOT_FOUND')) return 'Section not found.';
+  return null;
+}
 
 // FR-G02: loads the holiday state and the active roster (with any
 // already-saved marks for that date pre-filled) for one section/date —
@@ -22,17 +49,28 @@ export type LoadRegisterState = {
 // actually see.
 // FR-G09: also resolves the lock state (AC3) — computed live even if
 // nothing has swept/manually locked this date yet.
-export async function loadRegisterRoster(
-  campusId: string,
-  sectionId: string,
-  attendanceDate: string
-): Promise<LoadRegisterState> {
+export async function loadRegisterRoster(sectionId: string, attendanceDate: string): Promise<LoadRegisterState> {
   const supabase = await supabaseServer();
 
-  const [{ data: holiday }, { data: lockInfo }] = await Promise.all([
-    supabase.rpc('resolve_attendance_holiday', { p_campus_id: campusId, p_date: attendanceDate }),
+  // One answer for the day: holiday (old list or school calendar), weekly off day, future date,
+  // outside the school year, who is on approved leave, and whether a missed register can be filled in.
+  const [{ data: dayInfo, error: dayError }, { data: lockInfo }] = await Promise.all([
+    supabase.rpc('register_day_info', { p_section_id: sectionId, p_date: attendanceDate }),
     supabase.rpc('resolve_attendance_lock_info', { p_section_id: sectionId, p_date: attendanceDate }),
   ]);
+  if (dayError) {
+    return {
+      error: registerError(dayError.message) ?? 'Could not load the register.',
+      holiday: null,
+      dayBlock: null,
+      students: [],
+      locked: false,
+      lockedAt: null,
+      canBackfill: false,
+    };
+  }
+  const day = dayInfo as unknown as DayInfo;
+  const onLeave = new Set(day.on_leave ?? []);
 
   const [{ data: enrolments }, { data: marks }] = await Promise.all([
     supabase
@@ -53,10 +91,21 @@ export async function loadRegisterRoster(
       name: one(e.student)?.name_en ?? 'Unknown',
       grNumber: one(e.student)?.gr_number ?? '',
       currentStatus: statusByEnrolment.get(e.id) ?? null,
+      onLeave: onLeave.has(e.id),
     }));
 
   const lock = lockInfo as { locked: boolean; locked_at?: string | null } | null;
-  return { error: null, holiday: holiday ?? null, students, locked: lock?.locked ?? false, lockedAt: lock?.locked_at ?? null };
+  const locked = lock?.locked ?? false;
+  const dayBlock: DayBlock = day.future ? 'future' : day.weekly_off ? 'weekly_off' : day.outside_session ? 'outside_session' : null;
+  return {
+    error: null,
+    holiday: day.holiday ?? null,
+    dayBlock,
+    students,
+    locked,
+    lockedAt: lock?.locked_at ?? null,
+    canBackfill: locked && !day.holiday && !dayBlock && day.can_backfill && students.some((s) => s.currentStatus === null),
+  };
 }
 
 export type LockAttendanceNowState = { error: string | null };
@@ -103,13 +152,44 @@ export async function bulkMarkAttendance(_prev: SaveRegisterState, formData: For
     p_exceptions: parsed.data.exceptions.map((m) => ({ enrolment_id: m.enrolmentId, status: m.status, arrival_time: m.arrivalTime || null })),
   });
   if (error) {
-    if (error.message.startsWith('HOLIDAY:')) return { error: `This is a declared holiday (${error.message.split(':')[1]}).`, saved: null };
     if (error.message.includes('ATT_LOCKED')) return { error: 'This date is locked and can no longer be edited.', saved: null };
-    if (error.message.includes('POLICY_NOT_CONFIGURED'))
-      return { error: 'Attendance policy not configured for this session — contact your Principal.', saved: null };
-    if (error.message.includes('FORBIDDEN')) return { error: 'You do not have permission to mark this section.', saved: null };
-    if (error.message.includes('SECTION_NOT_FOUND')) return { error: 'Section not found.', saved: null };
-    return { error: 'Could not save the register.', saved: null };
+    return { error: registerError(error.message) ?? 'Could not save the register.', saved: null };
+  }
+
+  return { error: null, saved: (data as { saved: number } | null)?.saved ?? null };
+}
+
+// A register nobody took, on a day that is now locked. Filled in once, with a reason, by an Owner,
+// Principal or Vice Principal; the database writes every row to the attendance audit trail and
+// leaves alone any pupil who already has a mark for the day.
+export async function backfillRegister(_prev: SaveRegisterState, formData: FormData): Promise<SaveRegisterState> {
+  let exceptions: unknown;
+  try {
+    exceptions = JSON.parse(String(formData.get('exceptions')));
+  } catch {
+    return { error: 'Invalid input.', saved: null };
+  }
+  const parsed = backfillRegisterSchema.safeParse({
+    sectionId: formData.get('sectionId'),
+    attendanceDate: formData.get('attendanceDate'),
+    exceptions,
+    reason: formData.get('reason'),
+  });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', saved: null };
+
+  const supabase = await supabaseServer();
+  const { data, error } = await supabase.rpc('backfill_attendance_register', {
+    p_section_id: parsed.data.sectionId,
+    p_attendance_date: parsed.data.attendanceDate,
+    p_exceptions: parsed.data.exceptions.map((m) => ({ enrolment_id: m.enrolmentId, status: m.status, arrival_time: m.arrivalTime || null })),
+    p_reason: parsed.data.reason,
+  });
+  if (error) {
+    if (error.message.includes('ATT_NOT_LOCKED')) return { error: 'This day is still open — mark the register in the usual way.', saved: null };
+    if (error.message.includes('REASON_TOO_SHORT')) return { error: 'Say why the register was missed, in at least 10 characters.', saved: null };
+    if (error.message.includes('FORBIDDEN'))
+      return { error: 'Only an Owner, Principal or Vice Principal of this campus can fill in a missed register.', saved: null };
+    return { error: registerError(error.message) ?? 'Could not save the register.', saved: null };
   }
 
   return { error: null, saved: (data as { saved: number } | null)?.saved ?? null };
@@ -137,13 +217,8 @@ export async function syncQueuedRegister(input: unknown): Promise<SyncOutcome> {
   });
 
   if (error) {
-    if (error.message.startsWith('HOLIDAY:'))
-      return { kind: 'failed', retryable: false, error: `This is a declared holiday (${error.message.split(':')[1]}).` };
-    if (error.message.includes('POLICY_NOT_CONFIGURED'))
-      return { kind: 'failed', retryable: false, error: 'Attendance policy not configured for this session — contact your Principal.' };
-    if (error.message.includes('FORBIDDEN'))
-      return { kind: 'failed', retryable: false, error: 'You do not have permission to mark this section.' };
-    if (error.message.includes('SECTION_NOT_FOUND')) return { kind: 'failed', retryable: false, error: 'Section not found.' };
+    const refusal = registerError(error.message);
+    if (refusal) return { kind: 'failed', retryable: false, error: refusal };
     if (error.message.includes('IDEMPOTENCY_KEY_CONFLICT'))
       return { kind: 'failed', retryable: false, error: 'This submission was already uploaded by another account.' };
     return { kind: 'failed', retryable: true, error: 'Could not upload the register — will try again.' };
@@ -179,6 +254,7 @@ export async function requestAttendanceCorrection(_prev: RequestCorrectionState,
   });
   if (error) {
     if (error.message.includes('FORBIDDEN')) return { error: 'You do not have permission to request a correction for this section.' };
+    if (error.message.includes('ATT_FUTURE_DATE')) return { error: 'A correction can only be requested for today or earlier.' };
     if (error.message.includes('ENROLMENT_NOT_FOUND')) return { error: 'Student not found.' };
     if (error.message.includes('CORRECTION_ALREADY_PENDING')) return { error: 'A correction is already pending for this date.' };
     if (error.message.includes('chk_correction_reason_len')) return { error: 'Explain the correction in at least 15 characters.' };

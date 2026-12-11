@@ -109,11 +109,16 @@ export function MonthlySummaryView({
           <p className="text-sm text-muted-foreground">No summary computed yet for this section/month.</p>
         ) : (
           <div className="overflow-x-auto rounded-lg border">
+            <p className="border-b p-2 text-xs text-muted-foreground" data-testid="summary-formula">
+              Attendance % is the days attended out of the days the register was taken, up to today. A day with no register does not count against a student; fill it in from
+              the Attendance Register.
+            </p>
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b bg-muted/50 text-left">
                   <th className="p-2">Student</th>
-                  <th className="p-2">Working days</th>
+                  <th className="p-2">School days so far</th>
+                  <th className="p-2">Register taken</th>
                   <th className="p-2">Present</th>
                   <th className="p-2">Absent</th>
                   <th className="p-2">Late</th>
@@ -130,6 +135,14 @@ export function MonthlySummaryView({
                       {r.name} <span className="text-muted-foreground">({r.grNumber})</span>
                     </td>
                     <td className="p-2">{r.workingDays}</td>
+                    <td className="p-2" data-testid={`summary-marked-${r.enrolmentId}`}>
+                      {r.markedDays}
+                      {r.markedDays < r.workingDays && (
+                        <span className="ml-1 text-xs text-amber-700" title="The register was not taken on every school day">
+                          ({r.workingDays - r.markedDays} missing)
+                        </span>
+                      )}
+                    </td>
                     <td className="p-2">{r.presentDays}</td>
                     <td className="p-2">{r.absentDays}</td>
                     <td className="p-2">{r.lateCount}</td>

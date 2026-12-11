@@ -118,8 +118,9 @@ One note per area:
 - Access: [roles](docs/roles.md), [modules](docs/modules.md),
   [sign-in security](docs/sign-in-security.md), [security guard](docs/security-guard.md),
   [family privacy](docs/family-privacy.md), [audit log](docs/audit-log.md)
-- School work: [admissions](docs/admissions.md), [fees](docs/fees.md), [exams](docs/exams.md),
-  [payroll](docs/payroll.md), [parent portal](docs/parent-portal.md),
+- School work: [admissions](docs/admissions.md), [attendance](docs/attendance.md),
+  [promotion and school years](docs/promotion-and-sessions.md), [fees](docs/fees.md),
+  [exams](docs/exams.md), [payroll](docs/payroll.md), [parent portal](docs/parent-portal.md),
   [messaging](docs/messaging.md)
 - Screens: [navigation and approvals](docs/navigation-and-approvals.md),
   [lists, forms and design](docs/lists-forms-and-design.md), [long lists](docs/long-lists.md)

@@ -4236,6 +4236,7 @@ export type Database = {
           half_day_count: number
           late_count: number
           leave_days: number
+          marked_days: number
           month: number
           present_days: number
           recomputed_at: string | null
@@ -4254,6 +4255,7 @@ export type Database = {
           half_day_count?: number
           late_count?: number
           leave_days?: number
+          marked_days?: number
           month: number
           present_days?: number
           recomputed_at?: string | null
@@ -4272,6 +4274,7 @@ export type Database = {
           half_day_count?: number
           late_count?: number
           leave_days?: number
+          marked_days?: number
           month?: number
           present_days?: number
           recomputed_at?: string | null
@@ -4308,6 +4311,13 @@ export type Database = {
             columns: ['enrolment_id']
             isOneToOne: false
             referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'attendance_monthly_summary_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
             referencedColumns: ['enrolment_id']
           },
           {
@@ -32240,6 +32250,7 @@ export type Database = {
           campus_id: string
           created_at: string
           created_count: number
+          failed_count: number
           finished_at: string | null
           from_session_id: string
           held_count: number
@@ -32261,6 +32272,7 @@ export type Database = {
           campus_id: string
           created_at?: string
           created_count?: number
+          failed_count?: number
           finished_at?: string | null
           from_session_id: string
           held_count?: number
@@ -32282,6 +32294,7 @@ export type Database = {
           campus_id?: string
           created_at?: string
           created_count?: number
+          failed_count?: number
           finished_at?: string | null
           from_session_id?: string
           held_count?: number
@@ -47586,6 +47599,15 @@ export type Database = {
         }
         Returns: string
       }
+      backfill_attendance_register: {
+        Args: {
+          p_attendance_date: string
+          p_exceptions?: Json
+          p_reason?: string
+          p_section_id: string
+        }
+        Returns: Json
+      }
       balance_sheet: {
         Args: { p_as_of: string }
         Returns: { account_id: string | null; amount: number; code: string | null; name: string; type: Database['public']['Enums']['gl_account_type'] }[]
@@ -51385,6 +51407,12 @@ export type Database = {
           student_id: string
         }[]
       }
+      my_cover_sections: {
+        Args: { p_date?: string }
+        Returns: {
+          section_id: string
+        }[]
+      }
       my_effective_permissions: {
         Args: Record<PropertyKey, never>
         Returns: string[]
@@ -52106,6 +52134,10 @@ export type Database = {
           api_key: string
           device_id: string
         }[]
+      }
+      register_day_info: {
+        Args: { p_date: string; p_section_id: string }
+        Returns: Json
       }
       register_download_item: {
         Args: {
@@ -53260,6 +53292,7 @@ export type Database = {
         Args: { p_base_url?: string; p_channel: string; p_guardian_id: string }
         Returns: Json
       }
+      session_switch_check: { Args: { p_session_id: string }; Returns: Json }
       set_academic_terms: {
         Args: { p_session_id: string; p_terms: Json }
         Returns: undefined
@@ -53401,7 +53434,7 @@ export type Database = {
         Returns: undefined
       }
       set_current_session: {
-        Args: { p_session_id: string }
+        Args: { p_confirm?: boolean; p_session_id: string }
         Returns: undefined
       }
       set_curriculum_stage_subjects: {

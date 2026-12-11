@@ -4,6 +4,10 @@
 -- ═══════════════════════════════════════════════════════════════════════
 
 begin;
+-- Yesterday is the holiday and today the ordinary school day: an absence older than yesterday sends no
+-- message, and the school works all seven days so the file passes whatever day it runs.
+alter table public.campus alter column working_days set default '{1,2,3,4,5,6,7}';
+select (app.fn_karachi_today() - 1)::text as hol, app.fn_karachi_today()::text as wday \gset
 select plan(13);
 
 -- ─── 1. Setup Test Fixtures (as postgres) ──────────────────────────────────
@@ -87,8 +91,8 @@ values (
   :'campus_1_id',
   'Iqbal Day Holiday',
   'holiday',
-  '2026-10-15 00:00:00+05'::timestamptz,
-  '2026-10-15 23:59:59+05'::timestamptz,
+  (:'hol' || ' 00:00:00+05')::timestamptz,
+  (:'hol' || ' 23:59:59+05')::timestamptz,
   true,
   'Public Holiday'
 )
@@ -96,14 +100,14 @@ returning id as holiday_event_id \gset
 
 -- Verify is_working_day returns false on the holiday
 select is(
-  public.is_working_day(:'campus_1_id'::uuid, '2026-10-15'::date),
+  public.is_working_day(:'campus_1_id'::uuid, :'hol'::date),
   false,
   'AC 1: is_working_day returns false for a marked campus holiday'
 );
 
 -- Verify is_working_day returns true on the next regular working day (2026-10-16 Friday)
 select is(
-  public.is_working_day(:'campus_1_id'::uuid, '2026-10-16'::date),
+  public.is_working_day(:'campus_1_id'::uuid, :'wday'::date),
   true,
   'AC 1: is_working_day returns true for a normal non-holiday working day'
 );
@@ -113,12 +117,12 @@ insert into public.attendance_day (
   tenant_id, campus_id, session_id, section_id, enrolment_id, attendance_date, status
 )
 values (
-  :'tenant_id', :'campus_1_id', :'session_id', :'sec_1_id', :'enrol_1_id', '2026-10-15'::date, 'absent'
+  :'tenant_id', :'campus_1_id', :'session_id', :'sec_1_id', :'enrol_1_id', :'hol'::date, 'absent'
 );
 
 -- Check comm_trigger_fire: Should be 0 rows because the date is a holiday!
 select is(
-  (select count(*)::integer from public.comm_trigger_fire where rule_id = :'rule_id' and fire_key = '2026-10-15'),
+  (select count(*)::integer from public.comm_trigger_fire where rule_id = :'rule_id' and fire_key = :'hol'),
   0,
   'AC 1: Daily attendance trigger of FR-M08 suppresses absence messages on a campus holiday'
 );
@@ -128,12 +132,12 @@ insert into public.attendance_day (
   tenant_id, campus_id, session_id, section_id, enrolment_id, attendance_date, status
 )
 values (
-  :'tenant_id', :'campus_1_id', :'session_id', :'sec_1_id', :'enrol_1_id', '2026-10-16'::date, 'absent'
+  :'tenant_id', :'campus_1_id', :'session_id', :'sec_1_id', :'enrol_1_id', :'wday'::date, 'absent'
 );
 
 -- Check comm_trigger_fire: Should have 1 row for 2026-10-16!
 select is(
-  (select count(*)::integer from public.comm_trigger_fire where rule_id = :'rule_id' and fire_key = '2026-10-16'),
+  (select count(*)::integer from public.comm_trigger_fire where rule_id = :'rule_id' and fire_key = :'wday'),
   1,
   'AC 1: Daily attendance trigger fires normally on a working day'
 );

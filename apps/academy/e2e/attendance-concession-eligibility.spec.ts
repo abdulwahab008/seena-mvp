@@ -22,7 +22,7 @@ test('attendance below the threshold withholds the concession and a correction r
   expect(decideError).toBeNull();
 
   const prev = new Date(Date.UTC(pkNow().getUTCFullYear(), pkNow().getUTCMonth() - 1, 1));
-  const summary = { tenant_id: tenant, campus_id: campusId, session_id: session!.id, enrolment_id: enrolmentId, year: prev.getUTCFullYear(), month: prev.getUTCMonth() + 1, working_days: 26, present_days: 23, absent_days: 3, late_count: 0, half_day_count: 0, leave_days: 0 };
+  const summary = { tenant_id: tenant, campus_id: campusId, session_id: session!.id, enrolment_id: enrolmentId, year: prev.getUTCFullYear(), month: prev.getUTCMonth() + 1, working_days: 26, marked_days: 26, present_days: 23, absent_days: 3, late_count: 0, half_day_count: 0, leave_days: 0 };
   const { error: summaryError } = await db.from('attendance_month_summary').insert({ ...summary, attendance_pct: 89.99, computed_at: new Date().toISOString() });
   expect(summaryError).toBeNull();
 

@@ -55,10 +55,11 @@ select set_config(
   true
 );
 
-select (date_trunc('month', current_date))::date as month_start \gset
-select (date_trunc('month', current_date) + interval '1 month' - interval '1 day')::date as month_end \gset
-select extract(year from current_date)::int as this_year \gset
-select extract(month from current_date)::int as this_month \gset
+-- Last month: the summary counts school days up to today, so a month that is over is the full count.
+select (date_trunc('month', current_date - interval '1 month'))::date as month_start \gset
+select (date_trunc('month', current_date) - interval '1 day')::date as month_end \gset
+select extract(year from current_date - interval '1 month')::int as this_year \gset
+select extract(month from current_date - interval '1 month')::int as this_month \gset
 select public.working_days_between(:'campus_id'::uuid, :'month_start'::date, :'month_end'::date)::int as expected_working \gset
 
 -- ── AC1: a full month, no clipping, 2 absences out of N working days ──

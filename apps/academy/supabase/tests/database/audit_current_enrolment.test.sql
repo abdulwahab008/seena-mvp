@@ -165,7 +165,8 @@ select is((select count(*)::int from public.my_children_syllabus_visibility()), 
 -- The school switches to the new session.
 -- ═════════════════════════════════════════════════════════════════════════════
 select set_config('request.jwt.claims', json_build_object('role', 'authenticated', 'sub', :'owner_uid', 'tenant_id', :'tenant_id', 'app_role', 'owner', 'campus_ids', json_build_array(:'campus_id'))::text, true);
-select public.set_current_session(:'next_id'::uuid);
+-- Pupils are still in the old year at this point, so the switch has to be confirmed (ACAD-15).
+select public.set_current_session(:'next_id'::uuid, true);
 
 select is(app.fn_current_enrolment_id(:'p1'::uuid), :'p1_new'::uuid, 'after the switch: the promoted student''s current enrolment is Class 6');
 select is(app.fn_current_enrolment_id(:'r1'::uuid), :'r1_new'::uuid, 'after the switch: the repeating student''s current enrolment is the new Class 5 row');

@@ -73,6 +73,12 @@ to look at one, and it left the student's father's name empty.
 
 Classes with no document checklist configured show no documents section and record nothing.
 
+## How long an offer stays open
+
+An offer is issued for 1 to 90 days. Its expiry can be moved later, to a date in the future and at
+most 180 days away. Issuing and extending are limited to the campus the application belongs to: an
+admissions officer or principal of another campus is refused; the owner can act anywhere.
+
 ## For developers
 
 - `public.reject_application(application_id, reason)` and

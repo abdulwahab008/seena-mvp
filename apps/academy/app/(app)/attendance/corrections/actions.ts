@@ -19,7 +19,9 @@ async function decide(command: 'approve' | 'reject', formData: FormData): Promis
       ? await supabase.rpc('approve_attendance_correction', { p_correction_id: parsed.data.correctionId, p_note: parsed.data.note })
       : await supabase.rpc('reject_attendance_correction', { p_correction_id: parsed.data.correctionId, p_note: parsed.data.note });
   if (error) {
-    if (error.message.includes('FORBIDDEN')) return { error: 'Only an Owner or Principal can decide correction requests.' };
+    if (error.message.includes('CORRECTION_SELF_APPROVAL'))
+      return { error: 'You asked for this correction, so someone else has to approve it: another Principal of this campus, or the Owner.' };
+    if (error.message.includes('FORBIDDEN')) return { error: 'Only an Owner, or a Principal of this campus, can decide correction requests.' };
     if (error.message.includes('CORRECTION_NOT_PENDING')) return { error: 'This request has already been decided.' };
     if (error.message.includes('CORRECTION_NOT_FOUND')) return { error: 'Request not found.' };
     return { error: `Could not ${command} this request.` };

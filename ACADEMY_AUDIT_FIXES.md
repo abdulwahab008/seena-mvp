@@ -25,11 +25,11 @@ Work happens on branch `claude/friendly-cray-1b94g8`. Each fix is a small commit
 
 | | Critical | High | Medium | Low | Total |
 | --- | --- | --- | --- | --- | --- |
-| Findings | 4 | 41 | 67 | 28 | 140 |
-| Fixed | 3 | 33 | 34 | 10 | 80 |
-| Partial | 0 | 6 | 8 | 0 | 14 |
+| Findings | 4 | 41 | 67 | 29 | 141 |
+| Fixed | 3 | 33 | 39 | 11 | 86 |
+| Partial | 0 | 6 | 8 | 1 | 15 |
 | Needs owner | 1 | 2 | 2 | 0 | 5 |
-| Open | 0 | 0 | 23 | 18 | 41 |
+| Open | 0 | 0 | 18 | 17 | 35 |
 
 ## Phase 0: stop-ship fixes
 
@@ -282,11 +282,11 @@ Everything not named in a roadmap step above. Worked through after Phases 0 to 2
 | 23 | HR-03 (DB-12) | High | Retention purge has no hold, approval or opt-in | Fixed | Purging is off for every school until an owner or super admin turns it on. Nothing is removed without a purge list that a person approved by typing PURGE; a list lapses after 21 days; a legal hold keeps a student out; fee history goes only for students who left and only as a whole ledger; every item is checked again at the moment of removal. Runs that were in progress are cancelled by the migration. Migrations 20270114010000 to 20270114030000; tests audit_retention_controls (100) and student_data_retention_purge (48); browser test student-data-retention; docs/data-retention.md. |
 | 65 | HR-08 | Medium | Report previews and a CSV route export personal data without audit | Open |  |
 | 66 | HR-11 | Medium | Grievance handlers can close complaints about themselves; table not audited | Open |  |
-| 67 | ACAD-07 | Medium | Attendance percentage: fixed Sunday weekend, counts future days, two formulas | Open |  |
-| 68 | ACAD-08 | Medium | A missed register cannot be back-filled; only class teacher, owner or principal can mark | Open |  |
-| 69 | ACAD-09 | Medium | Attendance function accepts future dates and non-school days | Open |  |
-| 70 | ACAD-10 | Medium | Approved student leave never reaches the register or SMS logic | Open |  |
-| 71 | ACAD-11 | Medium | Promotion ignores promotion decisions; detained students become silent errors | Open |  |
+| 67 | ACAD-07 | Medium | Attendance percentage: fixed Sunday weekend, counts future days, two formulas | Fixed | One definition of a school day everywhere (app.fn_is_school_day): a weekday in the campus School days setting that is not a holiday, and holidays entered on the school calendar now count. One percentage everywhere: days attended over days the register was taken, up to today, with the campus weights (monthly summary, shortage warning, report card). The summary shows School days so far beside Register taken, with the number missing. Future days are never counted. Existing summaries were recalculated by the migration. Staff leave and unpaid-day counts follow the same definition. Migration 20270115010000, tests audit_attendance_rules.test.sql and e2e audit-attendance-rules.spec.ts, doc docs/attendance.md. |
+| 68 | ACAD-08 | Medium | A missed register cannot be back-filled; only class teacher, owner or principal can mark | Fixed | A locked day with unmarked students can be filled in once, with a reason of 10 characters or more, by the owner, principal or vice principal of the campus (backfill_attendance_register). Only students with no mark are touched, each mark goes to the attendance audit trail, and no absence message is sent. Vice principals of the campus and the teacher covering for the class teacher that day can now mark the register. A principal now needs the campus in their scope. Same migration, tests and doc. |
+| 69 | ACAD-09 | Medium | Attendance function accepts future dates and non-school days | Fixed | The register (both save functions and the offline sync) refuses a future date, a weekly off day, a holiday and a date outside the section school year, and the screen says which. Correction requests cannot be for a future date. The unmarked-register check skips a day that is not a school day. Same migration, tests and doc. |
+| 70 | ACAD-10 | Medium | Approved student leave never reaches the register or SMS logic | Fixed | A student on approved leave is labelled on the register and starts as excused. An absent mark inside approved leave is stored as excused, so no absence message goes out. Leave approved after the register was taken changes the absent marks to excused with an audit entry. Absence messages are only sent for today or yesterday. Same migration, tests and doc. |
+| 71 | ACAD-11 | Medium | Promotion ignores promotion decisions; detained students become silent errors | Fixed | A promotion run reads the recorded promotion decisions: detained students are proposed to repeat the class, pending ones are held with a reason, and promote or pass-out by hand is refused for them (PROMOTION_BLOCKED). Failures are counted apart from holds (failed_count, shown as Not moved, with what happened per student). Past failures were moved to the new count. Migration 20270115020000, test audit_promotion_sessions.test.sql, doc docs/promotion-and-sessions.md. |
 | 75 | FIN-10 | Medium | Bad-debt write-off has no campus check and no second approver | Open |  |
 | 76 | FIN-11 | Medium | General ledger drifts from the fee ledger; accountant alone closes the year | Open |  |
 | 78 | FIN-14 | Medium | Staff loans are self-approved; payoff is racy | Open |  |
@@ -308,8 +308,9 @@ Everything not named in a roadmap step above. Worked through after Phases 0 to 2
 | 115 | AUTH-11 | Low | Census file path is not prefix-checked | Open |  |
 | 116 | AUTH-12 | Low | Two uploads are written before the permission check | Open |  |
 | 117 | AUTH-13 | Low | Login messages reveal whether a username exists; GR login is not school-scoped | Open |  |
-| 118 | ACAD-15 | Low | Sessions can overlap; no pre-check before switching session | Open |  |
-| 119 | ACAD-16 | Low | Small scope gaps: roll numbers, correction approval, offer expiry date | Open |  |
+| 118 | ACAD-15 | Low | Sessions can overlap; no pre-check before switching session | Partial | Done: Make current now checks first (session_switch_check) and asks for confirmation when active students are not yet in the new year, a promotion run is open or the new year has no sections. A principal can switch only their own campus, and a whole-school year can be made current by the owner. Left as it is: two years of one campus may overlap by up to 90 days (deliberate, admissions for the new year start before the old one closes), and a whole-school year beside a campus year is not checked for overlap, because existing schools and tests use that pattern. Same migration and test as ACAD-11, e2e audit-attendance-rules.spec.ts. |
+| 119 | ACAD-16 | Low | Small scope gaps: roll numbers, correction approval, offer expiry date | Fixed | Roll numbers: 1 to 9999, a principal only in their own campus, a class teacher only in their own section. Attendance corrections: approve and reject are limited to the campus, and the person who asked cannot approve their own request (owner excepted). Offers: valid 1 to 90 days, extension must be in the future and at most 180 days away, both limited to the campus. Migrations 20270115010000 and 20270115020000, tests audit_attendance_rules and audit_promotion_sessions. |
+| 141 | CAL-01 (new) | Low | School calendar stores typed times without a time zone and shows them in Pakistan time, so a timed event is shown five hours late | Open | Found while working on step 3.31 (not in the original audit). The calendar form saves the typed date and time as if it were UTC and the screens show it in Pakistan time. All-day holidays are read by their typed date in one place (app.resolve_attendance_holiday_unscoped), so school-day counting is not affected. To fix: save the typed time as Pakistan time and convert existing rows once. Planned with the screens step (3.36). |
 | 120 | FIN-18 | Low | Concession approval has no requester-is-not-approver rule | Open |  |
 | 121 | FIN-19 | Low | Money parsed with floating point in payroll and expense actions | Open |  |
 | 122 | HR-18 | Low | Transport seats counted only on the start date | Open |  |

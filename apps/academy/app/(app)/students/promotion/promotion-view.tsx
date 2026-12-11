@@ -23,7 +23,14 @@ const HOLD_REASON: Record<string, string> = {
   NO_TARGET_CLASS: 'there is no next class to promote into. Mark the student Pass out or Retain.',
   TARGET_CLASS_NOT_FOUND: 'the target class no longer exists.',
   MANUAL_HOLD: 'held by hand.',
+  PROMOTION_PENDING: 'the promotion decision for this student is still pending. Decide it under Exams, Promotion, then start a new run.',
+  PROMOTION_BLOCKED: 'the student was detained or is undecided, and cannot move to a higher class.',
 };
+
+/** A pupil the run tried to move and could not, as opposed to one held on purpose. */
+function isFailure(d: { decision: string; errorCode: string | null; processedAt: string | null }): boolean {
+  return d.decision !== 'hold' && d.errorCode !== null && d.processedAt !== null;
+}
 
 type CampusOption = { id: string; name: string };
 type SessionOption = { id: string; name: string; campus_id: string | null };
@@ -128,7 +135,11 @@ export function PromotionView({ campuses, sessions }: { campuses: CampusOption[]
       await refreshDecisions(runId);
       setAutoRunning(false);
       if (latest.status === 'completed') {
-        if (latest.held_count > 0)
+        if (latest.failed_count > 0)
+          toast.error(
+            `Promotion finished, but ${latest.failed_count} student${latest.failed_count === 1 ? ' was' : 's were'} not moved because something went wrong — see the list below, fix the cause and start a new run. Students already moved are skipped.`
+          );
+        else if (latest.held_count > 0)
           toast.warning(
             `Rollover finished with ${latest.held_count} student${latest.held_count === 1 ? '' : 's'} held — see the exception list. ${latest.promoted_count} promoted, ${latest.retained_count} retained, ${latest.passed_out_count} passed out.`
           );
@@ -257,6 +268,12 @@ export function PromotionView({ campuses, sessions }: { campuses: CampusOption[]
                 <dd data-testid="promotion-held-count">{runSummary.held_count}</dd>
               </div>
               <div>
+                <dt className="text-muted-foreground">Not moved (error)</dt>
+                <dd className={runSummary.failed_count > 0 ? 'font-medium text-destructive' : undefined} data-testid="promotion-failed-count">
+                  {runSummary.failed_count}
+                </dd>
+              </div>
+              <div>
                 <dt className="text-muted-foreground">Newly created</dt>
                 <dd data-testid="promotion-created-count">{runSummary.created_count}</dd>
               </div>
@@ -338,7 +355,9 @@ export function PromotionView({ campuses, sessions }: { campuses: CampusOption[]
                       <td className="p-2">{d.targetClassName ?? '—'}</td>
                       <td className="p-2" data-testid={`promotion-row-status-${d.studentId}`}>
                         {d.errorCode ? (
-                          <span className="text-destructive">Held — {HOLD_REASON[d.errorCode] ?? d.errorCode}</span>
+                          <span className="text-destructive">
+                            {isFailure(d) ? 'Not moved' : 'Held'} — {HOLD_REASON[d.errorCode] ?? d.errorCode}
+                          </span>
                         ) : d.processedAt ? (
                           'Processed'
                         ) : (
@@ -364,6 +383,7 @@ export function PromotionView({ campuses, sessions }: { campuses: CampusOption[]
                   <th className="p-2">GR</th>
                   <th className="p-2">Student</th>
                   <th className="p-2">Current class</th>
+                  <th className="p-2">What happened</th>
                   <th className="p-2">Reason</th>
                 </tr>
               </thead>
@@ -373,6 +393,9 @@ export function PromotionView({ campuses, sessions }: { campuses: CampusOption[]
                     <td className="p-2">{d.grNumber}</td>
                     <td className="p-2">{d.studentName}</td>
                     <td className="p-2">{d.sourceClassName}</td>
+                    <td className="p-2" data-testid={`promotion-exception-kind-${d.studentId}`}>
+                      {isFailure(d) ? 'Not moved (error)' : 'Held'}
+                    </td>
                     <td className="p-2 text-destructive">{(d.errorCode && HOLD_REASON[d.errorCode]) ?? d.errorCode}</td>
                   </tr>
                 ))}

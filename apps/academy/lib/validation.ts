@@ -1119,6 +1119,12 @@ export const bulkMarkAttendanceSchema = z.object({
 });
 export type BulkMarkAttendanceInput = z.infer<typeof bulkMarkAttendanceSchema>;
 
+// A missed register filled in after the day locked: the same marks, plus why it was missed.
+export const backfillRegisterSchema = bulkMarkAttendanceSchema.extend({
+  reason: z.string().trim().min(10, 'Say why the register was missed, in at least 10 characters').max(500, 'Keep the reason under 500 characters'),
+});
+export type BackfillRegisterInput = z.infer<typeof backfillRegisterSchema>;
+
 // FR-G05: the same payload, plus the two facts a queued submission
 // carries that a live one does not — the key that makes replaying it
 // exactly-once, and the device clock reading from when it was captured.
