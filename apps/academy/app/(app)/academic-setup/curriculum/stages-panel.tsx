@@ -167,6 +167,12 @@ function StageSubjectsForm({ stage, subjects }: { stage: Stage; subjects: Subjec
           ))}
         </ul>
       )}
+      {fields.length > 0 && (
+        <p className="text-xs text-muted-foreground">
+          &ldquo;Everyone&rdquo; means the whole class takes the subject. Put subjects where each student takes only one (like
+          Biology or Computer Science) in the same elective group: they are taught in the same periods, so the class splits up.
+        </p>
+      )}
       {errors.items && (
         <p className="text-xs text-destructive">
           {errors.items.message ??
