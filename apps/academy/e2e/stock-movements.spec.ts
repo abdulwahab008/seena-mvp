@@ -13,6 +13,13 @@ test('the stock movement report lists receipts and write-offs and filters by mov
   await page.goto('/inventory/movements');
   await expect(page.getByTestId('movement-row')).toHaveCount(2);
   await expect(page.getByTestId('movement-row').filter({ hasText: 'Received' })).toContainText('40');
+  // The totals are sums over the whole period, not a capped page of it (audit UX-07).
+  await expect(page.getByTestId('movements-in')).toHaveText('50');
+  await expect(page.getByTestId('movements-out')).toHaveText('3');
+  // A filter that is not an id shows every item instead of an error.
+  await page.goto('/inventory/movements?item=not-an-id');
+  await expect(page.getByTestId('movement-row')).toHaveCount(2);
+  await page.goto('/inventory/movements');
   await page.getByLabel('Movement').selectOption('writeoff');
   await page.getByRole('main').getByRole('button', { name: 'Show' }).click();
   await expect(page).toHaveURL(/type=writeoff/);

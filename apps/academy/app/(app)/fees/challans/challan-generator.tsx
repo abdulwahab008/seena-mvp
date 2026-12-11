@@ -5,27 +5,12 @@ import { toast } from 'sonner';
 import { generateChallans, type GenerateResult } from './actions';
 import { challanPdfHref, MAX_CHALLANS_PER_FILE, type PrintFile } from '@/lib/challan/print-plan';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatPkr } from '@/lib/format-money';
 import { todayPk } from '@/lib/dates';
 
-export type ChallanRow = {
-  id: string;
-  challanNo: string;
-  billingPeriod: string;
-  grossPaisa: number;
-  concessionPaisa: number;
-  arrearsPaisa: number;
-  arrearsFrom: { sessionName: string; amountPaisa: number }[];
-  netPaisa: number;
-  status: string;
-  dueDate: string;
-  studentName: string;
-  grNumber: string;
-  classSection: string;
-};
+export type { ChallanRow } from './challan-list';
 
 export type BatchErrorRow = { id: string; reason: string };
 
@@ -69,7 +54,6 @@ export function ChallanGenerator({
   sessionId,
   batch,
   batchErrors,
-  challans,
   classes = [],
   printPlan = null,
   initialClassId,
@@ -79,7 +63,6 @@ export function ChallanGenerator({
   sessionId: string;
   batch: BatchRow;
   batchErrors: BatchErrorRow[];
-  challans: ChallanRow[];
   classes?: ClassChoice[];
   printPlan?: PrintPlan;
   /** From a link: the class, and optionally the section, the generator starts on. */
@@ -257,51 +240,6 @@ export function ChallanGenerator({
         </div>
       )}
 
-      <div className="space-y-2">
-        {challans.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No challans generated yet.</p>
-        ) : (
-          challans.map((c) => (
-            <Card key={c.id} data-testid={`challan-row-${c.challanNo}`}>
-              <CardContent className="p-3 text-sm">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span>
-                    <span className="font-medium">{c.studentName}</span>{' '}
-                    <span className="text-muted-foreground">
-                      GR {c.grNumber} · {c.classSection} · Challan {c.challanNo} · {c.billingPeriod} · Due {c.dueDate}
-                    </span>
-                  </span>
-                  <span className="text-muted-foreground" data-testid={`challan-net-${c.challanNo}`}>
-                    Net {formatPkr(c.netPaisa)} · {c.status.replace('_', ' ')}
-                  </span>
-                </div>
-                {c.arrearsPaisa > 0 && (
-                  <p className="text-xs text-muted-foreground" data-testid={`challan-arrears-${c.challanNo}`}>
-                    Current {formatPkr(c.grossPaisa - c.concessionPaisa)} + Arrears {formatPkr(c.arrearsPaisa)}
-                    {c.arrearsFrom.length > 0 && (
-                      <span data-testid={`challan-arrears-source-${c.challanNo}`}>
-                        {' '}
-                        (incl.{' '}
-                        {c.arrearsFrom
-                          .map((s) => `${formatPkr(s.amountPaisa)} from ${s.sessionName}`)
-                          .join(', ')}
-                        )
-                      </span>
-                    )}
-                  </p>
-                )}
-                <a
-                  href={`/api/challans/${c.id}/pdf`}
-                  className="mt-2 inline-block text-sm font-medium text-primary underline-offset-4 hover:underline"
-                  data-testid={`challan-pdf-${c.challanNo}`}
-                >
-                  Download challan PDF (3 copies)
-                </a>
-              </CardContent>
-            </Card>
-          ))
-        )}
-      </div>
     </div>
   );
 }

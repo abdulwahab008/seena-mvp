@@ -1,9 +1,14 @@
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
-import { ChallanGenerator, type ChallanRow, type BatchErrorRow, type BatchRow, type ClassChoice, type PrintPlan } from './challan-generator';
+import { ChallanGenerator, type BatchErrorRow, type BatchRow, type ClassChoice, type PrintPlan } from './challan-generator';
+import { ChallanList, CHALLAN_SORTS, CHALLAN_SORT_KEYS, DEFAULT_CHALLAN_SORT, type ChallanRow } from './challan-list';
 import { planChallanPrint } from '@/lib/challan/print-plan';
 import { ChallanTemplateForm, type ChallanTemplateData } from './challan-template-form';
 import { pickActiveCampus, pickSessionForCampus } from '@/lib/campus-context';
-import { LatestOnlyNote } from '@/components/ui/latest-only-note';
+import { Button } from '@/components/ui/button';
+import { AutoSubmit } from '@/components/ui/auto-submit';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref, pageWindow, parseSort, sortParam, type PageWindow } from '@/lib/list-controls';
 import { frameCampuses, frameRole } from '@/lib/frame';
 
 export const metadata = { title: 'Monthly challans' };
@@ -24,10 +29,27 @@ type ChallanQueryRow = {
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const PAGE_SIZE = 50;
+const STATUSES = { unpaid: 'Unpaid', part_paid: 'Part paid', paid: 'Paid', cancelled: 'Cancelled' } as const;
+type Status = keyof typeof STATUSES;
 
-export default async function ChallansPage({ searchParams }: { searchParams: Promise<{ print?: string; class?: string; section?: string }> }) {
+type Search = { print?: string; class?: string; section?: string; month?: string; status?: string; q?: string; sort?: string; page?: string };
+
+export default async function ChallansPage({ searchParams }: { searchParams: Promise<Search> }) {
   const supabase = await supabaseServer();
   const sp = await searchParams;
+
+  // Audit UX-07: the list is filtered, sorted and paged from the address, in place of the latest 100.
+  const sort = parseSort(sp.sort, CHALLAN_SORT_KEYS, DEFAULT_CHALLAN_SORT);
+  const month = sp.month && /^\d{4}-\d{2}$/.test(sp.month) ? sp.month : '';
+  const status = sp.status && sp.status in STATUSES ? (sp.status as Status) : '';
+  const q = (sp.q ?? '').trim().slice(0, 60);
+  const filtered = Boolean(month || status || q);
+  const listParams = { month, status, q, sort: sp.sort };
+  const sortHref = (order: string) => listHref('/fees/challans', listParams, { sort: order === sortParam(DEFAULT_CHALLAN_SORT) ? undefined : order, page: undefined });
+  const pageHref = (p: number) => listHref('/fees/challans', listParams, { page: p > 1 ? String(p) : undefined });
+  const requestedPage = Number(sp.page) || 1;
+  let pager: PageWindow = pageWindow(0, PAGE_SIZE, 1);
 
   const [{ data: campuses }, { data: sessions }] = await Promise.all([
     frameCampuses(),
@@ -101,15 +123,46 @@ export default async function ChallansPage({ searchParams }: { searchParams: Pro
       batchErrors = errRows ?? [];
     }
 
-    const { data: challanRawRows } = await supabase
-      .from('fee_challan')
-      .select(
-        'id, challan_no, billing_period, gross_paisa, concession_paisa, arrears_paisa, arrears_source, net_paisa, status, due_date, student:student_id(name_en, gr_number), enrolment:enrolment_id(class_section:section_id(name, class_level:class_level_id(name_en)))',
-      )
-      .eq('campus_id', campus.id)
-      .eq('session_id', session.id)
-      .order('created_at', { ascending: false })
-      .limit(100);
+    // What was typed is a challan number when some challan of this session starts with it
+    // (numbers are twelve digits, printed on the slip); otherwise it is a student's name or GR
+    // number, matched through the challan's student.
+    let byNumber = false;
+    if (q && /^[A-Za-z0-9-]+$/.test(q)) {
+      const { count: numbered } = await supabase
+        .from('fee_challan')
+        .select('id', { count: 'exact', head: true })
+        .eq('campus_id', campus.id)
+        .eq('session_id', session.id)
+        .ilike('challan_no', `${q}%`);
+      byNumber = (numbered ?? 0) > 0;
+    }
+    const byStudent = Boolean(q) && !byNumber;
+    const columns: string = `id, challan_no, billing_period, gross_paisa, concession_paisa, arrears_paisa, arrears_source, net_paisa, status, due_date, student:student_id${byStudent ? '!inner' : ''}(name_en, gr_number), enrolment:enrolment_id(class_section:section_id(name, class_level:class_level_id(name_en)))`;
+    let list = supabase.from('fee_challan').select(columns, { count: 'exact' }).eq('campus_id', campus.id).eq('session_id', session.id);
+    if (month) {
+      // A month runs from its first day to the first day of the next (a challan's period is
+      // normally the 1st, but nothing in the table requires it).
+      const y = Number(month.slice(0, 4));
+      const m = Number(month.slice(5, 7));
+      const next = m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, '0')}-01`;
+      list = list.gte('billing_period', `${month}-01`).lt('billing_period', next);
+    }
+    if (status) list = list.eq('status', status);
+    if (byNumber) list = list.ilike('challan_no', `${q}%`);
+    if (byStudent) {
+      // Only letters, digits, spaces and . ' - reach the filter, inside quotes, so nothing typed
+      // can change what the filter says.
+      const words = q.replace(/[^\p{L}\p{N} .'-]/gu, ' ').replace(/\s+/g, ' ').trim();
+      list = words
+        ? list.or(`name_en.ilike."*${words}*",gr_number.ilike."${words}*"`, { referencedTable: 'student' })
+        : list.eq('id', '00000000-0000-0000-0000-000000000000');
+    }
+    const from = (Math.max(1, requestedPage) - 1) * PAGE_SIZE;
+    // The challan number breaks ties, so a row keeps its place from one page to the next.
+    let ordered = list.order(CHALLAN_SORTS[sort.key], { ascending: sort.dir === 'asc' });
+    if (sort.key !== 'no') ordered = ordered.order('challan_no');
+    const { data: challanRawRows, count } = await ordered.range(from, from + PAGE_SIZE - 1);
+    pager = pageWindow(count ?? 0, PAGE_SIZE, requestedPage);
 
     const challanRows = (challanRawRows ?? []) as unknown as ChallanQueryRow[];
 
@@ -186,7 +239,6 @@ export default async function ChallansPage({ searchParams }: { searchParams: Pro
             sessionId={session.id}
             batch={batch}
             batchErrors={batchErrors}
-            challans={challans}
             classes={classes}
             printPlan={printPlan}
             // Audit UX-03. ?class=…&section=… alone (the class fee report's link) opens the
@@ -194,7 +246,42 @@ export default async function ChallansPage({ searchParams }: { searchParams: Pro
             initialClassId={classes.some((c) => c.id === sp.class) ? sp.class : undefined}
             initialSectionId={classes.find((c) => c.id === sp.class)?.sections.some((s) => s.id === sp.section) ? sp.section : undefined}
           />
-          <LatestOnlyNote shown={challans.length} limit={100} what="challans. Find any other from the student's page or the fee counter" />
+          <section className="space-y-3" aria-labelledby="challan-list-title">
+            <h2 id="challan-list-title" className="text-lg font-medium">
+              Challans this session
+            </h2>
+            <form method="get" className="flex flex-wrap items-end gap-2 rounded-lg border p-3 text-sm print:hidden" data-testid="challan-filters">
+              {sp.sort && <input type="hidden" name="sort" value={sortParam(sort)} />}
+              <input
+                name="q"
+                defaultValue={q}
+                placeholder="Challan no, student name or GR number"
+                aria-label="Find a challan"
+                className="h-9 min-w-64 flex-1 rounded-md border bg-background px-3"
+                data-testid="challan-search"
+              />
+              <Button type="submit" size="sm">
+                Find
+              </Button>
+              <input type="month" name="month" defaultValue={month} aria-label="Month" className="h-9 rounded-md border bg-background px-2" data-testid="challan-month" />
+              <select name="status" defaultValue={status} aria-label="Status" className="h-9 rounded-md border bg-background px-2" data-testid="challan-status">
+                <option value="">All statuses</option>
+                {Object.entries(STATUSES).map(([v, label]) => (
+                  <option key={v} value={v}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              {filtered && (
+                <Link href="/fees/challans" className="h-9 px-2 leading-9 text-muted-foreground underline">
+                  Clear
+                </Link>
+              )}
+              <AutoSubmit />
+            </form>
+            <ChallanList challans={challans} sort={sort} sortHref={sortHref} filtered={filtered} />
+            <Pager window={pager} hrefFor={pageHref} what={pager.total === 1 ? 'challan' : 'challans'} />
+          </section>
         </>
       ) : (
         <p className="text-sm text-muted-foreground">No active campus or current session found.</p>

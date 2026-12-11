@@ -60,8 +60,16 @@ const sortHref = (order: string) => listHref('/students', sp, { sort: order, pag
 - In a table built from plain `<th>` cells, use `<SortLink>` inside the cell and
   `aria-sort={ariaSort(sort, 'name')}` on it.
 
-Sortable today: Students (name, father name, GR number) and Fee defaulters (GR, student,
-outstanding, oldest due, days).
+Sortable today: Students (name, father name, GR number), Fee defaulters (GR, student,
+outstanding, oldest due, days), Challans on `/fees/challans` (newest, challan number, month,
+due date, amount, status) and the report audit trail (when, report, rows). A list drawn as cards, not a table, puts the `<SortLink>`s in a
+"Sort by" row above the cards (`challan-list.tsx`).
+
+Finding a row by a student's name on a list of something else (a challan, a receipt): filter
+through the link with `!inner` and `.or(…, { referencedTable: 'student' })`, not by first
+collecting student ids, which needs a cap and silently misses the rest when a common name
+matches more. Put only letters, digits, spaces and `. ' -` into the filter, inside double
+quotes, so nothing typed can change what the filter says.
 
 ### One pager
 
@@ -88,7 +96,7 @@ be replaced with `hint="…"` where it does not fit: a queue that empties as it 
 rest appear here as these are done."), a list with a date filter ("Choose a shorter span of
 dates to see the others."), a picker with another way in.
 
-Every page that reads 100 rows or more with a fixed limit carries the note (47 pages), and
+Every page that reads 100 rows or more with a fixed limit carries the note (44 pages), and
 `lib/design-rules.test.ts` fails, naming the page, when one does not. Where the rows are worked
 on after they are read (counted, filtered, turned into a roster), the note says what was worked
 out from them.
@@ -97,6 +105,10 @@ A list that must be complete is not cut at all. What is owed and who is to be pa
 the end with `allRows()` ([long-lists.md](long-lists.md), which also covers the database's own
 1,000-row cap): the shop's list of unpaid sales read the latest 500 sales and looked for unpaid
 ones among them, so the oldest debt was the first to drop out of sight. It now reads them all.
+So is a report that adds its rows up: the stock movement report's In and Out totals were sums
+over the newest 500 movements, and it now reads the whole period it shows. A long list someone
+browses (challans, the report audit trail) is paged with `<Pager>` instead, and no longer needs
+the note.
 
 ## Forms
 
