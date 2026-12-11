@@ -3,6 +3,7 @@
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { resolveGuardianClaimSchema, type ResolveGuardianClaimInput } from '@/lib/validation/admissions';
+import { unexpected } from '@/lib/observability/unexpected';
 
 const resolvedSchema = z.object({
   status: z.enum(['approved', 'rejected']),
@@ -19,7 +20,7 @@ function mapError(message: string): string {
   if (message.includes('PHONE_REQUIRED')) return 'Add a verified phone number to the guardian record first, then approve.';
   if (message.includes('CLAIM_NOT_PENDING_REVIEW')) return 'This claim has already been resolved.';
   if (message.includes('FORBIDDEN')) return 'You do not have permission to resolve claims.';
-  return 'Could not resolve the claim. Please try again.';
+  return unexpected(message, 'admissions/guardian-claims', 'Could not resolve the claim. Please try again.');
 }
 
 export async function resolveGuardianClaim(input: ResolveGuardianClaimInput): Promise<ResolveClaimResult> {

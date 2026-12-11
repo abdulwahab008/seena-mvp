@@ -288,7 +288,7 @@ export function TriggerRulesDesk({ initialData }: Props) {
         <div className="rounded-xl border border-border/60 bg-card p-5 shadow-sm space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Cancelled / Deduped
+              Cancelled or duplicate
             </span>
             <ShieldCheck className="h-4 w-4 text-emerald-700" />
           </div>
@@ -324,7 +324,7 @@ export function TriggerRulesDesk({ initialData }: Props) {
                 : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
           >
-            Trigger Fire Dedupe Log ({data.fires.length})
+            Trigger log ({data.fires.length})
           </button>
           <button
             type="button"
@@ -348,7 +348,7 @@ export function TriggerRulesDesk({ initialData }: Props) {
               <thead className="border-b border-border bg-muted/40 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 <tr>
                   <th scope="col" className="px-5 py-3.5">Rule Name</th>
-                  <th scope="col" className="px-5 py-3.5">Domain Event</th>
+                  <th scope="col" className="px-5 py-3.5">Event</th>
                   <th scope="col" className="px-5 py-3.5">Condition & Schedule</th>
                   <th scope="col" className="px-5 py-3.5">Channel</th>
                   <th scope="col" className="px-5 py-3.5">Status</th>
@@ -631,8 +631,8 @@ export function TriggerRulesDesk({ initialData }: Props) {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1">Domain Event Type</label>
-                <select aria-label="Domain Event Type"
+                <label className="block text-xs font-medium text-foreground mb-1">Event type</label>
+                <select aria-label="Event type"
                   value={eventType}
                   onChange={(e) => setEventType(e.target.value as TriggerEventType)}
                   className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500"

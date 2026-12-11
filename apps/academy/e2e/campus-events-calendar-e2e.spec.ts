@@ -35,14 +35,11 @@ test.describe('FR-M14: Campus Events Calendar', () => {
     await page.locator('#event-title').fill(eventTitle);
     await page.locator('#event-type').selectOption('sports');
 
-    // Set future dates (tomorrow)
-    const tomorrow = new Date(Date.now() + 86400000);
-    const tomorrowStr = tomorrow.toISOString().slice(0, 16);
-    const nextDay = new Date(Date.now() + 2 * 86400000);
-    const nextDayStr = nextDay.toISOString().slice(0, 16);
-
-    await page.locator('#event-starts-at').fill(tomorrowStr);
-    await page.locator('#event-ends-at').fill(nextDayStr);
+    // An event is all-day unless the box is cleared, and an all-day event takes dates only.
+    const dayPk = (offset: number) => new Date(Date.now() + offset * 86400000).toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
+    await expect(page.locator('#event-all-day')).toBeChecked();
+    await page.locator('#event-starts-at').fill(dayPk(1));
+    await page.locator('#event-ends-at').fill(dayPk(2));
     await page.locator('#event-desc').fill('Inter-campus sports competition.');
 
     await page.locator('#btn-save-event').click();
@@ -64,6 +61,45 @@ test.describe('FR-M14: Campus Events Calendar', () => {
     await page.locator('#btn-save-override').click();
 
     await expect(page.getByText(/Campus override saved/i)).toBeVisible({ timeout: 8000 });
+
+    // Audit CAL-01: a timed event is saved in school (Pakistan) time and shown at the time that was
+    // typed. It used to be saved as UTC, so 09:30 came back as 14:30.
+    const { data: allDay } = await owner.admin.from('campus_event').select('starts_at, ends_at, is_all_day').eq('title', eventTitle).single();
+    expect(allDay!.is_all_day).toBe(true);
+    expect(new Date(allDay!.starts_at).toISOString()).toBe(new Date(`${dayPk(1)}T00:00:00+05:00`).toISOString());
+    expect(new Date(allDay!.ends_at).toISOString()).toBe(new Date(`${dayPk(2)}T00:00:00+05:00`).toISOString());
+
+    await createBtn.click();
+    const timedTitle = `Parents Meeting ${timestamp}`;
+    await page.locator('#event-title').fill(timedTitle);
+    await page.locator('#event-type').selectOption('ptm');
+    await page.getByText('All day', { exact: true }).click();
+    await expect(page.locator('#event-all-day')).not.toBeChecked();
+    await page.locator('#event-starts-at').fill(`${dayPk(3)}T09:30`);
+    await page.locator('#event-ends-at').fill(`${dayPk(3)}T11:00`);
+    await page.locator('#btn-save-event').click();
+    await expect(page.getByText(`Event "${timedTitle}" saved successfully`)).toBeVisible({ timeout: 8000 });
+
+    const timedRow = page.locator('tr', { hasText: timedTitle }).first();
+    await expect(timedRow).toContainText('09:30');
+    const { data: timed } = await owner.admin.from('campus_event').select('starts_at, ends_at, is_all_day').eq('title', timedTitle).single();
+    expect(timed!.is_all_day).toBe(false);
+    // 09:30 in Pakistan is 04:30 UTC.
+    expect(new Date(timed!.starts_at).toISOString()).toBe(`${dayPk(3)}T04:30:00.000Z`);
+    expect(new Date(timed!.ends_at).toISOString()).toBe(`${dayPk(3)}T06:00:00.000Z`);
+
+    // The change form opens on the time the list shows, and a new time is saved the same way.
+    await timedRow.getByRole('button', { name: 'Override' }).click();
+    await expect(page.locator('#override-starts')).toHaveValue(`${dayPk(3)}T09:30`);
+    await expect(page.locator('#override-ends')).toHaveValue(`${dayPk(3)}T11:00`);
+    await page.locator('#override-starts').fill(`${dayPk(3)}T10:15`);
+    await page.locator('#override-ends').fill(`${dayPk(3)}T11:45`);
+    await page.locator('#override-reason').fill('Hall is booked until ten');
+    await page.locator('#btn-save-override').click();
+    await expect(page.getByText(`Campus override saved for "${timedTitle}"`)).toBeVisible({ timeout: 8000 });
+    await expect(page.locator('tr', { hasText: timedTitle }).first()).toContainText('10:15');
+    const { data: moved } = await owner.admin.from('campus_event_override').select('starts_at, event:campus_event!inner(title)').eq('event.title', timedTitle).single();
+    expect(new Date(moved!.starts_at!).toISOString()).toBe(`${dayPk(3)}T05:15:00.000Z`);
 
     // 6. Test AC 3: iCal Feed Token and 401 upon Revocation
     const feedBtn = page.locator('#btn-calendar-feed');

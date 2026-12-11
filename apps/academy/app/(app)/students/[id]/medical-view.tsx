@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { saveStudentMedical } from '../actions';
 import { DISABILITY_LABEL } from '@/lib/validation/students';
@@ -21,7 +20,6 @@ export type StudentMedical = {
 };
 
 export function MedicalView({ studentId, medical }: { studentId: string; medical: StudentMedical | null }) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -70,7 +68,6 @@ export function MedicalView({ studentId, medical }: { studentId: string; medical
                 else {
                   toast.success('Medical details saved.');
                   setOpen(false);
-                  router.refresh();
                 }
               });
             }}

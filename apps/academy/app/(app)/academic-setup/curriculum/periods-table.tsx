@@ -1,7 +1,6 @@
 'use client';
 
 import { useMemo, useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { addSubjects, saveWeeklyPeriods } from './actions';
 import { Button } from '@/components/ui/button';
@@ -39,7 +38,6 @@ export function PeriodsTable({
   weeklyPeriods: Record<string, number | null>;
   stages: Stage[];
 }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [newSubject, setNewSubject] = useState('');
   const saved = useMemo(() => new Map(mappings.map((m) => [key(m.class_level_id, m.subject_id), m])), [mappings]);
@@ -104,7 +102,6 @@ export function PeriodsTable({
       if (r.error) return void toast.error(r.error);
       setNewSubject('');
       toast.success(`${names[0]} added.`);
-      router.refresh();
     });
 
   const save = () =>
@@ -117,7 +114,6 @@ export function PeriodsTable({
       if (r.error) return void toast.error(r.error);
       toast.success('Subjects and periods saved.');
       setDraft(new Map());
-      router.refresh();
     });
 
   return (

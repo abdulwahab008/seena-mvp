@@ -4,6 +4,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { getCurrentActor } from '@/lib/hr/current-role';
 import { contentMatchesType } from '@/lib/uploads/sniff';
+import { unexpected } from '@/lib/observability/unexpected';
 
 const MAX_ATTACHMENT_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB = 10,485,760 bytes
 const MAX_ATTACHMENTS_PER_CIRCULAR = 5;
@@ -12,7 +13,7 @@ function friendly(message: string | undefined): string {
   if (!message) return 'Could not save the circular. Please try again.';
   if (message.includes('ck_circular_expiry')) return 'The expiry time must be after the publish time.';
   if (/permission|row-level security|FORBIDDEN/i.test(message)) return 'You are not allowed to do this.';
-  return 'Could not save the circular. Please try again.';
+  return unexpected(message, 'communication/circulars', 'Could not save the circular. Please try again.');
 }
 
 export interface CircularAttachmentInput {

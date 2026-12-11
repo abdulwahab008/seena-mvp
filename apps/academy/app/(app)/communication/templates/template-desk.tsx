@@ -610,8 +610,8 @@ export function TemplateDesk({
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-foreground">Audience Entity *</label>
-              <select aria-label="Audience Entity"
+              <label className="text-xs font-semibold text-foreground">Audience *</label>
+              <select aria-label="Audience"
                 value={createAudience}
                 onChange={(e) => setCreateAudience(e.target.value as CommRecipientType)}
                 className="mt-1 w-full text-xs border border-input rounded-md px-2.5 py-2 bg-background focus:ring-1 focus:ring-ring"

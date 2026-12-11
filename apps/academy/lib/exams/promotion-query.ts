@@ -1,4 +1,5 @@
 import type { PromotionDecision } from '@/lib/validation/exams';
+import { unexpected } from '@/lib/observability/unexpected';
 
 /**
  * FR-J04. The shape fn_promotion_sheet() returns: the rule in force for the
@@ -74,5 +75,5 @@ export function promotionError(message: string): string {
   if (message.includes('CLASS_NOT_FOUND')) return 'That class is not part of this school.';
   if (message.includes('DECISION_NOT_FOUND')) return 'That decision no longer exists.';
   if (message.includes('FORBIDDEN')) return 'You do not have permission to do that.';
-  return 'Could not complete the promotion action.';
+  return unexpected(message, 'exams/promotionError', 'Could not complete the promotion action.');
 }

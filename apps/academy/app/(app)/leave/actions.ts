@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { applyLeaveSchema, decideLeaveSchema } from '@/lib/validation/staff';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
 
 export type ApplyLeaveState = { error: string | null };
 
@@ -70,7 +71,7 @@ function mapDecideError(message: string): string {
   if (message.includes('STEP_ESCALATED')) return 'This request has escalated to Owner — you can no longer decide it.';
   if (message.includes('APPLICATION_NOT_PENDING')) return 'This application was already decided.';
   if (message.includes('CANNOT_DECIDE_OWN_APPLICATION')) return 'You cannot decide your own leave. Someone else must approve it.';
-  return 'Could not record the decision.';
+  return unexpected(message, 'leave', 'Could not record the decision.');
 }
 
 // FR-D12: decide a pending application. Whether the application is on a

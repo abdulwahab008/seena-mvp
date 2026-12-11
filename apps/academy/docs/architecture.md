@@ -42,7 +42,8 @@ convenience for the user, not a protection.
    (`lib/supabase/strict-reads.ts`).
 4. A form posts to a server action in the page's `actions.ts`. The usual shape: validate the input
    with zod, call one database function, turn the function's error code into a sentence with
-   `mapRpcError` (`lib/rpc-action.ts`), refresh the page.
+   `mapRpcError` (`lib/rpc-action.ts`), and call `revalidatePath` for the page, which sends the
+   fresh page back with the action's own answer.
 
 ## One school cannot see another
 
@@ -112,6 +113,20 @@ Setup screens that save a list of independent items (rooms, sections, streams, c
 timetable teachers) still make one call per item. Each item is complete by itself, so a failure
 part-way leaves the earlier items saved and correct; it does not leave a half-written record.
 
+**A save refreshes its own page, once.** When a server action calls `revalidatePath` for the page
+the form is on, the action's answer already carries the freshly rendered page. The form must not
+call `router.refresh()` after it: that is a second trip to the server for the page it has just been
+given. The shared forms (`components/action-form.tsx`, `SpecForm` in `components/spec-form.tsx`)
+do not refresh, so every action they are given has to revalidate the page they sit on;
+`components/action-form.test.ts` fails when one does not. Call `router.refresh()` only where no
+action ran (a timer, a "check again" button) or where the action cannot know which page is open.
+
+**An error the code does not recognise is logged, not swallowed.** A module's own error mapper
+turns the codes it knows into sentences and ends with `unexpected(message, 'module/screen',
+'fallback sentence')` (`lib/observability/unexpected.ts`). The person sees the fallback sentence;
+the real message goes to the log and the operator alert, and "this module is switched off" is
+explained instead of being shown as a failure.
+
 **A page reads a list once**, never once per row. Use `.in('id', ids)`, a function that takes an
 array (`billable_mess_days_many`, `custom_role_holder_counts`, `portal_challan_payloads`,
 `user_accounts_in_scope`, `mark_circulars_read`), or `createSignedUrls` for a set of files. The
@@ -159,6 +174,24 @@ A teacher on a phone, an accountant who never touches the mouse and a parent usi
 
 Each sign-in page has one `<h1>` and one `<main>` (`components/auth-shell.tsx`). Text colours come from the 600 to 800 shades on a white page; the paler 200 to 400 shades are for dark panels only.
 
+## What is kept on the device
+
+Two screens keep working without a connection: the attendance register
+(`lib/offline-queue.ts`) and the bus boarding sheet (`lib/transport/boarding-queue.ts`). What is
+marked offline is stored in the browser and sent when the connection returns, with a key that
+makes a repeated send harmless.
+
+- **The queue belongs to the person, not the device.** The screens open it with
+  `storeFor(window.localStorage, userId)`, so a register one teacher marked on a staff-room computer
+  is not uploaded under the next person who signs in there. It waits, and uploads when its owner
+  signs in on that device again. The register screen tells the person at the device how many
+  registers are waiting for someone else (`waitingForOthers`).
+- A queue saved before queues had owners is given, once, to the first person who opens the screen.
+- The mark grid does not queue offline. It keeps unsent marks in memory, retries, warns before the
+  page is closed with marks unsent, and sends what it has when the tab is put away.
+- There is no service worker: a page that is not already open cannot be opened without a
+  connection. That is a known limit ([parent-portal.md](parent-portal.md)).
+
 ## Where a change goes
 
 | You want to | Put it |
@@ -186,5 +219,12 @@ Each sign-in page has one `<h1>` and one `<main>` (`components/auth-shell.tsx`).
   `lib/format-money.ts`); never do arithmetic on rupees with decimals.
 - The school's day is Pakistan time. In SQL use `app.fn_karachi_today()`, in TypeScript the helpers
   in `lib/dates.ts`; never the server's date.
+- A date and time typed into a form is Pakistan time too. Turn it into the exact moment with
+  `pkDateTimeInputToIso` before it is saved, and fill a date-and-time field from a saved moment
+  with `toPkDateTimeInput` ([attendance.md](attendance.md), "Times on the school calendar").
+- The product's name is written once, in `lib/brand.ts` (`BRAND_NAME`, and `DEFAULT_SENDER_MASK`
+  for the sender name on a message when a school has not set its own). Identifiers nobody reads
+  (storage keys, cookie names, the database's setting names, the id inside a calendar file) still
+  say "seena"; renaming those would sign people out or lose saved work, so they stay.
 - Error codes raised by database functions are stable upper-case words (`REQUISITION_NOT_PENDING`).
   Screens map them to sentences; tests match on them.

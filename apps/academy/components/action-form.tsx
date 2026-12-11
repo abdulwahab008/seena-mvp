@@ -1,7 +1,6 @@
 'use client';
 
 import { useRef, useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -45,7 +44,6 @@ export function ActionForm({
   /** Fields per row on wide screens. */
   columns?: 2 | 3 | 4;
 }) {
-  const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -63,7 +61,8 @@ export function ActionForm({
       if (!r.error) {
         toast.success(r.message ?? successMessage);
         if (resetOnSuccess) formRef.current?.reset();
-        router.refresh();
+        // No router.refresh() here: the action refreshes its own page (revalidatePath), and the fresh
+        // page comes back with the action's answer. See docs/architecture.md, "One save, one call".
       }
     });
   };

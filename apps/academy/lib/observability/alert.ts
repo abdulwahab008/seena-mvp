@@ -1,4 +1,5 @@
 import { logEvent, tidyField, type LogFields } from './log';
+import { BRAND_NAME } from '@/lib/brand';
 
 // Alerts: a short message posted to a chat webhook when the server hits something nobody planned
 // for. Nothing is sent unless ALERT_WEBHOOK_URL is set.
@@ -63,7 +64,7 @@ export async function sendAlert(key: string, title: string, fields: LogFields = 
   if (!mayAnnounce(key, Date.now())) return false;
   try {
     const where = process.env.VERCEL_ENV ?? process.env.NODE_ENV ?? 'unknown';
-    const body = alertBody(process.env.ALERT_WEBHOOK_FORMAT, `[Seena Academy · ${where}] ${title}`, fields);
+    const body = alertBody(process.env.ALERT_WEBHOOK_FORMAT, `[${BRAND_NAME} · ${where}] ${title}`, fields);
     const response = await fetch(url, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },

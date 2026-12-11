@@ -195,11 +195,11 @@ export function FallbackChainsDesk({
               <Route className="w-5 h-5" />
             </div>
             <h1 className="text-xl font-bold tracking-tight text-foreground">
-              Channel Fallback Chains
+              Backup channels
             </h1>
           </div>
           <p className="text-xs text-muted-foreground mt-1 max-w-2xl">
-            Automated per-recipient multi-channel fallback (WhatsApp ➔ SMS ➔ Push), delivery receipt timeouts, opt-out suppression, and honest multi-hop cost ledgering.
+            When a message does not arrive on the first channel, it is sent again on the next one (WhatsApp ➔ SMS ➔ app notification). Set the order, how long to wait for a delivery receipt, and see what each attempt cost.
           </p>
         </div>
 
@@ -258,7 +258,7 @@ export function FallbackChainsDesk({
               : 'border-transparent text-muted-foreground hover:text-foreground'
           }`}
         >
-          <Sliders className="w-3.5 h-3.5" /> Fallback Rules ({chains.length})
+          <Sliders className="w-3.5 h-3.5" /> Backup rules ({chains.length})
         </button>
         <button
           onClick={() => setActiveTab('escalations')}
@@ -383,10 +383,10 @@ export function FallbackChainsDesk({
           <div className="p-3 bg-muted/40 border-b border-border flex items-center justify-between">
             <div>
               <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
-                Fallback Routing Log & Multi-Hop Audit
+                Backup delivery log
               </h3>
               <p className="text-[11px] text-muted-foreground">
-                Inspect messages that traversed the fallback chain, late delivery handling, and honest dual cost tracking.
+                Messages that needed a backup channel: which channels were tried, late deliveries, and the cost of each attempt.
               </p>
             </div>
           </div>
@@ -607,7 +607,7 @@ export function FallbackChainsDesk({
                   onChange={(e) => setSimStatus(e.target.value as any)}
                   className="w-full text-xs border border-input rounded-md px-2.5 py-2 bg-background"
                 >
-                  <option value="undelivered">undelivered (Trigger Fallback)</option>
+                  <option value="undelivered">undelivered (tries the next channel)</option>
                   <option value="delivered">delivered (Mark Successful)</option>
                   <option value="failed">failed (Aggregator Error)</option>
                 </select>
@@ -636,7 +636,7 @@ export function FallbackChainsDesk({
       <Modal
         open={isChainModalOpen}
         onClose={() => setIsChainModalOpen(false)}
-        title="Configure Channel Fallback Chain"
+        title="Set the backup channels"
         description="Define the sequential retry path and delivery timeout windows for this message category."
       >
         <form onSubmit={handleSaveChain} className="space-y-4 pt-2">
@@ -660,7 +660,7 @@ export function FallbackChainsDesk({
 
           <div>
             <label className="text-xs font-semibold block mb-1">
-              Select & Order Fallback Channels (Left to Right):
+              Choose the backup channels, in the order to try them (left to right):
             </label>
             <div className="flex gap-2 flex-wrap mb-2">
               {(['whatsapp', 'sms', 'email', 'push'] as CommChannel[]).map((ch) => {
@@ -729,7 +729,7 @@ export function FallbackChainsDesk({
               Cancel
             </Button>
             <Button type="submit" disabled={isSavingChain}>
-              {isSavingChain ? 'Saving...' : 'Save Fallback Chain'}
+              {isSavingChain ? 'Saving...' : 'Save backup channels'}
             </Button>
           </div>
         </form>

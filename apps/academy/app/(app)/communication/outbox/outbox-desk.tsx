@@ -25,6 +25,7 @@ import {
 import { formatDatePk, formatTimePk } from '@/lib/dates';
 import { outboxNote } from '@/lib/comm/outbox-note';
 import { toast } from 'sonner';
+import { DEFAULT_SENDER_MASK } from '@/lib/brand';
 
 type Campus = { id: string; code: string; name: string };
 
@@ -119,7 +120,7 @@ export function OutboxDesk({
             recipient_phone: composePhone,
             recipient_email: null,
             channel: composeChannel,
-            sender_id: 'SEENA',
+            sender_id: DEFAULT_SENDER_MASK,
             subject: null,
             body: composeBody,
             status: 'queued',
@@ -417,7 +418,7 @@ export function OutboxDesk({
                 <p className="font-mono text-xs text-foreground">{selectedMessage.id}</p>
               </div>
               <div>
-                <span className="text-xs text-muted-foreground">Idempotency Key</span>
+                <span className="text-xs text-muted-foreground">Duplicate guard key</span>
                 <p className="font-mono text-xs text-foreground">{selectedMessage.idempotency_key || 'None'}</p>
               </div>
               <div>

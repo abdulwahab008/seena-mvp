@@ -1,7 +1,6 @@
 'use client';
 
 import { useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -42,7 +41,6 @@ export function SameSectionsModal({
   classLevels: { id: string; name_en: string }[];
   sections: { name: string; class_level_id: string }[];
 }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const allIds = classLevels.map((c) => c.id);
   const {
@@ -70,7 +68,6 @@ export function SameSectionsModal({
           (r.skipped ? ` ${r.skipped} already existed and were left as they were.` : ''),
       );
       onClose();
-      router.refresh();
     }),
   );
 

@@ -52,5 +52,6 @@ export async function cancelPass(values: Record<string, string>): Promise<Action
   const { error } = await supabase.rpc('cancel_gate_pass', { p_pass_id: p.data.passId, p_reason: p.data.reason });
   if (error) return { error: rpcError(error.message, MESSAGES) };
   revalidatePath('/hostel/gate-passes');
+  revalidatePath('/hostel/gate-passes/[passId]', 'page');
   return { error: null, message: 'Pass cancelled.' };
 }

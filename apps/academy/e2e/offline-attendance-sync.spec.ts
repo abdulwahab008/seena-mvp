@@ -82,7 +82,7 @@ async function seedOwnerAndClassTeacher() {
   });
   if (e8) throw e8;
 
-  return { ownerEmail, teacherEmail, password, sectionId: section!.id };
+  return { ownerEmail, teacherEmail, password, sectionId: section!.id, teacherId: teacherUser.user.id };
 }
 
 async function admitAndEnrol(page: import('@playwright/test').Page, name: string) {
@@ -256,4 +256,80 @@ test('a register captured offline for a date locked before the sync becomes corr
   expect(log?.[0]?.error_text).toBe('attendance_locked');
 
   await teacherContext.close();
+});
+
+// Audit FE-03: a staff-room computer or a shared phone. What one person marked offline belongs to
+// that person: it is not uploaded under whoever signs in next, and it is still there when they return.
+test('a register queued by one person is not uploaded when someone else signs in on the same device', async ({ page, browser }) => {
+  test.setTimeout(150_000);
+  const { ownerEmail, teacherEmail, password, sectionId, teacherId } = await seedOwnerAndClassTeacher();
+
+  await page.goto('/login');
+  await page.waitForLoadState('networkidle');
+  await page.getByLabel('Email').fill(ownerEmail);
+  await page.getByLabel('Password').fill(password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await admitAndEnrol(page, 'Shared Device Kid');
+
+  const device = await browser.newContext();
+  const signIn = async (email: string) => {
+    const p = await device.newPage();
+    await p.goto('/login');
+    await p.waitForLoadState('networkidle');
+    await p.getByLabel('Email').fill(email);
+    await p.getByLabel('Password').fill(password);
+    await p.getByRole('button', { name: 'Sign in' }).click();
+    await expect(p).toHaveURL(/\/dashboard$/);
+    await p.goto('/attendance/register');
+    await p.waitForLoadState('networkidle');
+    return p;
+  };
+
+  // The class teacher marks the register with no signal and puts the device down.
+  const teacherPage = await signIn(teacherEmail);
+  await teacherPage.getByTestId('register-load').click();
+  await expect(teacherPage.locator('[data-testid^="register-row-"]')).toHaveCount(1);
+  await device.setOffline(true);
+  await teacherPage.getByTestId('register-status-tap').first().click();
+  await teacherPage.getByTestId('register-save').click();
+  await expect(teacherPage.getByTestId('offline-queue-depth')).toHaveText('1');
+  await teacherPage.close();
+
+  // The signal returns and someone else signs in on the same browser (the saved queue is still there).
+  await device.setOffline(false);
+  await device.clearCookies();
+  const ownerOnDevice = await signIn(ownerEmail);
+  await expect(ownerOnDevice.getByTestId('offline-queue-others')).toContainText('1 register(s) marked on this device by someone else');
+  await expect(ownerOnDevice.getByTestId('offline-queue-banner')).toBeHidden();
+
+  const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false } });
+  // Long enough for an upload to have landed if one had been sent.
+  await ownerOnDevice.waitForTimeout(3_000);
+  const { data: notUploaded } = await admin.from('attendance_day').select('id').eq('section_id', sectionId);
+  expect(notUploaded).toHaveLength(0);
+  const { data: noAttempt } = await admin.from('attendance_sync_log').select('id').eq('section_id', sectionId);
+  expect(noAttempt).toHaveLength(0);
+  await ownerOnDevice.close();
+
+  // The teacher comes back: their register uploads, under their own name.
+  await device.clearCookies();
+  const teacherAgain = await signIn(teacherEmail);
+  await expect
+    .poll(
+      async () => {
+        const { data } = await admin.from('attendance_day').select('id').eq('section_id', sectionId);
+        return data?.length ?? 0;
+      },
+      { timeout: 30_000 }
+    )
+    .toBe(1);
+  const { data: rows } = await admin.from('attendance_day').select('status, source, marked_by').eq('section_id', sectionId);
+  expect(rows?.[0]).toMatchObject({ status: 'absent', source: 'offline_sync', marked_by: teacherId });
+  const { data: log } = await admin.from('attendance_sync_log').select('result, teacher_id').eq('section_id', sectionId);
+  expect(log).toHaveLength(1);
+  expect(log?.[0]).toMatchObject({ result: 'applied', teacher_id: teacherId });
+  await expect(teacherAgain.getByTestId('offline-queue-others')).toBeHidden();
+
+  await device.close();
 });

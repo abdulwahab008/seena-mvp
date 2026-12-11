@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { requestPaper } from './actions';
 import { Button } from '@/components/ui/button';
@@ -9,7 +8,6 @@ import { Button } from '@/components/ui/button';
 export type ScopeUnit = { id: string; sequence: number; title: string; taught: boolean };
 
 export function PaperForm({ units, sections }: { units: ScopeUnit[]; sections: { id: string; label: string }[] }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [title, setTitle] = useState('');
@@ -25,7 +23,6 @@ export function PaperForm({ units, sections }: { units: ScopeUnit[]; sections: {
       if (!r.error) {
         toast.success('Paper requested.');
         setTitle('');
-        router.refresh();
       }
     });
 

@@ -5,6 +5,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import type { Database } from '@/lib/database.types';
 import { runMessageWorker, type MessageWorkerSummary } from '@/lib/comm/worker';
 import { OUTBOX_ROLES } from '@/lib/comm/outbox-roles';
+import { DEFAULT_SENDER_MASK } from '@/lib/brand';
 
 export type OutboxMessageRow = {
   id: string;
@@ -149,7 +150,7 @@ export async function createOutboundMessage(input: {
         recipient_phone: input.recipientPhone || null,
         recipient_email: input.recipientEmail || null,
         recipient_type: input.recipientType || 'guardian',
-        sender_id: input.senderId || 'SEENA',
+        sender_id: input.senderId || DEFAULT_SENDER_MASK,
         subject: input.subject || null,
         body: input.body,
         idempotency_key: input.idempotencyKey || `manual-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,

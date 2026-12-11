@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { clientIpFromHeaders } from '@/lib/request-ip';
 import { exportRequestSchema, type ExportRequestInput } from '@/lib/validation/reports';
+import { unexpected } from '@/lib/observability/unexpected';
 
 const responseSchema = z.object({ job_id: z.string().uuid(), deduplicated: z.boolean() });
 
@@ -15,7 +16,7 @@ export type RequestExportResult = { error: string } | { error: null; jobId: stri
 function mapError(message: string): string {
   if (message.includes('REASON_REQUIRED_FOR_PII_EXPORT')) return 'This export contains personal data. Give a reason of at least 20 characters.';
   if (message.includes('DATASET_NOT_AVAILABLE')) return 'You do not have access to this export.';
-  return 'Could not queue the export. Please try again.';
+  return unexpected(message, 'reports/exports', 'Could not queue the export. Please try again.');
 }
 
 export async function requestExport(input: ExportRequestInput): Promise<RequestExportResult> {

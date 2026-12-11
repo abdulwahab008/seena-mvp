@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { saveCampusAddress } from './address-actions';
 import { Button } from '@/components/ui/button';
@@ -11,7 +10,6 @@ import { Label } from '@/components/ui/label';
 type CampusAddress = { id: string; name: string; addressEn: string; addressUr: string };
 
 function CampusAddressRow({ campus }: { campus: CampusAddress }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [en, setEn] = useState(campus.addressEn);
@@ -22,7 +20,6 @@ function CampusAddressRow({ campus }: { campus: CampusAddress }) {
       setError(r.error);
       if (!r.error) {
         toast.success(`Address saved for ${campus.name}.`);
-        router.refresh();
       }
     });
   return (

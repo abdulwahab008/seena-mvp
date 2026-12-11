@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { saveCoverage } from './actions';
 import { Button } from '@/components/ui/button';
@@ -20,7 +19,6 @@ export type CoverageUnit = {
 };
 
 export function CoverageRow({ sectionId, subjectId, unit }: { sectionId: string; subjectId: string; unit: CoverageUnit }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState(unit.status);
@@ -42,7 +40,6 @@ export function CoverageRow({ sectionId, subjectId, unit }: { sectionId: string;
       setError(r.error);
       if (!r.error) {
         toast.success('Coverage saved.');
-        router.refresh();
       }
     });
 

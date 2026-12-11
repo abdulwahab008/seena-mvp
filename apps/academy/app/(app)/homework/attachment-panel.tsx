@@ -34,7 +34,6 @@ export function AttachmentPanel({ homeworkId, attachments, canEdit }: { homework
         setError(r.error);
         if (!r.error) {
           toast.success('File attached.');
-          router.refresh();
         }
       }
       if (inputRef.current) inputRef.current.value = '';

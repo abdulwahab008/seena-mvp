@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
@@ -15,7 +14,6 @@ import { Label } from '@/components/ui/label';
 const LANGUAGE_LABEL: Record<(typeof LIBRARY_LANGUAGES)[number], string> = { en: 'English', ur: 'Urdu', ar: 'Arabic', pa: 'Punjabi', sd: 'Sindhi', other: 'Other' };
 
 export function TitleForm({ subjects, initial, titleId }: { subjects: { id: string; name: string }[]; initial?: LibraryTitleInput; titleId?: string }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const form = useForm<LibraryTitleInput>({
@@ -38,7 +36,6 @@ export function TitleForm({ subjects, initial, titleId }: { subjects: { id: stri
       if (!r.error) {
         toast.success(titleId ? 'Title updated.' : 'Title catalogued.');
         if (!titleId) form.reset();
-        router.refresh();
       }
     }),
   );
@@ -101,7 +98,6 @@ export function TitleForm({ subjects, initial, titleId }: { subjects: { id: stri
 }
 
 export function CoverUpload({ titleId }: { titleId: string }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   return (
@@ -115,7 +111,6 @@ export function CoverUpload({ titleId }: { titleId: string }) {
           setError(r.error);
           if (!r.error) {
             toast.success('Cover saved.');
-            router.refresh();
           }
         });
       }}

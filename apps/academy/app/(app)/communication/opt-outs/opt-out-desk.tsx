@@ -1,9 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { manualOptOutAction, resubscribeAction, simulateInboundStopAction } from './actions';
 import { formatDateTimePk, formatTimePk } from '@/lib/dates';
+import { DEFAULT_SENDER_MASK } from '@/lib/brand';
 
 interface OptOutItem {
   id: string;
@@ -46,7 +46,6 @@ export function OptOutDesk({
   role,
   testTools = false,
 }: OptOutDeskProps & { testTools?: boolean }) {
-  const router = useRouter();
   const [optOutList, setOptOutList] = useState(initialOptOuts);
   const [inboundList, setInboundList] = useState(initialInbounds);
   const [auditList, setAuditList] = useState(initialAudits);
@@ -83,7 +82,6 @@ export function OptOutDesk({
           },
           ...prev.filter((x) => x.recipient_phone !== simPhone.trim()),
         ]);
-        router.refresh();
       } else {
         setNotice({ text: res.error || 'Failed to simulate inbound message', type: 'error' });
       }
@@ -116,7 +114,6 @@ export function OptOutDesk({
           },
           ...prev,
         ]);
-        router.refresh();
       } else {
         setNotice({ text: res.error || 'Failed to resubscribe', type: 'error' });
       }
@@ -332,7 +329,7 @@ export function OptOutDesk({
                       {formatTimePk(inb.received_at, true)}
                     </td>
                     <td className="p-3 font-mono font-medium">{inb.from_phone}</td>
-                    <td className="p-3 font-semibold text-muted-foreground">{inb.to_mask || 'SEENA'}</td>
+                    <td className="p-3 font-semibold text-muted-foreground">{inb.to_mask || DEFAULT_SENDER_MASK}</td>
                     <td className="p-3 font-mono text-foreground font-semibold">{inb.body}</td>
                   </tr>
                 ))

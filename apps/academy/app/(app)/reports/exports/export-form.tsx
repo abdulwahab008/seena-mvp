@@ -16,7 +16,6 @@ import { DatePicker } from '@/components/ui/date-picker';
 export type DatasetOption = { key: 'students' | 'fee_collection' | 'fee_defaulters'; label: string };
 
 export function ExportForm({ datasets }: { datasets: DatasetOption[] }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [serverError, setServerError] = useState<string | null>(null);
   const form = useForm<ExportRequestInput>({ resolver: zodResolver(exportRequestSchema), defaultValues: { datasetKey: datasets[0]?.key ?? 'students', reason: '' } });
@@ -30,7 +29,6 @@ export function ExportForm({ datasets }: { datasets: DatasetOption[] }) {
       if (result.error !== null) setServerError(result.error);
       else {
         toast.success(result.deduplicated ? 'That export is already being prepared.' : 'Export queued. You can leave this page — we will notify you.');
-        router.refresh();
       }
     });
   });

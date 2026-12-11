@@ -26,21 +26,21 @@ test.describe('FR-M02: Channel Fallback Chains End-to-End Flow', () => {
     await page.waitForLoadState('networkidle');
 
     // 3. Verify Page Header and Badges
-    await expect(page.locator('h1')).toContainText('Channel Fallback Chains');
+    await expect(page.locator('h1')).toContainText('Backup channels');
 
     // 4. Verify default fallback chains exist
     await expect(page.getByText('default', { exact: true }).first()).toBeVisible();
 
     // 5. Open Configure Chain Modal
     await page.getByRole('button', { name: 'Configure Chain' }).click();
-    await expect(page.getByText('Configure Channel Fallback Chain')).toBeVisible();
+    await expect(page.getByText('Set the backup channels')).toBeVisible();
 
     const uniqueClass = `exam_alert_${Date.now()}`;
     await page.getByPlaceholder('e.g. emergency, fee, attendance, general').fill(uniqueClass);
     await page.getByPlaceholder('e.g. Critical notification with fast SMS fallback').fill('Exam emergency alert chain');
 
     // Save fallback chain
-    await page.getByRole('button', { name: 'Save Fallback Chain' }).click();
+    await page.getByRole('button', { name: 'Save backup channels' }).click();
 
     // Verify new chain appears
     await expect(page.getByText(uniqueClass).first()).toBeVisible({ timeout: 10000 });
@@ -69,6 +69,6 @@ test.describe('FR-M02: Channel Fallback Chains End-to-End Flow', () => {
 
     // 8. Test Escalations & Cost Ledger Tab
     await page.getByRole('button', { name: /Escalations & Cost Ledger/i }).click();
-    await expect(page.getByText('Fallback Routing Log & Multi-Hop Audit')).toBeVisible();
+    await expect(page.getByText('Backup delivery log')).toBeVisible();
   });
 });

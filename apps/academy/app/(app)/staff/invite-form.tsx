@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { useForm, Controller } from 'react-hook-form';
 import { toast } from 'sonner';
 import { inviteStaff } from './actions';
@@ -16,7 +15,6 @@ type FormValues = { email: string; role: RoleValue | '' };
 
 export function InviteForm({ campusId, actorRole }: { campusId: string; actorRole: string }) {
   const roleOptions = rolesToGrant(actorRole);
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [last, setLast] = useState<{ email: string; delivery: InviteDelivery } | null>(null);
   const {
@@ -44,7 +42,6 @@ export function InviteForm({ campusId, actorRole }: { campusId: string; actorRol
         toast.success(result.delivery?.emailed ? `Invitation emailed to ${values.email}.` : `Invitation created for ${values.email}.`);
         setLast(result.delivery ? { email: values.email, delivery: result.delivery } : null);
         reset();
-        router.refresh();
       }
     });
   });

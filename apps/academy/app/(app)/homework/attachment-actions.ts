@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import { sniffMime } from '@/lib/uploads/sniff';
 import { nudgeWorker } from '@/lib/worker-nudge';
+import { unexpected } from '@/lib/observability/unexpected';
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
@@ -15,7 +16,7 @@ function mapError(message: string): string {
   if (message.includes('MAX_5_ATTACHMENTS')) return 'Maximum 5 attachments per assignment';
   if (message.includes('ATTACHMENT_TYPE_NOT_ALLOWED')) return 'Only PDF, JPEG, PNG or WebP files can be attached';
   if (message.includes('FORBIDDEN')) return 'You cannot change attachments on this assignment.';
-  return 'Could not attach the file. Please try again.';
+  return unexpected(message, 'homework', 'Could not attach the file. Please try again.');
 }
 
 export async function uploadHomeworkAttachment(formData: FormData): Promise<AttachResult> {

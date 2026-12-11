@@ -44,7 +44,6 @@ export function ImportForm({ campuses, sessions }: { campuses: CampusChoice[]; s
       toast.success('Dry run finished — nothing was imported.');
       if (fileRef.current) fileRef.current.value = '';
       router.push(`/students/import?batch=${result.batchId}`);
-      router.refresh();
     });
   };
 

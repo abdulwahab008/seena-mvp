@@ -5,6 +5,8 @@
  * criteria quote ("Ch.3 Motion 42%, Ch.1 Measurements 88%") and the 50% /
  * 3-question rules are tested directly.
  */
+import { unexpected } from '@/lib/observability/unexpected';
+
 export type MasteryTopic = {
   subject_id?: string;
   subject_name: string;
@@ -99,5 +101,5 @@ export function masteryError(message: string): string {
   if (message.includes('ENROLMENT_NOT_FOUND')) return 'That student is no longer in this section.';
   if (message.includes('EXAM_SUBJECT_NOT_FOUND')) return 'Paper not found.';
   if (message.includes('FORBIDDEN')) return 'You are not assigned to this section and subject.';
-  return 'Could not save.';
+  return unexpected(message, 'exams/masteryError', 'Could not save.');
 }

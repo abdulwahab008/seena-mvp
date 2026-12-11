@@ -2,6 +2,7 @@ import { after } from 'next/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabaseServiceRole } from '@/lib/supabase/server';
 import { dispatchDueJobs } from './paper-worker';
+import { unexpected } from '@/lib/observability/unexpected';
 
 export type PaperRequestInput = {
   examSubjectId: string;
@@ -22,7 +23,7 @@ export function paperRequestError(message: string, details?: string | null): str
   if (message.includes('PATTERN_SECTIONS_INVALID')) return 'Each section needs a type (MCQ, short or long), a count and marks per question.';
   if (message.includes('PATTERN_NAME_REQUIRED')) return 'A pattern needs a code and a name.';
   if (message.includes('FORBIDDEN')) return 'You do not have permission to do that.';
-  return 'Could not complete that action.';
+  return unexpected(message, 'exams/paperRequestError', 'Could not complete that action.');
 }
 
 /**

@@ -1,7 +1,6 @@
 'use client';
 
 import { useRef, useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
@@ -19,7 +18,6 @@ const CATEGORIES = ['medical', 'family', 'travel', 'religious', 'other'] as cons
 const selectClass = 'h-10 w-full rounded-md border bg-background px-3 text-sm';
 
 export function LeaveForm({ lang, students }: { lang: Lang; students: { enrolmentId: string; label: string }[] }) {
-  const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<LeaveResult | null>(null);
@@ -48,7 +46,6 @@ export function LeaveForm({ lang, students }: { lang: Lang; students: { enrolmen
         toast.success(t(lang, 'leave.submitted'));
         form.reset({ ...v, fromDate: '', toDate: '', remarks: '' });
         if (fileRef.current) fileRef.current.value = '';
-        router.refresh();
       }
     }),
   );
@@ -125,7 +122,6 @@ export function LeaveForm({ lang, students }: { lang: Lang; students: { enrolmen
 }
 
 export function CancelLeaveButton({ lang, leaveId }: { lang: Lang; leaveId: string }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   return (
     <Button
@@ -135,7 +131,6 @@ export function CancelLeaveButton({ lang, leaveId }: { lang: Lang; leaveId: stri
       onClick={() =>
         startTransition(async () => {
           await cancelLeave(leaveId);
-          router.refresh();
         })
       }
     >

@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
@@ -12,7 +11,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 export function WriteOffForm() {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<{ error: string | null; message?: string } | null>(null);
   const form = useForm<LibraryWriteOffInput>({
@@ -27,7 +25,6 @@ export function WriteOffForm() {
       if (!r.error) {
         toast.success('Copy written off.');
         form.reset({ barcode: '', basis: v.basis, multiplier: v.multiplier, marketValuePkr: '', reason: '' });
-        router.refresh();
       }
     }),
   );
@@ -84,7 +81,6 @@ export function WriteOffForm() {
 }
 
 export function ReverseButton({ writeOffId }: { writeOffId: string }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -102,7 +98,6 @@ export function ReverseButton({ writeOffId }: { writeOffId: string }) {
             setError(r.error);
             if (!r.error) {
               toast.success(r.message ?? 'Reversed.');
-              router.refresh();
             }
           })
         }

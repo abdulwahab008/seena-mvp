@@ -1,4 +1,5 @@
 import type { ResitPolicy } from '@/lib/validation/exams';
+import { unexpected } from '@/lib/observability/unexpected';
 
 /**
  * FR-J14. The shape fn_resit_sheet() returns: everyone on the term's re-sit
@@ -59,5 +60,5 @@ export function resitError(message: string): string {
   if (message.includes('EXAM_TERM_NOT_FOUND')) return 'Exam term not found.';
   if (message.includes('ENROLMENT_NOT_FOUND')) return 'That candidate is no longer enrolled.';
   if (message.includes('FORBIDDEN')) return 'You do not have permission to do that.';
-  return 'Could not complete the re-sit action.';
+  return unexpected(message, 'exams/resitError', 'Could not complete the re-sit action.');
 }

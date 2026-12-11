@@ -16,6 +16,8 @@
  * Lives in lib/ rather than in actions.ts because a 'use server' module may
  * only export async functions.
  */
+import { unexpected } from '@/lib/observability/unexpected';
+
 const PASS_THROUGH = ['Term weightage must total', 'exam term weightage is locked by approved marks'];
 
 export function examTermError(message: string): string {
@@ -41,7 +43,7 @@ export function examTermError(message: string): string {
     return 'A term with that code already exists in this session.';
   }
   if (message.includes('FORBIDDEN')) return 'You do not have permission to do that.';
-  return 'Could not complete that action.';
+  return unexpected(message, 'exams/examTermError', 'Could not complete that action.');
 }
 
 /**
@@ -87,7 +89,7 @@ export function examSubjectError(message: string, detail?: string | null): strin
   if (message.includes('EXAM_TERM_NOT_FOUND')) return 'Exam term not found.';
   if (message.includes('SECTION_NOT_FOUND')) return 'Section not found.';
   if (message.includes('FORBIDDEN')) return 'You do not have permission to do that.';
-  return 'Could not complete that action.';
+  return unexpected(message, 'exams/examSubjectError', 'Could not complete that action.');
 }
 
 /**
@@ -140,7 +142,7 @@ export function markEntryError(message: string): string {
   if (message.includes('SECTION_NOT_FOUND')) return 'Section not found.';
   if (message.includes('CAMPUS_NOT_FOUND')) return 'Campus not found.';
   if (message.includes('FORBIDDEN')) return 'You do not teach this class subject.';
-  return 'Could not save those marks.';
+  return unexpected(message, 'exams/markEntryError', 'Could not save those marks.');
 }
 
 /**
@@ -174,7 +176,7 @@ export function markApprovalError(message: string): string {
   if (message.includes('EXAM_TERM_NOT_FOUND')) return 'Exam term not found.';
   if (message.includes('SECTION_NOT_FOUND')) return 'Section not found.';
   if (message.includes('FORBIDDEN')) return 'You do not have permission to approve marks.';
-  return 'Could not approve those marks.';
+  return unexpected(message, 'exams/markApprovalError', 'Could not approve those marks.');
 }
 
 /**
@@ -206,7 +208,7 @@ export function markUnlockError(message: string): string {
     return 'A break-glass request records what was asked, by whom and why. None of those is editable afterwards.';
   }
   if (message.includes('FORBIDDEN')) return 'You do not have permission to do that.';
-  return 'Could not complete that action.';
+  return unexpected(message, 'exams/markUnlockError', 'Could not complete that action.');
 }
 
 /**
@@ -253,7 +255,7 @@ export function ocrReviewError(message: string): string {
   }
   if (message.includes('EXAM_SUBJECT_NOT_FOUND')) return 'This paper has no exam setup yet.';
   if (message.includes('FORBIDDEN')) return 'You do not teach this class subject.';
-  return 'Could not complete that review.';
+  return unexpected(message, 'exams/ocrReviewError', 'Could not complete that review.');
 }
 
 /**
@@ -293,7 +295,7 @@ export function gradingSchemeError(message: string): string {
   if (message.includes('CAMPUS_NOT_FOUND')) return 'Campus not found.';
   if (message.includes('SECTION_NOT_FOUND')) return 'Section not found.';
   if (message.includes('FORBIDDEN')) return 'You do not have permission to configure a grade scale.';
-  return 'Could not save that grading scheme.';
+  return unexpected(message, 'exams/gradingSchemeError', 'Could not save that grading scheme.');
 }
 
 /**
@@ -316,7 +318,7 @@ export function resultReleaseError(message: string, detail?: string | null): str
   if (message.includes('EXAM_TERM_NOT_FOUND')) return 'Exam term not found.';
   if (message.includes('SECTION_NOT_FOUND')) return 'Section not found.';
   if (message.includes('FORBIDDEN')) return 'Only the principal, the vice principal, the exam controller or the owner can release results.';
-  return 'Could not complete that action.';
+  return unexpected(message, 'exams/resultReleaseError', 'Could not complete that action.');
 }
 
 export function subjectResultError(message: string): string {
@@ -326,7 +328,7 @@ export function subjectResultError(message: string): string {
   if (message.includes('EXAM_TERM_NOT_FOUND')) return 'Exam term not found.';
   if (message.includes('SECTION_NOT_FOUND')) return 'Section not found.';
   if (message.includes('FORBIDDEN')) return 'You do not have permission to compute results.';
-  return 'Could not compute those results.';
+  return unexpected(message, 'exams/subjectResultError', 'Could not compute those results.');
 }
 
 /**
@@ -350,7 +352,7 @@ export function annualResultError(message: string): string {
   if (message.includes('SESSION_NOT_FOUND')) return 'Academic session not found.';
   if (message.includes('SECTION_NOT_FOUND')) return 'Section not found.';
   if (message.includes('FORBIDDEN')) return 'You do not have permission to compute annual results.';
-  return 'Could not compute the annual results.';
+  return unexpected(message, 'exams/annualResultError', 'Could not compute the annual results.');
 }
 
 /**
@@ -369,7 +371,7 @@ export function positionError(message: string): string {
   if (message.includes('EXAM_TERM_NOT_FOUND')) return 'Exam term not found.';
   if (message.includes('CAMPUS_NOT_FOUND')) return 'Campus not found.';
   if (message.includes('FORBIDDEN')) return 'You do not have permission to compute positions.';
-  return 'Could not compute the positions.';
+  return unexpected(message, 'exams/positionError', 'Could not compute the positions.');
 }
 
 /**
@@ -402,7 +404,7 @@ export function withholdError(message: string): string {
   if (message.includes('EXAM_TERM_NOT_FOUND')) return 'Exam term not found.';
   if (message.includes('CAMPUS_NOT_FOUND')) return 'Campus not found.';
   if (message.includes('FORBIDDEN')) return 'You do not have permission to change result withholds.';
-  return 'Could not update the result withholds.';
+  return unexpected(message, 'exams/withholdError', 'Could not update the result withholds.');
 }
 
 /**
@@ -441,5 +443,5 @@ export function reportCardError(message: string): string {
   if (message.includes('EXAM_TERM_NOT_FOUND')) return 'Exam term not found.';
   if (message.includes('SECTION_NOT_FOUND')) return 'Section not found.';
   if (message.includes('FORBIDDEN')) return 'You do not have permission to print report cards.';
-  return 'Could not produce the report card.';
+  return unexpected(message, 'exams/reportCardError', 'Could not produce the report card.');
 }

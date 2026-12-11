@@ -44,7 +44,6 @@ function Counter({ value }: { value: string }) {
 }
 
 function RemarkRow({ row, examTermId, options, lang, selected, onToggle }: { row: SheetRow; examTermId: string; options: LibraryOption[]; lang: LibLang; selected: boolean; onToggle: () => void }) {
-  const router = useRouter();
   const [text, setText] = useState(row.text);
   const [libraryId, setLibraryId] = useState<string | null>(row.libraryId);
   const [error, setError] = useState<string | null>(null);
@@ -56,7 +55,6 @@ function RemarkRow({ row, examTermId, options, lang, selected, onToggle }: { row
       setError(r.error);
       if (!r.error) {
         toast.success('Remark saved.');
-        router.refresh();
       }
     });
   return (
@@ -116,7 +114,6 @@ function RemarkRow({ row, examTermId, options, lang, selected, onToggle }: { row
                     if (!r.error) {
                       setText('');
                       toast.success('Remark cleared.');
-                      router.refresh();
                     }
                   })
                 }
@@ -156,7 +153,6 @@ export function RemarkSheet({ rows, examTermId, options, campusId }: { rows: She
       if (!r.error) {
         toast.success(`Remark applied to ${r.count ?? selected.length} students.`);
         setSelected([]);
-        router.refresh();
       }
     });
   const seed = () =>
@@ -268,7 +264,6 @@ export function RemarksRequiredToggle({ campusId, required }: { campusId: string
 }
 
 export function LibraryEntryForm({ campusId }: { campusId: string }) {
-  const router = useRouter();
   const [category, setCategory] = useState('general');
   const [textEn, setTextEn] = useState('');
   const [textUr, setTextUr] = useState('');
@@ -282,7 +277,6 @@ export function LibraryEntryForm({ campusId }: { campusId: string }) {
         setTextEn('');
         setTextUr('');
         toast.success('Added to the library.');
-        router.refresh();
       }
     });
   return (

@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { topUpWalletAction, checkCampaignCreditGuardAction } from './actions';
 import { formatDateTimePk, formatTimePk } from '@/lib/dates';
 import { formatPkr } from '@/lib/format-money';
@@ -62,7 +61,6 @@ export function WalletDesk({
   monthlySpend,
   role,
 }: WalletDeskProps) {
-  const router = useRouter();
   const [balancePaisa, setBalancePaisa] = useState(initialBalance);
   const [txnList, setTxnList] = useState(transactions);
   const [topUpAmount, setTopUpAmount] = useState('5000');
@@ -108,7 +106,6 @@ export function WalletDesk({
           text: `Wallet credited with ${formatPkr(amount * 100)}. New balance: ${formatPkr(newBalance, { paisa: 'always' })}`,
           type: 'success',
         });
-        router.refresh();
       } else {
         setNotice({ text: res.error || 'Failed to top up wallet', type: 'error' });
       }

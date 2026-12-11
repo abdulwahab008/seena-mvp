@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import { generateCensusSchema, type GenerateCensusInput } from '@/lib/validation/reports';
 import { buildCensusFile, fillXlsxTemplate, templateValues, type CensusCell, type FrameworkSpec } from '@/lib/census/output';
+import { unexpected } from '@/lib/observability/unexpected';
 
 export type GenerateCensusResult = { error: string | null; runId?: string; incomplete?: boolean };
 
@@ -13,7 +14,7 @@ function mapError(message: string): string {
   if (message.includes('CAMPUS_NOT_FOUND')) return 'That campus is not available to you.';
   if (message.includes('CENSUS_DATE_INVALID')) return 'The census date cannot be in the future.';
   if (message.includes('FRAMEWORK_UNKNOWN')) return 'That return format is not configured.';
-  return 'Could not generate the return. Please try again.';
+  return unexpected(message, 'compliance/census', 'Could not generate the return. Please try again.');
 }
 
 const cellsSchema = z.array(z.object({ metric: z.enum(['enrolment', 'enrolment_by_age']), dimension_key: z.record(z.string()), value: z.number() }));

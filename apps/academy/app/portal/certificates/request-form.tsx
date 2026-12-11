@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { submitCertificateRequest } from './actions';
 
@@ -21,7 +20,6 @@ export type PortalStrings = {
 const control = 'h-10 w-full rounded-md border bg-background px-2 text-sm';
 
 export function CertificateRequestForm({ kids, purposes, strings }: { kids: PortalChild[]; purposes: PortalPurpose[]; strings: PortalStrings }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [studentId, setStudentId] = useState(kids[0]?.id ?? '');
   const [purpose, setPurpose] = useState('');
@@ -37,7 +35,6 @@ export function CertificateRequestForm({ kids, purposes, strings }: { kids: Port
         setMessage({ kind: 'ok', text: strings.submitted });
         setPurpose('');
         setJustification('');
-        router.refresh();
       } else if (r.error === 'limit') setMessage({ kind: 'error', text: strings.limit });
       else if (r.error === 'invalid') setMessage({ kind: 'error', text: r.detail ?? strings.errChoose });
       else setMessage({ kind: 'error', text: strings.errNotFound });

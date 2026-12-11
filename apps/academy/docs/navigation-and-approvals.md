@@ -24,7 +24,7 @@ It is presentation only. A pinned or recent page that is no longer in the person
 
 A class teacher or subject teacher is no longer shown:
 
-- **Mark Review** (moderation, mark approval, break-glass unlocks). Each of those pages opens with "this is the exam office's" for a teacher. The item is now shown only to the roles those pages accept. A vice principal, who may raise an unlock but not moderate or approve, sees the item open on the unlocks page.
+- **Mark Review** (moderation, mark approval, emergency unlocks). Each of those pages opens with "this is the exam office's" for a teacher. The item is now shown only to the roles those pages accept. A vice principal, who may raise an unlock but not moderate or approve, sees the item open on the unlocks page.
 - **Consent.** The page shows nothing to roles outside its own list; the menu now uses the same list.
 - **Rooms, Subjects, School Timings, Subjects & Periods and Exam Terms.** These are set-up lists that a teacher can only read. The Timetable item now opens on the timetable itself for them.
 

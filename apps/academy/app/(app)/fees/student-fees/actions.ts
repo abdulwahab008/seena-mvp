@@ -4,13 +4,14 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { bulkFeePlanOverrideSchema, type BulkFeePlanOverrideInput } from '@/lib/validation/fees';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
 
 export type BulkFeeState = { error: string | null; note?: string };
 
 function feeError(message: string, fallback: string): BulkFeeState {
   if (message.includes('FORBIDDEN')) return { error: 'You do not have permission to make this change.' };
   if (message.includes('OVERRIDE_NOT_PENDING')) return { error: 'Some selected students have no change waiting for approval.' };
-  return { error: fallback };
+  return { error: unexpected(message, 'fees/student-fees', fallback) };
 }
 
 export async function changeStudentFees(input: BulkFeePlanOverrideInput): Promise<BulkFeeState> {

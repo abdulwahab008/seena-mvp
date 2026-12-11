@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
 
 export type RoleActionState = { error: string | null; holderCount?: number };
 
@@ -14,7 +15,7 @@ function rpcMessage(message: string, details?: string | null): string {
   if (message.includes('ROLE_IMMUTABLE')) return 'Built-in roles cannot be removed.';
   if (message.includes('ROLE_NOT_FOUND')) return 'That role no longer exists.';
   if (message.includes('FORBIDDEN')) return 'Only the owner or the principal can remove a role.';
-  return 'Could not remove the role. Please try again.';
+  return unexpected(message, 'roles', 'Could not remove the role. Please try again.');
 }
 
 export async function deleteRole(_prev: RoleActionState, formData: FormData): Promise<RoleActionState> {

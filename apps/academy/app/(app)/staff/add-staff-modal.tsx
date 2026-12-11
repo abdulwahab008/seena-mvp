@@ -162,7 +162,6 @@ export function AddStaffModal({
         setCreatedStaff(result.data ?? null);
         setDelivery(result.delivery && email ? { email, delivery: result.delivery } : null);
         setLoginSkipped(result.loginSkipped === true);
-        router.refresh();
         if (typeof window !== 'undefined') {
           window.dispatchEvent(
             new CustomEvent('staff-directory-updated', {

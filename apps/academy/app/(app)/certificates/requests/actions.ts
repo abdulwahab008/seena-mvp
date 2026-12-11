@@ -6,6 +6,7 @@ import { certificateRequestDecisionSchema, type CertificateRequestDecisionInput 
 import { supabaseServer } from '@/lib/supabase/server';
 import { kickMessageWorker } from '@/lib/comm/kick';
 import { renderAndStoreCertificate, type IssuedCertificate } from '@/lib/certificates/issue';
+import { unexpected } from '@/lib/observability/unexpected';
 
 /**
  * FR-T06: an officer decides a bonafide request.
@@ -28,7 +29,7 @@ function errorMessage(message: string): string {
   if (message.includes('REASON_REQUIRED')) return 'Say why the request is being rejected.';
   if (message.includes('ACADEMIC_SESSION_NOT_FOUND')) return 'This campus has no current academic session to number the certificate against.';
   if (message.includes('FORBIDDEN')) return 'You do not have permission to decide certificate requests.';
-  return 'Could not complete that.';
+  return unexpected(message, 'certificates/requests', 'Could not complete that.');
 }
 
 async function requestOrigin(): Promise<string | null> {

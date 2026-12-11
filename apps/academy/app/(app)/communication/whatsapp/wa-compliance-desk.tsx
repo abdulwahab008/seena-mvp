@@ -381,8 +381,8 @@ export function WhatsAppComplianceDesk({ initialData, testTools = false }: { ini
           <div className="flex flex-col sm:flex-row gap-3 justify-between items-center">
             <div className="relative w-full sm:w-72">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input aria-label="Search phone (MSISDN)"
-                placeholder="Search phone (MSISDN)..."
+              <Input aria-label="Search by phone number"
+                placeholder="Search by phone number..."
                 value={searchMsisdn}
                 onChange={(e) => setSearchMsisdn(e.target.value)}
                 className="pl-8 text-sm"
@@ -398,7 +398,7 @@ export function WhatsAppComplianceDesk({ initialData, testTools = false }: { ini
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b bg-muted/40 text-left font-medium text-muted-foreground">
-                    <th scope="col" className="p-3">Parent MSISDN</th>
+                    <th scope="col" className="p-3">Parent phone</th>
                     <th scope="col" className="p-3">Session Window Status</th>
                     <th scope="col" className="p-3">Window Opened At</th>
                     <th scope="col" className="p-3">Window Expires At</th>
@@ -712,7 +712,7 @@ export function WhatsAppComplianceDesk({ initialData, testTools = false }: { ini
             </CardHeader>
             <CardContent className="p-4 pt-0 space-y-4">
               <div>
-                <label htmlFor="sim-phone-input" className="text-xs font-medium">Recipient MSISDN (Phone)</label>
+                <label htmlFor="sim-phone-input" className="text-xs font-medium">Recipient phone number</label>
                 <Input
                   id="sim-phone-input"
                   data-testid="sim-phone-input"
@@ -941,8 +941,8 @@ export function WhatsAppComplianceDesk({ initialData, testTools = false }: { ini
       >
         <form onSubmit={handleSimulateInbound} className="space-y-4">
           <div>
-            <label className="text-xs font-medium">Parent MSISDN (Phone)</label>
-            <Input aria-label="Parent MSISDN (Phone)"
+            <label className="text-xs font-medium">Parent phone number</label>
+            <Input aria-label="Parent phone number"
               className="mt-1 font-mono text-sm"
               value={inboundPhone}
               onChange={(e) => setInboundPhone(e.target.value)}

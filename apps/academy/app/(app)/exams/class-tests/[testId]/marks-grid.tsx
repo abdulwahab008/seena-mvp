@@ -1,7 +1,6 @@
 'use client';
 
 import { useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -13,7 +12,6 @@ import { saveClassTestMarks, sendClassTestResults } from '../actions';
 export type MarkRow = { studentId: string; name: string; gr: string; marks: number | null; absent: boolean };
 
 export function MarksGrid({ testId, total, rows, resultsSent }: { testId: string; total: number; rows: MarkRow[]; resultsSent: boolean }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const schema = z.object({
     rows: z.array(z.object({ marks: z.string().refine((v) => v === '' || (Number(v) >= 0 && Number(v) <= total), `0 to ${total}`), absent: z.boolean() })),
@@ -36,7 +34,6 @@ export function MarksGrid({ testId, total, rows, resultsSent }: { testId: string
       const res = await saveClassTestMarks({ testId, rows: payload });
       if (res.error) return void toast.error(res.error);
       toast.success('Marks saved.');
-      router.refresh();
     }),
   );
   const send = () =>
@@ -44,7 +41,6 @@ export function MarksGrid({ testId, total, rows, resultsSent }: { testId: string
       const res = await sendClassTestResults(testId);
       if (res.error) return void toast.error(res.error);
       toast.success(`Queued ${res.queued} SMS${res.skipped ? `; ${res.skipped} had no parent phone` : ''}.`);
-      router.refresh();
     });
 
   return (

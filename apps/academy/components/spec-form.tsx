@@ -43,7 +43,6 @@ export function SpecForm({
   resetOnSuccess?: boolean;
   columns?: 1 | 2 | 3 | 4;
 }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [nonce, setNonce] = useState(0);
@@ -64,7 +63,8 @@ export function SpecForm({
       if (!r.error) {
         toast.success(r.message ?? 'Saved.');
         if (resetOnSuccess) setNonce((n) => n + 1);
-        router.refresh();
+        // No router.refresh() here: the action refreshes its own page (revalidatePath), and the fresh
+        // page comes back with the action's answer. See docs/architecture.md, "One save, one call".
       }
     });
   };

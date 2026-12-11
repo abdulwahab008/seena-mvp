@@ -370,7 +370,7 @@ export const NAV_SECTIONS: NavSection[] = [
         tabs: [
           { href: '/exams/moderation', label: 'Moderation', roles: EXAM_OFFICE },
           { href: '/exams/approvals', label: 'Mark Approval', roles: EXAM_OFFICE },
-          { href: '/exams/unlocks', label: 'Break-Glass Unlocks', roles: MARK_UNLOCK_ROLES },
+          { href: '/exams/unlocks', label: 'Emergency unlocks', roles: MARK_UNLOCK_ROLES },
         ],
       },
     ]),
@@ -579,7 +579,7 @@ export const NAV_SECTIONS: NavSection[] = [
         tabs: [
           { href: '/communication/sms-gateway', label: 'SMS Gateway', roles: OWNERS },
           { href: '/communication/wallet', label: 'Credit & Wallet', roles: [...LEADERSHIP, 'admissions_officer', 'receptionist'] },
-          { href: '/communication/fallback-chains', label: 'Fallback Chains', roles: [...LEADERSHIP, 'admissions_officer', 'receptionist'] },
+          { href: '/communication/fallback-chains', label: 'Backup channels', roles: [...LEADERSHIP, 'admissions_officer', 'receptionist'] },
           { href: '/communication/whatsapp', label: 'WhatsApp Compliance', roles: [...LEADERSHIP, 'admissions_officer', 'receptionist'] },
           { href: '/communication/opt-outs', label: 'Opt-Outs', roles: [...LEADERSHIP, 'admissions_officer', 'receptionist'] },
         ],

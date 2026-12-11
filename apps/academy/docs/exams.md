@@ -43,7 +43,7 @@ Once marks exist, changing the paper would change what those marks mean, so:
 | What is tried | What happens |
 |---|---|
 | Saving the same set-up again | Nothing changes; no error. |
-| Any change after a section's marks are approved | Refused. Unlock the marks first (Marks, break-glass unlock). |
+| Any change after a section's marks are approved | Refused. Unlock the marks first (Mark Review, Emergency unlocks; the database's messages call this a "break-glass" unlock). |
 | Removing a part that has marks entered | Refused. Clear those marks first. |
 | Lowering a maximum below a mark already entered | Refused; the message names the highest mark entered. |
 | Deleting a paper with approved marks | Refused. |

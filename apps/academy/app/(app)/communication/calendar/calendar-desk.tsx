@@ -13,7 +13,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { formatTimePk, formatDatePk, toPkDate } from '@/lib/dates';
+import { formatTimePk, formatDatePk, toPkDate, toPkDateTimeInput } from '@/lib/dates';
+import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
 
 interface CampusItem {
@@ -108,8 +109,9 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
         description: description || undefined,
         campus_id: campusId || null,
         event_type: eventType,
-        starts_at: startsAt,
-        ends_at: endsAt || startsAt,
+        // An all-day event is saved from the start of its first day to the start of its last.
+        starts_at: isAllDay && startsAt ? `${startsAt.slice(0, 10)}T00:00` : startsAt,
+        ends_at: isAllDay && (endsAt || startsAt) ? `${(endsAt || startsAt).slice(0, 10)}T00:00` : endsAt || startsAt,
         is_all_day: isAllDay,
         hijri_label: hijriLabel || undefined,
       };
@@ -131,6 +133,7 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
         setDescription('');
         setStartsAt('');
         setEndsAt('');
+        setIsAllDay(true);
         setHijriLabel('');
       }
     } catch (err: any) {
@@ -426,8 +429,9 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
                             setSelectedEventForOverride(ev);
                             setOverrideCampusId(ev.campus_id);
                             setOverrideTitle(ev.title);
-                            setOverrideStartsAt(ev.starts_at.slice(0, 16));
-                            setOverrideEndsAt(ev.ends_at.slice(0, 16));
+                            // The fields show school (Pakistan) time, the same time the list shows.
+                            setOverrideStartsAt(toPkDateTimeInput(ev.starts_at));
+                            setOverrideEndsAt(toPkDateTimeInput(ev.ends_at));
                           }}
                           className="text-xs"
                         >
@@ -508,24 +512,31 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
                 </div>
               </div>
 
+              <div className="flex items-center gap-2">
+                <Checkbox id="event-all-day" checked={isAllDay} onCheckedChange={setIsAllDay} />
+                <Label htmlFor="event-all-day">All day</Label>
+                {!isAllDay && <span className="text-xs text-muted-foreground">Times are Pakistan time.</span>}
+              </div>
+
+              {/* All day: dates only. Otherwise a date and a time. The date typed so far is kept when the box is ticked or cleared. */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <Label htmlFor="event-starts-at">Starts At *</Label>
+                  <Label htmlFor="event-starts-at">{isAllDay ? 'First day *' : 'Starts at *'}</Label>
                   <Input
                     id="event-starts-at"
-                    type="datetime-local"
-                    value={startsAt}
-                    onChange={(e) => setStartsAt(e.target.value)}
+                    type={isAllDay ? 'date' : 'datetime-local'}
+                    value={isAllDay ? startsAt.slice(0, 10) : startsAt}
+                    onChange={(e) => setStartsAt(isAllDay && e.target.value ? `${e.target.value}T00:00` : e.target.value)}
                     className="mt-1 text-sm"
                   />
                 </div>
                 <div>
-                  <Label htmlFor="event-ends-at">Ends At *</Label>
+                  <Label htmlFor="event-ends-at">{isAllDay ? 'Last day' : 'Ends at *'}</Label>
                   <Input
                     id="event-ends-at"
-                    type="datetime-local"
-                    value={endsAt}
-                    onChange={(e) => setEndsAt(e.target.value)}
+                    type={isAllDay ? 'date' : 'datetime-local'}
+                    value={isAllDay ? endsAt.slice(0, 10) : endsAt}
+                    onChange={(e) => setEndsAt(isAllDay && e.target.value ? `${e.target.value}T00:00` : e.target.value)}
                     className="mt-1 text-sm"
                   />
                 </div>

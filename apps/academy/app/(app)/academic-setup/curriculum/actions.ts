@@ -6,6 +6,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { saveSubject } from '../subjects/actions';
 import { NATIONAL_STAGES, nationalStageOf, subjectKey } from '@/lib/subject-templates';
 import { stageNameSchema, stageSubjectsSchema, type StageSubjectsInput } from '@/lib/validation/academic-setup';
+import { unexpected } from '@/lib/observability/unexpected';
 
 export type UpsertClassSubjectState = { error: string | null };
 
@@ -19,7 +20,7 @@ function classSubjectError(message: string): string {
   if (message.includes('CLASS_LEVEL_NOT_FOUND')) return 'This class could not be found.';
   if (message.includes('SUBJECT_NOT_FOUND')) return 'This subject could not be found.';
   if (message.includes('STREAM_NOT_FOUND')) return 'This stream could not be found.';
-  return 'Could not save the subject mapping.';
+  return unexpected(message, 'academic-setup/curriculum', 'Could not save the subject mapping.');
 }
 
 export async function upsertClassSubject(_prev: UpsertClassSubjectState, formData: FormData): Promise<UpsertClassSubjectState> {
@@ -283,7 +284,7 @@ function stageError(message: string): string {
   if (message.includes('SUBJECT_REPEATED')) return 'A subject is listed twice.';
   if (message.includes('PERIODS_INVALID')) return 'Periods a week must be between 1 and 12.';
   if (message.includes('FORBIDDEN')) return 'Only the owner or principal can change stages.';
-  return 'Could not save. Try again.';
+  return unexpected(message, 'academic-setup/curriculum', 'Could not save. Try again.');
 }
 
 const done = (error: { message: string } | null) => {

@@ -1,7 +1,6 @@
 'use client';
 
 import { useRef, useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { uploadBrandingAsset, setTenantTheme } from './actions';
 import { BRANDING_ASSET_TYPES, BRANDING_MIN_WIDTH_PX } from '@/lib/validation/school';
@@ -37,7 +36,6 @@ function measureImage(file: File): Promise<{ width: number; height: number }> {
 }
 
 function Slot({ type, asset, campusId }: { type: AssetType; asset: AssetRow | undefined; campusId: string | null }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -59,7 +57,6 @@ function Slot({ type, asset, campusId }: { type: AssetType; asset: AssetRow | un
       if (inputRef.current) inputRef.current.value = '';
       if (r.error) return void toast.error(r.error);
       toast.success('Picture uploaded.');
-      router.refresh();
     });
 
   return (

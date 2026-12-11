@@ -1,7 +1,6 @@
 'use client';
 
 import { useRef, useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -16,7 +15,6 @@ type FormValues = z.infer<ReturnType<typeof schemaFor>>;
 const MAX_BYTES = 5 * 1024 * 1024;
 
 export function SubmitForm({ homeworkId, enrolmentId, locked, lang }: { homeworkId: string; enrolmentId: string; locked: boolean; lang: Lang }) {
-  const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<SubmitResult | null>(null);
@@ -41,7 +39,6 @@ export function SubmitForm({ homeworkId, enrolmentId, locked, lang }: { homework
         toast.success(t(lang, 'hw.form.submitted'));
         form.reset({ text: '' });
         if (fileRef.current) fileRef.current.value = '';
-        router.refresh();
       }
     }),
   );

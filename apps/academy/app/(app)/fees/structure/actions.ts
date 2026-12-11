@@ -9,6 +9,7 @@ import {
   publishStructureSchema,
 } from '@/lib/validation/fees';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
 
 export type ActionState = { error: string | null; note?: string };
 
@@ -35,7 +36,7 @@ const toMask = (months: number[]) => months.reduce((mask, m) => mask | (1 << m),
 function lineError(message: string, fallback: string): ActionState {
   if (message.includes('STRUCTURE_NOT_DRAFT')) return { error: 'Only a draft structure can be changed. Create the next version to revise a published one.' };
   if (message.includes('FORBIDDEN')) return { error: 'You do not have permission to edit fee structures.' };
-  return { error: fallback };
+  return { error: unexpected(message, 'fees/structure', fallback) };
 }
 
 // FR-K02: set one fee head for a range of classes (From..To in class order). Classes that already have

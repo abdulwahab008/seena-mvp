@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { updateStudentDetails } from '../actions';
 import { Button } from '@/components/ui/button';
@@ -36,7 +35,6 @@ export function EditStudentControl({ student, options }: { student: EditableStud
     { name: 'regionId', label: 'Region or area', value: student.region_id, options: options.region },
     { name: 'previousSchoolId', label: 'Previous school', value: student.previous_school_id, options: options.school },
   ];
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -78,7 +76,6 @@ export function EditStudentControl({ student, options }: { student: EditableStud
                 else {
                   toast.success('Student details saved.');
                   setOpen(false);
-                  router.refresh();
                 }
               });
             }}

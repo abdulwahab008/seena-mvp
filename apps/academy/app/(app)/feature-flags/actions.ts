@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
 
 // Called from the platform console (app/platform/schools/[tenantId]/modules). The database refuses
 // everyone who is not a platform admin, whatever their role inside a school.
@@ -13,7 +14,7 @@ function rpcMessage(message: string): string {
   if (message.includes('FEATURE_UNKNOWN')) return 'That feature is not in the catalogue.';
   if (message.includes('PLAN_UNKNOWN')) return 'That plan does not exist.';
   if (message.includes('TENANT_NOT_FOUND')) return 'That school does not exist.';
-  return 'Could not change the module.';
+  return unexpected(message, 'feature-flags', 'Could not change the module.');
 }
 
 export async function setFeature(_prev: FlagActionState, formData: FormData): Promise<FlagActionState> {

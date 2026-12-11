@@ -45,6 +45,7 @@ export async function updateRoom(values: Record<string, string>): Promise<Action
   const { error } = await supabase.rpc('update_hostel_room', { p_room_id: p.data.roomId, p_bed_count: p.data.bedCount, p_room_type: p.data.roomType, p_status: p.data.status });
   if (error) return { error: rpcError(error.message, MESSAGES) };
   revalidatePath('/hostel');
+  revalidatePath('/hostel/blocks/[blockId]', 'page');
   return { error: null, message: 'Room updated.' };
 }
 
@@ -55,5 +56,6 @@ export async function addRoom(values: Record<string, string>): Promise<ActionRes
   const { error } = await supabase.rpc('add_hostel_room', { p_block_id: p.data.blockId, p_room_no: p.data.roomNo, p_bed_count: p.data.bedCount, p_room_type: p.data.roomType, p_floor: p.data.floor });
   if (error) return { error: rpcError(error.message, MESSAGES) };
   revalidatePath('/hostel');
+  revalidatePath('/hostel/blocks/[blockId]', 'page');
   return { error: null, message: 'Room added.' };
 }

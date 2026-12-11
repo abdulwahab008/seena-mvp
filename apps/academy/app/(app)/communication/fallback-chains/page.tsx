@@ -3,7 +3,7 @@ import { showTestTools } from '@/lib/test-tools';
 import { FallbackChainsDesk } from './fallback-chains-desk';
 
 export const metadata = {
-  title: 'Channel Fallback Chains',
+  title: 'Backup channels',
   description: 'Multi-channel fallback routing, delivery timeout escalation, and opt-out suppression.',
 };
 

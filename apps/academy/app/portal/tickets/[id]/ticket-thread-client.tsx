@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { addTicketMessageAction, reopenTicketAction } from '../actions';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -16,7 +15,6 @@ interface TicketThreadClientProps {
 }
 
 export function TicketThreadClient({ ticketId, status, resolvedAt, lang }: TicketThreadClientProps) {
-  const router = useRouter();
   const [replyBody, setReplyBody] = useState('');
   const [replyLoading, setReplyLoading] = useState(false);
   const [replyError, setReplyError] = useState<string | null>(null);
@@ -51,7 +49,6 @@ export function TicketThreadClient({ ticketId, status, resolvedAt, lang }: Ticke
       setReplyError(res.error);
     } else {
       setReplyBody('');
-      router.refresh();
     }
   }
 
@@ -74,7 +71,6 @@ export function TicketThreadClient({ ticketId, status, resolvedAt, lang }: Ticke
     } else {
       setShowReopenForm(false);
       setReopenReason('');
-      router.refresh();
     }
   }
 

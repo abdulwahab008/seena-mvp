@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { createTicketAction } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -25,7 +24,6 @@ interface NewTicketDialogProps {
 }
 
 export function NewTicketDialog({ campusId, students, lang }: NewTicketDialogProps) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -56,7 +54,6 @@ export function NewTicketDialog({ campusId, students, lang }: NewTicketDialogPro
       setOpen(false);
       setSubject('');
       setDescription('');
-      router.refresh();
     }
   }
 

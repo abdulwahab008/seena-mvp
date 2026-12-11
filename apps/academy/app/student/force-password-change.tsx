@@ -1,7 +1,6 @@
 'use client';
 
 import { useActionState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
 import { changeStudentPasswordAction, PasswordChangeState } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,7 +13,6 @@ const initialState: PasswordChangeState = {
 };
 
 export function ForcePasswordChange({ studentName }: { studentName?: string }) {
-  const router = useRouter();
   const [state, formAction, isPending] = useActionState(changeStudentPasswordAction, initialState);
 
   useEffect(() => {

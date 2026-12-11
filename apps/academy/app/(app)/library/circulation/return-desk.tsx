@@ -1,7 +1,6 @@
 'use client';
 
 import { useRef, useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { formatPkrCompact } from '@/lib/format-money';
 import { returnCopy, type ReturnResult } from './actions';
 import { Button } from '@/components/ui/button';
@@ -15,7 +14,6 @@ const AFTERMATH: Record<string, string> = {
 };
 
 export function ReturnDesk() {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [barcode, setBarcode] = useState('');
   const [condition, setCondition] = useState<'good' | 'damaged'>('good');
@@ -34,7 +32,6 @@ export function ReturnDesk() {
             if (!r.error) {
               setBarcode('');
               setCondition('good');
-              router.refresh();
             }
             ref.current?.focus();
           });

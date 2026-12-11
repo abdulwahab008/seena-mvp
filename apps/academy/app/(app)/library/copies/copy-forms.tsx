@@ -15,7 +15,6 @@ import { Label } from '@/components/ui/label';
 type Campus = { id: string; name: string };
 
 export function RegisterCopyForm({ titleId, campuses, lastAccession }: { titleId: string; campuses: Campus[]; lastAccession: string | null }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const form = useForm<LibraryCopyInput>({
@@ -29,7 +28,6 @@ export function RegisterCopyForm({ titleId, campuses, lastAccession }: { titleId
       if (!r.error) {
         toast.success('Copy registered.');
         form.reset({ ...v, accessionNo: nextAccessionNo(v.accessionNo), barcode: '' });
-        router.refresh();
       }
     }),
   );
@@ -72,7 +70,6 @@ export function RegisterCopyForm({ titleId, campuses, lastAccession }: { titleId
 }
 
 export function ImportCopiesForm({ campuses }: { campuses: Campus[] }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [campusId, setCampusId] = useState(campuses[0]?.id ?? '');
   const [report, setReport] = useState<ImportReport | null>(null);
@@ -92,7 +89,6 @@ export function ImportCopiesForm({ campuses }: { campuses: Campus[] }) {
           setReport(r);
           if (r.ok) {
             toast.success(`${r.imported} copies imported.`);
-            router.refresh();
           }
         });
       }}

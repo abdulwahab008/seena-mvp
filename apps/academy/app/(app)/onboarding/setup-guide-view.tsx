@@ -2,7 +2,6 @@
 
 import Link from '@/components/app-link';
 import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { ArrowRight, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -15,7 +14,6 @@ export type PresetOption = { code: string; label: string };
 type ClassContext = { tenantId: string; campusId: string; sessionId: string; presets: PresetOption[] } | null;
 
 function QuickClasses({ ctx }: { ctx: NonNullable<ClassContext> }) {
-  const router = useRouter();
   const [code, setCode] = useState(ctx.presets[0]?.code ?? '');
   const [pending, startTransition] = useTransition();
   const apply = () =>
@@ -23,7 +21,6 @@ function QuickClasses({ ctx }: { ctx: NonNullable<ClassContext> }) {
       const r = await applyClassPreset(ctx.tenantId, ctx.campusId, ctx.sessionId, code, { error: null }, new FormData());
       if (r.error) return void toast.error(r.error);
       toast.success('Classes added, each with section A.');
-      router.refresh();
     });
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -48,7 +45,6 @@ function QuickClasses({ ctx }: { ctx: NonNullable<ClassContext> }) {
 }
 
 function ConfirmButton({ step }: { step: SetupStep }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   return (
     <Button
@@ -60,7 +56,6 @@ function ConfirmButton({ step }: { step: SetupStep }) {
         startTransition(async () => {
           const r = await markOnboardingStep(step.confirmKey!, 'done', { error: null }, new FormData());
           if (r.error) return void toast.error(r.error);
-          router.refresh();
         })
       }
     >

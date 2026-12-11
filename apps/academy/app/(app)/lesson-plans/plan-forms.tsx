@@ -15,7 +15,6 @@ export type TopicGroup = { unitId: string; unitTitle: string; topics: { id: stri
 export type ExistingPlan = { id: string; objectives: string | null; resources: string | null; topicIds: string[] };
 
 export function PlanForm({ sectionId, subjectId, weekStart, groups, plan }: { sectionId: string; subjectId: string; weekStart: string; groups: TopicGroup[]; plan?: ExistingPlan }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const form = useForm<LessonPlanInput>({ resolver: zodResolver(lessonPlanSchema), defaultValues: { sectionId, subjectId, weekStart, objectives: plan?.objectives ?? '', resources: plan?.resources ?? '', topicIds: plan?.topicIds ?? [] } });
@@ -25,7 +24,6 @@ export function PlanForm({ sectionId, subjectId, weekStart, groups, plan }: { se
       setError(r.error);
       if (!r.error) {
         toast.success('Lesson plan saved.');
-        router.refresh();
       }
     }),
   );

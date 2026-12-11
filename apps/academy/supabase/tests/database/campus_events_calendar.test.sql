@@ -252,8 +252,8 @@ values (
   :'campus_1_id',
   'Past Unscheduled Holiday',
   'holiday',
-  (:'past_date'::text || ' 00:00:00+00')::timestamptz,
-  (:'past_date'::text || ' 23:59:59+00')::timestamptz,
+  (:'past_date'::text || ' 00:00:00+05')::timestamptz,
+  (:'past_date'::text || ' 23:59:59+05')::timestamptz,
   true
 )
 returning id as past_event_id \gset

@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
 
 /**
  * FR-I09. exam_seat_allocation has a SELECT policy and no write policy: a plan
@@ -20,7 +21,7 @@ function seatingError(message: string, details?: string | null): string {
   if (message.includes('HALL_SEATS_IN_USE')) return 'Seats that are allocated cannot be removed.';
   if (message.includes('SEAT_NOT_FOUND')) return 'That seat does not exist in the hall.';
   if (message.includes('FORBIDDEN')) return 'You do not have permission to do that.';
-  return 'Could not complete that action.';
+  return unexpected(message, 'exams/seating', 'Could not complete that action.');
 }
 
 export type GenerateResult = { error: string | null; seated?: number; violations?: number };

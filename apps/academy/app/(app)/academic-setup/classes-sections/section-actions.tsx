@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -27,7 +26,6 @@ export function SectionActions({
   className: string;
   rooms: { id: string; code: string; name: string }[];
 }) {
-  const router = useRouter();
   const [setup, setSetup] = useState<Setup | null>(null);
   const [renaming, setRenaming] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -48,7 +46,6 @@ export function SectionActions({
       if (r.error) return void toast.error(r.error);
       toast.success(`Section renamed to ${v.name.trim().toUpperCase()}.`);
       setRenaming(false);
-      router.refresh();
     }),
   );
 
@@ -63,7 +60,6 @@ export function SectionActions({
       if (r.error) return void toast.error(r.error);
       toast.success(`Section ${section.name} saved.`);
       setSetup(null);
-      router.refresh();
     });
 
   const onDelete = () =>
@@ -72,7 +68,6 @@ export function SectionActions({
       setDeleting(false);
       if (r.error) return void toast.error(r.error);
       toast.success(`Section ${section.name} deleted.`);
-      router.refresh();
     });
 
   return (

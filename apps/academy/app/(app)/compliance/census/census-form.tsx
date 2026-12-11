@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { generateCensusReturn } from './actions';
 import { Button } from '@/components/ui/button';
@@ -12,7 +11,6 @@ import { DatePicker } from '@/components/ui/date-picker';
 export type Option = { value: string; label: string };
 
 export function CensusForm({ campuses, frameworks }: { campuses: Option[]; frameworks: Option[] }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [campusId, setCampusId] = useState(campuses[0]?.value ?? '');
@@ -26,7 +24,6 @@ export function CensusForm({ campuses, frameworks }: { campuses: Option[]; frame
       if (r.error) setError(r.error);
       else {
         toast.success(r.incomplete ? 'Return generated, but flagged incomplete: some students have no usable birth date.' : 'Return generated.');
-        router.refresh();
       }
     });
   return (

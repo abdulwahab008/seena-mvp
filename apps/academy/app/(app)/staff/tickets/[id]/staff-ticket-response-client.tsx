@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { addTicketMessageAction, resolveTicketAction } from '@/app/portal/tickets/actions';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -16,7 +15,6 @@ interface StaffTicketResponseClientProps {
 }
 
 export function StaffTicketResponseClient({ ticketId, status }: StaffTicketResponseClientProps) {
-  const router = useRouter();
 
   // Reply form state
   const [replyBody, setReplyBody] = useState('');
@@ -52,7 +50,6 @@ export function StaffTicketResponseClient({ ticketId, status }: StaffTicketRespo
     } else {
       setReplyBody('');
       setIsInternal(false);
-      router.refresh();
     }
   }
 
@@ -73,7 +70,6 @@ export function StaffTicketResponseClient({ ticketId, status }: StaffTicketRespo
     } else {
       setResolveOpen(false);
       setResolutionNote('');
-      router.refresh();
     }
   }
 

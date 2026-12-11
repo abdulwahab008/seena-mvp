@@ -104,9 +104,9 @@ select is((public.register_day_info(:'section_id'::uuid, :'today'::date) ->> 'we
 reset role;
 update public.campus set working_days = '{1,2,3,4,5,6,7}' where id = :'campus_id';
 
--- A holiday entered on the school calendar (the screen stores the typed date and time as they are).
+-- A holiday entered on the school calendar (the screen saves the typed date and time as Pakistan time).
 insert into public.campus_event (tenant_id, campus_id, title, event_type, starts_at, ends_at)
-values (:'tenant_id', :'campus_id', 'Founders Day', 'holiday', (:'today' || ' 00:00+00')::timestamptz, (:'today' || ' 23:59+00')::timestamptz)
+values (:'tenant_id', :'campus_id', 'Founders Day', 'holiday', (:'today' || ' 00:00+05')::timestamptz, (:'today' || ' 23:59+05')::timestamptz)
 returning id as event_id \gset
 set local role authenticated;
 select set_config('request.jwt.claims', :'teacher_claims', true);

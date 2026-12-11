@@ -28,7 +28,6 @@ export type ExceptionRow = {
 const pkr = (paisa: number | null) => formatPkr(paisa, { paisa: 'always' });
 
 function ExceptionCard({ importId, row }: { importId: string; row: ExceptionRow }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const form = useForm<ResolveBankExceptionInput>({
@@ -44,7 +43,6 @@ function ExceptionCard({ importId, row }: { importId: string; row: ExceptionRow 
         if (result.error) setError(result.error);
         else {
           toast.success(action === 'post' ? 'Payment posted.' : 'Line dismissed.');
-          router.refresh();
         }
       });
     })();

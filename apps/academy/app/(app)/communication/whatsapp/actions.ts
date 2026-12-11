@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { testToolsMessage, testToolsRefusal } from '@/lib/test-tools';
+import { DEFAULT_SENDER_MASK } from '@/lib/brand';
 
 export type WaTemplateStatus = 'APPROVED' | 'PENDING' | 'REJECTED' | 'PAUSED';
 export type WaTemplateCategory = 'UTILITY' | 'MARKETING' | 'AUTHENTICATION' | 'SERVICE';
@@ -362,7 +363,7 @@ export async function testWhatsAppDispatch(input: {
         channel: 'whatsapp',
         recipient_phone: cleanPhone,
         recipient_type: 'guardian',
-        sender_id: 'SEENA_WA',
+        sender_id: `${DEFAULT_SENDER_MASK}_WA`,
         body: input.body || 'Simulated dispatch test message',
         is_freeform: input.isFreeform,
         wa_template_id: !input.isFreeform && input.templateId ? input.templateId : null,

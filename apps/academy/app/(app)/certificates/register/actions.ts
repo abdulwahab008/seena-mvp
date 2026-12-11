@@ -10,6 +10,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { BATCH_RENDER_TIMEOUT_MS, RendererUnavailableError, renderPdf } from '@/lib/pdf/render';
 import { buildRegisterHtml, registerDate } from '@/lib/certificates/register-html';
 import { CERTIFICATE_TYPE_LABELS, readRegister } from '@/lib/certificates/register-query';
+import { unexpected } from '@/lib/observability/unexpected';
 
 /**
  * FR-T08: the two annotations a bound register allows, and the export.
@@ -47,7 +48,7 @@ function actionErrorMessage(message: string): string {
     return 'The register is append-only — that entry cannot be changed.';
   }
   if (message.includes('FORBIDDEN')) return 'Only a Principal, Owner or Super Admin can cancel a certificate.';
-  return 'Could not update the register.';
+  return unexpected(message, 'certificates/register', 'Could not update the register.');
 }
 
 export async function cancelCertificate(formData: FormData): Promise<RegisterActionState> {

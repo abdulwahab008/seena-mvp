@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { bankQuestionSchema, type BankQuestionInput } from '@/lib/validation/exams';
+import { unexpected } from '@/lib/observability/unexpected';
 
 const PATH = '/exams/question-bank';
 type Result = { error: string | null };
@@ -14,7 +15,7 @@ function bankError(message: string): string {
   if (message.includes('CHAPTER_REQUIRED')) return 'Enter the chapter.';
   if (message.includes('FORBIDDEN')) return 'You can add questions only for subjects you teach.';
   if (message.includes('NOT_FOUND')) return 'That class subject or question was not found.';
-  return 'Could not save the question.';
+  return unexpected(message, 'exams/question-bank', 'Could not save the question.');
 }
 
 export async function addBankQuestion(input: BankQuestionInput): Promise<Result> {

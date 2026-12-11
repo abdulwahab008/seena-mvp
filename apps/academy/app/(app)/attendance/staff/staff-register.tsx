@@ -35,7 +35,6 @@ export function StaffAttendanceDate({ date, max }: { date: string; max: string }
 }
 
 export function StaffRegister({ campusId, date, staff, savedCount }: { campusId: string; date: string; staff: StaffMark[]; savedCount: number }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const { register, handleSubmit, setValue, watch } = useForm<Values>({
     resolver: zodResolver(schema),
@@ -51,7 +50,6 @@ export function StaffRegister({ campusId, date, staff, savedCount }: { campusId:
       const res = await saveStaffAttendance({ campusId, date, rows });
       if (res.error) return void toast.error(res.error);
       toast.success(res.locked ? `Saved ${res.written}. ${res.locked} on approved leave were left as leave.` : `Saved attendance for ${res.written} staff.`);
-      router.refresh();
     }),
   );
 

@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { pickActiveCampus, pickSessionForCampus } from '@/lib/campus-context';
 import { OPENING_BALANCE_MESSAGES, parseOpeningBalances, type OpeningBalanceProblem, type OpeningBalanceRow } from '@/lib/opening-balance-import';
+import { unexpected } from '@/lib/observability/unexpected';
 
 const MAX_FILE_SIZE = 2 * 1024 * 1024;
 const asOfSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Pick the switch-over date.');
@@ -25,7 +26,7 @@ async function campusAndSession() {
 
 function rpcError(message: string): string {
   if (message.includes('FORBIDDEN')) return 'Only the owner or accountant can bring fee balances over.';
-  return 'Could not check the balances. Try again.';
+  return unexpected(message, 'fees/opening-balances', 'Could not check the balances. Try again.');
 }
 
 /** Reads the file and checks every row against the students enrolled now. Saves nothing. */

@@ -96,6 +96,7 @@ export default async function AttendanceRegisterPage({ searchParams }: { searchP
           isAdmin={canLock}
           initialSectionId={sections.some((s) => s.id === sp.section) ? sp.section : undefined}
           initialDate={sp.date && /^\d{4}-\d{2}-\d{2}$/.test(sp.date) ? sp.date : undefined}
+          userId={user!.id}
         />
       )}
     </div>

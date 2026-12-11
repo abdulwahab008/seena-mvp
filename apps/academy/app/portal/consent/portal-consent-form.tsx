@@ -1,7 +1,6 @@
 'use client';
 
 import Link from '@/components/app-link';
-import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
 import { toast } from 'sonner';
 import { recordPortalConsent } from './actions';
@@ -36,7 +35,6 @@ export function PortalConsentForm({
   purposes: PortalPurpose[];
   lang: Lang;
 }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
 
   const submit = (purposeCode: string, decision: 'granted' | 'denied' | 'withdrawn') => {
@@ -54,7 +52,6 @@ export function PortalConsentForm({
         return;
       }
       toast.success(t(lang, 'consent.recorded'));
-      router.refresh();
     });
   };
 

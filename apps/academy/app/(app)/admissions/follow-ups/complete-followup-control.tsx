@@ -1,14 +1,12 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { completeFollowup } from '../enquiries/actions';
 import { FOLLOWUP_OUTCOME_LABEL } from '@/lib/validation/admissions';
 import { Button } from '@/components/ui/button';
 
 export function CompleteFollowupControl({ followupId, enquiryNo }: { followupId: string; enquiryNo: string }) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   if (!open) {
@@ -26,7 +24,6 @@ export function CompleteFollowupControl({ followupId, enquiryNo }: { followupId:
       if (r.error) toast.error(r.error);
       else {
         toast.success('Follow-up done.');
-        router.refresh();
       }
     });
   };

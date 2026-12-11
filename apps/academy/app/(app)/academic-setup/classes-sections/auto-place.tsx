@@ -1,13 +1,11 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { autoPlaceStudents } from './actions';
 
 export function AutoPlace({ sessionId, classes, students }: { sessionId: string; classes: { id: string; name: string }[]; students: { id: string; name: string; gr: string }[] }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [classId, setClassId] = useState('');
   const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -26,7 +24,6 @@ export function AutoPlace({ sessionId, classes, students }: { sessionId: string;
       if (!r.error) {
         toast.success(r.message);
         setPicked(new Set());
-        router.refresh();
       }
     });
   return (

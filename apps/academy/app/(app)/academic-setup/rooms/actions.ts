@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { createRoomSchema } from '@/lib/validation/academic-setup';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
 
 export type ActionState = { error: string | null };
 
@@ -11,7 +12,7 @@ export type ActionState = { error: string | null };
 // ROOM_CODE_DUPLICATE) — this action only shapes the client-facing error.
 function roomErrorText(message: string): string {
   if (message.includes('FORBIDDEN')) return 'You do not have permission to create rooms.';
-  return 'Could not create the rooms. Try again.';
+  return unexpected(message, 'academic-setup/rooms', 'Could not create the rooms. Try again.');
 }
 
 export async function createRoom(campusId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {

@@ -10,7 +10,7 @@
     "dev": "next dev --port 3011",
     "build": "next build",
     "start": "next start --port 3011",
-    "lint": "eslint . --max-warnings=256",
+    "lint": "eslint . --max-warnings=254",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "next build && playwright test",

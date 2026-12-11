@@ -2,12 +2,14 @@
 
 import { supabaseServer } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
+import { pkDateTimeInputToIso } from '@/lib/dates';
 
 export interface CampusEventInput {
   title: string;
   description?: string;
   campus_id?: string | null; // null = tenant-wide
   event_type: 'holiday' | 'exam' | 'ptm' | 'sports' | 'cultural' | 'academic' | 'other';
+  /** As the date-and-time field holds it ("2026-12-15T09:00"): Pakistan time, no zone. */
   starts_at: string;
   ends_at: string;
   is_all_day?: boolean;
@@ -64,12 +66,20 @@ export async function createCampusEventAction(payload: CampusEventInput) {
     return { success: false, error: 'Start and end dates are required.' };
   }
 
-  if (new Date(payload.ends_at) < new Date(payload.starts_at)) {
+  // Audit CAL-01: the typed date and time are school (Pakistan) time. Sent on as typed, the
+  // database read them as UTC and every screen showed the event five hours late.
+  const startsAt = pkDateTimeInputToIso(payload.starts_at);
+  const endsAt = pkDateTimeInputToIso(payload.ends_at);
+  if (!startsAt || !endsAt) {
+    return { success: false, error: 'Choose the start and end from the date fields.' };
+  }
+
+  if (endsAt < startsAt) {
     return { success: false, error: 'End date cannot be earlier than start date.' };
   }
 
   // AC 4: Check if retroactive holiday
-  const isPast = new Date(payload.starts_at) < new Date();
+  const isPast = new Date(startsAt) < new Date();
   const isRetroactiveHoliday = isPast && payload.event_type === 'holiday';
 
   // Get current user auth
@@ -91,8 +101,8 @@ export async function createCampusEventAction(payload: CampusEventInput) {
     title: payload.title.trim(),
     description: payload.description?.trim() || null,
     event_type: payload.event_type,
-    starts_at: payload.starts_at,
-    ends_at: payload.ends_at,
+    starts_at: startsAt,
+    ends_at: endsAt,
     is_all_day: payload.is_all_day ?? true,
     hijri_label: payload.hijri_label?.trim() || null,
     created_by: userId || null,
@@ -126,6 +136,16 @@ export async function createCampusEventOverrideAction(payload: CampusEventOverri
     return { success: false, error: 'Event ID and Campus ID are required.' };
   }
 
+  // Typed times are Pakistan time here too (audit CAL-01). An empty field keeps the event's own time.
+  const startsAt = payload.starts_at ? pkDateTimeInputToIso(payload.starts_at) : null;
+  const endsAt = payload.ends_at ? pkDateTimeInputToIso(payload.ends_at) : null;
+  if ((payload.starts_at && !startsAt) || (payload.ends_at && !endsAt)) {
+    return { success: false, error: 'Choose the new start and end from the date fields.' };
+  }
+  if (startsAt && endsAt && endsAt < startsAt) {
+    return { success: false, error: 'End date cannot be earlier than start date.' };
+  }
+
   const { data, error } = await client
     .from('campus_event_override')
     .upsert(
@@ -135,8 +155,8 @@ export async function createCampusEventOverrideAction(payload: CampusEventOverri
         override_type: payload.override_type || 'modified',
         title: payload.title || null,
         description: payload.description || null,
-        starts_at: payload.starts_at || null,
-        ends_at: payload.ends_at || null,
+        starts_at: startsAt,
+        ends_at: endsAt,
         is_cancelled: payload.is_cancelled ?? false,
         reason: payload.reason || null,
         updated_at: new Date().toISOString(),

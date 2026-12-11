@@ -12,7 +12,7 @@ import {
   type DayBlock,
   type RosterStudent,
 } from './actions';
-import { enqueue, flushQueue, queueDepth, type QueuedMark } from '@/lib/offline-queue';
+import { OFFLINE_QUEUE_KEY, enqueue, flushQueue, queueDepth, storeFor, waitingForOthers, type QueuedMark } from '@/lib/offline-queue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -126,9 +126,12 @@ export function RegisterForm({
   isAdmin,
   initialSectionId,
   initialDate,
+  userId,
 }: {
   sections: { id: string; label: string }[];
   isAdmin: boolean;
+  /** Whose registers these are: each person has their own offline queue on a shared computer. */
+  userId: string;
   /** From a link such as the teacher dashboard's "mark today's register": opens on that section. */
   initialSectionId?: string;
   initialDate?: string;
@@ -149,7 +152,10 @@ export function RegisterForm({
   const [backfilling, setBackfilling] = useState(false);
   const [backfillReason, setBackfillReason] = useState('');
   const [pendingUploads, setPendingUploads] = useState(0);
+  const [othersWaiting, setOthersWaiting] = useState(0);
   const draining = useRef(false);
+  // This person's own queue on the device (lib/offline-queue.ts, storeFor).
+  const myQueue = useCallback(() => storeFor(window.localStorage, userId), [userId]);
 
   // FR-G05: drain whatever the device captured while it had no signal.
   // Runs on mount and on every 'online' event — a teacher who walks from
@@ -158,7 +164,7 @@ export function RegisterForm({
     if (draining.current) return;
     draining.current = true;
     try {
-      const report = await flushQueue(window.localStorage, (entry) =>
+      const report = await flushQueue(myQueue(), (entry) =>
         syncQueuedRegister({
           sectionId: entry.sectionId,
           attendanceDate: entry.attendanceDate,
@@ -179,21 +185,22 @@ export function RegisterForm({
     } finally {
       draining.current = false;
     }
-  }, []);
+  }, [myQueue]);
 
   useEffect(() => {
-    setPendingUploads(queueDepth(window.localStorage));
+    setPendingUploads(queueDepth(myQueue()));
+    setOthersWaiting(waitingForOthers(window.localStorage, OFFLINE_QUEUE_KEY, userId));
     if (navigator.onLine) void drain();
 
     const onOnline = () => void drain();
-    const onOffline = () => setPendingUploads(queueDepth(window.localStorage));
+    const onOffline = () => setPendingUploads(queueDepth(myQueue()));
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
     return () => {
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
     };
-  }, [drain]);
+  }, [drain, myQueue, userId]);
 
   // The register loads itself: the section and the date are already known, so there is nothing to
   // press. Each load is numbered and only the newest answer is used, so changing the section twice
@@ -264,14 +271,14 @@ export function RegisterForm({
     // AC1/AC3: the capture time is the device clock at submit, and it is
     // what marked_at will end up holding however much later this uploads.
     const captureOnDevice = () => {
-      enqueue(window.localStorage, {
+      enqueue(myQueue(), {
         idempotencyKey: crypto.randomUUID(),
         sectionId,
         attendanceDate,
         exceptions,
         capturedAt: new Date().toISOString(),
       });
-      setPendingUploads(queueDepth(window.localStorage));
+      setPendingUploads(queueDepth(myQueue()));
       toast.success(SAVED_ON_DEVICE);
     };
 
@@ -357,6 +364,12 @@ export function RegisterForm({
       {pendingUploads > 0 && (
         <p className="rounded-lg border border-sky-300 bg-sky-50 p-3 text-sm text-sky-900" data-testid="offline-queue-banner">
           {SAVED_ON_DEVICE} — <span data-testid="offline-queue-depth">{pendingUploads}</span> register(s) waiting to upload.
+        </p>
+      )}
+
+      {othersWaiting > 0 && (
+        <p className="rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground" data-testid="offline-queue-others">
+          {othersWaiting} register(s) marked on this device by someone else are waiting. They upload when that person signs in here again; they are not sent under your name.
         </p>
       )}
 

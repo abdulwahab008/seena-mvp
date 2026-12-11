@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { withdrawStudent } from '../actions';
 import { WITHDRAWAL_REASON_CODES, WITHDRAWAL_REASON_LABEL } from '@/lib/validation/students';
@@ -14,7 +13,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { DatePicker } from '@/components/ui/date-picker';
 
 export function WithdrawStudentControl({ studentId, studentName }: { studentId: string; studentName: string }) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -43,7 +41,6 @@ export function WithdrawStudentControl({ studentId, studentName }: { studentId: 
                 else {
                   toast.success(`${studentName} has been withdrawn.`);
                   setOpen(false);
-                  router.refresh();
                 }
               });
             }}

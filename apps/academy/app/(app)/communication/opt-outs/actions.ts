@@ -5,6 +5,7 @@ import type { Database } from '@/lib/database.types';
 import { revalidatePath } from 'next/cache';
 import { allRows } from '@/lib/supabase/all-rows';
 import { testToolsMessage, testToolsRefusal } from '@/lib/test-tools';
+import { DEFAULT_SENDER_MASK } from '@/lib/brand';
 
 export async function fetchOptOutDashboardData() {
   const supabase = await supabaseServer();
@@ -141,7 +142,7 @@ export async function simulateInboundStopAction(phone: string, keyword: string) 
     .insert({
       tenant_id: appUser.tenant_id,
       from_phone: phone.trim(),
-      to_mask: 'SEENA',
+      to_mask: DEFAULT_SENDER_MASK,
       body: keyword.trim(),
     })
     .select()

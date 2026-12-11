@@ -140,7 +140,6 @@ export function DepartmentsView({
           });
         }
         setEditingDept(null);
-        router.refresh();
       }
     });
   };
@@ -165,7 +164,6 @@ export function DepartmentsView({
         toast.success(`Department "${deptToDelete.name_en}" deleted.`);
         setDeptList((prev) => prev.filter((d) => d.id !== deptToDelete.id));
         setDeptToDelete(null);
-        router.refresh();
       }
     });
   };
@@ -207,7 +205,6 @@ export function DepartmentsView({
         }
         setAssignModalDept(null);
         setSelectedStaffId('');
-        router.refresh();
       }
     });
   };
@@ -236,7 +233,6 @@ export function DepartmentsView({
           ),
         );
         setStaffToUnassign(null);
-        router.refresh();
       }
     });
   };

@@ -89,7 +89,6 @@ export function RenewForm({ documentId }: { documentId: string }) {
 }
 
 export function RunCheckButton() {
-  const router = useRouter();
   const [pending, start] = useTransition();
   return (
     <Button
@@ -101,7 +100,6 @@ export function RunCheckButton() {
           const r = await runExpiryCheck();
           if (r.error) toast.error(r.error);
           else toast.success(r.message ?? 'Done.');
-          router.refresh();
         })
       }
     >

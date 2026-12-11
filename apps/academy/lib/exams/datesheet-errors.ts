@@ -4,6 +4,8 @@
  * supabase-js surfaces as `details`; that text is shown verbatim because the
  * list of affected GR numbers IS the message the controller needs.
  */
+import { unexpected } from '@/lib/observability/unexpected';
+
 export function datesheetError(message: string, details?: string | null): string {
   if (message.includes('DATESHEET_CLASH')) {
     return `Clash: ${details ?? 'some candidates sit both papers'}. The slot was not saved.`;
@@ -23,5 +25,5 @@ export function datesheetError(message: string, details?: string | null): string
   if (message.includes('DATESHEET_NOT_PUBLISHED')) return 'Only a published datesheet can be reopened for revision.';
   if (message.includes('DATESHEET_NOT_DRAFT')) return 'This datesheet is already published.';
   if (message.includes('FORBIDDEN')) return 'You do not have permission to do that.';
-  return 'Could not complete that action.';
+  return unexpected(message, 'exams/datesheetError', 'Could not complete that action.');
 }

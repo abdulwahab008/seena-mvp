@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
@@ -13,7 +12,6 @@ const STATUSES = ['present', 'absent', 'late', 'half_day', 'excused'] as const;
 type Student = { enrolmentId: string; name: string; grNumber: string; status: (typeof STATUSES)[number] | null };
 
 export function PeriodForm({ slotId, date, students }: { slotId: string; date: string; students: Student[] }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const form = useForm<PeriodAttendanceInput>({
@@ -26,7 +24,6 @@ export function PeriodForm({ slotId, date, students }: { slotId: string; date: s
       setError(r.error);
       if (!r.error) {
         toast.success('Period attendance saved.');
-        router.refresh();
       }
     }),
   );

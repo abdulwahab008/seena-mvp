@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { issueTranscript } from './actions';
 import { TRANSCRIPT_PURPOSES } from '@/lib/validation/certificates';
@@ -10,7 +9,6 @@ import { Label } from '@/components/ui/label';
 
 /** FR-J13: issuing is deliberate — a purpose is required, and the serial it allocates is never reused. */
 export function IssueForm({ studentId }: { studentId: string }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [purpose, setPurpose] = useState<string>(TRANSCRIPT_PURPOSES[0]);
   const [error, setError] = useState<string | null>(null);
@@ -23,7 +21,6 @@ export function IssueForm({ studentId }: { studentId: string }) {
       if (!r.error && r.serialNo && r.downloadUrl) {
         setIssued({ serialNo: r.serialNo, downloadUrl: r.downloadUrl });
         toast.success(`Transcript ${r.serialNo} issued.`);
-        router.refresh();
       }
     });
 

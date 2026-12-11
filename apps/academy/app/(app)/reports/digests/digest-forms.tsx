@@ -14,7 +14,6 @@ import { Label } from '@/components/ui/label';
 export type ReportOption = { key: string; label: string };
 
 export function SubscribeForm({ reports }: { reports: ReportOption[] }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const form = useForm<DigestSubscriptionInput>({
@@ -27,7 +26,6 @@ export function SubscribeForm({ reports }: { reports: ReportOption[] }) {
       setError(r.error);
       if (!r.error) {
         toast.success('Subscription saved.');
-        router.refresh();
       }
     }),
   );

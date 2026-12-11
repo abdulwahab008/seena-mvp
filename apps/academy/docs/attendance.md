@@ -91,8 +91,24 @@ not a school day for the campus.
 The number of working days in a staff leave request, and unpaid days in payroll, now follow the
 same definition: the campus's own week and the holidays on the school calendar.
 
-## Known gap
+## Times on the school calendar
 
-The school calendar stores the time typed for an event without a time zone and shows it in Pakistan
-time, so a timed event is displayed five hours late. All-day holidays are read by their typed date
-and are not affected. This is listed in `ACADEMY_AUDIT_FIXES.md` as CAL-01.
+A date and time typed on the Calendar screen is Pakistan time, and that is how it is saved and
+shown. A holiday's days are Pakistan days: a holiday entered for the 25th is a holiday on the 25th
+only, whatever time of day the form recorded.
+
+- The form ticks "All day" by default and then asks for dates only. Clear the box to give a start
+  and end time.
+- The save action turns the typed value into the exact moment with `pkDateTimeInputToIso`
+  (`lib/dates.ts`); the change form shows a saved moment with `toPkDateTimeInput`. Do not send what
+  a date-and-time field holds to the database as it is: the database reads a time with no zone as
+  UTC, which is five hours off.
+- In SQL, an event's day is `(starts_at at time zone 'Asia/Karachi')::date`. The one function that
+  decides holidays (`app.resolve_attendance_holiday_unscoped`) reads it that way.
+- The calendar file parents subscribe to on their phones (`lib/comm/calendar-feed.ts`) gives an
+  all-day event its Pakistan date and a timed event its exact moment.
+
+Events saved before this rule were stored five hours late (the typed time was saved as UTC). The
+migration `20270121010000_audit_calendar_times.sql` moves them once. It has to go out together
+with the app change: an event saved by the old app after the migration has run is five hours off
+and has to be saved again.

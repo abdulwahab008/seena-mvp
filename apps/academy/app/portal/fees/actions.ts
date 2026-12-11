@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import { buildCheckout, GATEWAYS, type Checkout } from '@/lib/payments/gateways';
 import { paymentSecret } from '@/lib/payments/secret';
+import { unexpected } from '@/lib/observability/unexpected';
 
 const inputSchema = z.object({ challanId: z.string().uuid(), gateway: z.enum(GATEWAYS) });
 const intentSchema = z.object({
@@ -24,7 +25,7 @@ function mapError(message: string): string {
   if (message.includes('CHALLAN_ALREADY_SETTLED')) return 'This challan is already settled.';
   if (message.includes('GATEWAY_NOT_CONFIGURED')) return 'This payment method is not available at your school yet.';
   if (message.includes('FORBIDDEN')) return 'You cannot pay this challan.';
-  return 'Could not start the payment. Please try again.';
+  return unexpected(message, 'portal/fees', 'Could not start the payment. Please try again.');
 }
 
 // Signing happens here, on the server, with the secret read from the server

@@ -55,7 +55,6 @@ export function ApprovalQueue({
       }
       toast.success(decision === 'approved' ? 'Approved — it can now be paid.' : 'Rejected and locked.');
       setReasons((prev) => ({ ...prev, [voucherId]: '' }));
-      router.refresh();
     });
   };
 

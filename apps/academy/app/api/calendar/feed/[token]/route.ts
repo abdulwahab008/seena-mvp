@@ -1,24 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseServiceRole } from '@/lib/supabase/server';
-
-function formatIcsDateTime(dateStr: string, isAllDay: boolean): string {
-  const d = new Date(dateStr);
-  if (isAllDay) {
-    // YYYYMMDD
-    return d.toISOString().slice(0, 10).replace(/-/g, '');
-  }
-  // YYYYMMDDTHHMMSSZ
-  return d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
-}
-
-function escapeIcsText(text: string): string {
-  if (!text) return '';
-  return text
-    .replace(/\\/g, '\\\\')
-    .replace(/;/g, '\\;')
-    .replace(/,/g, '\\,')
-    .replace(/\n/g, '\\n');
-}
+import { buildCalendarFile } from '@/lib/comm/calendar-feed';
 
 export async function GET(
   request: NextRequest,
@@ -45,54 +27,8 @@ export async function GET(
     });
   }
 
-  // Format events as RFC 5545 iCalendar (.ics)
-  const lines: string[] = [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//Classora//Campus Events Calendar//EN',
-    'CALSCALE:GREGORIAN',
-    'METHOD:PUBLISH',
-    'X-WR-CALNAME:Classora Campus Events',
-    'X-WR-TIMEZONE:UTC',
-  ];
-
-  const nowIcs = formatIcsDateTime(new Date().toISOString(), false);
-
-  for (const ev of events || []) {
-    lines.push('BEGIN:VEVENT');
-    lines.push(`UID:${ev.event_id}@academy.seena.test`);
-    lines.push(`DTSTAMP:${nowIcs}`);
-
-    if (ev.is_all_day) {
-      lines.push(`DTSTART;VALUE=DATE:${formatIcsDateTime(ev.starts_at, true)}`);
-      // For all-day events, DTEND is exclusive
-      const endD = new Date(ev.ends_at);
-      endD.setDate(endD.getDate() + 1);
-      lines.push(`DTEND;VALUE=DATE:${formatIcsDateTime(endD.toISOString(), true)}`);
-    } else {
-      lines.push(`DTSTART:${formatIcsDateTime(ev.starts_at, false)}`);
-      lines.push(`DTEND:${formatIcsDateTime(ev.ends_at, false)}`);
-    }
-
-    const titlePrefix = ev.hijri_label ? `[${ev.hijri_label}] ` : '';
-    lines.push(`SUMMARY:${escapeIcsText(titlePrefix + ev.title)}`);
-
-    let desc = ev.description || '';
-    if (ev.campus_name) {
-      desc += (desc ? ' | ' : '') + `Campus: ${ev.campus_name}`;
-    }
-    if (desc) {
-      lines.push(`DESCRIPTION:${escapeIcsText(desc)}`);
-    }
-
-    lines.push(`CATEGORIES:${escapeIcsText(ev.event_type.toUpperCase())}`);
-    lines.push('STATUS:CONFIRMED');
-    lines.push('END:VEVENT');
-  }
-
-  lines.push('END:VCALENDAR');
-
-  return new NextResponse(lines.join('\r\n'), {
+  // The file itself (RFC 5545) is laid out in lib/comm/calendar-feed.ts.
+  return new NextResponse(buildCalendarFile(events ?? []), {
     status: 200,
     headers: {
       'Content-Type': 'text/calendar; charset=utf-8',
