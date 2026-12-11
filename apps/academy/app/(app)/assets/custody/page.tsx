@@ -9,6 +9,8 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { allRows } from '@/lib/supabase/all-rows';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 
+export const metadata = { title: 'Asset custody' };
+
 type SearchParams = { asof?: string };
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 

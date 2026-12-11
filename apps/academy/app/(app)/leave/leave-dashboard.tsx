@@ -394,7 +394,7 @@ export function LeaveDashboard({
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="relative w-full sm:w-64">
                     <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
-                    <Input
+                    <Input aria-label="Search staff, leave type"
                       placeholder="Search staff, leave type…"
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}

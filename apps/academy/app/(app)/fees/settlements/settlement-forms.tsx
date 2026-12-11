@@ -133,12 +133,12 @@ export function DisburseForm({ settlementId }: { settlementId: string }) {
   );
   return (
     <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-2" noValidate>
-      <select className="h-9 rounded-md border bg-background px-2 text-sm" {...form.register('instrumentType')}>
+      <select aria-label="Payment method" className="h-9 rounded-md border bg-background px-2 text-sm" {...form.register('instrumentType')}>
         <option value="cheque">Cheque</option>
         <option value="transfer">Bank transfer</option>
         <option value="cash">Cash</option>
       </select>
-      <Input placeholder="Cheque / transfer no." className="h-9 w-48" {...form.register('instrumentRef')} />
+      <Input aria-label="Cheque / transfer no." placeholder="Cheque / transfer no." className="h-9 w-48" {...form.register('instrumentRef')} />
       <Button size="sm" type="submit" disabled={pending} data-testid="settlement-disburse">
         Disburse
       </Button>

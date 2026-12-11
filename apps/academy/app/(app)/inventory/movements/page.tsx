@@ -11,6 +11,8 @@ import { AutoSubmit } from '@/components/ui/auto-submit';
 import { formatPkr } from '@/lib/format-money';
 import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
+export const metadata = { title: 'Stock movement report' };
+
 export const dynamic = 'force-dynamic';
 
 const TYPES = { receipt: 'Received', sale: 'Sold', issue: 'Issued', return: 'Returned', adjustment: 'Adjusted', writeoff: 'Written off' } as const;

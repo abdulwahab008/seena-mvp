@@ -1,6 +1,8 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { RolloverForm } from './rollover-form';
 
+export const metadata = { title: 'Session rollover' };
+
 export default async function RolloverPage() {
   const supabase = await supabaseServer();
 

@@ -6,6 +6,8 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CnicExpiryForm } from './cnic-expiry-form';
 
+export const metadata = { title: 'HR dashboard' };
+
 export const dynamic = 'force-dynamic';
 
 const HR = ['super_admin', 'owner', 'principal', 'vice_principal', 'hr_manager'];

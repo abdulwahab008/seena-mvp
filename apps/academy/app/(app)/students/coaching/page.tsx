@@ -7,6 +7,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { BatchForm, CoachingEnrolForm, EditBatchButton, EndEnrolmentButton, PostChargesForm } from './coaching-forms';
 
+export const metadata = { title: 'Extra coaching' };
+
 export const dynamic = 'force-dynamic';
 
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);

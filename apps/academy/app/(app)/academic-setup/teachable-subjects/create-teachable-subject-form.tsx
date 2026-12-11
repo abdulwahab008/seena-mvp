@@ -63,7 +63,7 @@ export function CreateTeachableSubjectForm({
           name="staffId"
           render={({ field }) => (
             <Select value={field.value ?? ''} onValueChange={field.onChange}>
-              <SelectTrigger data-testid="grant-staff-trigger">
+              <SelectTrigger id="grant-staff" data-testid="grant-staff-trigger">
                 <SelectValue placeholder="Choose teacher" />
               </SelectTrigger>
               <SelectContent>
@@ -85,7 +85,7 @@ export function CreateTeachableSubjectForm({
           name="subjectId"
           render={({ field }) => (
             <Select value={field.value ?? ''} onValueChange={field.onChange}>
-              <SelectTrigger data-testid="grant-subject-trigger">
+              <SelectTrigger id="grant-subject" data-testid="grant-subject-trigger">
                 <SelectValue placeholder="Choose subject" />
               </SelectTrigger>
               <SelectContent>
@@ -107,7 +107,7 @@ export function CreateTeachableSubjectForm({
           name="classLevelFromId"
           render={({ field }) => (
             <Select value={field.value ?? ''} onValueChange={field.onChange}>
-              <SelectTrigger data-testid="grant-from-trigger">
+              <SelectTrigger id="grant-from" data-testid="grant-from-trigger">
                 <SelectValue placeholder="From" />
               </SelectTrigger>
               <SelectContent>
@@ -129,7 +129,7 @@ export function CreateTeachableSubjectForm({
           name="classLevelToId"
           render={({ field }) => (
             <Select value={field.value ?? ''} onValueChange={field.onChange}>
-              <SelectTrigger data-testid="grant-to-trigger">
+              <SelectTrigger id="grant-to" data-testid="grant-to-trigger">
                 <SelectValue placeholder="To" />
               </SelectTrigger>
               <SelectContent>
@@ -151,7 +151,7 @@ export function CreateTeachableSubjectForm({
           name="streamId"
           render={({ field }) => (
             <Select value={field.value || NONE} onValueChange={(v) => field.onChange(v === NONE ? undefined : v)}>
-              <SelectTrigger data-testid="grant-stream-trigger">
+              <SelectTrigger id="grant-stream" data-testid="grant-stream-trigger">
                 <SelectValue placeholder="Any stream" />
               </SelectTrigger>
               <SelectContent>

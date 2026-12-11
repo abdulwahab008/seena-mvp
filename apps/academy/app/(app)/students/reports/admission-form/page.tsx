@@ -1,6 +1,8 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { PrintButton } from '@/components/print-button';
 
+export const metadata = { title: 'Admission form' };
+
 export const dynamic = 'force-dynamic';
 
 const STUDENT = ['Student name', 'Date of birth', 'Gender', 'B-Form number', 'Religion', 'Nationality', 'Blood group', 'Class applied for', 'Previous school'];

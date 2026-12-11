@@ -260,10 +260,10 @@ export function ConsentManager({
               <table className="w-full text-sm">
                 <thead className="bg-muted/50 text-left">
                   <tr>
-                    <th className="p-2">Purpose</th>
-                    <th className="p-2">Effective</th>
-                    <th className="p-2">Guardians</th>
-                    <th className="p-2">Flags</th>
+                    <th scope="col" className="p-2">Purpose</th>
+                    <th scope="col" className="p-2">Effective</th>
+                    <th scope="col" className="p-2">Guardians</th>
+                    <th scope="col" className="p-2">Flags</th>
                   </tr>
                 </thead>
                 <tbody>

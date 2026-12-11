@@ -6,6 +6,8 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CompleteFollowupControl } from './complete-followup-control';
 
+export const metadata = { title: 'Follow-ups' };
+
 export const dynamic = 'force-dynamic';
 
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);

@@ -11,6 +11,8 @@ import { AutoSubmit } from '@/components/ui/auto-submit';
 import { Pager, SortLink } from '@/components/ui/list-controls';
 import { ariaSort, listHref, pageWindow, parseSort, sortParam } from '@/lib/list-controls';
 
+export const metadata = { title: 'Fee defaulters' };
+
 const PAGE = 50;
 const BUCKETS = ['1-30', '31-60', '61-90', '90+'] as const;
 type Bucket = (typeof BUCKETS)[number];
@@ -123,24 +125,24 @@ export default async function DefaultersPage({ searchParams }: { searchParams: P
           <table className="w-full min-w-[900px] text-sm">
             <thead className="bg-muted/50 text-left">
               <tr>
-                <th className="p-2" aria-sort={ariaSort(sort, 'gr')}>
+                <th scope="col" className="p-2" aria-sort={ariaSort(sort, 'gr')}>
                   <SortLink label="GR" column="gr" sort={sort} href={sortHref} />
                 </th>
-                <th className="p-2" aria-sort={ariaSort(sort, 'student')}>
+                <th scope="col" className="p-2" aria-sort={ariaSort(sort, 'student')}>
                   <SortLink label="Student" column="student" sort={sort} href={sortHref} />
                 </th>
-                <th className="p-2" aria-sort={ariaSort(sort, 'outstanding')}>
+                <th scope="col" className="p-2" aria-sort={ariaSort(sort, 'outstanding')}>
                   <SortLink label="Outstanding" column="outstanding" sort={sort} href={sortHref} firstDir="desc" />
                 </th>
-                <th className="p-2" aria-sort={ariaSort(sort, 'due')}>
+                <th scope="col" className="p-2" aria-sort={ariaSort(sort, 'due')}>
                   <SortLink label="Oldest due" column="due" sort={sort} href={sortHref} />
                 </th>
-                <th className="p-2" aria-sort={ariaSort(sort, 'days')}>
+                <th scope="col" className="p-2" aria-sort={ariaSort(sort, 'days')}>
                   <SortLink label="Days" column="days" sort={sort} href={sortHref} firstDir="desc" />
                 </th>
-                <th className="p-2">Bucket</th>
-                <th className="p-2">Guardian</th>
-                <th className="p-2" />
+                <th scope="col" className="p-2">Bucket</th>
+                <th scope="col" className="p-2">Guardian</th>
+                <th scope="col" className="p-2" />
               </tr>
             </thead>
             <tbody>

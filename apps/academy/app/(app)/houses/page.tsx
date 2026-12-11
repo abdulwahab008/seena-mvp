@@ -5,6 +5,8 @@ import { pickActiveCampus, pickSessionForCampus } from '@/lib/campus-context';
 import { DatePicker } from '@/components/ui/date-picker';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 
+export const metadata = { title: 'Houses' };
+
 type SearchParams = { from?: string; to?: string };
 const isoDate = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -69,10 +71,10 @@ export default async function HousesPage({ searchParams }: { searchParams: Promi
           <table className="w-full text-left" data-testid="house-table">
             <thead>
               <tr className="border-b text-muted-foreground">
-                <th className="py-1">House</th>
-                <th>Members</th>
-                <th>Points</th>
-                <th />
+                <th scope="col" className="py-1">House</th>
+                <th scope="col">Members</th>
+                <th scope="col">Points</th>
+                <th scope="col" />
               </tr>
             </thead>
             <tbody>

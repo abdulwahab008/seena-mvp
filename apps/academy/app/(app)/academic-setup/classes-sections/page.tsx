@@ -6,6 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AutoPlace } from './auto-place';
 import { allRows } from '@/lib/supabase/all-rows';
 
+export const metadata = { title: 'Classes & Sections' };
+
 export const dynamic = 'force-dynamic';
 
 export default async function ClassesSectionsPage() {

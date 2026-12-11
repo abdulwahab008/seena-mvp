@@ -8,6 +8,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PublishButton, QuestionForm } from '../quiz-forms';
 
+export const metadata = { title: 'Quiz' };
+
 export const dynamic = 'force-dynamic';
 
 export default async function QuizPage({ params }: { params: Promise<{ id: string }> }) {

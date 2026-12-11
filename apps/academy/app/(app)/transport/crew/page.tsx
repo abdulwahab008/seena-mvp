@@ -5,6 +5,8 @@ import { SpecForm } from '@/components/spec-form';
 import { currentRole, loose, pickCampus, todayPk } from '@/lib/transport/rpc';
 import { saveCrew } from './actions';
 
+export const metadata = { title: 'Drivers and crew' };
+
 export const dynamic = 'force-dynamic';
 
 type Crew = {
@@ -45,11 +47,11 @@ export default async function CrewPage({ searchParams }: { searchParams: Promise
           <table className="w-full text-sm" data-testid="crew-list">
             <thead>
               <tr className="text-left text-muted-foreground">
-                <th className="py-1">Name</th>
-                <th>Role</th>
-                <th>CNIC</th>
-                <th>Licence</th>
-                <th>Police verification</th>
+                <th scope="col" className="py-1">Name</th>
+                <th scope="col">Role</th>
+                <th scope="col">CNIC</th>
+                <th scope="col">Licence</th>
+                <th scope="col">Police verification</th>
               </tr>
             </thead>
             <tbody>

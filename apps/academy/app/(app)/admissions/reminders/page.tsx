@@ -2,6 +2,8 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 import { ReminderList, type ReminderRow } from './reminder-list';
 
+export const metadata = { title: 'Reminders' };
+
 function one<T>(v: T | T[] | null): T | null {
   return Array.isArray(v) ? (v[0] ?? null) : v;
 }

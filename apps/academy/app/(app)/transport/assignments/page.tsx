@@ -4,6 +4,8 @@ import { SpecForm } from '@/components/spec-form';
 import { currentRole, loose, pickCampus, TRANSPORT_STAFF } from '@/lib/transport/rpc';
 import { assignTrip, endAssignment } from './actions';
 
+export const metadata = { title: 'Vehicle and crew assignment' };
+
 export const dynamic = 'force-dynamic';
 
 type Assignment = { assignment_id: string; route_id: string; shift: string; effective_from: string; effective_to: string | null; vehicle_reg_no: string; seat_capacity: number; driver_name: string; conductor_name: string | null; attendant_name: string | null };
@@ -43,12 +45,12 @@ export default async function AssignmentsPage({ searchParams }: { searchParams: 
           <table className="w-full text-sm" data-testid="assignment-list">
             <thead>
               <tr className="text-left text-muted-foreground">
-                <th className="py-1">Route</th>
-                <th>Vehicle</th>
-                <th>Driver</th>
-                <th>Conductor</th>
-                <th>Attendant</th>
-                <th>Dates</th>
+                <th scope="col" className="py-1">Route</th>
+                <th scope="col">Vehicle</th>
+                <th scope="col">Driver</th>
+                <th scope="col">Conductor</th>
+                <th scope="col">Attendant</th>
+                <th scope="col">Dates</th>
               </tr>
             </thead>
             <tbody>

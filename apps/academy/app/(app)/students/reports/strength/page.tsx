@@ -2,6 +2,8 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { PrintButton } from '@/components/print-button';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
+export const metadata = { title: 'Student strength report' };
+
 export const dynamic = 'force-dynamic';
 
 type Row = { cls: string; section: string; boys: number; girls: number };

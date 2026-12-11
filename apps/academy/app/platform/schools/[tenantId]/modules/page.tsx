@@ -8,6 +8,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { FeatureFlagsView, type FlagRow, type PlanOption } from '@/app/(app)/feature-flags/feature-flags-view';
 
+export const metadata = { title: 'Plan and modules' };
+
 // The plan and modules of one school, for the platform team. A school sees the same list read-only
 // at /feature-flags; only a platform admin can change it (set_tenant_plan and set_tenant_feature
 // check the platform_admin table, and app/platform/layout.tsx hides this page from everyone else).

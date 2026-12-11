@@ -79,7 +79,7 @@ export function GuardianForm({ studentId, firstGuardianName }: { studentId: stri
           name="relationship"
           render={({ field }) => (
             <Select value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger data-testid="guardian-relationship-trigger">
+              <SelectTrigger id="relationship" data-testid="guardian-relationship-trigger">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

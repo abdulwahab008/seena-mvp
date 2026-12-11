@@ -9,6 +9,8 @@ import { pkr } from '@/lib/rpc-action';
 import { convertToPoAction } from '../actions';
 import { DecisionButtons, RequisitionForm, SubmitButton } from '../purchasing-forms';
 
+export const metadata = { title: 'Purchase requisition' };
+
 const ROLE_LABEL: Record<string, string> = { principal: 'Principal', vice_principal: 'Vice Principal', accountant: 'Accountant', hr_manager: 'HR Manager', owner: 'Director' };
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 

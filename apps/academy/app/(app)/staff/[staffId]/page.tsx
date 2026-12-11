@@ -19,6 +19,8 @@ import { formatDatePk, formatDateTimePk, todayPk } from '@/lib/dates';
 import { pkr } from '@/lib/rpc-action';
 import { addStaffContract, confirmProbation, linkStaffLogin, setStaffBankAccount } from './contract-actions';
 
+export const metadata = { title: 'Staff member' };
+
 export const dynamic = 'force-dynamic';
 
 const TYPE_LABEL: Record<string, string> = {
@@ -284,12 +286,12 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
               <table className="w-full">
                 <thead className="text-left text-muted-foreground">
                   <tr>
-                    <th className="py-1 pr-3">Type</th>
-                    <th className="pr-3">From</th>
-                    <th className="pr-3">To</th>
-                    <th className="pr-3 text-right">Gross / month</th>
-                    <th className="pr-3">Notice</th>
-                    <th />
+                    <th scope="col" className="py-1 pr-3">Type</th>
+                    <th scope="col" className="pr-3">From</th>
+                    <th scope="col" className="pr-3">To</th>
+                    <th scope="col" className="pr-3 text-right">Gross / month</th>
+                    <th scope="col" className="pr-3">Notice</th>
+                    <th scope="col" />
                   </tr>
                 </thead>
                 <tbody>

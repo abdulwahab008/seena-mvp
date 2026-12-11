@@ -8,6 +8,9 @@ import { SectionWeek, type Week, type WeekWords } from '@/components/section-wee
 import { todayPk } from '@/lib/dates';
 import { getLang } from '@/lib/i18n/server';
 import { t, tCode } from '@/lib/i18n/messages';
+import { portalTitle } from '@/lib/portal/page-title';
+
+export const generateMetadata = portalTitle('nav.timetable');
 
 export default async function PortalTimetablePage({ searchParams }: { searchParams: Promise<{ section?: string; child?: string }> }) {
   const { section: sectionParam, child: childParam } = await searchParams;

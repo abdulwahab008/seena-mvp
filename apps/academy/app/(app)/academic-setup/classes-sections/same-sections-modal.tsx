@@ -108,7 +108,7 @@ export function SameSectionsModal({
               name="shift"
               render={({ field }) => (
                 <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Shift">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

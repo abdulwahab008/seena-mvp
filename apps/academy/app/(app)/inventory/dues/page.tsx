@@ -8,6 +8,8 @@ import { Badge } from '@/components/ui/badge';
 import { Stat } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
+export const metadata = { title: 'Shop dues' };
+
 export const dynamic = 'force-dynamic';
 
 // Shop sales charged to the student's fee account rather than paid in cash:

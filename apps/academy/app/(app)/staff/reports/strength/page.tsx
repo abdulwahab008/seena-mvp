@@ -2,6 +2,8 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { PrintButton } from '@/components/print-button';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
+export const metadata = { title: 'Staff strength report' };
+
 export const dynamic = 'force-dynamic';
 
 const one = <T,>(v: T | T[] | null | undefined) => (Array.isArray(v) ? v[0] : v) ?? null;

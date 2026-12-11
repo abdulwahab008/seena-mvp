@@ -5,6 +5,8 @@ import { CloseForm, RunButton } from './controls';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { formatDatePk } from '@/lib/dates';
 
+export const metadata = { title: 'Attendance shortage warnings' };
+
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 
 export default async function ShortagePage({ searchParams }: { searchParams: Promise<{ days?: string }> }) {

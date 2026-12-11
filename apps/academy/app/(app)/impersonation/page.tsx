@@ -3,6 +3,8 @@ import { isImpersonatable } from '@/lib/impersonation';
 import { ImpersonationView, type ConsentRow, type SessionRow, type UserOption } from './impersonation-view';
 import { allRows } from '@/lib/supabase/all-rows';
 
+export const metadata = { title: 'Support access' };
+
 // Matches impersonation_consent_read / impersonation_session_read. A Principal
 // reads the log but neither grants consent nor impersonates — both of those
 // RPCs refuse them, and the panels below are hidden accordingly.

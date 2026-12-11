@@ -9,6 +9,8 @@ import { RemindOverdueButton } from './remind-overdue-button';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
+export const metadata = { title: 'Circulation desk' };
+
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 const todayIso = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
 
@@ -69,11 +71,11 @@ export default async function LibraryCirculationPage() {
           <table className="w-full text-left text-sm" data-testid="open-loans">
             <thead className="text-muted-foreground">
               <tr>
-                <th className="py-1 pr-3">Title</th>
-                <th className="pr-3">Accession</th>
-                <th className="pr-3">Borrower</th>
-                <th className="pr-3">Due</th>
-                <th />
+                <th scope="col" className="py-1 pr-3">Title</th>
+                <th scope="col" className="pr-3">Accession</th>
+                <th scope="col" className="pr-3">Borrower</th>
+                <th scope="col" className="pr-3">Due</th>
+                <th scope="col" />
               </tr>
             </thead>
             <tbody>

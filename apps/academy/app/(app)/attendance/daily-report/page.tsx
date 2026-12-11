@@ -12,6 +12,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { DatePicker } from '@/components/ui/date-picker';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 
+export const metadata = { title: 'Daily attendance report' };
+
 export const dynamic = 'force-dynamic';
 
 // The staff view lists colleagues' attendance, which only these roles may read.

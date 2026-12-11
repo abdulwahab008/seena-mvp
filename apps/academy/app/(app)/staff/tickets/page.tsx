@@ -8,6 +8,8 @@ import { PageHeader } from '@/components/ui/page-header';
 import { LogComplaintButton } from './ticket-desk';
 import { allRows } from '@/lib/supabase/all-rows';
 
+export const metadata = { title: 'Complaints and queries' };
+
 export const dynamic = 'force-dynamic';
 
 const CATEGORY: Record<string, string> = { fee: 'Fees', transport: 'Transport', teaching: 'Teaching', discipline: 'Discipline', other: 'Other' };
@@ -84,11 +86,11 @@ export default async function StaffTicketsPage({ searchParams }: { searchParams:
           <table className="w-full min-w-[720px] text-sm" data-testid="ticket-list">
             <thead className="text-left text-xs text-muted-foreground">
               <tr className="border-b">
-                <th className="px-5 py-2.5 font-medium">Number</th>
-                <th className="px-3 py-2.5 font-medium">Complaint</th>
-                <th className="px-3 py-2.5 font-medium">About</th>
-                <th className="px-3 py-2.5 font-medium">Assigned to</th>
-                <th className="px-5 py-2.5 font-medium">{show === 'done' ? 'Raised' : 'Reply by'}</th>
+                <th scope="col" className="px-5 py-2.5 font-medium">Number</th>
+                <th scope="col" className="px-3 py-2.5 font-medium">Complaint</th>
+                <th scope="col" className="px-3 py-2.5 font-medium">About</th>
+                <th scope="col" className="px-3 py-2.5 font-medium">Assigned to</th>
+                <th scope="col" className="px-5 py-2.5 font-medium">{show === 'done' ? 'Raised' : 'Reply by'}</th>
               </tr>
             </thead>
             <tbody className="divide-y">

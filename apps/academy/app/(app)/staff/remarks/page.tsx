@@ -4,7 +4,7 @@ import { getCurrentActor, one } from '@/lib/hr/current-role';
 import { PageHeader } from '@/components/ui/page-header';
 import { RemarksDesk, type Note, type StudentOption } from './remarks-desk';
 
-export const metadata = { title: 'Notes for parents | Classora' };
+export const metadata = { title: 'Notes for parents' };
 export const dynamic = 'force-dynamic';
 
 const LEADERS = ['super_admin', 'owner', 'principal', 'vice_principal'];

@@ -6,6 +6,8 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ManagerForm } from './manager-form';
 
+export const metadata = { title: 'Org chart' };
+
 export const dynamic = 'force-dynamic';
 
 const EDIT_ROLES = ['super_admin', 'owner', 'principal', 'hr_manager'];

@@ -86,8 +86,8 @@ export function StructuresDesk({ initialStructures, staffList, payScales }: Prop
       {/* Search & Filter Bar */}
       <div className="flex items-center gap-4">
         <div className="relative flex-1 max-w-sm">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-          <Input
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+          <Input aria-label="Search by employee name or code"
             placeholder="Search by employee name or code..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -102,12 +102,12 @@ export function StructuresDesk({ initialStructures, staffList, payScales }: Prop
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-800/50 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                <th className="py-3.5 px-4">Employee</th>
-                <th className="py-3.5 px-4">Basic Salary</th>
-                <th className="py-3.5 px-4">Effective Validity Window</th>
-                <th className="py-3.5 px-4">Component Overrides</th>
-                <th className="py-3.5 px-4">Status</th>
-                <th className="py-3.5 px-4">Approval</th>
+                <th scope="col" className="py-3.5 px-4">Employee</th>
+                <th scope="col" className="py-3.5 px-4">Basic Salary</th>
+                <th scope="col" className="py-3.5 px-4">Effective Validity Window</th>
+                <th scope="col" className="py-3.5 px-4">Component Overrides</th>
+                <th scope="col" className="py-3.5 px-4">Status</th>
+                <th scope="col" className="py-3.5 px-4">Approval</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 dark:divide-slate-800 text-sm">
@@ -126,22 +126,22 @@ export function StructuresDesk({ initialStructures, staffList, payScales }: Prop
                           <UserCheck className="w-4 h-4 text-blue-500" />
                           {s.staff_name}
                         </div>
-                        <div className="text-xs font-mono text-slate-400">{s.employee_code}</div>
+                        <div className="text-xs font-mono text-slate-500">{s.employee_code}</div>
                       </div>
                     </td>
                     <td className="py-3.5 px-4">
                       <div className="font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-1">
                         <DollarSign className="w-3.5 h-3.5 text-emerald-600" />
                         {formatPkr(s.basic_paisa)}
-                        <span className="text-xs font-normal text-slate-400">/mo</span>
+                        <span className="text-xs font-normal text-slate-500">/mo</span>
                       </div>
                       {s.pay_scale_code && <div className="text-xs text-slate-500">{s.pay_scale_code}</div>}
                     </td>
                     <td className="py-3.5 px-4">
                       <div className="flex items-center gap-1.5 font-mono text-xs text-slate-600 dark:text-slate-300">
-                        <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                        <Calendar className="w-3.5 h-3.5 text-slate-500" />
                         <span>{s.start_date}</span>
-                        <span className="text-slate-400">&rarr;</span>
+                        <span className="text-slate-500">&rarr;</span>
                         <span>{s.end_date || 'Open-ended'}</span>
                       </div>
                     </td>
@@ -155,14 +155,14 @@ export function StructuresDesk({ initialStructures, staffList, payScales }: Prop
                           ))}
                         </div>
                       ) : (
-                        <span className="text-xs text-slate-400 italic">Standard catalog formulas</span>
+                        <span className="text-xs text-slate-500 italic">Standard catalog formulas</span>
                       )}
                     </td>
                     <td className="py-3.5 px-4">
                       {!s.end_date || new Date(s.end_date) >= new Date() ? (
                         <Badge variant="default" className="bg-emerald-600">Active</Badge>
                       ) : (
-                        <Badge variant="outline" className="text-slate-400">Expired</Badge>
+                        <Badge variant="outline" className="text-slate-500">Expired</Badge>
                       )}
                     </td>
                     <td className="py-3.5 px-4 text-xs text-slate-500">

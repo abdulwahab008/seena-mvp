@@ -58,9 +58,11 @@ TableRow.displayName = 'TableRow';
 export const TableHead = React.forwardRef<
   HTMLTableCellElement,
   React.ThHTMLAttributes<HTMLTableCellElement> & { numeric?: boolean }
->(({ className, numeric, ...props }, ref) => (
+>(({ className, numeric, scope = 'col', ...props }, ref) => (
   <th
     ref={ref}
+    // A header cell says which way it heads: down its column unless the caller says `scope="row"`.
+    scope={scope}
     className={cn(
       'h-11 whitespace-nowrap px-4 text-left align-middle text-xs font-semibold uppercase tracking-wide text-muted-foreground',
       numeric && 'numeric text-right',

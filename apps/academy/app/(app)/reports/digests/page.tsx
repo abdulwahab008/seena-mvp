@@ -3,6 +3,8 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SubscribeForm, SubscriptionActions } from './digest-forms';
 
+export const metadata = { title: 'Scheduled digests' };
+
 const CHANNEL: Record<string, string> = { in_app: 'In the app', whatsapp: 'WhatsApp', sms: 'SMS', email: 'Email' };
 const STATUS_LABEL: Record<string, string> = { pending: 'queued', sent: 'sent', failed: 'failed', skipped_empty: 'skipped (nothing to report)', cancelled: 'cancelled' };
 

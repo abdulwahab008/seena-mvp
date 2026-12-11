@@ -7,6 +7,8 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent } from '@/components/ui/card';
 import { ReplyForm } from '../forms';
 
+export const metadata = { title: 'Discussion' };
+
 export const dynamic = 'force-dynamic';
 
 export default async function DiscussionThreadPage({ params }: { params: Promise<{ threadId: string }> }) {

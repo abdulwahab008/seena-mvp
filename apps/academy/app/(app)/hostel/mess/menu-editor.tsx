@@ -39,9 +39,9 @@ export function MenuEditor({ campusId, weekStart, initial, published }: { campus
         <table className="w-full min-w-[720px] text-sm">
           <thead>
             <tr className="text-left text-muted-foreground">
-              <th className="py-1">Day</th>
+              <th scope="col" className="py-1">Day</th>
               {MEALS.map((m) => (
-                <th key={m} className="capitalize">
+                <th scope="col" key={m} className="capitalize">
                   {m}
                 </th>
               ))}

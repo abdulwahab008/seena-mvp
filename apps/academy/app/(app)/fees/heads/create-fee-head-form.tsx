@@ -66,7 +66,7 @@ export function CreateFeeHeadForm() {
           name="defaultFrequency"
           render={({ field }) => (
             <Select value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger data-testid="fee-head-frequency-trigger">
+              <SelectTrigger id="defaultFrequency" data-testid="fee-head-frequency-trigger">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

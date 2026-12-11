@@ -6,6 +6,8 @@ import { deleteLibraryEntry } from './actions';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 
+export const metadata = { title: 'Class teacher remarks' };
+
 type SearchParams = { section?: string; term?: string };
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 

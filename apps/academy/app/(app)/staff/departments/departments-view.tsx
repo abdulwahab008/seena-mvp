@@ -279,12 +279,12 @@ export function DepartmentsView({
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1.5 font-medium text-foreground/80">
-              <span className="h-2 w-2 rounded-full bg-emerald-500" />
+              <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden />
               {totalAssigned} in a department
             </span>
             <span className="text-muted-foreground/40">•</span>
             <span className="inline-flex items-center gap-1.5 font-medium text-foreground/80">
-              <span className="h-2 w-2 rounded-full bg-amber-500" />
+              <span className="h-2 w-2 rounded-full bg-amber-500" aria-hidden />
               {unassignedCount} not in a department
             </span>
           </div>
@@ -294,7 +294,7 @@ export function DepartmentsView({
           {/* Quick Search */}
           <div className="relative w-full sm:w-56">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input
+            <Input aria-label="Search departments"
               placeholder="Search departments..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -459,10 +459,10 @@ export function DepartmentsView({
             <table className="w-full text-left text-xs">
               <thead className="border-b bg-muted/40 text-muted-foreground uppercase font-medium">
                 <tr>
-                  <th className="px-4 py-3">Code</th>
-                  <th className="px-4 py-3">Department</th>
-                  <th className="px-4 py-3">Teachers</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
+                  <th scope="col" className="px-4 py-3">Code</th>
+                  <th scope="col" className="px-4 py-3">Department</th>
+                  <th scope="col" className="px-4 py-3">Teachers</th>
+                  <th scope="col" className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/50">
@@ -621,7 +621,7 @@ export function DepartmentsView({
           {/* Quick Search inside modal */}
           <div className="relative">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input
+            <Input aria-label="Search by name or employee code"
               placeholder="Search by name or employee code..."
               value={facultySearch}
               onChange={(e) => setFacultySearch(e.target.value)}

@@ -3,6 +3,8 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { ResitBoard } from './resit-board';
 import { pickActiveCampus } from '@/lib/campus-context';
 
+export const metadata = { title: 'Re-sits and improvements' };
+
 /**
  * FR-J14. Re-sit and improvement attempts, kept beside the original paper.
  *

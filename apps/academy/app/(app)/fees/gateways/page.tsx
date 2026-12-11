@@ -5,6 +5,8 @@ import { formatDateTimePk } from '@/lib/dates';
 import { formatPkr } from '@/lib/format-money';
 import { isPaymentSecretName, paymentSecret } from '@/lib/payments/secret';
 
+export const metadata = { title: 'Online payments' };
+
 // What the accountant reads for each kind of alert.
 const ALERT_LABEL: Record<string, string> = {
   amount_mismatch: 'Less than expected',

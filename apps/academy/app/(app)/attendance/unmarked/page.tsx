@@ -2,6 +2,8 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { UnmarkedView } from './unmarked-view';
 import { pickActiveCampus } from '@/lib/campus-context';
 
+export const metadata = { title: 'Unmarked Attendance' };
+
 export default async function UnmarkedAttendancePage() {
   const supabase = await supabaseServer();
   const { data: campuses } = await supabase.from('campus').select('id').eq('status', 'active').order('code');

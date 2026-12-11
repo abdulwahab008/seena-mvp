@@ -4,6 +4,8 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { loose, pkr } from '@/lib/transport/rpc';
 import { PrintButton } from './print-button';
 
+export const metadata = { title: 'Route sheet' };
+
 export const dynamic = 'force-dynamic';
 
 // The printed route sheet: one page, every stop in order with its pickup and
@@ -47,11 +49,11 @@ export default async function RouteSheetPage({ params }: { params: Promise<{ rou
       <table className="w-full border-collapse text-sm [&_td]:px-2 [&_td]:py-1 [&_th]:px-2 [&_th]:py-1">
         <thead>
           <tr className="border-b text-left">
-            <th className="py-1">#</th>
-            <th>Stop</th>
-            <th>Pickup</th>
-            <th>Drop</th>
-            <th>Monthly fare</th>
+            <th scope="col" className="py-1">#</th>
+            <th scope="col">Stop</th>
+            <th scope="col">Pickup</th>
+            <th scope="col">Drop</th>
+            <th scope="col">Monthly fare</th>
           </tr>
         </thead>
         <tbody>

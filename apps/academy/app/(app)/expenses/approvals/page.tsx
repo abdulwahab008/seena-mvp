@@ -2,6 +2,8 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { readVouchers } from '@/lib/expenses/voucher-query';
 import { ApprovalQueue } from './approval-queue';
 
+export const metadata = { title: 'Vouchers awaiting approval' };
+
 /**
  * FR-L11 AC1. The Principal's (and Owner's) pending queue.
  *

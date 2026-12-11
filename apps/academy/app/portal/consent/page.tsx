@@ -4,6 +4,9 @@ import { PortalConsentForm, type PortalPurpose } from './portal-consent-form';
 import { todayPk } from '@/lib/dates';
 import { getLang } from '@/lib/i18n/server';
 import { t } from '@/lib/i18n/messages';
+import { portalTitle } from '@/lib/portal/page-title';
+
+export const generateMetadata = portalTitle('nav.consent');
 
 export default async function PortalConsentPage({ searchParams }: { searchParams: Promise<{ child?: string }> }) {
   const { child: childParam } = await searchParams;

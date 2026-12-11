@@ -56,7 +56,7 @@ function BucketRow({
           name="subjectId"
           render={({ field }) => (
             <Select value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger data-testid={`elective-bucket-${bucket.bucket}-trigger`} className="w-56">
+              <SelectTrigger aria-label={`Bucket ${bucket.bucket} subject`} data-testid={`elective-bucket-${bucket.bucket}-trigger`} className="w-56">
                 <SelectValue placeholder="Choose subject" />
               </SelectTrigger>
               <SelectContent>

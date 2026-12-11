@@ -10,6 +10,9 @@ import { PayPanel } from './pay-panel';
 import { getLang } from '@/lib/i18n/server';
 import { t, type MessageKey } from '@/lib/i18n/messages';
 import { formatPkr as formatExactPkr } from '@/lib/format-money';
+import { portalTitle } from '@/lib/portal/page-title';
+
+export const generateMetadata = portalTitle('nav.fees');
 
 /**
  * FR-N04: Fee dues view with pay action for parents/guardians.

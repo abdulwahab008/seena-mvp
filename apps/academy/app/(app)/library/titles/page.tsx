@@ -5,6 +5,8 @@ import { CoverUpload, TitleForm } from './title-forms';
 import { ReserveSelfButton } from '../reservations/reservation-forms';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 
+export const metadata = { title: 'Library catalogue' };
+
 type SearchParams = { q?: string; edit?: string };
 
 export default async function LibraryTitlesPage({ searchParams }: { searchParams: Promise<SearchParams> }) {

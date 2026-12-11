@@ -11,6 +11,8 @@ import { AutoSubmit } from '@/components/ui/auto-submit';
 import { SelectFinder } from '@/components/ui/select-finder';
 import { formatRupees } from '@/lib/format-money';
 
+export const metadata = { title: 'Payroll reports' };
+
 export const dynamic = 'force-dynamic';
 
 const ROLES = ['super_admin', 'owner', 'principal', 'hr_manager', 'accountant'];

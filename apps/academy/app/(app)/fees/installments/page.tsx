@@ -6,6 +6,8 @@ import { cn } from '@/lib/utils';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { InstallmentForm } from './installment-form';
 
+export const metadata = { title: 'Installments' };
+
 export const dynamic = 'force-dynamic';
 
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);

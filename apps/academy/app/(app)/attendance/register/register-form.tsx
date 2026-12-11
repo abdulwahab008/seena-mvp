@@ -96,7 +96,7 @@ function CorrectionRequestControl({ enrolmentId, attendanceDate }: { enrolmentId
   return (
     <div className="flex flex-wrap items-center gap-1">
       <Select value={newStatus} onValueChange={(v) => setNewStatus(v as (typeof CYCLE)[number])}>
-        <SelectTrigger className="h-8 w-28" data-testid={`correction-status-trigger-${enrolmentId}`}>
+        <SelectTrigger aria-label="Corrected status" className="h-8 w-28" data-testid={`correction-status-trigger-${enrolmentId}`}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -107,7 +107,7 @@ function CorrectionRequestControl({ enrolmentId, attendanceDate }: { enrolmentId
           ))}
         </SelectContent>
       </Select>
-      <Input
+      <Input aria-label="Reason (min 15 chars)"
         placeholder="Reason (min 15 chars)"
         className="h-8 w-56"
         value={reason}
@@ -424,7 +424,7 @@ export function RegisterForm({
                   ) : (
                     <div className="flex items-center gap-2">
                       {marks[s.enrolmentId] === 'late' && (
-                        <Input
+                        <Input aria-label="Arrival"
                           type="time"
                           className="h-9 w-28"
                           placeholder="Arrival"

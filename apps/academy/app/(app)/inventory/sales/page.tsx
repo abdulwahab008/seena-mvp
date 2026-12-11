@@ -11,6 +11,8 @@ import { AutoSubmit } from '@/components/ui/auto-submit';
 import { getCurrentActor } from '@/lib/hr/current-role';
 import { canSellAtCounter, VIEW_ONLY_COUNTER } from '@/lib/stores-access';
 
+export const metadata = { title: 'Counter sales' };
+
 type SearchParams = { gr?: string };
 
 export default async function SalesPage({ searchParams }: { searchParams: Promise<SearchParams> }) {

@@ -4,6 +4,8 @@ import { readMarkEntryOptions } from '@/lib/exams/mark-query';
 import { CaptureBoard } from './capture-board';
 import { pickActiveCampus } from '@/lib/campus-context';
 
+export const metadata = { title: 'Per-question marks' };
+
 /**
  * FR-J07. Where a paper's per-question marks are captured: first the scheme
  * (which question tests which chapter), then each student's marks. A paper

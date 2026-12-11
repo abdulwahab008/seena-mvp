@@ -62,7 +62,7 @@ export function BookingForm({ applications, panelMembers }: { applications: Appl
         <div className="space-y-1">
           <Label>Application</Label>
           <Select value={applicationId} onValueChange={setApplicationId}>
-            <SelectTrigger data-testid="interview-application-trigger">
+            <SelectTrigger aria-label="Application" data-testid="interview-application-trigger">
               <SelectValue placeholder="Choose an application" />
             </SelectTrigger>
             <SelectContent>
@@ -77,7 +77,7 @@ export function BookingForm({ applications, panelMembers }: { applications: Appl
         <div className="space-y-1">
           <Label>Panel member</Label>
           <Select value={panelUserId} onValueChange={setPanelUserId}>
-            <SelectTrigger data-testid="interview-panel-trigger">
+            <SelectTrigger aria-label="Panel member" data-testid="interview-panel-trigger">
               <SelectValue placeholder="Choose a panel member" />
             </SelectTrigger>
             <SelectContent>

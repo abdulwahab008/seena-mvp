@@ -6,7 +6,7 @@ import { CalendarDesk } from './calendar-desk';
 type DeskProps = ComponentProps<typeof CalendarDesk>;
 
 export const metadata = {
-  title: 'Campus Events & Calendar | Communication Desk',
+  title: 'Campus Events & Calendar',
 };
 
 export default async function CampusCalendarPage() {

@@ -4,6 +4,8 @@ import { formatPkrCompact } from '@/lib/format-money';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 
+export const metadata = { title: 'Today' };
+
 const waLink = (phone: string) => `https://wa.me/${phone.replace(/\D/g, '')}`;
 
 export default async function PrincipalTodayPage() {

@@ -6,6 +6,8 @@ import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { AuditDesk } from './audit-desk';
 
+export const metadata = { title: 'Shelf stock audit' };
+
 export const dynamic = 'force-dynamic';
 
 const ROLES = ['super_admin', 'owner', 'principal', 'vice_principal', 'librarian'];

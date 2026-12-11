@@ -9,6 +9,8 @@ import { Stat } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 
+export const metadata = { title: 'Failure list' };
+
 export const dynamic = 'force-dynamic';
 
 type Fail = { subject: string; obtained: number; max: number };

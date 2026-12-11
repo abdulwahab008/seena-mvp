@@ -3,6 +3,8 @@ import { Award, CheckCircle2, XCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
+export const metadata = { title: 'Results' };
+
 export default async function StudentResultsPage() {
   const supabase = await supabaseServer();
 
@@ -98,12 +100,12 @@ export default async function StudentResultsPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b bg-muted/50 text-left">
-                <th className="p-3 font-semibold text-muted-foreground">Term</th>
-                <th className="p-3 font-semibold text-muted-foreground">Subject</th>
-                <th className="p-3 font-semibold text-muted-foreground text-center">Marks Obtained</th>
-                <th className="p-3 font-semibold text-muted-foreground text-center">Max Marks</th>
-                <th className="p-3 font-semibold text-muted-foreground text-center">Percentage</th>
-                <th className="p-3 font-semibold text-muted-foreground text-center">Status</th>
+                <th scope="col" className="p-3 font-semibold text-muted-foreground">Term</th>
+                <th scope="col" className="p-3 font-semibold text-muted-foreground">Subject</th>
+                <th scope="col" className="p-3 font-semibold text-muted-foreground text-center">Marks Obtained</th>
+                <th scope="col" className="p-3 font-semibold text-muted-foreground text-center">Max Marks</th>
+                <th scope="col" className="p-3 font-semibold text-muted-foreground text-center">Percentage</th>
+                <th scope="col" className="p-3 font-semibold text-muted-foreground text-center">Status</th>
               </tr>
             </thead>
             <tbody>

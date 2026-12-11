@@ -357,7 +357,7 @@ export function WhatsAppComplianceDesk({ initialData, testTools = false }: { ini
           <ShieldAlert className="h-4 w-4" />
           Compliance Alerts ({data.complianceAlerts.length})
           {data.stats.unresolvedAlerts > 0 && (
-            <span className="h-2 w-2 rounded-full bg-rose-500" />
+            <span className="h-2 w-2 rounded-full bg-rose-500" role="img" aria-label="unresolved alerts" />
           )}
         </button>
         {testTools && (
@@ -381,7 +381,7 @@ export function WhatsAppComplianceDesk({ initialData, testTools = false }: { ini
           <div className="flex flex-col sm:flex-row gap-3 justify-between items-center">
             <div className="relative w-full sm:w-72">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
+              <Input aria-label="Search phone (MSISDN)"
                 placeholder="Search phone (MSISDN)..."
                 value={searchMsisdn}
                 onChange={(e) => setSearchMsisdn(e.target.value)}
@@ -398,12 +398,12 @@ export function WhatsAppComplianceDesk({ initialData, testTools = false }: { ini
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b bg-muted/40 text-left font-medium text-muted-foreground">
-                    <th className="p-3">Parent MSISDN</th>
-                    <th className="p-3">Session Window Status</th>
-                    <th className="p-3">Window Opened At</th>
-                    <th className="p-3">Window Expires At</th>
-                    <th className="p-3">Time Remaining</th>
-                    <th className="p-3 text-right">Quick Action</th>
+                    <th scope="col" className="p-3">Parent MSISDN</th>
+                    <th scope="col" className="p-3">Session Window Status</th>
+                    <th scope="col" className="p-3">Window Opened At</th>
+                    <th scope="col" className="p-3">Window Expires At</th>
+                    <th scope="col" className="p-3">Time Remaining</th>
+                    <th scope="col" className="p-3 text-right">Quick Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -535,7 +535,7 @@ export function WhatsAppComplianceDesk({ initialData, testTools = false }: { ini
           <div className="flex flex-col sm:flex-row gap-3 justify-between items-center">
             <div className="flex items-center gap-2">
               <span className="text-xs font-medium text-muted-foreground">Filter by Status:</span>
-              <select
+              <select aria-label="Filter by status"
                 className="text-xs rounded border bg-background px-2.5 py-1.5"
                 value={templateStatusFilter}
                 onChange={(e) => setTemplateStatusFilter(e.target.value)}
@@ -794,7 +794,7 @@ export function WhatsAppComplianceDesk({ initialData, testTools = false }: { ini
 
               <div>
                 <label className="text-xs font-medium">Message Body</label>
-                <textarea
+                <textarea aria-label="Message Body"
                   className="w-full mt-1 text-xs rounded-md border bg-background p-2.5 font-mono min-h-[80px]"
                   value={simBody}
                   onChange={(e) => setSimBody(e.target.value)}
@@ -942,7 +942,7 @@ export function WhatsAppComplianceDesk({ initialData, testTools = false }: { ini
         <form onSubmit={handleSimulateInbound} className="space-y-4">
           <div>
             <label className="text-xs font-medium">Parent MSISDN (Phone)</label>
-            <Input
+            <Input aria-label="Parent MSISDN (Phone)"
               className="mt-1 font-mono text-sm"
               value={inboundPhone}
               onChange={(e) => setInboundPhone(e.target.value)}
@@ -953,7 +953,7 @@ export function WhatsAppComplianceDesk({ initialData, testTools = false }: { ini
 
           <div>
             <label className="text-xs font-medium">Parent Inbound Text</label>
-            <textarea
+            <textarea aria-label="Parent Inbound Text"
               className="w-full mt-1 text-xs rounded-md border bg-background p-2.5 min-h-[80px]"
               value={inboundBody}
               onChange={(e) => setInboundBody(e.target.value)}
@@ -993,7 +993,7 @@ export function WhatsAppComplianceDesk({ initialData, testTools = false }: { ini
         <form onSubmit={handleRegisterTemplate} className="space-y-4">
           <div>
             <label className="text-xs font-medium">Template Name (e.g. fee_reminder_v2)</label>
-            <Input
+            <Input aria-label="Template Name (e.g. fee_reminder_v2)"
               className="mt-1 font-mono text-sm"
               value={templateName}
               onChange={(e) => setTemplateName(e.target.value)}
@@ -1004,7 +1004,7 @@ export function WhatsAppComplianceDesk({ initialData, testTools = false }: { ini
 
           <div>
             <label className="text-xs font-medium">Meta Category</label>
-            <select
+            <select aria-label="Meta Category"
               className="w-full mt-1 text-xs rounded border bg-background px-3 py-2"
               value={templateCategory}
               onChange={(e) => setTemplateCategory(e.target.value as WaTemplateCategory)}
@@ -1018,7 +1018,7 @@ export function WhatsAppComplianceDesk({ initialData, testTools = false }: { ini
 
           <div>
             <label className="text-xs font-medium">Body Text (Use {"{{1}}"}, {"{{2}}"} placeholders)</label>
-            <textarea
+            <textarea aria-label="Body Text (Use {{1}}, {{2}} placeholders)"
               className="w-full mt-1 text-xs rounded-md border bg-background p-2.5 font-mono min-h-[90px]"
               value={templateBody}
               onChange={(e) => setTemplateBody(e.target.value)}
@@ -1074,7 +1074,7 @@ export function WhatsAppComplianceDesk({ initialData, testTools = false }: { ini
           {newStatus === 'REJECTED' && (
             <div>
               <label className="text-xs font-medium">Rejection Reason</label>
-              <Input
+              <Input aria-label="Rejection Reason"
                 className="mt-1 text-xs"
                 value={rejectionReason}
                 onChange={(e) => setRejectionReason(e.target.value)}

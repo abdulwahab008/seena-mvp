@@ -4,6 +4,8 @@ import { ActionButton, SpecForm } from '@/components/spec-form';
 import { loose, pickCampus, todayPk } from '@/lib/transport/rpc';
 import { allocateBed, transferBed, vacate } from './actions';
 
+export const metadata = { title: 'Bed allocation' };
+
 export const dynamic = 'force-dynamic';
 
 type Row = {
@@ -71,11 +73,11 @@ export default async function HostelAllocationsPage({ searchParams }: { searchPa
           <table className="w-full text-sm" data-testid="stay-list">
             <thead>
               <tr className="text-left text-muted-foreground">
-                <th className="py-1">Student</th>
-                <th>Bed</th>
-                <th>From</th>
-                <th>Last night</th>
-                <th />
+                <th scope="col" className="py-1">Student</th>
+                <th scope="col">Bed</th>
+                <th scope="col">From</th>
+                <th scope="col">Last night</th>
+                <th scope="col" />
               </tr>
             </thead>
             <tbody>

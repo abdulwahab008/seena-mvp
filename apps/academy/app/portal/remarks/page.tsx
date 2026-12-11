@@ -1,10 +1,9 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { getLang } from '@/lib/i18n/server';
 import { localeFor, t } from '@/lib/i18n/messages';
+import { portalTitle } from '@/lib/portal/page-title';
 
-export const metadata = {
-  title: 'Teacher Remarks | Parent Portal',
-};
+export const generateMetadata = portalTitle('nav.remarks');
 
 export default async function PortalRemarksPage() {
   const lang = await getLang();

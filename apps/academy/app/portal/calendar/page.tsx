@@ -2,10 +2,9 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { formatTimePk, toPkDate, SCHOOL_TIME_ZONE } from '@/lib/dates';
 import { getLang } from '@/lib/i18n/server';
 import { localeFor, t, tCode } from '@/lib/i18n/messages';
+import { portalTitle } from '@/lib/portal/page-title';
 
-export const metadata = {
-  title: 'School Events Calendar | Parent Portal',
-};
+export const generateMetadata = portalTitle('nav.calendar');
 
 export default async function PortalCalendarPage() {
   const lang = await getLang();

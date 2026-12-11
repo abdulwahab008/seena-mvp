@@ -68,9 +68,9 @@ function ExceptionCard({ importId, row }: { importId: string; row: ExceptionRow 
           <p className="text-muted-foreground">Resolved — {row.note}</p>
         ) : (
           <div className="space-y-2">
-            <Input placeholder="Note (required)" {...form.register('note')} />
+            <Input aria-label="Note (required)" placeholder="Note (required)" {...form.register('note')} />
             {(row.reason === 'unmatched' || row.reason === 'check_digit_fail' || row.reason === 'possible_duplicate') && (
-              <Input placeholder="Challan number to post against (12 digits, optional)" inputMode="numeric" {...form.register('challanNo')} />
+              <Input aria-label="Challan number to post against (12 digits, optional)" placeholder="Challan number to post against (12 digits, optional)" inputMode="numeric" {...form.register('challanNo')} />
             )}
             {(form.formState.errors.note || form.formState.errors.challanNo) && (
               <p className="text-destructive">{form.formState.errors.note?.message ?? form.formState.errors.challanNo?.message}</p>

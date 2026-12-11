@@ -162,13 +162,13 @@ export function ResultBoard({ examTermId, termName, sections }: Props) {
                   <table className="w-full text-sm">
                     <thead className="text-left text-muted-foreground">
                       <tr>
-                        <th className="py-1">Subject</th>
-                        <th className="py-1">Obtained</th>
-                        <th className="py-1">Out of</th>
-                        <th className="py-1">%</th>
-                        <th className="py-1">Grade</th>
-                        <th className="py-1">GPA</th>
-                        <th className="py-1">Result</th>
+                        <th scope="col" className="py-1">Subject</th>
+                        <th scope="col" className="py-1">Obtained</th>
+                        <th scope="col" className="py-1">Out of</th>
+                        <th scope="col" className="py-1">%</th>
+                        <th scope="col" className="py-1">Grade</th>
+                        <th scope="col" className="py-1">GPA</th>
+                        <th scope="col" className="py-1">Result</th>
                       </tr>
                     </thead>
                     <tbody>

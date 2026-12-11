@@ -128,7 +128,7 @@ function ChecklistPanel({ applicationId, docTypes, savedStatuses }: { applicatio
       </div>
       <div className="flex flex-wrap items-end gap-2">
         <Select value={docType} onValueChange={(v) => { setDocType(v); setStatus(savedStatuses[v] ?? 'uploaded'); }}>
-          <SelectTrigger className="h-8 w-40" data-testid={`checklist-doctype-trigger-${applicationId}`}>
+          <SelectTrigger aria-label="Document type" className="h-8 w-40" data-testid={`checklist-doctype-trigger-${applicationId}`}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -140,7 +140,7 @@ function ChecklistPanel({ applicationId, docTypes, savedStatuses }: { applicatio
           </SelectContent>
         </Select>
         <Select value={status} onValueChange={setStatus}>
-          <SelectTrigger className="h-8 w-32" data-testid={`checklist-status-trigger-${applicationId}`}>
+          <SelectTrigger aria-label="Document status" className="h-8 w-32" data-testid={`checklist-status-trigger-${applicationId}`}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -152,10 +152,10 @@ function ChecklistPanel({ applicationId, docTypes, savedStatuses }: { applicatio
           </SelectContent>
         </Select>
         {status === 'uploaded' && (
-          <Input placeholder="Count" type="number" className="h-8 w-20" value={count} onChange={(e) => setCount(e.target.value)} />
+          <Input aria-label="Count" placeholder="Count" type="number" className="h-8 w-20" value={count} onChange={(e) => setCount(e.target.value)} />
         )}
         {status === 'promised' && (
-          <DatePicker className="w-40" value={deadline} onChange={setDeadline} placeholder="Deadline" />
+          <DatePicker aria-label="Deadline" className="w-40" value={deadline} onChange={setDeadline} placeholder="Deadline" />
         )}
         <Button type="button" size="sm" disabled={pending} onClick={onSave}>
           Save
@@ -197,7 +197,7 @@ function DocumentUploadForm({ applicationId }: { applicationId: string }) {
   return (
     <form action={onSubmit} className="flex flex-wrap items-end gap-2" data-testid={`document-upload-form-${applicationId}`}>
       <Select value={docType} onValueChange={setDocType}>
-        <SelectTrigger className="h-8 w-40" data-testid={`document-doctype-trigger-${applicationId}`}>
+        <SelectTrigger aria-label="Document type" className="h-8 w-40" data-testid={`document-doctype-trigger-${applicationId}`}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -209,7 +209,7 @@ function DocumentUploadForm({ applicationId }: { applicationId: string }) {
         </SelectContent>
       </Select>
       {docType === 'b_form' && (
-        <Input
+        <Input aria-label="B-Form number"
           placeholder="42101-1234567-8"
           className="h-8 w-40"
           value={bFormNo}
@@ -217,7 +217,7 @@ function DocumentUploadForm({ applicationId }: { applicationId: string }) {
           data-testid={`document-bform-no-${applicationId}`}
         />
       )}
-      <input
+      <input aria-label="Document file"
         ref={inputRef}
         name="file"
         type="file"
@@ -263,7 +263,7 @@ function DocumentRejectControl({ documentId }: { documentId: string }) {
 
   return (
     <div className="flex items-center gap-1">
-      <Input
+      <Input aria-label="Reason"
         placeholder="Reason"
         className="h-7 w-32"
         value={reason}
@@ -408,7 +408,7 @@ function WaitlistBadge({ waitlist }: { waitlist: { id: string; position: number 
   return (
     <div className="flex items-center gap-2" data-testid={`waitlist-status-${waitlist.id}`}>
       <span className="text-xs text-muted-foreground">Waitlist position {waitlist.position}</span>
-      <Input
+      <Input aria-label="Removal reason"
         placeholder="Removal reason"
         className="h-8 w-40"
         value={reason}
@@ -516,7 +516,7 @@ function DeclineControl({ offerId }: { offerId: string }) {
   return (
     <div className="flex items-center gap-1">
       <Select value={reason} onValueChange={setReason}>
-        <SelectTrigger className="h-9 w-40" data-testid={`decline-reason-trigger-${offerId}`}>
+        <SelectTrigger aria-label="Reason for declining" className="h-9 w-40" data-testid={`decline-reason-trigger-${offerId}`}>
           <SelectValue placeholder="Reason" />
         </SelectTrigger>
         <SelectContent>
@@ -572,7 +572,7 @@ function RecordPaymentForm({ offerId }: { offerId: string }) {
         />
       </div>
       <Select value={mode} onValueChange={(v) => setMode(v as (typeof COUNTER_PAYMENT_MODES)[number])}>
-        <SelectTrigger className="h-8 w-32" data-testid={`payment-mode-trigger-${offerId}`}>
+        <SelectTrigger aria-label="Payment mode" className="h-8 w-32" data-testid={`payment-mode-trigger-${offerId}`}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -583,7 +583,7 @@ function RecordPaymentForm({ offerId }: { offerId: string }) {
           ))}
         </SelectContent>
       </Select>
-      <Input
+      <Input aria-label="Reference no."
         placeholder="Reference no."
         className="h-8 w-32"
         value={referenceNo}
@@ -644,7 +644,7 @@ function WaiveFeeForm({ offerId }: { offerId: string }) {
 
   return (
     <div className="flex items-center gap-1">
-      <Input
+      <Input aria-label="Waiver reason (min 10 chars)"
         placeholder="Waiver reason (min 10 chars)"
         className="h-8 w-56"
         value={reason}
@@ -720,7 +720,7 @@ function EnrolForm({
   return (
     <div className="flex flex-wrap items-end gap-2 border-t pt-2" data-testid={`enrol-form-${offerId}`}>
       <Select value={sectionId} onValueChange={setSectionId}>
-        <SelectTrigger className="h-8 w-32" data-testid={`enrol-section-trigger-${offerId}`}>
+        <SelectTrigger aria-label="Section" className="h-8 w-32" data-testid={`enrol-section-trigger-${offerId}`}>
           <SelectValue placeholder="Section" />
         </SelectTrigger>
         <SelectContent>
@@ -767,7 +767,7 @@ function EnrolForm({
         />
       )}
       <Select value={funding || fundingOptions[0]?.value || ''} onValueChange={setFunding}>
-        <SelectTrigger className="h-8 w-56" data-testid={`enrol-funding-trigger-${offerId}`}>
+        <SelectTrigger aria-label="Fee funding" className="h-8 w-56" data-testid={`enrol-funding-trigger-${offerId}`}>
           <SelectValue placeholder="Fund with…" />
         </SelectTrigger>
         <SelectContent>

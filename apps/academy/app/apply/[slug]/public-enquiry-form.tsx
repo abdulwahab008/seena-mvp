@@ -136,7 +136,7 @@ export function PublicEnquiryForm({ slug, classLevels }: { slug: string; classLe
           name="classCode"
           render={({ field }) => (
             <Select value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger data-testid="public-class-trigger">
+              <SelectTrigger aria-label={t.classApplied} data-testid="public-class-trigger">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

@@ -6,6 +6,8 @@ import { safeRedirectTo } from '@/lib/auth/redirect';
 import { schoolBrandBySlug } from '@/lib/school-brand';
 import { LoginForm } from './login-form';
 
+export const metadata = { title: 'Sign in' };
+
 export const dynamic = 'force-dynamic';
 
 const WHO = [

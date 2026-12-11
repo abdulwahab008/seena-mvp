@@ -40,10 +40,10 @@ export function SaleForm({ studentId, items }: { studentId: string; items: SaleI
       <table className="w-full text-sm">
         <thead className="text-left text-muted-foreground">
           <tr>
-            <th className="py-1">Item</th>
-            <th>Price</th>
-            <th>Quantity</th>
-            <th>Admission package</th>
+            <th scope="col" className="py-1">Item</th>
+            <th scope="col">Price</th>
+            <th scope="col">Quantity</th>
+            <th scope="col">Admission package</th>
           </tr>
         </thead>
         <tbody>

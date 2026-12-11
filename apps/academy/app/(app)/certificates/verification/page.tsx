@@ -2,6 +2,8 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
 
+export const metadata = { title: 'Certificate verification activity' };
+
 const LABEL: Record<string, string> = { transfer: 'Transfer', character: 'Character', bonafide: 'Bonafide', leaving: 'Leaving' };
 
 export default async function VerificationActivityPage() {
@@ -46,13 +48,13 @@ export default async function VerificationActivityPage() {
           <table className="w-full" data-testid="verify-activity">
             <thead className="text-left text-muted-foreground">
               <tr>
-                <th className="py-1">Day</th>
-                <th>Type</th>
-                <th>Serials</th>
-                <th className="text-right">Valid</th>
-                <th className="text-right">Cancelled</th>
-                <th className="text-right">Addresses</th>
-                <th className="text-right">Total</th>
+                <th scope="col" className="py-1">Day</th>
+                <th scope="col">Type</th>
+                <th scope="col">Serials</th>
+                <th scope="col" className="text-right">Valid</th>
+                <th scope="col" className="text-right">Cancelled</th>
+                <th scope="col" className="text-right">Addresses</th>
+                <th scope="col" className="text-right">Total</th>
               </tr>
             </thead>
             <tbody>

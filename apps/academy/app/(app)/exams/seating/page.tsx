@@ -7,6 +7,8 @@ import type { SeatingChart } from '@/lib/exams/seating-html';
 import { SlotPlanner } from './seating-planner';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 
+export const metadata = { title: 'Seating plans' };
+
 /**
  * FR-I09. Seating plans for a term's datesheet. Pick a paper, generate its plan
  * (sections interleaved so benchmates are never from one section; set letters
@@ -150,7 +152,7 @@ export default async function SeatingPage({ searchParams }: { searchParams: Prom
                       <tbody>
                         {Array.from({ length: chart.hall.rows }, (_, r) => (
                           <tr key={r}>
-                            <th className="px-1 text-muted-foreground">R{r + 1}</th>
+                            <th scope="row" className="px-1 text-muted-foreground">R{r + 1}</th>
                             {Array.from({ length: chart.hall!.seats_per_row }, (_, s) => {
                               const a = bySeat.get(`${r + 1}:${s + 1}`);
                               const off = unusable.has(`${r + 1}:${s + 1}`);

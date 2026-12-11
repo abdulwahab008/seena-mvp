@@ -8,6 +8,8 @@ import { ExportCollectionButton } from './export-button';
 import { formatDateTimePk } from '@/lib/dates';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 
+export const metadata = { title: 'Billing versus collection' };
+
 const pkr = (paisa: number) => formatPkr(paisa);
 const efficiency = (billed: number, collected: number) => (billed > 0 ? Math.round((1000 * collected) / billed) / 10 : null);
 type SearchParams = { campus?: string; month?: string; class?: string };

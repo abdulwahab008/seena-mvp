@@ -9,6 +9,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PayScaleForm } from './pay-scale-form';
 
+export const metadata = { title: 'Pay scales' };
+
 export const dynamic = 'force-dynamic';
 
 const READ_ROLES = ['super_admin', 'owner', 'principal', 'hr_manager', 'accountant'];

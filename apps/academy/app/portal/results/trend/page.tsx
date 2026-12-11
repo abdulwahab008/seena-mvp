@@ -9,6 +9,8 @@ import { SubjectTrendChart, type TrendWords } from '@/components/subject-trend-c
 import { getLang } from '@/lib/i18n/server';
 import { t } from '@/lib/i18n/messages';
 
+export const metadata = { title: 'Results trend' };
+
 /**
  * FR-J06. A child's subject performance across terms against the section
  * average.

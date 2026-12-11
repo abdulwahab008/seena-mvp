@@ -5,6 +5,8 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { formatDateTimePk } from '@/lib/dates';
 import { Badge } from '@/components/ui/badge';
 
+export const metadata = { title: 'Quizzes' };
+
 export default async function StudentQuizzesPage() {
   const supabase = await supabaseServer();
   const { data: quizzes } = await supabase.rpc('my_quizzes');

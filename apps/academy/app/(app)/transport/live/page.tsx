@@ -4,6 +4,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { currentRole, loose } from '@/lib/transport/rpc';
 import { KeyForm } from './key-form';
 
+export const metadata = { title: 'Live bus tracking' };
+
 export const dynamic = 'force-dynamic';
 
 type Position = { vehicle_id: string; lat: number; lng: number; speed_kmh: number | null; pinged_at: string; updated_at: string; vehicle: { reg_no: string } | { reg_no: string }[] | null };
@@ -42,10 +44,10 @@ export default async function LiveTrackingPage() {
           <table className="w-full text-sm" data-testid="position-list">
             <thead>
               <tr className="text-left text-muted-foreground">
-                <th className="py-1">Vehicle</th>
-                <th>Last fix</th>
-                <th>Speed</th>
-                <th>Map</th>
+                <th scope="col" className="py-1">Vehicle</th>
+                <th scope="col">Last fix</th>
+                <th scope="col">Speed</th>
+                <th scope="col">Map</th>
               </tr>
             </thead>
             <tbody>
@@ -84,11 +86,11 @@ export default async function LiveTrackingPage() {
           <table className="w-full text-sm" data-testid="distance-list">
             <thead>
               <tr className="text-left text-muted-foreground">
-                <th className="py-1">Day (UTC)</th>
-                <th>Vehicle</th>
-                <th>Distance</th>
-                <th>Pings</th>
-                <th>Top speed</th>
+                <th scope="col" className="py-1">Day (UTC)</th>
+                <th scope="col">Vehicle</th>
+                <th scope="col">Distance</th>
+                <th scope="col">Pings</th>
+                <th scope="col">Top speed</th>
               </tr>
             </thead>
             <tbody>

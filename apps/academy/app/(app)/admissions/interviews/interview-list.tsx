@@ -110,7 +110,7 @@ function ScorecardForm({ interviewId }: { interviewId: string }) {
         {INTERVIEW_CRITERIA.map((c) => (
           <div key={c} className="w-32">
             <label className="text-xs text-muted-foreground">{c.replace(/_/g, ' ')} (1–5)</label>
-            <Input
+            <Input aria-label={`${c.replace(/_/g, ' ')} (1 to 5)`}
               type="number"
               min={1}
               max={5}
@@ -135,7 +135,7 @@ function ScorecardForm({ interviewId }: { interviewId: string }) {
             ))}
           </SelectContent>
         </Select>
-        <Input
+        <Input aria-label="Justification (needed for merit overrides)"
           placeholder="Justification (needed for merit overrides)"
           className="h-8 w-72"
           value={justification}

@@ -2,6 +2,8 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { CampusList } from './campus-list';
 import { CreateCampusForm } from './create-campus-form';
 
+export const metadata = { title: 'Branches' };
+
 export default async function CampusesPage() {
   const supabase = await supabaseServer();
   // No tenant_id filter here — RLS (campus_tenant_scope) already restricts

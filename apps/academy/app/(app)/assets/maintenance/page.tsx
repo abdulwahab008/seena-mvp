@@ -9,6 +9,8 @@ import { CloseRepairButton } from './close-button';
 import { allRows } from '@/lib/supabase/all-rows';
 import { formatPkr } from '@/lib/format-money';
 
+export const metadata = { title: 'Maintenance and repairs' };
+
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 
 export default async function MaintenancePage() {

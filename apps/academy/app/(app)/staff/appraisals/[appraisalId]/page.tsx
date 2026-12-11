@@ -9,6 +9,8 @@ import { ActionForm } from '@/components/action-form';
 import { reassignRater } from './rater-actions';
 import { formatDateTimePk } from '@/lib/dates';
 
+export const metadata = { title: 'Appraisal' };
+
 export const dynamic = 'force-dynamic';
 
 type Snapshot = { id: string; name: string; weight_pct: number }[];
@@ -108,9 +110,9 @@ export default async function AppraisalPage({ params }: { params: Promise<{ appr
             <table className="w-full" data-testid="score-table">
               <thead>
                 <tr className="border-b text-left text-muted-foreground">
-                  <th className="py-1">Competency</th>
-                  <th className="py-1 text-right">Weight</th>
-                  <th className="py-1 text-right">Rating (of 5)</th>
+                  <th scope="col" className="py-1">Competency</th>
+                  <th scope="col" className="py-1 text-right">Weight</th>
+                  <th scope="col" className="py-1 text-right">Rating (of 5)</th>
                 </tr>
               </thead>
               <tbody>

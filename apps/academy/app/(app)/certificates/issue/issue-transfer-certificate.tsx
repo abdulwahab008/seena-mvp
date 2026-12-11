@@ -224,9 +224,9 @@ export function IssueTransferCertificate({
                             <table className="w-full text-left text-xs">
                               <thead className="bg-muted/50 border-b text-[11px] text-muted-foreground">
                                 <tr>
-                                  <th className="p-1.5 font-medium">Challan / Item</th>
-                                  <th className="p-1.5 font-medium">Amount</th>
-                                  <th className="p-1.5 font-medium">Overdue</th>
+                                  <th scope="col" className="p-1.5 font-medium">Challan / Item</th>
+                                  <th scope="col" className="p-1.5 font-medium">Amount</th>
+                                  <th scope="col" className="p-1.5 font-medium">Overdue</th>
                                 </tr>
                               </thead>
                               <tbody className="divide-y divide-border">
@@ -362,11 +362,11 @@ export function IssueTransferCertificate({
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b bg-muted/50">
-                  <th className="p-2 text-left font-medium">Serial</th>
-                  <th className="p-2 text-left font-medium">Student</th>
-                  <th className="p-2 text-left font-medium">Issued</th>
-                  <th className="p-2 text-left font-medium">Status</th>
-                  <th className="p-2 text-left font-medium">Document</th>
+                  <th scope="col" className="p-2 text-left font-medium">Serial</th>
+                  <th scope="col" className="p-2 text-left font-medium">Student</th>
+                  <th scope="col" className="p-2 text-left font-medium">Issued</th>
+                  <th scope="col" className="p-2 text-left font-medium">Status</th>
+                  <th scope="col" className="p-2 text-left font-medium">Document</th>
                 </tr>
               </thead>
               <tbody>

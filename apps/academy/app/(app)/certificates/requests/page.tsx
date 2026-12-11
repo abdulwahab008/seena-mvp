@@ -4,6 +4,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
 import { RequestQueue, type PendingRequest } from './request-queue';
 
+export const metadata = { title: 'Bonafide requests' };
+
 // A PDF is printed from here, by a browser the server starts: allow it more than the platform's
 // default time limit (pdf-routes.mjs).
 export const maxDuration = 60;

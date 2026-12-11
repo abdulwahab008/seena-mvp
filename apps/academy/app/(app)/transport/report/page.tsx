@@ -8,6 +8,8 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import { allRows } from '@/lib/supabase/all-rows';
 import { formatRupees } from '@/lib/format-money';
 
+export const metadata = { title: 'Transport reports' };
+
 export const dynamic = 'force-dynamic';
 
 const pkr = (paisa: number) => formatRupees(paisa);

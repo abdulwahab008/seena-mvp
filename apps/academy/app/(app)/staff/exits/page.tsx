@@ -7,6 +7,8 @@ import { PageHeader } from '@/components/ui/page-header';
 import { formatDatePk } from '@/lib/dates';
 import { StartExitButton } from './exit-forms';
 
+export const metadata = { title: 'Staff exits' };
+
 export const dynamic = 'force-dynamic';
 
 const STATUS_VARIANT: Record<string, 'info' | 'warning' | 'success'> = { initiated: 'info', clearance: 'warning', completed: 'success' };

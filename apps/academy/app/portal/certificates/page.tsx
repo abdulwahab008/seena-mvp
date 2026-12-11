@@ -5,6 +5,9 @@ import { certificateDownloadPath } from '@/lib/certificates/issue';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CertificateRequestForm } from './request-form';
+import { portalTitle } from '@/lib/portal/page-title';
+
+export const generateMetadata = portalTitle('nav.certificates');
 
 // A PDF is printed from here, by a browser the server starts: allow it more than the platform's
 // default time limit (pdf-routes.mjs).

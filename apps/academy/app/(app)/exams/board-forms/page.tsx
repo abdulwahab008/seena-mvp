@@ -3,6 +3,8 @@ import { formatPkr } from '@/lib/challan/html';
 import { BoardFormsBoard } from './board-forms-board';
 import { pickActiveCampus } from '@/lib/campus-context';
 
+export const metadata = { title: 'Board examination forms' };
+
 /**
  * FR-T12. The board examination form: who is registered for which subjects,
  * what the board charges them, what the school collected, and the file.

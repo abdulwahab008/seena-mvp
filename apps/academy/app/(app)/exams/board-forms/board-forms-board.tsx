@@ -149,10 +149,10 @@ export function BoardFormsBoard({ campusId, sessionId, schedule, registrations }
           <table className="w-full text-sm" data-testid="fee-table">
             <thead className="text-left text-muted-foreground">
               <tr>
-                <th className="py-1">Board · year · category</th>
-                <th className="py-1">Per candidate</th>
-                <th className="py-1">Per paper</th>
-                <th className="py-1">In force</th>
+                <th scope="col" className="py-1">Board · year · category</th>
+                <th scope="col" className="py-1">Per candidate</th>
+                <th scope="col" className="py-1">Per paper</th>
+                <th scope="col" className="py-1">In force</th>
               </tr>
             </thead>
             <tbody>
@@ -237,14 +237,14 @@ export function BoardFormsBoard({ campusId, sessionId, schedule, registrations }
           <p className="text-sm text-muted-foreground">Subjects (board subject code and election)</p>
           {subjects.map((s, i) => (
             <div key={i} className="flex gap-2">
-              <input
+              <input aria-label={`Subject ${i + 1} code`}
                 className={`${input} w-24`}
                 placeholder="PHY"
                 value={s.code}
                 data-testid={`reg-subject-code-${i}`}
                 onChange={(e) => setSubjects(subjects.map((x, j) => (j === i ? { ...x, code: e.target.value } : x)))}
               />
-              <select
+              <select aria-label={`Subject ${i + 1} election`}
                 className={input}
                 value={s.election}
                 data-testid={`reg-subject-election-${i}`}
@@ -288,12 +288,12 @@ export function BoardFormsBoard({ campusId, sessionId, schedule, registrations }
           <table className="w-full text-sm" data-testid="registration-table">
             <thead className="text-left text-muted-foreground">
               <tr>
-                <th className="py-1">Candidate</th>
-                <th className="py-1">Board</th>
-                <th className="py-1">Category</th>
-                <th className="py-1">Board fee</th>
-                <th className="py-1">Collected</th>
-                <th className="py-1">Status</th>
+                <th scope="col" className="py-1">Candidate</th>
+                <th scope="col" className="py-1">Board</th>
+                <th scope="col" className="py-1">Category</th>
+                <th scope="col" className="py-1">Board fee</th>
+                <th scope="col" className="py-1">Collected</th>
+                <th scope="col" className="py-1">Status</th>
               </tr>
             </thead>
             <tbody>

@@ -5,6 +5,8 @@ import { pickActiveCampus, pickSessionForCampus } from '@/lib/campus-context';
 import { loadSetupGuide, requiredSteps } from '@/lib/setup-guide';
 import { SetupGuideView } from './setup-guide-view';
 
+export const metadata = { title: 'Set up your school' };
+
 export default async function OnboardingPage() {
   const supabase = await supabaseServer();
 

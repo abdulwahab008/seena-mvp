@@ -7,7 +7,7 @@ import { ReceiptsDesk } from './receipts-desk';
 type DeskProps = ComponentProps<typeof ReceiptsDesk>;
 
 export const metadata = {
-  title: 'Delivery Receipts | Classora',
+  title: 'Delivery Receipts',
 };
 
 export default async function DeliveryReceiptsPage() {

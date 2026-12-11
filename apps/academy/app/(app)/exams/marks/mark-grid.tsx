@@ -532,15 +532,15 @@ export function MarkGrid({ examTermId, sections, subjects, initialSectionId, ini
           <table className="w-full text-sm opacity-50">
             <thead className="border-b text-left">
               <tr>
-                <th className="p-2 font-medium">Student</th>
-                <th className="p-2 font-medium">Marks</th>
+                <th scope="col" className="p-2 font-medium">Student</th>
+                <th scope="col" className="p-2 font-medium">Marks</th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <td className="p-2 text-muted-foreground">—</td>
                 <td className="p-2">
-                  <Input disabled placeholder="—" />
+                  <Input aria-label="Marks" disabled placeholder="—" />
                 </td>
               </tr>
             </tbody>
@@ -672,12 +672,12 @@ export function MarkGrid({ examTermId, sections, subjects, initialSectionId, ini
           <table className="w-full text-sm">
             <thead className="border-b text-left">
               <tr>
-                <th className="p-2 font-medium">Student</th>
-                <th className="p-2 font-medium" data-testid="mark-entry-column-status">
+                <th scope="col" className="p-2 font-medium">Student</th>
+                <th scope="col" className="p-2 font-medium" data-testid="mark-entry-column-status">
                   Status
                 </th>
                 {sheet.components.map((c) => (
-                  <th key={c.component} className="p-2 font-medium" data-testid={`mark-entry-column-${c.component}`}>
+                  <th scope="col" key={c.component} className="p-2 font-medium" data-testid={`mark-entry-column-${c.component}`}>
                     {c.component} (max {c.max_marks} / pass {c.pass_marks})
                   </th>
                 ))}

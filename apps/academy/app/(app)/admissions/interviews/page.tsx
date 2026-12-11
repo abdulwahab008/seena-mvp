@@ -4,6 +4,8 @@ import { InterviewList, type InterviewRow } from './interview-list';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { allRows } from '@/lib/supabase/all-rows';
 
+export const metadata = { title: 'Admission interviews' };
+
 function one<T>(v: T | T[] | null): T | null {
   return Array.isArray(v) ? (v[0] ?? null) : v;
 }

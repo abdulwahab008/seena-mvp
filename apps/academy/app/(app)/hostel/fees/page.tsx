@@ -7,6 +7,8 @@ import { postCharges, receiveDeposit, refundDeposit, saveTariff } from './action
 import { DatePicker } from '@/components/ui/date-picker';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 
+export const metadata = { title: 'Hostel and mess fees' };
+
 export const dynamic = 'force-dynamic';
 
 type Tariff = { id: string; room_type: string; monthly_amount_paisa: number; mess_rate_per_day_paisa: number; security_deposit_paisa: number; effective_from: string };
@@ -61,11 +63,11 @@ export default async function HostelFeesPage({ searchParams }: { searchParams: P
           <table className="w-full" data-testid="tariff-list">
             <thead>
               <tr className="text-left text-muted-foreground">
-                <th className="py-1">Room type</th>
-                <th>Monthly</th>
-                <th>Mess per day</th>
-                <th>Deposit</th>
-                <th>From</th>
+                <th scope="col" className="py-1">Room type</th>
+                <th scope="col">Monthly</th>
+                <th scope="col">Mess per day</th>
+                <th scope="col">Deposit</th>
+                <th scope="col">From</th>
               </tr>
             </thead>
             <tbody>

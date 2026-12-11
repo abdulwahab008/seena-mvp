@@ -314,7 +314,7 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
           ))}
         </div>
         <div className="w-full sm:w-64">
-          <Input
+          <Input aria-label="Search circulars"
             placeholder="Search circulars..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -328,13 +328,13 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
         <table className="w-full text-sm text-left">
           <thead className="bg-muted/50 text-muted-foreground font-medium border-b text-xs uppercase tracking-wider">
             <tr>
-              <th className="px-4 py-3">Title & Preview</th>
-              <th className="px-4 py-3">Target Audience</th>
-              <th className="px-4 py-3">Publish Date</th>
-              <th className="px-4 py-3">Attachments</th>
-              <th className="px-4 py-3">Read Stats</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3 text-right">Actions</th>
+              <th scope="col" className="px-4 py-3">Title & Preview</th>
+              <th scope="col" className="px-4 py-3">Target Audience</th>
+              <th scope="col" className="px-4 py-3">Publish Date</th>
+              <th scope="col" className="px-4 py-3">Attachments</th>
+              <th scope="col" className="px-4 py-3">Read Stats</th>
+              <th scope="col" className="px-4 py-3">Status</th>
+              <th scope="col" className="px-4 py-3 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
@@ -579,7 +579,7 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
                     </label>
                   </div>
                   {publishAtOption === 'schedule' && (
-                    <Input
+                    <Input aria-label="Publish date and time"
                       type="datetime-local"
                       value={scheduleDateTime}
                       onChange={(e) => setScheduleDateTime(e.target.value)}
@@ -603,7 +603,7 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
               {/* Attachments Section */}
               <div className="border-t pt-4">
                 <Label>Attachments (Max 5 files, 10MB per file)</Label>
-                <Input
+                <Input aria-label="Attachments (Max 5 files, 10MB per file)"
                   id="circular-attachment-input"
                   type="file"
                   multiple
@@ -750,7 +750,7 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
                   )}
 
                   <div className="flex flex-col sm:flex-row gap-2">
-                    <Input
+                    <Input aria-label="Segment name"
                       id="export-segment-name-input"
                       placeholder="Segment Name (e.g. Sports Day Unread Follow-up)"
                       value={exportSegmentName}

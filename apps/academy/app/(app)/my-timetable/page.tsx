@@ -4,6 +4,8 @@ import { dayName, weekDays } from '@/lib/school-days';
 import { todayPk } from '@/lib/dates';
 import { cn } from '@/lib/utils';
 
+export const metadata = { title: 'My Timetable' };
+
 function mondayOf(dateStr: string): string {
   const d = new Date(`${dateStr}T00:00:00Z`);
   const day = d.getUTCDay();
@@ -90,9 +92,9 @@ export default async function MyTimetablePage({ searchParams }: { searchParams: 
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b bg-muted/50">
-                <th className="p-2 text-left font-medium">Period</th>
+                <th scope="col" className="p-2 text-left font-medium">Period</th>
                 {days.map((w) => (
-                  <th key={w} className={cn('p-2 text-left font-medium', w === todayWeekday && 'bg-primary/10 text-primary')} data-today={w === todayWeekday || undefined}>
+                  <th scope="col" key={w} className={cn('p-2 text-left font-medium', w === todayWeekday && 'bg-primary/10 text-primary')} data-today={w === todayWeekday || undefined}>
                     {dayName(w)}
                     {w === todayWeekday && <span className="ml-1 text-xs font-normal">(today)</span>}
                     {holidayOn(w) && <span className="block text-xs font-normal text-amber-700">Holiday: {holidayOn(w)}</span>}

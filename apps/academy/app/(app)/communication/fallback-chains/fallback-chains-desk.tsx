@@ -395,12 +395,12 @@ export function FallbackChainsDesk({
             <table className="w-full text-xs text-left">
               <thead className="bg-muted/30 text-muted-foreground font-semibold border-b border-border">
                 <tr>
-                  <th className="p-3">Recipient</th>
-                  <th className="p-3">Class</th>
-                  <th className="p-3">Attempt Progression (Hops)</th>
-                  <th className="p-3">Final Status</th>
-                  <th className="p-3">Cost Ledger (Paisa)</th>
-                  <th className="p-3">Dispatched</th>
+                  <th scope="col" className="p-3">Recipient</th>
+                  <th scope="col" className="p-3">Class</th>
+                  <th scope="col" className="p-3">Attempt Progression (Hops)</th>
+                  <th scope="col" className="p-3">Final Status</th>
+                  <th scope="col" className="p-3">Cost Ledger (Paisa)</th>
+                  <th scope="col" className="p-3">Dispatched</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -519,11 +519,11 @@ export function FallbackChainsDesk({
             <table className="w-full text-xs text-left">
               <thead className="bg-muted/30 text-muted-foreground font-semibold border-b border-border">
                 <tr>
-                  <th className="p-3">Recipient Identifier</th>
-                  <th className="p-3">Suppressed Channel</th>
-                  <th className="p-3">Reason / Source</th>
-                  <th className="p-3">Opted-Out Date</th>
-                  <th className="p-3 text-right">Actions</th>
+                  <th scope="col" className="p-3">Recipient Identifier</th>
+                  <th scope="col" className="p-3">Suppressed Channel</th>
+                  <th scope="col" className="p-3">Reason / Source</th>
+                  <th scope="col" className="p-3">Opted-Out Date</th>
+                  <th scope="col" className="p-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -589,7 +589,7 @@ export function FallbackChainsDesk({
           <form onSubmit={handleSimulateWebhook} className="space-y-4">
             <div>
               <label className="text-xs font-semibold block mb-1">Target Attempt ID *</label>
-              <input
+              <input aria-label="Target Attempt ID"
                 type="text"
                 required
                 placeholder="e.g. paste a message_attempt UUID"
@@ -602,7 +602,7 @@ export function FallbackChainsDesk({
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="text-xs font-semibold block mb-1">Receipt Status</label>
-                <select
+                <select aria-label="Receipt Status"
                   value={simStatus}
                   onChange={(e) => setSimStatus(e.target.value as any)}
                   className="w-full text-xs border border-input rounded-md px-2.5 py-2 bg-background"
@@ -615,7 +615,7 @@ export function FallbackChainsDesk({
 
               <div>
                 <label className="text-xs font-semibold block mb-1">Error Code</label>
-                <input
+                <input aria-label="Error Code"
                   type="text"
                   value={simErrorCode}
                   onChange={(e) => setSimErrorCode(e.target.value)}
@@ -648,7 +648,7 @@ export function FallbackChainsDesk({
 
           <div>
             <label className="text-xs font-semibold block mb-1">Message Class *</label>
-            <input
+            <input aria-label="Message Class"
               type="text"
               required
               placeholder="e.g. emergency, fee, attendance, general"
@@ -695,7 +695,7 @@ export function FallbackChainsDesk({
               {chainChannels.map((ch) => (
                 <div key={ch} className="flex items-center gap-2 border border-border p-2 rounded bg-muted/20">
                   <span className="text-xs font-mono uppercase w-16">{ch}:</span>
-                  <input
+                  <input aria-label="Delivery Timeout Windows (Seconds)"
                     type="number"
                     min="1"
                     value={chainWaitSec[ch] || 600}
@@ -715,7 +715,7 @@ export function FallbackChainsDesk({
 
           <div>
             <label className="text-xs font-semibold block mb-1">Description / Notes</label>
-            <input
+            <input aria-label="Description / Notes"
               type="text"
               placeholder="e.g. Critical notification with fast SMS fallback"
               value={chainDesc}
@@ -751,7 +751,7 @@ export function FallbackChainsDesk({
 
           <div>
             <label className="text-xs font-semibold block mb-1">Recipient Mobile Number *</label>
-            <input
+            <input aria-label="Recipient Mobile Number"
               type="text"
               required
               placeholder="+923001234567"
@@ -763,7 +763,7 @@ export function FallbackChainsDesk({
 
           <div>
             <label className="text-xs font-semibold block mb-1">Channel to Suppress *</label>
-            <select
+            <select aria-label="Channel to Suppress"
               value={optOutChannel}
               onChange={(e) => setOptOutChannel(e.target.value as CommChannel)}
               className="w-full text-xs border border-input rounded-md px-2.5 py-2 bg-background"
@@ -777,7 +777,7 @@ export function FallbackChainsDesk({
 
           <div>
             <label className="text-xs font-semibold block mb-1">Reason / Source</label>
-            <input
+            <input aria-label="Reason / Source"
               type="text"
               value={optOutReason}
               onChange={(e) => setOptOutReason(e.target.value)}

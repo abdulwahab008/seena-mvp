@@ -83,7 +83,7 @@ export function CreateHomeworkForm({ assignments }: { assignments: Assignment[] 
             setValue('subjectId', match.subjectId);
           }}
         >
-          <SelectTrigger data-testid="homework-assignment-trigger">
+          <SelectTrigger id="assignment" data-testid="homework-assignment-trigger">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

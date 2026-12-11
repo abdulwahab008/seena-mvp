@@ -7,6 +7,8 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CompetenciesForm, PublishButton } from '../../appraisal-forms';
 
+export const metadata = { title: 'Appraisal cycle' };
+
 export const dynamic = 'force-dynamic';
 
 type Report = {

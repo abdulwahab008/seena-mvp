@@ -217,7 +217,7 @@ export function ReceiptsDesk({
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
           <div>
             <label className="text-xs text-muted-foreground">Provider</label>
-            <select
+            <select aria-label="Provider"
               value={simProvider}
               onChange={(e) => setSimProvider(e.target.value)}
               className="mt-1 w-full rounded border px-2 py-1.5 text-xs bg-background"
@@ -230,7 +230,7 @@ export function ReceiptsDesk({
           </div>
           <div>
             <label className="text-xs text-muted-foreground">Provider Reference</label>
-            <input
+            <input aria-label="Provider Reference"
               type="text"
               placeholder="e.g. PROV-REF-1234"
               value={simRef}
@@ -240,7 +240,7 @@ export function ReceiptsDesk({
           </div>
           <div>
             <label className="text-xs text-muted-foreground">Incoming Status</label>
-            <select
+            <select aria-label="Incoming Status"
               value={simStatus}
               onChange={(e) => setSimStatus(e.target.value)}
               className="mt-1 w-full rounded border px-2 py-1.5 text-xs bg-background"
@@ -272,14 +272,14 @@ export function ReceiptsDesk({
           <table className="w-full text-xs text-left">
             <thead className="bg-muted/50 border-b font-medium text-muted-foreground">
               <tr>
-                <th className="p-3">Campaign / Batch</th>
-                <th className="p-3">Total Messages</th>
-                <th className="p-3">Total Attempts</th>
-                <th className="p-3 text-emerald-600">Delivered</th>
-                <th className="p-3 text-amber-600">Expired</th>
-                <th className="p-3 text-rose-600">Failed</th>
-                <th className="p-3">Pending Sent</th>
-                <th className="p-3">Delivery Rate</th>
+                <th scope="col" className="p-3">Campaign / Batch</th>
+                <th scope="col" className="p-3">Total Messages</th>
+                <th scope="col" className="p-3">Total Attempts</th>
+                <th scope="col" className="p-3 text-emerald-600">Delivered</th>
+                <th scope="col" className="p-3 text-amber-600">Expired</th>
+                <th scope="col" className="p-3 text-rose-600">Failed</th>
+                <th scope="col" className="p-3">Pending Sent</th>
+                <th scope="col" className="p-3">Delivery Rate</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -326,12 +326,12 @@ export function ReceiptsDesk({
           <table className="w-full text-xs text-left">
             <thead className="bg-muted/50 border-b font-medium text-muted-foreground">
               <tr>
-                <th className="p-3">Received At</th>
-                <th className="p-3">Provider</th>
-                <th className="p-3">Provider Ref</th>
-                <th className="p-3">Status</th>
-                <th className="p-3">Attempt ID</th>
-                <th className="p-3">Raw Payload</th>
+                <th scope="col" className="p-3">Received At</th>
+                <th scope="col" className="p-3">Provider</th>
+                <th scope="col" className="p-3">Provider Ref</th>
+                <th scope="col" className="p-3">Status</th>
+                <th scope="col" className="p-3">Attempt ID</th>
+                <th scope="col" className="p-3">Raw Payload</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -392,12 +392,12 @@ export function ReceiptsDesk({
           <table className="w-full text-xs text-left">
             <thead className="bg-muted/50 border-b font-medium text-muted-foreground">
               <tr>
-                <th className="p-3">Received At</th>
-                <th className="p-3">Provider</th>
-                <th className="p-3">Provider Ref</th>
-                <th className="p-3">Reason</th>
-                <th className="p-3">Retained Until</th>
-                <th className="p-3">Payload</th>
+                <th scope="col" className="p-3">Received At</th>
+                <th scope="col" className="p-3">Provider</th>
+                <th scope="col" className="p-3">Provider Ref</th>
+                <th scope="col" className="p-3">Reason</th>
+                <th scope="col" className="p-3">Retained Until</th>
+                <th scope="col" className="p-3">Payload</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">

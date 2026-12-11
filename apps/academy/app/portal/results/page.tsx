@@ -6,6 +6,9 @@ import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { getLang } from '@/lib/i18n/server';
 import { t } from '@/lib/i18n/messages';
+import { portalTitle } from '@/lib/portal/page-title';
+
+export const generateMetadata = portalTitle('nav.results');
 
 /**
  * FR-J08 AC1's parent-facing half.
@@ -177,10 +180,10 @@ export default async function PortalResultsPage({ searchParams }: { searchParams
             <table className="w-full text-sm" data-testid="portal-result-table">
               <thead className="text-start text-muted-foreground">
                 <tr>
-                  <th className="py-1 text-start">{t(lang, 'results.col.subject')}</th>
-                  <th className="py-1 text-start">{t(lang, 'results.col.marks')}</th>
-                  <th className="py-1 text-start">%</th>
-                  <th className="py-1 text-start">{t(lang, 'results.col.grade')}</th>
+                  <th scope="col" className="py-1 text-start">{t(lang, 'results.col.subject')}</th>
+                  <th scope="col" className="py-1 text-start">{t(lang, 'results.col.marks')}</th>
+                  <th scope="col" className="py-1 text-start">%</th>
+                  <th scope="col" className="py-1 text-start">{t(lang, 'results.col.grade')}</th>
                 </tr>
               </thead>
               <tbody>

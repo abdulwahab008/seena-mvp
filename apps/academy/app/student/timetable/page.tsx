@@ -3,6 +3,8 @@ import { SectionWeek, type Week } from '@/components/section-week';
 import { todayPk } from '@/lib/dates';
 import { Clock } from 'lucide-react';
 
+export const metadata = { title: 'Timetable' };
+
 export default async function StudentTimetablePage() {
   const supabase = await supabaseServer();
 

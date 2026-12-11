@@ -127,7 +127,7 @@ function AllocateSeatForm({
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Select value={applicationId} onValueChange={setApplicationId}>
-        <SelectTrigger className="h-8 w-60 text-xs bg-background" data-testid={`allocate-app-trigger-${sittingId}`}>
+        <SelectTrigger aria-label="Application to allocate" className="h-8 w-60 text-xs bg-background" data-testid={`allocate-app-trigger-${sittingId}`}>
           <SelectValue placeholder="Select candidate application" />
         </SelectTrigger>
         <SelectContent>
@@ -352,14 +352,14 @@ function ScoreEntryForm({ candidateId }: { candidateId: string }) {
         ))}
       </div>
 
-      <Input
+      <Input aria-label="Subject"
         placeholder="Subject"
         className="h-7 w-22 text-xs font-medium"
         value={subjectCode}
         onChange={(e) => setSubjectCode(e.target.value)}
         data-testid={`score-subject-${candidateId}`}
       />
-      <Input
+      <Input aria-label="Marks obtained"
         placeholder="Obt."
         type="number"
         className="h-7 w-15 text-xs font-semibold"
@@ -367,7 +367,7 @@ function ScoreEntryForm({ candidateId }: { candidateId: string }) {
         onChange={(e) => setObtained(e.target.value)}
         data-testid={`score-obtained-${candidateId}`}
       />
-      <Input
+      <Input aria-label="Total marks"
         placeholder="Total"
         type="number"
         className="h-7 w-15 text-xs font-semibold"
@@ -409,7 +409,7 @@ function AttendanceSelect({ candidateId, attendance }: { candidateId: string; at
 
   return (
     <Select value={attendance} onValueChange={onChange} disabled={pending}>
-      <SelectTrigger
+      <SelectTrigger aria-label="Attendance"
         className={`h-7 w-26 text-xs font-medium capitalize border ${getBadgeColor(attendance)}`}
         data-testid={`attendance-trigger-${candidateId}`}
       >
@@ -671,7 +671,7 @@ export function SittingList({
 
             <div className="relative w-44 sm:w-52">
               <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-muted-foreground" />
-              <Input
+              <Input aria-label="Search sittings"
                 placeholder="Search sittings..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}

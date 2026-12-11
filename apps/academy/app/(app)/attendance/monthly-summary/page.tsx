@@ -2,6 +2,8 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { MonthlySummaryView } from './monthly-summary-view';
 import { pickActiveCampus } from '@/lib/campus-context';
 
+export const metadata = { title: 'Monthly Attendance Summary' };
+
 const ADMIN_ROLES = ['super_admin', 'owner', 'principal'];
 
 export default async function MonthlyAttendanceSummaryPage() {

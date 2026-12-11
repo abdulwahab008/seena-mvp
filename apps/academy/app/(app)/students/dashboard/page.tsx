@@ -9,6 +9,8 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Breakdown, KpiGrid } from '@/components/module-dashboard';
 
+export const metadata = { title: 'Students dashboard' };
+
 export const dynamic = 'force-dynamic';
 
 const ROLES = ['super_admin', 'owner', 'principal', 'vice_principal', 'admissions_officer', 'receptionist'];

@@ -3,6 +3,8 @@ import { teachingStaff } from '@/lib/teaching-staff';
 import type { TimetableExportLayout } from '@/lib/validation/academic-setup';
 import { TimetableExportView, type ExportJobRow, type StaffOption, type VersionOption } from './timetable-export-view';
 
+export const metadata = { title: 'Timetable print & export' };
+
 // Whole batches of PDFs are printed from here, by a browser the server starts: allow it the
 // longest time limit (pdf-routes.mjs).
 export const maxDuration = 300;

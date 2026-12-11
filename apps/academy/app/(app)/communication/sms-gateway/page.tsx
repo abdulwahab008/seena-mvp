@@ -8,6 +8,8 @@ import { headers } from 'next/headers';
 import { ownOrigin } from '@/lib/own-origin';
 import { formatDateTimePk } from '@/lib/dates';
 
+export const metadata = { title: 'SMS provider' };
+
 export const dynamic = 'force-dynamic';
 
 export default async function SmsGatewayPage() {

@@ -52,7 +52,7 @@ export function EnrolForm({ studentId, sections }: { studentId: string; sections
           name="sectionId"
           render={({ field }) => (
             <Select value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger data-testid="enrol-section-trigger">
+              <SelectTrigger aria-label="Section" data-testid="enrol-section-trigger">
                 <SelectValue placeholder="Select a section" />
               </SelectTrigger>
               <SelectContent>

@@ -6,6 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ReportGrid, type GridColumn, type GridRow } from '../report-grid';
 import { ExportReportButtons } from '../report-actions';
 
+export const metadata = { title: 'Saved report' };
+
 // Runs a saved report as the person looking at it: SECURITY INVOKER, so a report shared by
 // another campus's Principal shows this person's own campus rows, and a column their role
 // may not see makes the run fail with an explanation rather than leak.

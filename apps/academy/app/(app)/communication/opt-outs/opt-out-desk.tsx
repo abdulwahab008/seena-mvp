@@ -185,7 +185,7 @@ export function OptOutDesk({
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
           <div>
             <label className="text-xs text-muted-foreground">Parent Phone Number</label>
-            <input
+            <input aria-label="Parent Phone Number"
               type="text"
               value={simPhone}
               onChange={(e) => setSimPhone(e.target.value)}
@@ -195,7 +195,7 @@ export function OptOutDesk({
           </div>
           <div>
             <label className="text-xs text-muted-foreground">Inbound Keyword</label>
-            <select
+            <select aria-label="Inbound Keyword"
               value={simKeyword}
               onChange={(e) => setSimKeyword(e.target.value)}
               className="mt-1 w-full rounded border px-3 py-1.5 text-xs bg-background"
@@ -261,12 +261,12 @@ export function OptOutDesk({
           <table className="w-full text-xs text-left">
             <thead className="bg-muted/50 border-b font-medium text-muted-foreground">
               <tr>
-                <th className="p-3">Recipient Phone</th>
-                <th className="p-3">Channel</th>
-                <th className="p-3">Reason</th>
-                <th className="p-3">Source</th>
-                <th className="p-3">Opted-Out At</th>
-                <th className="p-3 text-right">Actions</th>
+                <th scope="col" className="p-3">Recipient Phone</th>
+                <th scope="col" className="p-3">Channel</th>
+                <th scope="col" className="p-3">Reason</th>
+                <th scope="col" className="p-3">Source</th>
+                <th scope="col" className="p-3">Opted-Out At</th>
+                <th scope="col" className="p-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -312,10 +312,10 @@ export function OptOutDesk({
           <table className="w-full text-xs text-left">
             <thead className="bg-muted/50 border-b font-medium text-muted-foreground">
               <tr>
-                <th className="p-3">Received Time</th>
-                <th className="p-3">From Phone</th>
-                <th className="p-3">Mask</th>
-                <th className="p-3">Message Body</th>
+                <th scope="col" className="p-3">Received Time</th>
+                <th scope="col" className="p-3">From Phone</th>
+                <th scope="col" className="p-3">Mask</th>
+                <th scope="col" className="p-3">Message Body</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -348,12 +348,12 @@ export function OptOutDesk({
           <table className="w-full text-xs text-left">
             <thead className="bg-muted/50 border-b font-medium text-muted-foreground">
               <tr>
-                <th className="p-3">Date & Time</th>
-                <th className="p-3">Recipient Phone</th>
-                <th className="p-3">Channel</th>
-                <th className="p-3">Action</th>
-                <th className="p-3">Actor</th>
-                <th className="p-3">Reason</th>
+                <th scope="col" className="p-3">Date & Time</th>
+                <th scope="col" className="p-3">Recipient Phone</th>
+                <th scope="col" className="p-3">Channel</th>
+                <th scope="col" className="p-3">Action</th>
+                <th scope="col" className="p-3">Actor</th>
+                <th scope="col" className="p-3">Reason</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">

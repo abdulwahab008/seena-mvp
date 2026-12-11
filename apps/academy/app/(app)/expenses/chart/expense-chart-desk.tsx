@@ -580,7 +580,7 @@ export function ExpenseChartDesk({
                 applyFilters(v);
               }}
             >
-              <SelectTrigger className="w-44">
+              <SelectTrigger aria-label="Campus" className="w-44">
                 <SelectValue placeholder="All campuses" />
               </SelectTrigger>
               <SelectContent>
@@ -603,7 +603,7 @@ export function ExpenseChartDesk({
                 applyFilters(undefined, v);
               }}
             >
-              <SelectTrigger className="w-44">
+              <SelectTrigger aria-label="Session" className="w-44">
                 <SelectValue placeholder="Select session" />
               </SelectTrigger>
               <SelectContent>
@@ -618,7 +618,7 @@ export function ExpenseChartDesk({
         )}
         <div>
           <Label className="text-xs text-muted-foreground mb-1 block">Month</Label>
-          <Input
+          <Input aria-label="Month"
             type="month"
             value={month}
             onChange={(e) => {
@@ -668,17 +668,17 @@ export function ExpenseChartDesk({
           <table className="w-full text-sm" data-testid="expense-chart-table">
             <thead className="bg-muted/50">
               <tr>
-                <th className="py-2 px-3 text-left font-medium text-muted-foreground">Code</th>
-                <th className="py-2 px-3 text-left font-medium text-muted-foreground">Name</th>
-                <th className="py-2 px-3 text-left font-medium text-muted-foreground">Level</th>
-                <th className="py-2 px-3 text-left font-medium text-muted-foreground">Type</th>
-                <th className="py-2 px-3 text-left font-medium text-muted-foreground">Flags</th>
-                <th className="py-2 px-3 text-right font-medium text-muted-foreground">Budget</th>
-                <th className="py-2 px-3 text-right font-medium text-muted-foreground">Actual</th>
-                <th className="py-2 px-3 text-right font-medium text-muted-foreground">Remaining</th>
-                <th className="py-2 px-3 text-left font-medium text-muted-foreground">Progress</th>
+                <th scope="col" className="py-2 px-3 text-left font-medium text-muted-foreground">Code</th>
+                <th scope="col" className="py-2 px-3 text-left font-medium text-muted-foreground">Name</th>
+                <th scope="col" className="py-2 px-3 text-left font-medium text-muted-foreground">Level</th>
+                <th scope="col" className="py-2 px-3 text-left font-medium text-muted-foreground">Type</th>
+                <th scope="col" className="py-2 px-3 text-left font-medium text-muted-foreground">Flags</th>
+                <th scope="col" className="py-2 px-3 text-right font-medium text-muted-foreground">Budget</th>
+                <th scope="col" className="py-2 px-3 text-right font-medium text-muted-foreground">Actual</th>
+                <th scope="col" className="py-2 px-3 text-right font-medium text-muted-foreground">Remaining</th>
+                <th scope="col" className="py-2 px-3 text-left font-medium text-muted-foreground">Progress</th>
                 {canEdit && (
-                  <th className="py-2 px-3 text-right font-medium text-muted-foreground">Actions</th>
+                  <th scope="col" className="py-2 px-3 text-right font-medium text-muted-foreground">Actions</th>
                 )}
               </tr>
             </thead>

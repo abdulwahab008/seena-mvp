@@ -5,6 +5,8 @@ import { PrintButton } from '@/components/print-button';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { allRows } from '@/lib/supabase/all-rows';
 
+export const metadata = { title: 'Supplier report' };
+
 export const dynamic = 'force-dynamic';
 
 export default async function SupplierReportPage() {

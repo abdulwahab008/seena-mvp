@@ -186,7 +186,7 @@ export function RoomList({
         {/* Search */}
         <div className="relative flex-1 max-w-sm">
           <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-          <Input
+          <Input aria-label="Search by code, name, block"
             placeholder="Search by code, name, block..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}

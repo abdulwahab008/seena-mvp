@@ -166,13 +166,13 @@ export function PeriodsTable({
           <table className="w-full border-separate border-spacing-0 text-sm">
             <thead>
               <tr className="text-xs text-muted-foreground">
-                <th className="sticky left-0 z-10 border-b border-r bg-muted px-3 py-2 text-left font-medium">Class</th>
+                <th scope="col" className="sticky left-0 z-10 border-b border-r bg-muted px-3 py-2 text-left font-medium">Class</th>
                 {subjects.map((s) => (
-                  <th key={s.id} className="min-w-20 border-b bg-muted px-2 py-2 text-center font-medium leading-tight">
+                  <th scope="col" key={s.id} className="min-w-20 border-b bg-muted px-2 py-2 text-center font-medium leading-tight">
                     {s.name_en}
                   </th>
                 ))}
-                <th className="whitespace-nowrap border-b border-l bg-muted px-3 py-2 text-center font-medium sm:sticky sm:right-0 sm:z-10">Total a week</th>
+                <th scope="col" className="whitespace-nowrap border-b border-l bg-muted px-3 py-2 text-center font-medium sm:sticky sm:right-0 sm:z-10">Total a week</th>
               </tr>
             </thead>
             <tbody>

@@ -10,6 +10,8 @@ import { AutoSubmit } from '@/components/ui/auto-submit';
 import { Pager } from '@/components/ui/list-controls';
 import { listHref, pageWindow, parseSort, sortParam } from '@/lib/list-controls';
 
+export const metadata = { title: 'Students' };
+
 export const dynamic = 'force-dynamic';
 
 // Who create_student() lets admit; everyone else sees the roster only.

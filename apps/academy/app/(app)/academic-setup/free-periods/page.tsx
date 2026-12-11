@@ -9,6 +9,8 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 
+export const metadata = { title: 'Free teachers and rooms' };
+
 export const dynamic = 'force-dynamic';
 
 const TEACHING_ROLES = ['principal', 'vice_principal', 'head_of_department', 'class_teacher', 'subject_teacher'];

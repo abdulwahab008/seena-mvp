@@ -5,7 +5,7 @@ import { getOutboxMessages, getOutboxStats } from '../actions';
 import { OutboxDesk } from './outbox-desk';
 
 export const metadata: Metadata = {
-  title: 'Outbound Message Outbox | Communication | Classora',
+  title: 'Outbound Message Outbox',
 };
 
 type SearchParams = { campus?: string; status?: string; channel?: string };

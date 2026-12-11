@@ -242,7 +242,7 @@ export function ApplyLeaveForm({
             name="leaveTypeId"
             render={({ field }) => (
               <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger data-testid="leave-type-trigger">
+                <SelectTrigger id="leaveTypeId" data-testid="leave-type-trigger">
                   <SelectValue placeholder="Select a leave type" />
                 </SelectTrigger>
                 <SelectContent>

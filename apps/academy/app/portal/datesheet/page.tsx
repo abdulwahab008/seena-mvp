@@ -6,6 +6,9 @@ import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { getLang } from '@/lib/i18n/server';
 import { localeFor, t, type Lang } from '@/lib/i18n/messages';
+import { portalTitle } from '@/lib/portal/page-title';
+
+export const generateMetadata = portalTitle('nav.datesheet');
 
 /**
  * FR-I04. The published datesheet for a child: only the papers that child sits,
@@ -144,10 +147,10 @@ export default async function PortalDatesheetPage({ searchParams }: { searchPara
               <table className="w-full text-sm" data-testid="portal-datesheet-table">
                 <thead className="text-start text-muted-foreground">
                   <tr>
-                    <th className="py-1 text-start">{t(lang, 'datesheet.col.date')}</th>
-                    <th className="py-1 text-start">{t(lang, 'datesheet.col.time')}</th>
-                    <th className="py-1 text-start">{t(lang, 'datesheet.col.subject')}</th>
-                    <th className="py-1 text-start">{t(lang, 'datesheet.col.hall')}</th>
+                    <th scope="col" className="py-1 text-start">{t(lang, 'datesheet.col.date')}</th>
+                    <th scope="col" className="py-1 text-start">{t(lang, 'datesheet.col.time')}</th>
+                    <th scope="col" className="py-1 text-start">{t(lang, 'datesheet.col.subject')}</th>
+                    <th scope="col" className="py-1 text-start">{t(lang, 'datesheet.col.hall')}</th>
                   </tr>
                 </thead>
                 <tbody>

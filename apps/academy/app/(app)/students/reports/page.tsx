@@ -1,6 +1,8 @@
 import Link from '@/components/app-link';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
+export const metadata = { title: 'Student reports' };
+
 const SECTIONS = [
   {
     title: 'Student reports',

@@ -5,6 +5,8 @@ import { summaryLine, uncapturedMessage, type MasterySheet } from '@/lib/exams/m
 import { pickActiveCampus } from '@/lib/campus-context';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 
+export const metadata = { title: 'Topic mastery' };
+
 /**
  * FR-J07. Which chapters a section, or one student, has not mastered.
  *
@@ -134,10 +136,10 @@ export default async function MasteryPage({ searchParams }: { searchParams: Prom
               <table className="w-full text-sm">
                 <thead className="text-left text-muted-foreground">
                   <tr>
-                    <th className="py-1">Chapter</th>
-                    <th className="py-1">Section mastery</th>
-                    <th className="py-1">Questions</th>
-                    <th className="py-1" />
+                    <th scope="col" className="py-1">Chapter</th>
+                    <th scope="col" className="py-1">Section mastery</th>
+                    <th scope="col" className="py-1">Questions</th>
+                    <th scope="col" className="py-1" />
                   </tr>
                 </thead>
                 <tbody>

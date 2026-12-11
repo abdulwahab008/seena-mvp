@@ -8,6 +8,8 @@ import { summaryLine, type MasterySheet } from '@/lib/exams/mastery';
 import { getLang } from '@/lib/i18n/server';
 import { t } from '@/lib/i18n/messages';
 
+export const metadata = { title: 'Topic mastery' };
+
 /**
  * FR-J07 for parents: their own child's chapters, weakest first. The RPC checks
  * the child belongs to the signed-in guardian, and a paper entered as one total

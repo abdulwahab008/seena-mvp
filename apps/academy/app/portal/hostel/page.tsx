@@ -5,6 +5,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SpecForm } from '@/components/spec-form';
 import { loose, todayPk } from '@/lib/transport/rpc';
 import { requestMessOff } from './actions';
+import { portalTitle } from '@/lib/portal/page-title';
+
+export const generateMetadata = portalTitle('nav.hostel');
 
 export const dynamic = 'force-dynamic';
 
@@ -62,9 +65,9 @@ export default async function PortalHostelPage() {
               <table className="w-full">
                 <thead>
                   <tr>
-                    <th />
+                    <th scope="col" />
                     {meals.map((m) => (
-                      <th key={m} className="text-start">
+                      <th scope="col" key={m} className="text-start">
                         {t(lang, `hostel.${m}` as MessageKey)}
                       </th>
                     ))}

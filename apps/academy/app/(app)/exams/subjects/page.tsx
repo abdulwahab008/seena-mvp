@@ -4,6 +4,8 @@ import { readExamSubjectSetup } from '@/lib/exams/subject-query';
 import { SubjectSetup } from './subject-setup';
 import { pickActiveCampus } from '@/lib/campus-context';
 
+export const metadata = { title: 'Exam subjects' };
+
 /**
  * FR-I02. Max and pass marks per component for each class-subject in a term.
  *

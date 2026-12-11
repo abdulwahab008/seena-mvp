@@ -8,6 +8,8 @@ import { Stat } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { allRows } from '@/lib/supabase/all-rows';
 
+export const metadata = { title: 'Curriculum reports' };
+
 export const dynamic = 'force-dynamic';
 
 export default async function CurriculumReportsPage() {

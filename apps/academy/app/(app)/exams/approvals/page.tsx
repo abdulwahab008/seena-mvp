@@ -5,6 +5,8 @@ import { MARK_APPROVER_ROLES } from '@/lib/validation/exams';
 import { ApprovalBoard } from './approval-board';
 import { pickActiveCampus } from '@/lib/campus-context';
 
+export const metadata = { title: 'Mark approval' };
+
 /**
  * FR-I16. The Exam Controller's sign-off screen.
  *

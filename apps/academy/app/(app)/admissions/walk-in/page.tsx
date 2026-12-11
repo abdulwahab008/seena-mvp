@@ -5,7 +5,7 @@ import { WalkInForm } from './walk-in-form';
 import { activeCampusFirst } from '@/lib/campus-context';
 
 export const metadata = {
-  title: 'Walk-in Admission Desk — Classora',
+  title: 'Walk-in admission desk',
 };
 
 export default async function WalkInAdmissionPage() {

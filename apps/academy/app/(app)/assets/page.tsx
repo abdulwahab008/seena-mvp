@@ -10,6 +10,8 @@ import { pickActiveCampus } from '@/lib/campus-context';
 import { createAssetAction, disposeAssetAction, runDepreciationAction } from './actions';
 import { allRows } from '@/lib/supabase/all-rows';
 
+export const metadata = { title: 'Asset register' };
+
 export default async function AssetsPage() {
   const supabase = await supabaseServer();
   const [{ data: assets }, { data: campuses }] = await Promise.all([
@@ -42,13 +44,13 @@ export default async function AssetsPage() {
           <table className="w-full" data-testid="asset-table">
             <thead className="text-left text-muted-foreground">
               <tr>
-                <th className="py-1 pr-3">Tag</th>
-                <th className="pr-3">Name</th>
-                <th className="pr-3">Method</th>
-                <th className="pr-3 text-right">Cost</th>
-                <th className="pr-3 text-right">Accumulated</th>
-                <th className="pr-3 text-right">Net book value</th>
-                <th>Status</th>
+                <th scope="col" className="py-1 pr-3">Tag</th>
+                <th scope="col" className="pr-3">Name</th>
+                <th scope="col" className="pr-3">Method</th>
+                <th scope="col" className="pr-3 text-right">Cost</th>
+                <th scope="col" className="pr-3 text-right">Accumulated</th>
+                <th scope="col" className="pr-3 text-right">Net book value</th>
+                <th scope="col">Status</th>
               </tr>
             </thead>
             <tbody>

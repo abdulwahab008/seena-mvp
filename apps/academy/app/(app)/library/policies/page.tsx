@@ -4,6 +4,8 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PolicyForm } from './policy-form';
 
+export const metadata = { title: 'Borrowing policy' };
+
 export default async function LibraryPoliciesPage() {
   const { supabase, role } = await libraryViewer();
   const canEdit = role !== null && ['principal', 'super_admin', 'owner'].includes(role);
@@ -42,16 +44,16 @@ export default async function LibraryPoliciesPage() {
           <table className="w-full text-left text-sm" data-testid="policy-table">
             <thead className="text-muted-foreground">
               <tr>
-                <th className="py-1 pr-3">Role</th>
-                <th className="pr-3">Band</th>
-                <th className="pr-3">Campus</th>
-                <th className="pr-3">Loans</th>
-                <th className="pr-3">Days</th>
-                <th className="pr-3">Renewals</th>
-                <th className="pr-3">Fine / day</th>
-                <th className="pr-3">Cap</th>
-                <th className="pr-3">Block at</th>
-                <th className="pr-3">Effective</th>
+                <th scope="col" className="py-1 pr-3">Role</th>
+                <th scope="col" className="pr-3">Band</th>
+                <th scope="col" className="pr-3">Campus</th>
+                <th scope="col" className="pr-3">Loans</th>
+                <th scope="col" className="pr-3">Days</th>
+                <th scope="col" className="pr-3">Renewals</th>
+                <th scope="col" className="pr-3">Fine / day</th>
+                <th scope="col" className="pr-3">Cap</th>
+                <th scope="col" className="pr-3">Block at</th>
+                <th scope="col" className="pr-3">Effective</th>
               </tr>
             </thead>
             <tbody>

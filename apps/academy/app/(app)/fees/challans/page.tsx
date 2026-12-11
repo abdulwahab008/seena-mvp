@@ -5,6 +5,8 @@ import { ChallanTemplateForm, type ChallanTemplateData } from './challan-templat
 import { pickActiveCampus, pickSessionForCampus } from '@/lib/campus-context';
 import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
+export const metadata = { title: 'Monthly challans' };
+
 type ChallanQueryRow = {
   id: string;
   challan_no: string;

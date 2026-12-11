@@ -392,7 +392,7 @@ export function DynamicSegmentDesk({
           <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
             <div className="relative w-full sm:w-80">
               <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-              <input
+              <input aria-label="Search segments"
                 type="text"
                 placeholder="Search segments..."
                 value={searchQuery}
@@ -402,7 +402,7 @@ export function DynamicSegmentDesk({
             </div>
             <div className="flex items-center gap-2 w-full sm:w-auto">
               <span className="text-xs text-muted-foreground">Type:</span>
-              <select
+              <select aria-label="Segment type"
                 value={typeFilter}
                 onChange={(e) => setTypeFilter(e.target.value as any)}
                 className="border rounded-md px-3 py-1.5 text-sm bg-background"
@@ -563,13 +563,13 @@ export function DynamicSegmentDesk({
               <table className="w-full text-left text-sm">
                 <thead className="bg-muted text-xs uppercase tracking-wider text-muted-foreground border-b">
                   <tr>
-                    <th className="px-4 py-3">Campaign ID</th>
-                    <th className="px-4 py-3">Student</th>
-                    <th className="px-4 py-3">Primary Guardian</th>
-                    <th className="px-4 py-3">Contact</th>
-                    <th className="px-4 py-3">Dues (PKR)</th>
-                    <th className="px-4 py-3">Attendance</th>
-                    <th className="px-4 py-3">Snapshotted At</th>
+                    <th scope="col" className="px-4 py-3">Campaign ID</th>
+                    <th scope="col" className="px-4 py-3">Student</th>
+                    <th scope="col" className="px-4 py-3">Primary Guardian</th>
+                    <th scope="col" className="px-4 py-3">Contact</th>
+                    <th scope="col" className="px-4 py-3">Dues (PKR)</th>
+                    <th scope="col" className="px-4 py-3">Attendance</th>
+                    <th scope="col" className="px-4 py-3">Snapshotted At</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -641,7 +641,7 @@ export function DynamicSegmentDesk({
                 <label className="block text-xs font-semibold uppercase text-muted-foreground mb-1">
                   Cutoff Time (PKT)
                 </label>
-                <input
+                <input aria-label="Cutoff Time (PKT)"
                   type="time"
                   step="1"
                   value={cutoffTime}
@@ -803,7 +803,7 @@ export function DynamicSegmentDesk({
             <label className="block text-xs font-semibold uppercase text-muted-foreground mb-1">
               Campaign Reference Title
             </label>
-            <input
+            <input aria-label="Campaign Reference Title"
               type="text"
               value={dispatchCampaignTitle}
               onChange={(e) => setDispatchCampaignTitle(e.target.value)}
@@ -867,7 +867,7 @@ export function DynamicSegmentDesk({
             <label className="block text-xs font-semibold uppercase text-muted-foreground mb-1">
               Segment Name *
             </label>
-            <input
+            <input aria-label="Segment Name"
               type="text"
               value={segmentName}
               onChange={(e) => setSegmentName(e.target.value)}
@@ -881,7 +881,7 @@ export function DynamicSegmentDesk({
             <label className="block text-xs font-semibold uppercase text-muted-foreground mb-1">
               Description
             </label>
-            <textarea
+            <textarea aria-label="Description"
               value={segmentDescription}
               onChange={(e) => setSegmentDescription(e.target.value)}
               placeholder="Explain the audience criteria and communication purpose..."
@@ -894,7 +894,7 @@ export function DynamicSegmentDesk({
             <label className="block text-xs font-semibold uppercase text-muted-foreground mb-1">
               Segment Type *
             </label>
-            <select
+            <select aria-label="Segment Type"
               value={segmentType}
               onChange={(e) => setSegmentType(e.target.value as SegmentType)}
               className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
@@ -913,7 +913,7 @@ export function DynamicSegmentDesk({
                 <label className="block text-xs font-semibold text-foreground mb-1">
                   Minimum Outstanding Dues (PKR)
                 </label>
-                <input
+                <input aria-label="Minimum Outstanding Dues (PKR)"
                   type="number"
                   min="0"
                   step="any"

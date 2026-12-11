@@ -3,6 +3,8 @@ import { activeCampusFirst } from '@/lib/campus-context';
 import { allRows } from '@/lib/supabase/all-rows';
 import { ConsentManager, type AttentionRow, type StudentOption } from './consent-manager';
 
+export const metadata = { title: 'Consent' };
+
 // record_consent() and build_marketing_gallery_export() each enforce their
 // own (different) role sets — this gate is the union, deliberately
 // cosmetic. A receptionist who reaches the page can capture a counter

@@ -141,7 +141,7 @@ export function StaffTicketResponseClient({ ticketId, status }: StaffTicketRespo
           </div>
         )}
 
-        <Textarea
+        <Textarea aria-label={isInternal ? 'Internal staff note' : 'Reply to the parent'}
           placeholder={
             isInternal
               ? 'Write an internal staff note (visible ONLY to school staff, hidden from parents)...'

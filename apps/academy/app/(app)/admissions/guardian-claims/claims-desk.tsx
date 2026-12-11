@@ -67,7 +67,7 @@ function ClaimCard({ claim }: { claim: ClaimRow }) {
       {claim.status === 'manual_review' && (
         <CardContent className="space-y-3 p-4 pt-0">
           {!claim.hasPhone && <p className="text-sm text-amber-700">This guardian has no phone on record. Add one before approving.</p>}
-          <Textarea placeholder="How you verified this parent (optional)" {...form.register('note')} />
+          <Textarea aria-label="How you verified this parent (optional)" placeholder="How you verified this parent (optional)" {...form.register('note')} />
           <div className="flex gap-2">
             <Button type="button" size="sm" disabled={pending || !claim.hasPhone} onClick={() => resolve(true)} data-testid="claim-approve">
               Approve and create invite

@@ -5,6 +5,8 @@ import { formatDateTimePk } from '@/lib/dates';
 import { Badge } from '@/components/ui/badge';
 import { JoinButton } from './join-button';
 
+export const metadata = { title: 'Live classes' };
+
 export const dynamic = 'force-dynamic';
 
 export default async function StudentLiveClassesPage() {

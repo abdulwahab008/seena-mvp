@@ -12,6 +12,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { AddMemberForm, HalqaForm, LessonForm } from './hifz-forms';
 import { allRows } from '@/lib/supabase/all-rows';
 
+export const metadata = { title: 'Hifz & Quran' };
+
 export const dynamic = 'force-dynamic';
 
 const ADMINS = ['super_admin', 'owner', 'principal', 'vice_principal', 'head_of_department'];

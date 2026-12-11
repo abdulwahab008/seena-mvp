@@ -2,6 +2,8 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { TermSetEditor, type ExamTermRow } from './term-set-editor';
 import { pickActiveCampus } from '@/lib/campus-context';
 
+export const metadata = { title: 'Exam terms' };
+
 /**
  * FR-I01. Define the exam terms of a session and their weightage, then
  * activate the set — which the database refuses unless the counting terms

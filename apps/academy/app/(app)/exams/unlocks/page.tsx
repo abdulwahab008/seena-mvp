@@ -3,6 +3,8 @@ import type { MarkUnlockException, MarkUnlockRequestRow } from '@/lib/exams/mark
 import { MARK_UNLOCK_APPROVER_ROLES, MARK_UNLOCK_REQUESTER_ROLES } from '@/lib/validation/exams';
 import { UnlockBoard } from './unlock-board';
 
+export const metadata = { title: 'Break-glass unlocks' };
+
 /**
  * FR-I17. Break-glass requests, the windows they open, and AC4's exceptions
  * report.

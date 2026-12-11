@@ -8,6 +8,8 @@ import { GuardianImportForm } from './guardian-import-form';
 import { formatDateTimePk } from '@/lib/dates';
 import { allRows } from '@/lib/supabase/all-rows';
 
+export const metadata = { title: 'Bulk student import' };
+
 // Same roles create_import_batch() itself admits, and the same set
 // import_batch_campus_scope reads back.
 const IMPORT_ROLES = ['super_admin', 'owner', 'principal', 'admissions_officer'];
@@ -219,10 +221,10 @@ export default async function StudentImportPage({ searchParams }: { searchParams
             <table className="w-full text-left text-sm" data-testid="import-report-table">
               <thead className="text-xs uppercase text-muted-foreground">
                 <tr>
-                  <th className="py-2 pr-4 font-medium">Row</th>
-                  <th className="py-2 pr-4 font-medium">Column</th>
-                  <th className="py-2 pr-4 font-medium">Problem</th>
-                  <th className="py-2 font-medium">Severity</th>
+                  <th scope="col" className="py-2 pr-4 font-medium">Row</th>
+                  <th scope="col" className="py-2 pr-4 font-medium">Column</th>
+                  <th scope="col" className="py-2 pr-4 font-medium">Problem</th>
+                  <th scope="col" className="py-2 font-medium">Severity</th>
                 </tr>
               </thead>
               <tbody>

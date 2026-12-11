@@ -132,10 +132,10 @@ export function ChallanActionsClient({ challan, lang }: ChallanModalProps) {
               <table className="w-full text-xs">
                 <thead>
                   <tr className="border-b text-start text-muted-foreground">
-                    <th className="py-1.5 text-start">{t(lang, 'fees.slip.col.description')}</th>
-                    <th className="py-1.5 text-end">{t(lang, 'fees.slip.col.amount')}</th>
-                    <th className="py-1.5 text-end">{t(lang, 'fees.slip.col.concession')}</th>
-                    <th className="py-1.5 text-end">{t(lang, 'fees.slip.col.net')}</th>
+                    <th scope="col" className="py-1.5 text-start">{t(lang, 'fees.slip.col.description')}</th>
+                    <th scope="col" className="py-1.5 text-end">{t(lang, 'fees.slip.col.amount')}</th>
+                    <th scope="col" className="py-1.5 text-end">{t(lang, 'fees.slip.col.concession')}</th>
+                    <th scope="col" className="py-1.5 text-end">{t(lang, 'fees.slip.col.net')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">

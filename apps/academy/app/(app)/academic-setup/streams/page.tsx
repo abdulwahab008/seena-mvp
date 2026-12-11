@@ -8,6 +8,8 @@ import { createStream, deleteStream, setClassOffered, setSubjectBoardCode, setSt
 import { BoardPicker, RulesForm, SectionGroupSelect, StandardGroupButtons } from './board-and-groups';
 import { pickActiveCampus } from '@/lib/campus-context';
 
+export const metadata = { title: 'Board, groups and rules' };
+
 export const dynamic = 'force-dynamic';
 
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
@@ -144,9 +146,9 @@ export default async function StreamsPage() {
           <table className="w-full text-sm" data-testid="stream-list">
             <thead className="text-left text-xs text-muted-foreground">
               <tr>
-                <th className="py-1 pr-3 font-medium">Group</th>
-                <th className="pr-3 font-medium">From</th>
-                <th />
+                <th scope="col" className="py-1 pr-3 font-medium">Group</th>
+                <th scope="col" className="pr-3 font-medium">From</th>
+                <th scope="col" />
               </tr>
             </thead>
             <tbody className="divide-y">

@@ -9,6 +9,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { DatePicker } from '@/components/ui/date-picker';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 
+export const metadata = { title: 'Hifz progress register' };
+
 export const dynamic = 'force-dynamic';
 
 const TYPES = { sabaq: 'Sabaq', sabqi: 'Sabqi', manzil: 'Manzil' } as const;

@@ -26,7 +26,7 @@ export function ReportGrid({ columns, rows }: { columns: GridColumn[]; rows: Gri
         <thead className="bg-muted/50 text-left">
           <tr>
             {columns.map((c) => (
-              <th key={c.key} className="p-2">
+              <th scope="col" key={c.key} className="p-2">
                 {c.label}
               </th>
             ))}

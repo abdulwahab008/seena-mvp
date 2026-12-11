@@ -4,6 +4,8 @@ import { readMarkEntryOptions } from '@/lib/exams/mark-query';
 import { PacketBoard } from './packet-board';
 import { pickActiveCampus } from '@/lib/campus-context';
 
+export const metadata = { title: 'Report card packets' };
+
 // Whole batches of PDFs are printed from here, by a browser the server starts: allow it the
 // longest time limit (pdf-routes.mjs).
 export const maxDuration = 300;

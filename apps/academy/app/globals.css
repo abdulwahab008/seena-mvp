@@ -198,6 +198,20 @@
     }
   }
 
+  /* Touch screens (phones and tablets): anything that is tapped is at least 44 px tall, the usual
+     minimum for a fingertip. Screens with a mouse keep the denser sizes. A control that has to stay
+     small opts out with `data-compact`. See docs/architecture.md, "Screens anyone can use". */
+  @media (pointer: coarse) {
+    :is(button, [role='button'], [role='tab'], [role='combobox'], select, summary, a.inline-flex, nav a):not([data-compact]),
+    input:not([type='checkbox'], [type='radio'], [type='range'], [type='hidden'], [type='file'], [data-compact]) {
+      min-height: 2.75rem;
+    }
+    input:is([type='checkbox'], [type='radio']):not(.sr-only) {
+      min-width: 1.25rem;
+      min-height: 1.25rem;
+    }
+  }
+
   /* Plain browser date, month, time and file pickers (still used on some pages) match the styled inputs. */
   main input:is([type='date'], [type='month'], [type='datetime-local'], [type='time']) {
     min-height: 2.5rem;

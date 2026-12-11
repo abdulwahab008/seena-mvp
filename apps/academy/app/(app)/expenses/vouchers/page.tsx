@@ -3,6 +3,8 @@ import { activeCampusFirst } from '@/lib/campus-context';
 import { readVouchers, type VoucherStatus } from '@/lib/expenses/voucher-query';
 import { VoucherDesk } from './voucher-desk';
 
+export const metadata = { title: 'Expense vouchers' };
+
 /**
  * FR-L11. The submission desk: raise a voucher with its bill, watch it move,
  * and pay it once whoever the amount requires has signed.

@@ -3,6 +3,8 @@ import { activeCampusFirst } from '@/lib/campus-context';
 import { isTenantWideRole } from '@/lib/campus-scope';
 import { CollectionReportView } from './collection-report-view';
 
+export const metadata = { title: 'Daily collection report' };
+
 export default async function CollectionReportsPage() {
   const supabase = await supabaseServer();
   const {

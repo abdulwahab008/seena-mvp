@@ -2,6 +2,8 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { activeCampusFirst } from '@/lib/campus-context';
 import { SigningIdentityManager, type CampusOption, type IdentityRow } from './signing-identity-manager';
 
+export const metadata = { title: 'Certificate signing identity' };
+
 // AC4 and signing_identity_write_owner: whose signature goes on a statutory
 // document is the Owner's decision, not the Principal's. The database is
 // what enforces it — create_signing_identity(), the RLS policy and the

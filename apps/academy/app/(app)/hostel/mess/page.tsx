@@ -8,6 +8,8 @@ import { MenuEditor, type MenuSlot } from './menu-editor';
 import { DatePicker } from '@/components/ui/date-picker';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 
+export const metadata = { title: 'Mess menu and mess-off' };
+
 export const dynamic = 'force-dynamic';
 
 type Off = {
@@ -79,11 +81,11 @@ export default async function MessPage({ searchParams }: { searchParams: Promise
           <table className="w-full" data-testid="mess-off-list">
             <thead>
               <tr className="text-left text-muted-foreground">
-                <th className="py-1">Student</th>
-                <th>From</th>
-                <th>To</th>
-                <th>Status</th>
-                <th />
+                <th scope="col" className="py-1">Student</th>
+                <th scope="col">From</th>
+                <th scope="col">To</th>
+                <th scope="col">Status</th>
+                <th scope="col" />
               </tr>
             </thead>
             <tbody>

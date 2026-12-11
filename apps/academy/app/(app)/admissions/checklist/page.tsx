@@ -3,6 +3,8 @@ import { RequirementForm } from './requirement-form';
 import { RequirementList } from './requirement-list';
 import { pickActiveCampus } from '@/lib/campus-context';
 
+export const metadata = { title: 'Document checklist' };
+
 export default async function ChecklistPage() {
   const supabase = await supabaseServer();
 

@@ -3,6 +3,8 @@ import { allRowsFor } from '@/lib/supabase/all-rows';
 import { loadTermSection, TermSectionForm } from '@/lib/exams/term-section';
 import { BehaviourGrid, SetupTraitsButton } from './behaviour-grid';
 
+export const metadata = { title: 'Behaviour ratings' };
+
 export const dynamic = 'force-dynamic';
 
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);

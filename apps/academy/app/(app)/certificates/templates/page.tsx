@@ -2,6 +2,8 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { activeCampusFirst } from '@/lib/campus-context';
 import { TemplateDesigner, type CampusOption, type CatalogRow, type TemplateRow } from './template-designer';
 
+export const metadata = { title: 'Certificate layouts' };
+
 // Same authoring roles as cert_template_write_admin and every RPC in
 // 20260731860000_certificate_template_designer.sql; the database is what
 // actually enforces it.

@@ -7,6 +7,8 @@ import { DecideButtons } from '@/components/decide-buttons';
 import { decideStudentLeave } from './actions';
 import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
+export const metadata = { title: 'Student leave requests' };
+
 export const dynamic = 'force-dynamic';
 
 const one = <T,>(v: T | T[] | null | undefined) => (Array.isArray(v) ? v[0] : v) ?? null;

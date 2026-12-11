@@ -4,6 +4,8 @@ import { sessionStatusText, type TranscriptSnapshot } from '@/lib/transcripts/ht
 import { IssueForm } from './issue-form';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 
+export const metadata = { title: 'Academic transcripts' };
+
 // A PDF is printed from here, by a browser the server starts: allow it more than the platform's
 // default time limit (pdf-routes.mjs).
 export const maxDuration = 60;
@@ -97,11 +99,11 @@ export default async function TranscriptsPage({ searchParams }: { searchParams: 
             <table className="w-full text-sm">
               <thead className="text-left text-muted-foreground">
                 <tr>
-                  <th className="py-1">Session</th>
-                  <th className="py-1">Class</th>
-                  <th className="py-1">Campus</th>
-                  <th className="py-1">Terms completed</th>
-                  <th className="py-1">Standing</th>
+                  <th scope="col" className="py-1">Session</th>
+                  <th scope="col" className="py-1">Class</th>
+                  <th scope="col" className="py-1">Campus</th>
+                  <th scope="col" className="py-1">Terms completed</th>
+                  <th scope="col" className="py-1">Standing</th>
                 </tr>
               </thead>
               <tbody>

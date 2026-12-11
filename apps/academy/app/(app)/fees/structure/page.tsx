@@ -3,6 +3,8 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { StructureView, type StructureRow, type StructureLineRow, type StructureHistoryRow } from './structure-view';
 import { pickActiveCampus, pickSessionForCampus } from '@/lib/campus-context';
 
+export const metadata = { title: 'Fees for each class' };
+
 function one<T>(v: T | T[] | null): T | null {
   return Array.isArray(v) ? (v[0] ?? null) : v;
 }

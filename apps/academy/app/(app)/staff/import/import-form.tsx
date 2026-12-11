@@ -102,11 +102,11 @@ export function StaffImportForm({ campusId, campusName }: { campusId: string; ca
             <table className="w-full text-sm">
               <thead className="sticky top-0 bg-muted/60 text-left text-xs text-muted-foreground">
                 <tr>
-                  <th className="px-3 py-2 font-medium">Row</th>
-                  <th className="px-3 py-2 font-medium">Name</th>
-                  <th className="px-3 py-2 font-medium">Role</th>
-                  <th className="px-3 py-2 font-medium">Login</th>
-                  <th className="px-3 py-2 font-medium">Check</th>
+                  <th scope="col" className="px-3 py-2 font-medium">Row</th>
+                  <th scope="col" className="px-3 py-2 font-medium">Name</th>
+                  <th scope="col" className="px-3 py-2 font-medium">Role</th>
+                  <th scope="col" className="px-3 py-2 font-medium">Login</th>
+                  <th scope="col" className="px-3 py-2 font-medium">Check</th>
                 </tr>
               </thead>
               <tbody className="divide-y">

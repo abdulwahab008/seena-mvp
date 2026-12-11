@@ -12,6 +12,8 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 import { formatRupees } from '@/lib/format-money';
 
+export const metadata = { title: 'Fee reports' };
+
 export const dynamic = 'force-dynamic';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;

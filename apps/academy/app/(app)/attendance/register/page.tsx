@@ -6,6 +6,8 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { RegisterForm } from './register-form';
 import { pickActiveCampus } from '@/lib/campus-context';
 
+export const metadata = { title: 'Attendance Register' };
+
 // These roles mark any section of the campus; a teacher marks the sections they are class teacher of, or are covering today.
 const ADMIN_ROLES = ['super_admin', 'owner', 'principal', 'vice_principal'];
 

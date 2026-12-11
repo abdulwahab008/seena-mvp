@@ -6,6 +6,8 @@ import { getCurrentActor } from '@/lib/hr/current-role';
 import { canCollectFees } from '@/lib/auth/fee-access';
 import { PageHeader } from '@/components/ui/page-header';
 
+export const metadata = { title: 'Move your school here' };
+
 export const dynamic = 'force-dynamic';
 
 type Step = { no: number; title: string; text: string; count: string; done: boolean; template: string; href: string; action: string; note?: string; testId: string };

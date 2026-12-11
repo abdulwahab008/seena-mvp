@@ -9,6 +9,8 @@ import { formatDateTimePk } from '@/lib/dates';
 import { getLang } from '@/lib/i18n/server';
 import { t, tCode } from '@/lib/i18n/messages';
 
+export const metadata = { title: 'Ticket' };
+
 export default async function PortalTicketDetailPage({
   params,
 }: {

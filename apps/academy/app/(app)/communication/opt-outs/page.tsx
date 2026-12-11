@@ -6,7 +6,7 @@ import { OptOutDesk } from './opt-out-desk';
 type DeskProps = ComponentProps<typeof OptOutDesk>;
 
 export const metadata = {
-  title: 'Opt-Outs & Suppression | Classora',
+  title: 'Opt-Outs & Suppression',
 };
 
 export default async function CommunicationOptOutPage() {

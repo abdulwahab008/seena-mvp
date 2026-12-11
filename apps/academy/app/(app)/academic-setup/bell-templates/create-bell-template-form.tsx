@@ -274,7 +274,7 @@ export function CreateBellTemplateForm({ campusId, makeDefault, editing }: { cam
             name="shift"
             render={({ field }) => (
               <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger data-testid="bell-shift-trigger">
+                <SelectTrigger aria-label="Shift" data-testid="bell-shift-trigger">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

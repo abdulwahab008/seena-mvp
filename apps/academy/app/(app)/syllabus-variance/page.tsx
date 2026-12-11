@@ -6,6 +6,8 @@ import { pickActiveCampus } from '@/lib/campus-context';
 import { allRows } from '@/lib/supabase/all-rows';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 
+export const metadata = { title: 'Syllabus variance' };
+
 type SearchParams = { status?: string };
 const LABEL: Record<string, string> = { behind: 'Behind', on_track: 'On track', no_plan: 'No plan' };
 
@@ -88,13 +90,13 @@ export default async function SyllabusVariancePage({ searchParams }: { searchPar
           <table className="w-full text-left text-sm" data-testid="variance-grid">
             <thead>
               <tr className="border-b text-muted-foreground">
-                <th className="py-1">Class</th>
-                <th>Subject</th>
-                <th>Expected</th>
-                <th>Actual</th>
-                <th>Variance</th>
-                <th>Status</th>
-                <th />
+                <th scope="col" className="py-1">Class</th>
+                <th scope="col">Subject</th>
+                <th scope="col">Expected</th>
+                <th scope="col">Actual</th>
+                <th scope="col">Variance</th>
+                <th scope="col">Status</th>
+                <th scope="col" />
               </tr>
             </thead>
             <tbody>

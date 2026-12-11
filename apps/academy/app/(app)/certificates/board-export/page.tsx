@@ -2,6 +2,8 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { activeCampusFirst, withCampusLabel } from '@/lib/campus-context';
 import { BoardExportView, type PastRun } from './board-export-view';
 
+export const metadata = { title: 'Board registration export' };
+
 /**
  * FR-T11. Registration is the Exam Controller's job, and a Principal or
  * Owner signs it off — the same set begin_board_export_run() admits. An

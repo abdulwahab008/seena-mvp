@@ -6,6 +6,8 @@ import { VaccinationForm } from './vaccination-form';
 import { MarkGivenButton } from './mark-given-button';
 import { allRows } from '@/lib/supabase/all-rows';
 
+export const metadata = { title: 'Vaccinations' };
+
 export const dynamic = 'force-dynamic';
 
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);

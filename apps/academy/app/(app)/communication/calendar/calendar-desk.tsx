@@ -324,12 +324,12 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
         <table className="w-full text-sm text-left">
           <thead className="bg-muted/50 text-muted-foreground font-medium border-b text-xs uppercase tracking-wider">
             <tr>
-              <th className="px-4 py-3">Event Details</th>
-              <th className="px-4 py-3">Type</th>
-              <th className="px-4 py-3">Campus Scope</th>
-              <th className="px-4 py-3">Date & Time</th>
-              <th className="px-4 py-3">Status & Overrides</th>
-              <th className="px-4 py-3 text-right">Actions</th>
+              <th scope="col" className="px-4 py-3">Event Details</th>
+              <th scope="col" className="px-4 py-3">Type</th>
+              <th scope="col" className="px-4 py-3">Campus Scope</th>
+              <th scope="col" className="px-4 py-3">Date & Time</th>
+              <th scope="col" className="px-4 py-3">Status & Overrides</th>
+              <th scope="col" className="px-4 py-3 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
@@ -693,7 +693,7 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
                 <div>
                   <Label className="text-xs text-muted-foreground">Your Personal Feed URL</Label>
                   <div className="mt-1 flex items-center gap-2">
-                    <Input
+                    <Input aria-label="Your Personal Feed URL"
                       id="ics-url-input"
                       readOnly
                       value={`${typeof window !== 'undefined' ? window.location.origin : ''}/api/calendar/feed/${generatedToken}`}

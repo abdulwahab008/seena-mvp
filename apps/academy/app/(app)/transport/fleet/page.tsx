@@ -6,6 +6,8 @@ import { currentRole, loose, pickCampus, todayPk, TRANSPORT_STAFF } from '@/lib/
 import { overrideVehicleBlock, saveVehicle, setTokenTaxPolicy } from './actions';
 import { DocumentForm } from './document-form';
 
+export const metadata = { title: 'Fleet and vehicle documents' };
+
 export const dynamic = 'force-dynamic';
 
 type Vehicle = { id: string; reg_no: string; make: string | null; model: string | null; seat_capacity: number; fuel: string; ownership: string; active: boolean };

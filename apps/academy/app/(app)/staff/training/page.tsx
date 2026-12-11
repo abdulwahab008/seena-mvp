@@ -13,6 +13,8 @@ import Link from '@/components/app-link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { ProgramForm } from './program-form';
 
+export const metadata = { title: 'Staff training' };
+
 export const dynamic = 'force-dynamic';
 
 const ROLES = ['super_admin', 'owner', 'principal', 'hr_manager'];

@@ -184,11 +184,11 @@ export function PromotionBoard({ sessionId, campusId, classes }: Props) {
               <table className="w-full text-sm" data-testid="promotion-table">
                 <thead className="text-left text-muted-foreground">
                   <tr>
-                    <th className="py-1">Student</th>
-                    <th className="py-1">Aggregate</th>
-                    <th className="py-1">Decision</th>
-                    <th className="py-1">Detail</th>
-                    <th className="py-1" />
+                    <th scope="col" className="py-1">Student</th>
+                    <th scope="col" className="py-1">Aggregate</th>
+                    <th scope="col" className="py-1">Decision</th>
+                    <th scope="col" className="py-1">Detail</th>
+                    <th scope="col" className="py-1" />
                   </tr>
                 </thead>
                 <tbody>

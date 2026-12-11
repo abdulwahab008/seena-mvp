@@ -6,7 +6,7 @@ import { getPayrollRunDetails } from '../../actions';
 import { RunDetailDesk } from './run-detail-desk';
 
 export const metadata: Metadata = {
-  title: 'Payroll Run Breakdown | Classora',
+  title: 'Payroll Run Breakdown',
 };
 
 type Params = { id: string };

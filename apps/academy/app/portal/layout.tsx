@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { requireSession } from '@/lib/auth/require-session';
 import { isNoSchoolRedirect, portalRedirectFor } from '@/lib/auth/portal-access';
@@ -11,11 +12,18 @@ import { LanguageToggle } from '@/components/language-toggle';
 import { Button } from '@/components/ui/button';
 import { LogOut } from 'lucide-react';
 import { PortalNav } from './portal-nav';
+import { MAIN_CONTENT_ID, SkipLink } from '@/components/skip-link';
 
 // The parent/guardian portal. Deliberately separate from (app)'s layout —
 // that one's nav links (Campuses, Fees, Staff...) are all staff surfaces a
 // parent's own RLS would mostly return empty on; this is the one guardians
 // (FR-C11) actually land in.
+// Tab titles follow the parent's language, like the pages themselves (lib/portal/page-title.ts).
+export async function generateMetadata(): Promise<Metadata> {
+  const name = t(await getLang(), 'portal.title');
+  return { title: { default: name, template: `%s · ${name}` } };
+}
+
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
   // Guardians reach the portal through their own activation flow, which
   // creates no app_user row, so the /no-school membership rule of the staff app
@@ -53,6 +61,7 @@ export default async function PortalLayout({ children }: { children: React.React
 
   return (
     <div className="mx-auto max-w-2xl p-4 sm:p-6" dir={dirFor(lang)} lang={lang}>
+      <SkipLink label={t(lang, 'portal.skip')} />
       <div className="mb-2 flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2" data-testid="portal-school">
           {brand?.logoUrl && <img src={brand.logoUrl} alt="" className="h-10 w-10 shrink-0 object-contain" data-testid="school-logo" />}
@@ -76,7 +85,9 @@ export default async function PortalLayout({ children }: { children: React.React
         moreLabel={t(lang, 'nav.more')}
         menuLabel={t(lang, 'nav.menu')}
       />
-      {children}
+      <main id={MAIN_CONTENT_ID} tabIndex={-1} className="focus:outline-none">
+        {children}
+      </main>
     </div>
   );
 }

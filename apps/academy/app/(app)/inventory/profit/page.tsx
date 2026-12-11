@@ -6,6 +6,8 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import { DatePicker } from '@/components/ui/date-picker';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 
+export const metadata = { title: 'Shop profit' };
+
 export const dynamic = 'force-dynamic';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;

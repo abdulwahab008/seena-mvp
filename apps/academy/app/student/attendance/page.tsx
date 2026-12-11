@@ -3,6 +3,8 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Calendar, CheckCircle2, XCircle, Clock, AlertTriangle } from 'lucide-react';
 
+export const metadata = { title: 'Attendance' };
+
 const STATUS_CONFIG: Record<
   string,
   { label: string; badgeClass: string; icon: typeof CheckCircle2 }
@@ -103,9 +105,9 @@ export default async function StudentAttendancePage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b bg-muted/50 text-left">
-                <th className="p-3 font-semibold text-muted-foreground">Date</th>
-                <th className="p-3 font-semibold text-muted-foreground">Status</th>
-                <th className="p-3 font-semibold text-muted-foreground">Arrival</th>
+                <th scope="col" className="p-3 font-semibold text-muted-foreground">Date</th>
+                <th scope="col" className="p-3 font-semibold text-muted-foreground">Status</th>
+                <th scope="col" className="p-3 font-semibold text-muted-foreground">Arrival</th>
               </tr>
             </thead>
             <tbody>

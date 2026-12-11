@@ -149,13 +149,13 @@ export function TermSetEditor({ campusId, sessionId, canWrite, terms }: Props) {
         <table className="w-full text-sm">
           <thead className="border-b bg-muted/40 text-left">
             <tr>
-              <th className="p-3 font-medium">#</th>
-              <th className="p-3 font-medium">Code</th>
-              <th className="p-3 font-medium">Term</th>
-              <th className="p-3 font-medium">Weight</th>
-              <th className="p-3 font-medium">Counts in final result</th>
-              <th className="p-3 font-medium">Status</th>
-              <th className="p-3 font-medium" />
+              <th scope="col" className="p-3 font-medium">#</th>
+              <th scope="col" className="p-3 font-medium">Code</th>
+              <th scope="col" className="p-3 font-medium">Term</th>
+              <th scope="col" className="p-3 font-medium">Weight</th>
+              <th scope="col" className="p-3 font-medium">Counts in final result</th>
+              <th scope="col" className="p-3 font-medium">Status</th>
+              <th scope="col" className="p-3 font-medium" />
             </tr>
           </thead>
           <tbody>

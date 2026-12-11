@@ -1,8 +1,10 @@
 import Link from 'next/link';
 import { AuthShell } from '@/components/auth-shell';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardDescription } from '@/components/ui/card';
 import { supabaseServer } from '@/lib/supabase/server';
 import { ActivateForm } from './activate-form';
+
+export const metadata = { title: 'Activate your parent account' };
 
 export default async function GuardianActivatePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
@@ -42,10 +44,10 @@ export default async function GuardianActivatePage({ params }: { params: Promise
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
+    <main className="flex min-h-screen items-center justify-center p-4">
       <Card className="w-full max-w-sm" data-testid="guardian-activate-preview">
         <CardHeader>
-          <CardTitle>Join {data.tenant_name}</CardTitle>
+          <h1 className="text-lg font-semibold leading-none tracking-tight">Join {data.tenant_name}</h1>
           <CardDescription>
             Activate your parent portal account, {data.guardian_name}.
           </CardDescription>
@@ -54,6 +56,6 @@ export default async function GuardianActivatePage({ params }: { params: Promise
           <ActivateForm token={token} phoneHint={data.phone_masked ?? 'the phone number the school has for you'} isClaim={Boolean(data.is_claim)} />
         </CardContent>
       </Card>
-    </div>
+    </main>
   );
 }

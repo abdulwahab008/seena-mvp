@@ -2,6 +2,8 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { PageHeader } from '@/components/ui/page-header';
 import { QualificationRegistry, type QualificationRow, type StaffOption } from './qualification-registry';
 
+export const metadata = { title: 'Qualifications' };
+
 export const dynamic = 'force-dynamic';
 
 const HR_ROLES = ['super_admin', 'owner', 'principal', 'hr_manager'];

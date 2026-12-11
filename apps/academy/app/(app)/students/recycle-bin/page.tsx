@@ -2,6 +2,8 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { allRows, allRowsFor } from '@/lib/supabase/all-rows';
 import { RecycleBinList, type RecycleBinRow } from './recycle-bin-list';
 
+export const metadata = { title: 'Recycle Bin' };
+
 export default async function RecycleBinPage() {
   const supabase = await supabaseServer();
   const {

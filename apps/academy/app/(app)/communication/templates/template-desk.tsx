@@ -399,7 +399,7 @@ export function TemplateDesk({
         </div>
 
         <div className="flex items-center gap-2">
-          <select
+          <select aria-label="Audience"
             value={selectedAudience}
             onChange={(e) => setSelectedAudience(e.target.value)}
             className="text-xs border border-input bg-background rounded-md px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-ring"
@@ -413,7 +413,7 @@ export function TemplateDesk({
 
           <div className="relative min-w-[200px]">
             <Search className="w-4 h-4 absolute left-2.5 top-2.5 text-muted-foreground" />
-            <input
+            <input aria-label="Search templates"
               type="text"
               placeholder="Search templates..."
               value={search}
@@ -599,7 +599,7 @@ export function TemplateDesk({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="text-xs font-semibold text-foreground">Template Name *</label>
-              <input
+              <input aria-label="Template Name"
                 type="text"
                 required
                 placeholder="e.g. Student Absence Notice"
@@ -611,7 +611,7 @@ export function TemplateDesk({
 
             <div>
               <label className="text-xs font-semibold text-foreground">Audience Entity *</label>
-              <select
+              <select aria-label="Audience Entity"
                 value={createAudience}
                 onChange={(e) => setCreateAudience(e.target.value as CommRecipientType)}
                 className="mt-1 w-full text-xs border border-input rounded-md px-2.5 py-2 bg-background focus:ring-1 focus:ring-ring"
@@ -627,7 +627,7 @@ export function TemplateDesk({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="text-xs font-semibold text-foreground">Category *</label>
-              <select
+              <select aria-label="Category"
                 value={createCategory}
                 onChange={(e) => setCreateCategory(e.target.value)}
                 className="mt-1 w-full text-xs border border-input rounded-md px-2.5 py-2 bg-background focus:ring-1 focus:ring-ring"
@@ -641,7 +641,7 @@ export function TemplateDesk({
 
             <div>
               <label className="text-xs font-semibold text-foreground">SMS Encoding</label>
-              <select
+              <select aria-label="SMS Encoding"
                 value={createEncoding}
                 onChange={(e) => setCreateEncoding(e.target.value as SmsEncoding)}
                 className="mt-1 w-full text-xs border border-input rounded-md px-2.5 py-2 bg-background focus:ring-1 focus:ring-ring"
@@ -689,7 +689,7 @@ export function TemplateDesk({
                 {createSegEn.isUcs2 ? 'UCS-2' : 'GSM-7'})
               </span>
             </div>
-            <textarea
+            <textarea aria-label="English Body"
               data-testid="create-body-en"
               required
               rows={3}
@@ -709,7 +709,7 @@ export function TemplateDesk({
                 {createSegUr.isUcs2 ? 'UCS-2' : 'GSM-7'})
               </span>
             </div>
-            <textarea
+            <textarea aria-label="Urdu Body (Nastaliq or Roman-Urdu)"
               data-testid="create-body-ur"
               rows={2}
               dir="rtl"
@@ -836,7 +836,7 @@ export function TemplateDesk({
                     <label className="text-xs font-semibold">Change Summary</label>
                     <span className="text-[10px] text-muted-foreground">Audit reason for this revision</span>
                   </div>
-                  <input
+                  <input aria-label="Change Summary"
                     type="text"
                     placeholder="e.g. Updated fee deadline phrasing & added school phone"
                     value={newVersionSummary}
@@ -869,7 +869,7 @@ export function TemplateDesk({
                       {versionSegEn.length} chars · {versionSegEn.segments} seg ({versionSegEn.isUcs2 ? 'UCS-2' : 'GSM-7'})
                     </span>
                   </div>
-                  <textarea
+                  <textarea aria-label="English Body"
                     data-testid="v2-body-en"
                     required
                     rows={3}
@@ -886,7 +886,7 @@ export function TemplateDesk({
                       {versionSegUr.length} chars · {versionSegUr.segments} seg
                     </span>
                   </div>
-                  <textarea
+                  <textarea aria-label="Urdu Body"
                     data-testid="v2-body-ur"
                     rows={2}
                     dir="rtl"
@@ -985,7 +985,7 @@ export function TemplateDesk({
                     <span className="text-[11px] font-mono w-32 shrink-0 truncate text-foreground font-semibold">
                       {`{{${p.token}}}`}
                     </span>
-                    <input
+                    <input aria-label="Test values for the template variables"
                       type="text"
                       placeholder={`Empty / null (${p.sample_value})`}
                       value={previewContext[p.token] || ''}

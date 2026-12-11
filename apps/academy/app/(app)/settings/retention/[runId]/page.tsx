@@ -8,6 +8,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { ApproveListButton, CancelListForm } from '../purge-controls';
 import { CATEGORY, RUN_STATE, actionLabel, fmtDate, isPast, reasonLabel } from '../run-labels';
 
+export const metadata = { title: 'Retention run' };
+
 // Audit HR-03: the list an owner reads before anything is removed. What would go, by kind and by
 // student; what is kept and why; and the two decisions, approve or cancel.
 

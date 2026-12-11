@@ -7,6 +7,9 @@ import { getLang } from '@/lib/i18n/server';
 import { t } from '@/lib/i18n/messages';
 import { SlotBoard } from './slot-board';
 import type { PtmSlot } from './actions';
+import { portalTitle } from '@/lib/portal/page-title';
+
+export const generateMetadata = portalTitle('nav.ptm');
 
 type SearchParams = { child?: string; event?: string };
 

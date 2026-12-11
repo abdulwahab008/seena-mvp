@@ -76,7 +76,7 @@ function RequestAwardForm({ studentId, enrolmentId, schemes, sessionEnd }: { stu
             if (picked) setValue(String(Number(picked.value)));
           }}
         >
-          <SelectTrigger data-testid="award-scheme-trigger">
+          <SelectTrigger aria-label="Scheme" data-testid="award-scheme-trigger">
             <SelectValue placeholder="Select a scheme" />
           </SelectTrigger>
           <SelectContent>
@@ -151,7 +151,7 @@ function DecideAwardControls({ studentId, awardId }: { studentId: string; awardI
 
   return (
     <div className="flex items-center gap-1">
-      <Input placeholder="Reason (10+ chars)" className="h-9 w-48" value={reason} onChange={(e) => setReason(e.target.value)} />
+      <Input aria-label="Reason (10+ chars)" placeholder="Reason (10+ chars)" className="h-9 w-48" value={reason} onChange={(e) => setReason(e.target.value)} />
       <Button type="button" size="sm" variant="destructive" disabled={pending} onClick={reject}>
         Confirm reject
       </Button>

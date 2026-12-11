@@ -7,6 +7,8 @@ import { SectionLoadCalendar } from './section-load-calendar';
 import { todayPk } from '@/lib/dates';
 import { pickActiveCampus } from '@/lib/campus-context';
 
+export const metadata = { title: 'Homework' };
+
 const ADMIN_ROLES = ['super_admin', 'owner', 'principal'];
 
 export default async function HomeworkPage({ searchParams }: { searchParams: Promise<{ loadSection?: string }> }) {

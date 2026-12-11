@@ -8,6 +8,8 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { allRows } from '@/lib/supabase/all-rows';
 
+export const metadata = { title: 'Staff attendance by month' };
+
 export const dynamic = 'force-dynamic';
 
 const COLS = [

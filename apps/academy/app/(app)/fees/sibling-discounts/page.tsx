@@ -2,6 +2,8 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { SiblingDiscountView, type RankRow } from './sibling-discount-view';
 import { pickActiveCampus, pickSessionForCampus } from '@/lib/campus-context';
 
+export const metadata = { title: 'Sibling discounts' };
+
 export default async function SiblingDiscountsPage() {
   const supabase = await supabaseServer();
 

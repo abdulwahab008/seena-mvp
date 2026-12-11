@@ -5,6 +5,8 @@ import { loose, pickCampus, todayPk } from '@/lib/transport/rpc';
 import { BoardingSheet, type ManifestRow } from './boarding-sheet';
 import { LegOpener } from './leg-opener';
 
+export const metadata = { title: 'Boarding attendance' };
+
 export const dynamic = 'force-dynamic';
 
 type Leg = { id: string; route_id: string; leg_type: 'pickup' | 'drop'; status: string; leg_date: string };

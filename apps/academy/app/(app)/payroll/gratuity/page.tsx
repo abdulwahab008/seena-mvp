@@ -8,6 +8,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ProvidentFundForm } from './pf-form';
 
+export const metadata = { title: 'Gratuity and provident fund' };
+
 export const dynamic = 'force-dynamic';
 
 const ROLES = ['super_admin', 'owner', 'hr_manager', 'accountant'];

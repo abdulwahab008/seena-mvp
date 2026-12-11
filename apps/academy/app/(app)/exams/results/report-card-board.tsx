@@ -221,10 +221,10 @@ export function ReportCardBoard({ examTermId, termName, campusId, sections }: Pr
             <table className="w-full text-sm">
               <thead className="text-left text-muted-foreground">
                 <tr>
-                  <th className="py-1">Candidate</th>
-                  <th className="py-1">Current card</th>
-                  <th className="py-1">Class teacher&rsquo;s remark</th>
-                  <th className="py-1" />
+                  <th scope="col" className="py-1">Candidate</th>
+                  <th scope="col" className="py-1">Current card</th>
+                  <th scope="col" className="py-1">Class teacher&rsquo;s remark</th>
+                  <th scope="col" className="py-1" />
                 </tr>
               </thead>
               <tbody>
@@ -258,7 +258,7 @@ export function ReportCardBoard({ examTermId, termName, campusId, sections }: Pr
                       )}
                     </td>
                     <td className="py-1">
-                      <input
+                      <input aria-label={`Remark for GR ${c.gr_number}`}
                         className="h-8 w-full rounded-md border bg-background px-2 text-sm"
                         placeholder={c.revision_no ? 'Leave blank to keep the current remark' : 'Optional'}
                         value={remarks[c.enrolment_id] ?? ''}
@@ -368,8 +368,8 @@ export function ReportCardBoard({ examTermId, termName, campusId, sections }: Pr
                     <table className="w-full text-sm" data-testid="report-card-batch-skips">
                       <thead className="text-left text-muted-foreground">
                         <tr>
-                          <th className="py-1">Not produced</th>
-                          <th className="py-1">Reason</th>
+                          <th scope="col" className="py-1">Not produced</th>
+                          <th scope="col" className="py-1">Reason</th>
                         </tr>
                       </thead>
                       <tbody>

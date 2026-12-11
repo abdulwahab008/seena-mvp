@@ -2,6 +2,8 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { AbsenteeNotificationsView } from './absentee-notifications-view';
 import { pickActiveCampus } from '@/lib/campus-context';
 
+export const metadata = { title: 'Absentee Notifications' };
+
 const ADMIN_ROLES = ['super_admin', 'owner', 'principal'];
 
 export default async function AbsenteeNotificationsPage() {

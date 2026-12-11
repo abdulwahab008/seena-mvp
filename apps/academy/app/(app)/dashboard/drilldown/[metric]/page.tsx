@@ -10,6 +10,8 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 import { formatPkr } from '@/lib/format-money';
 
+export const metadata = { title: 'Dashboard detail' };
+
 // FR-S04: the rows behind a dashboard number. Reads the live drill-down views
 // (security_invoker, so the base tables' RLS bounds what comes back).
 
@@ -159,7 +161,7 @@ export default async function DrilldownPage({ params, searchParams }: { params: 
               <thead className="text-left text-muted-foreground">
                 <tr>
                   {columns.map((c) => (
-                    <th key={c.key} className="p-2">
+                    <th scope="col" key={c.key} className="p-2">
                       {c.label}
                     </th>
                   ))}

@@ -7,6 +7,8 @@ import { PageHeader } from '@/components/ui/page-header';
 import { formatDatePk } from '@/lib/dates';
 import { CreateCycleForm } from './appraisal-forms';
 
+export const metadata = { title: 'Staff appraisals' };
+
 export const dynamic = 'force-dynamic';
 
 const STATUS_LABEL: Record<string, string> = {
@@ -83,10 +85,10 @@ export default async function AppraisalsPage() {
               <table className="w-full text-sm" data-testid="cycle-list">
                 <thead className="text-left text-xs text-muted-foreground">
                   <tr className="border-b">
-                    <th className="px-5 py-2 font-medium">Cycle</th>
-                    <th className="px-3 py-2 font-medium">Open</th>
-                    <th className="px-3 py-2 font-medium">Appraisals</th>
-                    <th className="px-5 py-2 text-right font-medium">Status</th>
+                    <th scope="col" className="px-5 py-2 font-medium">Cycle</th>
+                    <th scope="col" className="px-3 py-2 font-medium">Open</th>
+                    <th scope="col" className="px-3 py-2 font-medium">Appraisals</th>
+                    <th scope="col" className="px-5 py-2 text-right font-medium">Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">

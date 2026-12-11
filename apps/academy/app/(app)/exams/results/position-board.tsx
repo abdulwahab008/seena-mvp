@@ -180,11 +180,11 @@ export function PositionBoard({ examTermId, termName, campusId, classes }: Props
               <table className="w-full text-sm">
                 <thead className="text-left text-muted-foreground">
                   <tr>
-                    <th className="py-1">Candidate</th>
-                    <th className="py-1">Section</th>
-                    <th className="py-1">Total</th>
-                    <th className="py-1">Position in section</th>
-                    <th className="py-1">Position in class</th>
+                    <th scope="col" className="py-1">Candidate</th>
+                    <th scope="col" className="py-1">Section</th>
+                    <th scope="col" className="py-1">Total</th>
+                    <th scope="col" className="py-1">Position in section</th>
+                    <th scope="col" className="py-1">Position in class</th>
                   </tr>
                 </thead>
                 <tbody>

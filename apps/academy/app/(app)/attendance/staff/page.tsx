@@ -7,6 +7,8 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { roleLabel } from '@/lib/staff-roles';
 import { StaffAttendanceDate, StaffRegister, type StaffMark } from './staff-register';
 
+export const metadata = { title: 'Staff attendance' };
+
 export const dynamic = 'force-dynamic';
 
 const MARKING_ROLES = ['super_admin', 'owner', 'principal', 'hr_manager'];

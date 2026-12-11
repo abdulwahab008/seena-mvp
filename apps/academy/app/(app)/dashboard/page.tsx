@@ -34,6 +34,8 @@ import { isPageHiddenFromRole } from '@/lib/navigation';
 import { canOpenOutbox } from '@/lib/comm/outbox-roles';
 import { buildInbox, inboxTotal } from '@/lib/approvals';
 
+export const metadata = { title: 'Dashboard' };
+
 type Summary = {
   students_active: number;
   students_total: number;

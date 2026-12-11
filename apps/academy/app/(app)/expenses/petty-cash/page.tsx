@@ -4,6 +4,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CreateAccountForm, CustodianForm, DecideButtons, PayForm, ReplenishForm } from './petty-forms';
 import { formatPkr } from '@/lib/format-money';
 
+export const metadata = { title: 'Petty cash' };
+
 const pkr = (paisa: number) => formatPkr(paisa);
 
 export default async function PettyCashPage() {

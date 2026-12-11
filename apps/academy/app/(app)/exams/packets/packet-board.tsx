@@ -130,11 +130,11 @@ export function PacketBoard({ examTermId, sections }: Props) {
           <table className="w-full text-sm">
             <thead className="text-left text-muted-foreground">
               <tr>
-                <th className="py-1">Student</th>
-                <th className="py-1">Status</th>
-                <th className="py-1">Challan</th>
-                <th className="py-1">Payable</th>
-                <th className="py-1" />
+                <th scope="col" className="py-1">Student</th>
+                <th scope="col" className="py-1">Status</th>
+                <th scope="col" className="py-1">Challan</th>
+                <th scope="col" className="py-1">Payable</th>
+                <th scope="col" className="py-1" />
               </tr>
             </thead>
             <tbody>

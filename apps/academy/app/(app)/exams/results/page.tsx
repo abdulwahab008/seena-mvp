@@ -9,6 +9,8 @@ import { ReleaseBoard } from './release-board';
 import { readReleaseBoard } from './actions';
 import { pickActiveCampus } from '@/lib/campus-context';
 
+export const metadata = { title: 'Term results' };
+
 // Whole batches of PDFs are printed from here, by a browser the server starts: allow it the
 // longest time limit (pdf-routes.mjs).
 export const maxDuration = 300;

@@ -7,6 +7,8 @@ import { todayPk } from '@/lib/dates';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 
+export const metadata = { title: 'Leave' };
+
 const APPROVER_ROLES = ['super_admin', 'owner', 'principal', 'hr_manager'];
 
 function one<T>(v: T | T[] | null): T | null {

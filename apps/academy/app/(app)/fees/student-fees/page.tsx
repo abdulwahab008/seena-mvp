@@ -6,6 +6,8 @@ import { pickActiveCampus, pickSessionForCampus } from '@/lib/campus-context';
 import { StudentFeesDesk, type StudentFeeRow } from './student-fees-desk';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 
+export const metadata = { title: 'Student fees' };
+
 export const dynamic = 'force-dynamic';
 
 const select = 'h-9 rounded-md border bg-background px-2 text-sm';

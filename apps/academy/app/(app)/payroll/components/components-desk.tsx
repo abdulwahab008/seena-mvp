@@ -168,13 +168,13 @@ export function ComponentsDesk({ initialComponents }: Props) {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-800/50 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                <th className="py-3.5 px-4">Code & Name</th>
-                <th className="py-3.5 px-4">Type</th>
-                <th className="py-3.5 px-4">Formula / Calculation</th>
-                <th className="py-3.5 px-4">Taxability</th>
-                <th className="py-3.5 px-4">Absence Proration</th>
-                <th className="py-3.5 px-4">Effective Date</th>
-                <th className="py-3.5 px-4 text-right">Action</th>
+                <th scope="col" className="py-3.5 px-4">Code & Name</th>
+                <th scope="col" className="py-3.5 px-4">Type</th>
+                <th scope="col" className="py-3.5 px-4">Formula / Calculation</th>
+                <th scope="col" className="py-3.5 px-4">Taxability</th>
+                <th scope="col" className="py-3.5 px-4">Absence Proration</th>
+                <th scope="col" className="py-3.5 px-4">Effective Date</th>
+                <th scope="col" className="py-3.5 px-4 text-right">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 dark:divide-slate-800 text-sm">
@@ -194,7 +194,7 @@ export function ComponentsDesk({ initialComponents }: Props) {
                         </span>
                         <span>{c.name_en}</span>
                         {c.name_ur && (
-                          <span className="text-xs text-slate-400 font-normal" dir="rtl">
+                          <span className="text-xs text-slate-500 font-normal" dir="rtl">
                             ({c.name_ur})
                           </span>
                         )}
@@ -205,7 +205,7 @@ export function ComponentsDesk({ initialComponents }: Props) {
                     </td>
                     <td className="py-3.5 px-4 text-slate-600 dark:text-slate-300">
                       {c.calc_method === 'fixed_paisa' ? (
-                        <span>{formatPkr(c.calc_value_paisa)} <span className="text-xs text-slate-400">(Fixed)</span></span>
+                        <span>{formatPkr(c.calc_value_paisa)} <span className="text-xs text-slate-500">(Fixed)</span></span>
                       ) : c.calc_method === 'pct_of_basic' ? (
                         <span className="flex items-center gap-1">
                           <Percent className="w-3.5 h-3.5 text-blue-500" />
@@ -224,12 +224,12 @@ export function ComponentsDesk({ initialComponents }: Props) {
                           <CheckCircle className="w-4 h-4 text-amber-500" />
                           <span>Taxable</span>
                           {c.exemption_cap_pct > 0 && (
-                            <span className="text-xs text-slate-400">({c.exemption_cap_pct}% exempt)</span>
+                            <span className="text-xs text-slate-500">({c.exemption_cap_pct}% exempt)</span>
                           )}
                         </div>
                       ) : (
-                        <div className="flex items-center gap-1.5 text-slate-400">
-                          <XCircle className="w-4 h-4 text-slate-400" />
+                        <div className="flex items-center gap-1.5 text-slate-500">
+                          <XCircle className="w-4 h-4 text-slate-500" />
                           <span>Exempt</span>
                         </div>
                       )}
@@ -254,6 +254,7 @@ export function ComponentsDesk({ initialComponents }: Props) {
                         size="sm"
                         onClick={() => openEditModal(c)}
                         className="h-8 w-8 p-0 text-slate-500 hover:text-slate-900 dark:hover:text-slate-100"
+                        aria-label={`Edit ${c.name_en}`}
                       >
                         <Edit2 className="w-4 h-4" />
                       </Button>

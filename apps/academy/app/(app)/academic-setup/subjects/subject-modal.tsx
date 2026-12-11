@@ -247,7 +247,7 @@ export function SubjectModal({
                 Include this subject in term examinations, report cards, and grading sheets.
               </p>
             </div>
-            <input
+            <input aria-label="Examinable subject"
               type="checkbox"
               id="isExaminable"
               checked={isExaminable}

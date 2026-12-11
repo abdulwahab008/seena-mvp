@@ -144,6 +144,21 @@ To see what a page costs, run `pnpm build` and read the "First Load JS" column. 
 the largest page was 200 kB, nine pages in ten were at or under 166 kB, and the middle page was
 128 kB.
 
+## Screens anyone can use
+
+A teacher on a phone, an accountant who never touches the mouse and a parent using a screen reader all use the same screens. Six rules keep that true. The first five are checked by reading the source (`components/accessibility.test.ts`), so a new screen that forgets one fails the unit tests; the browser side is checked in `e2e/accessibility-basics.spec.ts`.
+
+| Rule | How a screen meets it |
+| --- | --- |
+| Every form field has a name a screen reader can say | `<Label htmlFor>` with a matching `id`, a `<label>` wrapped round the field, or `aria-label` when the screen shows no label (a search box, a cell in a grid). For the shared dropdown the `id` or `aria-label` goes on `<SelectTrigger>` |
+| No button is only an icon | `aria-label="what it does"` on the button, `aria-hidden` on the icon |
+| Every header cell says what it heads | `<TableHead>` does it (`scope="col"`); a plain `<th>` writes `scope="col"` or `scope="row"` |
+| Every page names itself in the browser tab | `export const metadata = { title: 'Fee defaulters' }` in `page.tsx`; the layout adds "· Classora". Parent-portal pages use `export const generateMetadata = portalTitle('nav.fees')` so the title follows the parent's language |
+| The keyboard can skip the menu | Each shell (staff, parent portal, student portal, platform) starts with `<SkipLink />` and marks its `<main id={MAIN_CONTENT_ID} tabIndex={-1}>` (`components/skip-link.tsx`) |
+| A fingertip can hit it | On touch screens every button, field and menu link is at least 44 px tall. This is one rule in `app/globals.css` (`@media (pointer: coarse)`), not a class on each control. A control that must stay small opts out with `data-compact` |
+
+Each sign-in page has one `<h1>` and one `<main>` (`components/auth-shell.tsx`). Text colours come from the 600 to 800 shades on a white page; the paler 200 to 400 shades are for dark panels only.
+
 ## Where a change goes
 
 | You want to | Put it |
@@ -152,7 +167,7 @@ the largest page was 200 kB, nine pages in ten were at or under 166 kB, and the 
 | Add a column, table or function | A migration that follows [migrations.md](migrations.md), then `pnpm db:types` |
 | Add a business rule | The database function that does the write, with a database test |
 | Add or change what a form accepts | The module's file in `lib/validation/` (see "What the browser downloads"). The database function still checks everything; the form rule only gives an earlier, friendlier message |
-| Add a screen | A folder under the module in `app/(app)/`, an entry in `lib/navigation.ts`, the shared list and form parts ([lists-forms-and-design.md](lists-forms-and-design.md)) |
+| Add a screen | A folder under the module in `app/(app)/`, an entry in `lib/navigation.ts`, the shared list and form parts ([lists-forms-and-design.md](lists-forms-and-design.md)), and the six rules in "Screens anyone can use" |
 | Print something | A route under `app/api/` that calls `renderPdf` (`lib/pdf/render.ts`), added to `pdf-routes.mjs` ([pdf.md](pdf.md)) |
 | Send a message | The messaging queue, never a provider directly ([messaging.md](messaging.md)) |
 | Switch a module on or off for a school | Nothing to build: [modules.md](modules.md) |

@@ -190,7 +190,7 @@ export function OutboxDesk({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <select
+          <select aria-label="Campus"
             value={selectedCampusId || ''}
             onChange={(e) => handleCampusChange(e.target.value)}
             className="rounded-md border border-input bg-background px-3 py-1.5 text-sm ring-offset-background"
@@ -302,7 +302,7 @@ export function OutboxDesk({
 
         <div className="relative w-full sm:w-64">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-          <input
+          <input aria-label="Search phone, text, or key"
             type="text"
             placeholder="Search phone, text, or key..."
             value={search}
@@ -318,13 +318,13 @@ export function OutboxDesk({
           <table className="w-full text-left text-sm">
             <thead className="border-b bg-muted/30 text-xs font-semibold text-muted-foreground uppercase">
               <tr>
-                <th className="px-4 py-3">Scheduled / Created</th>
-                <th className="px-4 py-3">Channel</th>
-                <th className="px-4 py-3">Recipient</th>
-                <th className="px-4 py-3">Message Body</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Attempts</th>
-                <th className="px-4 py-3 text-right">Actions</th>
+                <th scope="col" className="px-4 py-3">Scheduled / Created</th>
+                <th scope="col" className="px-4 py-3">Channel</th>
+                <th scope="col" className="px-4 py-3">Recipient</th>
+                <th scope="col" className="px-4 py-3">Message Body</th>
+                <th scope="col" className="px-4 py-3">Status</th>
+                <th scope="col" className="px-4 py-3">Attempts</th>
+                <th scope="col" className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -500,7 +500,7 @@ export function OutboxDesk({
         <form onSubmit={handleCompose} className="space-y-4 text-sm">
           <div>
             <label className="block text-xs font-medium text-muted-foreground mb-1">Campus</label>
-            <select
+            <select aria-label="Campus"
               value={composeCampus}
               onChange={(e) => setComposeCampus(e.target.value)}
               className="w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm"
@@ -517,7 +517,7 @@ export function OutboxDesk({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium text-muted-foreground mb-1">Channel</label>
-              <select
+              <select aria-label="Channel"
                 value={composeChannel}
                 onChange={(e) => setComposeChannel(e.target.value as any)}
                 className="w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm"
@@ -530,7 +530,7 @@ export function OutboxDesk({
             </div>
             <div>
               <label className="block text-xs font-medium text-muted-foreground mb-1">Recipient Phone</label>
-              <input
+              <input aria-label="Recipient Phone"
                 type="text"
                 value={composePhone}
                 onChange={(e) => setComposePhone(e.target.value)}
@@ -543,7 +543,7 @@ export function OutboxDesk({
 
           <div>
             <label className="block text-xs font-medium text-muted-foreground mb-1">Body</label>
-            <textarea
+            <textarea aria-label="Body"
               rows={4}
               value={composeBody}
               onChange={(e) => setComposeBody(e.target.value)}
@@ -585,7 +585,7 @@ export function OutboxDesk({
 
             <div>
               <label className="block text-xs font-medium text-muted-foreground mb-1">Provider Message Ref</label>
-              <input
+              <input aria-label="Provider Message Ref"
                 type="text"
                 value={resolveRef}
                 onChange={(e) => setResolveRef(e.target.value)}
@@ -597,7 +597,7 @@ export function OutboxDesk({
 
             <div>
               <label className="block text-xs font-medium text-muted-foreground mb-1">Verified Status</label>
-              <select
+              <select aria-label="Verified Status"
                 value={resolveStatus}
                 onChange={(e) => setResolveStatus(e.target.value as any)}
                 className="w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm"

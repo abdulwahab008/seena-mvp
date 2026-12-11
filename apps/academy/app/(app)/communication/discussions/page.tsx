@@ -8,6 +8,8 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ThreadForm } from './forms';
 
+export const metadata = { title: 'Staff discussions' };
+
 export const dynamic = 'force-dynamic';
 
 export default async function DiscussionsPage() {

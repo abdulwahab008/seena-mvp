@@ -7,6 +7,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { DecideRecheck, RecheckRequestForm } from './recheck-forms';
 import { allRows } from '@/lib/supabase/all-rows';
 
+export const metadata = { title: 'Re-checks' };
+
 export const dynamic = 'force-dynamic';
 
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);

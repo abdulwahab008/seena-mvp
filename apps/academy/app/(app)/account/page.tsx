@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button';
 import { roleLabel } from '@/lib/staff-roles';
 import { TwoStepCard } from './two-step-card';
 
+export const metadata = { title: 'Your profile' };
+
 export const dynamic = 'force-dynamic';
 
 export default async function AccountPage() {

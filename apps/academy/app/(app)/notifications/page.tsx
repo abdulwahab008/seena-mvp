@@ -9,6 +9,8 @@ import { ActionButton } from '@/components/spec-form';
 import { markAllNotificationsRead } from './actions';
 import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
+export const metadata = { title: 'Notifications' };
+
 export default async function NotificationsPage() {
   const supabase = await supabaseServer();
   const { data } = await supabase

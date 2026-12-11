@@ -6,6 +6,8 @@ import { currentRole, loose, pickCampus, pkr, todayPk } from '@/lib/transport/rp
 import { allocateStudent, endAllocation, joinWaitlist, moveStudent, postCharges, setProratePolicy } from './actions';
 import { allRows } from '@/lib/supabase/all-rows';
 
+export const metadata = { title: 'Transport allocation' };
+
 export const dynamic = 'force-dynamic';
 
 type Alloc = {
@@ -100,12 +102,12 @@ export default async function AllocationsPage({ searchParams }: { searchParams: 
           <table className="w-full text-sm" data-testid="allocation-list">
             <thead>
               <tr className="text-left text-muted-foreground">
-                <th className="py-1">Student</th>
-                <th>Route</th>
-                <th>Pickup stop</th>
-                <th>From</th>
-                <th>Until</th>
-                {canAllocate && <th />}
+                <th scope="col" className="py-1">Student</th>
+                <th scope="col">Route</th>
+                <th scope="col">Pickup stop</th>
+                <th scope="col">From</th>
+                <th scope="col">Until</th>
+                {canAllocate && <th scope="col" />}
               </tr>
             </thead>
             <tbody>

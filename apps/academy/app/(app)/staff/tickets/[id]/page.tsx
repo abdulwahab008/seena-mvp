@@ -9,6 +9,8 @@ import { StaffTicketResponseClient } from './staff-ticket-response-client';
 import { ArrowLeft, Clock, AlertCircle, User, Lock } from 'lucide-react';
 import { formatDateTimePk } from '@/lib/dates';
 
+export const metadata = { title: 'Ticket' };
+
 export default async function StaffTicketDetailPage({
   params,
 }: {

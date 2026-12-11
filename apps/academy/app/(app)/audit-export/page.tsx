@@ -1,6 +1,8 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { AuditExportView, type AuditExportJobRow } from './audit-export-view';
 
+export const metadata = { title: 'Audit trail export' };
+
 export default async function AuditExportPage() {
   const supabase = await supabaseServer();
   const {

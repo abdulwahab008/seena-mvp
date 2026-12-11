@@ -9,6 +9,8 @@ import { ClearButton, CompleteExitForm, WaiveForm } from '../exit-forms';
 import { formatDateTimePk, formatDatePk } from '@/lib/dates';
 import { formatPkr } from '@/lib/challan/html';
 
+export const metadata = { title: 'Staff exit' };
+
 export const dynamic = 'force-dynamic';
 
 export default async function StaffExitPage({ params }: { params: Promise<{ exitId: string }> }) {

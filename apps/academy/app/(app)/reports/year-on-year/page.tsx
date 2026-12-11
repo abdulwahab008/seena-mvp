@@ -6,6 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 
+export const metadata = { title: 'Year-on-year comparison' };
+
 // FR-S10: this session against a previous one, aligned on month-of-session (index 1 is
 // the month the session starts), with "no data" kept distinct from zero.
 
@@ -142,11 +144,11 @@ export default async function YearOnYearPage({ searchParams }: { searchParams: P
             <table className="w-full min-w-[720px] text-sm">
               <thead className="bg-muted/50 text-left">
                 <tr>
-                  <th className="p-2">Month of session</th>
-                  <th className="p-2">{current.name}</th>
-                  <th className="p-2">{prior.name}</th>
-                  <th className="p-2">Change</th>
-                  <th className="p-2">Change %</th>
+                  <th scope="col" className="p-2">Month of session</th>
+                  <th scope="col" className="p-2">{current.name}</th>
+                  <th scope="col" className="p-2">{prior.name}</th>
+                  <th scope="col" className="p-2">Change</th>
+                  <th scope="col" className="p-2">Change %</th>
                 </tr>
               </thead>
               <tbody>
@@ -181,10 +183,10 @@ export default async function YearOnYearPage({ searchParams }: { searchParams: P
               <table className="w-full min-w-[480px]">
                 <thead className="text-left text-muted-foreground">
                   <tr>
-                    <th className="p-2">Class</th>
-                    <th className="p-2">{current.name}</th>
-                    <th className="p-2">{prior.name}</th>
-                    <th className="p-2">Change</th>
+                    <th scope="col" className="p-2">Class</th>
+                    <th scope="col" className="p-2">{current.name}</th>
+                    <th scope="col" className="p-2">{prior.name}</th>
+                    <th scope="col" className="p-2">Change</th>
                   </tr>
                 </thead>
                 <tbody>

@@ -10,6 +10,8 @@ import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PostDueButton, RecurringActiveButton, RecurringForm, type RecurringValues } from './forms';
 
+export const metadata = { title: 'Recurring vouchers' };
+
 export const dynamic = 'force-dynamic';
 
 const READERS = ['super_admin', 'owner', 'principal', 'accountant'];

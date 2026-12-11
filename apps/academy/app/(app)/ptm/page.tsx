@@ -5,6 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EventForm, SlotsForm } from './ptm-forms';
 import { pickActiveCampus } from '@/lib/campus-context';
 
+export const metadata = { title: 'Parent-teacher meetings' };
+
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 const fmt = (iso: string) => new Date(iso).toLocaleString('en-GB', { timeZone: 'Asia/Karachi', dateStyle: 'medium', timeStyle: 'short' });
 
@@ -80,10 +82,10 @@ export default async function PtmPage() {
               <table className="w-full text-left" data-testid="ptm-bookings">
                 <thead>
                   <tr className="border-b text-muted-foreground">
-                    <th className="py-1">Time</th>
-                    <th>Teacher</th>
-                    <th>Student</th>
-                    <th>Parent</th>
+                    <th scope="col" className="py-1">Time</th>
+                    <th scope="col">Teacher</th>
+                    <th scope="col">Student</th>
+                    <th scope="col">Parent</th>
                   </tr>
                 </thead>
                 <tbody>

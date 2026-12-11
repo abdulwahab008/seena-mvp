@@ -6,6 +6,8 @@ import { formatDateTimePk } from '@/lib/dates';
 import { ActionButton } from '@/components/spec-form';
 import { markNotificationsRead } from './actions';
 
+export const metadata = { title: 'Excel exports' };
+
 const KEYS = new Set(['students', 'fee_collection', 'fee_defaulters']);
 
 export default async function ExportsPage() {

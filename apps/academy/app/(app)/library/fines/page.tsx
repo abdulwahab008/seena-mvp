@@ -6,6 +6,8 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { FineActions } from './fine-actions';
 
+export const metadata = { title: 'Library fines' };
+
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 
 /** How many of the newest fine rows are looked at to decide which loans the register lists. */
@@ -74,12 +76,12 @@ export default async function LibraryFinesPage() {
           <table className="w-full text-left text-sm" data-testid="fine-table">
             <thead className="text-muted-foreground">
               <tr>
-                <th className="py-1 pr-3">Borrower</th>
-                <th className="pr-3">Outstanding</th>
-                <th className="pr-3">Loans</th>
-                <th className="pr-3">Block at</th>
-                <th className="pr-3">Status</th>
-                {canSettle && <th />}
+                <th scope="col" className="py-1 pr-3">Borrower</th>
+                <th scope="col" className="pr-3">Outstanding</th>
+                <th scope="col" className="pr-3">Loans</th>
+                <th scope="col" className="pr-3">Block at</th>
+                <th scope="col" className="pr-3">Status</th>
+                {canSettle && <th scope="col" />}
               </tr>
             </thead>
             <tbody>
@@ -116,11 +118,11 @@ export default async function LibraryFinesPage() {
           <table className="w-full text-left text-sm" data-testid="loan-fine-table">
             <thead className="text-muted-foreground">
               <tr>
-                <th className="py-1 pr-3">Title</th>
-                <th className="pr-3">Due</th>
-                <th className="pr-3">Days fined</th>
-                <th className="pr-3">Total fine</th>
-                <th className="pr-3">Still unpaid</th>
+                <th scope="col" className="py-1 pr-3">Title</th>
+                <th scope="col" className="pr-3">Due</th>
+                <th scope="col" className="pr-3">Days fined</th>
+                <th scope="col" className="pr-3">Total fine</th>
+                <th scope="col" className="pr-3">Still unpaid</th>
               </tr>
             </thead>
             <tbody>

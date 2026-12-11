@@ -5,6 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { BuilderForm, type DatasetOption } from './builder-form';
 import { DeleteReportButton } from './report-actions';
 
+export const metadata = { title: 'Report builder' };
+
 // FR-S07: build a report from a published dataset, save it, share it. The column picker
 // offers only what this role may see; the server assembles the SQL from its own whitelist.
 export default async function ReportBuilderPage() {

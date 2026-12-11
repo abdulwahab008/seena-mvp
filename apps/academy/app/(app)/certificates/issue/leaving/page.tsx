@@ -2,6 +2,8 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { certificateDownloadPath } from '@/lib/certificates/issue';
 import { IssueLeavingCertificate, type LeaverOption, type LeavingIssued, type LeavingTemplate } from './leaving-form';
 
+export const metadata = { title: 'Issue a School Leaving Certificate' };
+
 // A PDF is printed from here, by a browser the server starts: allow it more than the platform's
 // default time limit (pdf-routes.mjs).
 export const maxDuration = 60;

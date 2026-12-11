@@ -6,6 +6,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { EmptyState } from '@/components/ui/empty-state';
 import { CommitmentStatusButtons, WriteOffDecisionButtons } from './commitment-forms';
 
+export const metadata = { title: 'Fee commitments and bad debts' };
+
 export const dynamic = 'force-dynamic';
 
 type Who = { student: { name_en: string; gr_number: string } | null } | null;
@@ -91,12 +93,12 @@ export default async function FeeCommitmentsPage() {
               <table className="w-full min-w-[640px] text-sm" data-testid="commitment-table">
                 <thead className="bg-muted/50 text-left">
                   <tr>
-                    <th className="p-2">Date</th>
-                    <th className="p-2">GR</th>
-                    <th className="p-2">Student</th>
-                    <th className="p-2">Amount</th>
-                    <th className="p-2">Note</th>
-                    <th className="p-2" />
+                    <th scope="col" className="p-2">Date</th>
+                    <th scope="col" className="p-2">GR</th>
+                    <th scope="col" className="p-2">Student</th>
+                    <th scope="col" className="p-2">Amount</th>
+                    <th scope="col" className="p-2">Note</th>
+                    <th scope="col" className="p-2" />
                   </tr>
                 </thead>
                 <tbody>
@@ -142,12 +144,12 @@ export default async function FeeCommitmentsPage() {
               <table className="w-full min-w-[640px] text-sm">
                 <thead className="bg-muted/50 text-left">
                   <tr>
-                    <th className="p-2">Asked on</th>
-                    <th className="p-2">GR</th>
-                    <th className="p-2">Student</th>
-                    <th className="p-2">Amount</th>
-                    <th className="p-2">Reason</th>
-                    <th className="p-2" />
+                    <th scope="col" className="p-2">Asked on</th>
+                    <th scope="col" className="p-2">GR</th>
+                    <th scope="col" className="p-2">Student</th>
+                    <th scope="col" className="p-2">Amount</th>
+                    <th scope="col" className="p-2">Reason</th>
+                    <th scope="col" className="p-2" />
                   </tr>
                 </thead>
                 <tbody>
@@ -193,11 +195,11 @@ export default async function FeeCommitmentsPage() {
               <table className="w-full min-w-[560px] text-sm">
                 <thead className="bg-muted/50 text-left">
                   <tr>
-                    <th className="p-2">Date</th>
-                    <th className="p-2">GR</th>
-                    <th className="p-2">Student</th>
-                    <th className="p-2">Amount</th>
-                    <th className="p-2">Reason</th>
+                    <th scope="col" className="p-2">Date</th>
+                    <th scope="col" className="p-2">GR</th>
+                    <th scope="col" className="p-2">Student</th>
+                    <th scope="col" className="p-2">Amount</th>
+                    <th scope="col" className="p-2">Reason</th>
                   </tr>
                 </thead>
                 <tbody>

@@ -6,6 +6,8 @@ import { currentRole, loose, pickCampus } from '@/lib/transport/rpc';
 import { saveHostelSettings, signOutVisitor } from './actions';
 import { VisitorForm } from './visitor-form';
 
+export const metadata = { title: 'Hostel visitors' };
+
 export const dynamic = 'force-dynamic';
 
 type Open = { id: string; student_name: string; gr_number: string; visitor_name: string; visitor_cnic: string; relationship: string | null; entered_at: string; verified: boolean; photo_path: string | null };
@@ -58,12 +60,12 @@ export default async function VisitorsPage({ searchParams }: { searchParams: Pro
           <table className="w-full text-sm" data-testid="open-visits">
             <thead>
               <tr className="text-left text-muted-foreground">
-                <th className="py-1">Entered</th>
-                <th>Visitor</th>
-                <th>CNIC</th>
-                <th>Visiting</th>
-                <th>Relationship</th>
-                <th />
+                <th scope="col" className="py-1">Entered</th>
+                <th scope="col">Visitor</th>
+                <th scope="col">CNIC</th>
+                <th scope="col">Visiting</th>
+                <th scope="col">Relationship</th>
+                <th scope="col" />
               </tr>
             </thead>
             <tbody>

@@ -5,6 +5,8 @@ import { RuleToggle, SeedButton } from './rule-controls';
 import { formatDateTimePk } from '@/lib/dates';
 import { formatPkr } from '@/lib/format-money';
 
+export const metadata = { title: 'Fee reminders' };
+
 export default async function RemindersPage() {
   const supabase = await supabaseServer();
   const [rulesRes, logRes, taskRes] = await Promise.all([

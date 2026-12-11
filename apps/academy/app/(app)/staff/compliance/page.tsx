@@ -7,6 +7,8 @@ import { AddDocumentForm, RenewForm, RunCheckButton } from './compliance-forms';
 import { ActionForm } from '@/components/action-form';
 import { saveDocumentPolicy } from './actions';
 
+export const metadata = { title: 'Compliance' };
+
 export const dynamic = 'force-dynamic';
 
 const STATUS_LABEL: Record<string, string> = { compliant: 'Compliant', non_compliant: 'Non-compliant', incomplete: 'Incomplete' };

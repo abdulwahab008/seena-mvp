@@ -22,6 +22,8 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatPkr } from '@/lib/format-money';
 
+export const metadata = { title: 'Student profile' };
+
 // supabase-js types every embedded to-one relation as a possible array —
 // the FK is unique per enrolment/section row, so it's really ever 0 or 1.
 function one<T>(v: T | T[] | null): T | null {

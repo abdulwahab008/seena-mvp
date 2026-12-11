@@ -70,7 +70,7 @@ export function CreateSchemeForm({ feeHeads }: { feeHeads: FeeHead[] }) {
           name="calcType"
           render={({ field }) => (
             <Select value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger data-testid="concession-calc-type-trigger">
+              <SelectTrigger id="calcType" data-testid="concession-calc-type-trigger">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

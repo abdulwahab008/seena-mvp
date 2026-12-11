@@ -123,7 +123,7 @@ function RecordPaymentForm({ studentId, enrolmentId, canAdjust }: { studentId: s
       <div className="space-y-1">
         <Label>Mode</Label>
         <Select value={mode} onValueChange={setMode}>
-          <SelectTrigger data-testid="payment-mode-trigger" className="w-36">
+          <SelectTrigger aria-label="Mode" data-testid="payment-mode-trigger" className="w-36">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

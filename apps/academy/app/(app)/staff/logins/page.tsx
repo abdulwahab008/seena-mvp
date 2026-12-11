@@ -8,6 +8,8 @@ import { roleLabel } from '@/lib/staff-roles';
 import { staffUsername } from '@/lib/auth/staff-username';
 import { GiveLoginForm } from '../give-login-form';
 
+export const metadata = { title: 'Staff without a login' };
+
 export const dynamic = 'force-dynamic';
 
 // Who create_staff_login() and staff invitations allow.

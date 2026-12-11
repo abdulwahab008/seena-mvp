@@ -8,6 +8,9 @@ import { HomeworkRealtimeRefresher } from './homework-realtime-refresher';
 import { SubmissionRealtimeRefresher } from './submission-realtime-refresher';
 import { getLang } from '@/lib/i18n/server';
 import { t, tCode } from '@/lib/i18n/messages';
+import { portalTitle } from '@/lib/portal/page-title';
+
+export const generateMetadata = portalTitle('nav.homework');
 
 export default async function PortalHomeworkPage({ searchParams }: { searchParams: Promise<{ section?: string; child?: string }> }) {
   const { section: sectionParam, child: childParam } = await searchParams;

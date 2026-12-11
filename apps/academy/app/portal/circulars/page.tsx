@@ -2,10 +2,9 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { formatDatePk } from '@/lib/dates';
 import { getLang } from '@/lib/i18n/server';
 import { t } from '@/lib/i18n/messages';
+import { portalTitle } from '@/lib/portal/page-title';
 
-export const metadata = {
-  title: 'School Circulars | Parent Portal',
-};
+export const generateMetadata = portalTitle('nav.circulars');
 
 export default async function PortalCircularsPage() {
   const lang = await getLang();

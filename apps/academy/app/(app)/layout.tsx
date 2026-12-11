@@ -17,6 +17,7 @@ import { SectionTabs } from './section-tabs';
 import { Sidebar } from './sidebar';
 import { PORTAL_HOME } from '@/lib/portal/pages';
 import { HOSTEL_MENU_ROLES, actsAsFor } from '@/lib/navigation';
+import { MAIN_CONTENT_ID, SkipLink } from '@/components/skip-link';
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireSession();
@@ -150,6 +151,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <div className={cn('app-shell flex min-h-screen bg-background', imp && 'pt-11')}>
+      <SkipLink />
       {banner}
       <Sidebar schoolName={schoolName} schoolLogoUrl={schoolLogoUrl} features={features} role={appUser.app_role} navState={navState} userId={user.id} impersonating={!!imp} />
       <div className="flex min-w-0 flex-1 flex-col">
@@ -167,7 +169,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           userId={user.id}
           approvalsWaiting={approvalsWaiting}
         />
-        <main className="mx-auto w-full max-w-[90rem] flex-1 px-4 py-6 sm:px-6 lg:px-8">
+        <main id={MAIN_CONTENT_ID} tabIndex={-1} className="mx-auto w-full max-w-[90rem] flex-1 px-4 py-6 focus:outline-none sm:px-6 lg:px-8">
           <SectionTabs role={appUser.app_role} features={features} actsAs={navState.actsAs} />
           {children}
         </main>

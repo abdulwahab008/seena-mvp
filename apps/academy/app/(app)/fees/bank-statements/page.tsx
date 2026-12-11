@@ -5,6 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { BankAccountForm, UploadForm, ProfileForm } from './bank-forms';
 import { formatDatePk } from '@/lib/dates';
 
+export const metadata = { title: 'Bank statements' };
+
 export default async function BankStatementsPage() {
   const supabase = await supabaseServer();
   const [accountsRes, importsRes, campusRes] = await Promise.all([

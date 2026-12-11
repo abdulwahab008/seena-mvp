@@ -9,6 +9,8 @@ import { PrintButton } from '@/components/print-button';
 import { CLASS_TEST_ROLES } from '../schemas';
 import { MarksGrid, type MarkRow } from './marks-grid';
 
+export const metadata = { title: 'Class test' };
+
 export const dynamic = 'force-dynamic';
 
 export default async function ClassTestPage({ params }: { params: Promise<{ testId: string }> }) {

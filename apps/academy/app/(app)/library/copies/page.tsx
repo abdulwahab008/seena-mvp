@@ -7,6 +7,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CopyStatusButtons, ImportCopiesForm, RegisterCopyForm } from './copy-forms';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 
+export const metadata = { title: 'Copies and accession register' };
+
 type SearchParams = { q?: string; title?: string };
 
 const STATUS_LABEL: Record<string, string> = { available: 'Available', issued: 'Issued', reserved_hold: 'Held for reservation', in_repair: 'In repair', lost: 'Lost', written_off: 'Written off' };
@@ -88,13 +90,13 @@ export default async function LibraryCopiesPage({ searchParams }: { searchParams
                 <table className="w-full text-left text-sm" data-testid="copy-table">
                   <thead className="text-muted-foreground">
                     <tr>
-                      <th className="py-1 pr-3">Accession</th>
-                      <th className="pr-3">Barcode</th>
-                      <th className="pr-3">Campus</th>
-                      <th className="pr-3">Shelf</th>
-                      <th className="pr-3">Cost</th>
-                      <th className="pr-3">Status</th>
-                      {isStaff && <th />}
+                      <th scope="col" className="py-1 pr-3">Accession</th>
+                      <th scope="col" className="pr-3">Barcode</th>
+                      <th scope="col" className="pr-3">Campus</th>
+                      <th scope="col" className="pr-3">Shelf</th>
+                      <th scope="col" className="pr-3">Cost</th>
+                      <th scope="col" className="pr-3">Status</th>
+                      {isStaff && <th scope="col" />}
                     </tr>
                   </thead>
                   <tbody>

@@ -5,6 +5,8 @@ import { cn } from '@/lib/utils';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PrintButton, SendResultsButton } from './tabulation-actions';
 
+export const metadata = { title: 'Tabulation register' };
+
 export const dynamic = 'force-dynamic';
 
 const VIEWS = [

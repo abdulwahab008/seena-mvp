@@ -41,12 +41,12 @@ export function TermEditor({ sessionId, existingTerms }: { sessionId: string; ex
     <form onSubmit={onSubmit} className="space-y-2 rounded-md border p-3" data-testid={`term-editor-${sessionId}`}>
       {fields.map((field, i) => (
         <div key={field.id} className="grid grid-cols-[2fr_1fr_1fr_1fr_auto] items-center gap-2">
-          <Input placeholder="Term name" {...register(`terms.${i}.name`)} />
+          <Input aria-label="Term name" placeholder="Term name" {...register(`terms.${i}.name`)} />
           <Controller
             control={control}
             name={`terms.${i}.startsOn`}
             render={({ field }) => (
-              <DatePicker
+              <DatePicker aria-label="Starts"
                 id={`term-starts-${i}`}
                 name={field.name}
                 value={field.value}
@@ -61,7 +61,7 @@ export function TermEditor({ sessionId, existingTerms }: { sessionId: string; ex
             control={control}
             name={`terms.${i}.endsOn`}
             render={({ field }) => (
-              <DatePicker
+              <DatePicker aria-label="Ends"
                 id={`term-ends-${i}`}
                 name={field.name}
                 value={field.value}
@@ -72,7 +72,7 @@ export function TermEditor({ sessionId, existingTerms }: { sessionId: string; ex
               />
             )}
           />
-          <Input type="number" step="0.01" placeholder="Weight %" {...register(`terms.${i}.weightage`)} />
+          <Input aria-label="Weight %" type="number" step="0.01" placeholder="Weight %" {...register(`terms.${i}.weightage`)} />
           <Button type="button" variant="ghost" size="sm" onClick={() => remove(i)} disabled={fields.length <= 1}>
             Remove
           </Button>

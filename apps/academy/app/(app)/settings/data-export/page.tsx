@@ -4,6 +4,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { RequestExportButton } from './request-button';
 import { formatDateTimePk } from '@/lib/dates';
 
+export const metadata = { title: 'Export school data' };
+
 // FR-A19: a copy of the school's records in open formats (UTF-8 CSV with a byte-order mark so
 // Excel shows Urdu correctly, a README and a manifest of row counts). Owner only.
 // Audit HR-16: the archive has every table of records (data/) and files with names in place of

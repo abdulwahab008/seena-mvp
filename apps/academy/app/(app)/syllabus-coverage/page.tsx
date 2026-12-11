@@ -3,6 +3,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CoverageRow, type CoverageUnit } from './coverage-row';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 
+export const metadata = { title: 'Syllabus coverage' };
+
 type SearchParams = { assignment?: string };
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 
@@ -111,12 +113,12 @@ export default async function SyllabusCoveragePage({ searchParams }: { searchPar
                 <table className="w-full text-left text-sm">
                   <thead>
                     <tr className="border-b text-muted-foreground">
-                      <th className="py-1">Chapter</th>
-                      <th>Status</th>
-                      <th>Started</th>
-                      <th>Completed</th>
-                      <th>Periods used</th>
-                      <th />
+                      <th scope="col" className="py-1">Chapter</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Started</th>
+                      <th scope="col">Completed</th>
+                      <th scope="col">Periods used</th>
+                      <th scope="col" />
                     </tr>
                   </thead>
                   <tbody>

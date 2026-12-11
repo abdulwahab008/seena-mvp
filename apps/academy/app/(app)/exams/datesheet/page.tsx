@@ -6,6 +6,8 @@ import type { SlotWarning } from './actions';
 import { CreateDatesheetForm, ExamSettingsForm, HallForm, PublishPanel, RemoveSlotButton, SlotForm, WarningList } from './datesheet-editor';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 
+export const metadata = { title: 'Datesheet' };
+
 /**
  * FR-I03. Build the datesheet of one exam term. Every save runs the clash
  * check in the database: a pupil who sits two overlapping papers blocks the

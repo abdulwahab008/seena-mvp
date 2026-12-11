@@ -8,6 +8,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { loadAdmissionRegister, parseRegisterFilters } from './register';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 
+export const metadata = { title: 'Admission register' };
+
 export const dynamic = 'force-dynamic';
 
 export default async function AdmissionRegisterPage({ searchParams }: { searchParams: Promise<{ session?: string; class?: string }> }) {

@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { AuthShell } from '@/components/auth-shell';
 import { OtpForm } from './otp-form';
 
+export const metadata = { title: 'Sign in with your mobile number' };
+
 export default function OtpLoginPage() {
   return (
     <AuthShell

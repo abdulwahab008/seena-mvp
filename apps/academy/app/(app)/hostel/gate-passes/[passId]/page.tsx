@@ -10,6 +10,8 @@ import { SpecForm } from '@/components/spec-form';
 import { currentRole, loose } from '@/lib/transport/rpc';
 import { cancelPass } from '../actions';
 
+export const metadata = { title: 'Gate pass' };
+
 export const dynamic = 'force-dynamic';
 
 const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-GB', { timeZone: 'Asia/Karachi', dateStyle: 'medium', timeStyle: 'short' }) : '-');

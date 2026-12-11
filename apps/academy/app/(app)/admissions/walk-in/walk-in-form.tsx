@@ -272,7 +272,7 @@ export function WalkInForm({
         {/* Compact Campus & Session Selector */}
         <div className="flex items-center gap-2">
           <Select value={campusId} onValueChange={changeCampus}>
-            <SelectTrigger className="h-8 text-xs w-[180px] bg-background">
+            <SelectTrigger aria-label="Campus" className="h-8 text-xs w-[180px] bg-background">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -285,7 +285,7 @@ export function WalkInForm({
           </Select>
 
           <Select value={sessionId} onValueChange={setSessionId}>
-            <SelectTrigger className="h-8 text-xs w-[140px] bg-background">
+            <SelectTrigger aria-label="Session" className="h-8 text-xs w-[140px] bg-background">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -406,7 +406,7 @@ export function WalkInForm({
                       <Label className="text-xs font-medium">
                         Date of Birth <span className="text-destructive">*</span>
                       </Label>
-                      <DatePicker
+                      <DatePicker aria-label="Date of Birth"
                         value={dob}
                         onChange={setDob}
                         placeholder="Select DOB"
@@ -462,7 +462,7 @@ export function WalkInForm({
                         Class Level <span className="text-destructive">*</span>
                       </Label>
                       <Select value={classLevelId} onValueChange={setClassLevelId}>
-                        <SelectTrigger className="h-9">
+                        <SelectTrigger aria-label="Class Level" className="h-9">
                           <SelectValue placeholder="Choose class" />
                         </SelectTrigger>
                         <SelectContent>
@@ -482,7 +482,7 @@ export function WalkInForm({
 
                       {availableSections.length > 0 ? (
                         <Select value={sectionId} onValueChange={setSectionId}>
-                          <SelectTrigger className="h-9" data-testid="walkin-section-select">
+                          <SelectTrigger aria-label="Assigned Section" className="h-9" data-testid="walkin-section-select">
                             <SelectValue placeholder="Choose section" />
                           </SelectTrigger>
                           <SelectContent>
@@ -540,7 +540,7 @@ export function WalkInForm({
                         This person is the child&apos;s <span className="text-destructive">*</span>
                       </Label>
                       <Select value={relationship} onValueChange={(v) => setRelationship(v as (typeof GUARDIAN_RELATIONSHIPS)[number])}>
-                        <SelectTrigger className="h-9" data-testid="walkin-relationship">
+                        <SelectTrigger aria-label="This person is the child's" className="h-9" data-testid="walkin-relationship">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -594,7 +594,7 @@ export function WalkInForm({
                     <div className="space-y-1">
                       <Label className="text-xs font-medium">Payment Mode</Label>
                       <Select value={paymentMode} onValueChange={setPaymentMode}>
-                        <SelectTrigger className="h-9">
+                        <SelectTrigger aria-label="Payment Mode" className="h-9">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -660,7 +660,7 @@ export function WalkInForm({
                       <div className="flex flex-wrap items-center gap-2 rounded-md border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
                         <span data-testid="walkin-docs-outstanding">Still to bring: {outstandingDocs.map(documentTypeLabel).join(', ')}.</span>
                         <span>Due by</span>
-                        <DatePicker
+                        <DatePicker aria-label="Documents due by"
                           value={docsDue}
                           onChange={setDocsDue}
                           min={todayPk()}

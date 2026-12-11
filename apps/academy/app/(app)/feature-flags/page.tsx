@@ -3,6 +3,8 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Badge } from '@/components/ui/badge';
 import { FeatureFlagsView, type FlagRow, type PlanOption } from './feature-flags-view';
 
+export const metadata = { title: 'Modules' };
+
 export default async function FeatureFlagsPage() {
   const supabase = await supabaseServer();
   const {

@@ -6,6 +6,8 @@ import { NewSchoolForm } from './new-school-form';
 import { SchoolList } from './school-list';
 import { RegistrationRequests } from './registration-requests';
 
+export const metadata = { title: 'Schools' };
+
 export default async function PlatformPage({ searchParams }: { searchParams: Promise<{ request?: string }> }) {
   const { request: requestId } = await searchParams;
   const supabase = await supabaseServer();

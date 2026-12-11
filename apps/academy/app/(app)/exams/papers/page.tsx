@@ -7,6 +7,8 @@ import { BuildSetsForm, CooldownSettingsForm, JobPoller, PatternForm, RequestFor
 import { formatTimePk } from '@/lib/dates';
 import { dispatchSoon } from '@/lib/exams/paper-request';
 
+export const metadata = { title: 'Question papers' };
+
 // Requests and page loads write queued papers with an AI model after responding (see dispatchSoon).
 export const maxDuration = 300;
 

@@ -6,6 +6,8 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 import { SelectFinder } from '@/components/ui/select-finder';
 
+export const metadata = { title: 'Lesson plans' };
+
 type SearchParams = { week?: string; assignment?: string; teacher?: string };
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 

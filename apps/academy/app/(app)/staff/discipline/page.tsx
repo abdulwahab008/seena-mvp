@@ -6,6 +6,8 @@ import { Badge } from '@/components/ui/badge';
 import { PageHeader } from '@/components/ui/page-header';
 import { NewDisciplinaryButton } from '../[staffId]/discipline-forms';
 
+export const metadata = { title: 'Disciplinary' };
+
 export const dynamic = 'force-dynamic';
 
 const TYPE: Record<string, string> = {
@@ -113,10 +115,10 @@ export default async function DisciplineWorklistPage() {
             <table className="w-full text-sm" data-testid="disciplinary-matters">
               <thead className="text-left text-xs text-muted-foreground">
                 <tr className="border-b">
-                  <th className="px-5 py-2 font-medium">Staff</th>
-                  <th className="px-3 py-2 font-medium">Matter</th>
-                  <th className="px-3 py-2 font-medium">Raised</th>
-                  <th className="px-5 py-2 font-medium">Outcome</th>
+                  <th scope="col" className="px-5 py-2 font-medium">Staff</th>
+                  <th scope="col" className="px-3 py-2 font-medium">Matter</th>
+                  <th scope="col" className="px-3 py-2 font-medium">Raised</th>
+                  <th scope="col" className="px-5 py-2 font-medium">Outcome</th>
                 </tr>
               </thead>
               <tbody className="divide-y">

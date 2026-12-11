@@ -1,6 +1,8 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { SubjectCatalog } from './subject-catalog';
 
+export const metadata = { title: 'Subjects' };
+
 export const dynamic = 'force-dynamic';
 
 const SETUP_ROLES = ['super_admin', 'owner', 'principal', 'exam_controller'];

@@ -7,6 +7,8 @@ import { AutoSubmit } from '@/components/ui/auto-submit';
 import { paperGeneratorAvailable } from '@/lib/exam-papers/generator';
 import { PAPERS_NOT_AVAILABLE_NOTICE } from './availability';
 
+export const metadata = { title: 'Exam paper scope' };
+
 type SearchParams = { class?: string; subject?: string };
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 

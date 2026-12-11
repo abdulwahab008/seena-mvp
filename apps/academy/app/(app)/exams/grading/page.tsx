@@ -3,6 +3,8 @@ import { GRADING_SCHEME_ROLES } from '@/lib/validation/exams';
 import { GradingSchemeBoard } from './grading-board';
 import type { GradingSchemeRow } from './grading-board';
 
+export const metadata = { title: 'Grades' };
+
 /**
  * FR-J01. The Exam Controller's grade-scale screen.
  *

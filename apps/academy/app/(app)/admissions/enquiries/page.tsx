@@ -8,6 +8,8 @@ import { EnquiryList } from './enquiry-list';
 import { RealtimeEnquiryRefresher } from './realtime-refresher';
 import { allRows } from '@/lib/supabase/all-rows';
 
+export const metadata = { title: 'Admissions enquiries' };
+
 export default async function EnquiriesPage() {
   const supabase = await supabaseServer();
 

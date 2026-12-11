@@ -7,6 +7,7 @@ import { schoolFeatureState } from '@/lib/features-server';
 import { switchFor } from '@/lib/module-switches';
 import { ForcePasswordChange } from './force-password-change';
 import { Button } from '@/components/ui/button';
+import { MAIN_CONTENT_ID, SkipLink } from '@/components/skip-link';
 import { Calendar, BookOpen, Clock, Award, LogOut, GraduationCap, ListChecks, Video } from 'lucide-react';
 
 const STUDENT_NAV_LINKS = [
@@ -17,6 +18,8 @@ const STUDENT_NAV_LINKS = [
   { href: '/student/quizzes', label: 'Quizzes', icon: ListChecks },
   { href: '/student/live-classes', label: 'Live classes', icon: Video },
 ];
+
+export const metadata = { title: { default: 'Student Portal', template: '%s · Student Portal' } };
 
 export default async function StudentPortalLayout({
   children,
@@ -63,6 +66,7 @@ export default async function StudentPortalLayout({
 
   return (
     <div className="min-h-screen bg-background">
+      <SkipLink />
       <header className="border-b bg-card">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-4 sm:px-6">
           <div className="flex items-center gap-3">
@@ -109,7 +113,7 @@ export default async function StudentPortalLayout({
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl p-4 sm:p-6">
+      <main id={MAIN_CONTENT_ID} tabIndex={-1} className="mx-auto max-w-5xl p-4 focus:outline-none sm:p-6">
         {children}
       </main>
     </div>

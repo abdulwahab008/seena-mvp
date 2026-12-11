@@ -2,6 +2,8 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { CreateTeachableSubjectForm } from './create-teachable-subject-form';
 import { TeachableSubjectList, type GrantRow } from './teachable-subject-list';
 
+export const metadata = { title: 'Teachable Subjects' };
+
 export default async function TeachableSubjectsPage() {
   const supabase = await supabaseServer();
 

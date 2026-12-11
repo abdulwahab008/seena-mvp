@@ -177,14 +177,14 @@ export function LoansDesk({ initialLoans, staffList, canDecide }: Props) {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-800/50 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                <th className="py-3.5 px-4">Staff Member</th>
-                <th className="py-3.5 px-4">Type</th>
-                <th className="py-3.5 px-4">Principal Amount</th>
-                <th className="py-3.5 px-4">Monthly Recovery</th>
-                <th className="py-3.5 px-4">Repaid</th>
-                <th className="py-3.5 px-4">Outstanding</th>
-                <th className="py-3.5 px-4">Status</th>
-                <th className="py-3.5 px-4 text-right">Action</th>
+                <th scope="col" className="py-3.5 px-4">Staff Member</th>
+                <th scope="col" className="py-3.5 px-4">Type</th>
+                <th scope="col" className="py-3.5 px-4">Principal Amount</th>
+                <th scope="col" className="py-3.5 px-4">Monthly Recovery</th>
+                <th scope="col" className="py-3.5 px-4">Repaid</th>
+                <th scope="col" className="py-3.5 px-4">Outstanding</th>
+                <th scope="col" className="py-3.5 px-4">Status</th>
+                <th scope="col" className="py-3.5 px-4 text-right">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 dark:divide-slate-800 text-sm">
@@ -200,7 +200,7 @@ export function LoansDesk({ initialLoans, staffList, canDecide }: Props) {
                     <td className="py-3.5 px-4">
                       <div>
                         <div className="font-semibold text-slate-900 dark:text-slate-100">{l.staff_name}</div>
-                        <div className="text-xs font-mono text-slate-400">{l.employee_code}</div>
+                        <div className="text-xs font-mono text-slate-500">{l.employee_code}</div>
                       </div>
                     </td>
                     <td className="py-3.5 px-4">
@@ -219,7 +219,7 @@ export function LoansDesk({ initialLoans, staffList, canDecide }: Props) {
                     </td>
                     <td className="py-3.5 px-4 text-slate-600 dark:text-slate-300">
                       {formatPkr(l.installment_paisa)}
-                      <span className="text-xs text-slate-400">/mo</span>
+                      <span className="text-xs text-slate-500">/mo</span>
                     </td>
                     <td className="py-3.5 px-4 text-emerald-600 dark:text-emerald-400 font-medium">
                       {formatPkr(l.total_repaid_paisa)}
@@ -229,7 +229,7 @@ export function LoansDesk({ initialLoans, staffList, canDecide }: Props) {
                     </td>
                     <td className="py-3.5 px-4">
                       {l.status === 'closed' ? (
-                        <Badge variant="outline" className="text-slate-400 border-slate-300">
+                        <Badge variant="outline" className="text-slate-500 border-slate-300">
                           Closed
                         </Badge>
                       ) : l.status === 'active' ? (

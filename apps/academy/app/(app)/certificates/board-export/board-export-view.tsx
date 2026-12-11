@@ -211,11 +211,11 @@ export function BoardExportView({
               <table className="w-full text-sm" data-testid="board-export-error-table">
                 <thead>
                   <tr className="border-b text-left">
-                    <th className="p-2">Candidate</th>
-                    <th className="p-2">Field</th>
-                    <th className="p-2">Current value</th>
-                    <th className="p-2">Expected</th>
-                    <th className="p-2">Severity</th>
+                    <th scope="col" className="p-2">Candidate</th>
+                    <th scope="col" className="p-2">Field</th>
+                    <th scope="col" className="p-2">Current value</th>
+                    <th scope="col" className="p-2">Expected</th>
+                    <th scope="col" className="p-2">Severity</th>
                   </tr>
                 </thead>
                 <tbody>

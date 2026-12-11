@@ -5,6 +5,8 @@ import { PrintButton } from '@/components/print-button';
 import { PageHeader } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
+export const metadata = { title: 'Staff list' };
+
 export const dynamic = 'force-dynamic';
 
 const CONTRACT: Record<string, string> = { permanent: 'Permanent', contract: 'Contract', probation: 'Probation', visiting: 'Visiting', part_time: 'Part time' };

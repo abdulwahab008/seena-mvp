@@ -3,6 +3,8 @@ import { AuthShell } from '@/components/auth-shell';
 import { requireSession } from '@/lib/auth/require-session';
 import { ChangePasswordForm } from './change-password-form';
 
+export const metadata = { title: 'Choose your own password' };
+
 export const dynamic = 'force-dynamic';
 
 export default async function ChangePasswordPage() {

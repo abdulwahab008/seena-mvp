@@ -82,12 +82,12 @@ export function ResitBoard({ examTermId, campusId }: Props) {
         <table className="w-full text-sm" data-testid="resit-table">
           <thead className="text-left text-muted-foreground">
             <tr>
-              <th className="py-1">Student</th>
-              <th className="py-1">Subject</th>
-              <th className="py-1">Eligibility</th>
-              <th className="py-1">Attempts</th>
-              <th className="py-1">Published</th>
-              <th className="py-1" />
+              <th scope="col" className="py-1">Student</th>
+              <th scope="col" className="py-1">Subject</th>
+              <th scope="col" className="py-1">Eligibility</th>
+              <th scope="col" className="py-1">Attempts</th>
+              <th scope="col" className="py-1">Published</th>
+              <th scope="col" className="py-1" />
             </tr>
           </thead>
           <tbody>

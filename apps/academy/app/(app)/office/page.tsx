@@ -11,6 +11,8 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 
+export const metadata = { title: 'Tasks and contacts' };
+
 export const dynamic = 'force-dynamic';
 
 export default async function OfficePage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {

@@ -11,6 +11,8 @@ import { BulkPasswordReset } from './bulk-reset';
 import { TwoStepRule } from './two-step-rule';
 import { allRows } from '@/lib/supabase/all-rows';
 
+export const metadata = { title: 'User accounts' };
+
 export const dynamic = 'force-dynamic';
 
 const MANAGERS = ['super_admin', 'owner', 'principal'];

@@ -7,6 +7,8 @@ import { getExamOfficeScope } from '@/lib/exams/office-scope';
 import { PaperFilesPanel, PublishPaperPanel, ReplaceQuestionForm } from './paper-builder';
 import { formatDatePk } from '@/lib/dates';
 
+export const metadata = { title: 'Question paper' };
+
 /**
  * FR-I05 / FR-I06. One generated paper and its builder: sections and questions
  * with provenance, questions the class has already seen within the cooldown
@@ -155,11 +157,11 @@ export default async function PaperDetailPage({ params }: { params: Promise<{ pa
                 <table className="w-full text-xs" data-testid="set-report">
                   <thead className="text-left text-muted-foreground">
                     <tr>
-                      <th>Section</th>
-                      <th>Chapter</th>
-                      <th>Set {baseline.set_code}</th>
-                      <th>Set {paper.set_code}</th>
-                      <th>Identical</th>
+                      <th scope="col">Section</th>
+                      <th scope="col">Chapter</th>
+                      <th scope="col">Set {baseline.set_code}</th>
+                      <th scope="col">Set {paper.set_code}</th>
+                      <th scope="col">Identical</th>
                     </tr>
                   </thead>
                   <tbody>

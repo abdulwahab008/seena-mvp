@@ -9,6 +9,9 @@ import { Badge } from '@/components/ui/badge';
 import { todayPk } from '@/lib/dates';
 import { getLang } from '@/lib/i18n/server';
 import { localeFor, t, tCode } from '@/lib/i18n/messages';
+import { portalTitle } from '@/lib/portal/page-title';
+
+export const generateMetadata = portalTitle('nav.attendance');
 
 /**
  * FR-N03: Child attendance view for parents/guardians.
@@ -265,10 +268,10 @@ export default async function PortalAttendancePage({
                   <table className="w-full text-sm" data-testid="attendance-records-table">
                     <thead>
                       <tr className="border-b text-start text-xs font-medium text-muted-foreground">
-                        <th className="pb-2 text-start">{t(lang, 'att.col.date')}</th>
-                        <th className="pb-2 text-start">{t(lang, 'att.col.day')}</th>
-                        <th className="pb-2 text-start">{t(lang, 'att.col.status')}</th>
-                        <th className="pb-2 text-end">{t(lang, 'att.col.timeIn')}</th>
+                        <th scope="col" className="pb-2 text-start">{t(lang, 'att.col.date')}</th>
+                        <th scope="col" className="pb-2 text-start">{t(lang, 'att.col.day')}</th>
+                        <th scope="col" className="pb-2 text-start">{t(lang, 'att.col.status')}</th>
+                        <th scope="col" className="pb-2 text-end">{t(lang, 'att.col.timeIn')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y">

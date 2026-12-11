@@ -302,6 +302,7 @@ export function DatePicker({
               <select
                 className="h-7 rounded border border-input bg-background px-1.5 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
                 title="Month shown"
+                aria-label="Month shown"
                 value={viewMonth}
                 onChange={(e) => setViewMonth(parseInt(e.target.value, 10))}
               >
@@ -315,6 +316,7 @@ export function DatePicker({
               <select
                 className="h-7 rounded border border-input bg-background px-1.5 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
                 title="Year shown"
+                aria-label="Year shown"
                 value={viewYear}
                 onChange={(e) => setViewYear(parseInt(e.target.value, 10))}
               >
@@ -432,6 +434,7 @@ export interface DateTimePickerProps {
   disabled?: boolean;
   className?: string;
   required?: boolean;
+  'aria-label'?: string;
   'data-testid'?: string;
   yearRange?: { start?: number; end?: number };
 }
@@ -484,6 +487,7 @@ export function DateTimePicker({
   className,
   required,
   'data-testid': testId,
+  'aria-label': ariaLabel,
   yearRange,
 }: DateTimePickerProps) {
   const [internalValue, setInternalValue] = React.useState<string>(controlledValue ?? defaultValue ?? '');
@@ -631,6 +635,7 @@ export function DateTimePicker({
           disabled={disabled}
           required={required}
           data-testid={testId}
+          aria-label={ariaLabel}
           className={cn(
             'flex h-9 w-full rounded-md border border-input bg-background pl-3 pr-16 py-1.5 text-xs ring-offset-background transition-colors',
             'file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground',
@@ -685,6 +690,7 @@ export function DateTimePicker({
               variant="outline"
               size="sm"
               className="h-7 w-7 p-0 cursor-pointer"
+              aria-label="Previous month"
               onClick={() => {
                 if (viewMonth === 0) {
                   setViewMonth(11);
@@ -699,6 +705,7 @@ export function DateTimePicker({
 
             <div className="flex items-center gap-1">
               <select
+                aria-label="Month shown"
                 className="h-7 rounded border border-input bg-background px-1.5 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
                 value={viewMonth}
                 onChange={(e) => setViewMonth(parseInt(e.target.value, 10))}
@@ -711,6 +718,7 @@ export function DateTimePicker({
               </select>
 
               <select
+                aria-label="Year shown"
                 className="h-7 rounded border border-input bg-background px-1.5 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
                 value={viewYear}
                 onChange={(e) => setViewYear(parseInt(e.target.value, 10))}
@@ -728,6 +736,7 @@ export function DateTimePicker({
               variant="outline"
               size="sm"
               className="h-7 w-7 p-0 cursor-pointer"
+              aria-label="Next month"
               onClick={() => {
                 if (viewMonth === 11) {
                   setViewMonth(0);
@@ -842,9 +851,10 @@ export function DateTimePicker({
             <div className="flex items-center justify-between text-xs">
               <span className="font-semibold text-foreground flex items-center gap-1">
                 <Clock className="h-3.5 w-3.5 text-primary" />
-                Exam Start Time:
+                Time:
               </span>
               <input
+                aria-label="Time"
                 type="time"
                 value={selectedTime}
                 onChange={(e) => handleTimeChange(e.target.value)}

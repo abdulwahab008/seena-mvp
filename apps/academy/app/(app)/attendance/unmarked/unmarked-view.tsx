@@ -64,9 +64,9 @@ export function UnmarkedView({ campusId }: { campusId: string }) {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b bg-muted/50 text-left">
-                <th className="p-2">Section</th>
-                <th className="p-2">Class teacher</th>
-                <th className="p-2">Status</th>
+                <th scope="col" className="p-2">Section</th>
+                <th scope="col" className="p-2">Class teacher</th>
+                <th scope="col" className="p-2">Status</th>
               </tr>
             </thead>
             <tbody>

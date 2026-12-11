@@ -7,6 +7,8 @@ import { PageHeader } from '@/components/ui/page-header';
 import { StaffImportForm } from './import-form';
 import { IMPORT_ROLES } from '@/lib/staff-import';
 
+export const metadata = { title: 'Import staff' };
+
 // Who register_staff_member() allows.
 const STAFF_REGISTRAR_ROLES = ['super_admin', 'owner', 'principal', 'hr_manager'];
 
@@ -77,9 +79,9 @@ export default async function StaffImportPage() {
           <table className="w-full text-sm">
             <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
               <tr>
-                <th className="px-4 py-2 font-medium">Column</th>
-                <th className="px-4 py-2 font-medium">What to write</th>
-                <th className="px-4 py-2 font-medium">Example</th>
+                <th scope="col" className="px-4 py-2 font-medium">Column</th>
+                <th scope="col" className="px-4 py-2 font-medium">What to write</th>
+                <th scope="col" className="px-4 py-2 font-medium">Example</th>
               </tr>
             </thead>
             <tbody className="divide-y">

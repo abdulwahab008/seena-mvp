@@ -112,7 +112,7 @@ export function CompetencyRegistry({
             name="staffId"
             render={({ field }) => (
               <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger data-testid="competency-staff-trigger">
+                <SelectTrigger id="staffId" data-testid="competency-staff-trigger">
                   <SelectValue placeholder="Select a teacher" />
                 </SelectTrigger>
                 <SelectContent>
@@ -134,7 +134,7 @@ export function CompetencyRegistry({
             name="subjectId"
             render={({ field }) => (
               <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger data-testid="competency-subject-trigger">
+                <SelectTrigger id="subjectId" data-testid="competency-subject-trigger">
                   <SelectValue placeholder="Select a subject" />
                 </SelectTrigger>
                 <SelectContent>
@@ -156,7 +156,7 @@ export function CompetencyRegistry({
             name="minClassOrdinal"
             render={({ field }) => (
               <Select value={field.value === undefined ? '' : String(field.value)} onValueChange={(v) => field.onChange(Number(v))}>
-                <SelectTrigger data-testid="competency-min-class-trigger">
+                <SelectTrigger id="minClassOrdinal" data-testid="competency-min-class-trigger">
                   <SelectValue placeholder="From" />
                 </SelectTrigger>
                 <SelectContent>
@@ -178,7 +178,7 @@ export function CompetencyRegistry({
             name="maxClassOrdinal"
             render={({ field }) => (
               <Select value={field.value === undefined ? '' : String(field.value)} onValueChange={(v) => field.onChange(Number(v))}>
-                <SelectTrigger data-testid="competency-max-class-trigger">
+                <SelectTrigger id="maxClassOrdinal" data-testid="competency-max-class-trigger">
                   <SelectValue placeholder="To" />
                 </SelectTrigger>
                 <SelectContent>
@@ -202,11 +202,11 @@ export function CompetencyRegistry({
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b text-left text-muted-foreground">
-              <th className="p-2">Teacher</th>
-              <th className="p-2">Subject</th>
-              <th className="p-2">Range</th>
-              <th className="p-2">Source</th>
-              <th className="p-2" />
+              <th scope="col" className="p-2">Teacher</th>
+              <th scope="col" className="p-2">Subject</th>
+              <th scope="col" className="p-2">Range</th>
+              <th scope="col" className="p-2">Source</th>
+              <th scope="col" className="p-2" />
             </tr>
           </thead>
           <tbody>
@@ -254,7 +254,7 @@ export function CompetencyRegistry({
               name="subjectId"
               render={({ field }) => (
                 <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger data-testid="find-substitute-subject-trigger">
+                  <SelectTrigger id="findSubjectId" data-testid="find-substitute-subject-trigger">
                     <SelectValue placeholder="Select a subject" />
                   </SelectTrigger>
                   <SelectContent>
@@ -276,7 +276,7 @@ export function CompetencyRegistry({
               name="classLevelId"
               render={({ field }) => (
                 <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger data-testid="find-substitute-class-trigger">
+                  <SelectTrigger id="findClassLevelId" data-testid="find-substitute-class-trigger">
                     <SelectValue placeholder="Select a class" />
                   </SelectTrigger>
                   <SelectContent>

@@ -213,7 +213,7 @@ export function CurriculumMapper({
               </div>
               <div className="flex items-center gap-2.5 mt-0.5">
                 <Select value={classLevelId} onValueChange={setClassLevelId}>
-                  <SelectTrigger
+                  <SelectTrigger aria-label="Class"
                     data-testid="curriculum-class-trigger"
                     className="w-56 font-semibold text-base border-none p-0 h-auto focus:ring-0 shadow-none hover:text-primary transition-colors cursor-pointer"
                   >
@@ -323,10 +323,10 @@ export function CurriculumMapper({
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-border/60 bg-muted/30 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              <th className="py-3.5 px-5">Subject</th>
-              <th className="py-3.5 px-5">Periods a week</th>
-              <th className="py-3.5 px-5">Type</th>
-              <th className="py-3.5 px-5 text-right">Actions</th>
+              <th scope="col" className="py-3.5 px-5">Subject</th>
+              <th scope="col" className="py-3.5 px-5">Periods a week</th>
+              <th scope="col" className="py-3.5 px-5">Type</th>
+              <th scope="col" className="py-3.5 px-5 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border/50">
@@ -432,7 +432,7 @@ export function CurriculumMapper({
                 name="subjectId"
                 render={({ field }) => (
                   <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger data-testid="curriculum-subject-trigger" className="h-10 rounded-xl">
+                    <SelectTrigger id="subjectId" data-testid="curriculum-subject-trigger" className="h-10 rounded-xl">
                       <SelectValue placeholder="Pick a subject" />
                     </SelectTrigger>
                     <SelectContent>

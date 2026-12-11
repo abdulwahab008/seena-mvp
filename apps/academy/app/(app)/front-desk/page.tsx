@@ -12,6 +12,8 @@ import { EntryList } from './entry-list';
 import { NewEntryForm } from './new-entry-form';
 import { QuickSmsPanel } from './quick-sms-panel';
 
+export const metadata = { title: 'Front desk' };
+
 export const dynamic = 'force-dynamic';
 
 export default async function FrontDeskPage({ searchParams }: { searchParams: Promise<{ kind?: string }> }) {

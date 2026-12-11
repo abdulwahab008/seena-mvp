@@ -9,6 +9,8 @@ import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { CancelLiveClass, LiveClassForm } from './live-class-forms';
 
+export const metadata = { title: 'Live classes' };
+
 export const dynamic = 'force-dynamic';
 
 export default async function LiveClassesPage() {

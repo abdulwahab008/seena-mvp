@@ -48,9 +48,9 @@ export function SectionWeek({ week: { slots, times, holidays }, cellTestId, word
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b bg-muted/50">
-            <th className="p-2 text-start font-medium">{words.period}</th>
+            <th scope="col" className="p-2 text-start font-medium">{words.period}</th>
             {days.map((w) => (
-              <th key={w} className="min-w-[120px] p-2 text-start font-medium">
+              <th scope="col" key={w} className="min-w-[120px] p-2 text-start font-medium">
                 {words.day(w)}
                 {holidayOn(w) && <span className="block text-xs font-normal text-amber-700">{words.holidayNamed(holidayOn(w) ?? '')}</span>}
               </th>

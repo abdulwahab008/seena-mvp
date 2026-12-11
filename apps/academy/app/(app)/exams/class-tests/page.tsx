@@ -10,6 +10,8 @@ import { NewTestForm } from './new-test-form';
 import { CLASS_TEST_ROLES } from './schemas';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 
+export const metadata = { title: 'Class tests' };
+
 export const dynamic = 'force-dynamic';
 
 export default async function ClassTestsPage({ searchParams }: { searchParams: Promise<{ section?: string }> }) {

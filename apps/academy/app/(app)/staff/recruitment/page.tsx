@@ -11,6 +11,8 @@ import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { AddApplicantButton, ApplicantBoard, NewOpeningButton, OpeningActions, OpeningForm } from './recruitment-forms';
 
+export const metadata = { title: 'Recruitment' };
+
 export const dynamic = 'force-dynamic';
 
 const RECRUITERS = ['super_admin', 'owner', 'principal', 'vice_principal', 'hr_manager'];

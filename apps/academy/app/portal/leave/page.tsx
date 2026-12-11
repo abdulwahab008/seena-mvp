@@ -4,8 +4,9 @@ import { t, type MessageKey } from '@/lib/i18n/messages';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CancelLeaveButton, LeaveForm } from './leave-form';
+import { portalTitle } from '@/lib/portal/page-title';
 
-export const metadata = { title: 'Leave | Parent Portal' };
+export const generateMetadata = portalTitle('nav.leave');
 
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 

@@ -9,6 +9,8 @@ import { lessonDays, schoolDays } from '@/lib/school-days';
 import { SchoolDaysForm } from './school-days-form';
 import { SetupChecklist } from '../timetable/setup-checklist';
 
+export const metadata = { title: 'School timings' };
+
 const SHIFTS = ['MORNING', 'AFTERNOON'] as const;
 
 export default async function BellTemplatesPage() {

@@ -200,7 +200,7 @@ export function RamadanOverrides({
             name="shift"
             render={({ field }) => (
               <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger data-testid="override-shift-trigger">
+                <SelectTrigger id="override-shift" data-testid="override-shift-trigger">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -221,7 +221,7 @@ export function RamadanOverrides({
             name="bellTemplateId"
             render={({ field }) => (
               <Select value={field.value ?? ''} onValueChange={field.onChange}>
-                <SelectTrigger data-testid="override-template-trigger">
+                <SelectTrigger id="override-template" data-testid="override-template-trigger">
                   <SelectValue placeholder="Choose timing" />
                 </SelectTrigger>
                 <SelectContent>
@@ -284,7 +284,7 @@ export function RamadanOverrides({
                 value={field.value !== undefined ? String(field.value) : 'ANY'}
                 onValueChange={(v) => field.onChange(v === 'ANY' ? undefined : Number(v))}
               >
-                <SelectTrigger data-testid="override-weekday-trigger">
+                <SelectTrigger id="override-weekday" data-testid="override-weekday-trigger">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

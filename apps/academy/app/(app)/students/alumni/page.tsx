@@ -9,6 +9,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { AutoSubmit } from '@/components/ui/auto-submit';
 import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
+export const metadata = { title: 'Alumni' };
+
 export const dynamic = 'force-dynamic';
 
 const STATUS_LABEL: Record<string, string> = { graduated: 'Graduated', left: 'Left' };

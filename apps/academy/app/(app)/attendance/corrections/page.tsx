@@ -2,6 +2,8 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { CorrectionsList, type CorrectionRow } from './corrections-list';
 import { allRows } from '@/lib/supabase/all-rows';
 
+export const metadata = { title: 'Attendance Corrections' };
+
 function one<T>(v: T | T[] | null): T | null {
   return Array.isArray(v) ? (v[0] ?? null) : v;
 }

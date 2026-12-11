@@ -3,6 +3,8 @@ import { PolicyForm } from './policy-form';
 import { WeightForm } from './weight-form';
 import { pickActiveCampus } from '@/lib/campus-context';
 
+export const metadata = { title: 'Attendance Policy' };
+
 export default async function AttendancePolicyPage() {
   const supabase = await supabaseServer();
 

@@ -112,7 +112,7 @@ export function TicketThreadClient({ ticketId, status, resolvedAt, lang }: Ticke
                   <span>{reopenError}</span>
                 </div>
               )}
-              <Textarea
+              <Textarea aria-label={t(lang, 'tickets.reopenReason')}
                 placeholder={t(lang, 'tickets.reopenReason')}
                 dir="auto"
                 rows={2}
@@ -145,7 +145,7 @@ export function TicketThreadClient({ ticketId, status, resolvedAt, lang }: Ticke
               <span>{replyError}</span>
             </div>
           )}
-          <Textarea
+          <Textarea aria-label={t(lang, 'tickets.replyPlaceholder')}
             placeholder={t(lang, 'tickets.replyPlaceholder')}
             dir="auto"
             rows={3}

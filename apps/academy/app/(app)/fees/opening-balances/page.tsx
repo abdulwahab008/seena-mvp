@@ -4,6 +4,8 @@ import { todayPk } from '@/lib/dates';
 import { PageHeader } from '@/components/ui/page-header';
 import { OpeningBalanceForm } from './balance-form';
 
+export const metadata = { title: 'Previous dues' };
+
 // Who import_opening_balances() allows.
 const ROLES = ['super_admin', 'owner', 'accountant'];
 

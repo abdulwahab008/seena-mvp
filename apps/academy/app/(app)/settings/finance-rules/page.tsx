@@ -6,6 +6,8 @@ import { PageHeader } from '@/components/ui/page-header';
 import { setExpenseApprovalLimits, setPettyCashLimits, setReturnWindow, setSettlementThreshold, setTcNoDues } from './actions';
 import { pickActiveCampus } from '@/lib/campus-context';
 
+export const metadata = { title: 'Finance rules' };
+
 export const dynamic = 'force-dynamic';
 
 const rupees = (paisa: number | null | undefined) => (paisa == null ? '' : String(Number(paisa) / 100));

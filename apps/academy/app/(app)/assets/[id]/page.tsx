@@ -7,6 +7,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
 import { pkr } from '@/lib/rpc-action';
 
+export const metadata = { title: 'Asset' };
+
 export default async function AssetLedgerPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await supabaseServer();
@@ -92,10 +94,10 @@ export default async function AssetLedgerPage({ params }: { params: Promise<{ id
           <table className="w-full">
             <thead className="text-left text-muted-foreground">
               <tr>
-                <th className="py-1">Period</th>
-                <th className="text-right">Opening</th>
-                <th className="text-right">Depreciation</th>
-                <th className="text-right">Closing</th>
+                <th scope="col" className="py-1">Period</th>
+                <th scope="col" className="text-right">Opening</th>
+                <th scope="col" className="text-right">Depreciation</th>
+                <th scope="col" className="text-right">Closing</th>
               </tr>
             </thead>
             <tbody>

@@ -67,7 +67,7 @@ export function ApprovalQueue({
           value={filters.campusId || UI_ALL}
           onValueChange={(v) => router.push(v === UI_ALL ? '/expenses/approvals' : `/expenses/approvals?campus=${v}`)}
         >
-          <SelectTrigger className="w-56" data-testid="approvals-campus-trigger">
+          <SelectTrigger aria-label="Campus" className="w-56" data-testid="approvals-campus-trigger">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

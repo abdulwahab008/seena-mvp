@@ -177,13 +177,13 @@ export function OcrReviewPanel({ job, students, maxMarks, precision, canEnter, o
       <table className="w-full text-sm">
         <thead className="border-b text-left">
           <tr>
-            <th className="p-2 font-medium">Script</th>
-            <th className="p-2 font-medium">Q</th>
-            <th className="p-2 font-medium">Read as</th>
-            <th className="p-2 font-medium">Confidence</th>
-            <th className="p-2 font-medium">Award</th>
-            <th className="p-2 font-medium">Confirmed by</th>
-            <th className="p-2" />
+            <th scope="col" className="p-2 font-medium">Script</th>
+            <th scope="col" className="p-2 font-medium">Q</th>
+            <th scope="col" className="p-2 font-medium">Read as</th>
+            <th scope="col" className="p-2 font-medium">Confidence</th>
+            <th scope="col" className="p-2 font-medium">Award</th>
+            <th scope="col" className="p-2 font-medium">Confirmed by</th>
+            <th scope="col" className="p-2" />
           </tr>
         </thead>
         <tbody>

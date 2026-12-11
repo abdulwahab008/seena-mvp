@@ -179,12 +179,12 @@ export function ClearanceActions({ clearanceId, enrolmentId, status, hasDeposit,
       )}
       {status === 'cleared' && hasDeposit && approved && (
         <form onSubmit={onDisburse} className="flex flex-wrap items-center gap-2" noValidate>
-          <select className="h-8 rounded-md border bg-background px-2 text-sm" {...form.register('instrumentType')}>
+          <select aria-label="Refund method" className="h-8 rounded-md border bg-background px-2 text-sm" {...form.register('instrumentType')}>
             <option value="cheque">Cheque</option>
             <option value="transfer">Bank transfer</option>
             <option value="cash">Cash</option>
           </select>
-          <Input placeholder="Cheque / transfer no." className="h-8 w-48" {...form.register('instrumentRef')} />
+          <Input aria-label="Cheque / transfer no." placeholder="Cheque / transfer no." className="h-8 w-48" {...form.register('instrumentRef')} />
           <Button size="sm" type="submit" disabled={pending} data-testid="disburse-refund">
             Disburse refund
           </Button>

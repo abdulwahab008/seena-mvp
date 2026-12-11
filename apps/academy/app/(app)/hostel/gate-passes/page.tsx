@@ -6,6 +6,8 @@ import { ActionButton, SpecForm } from '@/components/spec-form';
 import { currentRole, loose, pickCampus } from '@/lib/transport/rpc';
 import { issuePass, returnPass } from './actions';
 
+export const metadata = { title: 'Gate passes' };
+
 export const dynamic = 'force-dynamic';
 
 type Pass = {
@@ -71,12 +73,12 @@ export default async function GatePassesPage({ searchParams }: { searchParams: P
           <table className="w-full text-sm" data-testid="pass-list">
             <thead>
               <tr className="text-left text-muted-foreground">
-                <th className="py-1">Serial</th>
-                <th>Student</th>
-                <th>Purpose</th>
-                <th>Due back</th>
-                <th>Status</th>
-                <th />
+                <th scope="col" className="py-1">Serial</th>
+                <th scope="col">Student</th>
+                <th scope="col">Purpose</th>
+                <th scope="col">Due back</th>
+                <th scope="col">Status</th>
+                <th scope="col" />
               </tr>
             </thead>
             <tbody>

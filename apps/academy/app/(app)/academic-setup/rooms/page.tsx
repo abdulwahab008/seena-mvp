@@ -4,6 +4,8 @@ import { RoomList, type RoomRow } from './room-list';
 import { Building, MapPin } from 'lucide-react';
 import { pickActiveCampus } from '@/lib/campus-context';
 
+export const metadata = { title: 'Rooms' };
+
 export const dynamic = 'force-dynamic';
 
 const MANAGE_ROLES = ['super_admin', 'owner', 'principal'];

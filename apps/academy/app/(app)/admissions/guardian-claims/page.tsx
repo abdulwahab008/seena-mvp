@@ -1,6 +1,8 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { ClaimsDesk, type ClaimRow, type AttemptRow, type PausedRow } from './claims-desk';
 
+export const metadata = { title: 'Parent portal claims' };
+
 function one<T>(v: T | T[] | null): T | null {
   return Array.isArray(v) ? (v[0] ?? null) : v;
 }

@@ -5,6 +5,8 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ReverseButton, WriteOffForm } from './write-off-forms';
 
+export const metadata = { title: 'Lost copies and write-offs' };
+
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 const BASIS: Record<string, string> = { purchase_cost: 'Purchase cost', market: 'Market value', multiple: 'Cost x multiplier' };
 
@@ -48,15 +50,15 @@ export default async function LibraryWriteOffsPage() {
           <table className="w-full text-left text-sm" data-testid="write-off-table">
             <thead className="text-muted-foreground">
               <tr>
-                <th className="py-1 pr-3">Date</th>
-                <th className="pr-3">Title</th>
-                <th className="pr-3">Accession</th>
-                <th className="pr-3">Borrower</th>
-                <th className="pr-3">Basis</th>
-                <th className="pr-3">Fine</th>
-                <th className="pr-3">Charge</th>
-                <th className="pr-3">State</th>
-                {canWrite && <th />}
+                <th scope="col" className="py-1 pr-3">Date</th>
+                <th scope="col" className="pr-3">Title</th>
+                <th scope="col" className="pr-3">Accession</th>
+                <th scope="col" className="pr-3">Borrower</th>
+                <th scope="col" className="pr-3">Basis</th>
+                <th scope="col" className="pr-3">Fine</th>
+                <th scope="col" className="pr-3">Charge</th>
+                <th scope="col" className="pr-3">State</th>
+                {canWrite && <th scope="col" />}
               </tr>
             </thead>
             <tbody>

@@ -300,7 +300,7 @@ export function ClassesSectionsView({
         </p>
         <div className="relative w-full sm:w-72">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input placeholder="Search classes" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9 h-9" />
+          <Input aria-label="Search classes" placeholder="Search classes" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9 h-9" />
         </div>
       </div>
 
@@ -422,10 +422,10 @@ export function ClassesSectionsView({
                     <table className="w-full text-sm">
                       <thead>
                         <tr className="text-left text-xs text-muted-foreground">
-                          <th className="pb-2 font-medium">Section</th>
-                          <th className="pb-2 font-medium">Students</th>
-                          <th className="pb-2 font-medium">Class teacher</th>
-                          <th className="pb-2" />
+                          <th scope="col" className="pb-2 font-medium">Section</th>
+                          <th scope="col" className="pb-2 font-medium">Students</th>
+                          <th scope="col" className="pb-2 font-medium">Class teacher</th>
+                          <th scope="col" className="pb-2" />
                         </tr>
                       </thead>
                       <tbody className="divide-y">

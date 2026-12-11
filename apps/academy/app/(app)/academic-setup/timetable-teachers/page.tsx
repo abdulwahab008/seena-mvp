@@ -10,6 +10,8 @@ import { CreateTeacherLogins } from './create-logins';
 import { schoolDays } from '@/lib/school-days';
 import { cn } from '@/lib/utils';
 
+export const metadata = { title: 'Teachers' };
+
 export const dynamic = 'force-dynamic';
 
 // Who can be given a subject in a section: anyone who teaches, including the principal and vice principal.

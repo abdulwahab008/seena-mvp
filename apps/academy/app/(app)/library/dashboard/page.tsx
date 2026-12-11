@@ -6,6 +6,8 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Breakdown, KpiGrid } from '@/components/module-dashboard';
 import { allRows } from '@/lib/supabase/all-rows';
 
+export const metadata = { title: 'Library dashboard' };
+
 export const dynamic = 'force-dynamic';
 
 const ROLES = ['super_admin', 'owner', 'principal', 'vice_principal', 'librarian'];

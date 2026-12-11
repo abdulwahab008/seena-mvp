@@ -115,7 +115,7 @@ export function TaxSlabsDesk({ initialSlabs }: Props) {
               Monthly Taxable Salary (PKR)
             </Label>
             <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-medium text-sm">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 font-medium text-sm">
                 PKR
               </span>
               <Input
@@ -198,11 +198,11 @@ export function TaxSlabsDesk({ initialSlabs }: Props) {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-800/50 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  <th className="py-3.5 px-4 w-16">Slab</th>
-                  <th className="py-3.5 px-4">Taxable Annual Income Range</th>
-                  <th className="py-3.5 px-4">Fixed Tax (PKR)</th>
-                  <th className="py-3.5 px-4">Marginal Tax Rate</th>
-                  <th className="py-3.5 px-4">Formula Rule</th>
+                  <th scope="col" className="py-3.5 px-4 w-16">Slab</th>
+                  <th scope="col" className="py-3.5 px-4">Taxable Annual Income Range</th>
+                  <th scope="col" className="py-3.5 px-4">Fixed Tax (PKR)</th>
+                  <th scope="col" className="py-3.5 px-4">Marginal Tax Rate</th>
+                  <th scope="col" className="py-3.5 px-4">Formula Rule</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 dark:divide-slate-800 text-sm">
@@ -217,13 +217,13 @@ export function TaxSlabsDesk({ initialSlabs }: Props) {
                           : 'hover:bg-slate-50/50 dark:hover:bg-slate-800/30'
                       }`}
                     >
-                      <td className="py-3.5 px-4 font-mono text-xs font-semibold text-slate-400">
+                      <td className="py-3.5 px-4 font-mono text-xs font-semibold text-slate-500">
                         #{s.sort_order}
                       </td>
                       <td className="py-3.5 px-4">
                         <div className="flex items-center gap-1.5 font-mono text-xs text-slate-700 dark:text-slate-300">
                           <span>{formatPkr(s.lower_bound_paisa)}</span>
-                          <span className="text-slate-400">&rarr;</span>
+                          <span className="text-slate-500">&rarr;</span>
                           <span>{s.upper_bound_paisa ? formatPkr(s.upper_bound_paisa) : 'Above'}</span>
                           {isActive && (
                             <Badge className="ml-2 bg-primary text-primary-foreground text-[10px] px-1.5 py-0">

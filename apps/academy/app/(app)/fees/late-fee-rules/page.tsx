@@ -2,6 +2,8 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { LateFeeRuleView, type RuleRow, type ChallanOption } from './late-fee-rule-view';
 import { pickActiveCampus, pickSessionForCampus } from '@/lib/campus-context';
 
+export const metadata = { title: 'Late fee rules' };
+
 export default async function LateFeeRulesPage() {
   const supabase = await supabaseServer();
 

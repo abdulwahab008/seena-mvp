@@ -2,6 +2,8 @@ import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { MergeForm } from './merge-form';
 
+export const metadata = { title: 'Merge duplicate students' };
+
 type Candidate = { gr: string; name: string; father: string | null; dob: string };
 
 // Same name, father's name and date of birth is almost always one child entered twice.

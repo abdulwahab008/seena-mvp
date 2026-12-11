@@ -210,7 +210,7 @@ export function WalletDesk({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-xs text-muted-foreground font-medium">Custom Amount (PKR)</label>
-                <input
+                <input aria-label="Custom Amount (PKR)"
                   type="number"
                   min="1"
                   step="any"
@@ -222,7 +222,7 @@ export function WalletDesk({
               </div>
               <div>
                 <label className="text-xs text-muted-foreground font-medium">Payment Reference / Note</label>
-                <input
+                <input aria-label="Payment Reference / Note"
                   type="text"
                   value={topUpRef}
                   onChange={(e) => setTopUpRef(e.target.value)}
@@ -295,13 +295,13 @@ export function WalletDesk({
           <table className="w-full text-xs text-left">
             <thead className="bg-muted/50 border-b font-medium text-muted-foreground">
               <tr>
-                <th className="p-3">Channel</th>
-                <th className="p-3">Encoding / Type</th>
-                <th className="p-3">Network</th>
-                <th className="p-3">Rate (Paisa)</th>
-                <th className="p-3">Rate (PKR)</th>
-                <th className="p-3">Effective From</th>
-                <th className="p-3">Effective To</th>
+                <th scope="col" className="p-3">Channel</th>
+                <th scope="col" className="p-3">Encoding / Type</th>
+                <th scope="col" className="p-3">Network</th>
+                <th scope="col" className="p-3">Rate (Paisa)</th>
+                <th scope="col" className="p-3">Rate (PKR)</th>
+                <th scope="col" className="p-3">Effective From</th>
+                <th scope="col" className="p-3">Effective To</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -333,13 +333,13 @@ export function WalletDesk({
           <table className="w-full text-xs text-left">
             <thead className="bg-muted/50 border-b font-medium text-muted-foreground">
               <tr>
-                <th className="p-3">Time</th>
-                <th className="p-3">Channel</th>
-                <th className="p-3">Units</th>
-                <th className="p-3">Cost (Paisa)</th>
-                <th className="p-3">Cost (PKR)</th>
-                <th className="p-3">Conversation ID</th>
-                <th className="p-3">Status</th>
+                <th scope="col" className="p-3">Time</th>
+                <th scope="col" className="p-3">Channel</th>
+                <th scope="col" className="p-3">Units</th>
+                <th scope="col" className="p-3">Cost (Paisa)</th>
+                <th scope="col" className="p-3">Cost (PKR)</th>
+                <th scope="col" className="p-3">Conversation ID</th>
+                <th scope="col" className="p-3">Status</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -383,11 +383,11 @@ export function WalletDesk({
           <table className="w-full text-xs text-left">
             <thead className="bg-muted/50 border-b font-medium text-muted-foreground">
               <tr>
-                <th className="p-3">Date & Time</th>
-                <th className="p-3">Type</th>
-                <th className="p-3">Amount (PKR)</th>
-                <th className="p-3">Balance After</th>
-                <th className="p-3">Reference</th>
+                <th scope="col" className="p-3">Date & Time</th>
+                <th scope="col" className="p-3">Type</th>
+                <th scope="col" className="p-3">Amount (PKR)</th>
+                <th scope="col" className="p-3">Balance After</th>
+                <th scope="col" className="p-3">Reference</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -435,10 +435,10 @@ export function WalletDesk({
           <table className="w-full text-xs text-left">
             <thead className="bg-muted/50 border-b font-medium text-muted-foreground">
               <tr>
-                <th className="p-3">Billing Month</th>
-                <th className="p-3">Channel</th>
-                <th className="p-3">Total Units</th>
-                <th className="p-3">Total Spend (PKR)</th>
+                <th scope="col" className="p-3">Billing Month</th>
+                <th scope="col" className="p-3">Channel</th>
+                <th scope="col" className="p-3">Total Units</th>
+                <th scope="col" className="p-3">Total Spend (PKR)</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">

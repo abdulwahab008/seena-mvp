@@ -8,6 +8,8 @@ import { Card, CardContent } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { IdCardForm } from './id-card-form';
 
+export const metadata = { title: 'ID cards' };
+
 export const dynamic = 'force-dynamic';
 
 export default async function IdCardsPage() {

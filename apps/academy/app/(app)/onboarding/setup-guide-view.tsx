@@ -29,7 +29,7 @@ function QuickClasses({ ctx }: { ctx: NonNullable<ClassContext> }) {
     <div className="flex flex-wrap items-center gap-2">
       <span className="text-sm text-muted-foreground">Quick start:</span>
       <Select value={code} onValueChange={setCode}>
-        <SelectTrigger className="w-64" data-testid="onboarding-preset-trigger">
+        <SelectTrigger aria-label="Quick start class set" className="w-64" data-testid="onboarding-preset-trigger">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

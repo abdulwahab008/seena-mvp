@@ -303,7 +303,7 @@ export function CounterView({ initialChallanNo = '' }: { initialChallanNo?: stri
               <div className="space-y-1">
                 <Label>Paid by</Label>
                 <Select value={mode} onValueChange={setMode}>
-                  <SelectTrigger data-testid="counter-mode-trigger" className="w-36">
+                  <SelectTrigger aria-label="Paid by" data-testid="counter-mode-trigger" className="w-36">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

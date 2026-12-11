@@ -6,6 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { formatDateTimePk } from '@/lib/dates';
 
+export const metadata = { title: 'School KPIs' };
+
 export default async function OwnerDashboardPage() {
   const supabase = await supabaseServer();
   const [kpiRes, defRes, freshRes] = await Promise.all([
@@ -38,16 +40,16 @@ export default async function OwnerDashboardPage() {
           <table className="w-full min-w-[960px] text-sm">
             <thead className="bg-muted/50 text-left">
               <tr>
-                <th className="p-2">Campus</th>
-                <th className="p-2">Billed</th>
-                <th className="p-2">Collected</th>
-                <th className="p-2">Collection</th>
-                <th className="p-2">Outstanding</th>
-                <th className="p-2">0–30</th>
-                <th className="p-2">31–60</th>
-                <th className="p-2">60+</th>
-                <th className="p-2">Staff cost ratio</th>
-                <th className="p-2">Attendance</th>
+                <th scope="col" className="p-2">Campus</th>
+                <th scope="col" className="p-2">Billed</th>
+                <th scope="col" className="p-2">Collected</th>
+                <th scope="col" className="p-2">Collection</th>
+                <th scope="col" className="p-2">Outstanding</th>
+                <th scope="col" className="p-2">0–30</th>
+                <th scope="col" className="p-2">31–60</th>
+                <th scope="col" className="p-2">60+</th>
+                <th scope="col" className="p-2">Staff cost ratio</th>
+                <th scope="col" className="p-2">Attendance</th>
               </tr>
             </thead>
             <tbody>

@@ -1,6 +1,8 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { PromotionView } from './promotion-view';
 
+export const metadata = { title: 'Student promotion' };
+
 export default async function PromotionPage() {
   const supabase = await supabaseServer();
   const {

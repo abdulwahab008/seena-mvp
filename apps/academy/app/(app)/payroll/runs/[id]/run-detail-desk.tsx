@@ -137,8 +137,8 @@ export function RunDetailDesk({ run, lines }: Props) {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
         <div className="flex items-center gap-3">
           <Link href="/payroll/runs">
-            <Button variant="ghost" size="sm" className="h-9 w-9 p-0">
-              <ArrowLeft className="w-5 h-5" />
+            <Button variant="ghost" size="sm" className="h-9 w-9 p-0" aria-label="Back to payroll runs">
+              <ArrowLeft className="w-5 h-5" aria-hidden />
             </Button>
           </Link>
           <div>
@@ -266,16 +266,16 @@ export function RunDetailDesk({ run, lines }: Props) {
           <table className="w-full min-w-[880px] text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-800/50 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                <th className="py-3.5 px-4">Staff Member</th>
-                <th className="py-3.5 px-4">Basic</th>
-                <th className="py-3.5 px-4">Unpaid Days</th>
-                <th className="py-3.5 px-4">Gross Pay</th>
-                <th className="py-3.5 px-4">Attendance Ded.</th>
-                <th className="py-3.5 px-4">Tax Withheld</th>
-                <th className="py-3.5 px-4">Loan Recovery</th>
-                <th className="py-3.5 px-4">Other Ded.</th>
-                <th className="py-3.5 px-4">Net Salary</th>
-                <th className="py-3.5 px-4 text-right">Payslip</th>
+                <th scope="col" className="py-3.5 px-4">Staff Member</th>
+                <th scope="col" className="py-3.5 px-4">Basic</th>
+                <th scope="col" className="py-3.5 px-4">Unpaid Days</th>
+                <th scope="col" className="py-3.5 px-4">Gross Pay</th>
+                <th scope="col" className="py-3.5 px-4">Attendance Ded.</th>
+                <th scope="col" className="py-3.5 px-4">Tax Withheld</th>
+                <th scope="col" className="py-3.5 px-4">Loan Recovery</th>
+                <th scope="col" className="py-3.5 px-4">Other Ded.</th>
+                <th scope="col" className="py-3.5 px-4">Net Salary</th>
+                <th scope="col" className="py-3.5 px-4 text-right">Payslip</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 dark:divide-slate-800 text-sm">
@@ -284,7 +284,7 @@ export function RunDetailDesk({ run, lines }: Props) {
                   <td className="py-3.5 px-4">
                     <div>
                       <div className="font-semibold text-slate-900 dark:text-slate-100">{l.staff_name}</div>
-                      <div className="text-xs font-mono text-slate-400">{l.employee_code}</div>
+                      <div className="text-xs font-mono text-slate-500">{l.employee_code}</div>
                     </div>
                   </td>
                   <td className="py-3.5 px-4 text-slate-600 dark:text-slate-300">
@@ -296,7 +296,7 @@ export function RunDetailDesk({ run, lines }: Props) {
                         {l.unpaid_days} d
                       </Badge>
                     ) : (
-                      <span className="text-xs text-slate-400 font-mono">0</span>
+                      <span className="text-xs text-slate-500 font-mono">0</span>
                     )}
                   </td>
                   <td className="py-3.5 px-4 font-medium text-slate-900 dark:text-slate-100">
@@ -373,7 +373,7 @@ export function RunDetailDesk({ run, lines }: Props) {
                   .map((c) => (
                     <div key={c.id} className="p-2.5 flex items-center justify-between">
                       <div className="flex items-center gap-1.5">
-                        <span className="font-mono text-xs text-slate-400">{c.code}</span>
+                        <span className="font-mono text-xs text-slate-500">{c.code}</span>
                         <span>{c.name_en}</span>
                         {c.is_taxable && <span className="text-[10px] text-amber-600 bg-amber-50 px-1 rounded">Taxable</span>}
                       </div>

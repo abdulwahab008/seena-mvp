@@ -92,7 +92,7 @@ function IdentityForm({ campuses }: { campuses: CampusOption[] }) {
         <div className="space-y-1">
           <Label>Campus</Label>
           <Select value={campusId} onValueChange={setCampusId}>
-            <SelectTrigger className="h-9 w-48" data-testid="signing-campus-trigger">
+            <SelectTrigger aria-label="Campus" className="h-9 w-48" data-testid="signing-campus-trigger">
               <SelectValue placeholder="Choose a campus" />
             </SelectTrigger>
             <SelectContent>

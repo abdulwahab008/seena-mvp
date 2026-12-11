@@ -12,6 +12,8 @@ import { ROLL_SESSIONS } from './statuses';
 import { DatePicker } from '@/components/ui/date-picker';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 
+export const metadata = { title: 'Hostel roll call' };
+
 export const dynamic = 'force-dynamic';
 
 export default async function HostelRollCallPage({ searchParams }: { searchParams: Promise<{ date?: string; session?: string }> }) {

@@ -91,11 +91,11 @@ export function AbsenteeNotificationsView({ campusId, isAdmin }: { campusId: str
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b bg-muted/50 text-left">
-                    <th className="p-2">Student</th>
-                    <th className="p-2">Status</th>
-                    <th className="p-2">Language</th>
-                    <th className="p-2">Recipient</th>
-                    <th className="p-2">Cost (paisa)</th>
+                    <th scope="col" className="p-2">Student</th>
+                    <th scope="col" className="p-2">Status</th>
+                    <th scope="col" className="p-2">Language</th>
+                    <th scope="col" className="p-2">Recipient</th>
+                    <th scope="col" className="p-2">Cost (paisa)</th>
                   </tr>
                 </thead>
                 <tbody>

@@ -6,6 +6,8 @@ import { SpecForm } from '@/components/spec-form';
 import { currentRole, loose, pickCampus, pkr, TRANSPORT_STAFF } from '@/lib/transport/rpc';
 import { createRoute, saveFareSlab } from './actions';
 
+export const metadata = { title: 'Transport routes' };
+
 export const dynamic = 'force-dynamic';
 
 type Route = { id: string; code: string; name: string; shift: string; active: boolean };
@@ -86,9 +88,9 @@ export default async function TransportRoutesPage({ searchParams }: { searchPara
           <table className="w-full" data-testid="slab-list">
             <thead>
               <tr className="text-left text-muted-foreground">
-                <th className="py-1">Slab</th>
-                <th>Monthly fare</th>
-                <th>Effective from</th>
+                <th scope="col" className="py-1">Slab</th>
+                <th scope="col">Monthly fare</th>
+                <th scope="col">Effective from</th>
               </tr>
             </thead>
             <tbody>

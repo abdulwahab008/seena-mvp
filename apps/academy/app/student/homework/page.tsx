@@ -3,6 +3,8 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { BookOpen, Calendar, Clock, AlertCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 
+export const metadata = { title: 'Homework' };
+
 export default async function StudentHomeworkPage() {
   const supabase = await supabaseServer();
 

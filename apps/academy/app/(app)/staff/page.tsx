@@ -8,6 +8,8 @@ import { pickActiveCampus } from '@/lib/campus-context';
 import { getCurrentActor } from '@/lib/hr/current-role';
 import { withLoginRoles } from '@/lib/staff-directory';
 
+export const metadata = { title: 'All Staff' };
+
 // Who register_staff_member() allows.
 const STAFF_REGISTRAR_ROLES = ['super_admin', 'owner', 'principal', 'hr_manager'];
 

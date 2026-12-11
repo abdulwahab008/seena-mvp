@@ -11,6 +11,8 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import { BudgetForm } from './forms';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 
+export const metadata = { title: 'Budget vs actual' };
+
 export const dynamic = 'force-dynamic';
 
 const READERS = ['super_admin', 'owner', 'principal', 'accountant'];

@@ -4,6 +4,8 @@ import { readMarkEntryOptions } from '@/lib/exams/mark-query';
 import { PromotionBoard } from './promotion-board';
 import { pickActiveCampus } from '@/lib/campus-context';
 
+export const metadata = { title: 'Promotion decisions' };
+
 /**
  * FR-J04. The end-of-session promotion decisions for one class.
  *

@@ -110,7 +110,7 @@ export function QualificationRegistry({ staff, qualifications, canVerify }: { st
                   name="staffId"
                   render={({ field }) => (
                     <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger data-testid="qualification-staff-trigger">
+                      <SelectTrigger aria-label="Staff member" data-testid="qualification-staff-trigger">
                         <SelectValue placeholder="Choose staff member" />
                       </SelectTrigger>
                       <SelectContent>
@@ -132,7 +132,7 @@ export function QualificationRegistry({ staff, qualifications, canVerify }: { st
                   name="level"
                   render={({ field }) => (
                     <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger data-testid="qualification-level-trigger">
+                      <SelectTrigger aria-label="Qualification" data-testid="qualification-level-trigger">
                         <SelectValue placeholder="Choose level" />
                       </SelectTrigger>
                       <SelectContent>
@@ -194,11 +194,11 @@ export function QualificationRegistry({ staff, qualifications, canVerify }: { st
           <table className="w-full text-sm">
             <thead className="text-left text-xs text-muted-foreground">
               <tr className="border-b">
-                <th className="px-5 py-2 font-medium">Staff</th>
-                <th className="px-3 py-2 font-medium">Qualification</th>
-                <th className="px-3 py-2 font-medium">From</th>
-                <th className="px-3 py-2 font-medium">Status</th>
-                <th className="px-5 py-2" />
+                <th scope="col" className="px-5 py-2 font-medium">Staff</th>
+                <th scope="col" className="px-3 py-2 font-medium">Qualification</th>
+                <th scope="col" className="px-3 py-2 font-medium">From</th>
+                <th scope="col" className="px-3 py-2 font-medium">Status</th>
+                <th scope="col" className="px-5 py-2" />
               </tr>
             </thead>
             <tbody className="divide-y">

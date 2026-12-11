@@ -22,7 +22,9 @@ const urdu = Noto_Nastaliq_Urdu({ subsets: ['arabic'], variable: '--font-urdu', 
 const latinInUrdu = Geist({ subsets: ['latin'], variable: '--font-latin', adjustFontFallback: false });
 
 export const metadata: Metadata = {
-  title: 'Classora — School management',
+  // A page sets its own name (`export const metadata = { title: 'Fee defaulters' }`) and the
+  // product's name is added after it, so every browser tab says which screen it holds.
+  title: { default: 'Classora — School management', template: '%s · Classora' },
   description: 'Admissions, students, fees, attendance and exams for one or many campuses.',
   // The name under the icon once a phone has added the app to its home screen (app/manifest.ts).
   applicationName: 'Classora',

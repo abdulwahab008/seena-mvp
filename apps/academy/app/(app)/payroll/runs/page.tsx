@@ -5,7 +5,7 @@ import { getPayrollRuns } from '../actions';
 import { RunsDesk } from './runs-desk';
 
 export const metadata: Metadata = {
-  title: 'Payroll Runs & Approvals | Payroll | Classora',
+  title: 'Payroll Runs & Approvals',
 };
 
 type SearchParams = { campus?: string };

@@ -6,6 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { SendFeeSlips } from './send-fee-slips';
 
+export const metadata = { title: 'Fee analytics' };
+
 export const dynamic = 'force-dynamic';
 
 const MONTH = new Intl.DateTimeFormat('en-PK', { month: 'short', year: 'numeric', timeZone: 'UTC' });

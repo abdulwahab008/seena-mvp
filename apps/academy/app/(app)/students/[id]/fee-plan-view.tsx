@@ -56,8 +56,8 @@ function ProposeOverrideControl({ studentId, lineId }: { studentId: string; line
 
   return (
     <div className="flex items-center gap-1">
-      <Input placeholder="New amount" type="number" className="h-9 w-28" value={amount} onChange={(e) => setAmount(e.target.value)} />
-      <Input placeholder="Reason" className="h-9 w-40" value={reason} onChange={(e) => setReason(e.target.value)} />
+      <Input aria-label="New amount" placeholder="New amount" type="number" className="h-9 w-28" value={amount} onChange={(e) => setAmount(e.target.value)} />
+      <Input aria-label="Reason" placeholder="Reason" className="h-9 w-40" value={reason} onChange={(e) => setReason(e.target.value)} />
       <Button type="button" size="sm" disabled={pending} onClick={onSubmit}>
         Propose
       </Button>

@@ -201,16 +201,16 @@ export function CertificateRegisterView({
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b bg-muted/50">
-                <th className="p-2 text-left font-medium">#</th>
-                <th className="p-2 text-left font-medium">Serial no.</th>
-                <th className="p-2 text-left font-medium">Issued on</th>
-                <th className="p-2 text-left font-medium">GR no.</th>
-                <th className="p-2 text-left font-medium">Student</th>
-                <th className="p-2 text-left font-medium">Class</th>
-                <th className="p-2 text-left font-medium">Status</th>
-                <th className="p-2 text-left font-medium">Cancellation</th>
-                <th className="p-2 text-left font-medium">Cross-reference</th>
-                <th className="p-2 text-left font-medium" />
+                <th scope="col" className="p-2 text-left font-medium">#</th>
+                <th scope="col" className="p-2 text-left font-medium">Serial no.</th>
+                <th scope="col" className="p-2 text-left font-medium">Issued on</th>
+                <th scope="col" className="p-2 text-left font-medium">GR no.</th>
+                <th scope="col" className="p-2 text-left font-medium">Student</th>
+                <th scope="col" className="p-2 text-left font-medium">Class</th>
+                <th scope="col" className="p-2 text-left font-medium">Status</th>
+                <th scope="col" className="p-2 text-left font-medium">Cancellation</th>
+                <th scope="col" className="p-2 text-left font-medium">Cross-reference</th>
+                <th scope="col" className="p-2 text-left font-medium" />
               </tr>
             </thead>
             <tbody>

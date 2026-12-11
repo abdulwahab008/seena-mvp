@@ -46,7 +46,7 @@ export function CreateVersionForm({ campusId, sessionId, showShift }: { campusId
           name="shift"
           render={({ field }) => (
             <Select value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger data-testid="version-shift-trigger">
+              <SelectTrigger id="version-shift" data-testid="version-shift-trigger">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

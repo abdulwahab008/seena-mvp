@@ -72,7 +72,7 @@ function CreateRuleForm({ campusId, sessionId }: { campusId: string; sessionId: 
           name="basis"
           render={({ field }) => (
             <Select value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger data-testid="late-fee-basis-trigger">
+              <SelectTrigger id="basis" data-testid="late-fee-basis-trigger">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -143,7 +143,7 @@ function PreviewPanel({ challans }: { challans: ChallanOption[] }) {
         <div className="space-y-1">
           <Label htmlFor="challanId">Challan</Label>
           <Select value={challanId} onValueChange={setChallanId}>
-            <SelectTrigger data-testid="preview-challan-trigger" className="w-48">
+            <SelectTrigger id="challanId" data-testid="preview-challan-trigger" className="w-48">
               <SelectValue placeholder="Select a challan" />
             </SelectTrigger>
             <SelectContent>

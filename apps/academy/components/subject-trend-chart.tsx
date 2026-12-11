@@ -78,9 +78,9 @@ export function SubjectTrendChart({ trend, ownLabel = 'Your child', words = ENGL
       <table className="w-full text-xs">
         <thead className="text-start text-muted-foreground">
           <tr>
-            <th className="py-0.5 text-start font-normal">{words.term}</th>
-            <th className="py-0.5 text-start font-normal">{ownLabel}</th>
-            <th className="py-0.5 text-start font-normal">{words.sectionAverage}</th>
+            <th scope="col" className="py-0.5 text-start font-normal">{words.term}</th>
+            <th scope="col" className="py-0.5 text-start font-normal">{ownLabel}</th>
+            <th scope="col" className="py-0.5 text-start font-normal">{words.sectionAverage}</th>
           </tr>
         </thead>
         <tbody>

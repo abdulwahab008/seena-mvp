@@ -84,7 +84,7 @@ export function CoverHistory({ campusId }: { campusId: string }) {
                 <thead className="bg-muted/50 text-left">
                   <tr>
                     {['Date', 'Period', 'Class', 'Subject', 'Away', 'Covered by', 'Status'].map((h) => (
-                      <th key={h} className="p-2 font-medium">
+                      <th scope="col" key={h} className="p-2 font-medium">
                         {h}
                       </th>
                     ))}

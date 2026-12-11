@@ -4,6 +4,8 @@ import { PeriodForm } from './period-form';
 import { DatePicker } from '@/components/ui/date-picker';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 
+export const metadata = { title: 'Period attendance' };
+
 type SearchParams = { date?: string; slot?: string };
 const STATUS = ['present', 'absent', 'late', 'half_day', 'excused'] as const;
 const isStatus = (v: string | null): v is (typeof STATUS)[number] => STATUS.some((s) => s === v);

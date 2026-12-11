@@ -6,6 +6,8 @@ import { formatDateTimePk } from '@/lib/dates';
 import { DatePicker } from '@/components/ui/date-picker';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 
+export const metadata = { title: 'Report and export audit' };
+
 type SearchParams = { user?: string; from?: string; to?: string };
 
 export default async function ReportAuditPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
@@ -82,13 +84,13 @@ export default async function ReportAuditPage({ searchParams }: { searchParams: 
           <table className="w-full min-w-[800px] text-sm">
             <thead className="bg-muted/50 text-left">
               <tr>
-                <th className="p-2">When</th>
-                <th className="p-2">User</th>
-                <th className="p-2">Report</th>
-                <th className="p-2">Rows</th>
-                <th className="p-2">Destination</th>
-                <th className="p-2">Personal data</th>
-                <th className="p-2">Reason</th>
+                <th scope="col" className="p-2">When</th>
+                <th scope="col" className="p-2">User</th>
+                <th scope="col" className="p-2">Report</th>
+                <th scope="col" className="p-2">Rows</th>
+                <th scope="col" className="p-2">Destination</th>
+                <th scope="col" className="p-2">Personal data</th>
+                <th scope="col" className="p-2">Reason</th>
               </tr>
             </thead>
             <tbody>

@@ -9,6 +9,8 @@ import { DecideButtons } from '@/components/decide-buttons';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { decideTransportRequest } from './actions';
 
+export const metadata = { title: 'Transport requests' };
+
 export const dynamic = 'force-dynamic';
 
 const ROLES = ['owner', 'super_admin', 'principal', 'vice_principal', 'transport_manager'];

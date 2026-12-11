@@ -3,6 +3,8 @@ import { SessionList, type SessionRow } from './session-list';
 import { CreateSessionForm } from './create-session-form';
 import { pickActiveCampus } from '@/lib/campus-context';
 
+export const metadata = { title: 'School Years' };
+
 export default async function SessionsPage() {
   const supabase = await supabaseServer();
 

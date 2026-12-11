@@ -7,6 +7,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { AutoSubmit } from '@/components/ui/auto-submit';
 import { LatestOnlyNote } from '@/components/ui/latest-only-note';
 
+export const metadata = { title: 'Student documents' };
+
 // A PDF is printed from here, by a browser the server starts: allow it more than the platform's
 // default time limit (pdf-routes.mjs).
 export const maxDuration = 60;

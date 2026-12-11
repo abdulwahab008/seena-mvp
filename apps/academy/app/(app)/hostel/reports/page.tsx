@@ -8,6 +8,8 @@ import { Stat } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 
+export const metadata = { title: 'Hostel reports' };
+
 export const dynamic = 'force-dynamic';
 
 export default async function HostelReportsPage({ searchParams }: { searchParams: Promise<{ owing?: string }> }) {

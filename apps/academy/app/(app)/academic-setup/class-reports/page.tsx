@@ -4,6 +4,8 @@ import { allRows } from '@/lib/supabase/all-rows';
 import { PrintButton } from '@/components/print-button';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
+export const metadata = { title: 'Class reports' };
+
 export const dynamic = 'force-dynamic';
 
 const one = <T,>(v: T | T[] | null | undefined) => (Array.isArray(v) ? v[0] : v) ?? null;

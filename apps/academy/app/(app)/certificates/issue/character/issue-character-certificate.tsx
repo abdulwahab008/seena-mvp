@@ -281,12 +281,12 @@ export function IssueCharacterCertificate({
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b bg-muted/50">
-                  <th className="p-2 text-left font-medium">Serial</th>
-                  <th className="p-2 text-left font-medium">Student</th>
-                  <th className="p-2 text-left font-medium">Period</th>
-                  <th className="p-2 text-left font-medium">Conduct</th>
-                  <th className="p-2 text-left font-medium">Status</th>
-                  <th className="p-2 text-left font-medium">Document</th>
+                  <th scope="col" className="p-2 text-left font-medium">Serial</th>
+                  <th scope="col" className="p-2 text-left font-medium">Student</th>
+                  <th scope="col" className="p-2 text-left font-medium">Period</th>
+                  <th scope="col" className="p-2 text-left font-medium">Conduct</th>
+                  <th scope="col" className="p-2 text-left font-medium">Status</th>
+                  <th scope="col" className="p-2 text-left font-medium">Document</th>
                 </tr>
               </thead>
               <tbody>

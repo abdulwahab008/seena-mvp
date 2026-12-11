@@ -8,6 +8,8 @@ import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Breakdown, KpiGrid } from '@/components/module-dashboard';
 
+export const metadata = { title: 'Exams dashboard' };
+
 export const dynamic = 'force-dynamic';
 
 const ROLES = ['super_admin', 'owner', 'principal', 'vice_principal', 'exam_controller', 'head_of_department'];

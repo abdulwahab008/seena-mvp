@@ -6,6 +6,9 @@ import { PositionPanel } from './position-panel';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SpecForm } from '@/components/spec-form';
 import { requestTransportChange } from './actions';
+import { portalTitle } from '@/lib/portal/page-title';
+
+export const generateMetadata = portalTitle('nav.transport');
 
 export const dynamic = 'force-dynamic';
 
@@ -82,10 +85,10 @@ export default async function PortalTransportPage() {
               <table className="w-full">
                 <thead>
                   <tr className="text-start text-muted-foreground">
-                    <th className="py-1 text-start">#</th>
-                    <th className="text-start">{t(lang, 'transport.stop')}</th>
-                    <th className="text-start">{t(lang, 'transport.pickup')}</th>
-                    <th className="text-start">{t(lang, 'transport.drop')}</th>
+                    <th scope="col" className="py-1 text-start">#</th>
+                    <th scope="col" className="text-start">{t(lang, 'transport.stop')}</th>
+                    <th scope="col" className="text-start">{t(lang, 'transport.pickup')}</th>
+                    <th scope="col" className="text-start">{t(lang, 'transport.drop')}</th>
                   </tr>
                 </thead>
                 <tbody>

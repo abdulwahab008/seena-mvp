@@ -4,7 +4,7 @@ import { showTestTools } from '@/lib/test-tools';
 import { WhatsAppComplianceDesk } from './wa-compliance-desk';
 
 export const metadata: Metadata = {
-  title: 'WhatsApp Compliance & Session Desk | Communication | Classora',
+  title: 'WhatsApp Compliance & Session Desk',
 };
 
 export default async function CommunicationWhatsAppPage() {

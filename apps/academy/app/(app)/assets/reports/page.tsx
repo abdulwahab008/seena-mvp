@@ -6,6 +6,8 @@ import { Stat } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { allRows } from '@/lib/supabase/all-rows';
 
+export const metadata = { title: 'Asset and stock reports' };
+
 export const dynamic = 'force-dynamic';
 
 const CATEGORY = { furniture: 'Furniture', it: 'IT equipment', lab: 'Lab equipment', vehicle: 'Vehicles', building: 'Buildings', other: 'Other' } as const;

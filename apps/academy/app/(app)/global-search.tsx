@@ -181,7 +181,7 @@ export function GlobalSearch({ pages = [] }: { pages?: PageLink[] }) {
           <div className="absolute left-1/2 top-[12vh] w-[min(40rem,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-xl border bg-popover text-popover-foreground shadow-2xl">
             <div className="flex items-center gap-2 border-b px-4">
               <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-              <input
+              <input aria-label="Search pages, students and challans"
                 ref={inputRef}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}

@@ -3,6 +3,8 @@ import { ExpenseChartDesk } from './expense-chart-desk';
 import { getExpenseChartData } from './actions';
 import { pickActiveCampus } from '@/lib/campus-context';
 
+export const metadata = { title: 'Expense Chart & Budgets' };
+
 /**
  * FR-L10 — Expense Head Chart of Accounts with Monthly Budgets.
  *

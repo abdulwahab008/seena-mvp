@@ -81,7 +81,7 @@ function Slot({ type, asset, campusId }: { type: AssetType; asset: AssetRow | un
           {asset.widthPx}×{asset.heightPx}px · version {asset.version}
         </p>
       )}
-      <input
+      <input aria-label="Image file"
         ref={inputRef}
         type="file"
         accept="image/jpeg,image/png"

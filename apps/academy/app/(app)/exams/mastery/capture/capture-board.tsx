@@ -125,10 +125,10 @@ export function CaptureBoard({ sections, papers }: Props) {
           <table className="w-full text-sm">
             <thead className="text-left text-muted-foreground">
               <tr>
-                <th className="py-1">Q</th>
-                <th className="py-1">Marks</th>
-                <th className="py-1">Chapter no.</th>
-                <th className="py-1">Chapter title</th>
+                <th scope="col" className="py-1">Q</th>
+                <th scope="col" className="py-1">Marks</th>
+                <th scope="col" className="py-1">Chapter no.</th>
+                <th scope="col" className="py-1">Chapter title</th>
               </tr>
             </thead>
             <tbody>
@@ -136,7 +136,7 @@ export function CaptureBoard({ sections, papers }: Props) {
                 <tr key={i}>
                   <td className="py-1">{i + 1}</td>
                   <td className="py-1">
-                    <input
+                    <input aria-label={`Question ${i + 1} marks`}
                       className="h-8 w-20 rounded-md border bg-background px-2"
                       inputMode="decimal"
                       value={d.maxMarks}
@@ -145,7 +145,7 @@ export function CaptureBoard({ sections, papers }: Props) {
                     />
                   </td>
                   <td className="py-1">
-                    <input
+                    <input aria-label={`Question ${i + 1} chapter number`}
                       className="h-8 w-20 rounded-md border bg-background px-2"
                       inputMode="numeric"
                       value={d.chapterNo}
@@ -154,7 +154,7 @@ export function CaptureBoard({ sections, papers }: Props) {
                     />
                   </td>
                   <td className="py-1">
-                    <input
+                    <input aria-label={`Question ${i + 1} chapter title`}
                       className="h-8 w-56 rounded-md border bg-background px-2"
                       value={d.chapterTitle}
                       data-testid={`q-title-${i + 1}`}
@@ -191,9 +191,9 @@ export function CaptureBoard({ sections, papers }: Props) {
             <table className="text-sm">
               <thead className="text-left text-muted-foreground">
                 <tr>
-                  <th className="px-2 py-1">Student</th>
+                  <th scope="col" className="px-2 py-1">Student</th>
                   {sheet.questions.map((q) => (
-                    <th key={q.question_no} className="px-2 py-1" title={q.topic_tag}>
+                    <th scope="col" key={q.question_no} className="px-2 py-1" title={q.topic_tag}>
                       Q{q.question_no}
                       <span className="block text-xs font-normal">
                         /{Number(q.max_marks)} · {q.topic_tag}

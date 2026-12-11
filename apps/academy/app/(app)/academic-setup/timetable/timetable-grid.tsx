@@ -256,7 +256,7 @@ function WriteSlotForm({
           name="weekday"
           render={({ field }) => (
             <Select value={String(field.value)} onValueChange={(v) => field.onChange(Number(v))}>
-              <SelectTrigger data-testid="slot-weekday-trigger">
+              <SelectTrigger id="slot-weekday" data-testid="slot-weekday-trigger">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -281,7 +281,7 @@ function WriteSlotForm({
           name="subjectId"
           render={({ field }) => (
             <Select value={field.value || NONE} onValueChange={(v) => onSubjectChange(v === NONE ? '' : v)}>
-              <SelectTrigger data-testid="slot-subject-trigger">
+              <SelectTrigger id="slot-subject" data-testid="slot-subject-trigger">
                 <SelectValue placeholder="Choose subject" />
               </SelectTrigger>
               <SelectContent>
@@ -311,7 +311,7 @@ function WriteSlotForm({
                 field.onChange(v === NONE ? undefined : v);
               }}
             >
-              <SelectTrigger data-testid="slot-staff-trigger">
+              <SelectTrigger id="slot-staff" data-testid="slot-staff-trigger">
                 <SelectValue placeholder="None" />
               </SelectTrigger>
               <SelectContent>
@@ -343,7 +343,7 @@ function WriteSlotForm({
                 field.onChange(v === NONE ? undefined : v);
               }}
             >
-              <SelectTrigger data-testid="slot-room-trigger">
+              <SelectTrigger id="slot-room" data-testid="slot-room-trigger">
                 <SelectValue placeholder="None" />
               </SelectTrigger>
               <SelectContent>
@@ -677,9 +677,9 @@ export function TimetableGrid({
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b bg-muted/50">
-                <th className="p-2 text-left font-medium">Period</th>
+                <th scope="col" className="p-2 text-left font-medium">Period</th>
                 {weekdays.map((w) => (
-                  <th key={w.value} className="p-2 text-left font-medium">
+                  <th scope="col" key={w.value} className="p-2 text-left font-medium">
                     {w.label}
                   </th>
                 ))}

@@ -8,6 +8,8 @@ import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
 
+export const metadata = { title: 'My work' };
+
 export const dynamic = 'force-dynamic';
 
 const TEACHING = ['class_teacher', 'subject_teacher', 'head_of_department'];
@@ -90,10 +92,10 @@ export default async function MyWorkPage() {
             <table className="w-full text-sm">
               <thead className="text-left text-xs text-muted-foreground">
                 <tr className="border-y">
-                  <th className="px-5 py-2 font-medium">Date</th>
-                  <th className="px-3 py-2 font-medium">Arrived</th>
-                  <th className="px-3 py-2 font-medium">Left</th>
-                  <th className="px-5 py-2 text-right font-medium">Marked as</th>
+                  <th scope="col" className="px-5 py-2 font-medium">Date</th>
+                  <th scope="col" className="px-3 py-2 font-medium">Arrived</th>
+                  <th scope="col" className="px-3 py-2 font-medium">Left</th>
+                  <th scope="col" className="px-5 py-2 text-right font-medium">Marked as</th>
                 </tr>
               </thead>
               <tbody className="divide-y">

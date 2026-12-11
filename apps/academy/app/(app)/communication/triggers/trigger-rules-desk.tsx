@@ -174,9 +174,9 @@ export function TriggerRulesDesk({ initialData }: Props) {
           }`}
         >
           {toastMessage.type === 'success' ? (
-            <CheckCircle2 className="h-5 w-5 text-emerald-400" />
+            <CheckCircle2 className="h-5 w-5 text-emerald-700" />
           ) : (
-            <XCircle className="h-5 w-5 text-rose-400" />
+            <XCircle className="h-5 w-5 text-rose-700" />
           )}
           <span className="text-sm font-medium">{toastMessage.text}</span>
         </div>
@@ -185,7 +185,7 @@ export function TriggerRulesDesk({ initialData }: Props) {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b pb-5">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/10 text-amber-700 border border-amber-500/20">
             <Zap className="h-5 w-5" />
           </div>
           <div>
@@ -205,7 +205,7 @@ export function TriggerRulesDesk({ initialData }: Props) {
             disabled={isPending}
             className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-2 text-sm font-medium text-foreground hover:bg-muted/80 transition-colors shadow-sm disabled:opacity-50"
           >
-            <Play className="h-4 w-4 text-emerald-400" />
+            <Play className="h-4 w-4 text-emerald-700" />
             Evaluate Overdue Rules
           </button>
 
@@ -215,7 +215,7 @@ export function TriggerRulesDesk({ initialData }: Props) {
             disabled={isPending}
             className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-2 text-sm font-medium text-foreground hover:bg-muted/80 transition-colors shadow-sm disabled:opacity-50"
           >
-            <Send className="h-4 w-4 text-indigo-400" />
+            <Send className="h-4 w-4 text-indigo-700" />
             Process Pending Queue
           </button>
 
@@ -238,7 +238,7 @@ export function TriggerRulesDesk({ initialData }: Props) {
             <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Trigger Rules
             </span>
-            <span className="rounded-full bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 text-xs font-medium text-emerald-400">
+            <span className="rounded-full bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 text-xs font-medium text-emerald-700">
               {data.stats.enabledRules} Active
             </span>
           </div>
@@ -256,7 +256,7 @@ export function TriggerRulesDesk({ initialData }: Props) {
             <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Outbox Enqueued
             </span>
-            <Send className="h-4 w-4 text-indigo-400" />
+            <Send className="h-4 w-4 text-indigo-700" />
           </div>
           <div className="text-2xl font-bold tracking-tight text-foreground">
             {data.stats.enqueuedFires}
@@ -272,11 +272,11 @@ export function TriggerRulesDesk({ initialData }: Props) {
             <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Pending Queue
             </span>
-            <span className="rounded-full bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 text-xs font-medium text-amber-400">
+            <span className="rounded-full bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 text-xs font-medium text-amber-700">
               Ready
             </span>
           </div>
-          <div className="text-2xl font-bold tracking-tight text-amber-400">
+          <div className="text-2xl font-bold tracking-tight text-amber-700">
             {data.stats.pendingFires}
           </div>
           <p className="text-xs text-muted-foreground">
@@ -290,7 +290,7 @@ export function TriggerRulesDesk({ initialData }: Props) {
             <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Cancelled / Deduped
             </span>
-            <ShieldCheck className="h-4 w-4 text-emerald-400" />
+            <ShieldCheck className="h-4 w-4 text-emerald-700" />
           </div>
           <div className="text-2xl font-bold tracking-tight text-foreground">
             {data.stats.cancelledFires}
@@ -309,7 +309,7 @@ export function TriggerRulesDesk({ initialData }: Props) {
             onClick={() => setActiveTab('rules')}
             className={`pb-3 text-sm font-medium border-b-2 transition-colors ${
               activeTab === 'rules'
-                ? 'border-indigo-500 text-indigo-400 font-semibold'
+                ? 'border-indigo-500 text-indigo-700 font-semibold'
                 : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -320,7 +320,7 @@ export function TriggerRulesDesk({ initialData }: Props) {
             onClick={() => setActiveTab('fires')}
             className={`pb-3 text-sm font-medium border-b-2 transition-colors ${
               activeTab === 'fires'
-                ? 'border-indigo-500 text-indigo-400 font-semibold'
+                ? 'border-indigo-500 text-indigo-700 font-semibold'
                 : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -331,7 +331,7 @@ export function TriggerRulesDesk({ initialData }: Props) {
             onClick={() => setActiveTab('simulate')}
             className={`pb-3 text-sm font-medium border-b-2 transition-colors ${
               activeTab === 'simulate'
-                ? 'border-indigo-500 text-indigo-400 font-semibold'
+                ? 'border-indigo-500 text-indigo-700 font-semibold'
                 : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -347,13 +347,13 @@ export function TriggerRulesDesk({ initialData }: Props) {
             <table className="w-full text-left text-sm">
               <thead className="border-b border-border bg-muted/40 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 <tr>
-                  <th className="px-5 py-3.5">Rule Name</th>
-                  <th className="px-5 py-3.5">Domain Event</th>
-                  <th className="px-5 py-3.5">Condition & Schedule</th>
-                  <th className="px-5 py-3.5">Channel</th>
-                  <th className="px-5 py-3.5">Status</th>
-                  <th className="px-5 py-3.5">Last Evaluated</th>
-                  <th className="px-5 py-3.5 text-right">Actions</th>
+                  <th scope="col" className="px-5 py-3.5">Rule Name</th>
+                  <th scope="col" className="px-5 py-3.5">Domain Event</th>
+                  <th scope="col" className="px-5 py-3.5">Condition & Schedule</th>
+                  <th scope="col" className="px-5 py-3.5">Channel</th>
+                  <th scope="col" className="px-5 py-3.5">Status</th>
+                  <th scope="col" className="px-5 py-3.5">Last Evaluated</th>
+                  <th scope="col" className="px-5 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/50">
@@ -384,8 +384,8 @@ export function TriggerRulesDesk({ initialData }: Props) {
                           <span
                             className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium ${
                               rule.event_type === 'attendance_absent'
-                                ? 'bg-amber-500/10 text-amber-300 border border-amber-500/20'
-                                : 'bg-blue-500/10 text-blue-300 border border-blue-500/20'
+                                ? 'bg-amber-500/10 text-amber-700 border border-amber-500/20'
+                                : 'bg-blue-500/10 text-blue-700 border border-blue-500/20'
                             }`}
                           >
                             {rule.event_type === 'attendance_absent' && <Bell className="h-3 w-3" />}
@@ -405,7 +405,7 @@ export function TriggerRulesDesk({ initialData }: Props) {
                             onClick={() => handleToggle(rule.id, rule.is_enabled)}
                             className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors ${
                               rule.is_enabled
-                                ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
+                                ? 'bg-emerald-500/10 text-emerald-700 border border-emerald-500/30'
                                 : 'bg-muted text-muted-foreground'
                             }`}
                           >
@@ -422,7 +422,7 @@ export function TriggerRulesDesk({ initialData }: Props) {
                           <button
                             type="button"
                             onClick={() => handleDelete(rule.id)}
-                            className="text-xs text-rose-400 hover:text-rose-300 font-medium"
+                            className="text-xs text-rose-700 hover:text-rose-800 font-medium"
                           >
                             Delete
                           </button>
@@ -443,14 +443,14 @@ export function TriggerRulesDesk({ initialData }: Props) {
           <div className="flex items-center justify-between border-b pb-3">
             <div>
               <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
-                <ShieldCheck className="h-5 w-5 text-emerald-400" />
+                <ShieldCheck className="h-5 w-5 text-emerald-700" />
                 Trigger Fire Audit Log & Deduplication Engine
               </h3>
               <p className="text-xs text-muted-foreground mt-0.5">
                 Exact deduplication per (rule_id, entity_id, fire_key) prevents duplicate parent SMS alerts when attendance is edited or updated multiple times.
               </p>
             </div>
-            <span className="rounded bg-indigo-500/10 border border-indigo-500/30 px-2.5 py-1 text-xs font-medium text-indigo-300">
+            <span className="rounded bg-indigo-500/10 border border-indigo-500/30 px-2.5 py-1 text-xs font-medium text-indigo-700">
               {data.fires.length} Recorded Fire(s)
             </span>
           </div>
@@ -459,11 +459,11 @@ export function TriggerRulesDesk({ initialData }: Props) {
             <table className="w-full text-left text-sm">
               <thead className="border-b border-border bg-muted/40 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 <tr>
-                  <th className="px-4 py-3">Rule</th>
-                  <th className="px-4 py-3">Deduplication Key (fire_key)</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Fired At</th>
-                  <th className="px-4 py-3">Audit Details / Skip Reason</th>
+                  <th scope="col" className="px-4 py-3">Rule</th>
+                  <th scope="col" className="px-4 py-3">Deduplication Key (fire_key)</th>
+                  <th scope="col" className="px-4 py-3">Status</th>
+                  <th scope="col" className="px-4 py-3">Fired At</th>
+                  <th scope="col" className="px-4 py-3">Audit Details / Skip Reason</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/50">
@@ -484,18 +484,18 @@ export function TriggerRulesDesk({ initialData }: Props) {
                       </td>
                       <td className="px-4 py-3.5">
                         {f.status === 'pending' && (
-                          <span className="inline-flex items-center rounded-full bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 text-xs font-medium text-amber-400">
+                          <span className="inline-flex items-center rounded-full bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 text-xs font-medium text-amber-700">
                             Pending Enqueue
                           </span>
                         )}
                         {f.status === 'enqueued' && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 text-xs font-medium text-emerald-400">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 text-xs font-medium text-emerald-700">
                             <CheckCircle2 className="h-3 w-3" />
                             Enqueued in Outbox
                           </span>
                         )}
                         {f.status === 'cancelled' && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/10 border border-rose-500/30 px-2 py-0.5 text-xs font-medium text-rose-400">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/10 border border-rose-500/30 px-2 py-0.5 text-xs font-medium text-rose-700">
                             <XCircle className="h-3 w-3" />
                             Cancelled (Paid)
                           </span>
@@ -511,9 +511,9 @@ export function TriggerRulesDesk({ initialData }: Props) {
                       </td>
                       <td className="px-4 py-3.5 text-xs text-muted-foreground">
                         {f.skip_reason ? (
-                          <span className="text-rose-300 font-medium">{f.skip_reason}</span>
+                          <span className="text-rose-700 font-medium">{f.skip_reason}</span>
                         ) : f.enqueued_message_id ? (
-                          <span className="text-emerald-400 font-mono">Msg ID: {f.enqueued_message_id.slice(0, 8)}...</span>
+                          <span className="text-emerald-700 font-mono">Msg ID: {f.enqueued_message_id.slice(0, 8)}...</span>
                         ) : (
                           'Waiting for batch dispatch'
                         )}
@@ -532,7 +532,7 @@ export function TriggerRulesDesk({ initialData }: Props) {
         <div className="rounded-xl border border-border/60 bg-card p-6 shadow-sm space-y-5">
           <div>
             <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-indigo-400" />
+              <Sparkles className="h-5 w-5 text-indigo-700" />
               Automated Rule Evaluation Engine
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5">
@@ -543,14 +543,14 @@ export function TriggerRulesDesk({ initialData }: Props) {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
             <div className="rounded-xl border border-border p-4 space-y-3 bg-muted/20">
               <h4 className="text-sm font-semibold text-foreground flex items-center gap-2">
-                <Calendar className="h-4 w-4 text-emerald-400" />
+                <Calendar className="h-4 w-4 text-emerald-700" />
                 Date-Based Rule Evaluation
               </h4>
               <p className="text-xs text-muted-foreground">
                 Evaluates all unpaid and part-paid fee challans against configured offsets (e.g. D+1, D+7, D+15). Paid challans are automatically excluded.
               </p>
               <div className="flex items-center gap-3">
-                <DatePicker value={simRunDate} onChange={setSimRunDate} className="w-44" />
+                <DatePicker aria-label="Evaluation date" value={simRunDate} onChange={setSimRunDate} className="w-44" />
                 <button
                   type="button"
                   onClick={handleRunEvaluation}
@@ -564,7 +564,7 @@ export function TriggerRulesDesk({ initialData }: Props) {
 
             <div className="rounded-xl border border-border p-4 space-y-3 bg-muted/20">
               <h4 className="text-sm font-semibold text-foreground flex items-center gap-2">
-                <Send className="h-4 w-4 text-indigo-400" />
+                <Send className="h-4 w-4 text-indigo-700" />
                 Outbox Dispatch Worker
               </h4>
               <p className="text-xs text-muted-foreground">
@@ -596,7 +596,7 @@ export function TriggerRulesDesk({ initialData }: Props) {
           >
             <div className="flex items-center justify-between border-b pb-3">
               <div className="flex items-center gap-2">
-                <Zap className="h-5 w-5 text-amber-400" />
+                <Zap className="h-5 w-5 text-amber-700" />
                 <h3 id="create-trigger-rule-title" className="text-base font-bold text-foreground">
                   Create Declarative Trigger Rule
                 </h3>
@@ -613,14 +613,14 @@ export function TriggerRulesDesk({ initialData }: Props) {
 
             <form onSubmit={handleCreateSubmit} className="space-y-4">
               {formError && (
-                <div className="rounded-lg border border-rose-500/30 bg-rose-950/40 p-2.5 text-xs text-rose-300">
+                <div className="rounded-lg border border-rose-500/30 bg-rose-50 p-2.5 text-xs text-rose-700">
                   {formError}
                 </div>
               )}
 
               <div>
                 <label className="block text-xs font-medium text-foreground mb-1">Rule Name</label>
-                <input
+                <input aria-label="Rule Name"
                   type="text"
                   required
                   placeholder="e.g. Daily Absentee Alert (SMS)"
@@ -632,7 +632,7 @@ export function TriggerRulesDesk({ initialData }: Props) {
 
               <div>
                 <label className="block text-xs font-medium text-foreground mb-1">Domain Event Type</label>
-                <select
+                <select aria-label="Domain Event Type"
                   value={eventType}
                   onChange={(e) => setEventType(e.target.value as TriggerEventType)}
                   className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500"
@@ -649,7 +649,7 @@ export function TriggerRulesDesk({ initialData }: Props) {
                   <label className="block text-xs font-medium text-foreground mb-1">
                     Days Overdue Offsets (comma separated)
                   </label>
-                  <input
+                  <input aria-label="Days Overdue Offsets (comma separated)"
                     type="text"
                     value={daysOverdueStr}
                     onChange={(e) => setDaysOverdueStr(e.target.value)}
@@ -664,7 +664,7 @@ export function TriggerRulesDesk({ initialData }: Props) {
 
               <div>
                 <label className="block text-xs font-medium text-foreground mb-1">Outbound Channel</label>
-                <select
+                <select aria-label="Outbound Channel"
                   value={channel}
                   onChange={(e) => setChannel(e.target.value)}
                   className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500"
@@ -677,7 +677,7 @@ export function TriggerRulesDesk({ initialData }: Props) {
 
               <div>
                 <label className="block text-xs font-medium text-foreground mb-1">Description (Optional)</label>
-                <textarea
+                <textarea aria-label="Description (Optional)"
                   rows={2}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}

@@ -9,6 +9,8 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AddLineForm, ApproveButton, ComputeButton, PaidButton, RemoveLineButton, ReviseButton } from './settlement-forms';
 
+export const metadata = { title: 'Final settlement' };
+
 export const dynamic = 'force-dynamic';
 
 export default async function SettlementPage({ params }: { params: Promise<{ exitId: string }> }) {
@@ -85,10 +87,10 @@ export default async function SettlementPage({ params }: { params: Promise<{ exi
             <table className="w-full" data-testid="settlement-lines">
               <thead>
                 <tr className="border-b text-left text-muted-foreground">
-                  <th className="py-2">Description</th>
-                  <th className="py-2 text-right">Dues</th>
-                  <th className="py-2 text-right">Deductions</th>
-                  <th />
+                  <th scope="col" className="py-2">Description</th>
+                  <th scope="col" className="py-2 text-right">Dues</th>
+                  <th scope="col" className="py-2 text-right">Deductions</th>
+                  <th scope="col" />
                 </tr>
               </thead>
               <tbody>

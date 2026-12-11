@@ -142,12 +142,12 @@ export function SubjectSetup({
           <table className="w-full text-sm">
             <thead className="border-b bg-muted/40 text-left">
               <tr>
-                <th className="p-3 font-medium">Class</th>
-                <th className="p-3 font-medium">Stream</th>
-                <th className="p-3 font-medium">Subject</th>
-                <th className="p-3 font-medium">Components</th>
-                <th className="p-3 font-medium">Total max</th>
-                <th className="p-3 font-medium" />
+                <th scope="col" className="p-3 font-medium">Class</th>
+                <th scope="col" className="p-3 font-medium">Stream</th>
+                <th scope="col" className="p-3 font-medium">Subject</th>
+                <th scope="col" className="p-3 font-medium">Components</th>
+                <th scope="col" className="p-3 font-medium">Total max</th>
+                <th scope="col" className="p-3 font-medium" />
               </tr>
             </thead>
             <tbody>

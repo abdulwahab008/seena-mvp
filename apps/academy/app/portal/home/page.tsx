@@ -32,6 +32,9 @@ import { rememberedChildId } from '@/lib/portal/children-server';
 import { RememberChild } from '@/components/portal/remember-child';
 import { cn } from '@/lib/utils';
 import { NoChild } from '../no-child';
+import { portalTitle } from '@/lib/portal/page-title';
+
+export const generateMetadata = portalTitle('nav.home');
 
 export const dynamic = 'force-dynamic';
 

@@ -4,6 +4,8 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CensusForm } from './census-form';
 
+export const metadata = { title: 'Census & EMIS returns' };
+
 // FR-T13: the annual census / EMIS return, reconstructed from enrolment dates as of the census
 // date. Counting today's roll instead is what makes a return disagree with what the school reported.
 export default async function CensusPage() {

@@ -6,6 +6,8 @@ import { Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { admissionFeeKey, loadAdmissionFeeDefaults } from '@/lib/admissions/admission-fee-defaults';
 
+export const metadata = { title: 'Applications' };
+
 function one<T>(v: T | T[] | null): T | null {
   return Array.isArray(v) ? (v[0] ?? null) : v;
 }

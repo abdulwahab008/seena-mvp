@@ -86,7 +86,7 @@ export function SubjectCatalog({
       <div className="flex flex-col sm:flex-row items-center gap-3">
         <div className="relative w-full sm:w-72">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <Input
+          <Input aria-label="Search subjects"
             placeholder="Search subjects"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -122,11 +122,11 @@ export function SubjectCatalog({
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b text-left text-xs font-medium text-muted-foreground">
-              <th className="py-3 px-4">Subject</th>
-              <th className="py-3 px-4">Code</th>
-              <th className="py-3 px-4">Type</th>
-              <th className="py-3 px-4">In exams</th>
-              {canManage && <th className="py-3 px-4 text-right">Actions</th>}
+              <th scope="col" className="py-3 px-4">Subject</th>
+              <th scope="col" className="py-3 px-4">Code</th>
+              <th scope="col" className="py-3 px-4">Type</th>
+              <th scope="col" className="py-3 px-4">In exams</th>
+              {canManage && <th scope="col" className="py-3 px-4 text-right">Actions</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-border/60">

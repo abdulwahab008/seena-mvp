@@ -116,16 +116,16 @@ export function MonthlySummaryView({
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b bg-muted/50 text-left">
-                  <th className="p-2">Student</th>
-                  <th className="p-2">School days so far</th>
-                  <th className="p-2">Register taken</th>
-                  <th className="p-2">Present</th>
-                  <th className="p-2">Absent</th>
-                  <th className="p-2">Late</th>
-                  <th className="p-2">Half day</th>
-                  <th className="p-2">Leave</th>
-                  <th className="p-2">Attendance %</th>
-                  <th className="p-2">Status</th>
+                  <th scope="col" className="p-2">Student</th>
+                  <th scope="col" className="p-2">School days so far</th>
+                  <th scope="col" className="p-2">Register taken</th>
+                  <th scope="col" className="p-2">Present</th>
+                  <th scope="col" className="p-2">Absent</th>
+                  <th scope="col" className="p-2">Late</th>
+                  <th scope="col" className="p-2">Half day</th>
+                  <th scope="col" className="p-2">Leave</th>
+                  <th scope="col" className="p-2">Attendance %</th>
+                  <th scope="col" className="p-2">Status</th>
                 </tr>
               </thead>
               <tbody>

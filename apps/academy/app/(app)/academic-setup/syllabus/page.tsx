@@ -5,6 +5,8 @@ import { CloneForm, UnitForm, UnitList, type UnitRow } from './syllabus-editor';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 
+export const metadata = { title: 'Annual syllabus' };
+
 type SearchParams = { class?: string; subject?: string; board?: string; session?: string };
 
 export default async function SyllabusPage({ searchParams }: { searchParams: Promise<SearchParams> }) {

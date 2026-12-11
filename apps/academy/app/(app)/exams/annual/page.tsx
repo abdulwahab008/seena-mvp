@@ -4,6 +4,8 @@ import { readMarkEntryOptions } from '@/lib/exams/mark-query';
 import { AnnualBoard } from './annual-board';
 import { pickActiveCampus } from '@/lib/campus-context';
 
+export const metadata = { title: 'Annual results' };
+
 /**
  * FR-J03. The weighted annual result for one section of the current session.
  *

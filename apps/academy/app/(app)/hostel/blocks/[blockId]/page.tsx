@@ -8,6 +8,8 @@ import { SpecForm } from '@/components/spec-form';
 import { currentRole, HOSTEL_STAFF, loose } from '@/lib/transport/rpc';
 import { addRoom, updateRoom } from '../../actions';
 
+export const metadata = { title: 'Hostel block' };
+
 export const dynamic = 'force-dynamic';
 
 type Room = { id: string; room_no: string; floor: number; room_type: string; bed_count: number; status: string };

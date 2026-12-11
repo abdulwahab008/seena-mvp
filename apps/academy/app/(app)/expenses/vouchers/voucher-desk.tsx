@@ -129,7 +129,7 @@ export function VoucherDesk({
           <div className="space-y-1">
             <Label>Campus</Label>
             <Select value={campusId} onValueChange={setCampusId}>
-              <SelectTrigger data-testid="voucher-campus-trigger">
+              <SelectTrigger aria-label="Campus" data-testid="voucher-campus-trigger">
                 <SelectValue placeholder="Choose a campus" />
               </SelectTrigger>
               <SelectContent>
@@ -145,7 +145,7 @@ export function VoucherDesk({
           <div className="space-y-1">
             <Label>Expense head</Label>
             <Select value={headId} onValueChange={setHeadId}>
-              <SelectTrigger data-testid="voucher-head-trigger">
+              <SelectTrigger aria-label="Expense head" data-testid="voucher-head-trigger">
                 <SelectValue placeholder="Choose an expense head" />
               </SelectTrigger>
               <SelectContent>
@@ -237,7 +237,7 @@ export function VoucherDesk({
               value={filters.campusId || UI_ALL}
               onValueChange={(v) => applyFilter({ campus: v === UI_ALL ? '' : v })}
             >
-              <SelectTrigger className="w-56" data-testid="voucher-filter-campus-trigger">
+              <SelectTrigger aria-label="Campus" className="w-56" data-testid="voucher-filter-campus-trigger">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -256,7 +256,7 @@ export function VoucherDesk({
               value={filters.status || UI_ALL}
               onValueChange={(v) => applyFilter({ status: v === UI_ALL ? '' : v })}
             >
-              <SelectTrigger className="w-56" data-testid="voucher-filter-status-trigger">
+              <SelectTrigger aria-label="Status" className="w-56" data-testid="voucher-filter-status-trigger">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -332,7 +332,7 @@ export function VoucherDesk({
                   ) : null}
                   {canPay && v.status === 'approved' ? (
                     <>
-                      <Input
+                      <Input aria-label="Cheque or transfer ref"
                         className="w-48"
                         placeholder="Cheque or transfer ref"
                         value={payRefs[v.id!] ?? ''}

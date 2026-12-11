@@ -6,6 +6,9 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { getLang } from '@/lib/i18n/server';
 import { t } from '@/lib/i18n/messages';
 import { pickTitle } from '@/lib/syllabus-title';
+import { portalTitle } from '@/lib/portal/page-title';
+
+export const generateMetadata = portalTitle('nav.syllabus');
 
 type SearchParams = { child?: string };
 

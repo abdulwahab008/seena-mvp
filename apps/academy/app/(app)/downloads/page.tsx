@@ -7,6 +7,8 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { DownloadList } from './download-list';
 import { UploadForm } from './upload-form';
 
+export const metadata = { title: 'Download centre' };
+
 export const dynamic = 'force-dynamic';
 
 const DOWNLOAD_ROLES = ['super_admin', 'owner', 'principal', 'vice_principal', 'head_of_department', 'class_teacher', 'subject_teacher', 'exam_controller', 'admissions_officer'];

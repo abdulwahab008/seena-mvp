@@ -19,17 +19,18 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
           ref={ref}
           checked={checked}
           onChange={(e) => onCheckedChange?.(e.target.checked)}
-          className="sr-only"
+          // `peer` lets the drawn box below show this hidden box's keyboard focus and disabled state.
+          className="peer sr-only"
           {...props}
         />
         <div
           className={cn(
-            'h-4 w-4 shrink-0 rounded-xs border border-primary ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 flex items-center justify-center transition-colors',
+            'h-4 w-4 shrink-0 rounded-xs border border-primary ring-offset-background peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 peer-disabled:cursor-not-allowed peer-disabled:opacity-50 flex items-center justify-center transition-colors',
             checked ? 'bg-primary text-primary-foreground' : 'bg-background',
             className
           )}
         >
-          {checked && <Check className="h-3 w-3 stroke-[3]" />}
+          {checked && <Check className="h-3 w-3 stroke-[3]" aria-hidden />}
         </div>
       </label>
     );

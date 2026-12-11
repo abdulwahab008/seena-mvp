@@ -11,6 +11,8 @@ import { allRows } from '@/lib/supabase/all-rows';
 import { getCurrentActor } from '@/lib/hr/current-role';
 import { canKeepStock, canMoveStock, VIEW_ONLY_STOCK } from '@/lib/stores-access';
 
+export const metadata = { title: 'Stores and stock' };
+
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 
 export default async function InventoryPage() {
@@ -64,13 +66,13 @@ export default async function InventoryPage() {
             <table className="w-full">
               <thead className="text-left text-muted-foreground">
                 <tr>
-                  <th className="py-1 pr-3">Code</th>
-                  <th className="pr-3">Item</th>
-                  <th className="pr-3">Size</th>
-                  <th className="pr-3 text-right">On hand</th>
-                  <th className="pr-3 text-right">Reorder at</th>
-                  <th className="pr-3 text-right">Price</th>
-                  <th />
+                  <th scope="col" className="py-1 pr-3">Code</th>
+                  <th scope="col" className="pr-3">Item</th>
+                  <th scope="col" className="pr-3">Size</th>
+                  <th scope="col" className="pr-3 text-right">On hand</th>
+                  <th scope="col" className="pr-3 text-right">Reorder at</th>
+                  <th scope="col" className="pr-3 text-right">Price</th>
+                  <th scope="col" />
                 </tr>
               </thead>
               <tbody>

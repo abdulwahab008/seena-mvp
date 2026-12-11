@@ -3,7 +3,7 @@ import { getSalaryComponents } from '../actions';
 import { ComponentsDesk } from './components-desk';
 
 export const metadata: Metadata = {
-  title: 'Salary Components | Payroll | Classora',
+  title: 'Salary Components',
 };
 
 export default async function SalaryComponentsPage() {

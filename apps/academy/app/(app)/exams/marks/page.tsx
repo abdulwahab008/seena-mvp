@@ -4,6 +4,8 @@ import { readMarkEntryOptions } from '@/lib/exams/mark-query';
 import { MarkGrid } from './mark-grid';
 import { pickActiveCampus } from '@/lib/campus-context';
 
+export const metadata = { title: 'Mark entry' };
+
 /**
  * FR-I12. The teacher's mark entry grid — the real one. FR-I02 rendered a
  * read-only preview of fn_exam_entry_readiness() on the exam-subject setup

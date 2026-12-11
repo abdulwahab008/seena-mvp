@@ -1,5 +1,7 @@
 import { supabaseServer } from '@/lib/supabase/server';
 
+export const metadata = { title: 'Certificate serial register' };
+
 // Matches serial_counter_read in
 // 20260731870000_certificate_serial_allocation.sql; the database is what
 // actually enforces it, and a Principal only ever sees their own campuses.
@@ -71,13 +73,13 @@ export default async function CertificateSerialsPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b bg-muted/50">
-                <th className="p-2 text-left font-medium">Campus</th>
-                <th className="p-2 text-left font-medium">Certificate</th>
-                <th className="p-2 text-left font-medium">Academic year</th>
-                <th className="p-2 text-left font-medium">Format</th>
-                <th className="p-2 text-right font-medium">Issued</th>
-                <th className="p-2 text-left font-medium">Last serial</th>
-                <th className="p-2 text-left font-medium">Next serial</th>
+                <th scope="col" className="p-2 text-left font-medium">Campus</th>
+                <th scope="col" className="p-2 text-left font-medium">Certificate</th>
+                <th scope="col" className="p-2 text-left font-medium">Academic year</th>
+                <th scope="col" className="p-2 text-left font-medium">Format</th>
+                <th scope="col" className="p-2 text-right font-medium">Issued</th>
+                <th scope="col" className="p-2 text-left font-medium">Last serial</th>
+                <th scope="col" className="p-2 text-left font-medium">Next serial</th>
               </tr>
             </thead>
             <tbody>

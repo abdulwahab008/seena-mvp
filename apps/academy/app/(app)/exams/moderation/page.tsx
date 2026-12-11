@@ -6,6 +6,8 @@ import { ModerationForm, ReverseForm } from './moderation-forms';
 import { formatDatePk } from '@/lib/dates';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 
+export const metadata = { title: 'Moderation' };
+
 /**
  * FR-I15. Bounded, reasoned moderation of one section's theory marks, before
  * approval. The controller sees the section mean against the class mean, applies

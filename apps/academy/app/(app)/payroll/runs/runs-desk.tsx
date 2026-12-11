@@ -186,14 +186,14 @@ export function RunsDesk({ initialRuns, campuses, selectedCampusId }: Props) {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-800/50 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                <th className="py-3.5 px-4">Period Month</th>
-                <th className="py-3.5 px-4">Campus</th>
-                <th className="py-3.5 px-4">Staff Count</th>
-                <th className="py-3.5 px-4">Total Gross</th>
-                <th className="py-3.5 px-4">Deductions</th>
-                <th className="py-3.5 px-4">Net Disbursable</th>
-                <th className="py-3.5 px-4">Status</th>
-                <th className="py-3.5 px-4 text-right">Actions</th>
+                <th scope="col" className="py-3.5 px-4">Period Month</th>
+                <th scope="col" className="py-3.5 px-4">Campus</th>
+                <th scope="col" className="py-3.5 px-4">Staff Count</th>
+                <th scope="col" className="py-3.5 px-4">Total Gross</th>
+                <th scope="col" className="py-3.5 px-4">Deductions</th>
+                <th scope="col" className="py-3.5 px-4">Net Disbursable</th>
+                <th scope="col" className="py-3.5 px-4">Status</th>
+                <th scope="col" className="py-3.5 px-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 dark:divide-slate-800 text-sm">
@@ -220,7 +220,7 @@ export function RunsDesk({ initialRuns, campuses, selectedCampusId }: Props) {
                     </td>
                     <td className="py-3.5 px-4">
                       <div className="flex items-center gap-1 text-slate-700 dark:text-slate-300 font-medium">
-                        <Users className="w-3.5 h-3.5 text-slate-400" />
+                        <Users className="w-3.5 h-3.5 text-slate-500" />
                         {r.employee_count}
                       </div>
                     </td>
@@ -303,7 +303,7 @@ export function RunsDesk({ initialRuns, campuses, selectedCampusId }: Props) {
                         <Link href={`/payroll/runs/${r.id}`}>
                           <Button variant="ghost" size="sm" className="h-8 gap-1 text-xs">
                             <span>Details</span>
-                            <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                            <ChevronRight className="w-3.5 h-3.5 text-slate-500" />
                           </Button>
                         </Link>
                       </div>

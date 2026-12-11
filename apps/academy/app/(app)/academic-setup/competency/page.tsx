@@ -1,6 +1,8 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { CompetencyRegistry } from './competency-registry';
 
+export const metadata = { title: 'Teacher competency' };
+
 // Who can be recorded as able to teach a subject. Staff whose role was never set are offered too, as on the Teachers page.
 const TEACHING_ROLES = ['subject_teacher', 'class_teacher', 'head_of_department', 'vice_principal', 'principal'];
 

@@ -12,6 +12,8 @@ import { CostCenterActiveButton, CostCenterForm } from './forms';
 import { DatePicker } from '@/components/ui/date-picker';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 
+export const metadata = { title: 'Cost centres' };
+
 export const dynamic = 'force-dynamic';
 
 const READERS = ['super_admin', 'owner', 'principal', 'accountant'];

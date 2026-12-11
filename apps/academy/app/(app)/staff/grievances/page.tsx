@@ -5,6 +5,8 @@ import { PageHeader } from '@/components/ui/page-header';
 import { GrievanceList, RaiseForm } from './grievance-forms';
 import { roleLabel } from '@/lib/staff-roles';
 
+export const metadata = { title: 'Grievances' };
+
 export const dynamic = 'force-dynamic';
 
 const HANDLERS = ['super_admin', 'owner', 'hr_manager'];

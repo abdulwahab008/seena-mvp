@@ -3,6 +3,8 @@ import { CERTIFICATE_TYPES, type CertificateType } from '@/lib/validation/certif
 import { readRegister } from '@/lib/certificates/register-query';
 import { CertificateRegisterView } from './certificate-register-view';
 
+export const metadata = { title: 'Statutory certificate register' };
+
 // Whole batches of PDFs are printed from here, by a browser the server starts: allow it the
 // longest time limit (pdf-routes.mjs).
 export const maxDuration = 300;

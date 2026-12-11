@@ -10,6 +10,8 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { RefreshButton } from './refresh-button';
 
+export const metadata = { title: 'Teacher workload' };
+
 export const dynamic = 'force-dynamic';
 
 export default async function TeacherWorkloadPage({ searchParams }: { searchParams: Promise<{ campus?: string; week?: string }> }) {
@@ -90,14 +92,14 @@ export default async function TeacherWorkloadPage({ searchParams }: { searchPara
             <table className="w-full min-w-[760px] text-sm" data-testid="workload-table">
               <thead className="text-left text-xs text-muted-foreground">
                 <tr className="border-b">
-                  <th className="px-4 py-2.5 font-medium">Teacher</th>
-                  <th className="px-3 py-2.5 text-right font-medium">In contract</th>
-                  <th className="px-3 py-2.5 text-right font-medium">On timetable</th>
-                  <th className="px-3 py-2.5 text-right font-medium">Difference</th>
-                  <th className="px-3 py-2.5 text-right font-medium">Taught</th>
-                  <th className="px-3 py-2.5 text-right font-medium">Missed</th>
-                  <th className="px-3 py-2.5 text-right font-medium">Covered for others</th>
-                  <th className="px-4 py-2.5 font-medium" />
+                  <th scope="col" className="px-4 py-2.5 font-medium">Teacher</th>
+                  <th scope="col" className="px-3 py-2.5 text-right font-medium">In contract</th>
+                  <th scope="col" className="px-3 py-2.5 text-right font-medium">On timetable</th>
+                  <th scope="col" className="px-3 py-2.5 text-right font-medium">Difference</th>
+                  <th scope="col" className="px-3 py-2.5 text-right font-medium">Taught</th>
+                  <th scope="col" className="px-3 py-2.5 text-right font-medium">Missed</th>
+                  <th scope="col" className="px-3 py-2.5 text-right font-medium">Covered for others</th>
+                  <th scope="col" className="px-4 py-2.5 font-medium" />
                 </tr>
               </thead>
               <tbody className="divide-y">

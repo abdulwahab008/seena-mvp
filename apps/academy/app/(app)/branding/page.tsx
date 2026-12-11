@@ -6,6 +6,8 @@ import { AddressForm } from './address-form';
 import { SchoolNameForm } from './school-name-form';
 import { getCurrentActor } from '@/lib/hr/current-role';
 
+export const metadata = { title: 'School branding' };
+
 export default async function BrandingPage() {
   const actor = await getCurrentActor();
   if (!actor || !['owner', 'super_admin'].includes(actor.role)) redirect('/dashboard');

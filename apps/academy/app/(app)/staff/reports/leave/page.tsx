@@ -8,6 +8,8 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { allRows } from '@/lib/supabase/all-rows';
 
+export const metadata = { title: 'Leave taken' };
+
 export const dynamic = 'force-dynamic';
 
 export default async function LeaveTakenReportPage({ searchParams }: { searchParams: Promise<{ year?: string }> }) {

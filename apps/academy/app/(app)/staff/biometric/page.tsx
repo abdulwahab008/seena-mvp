@@ -6,6 +6,8 @@ import { cn } from '@/lib/utils';
 import { AttendanceRuleForm, ClockOffsetForm, MapCodeForm, RegisterDeviceForm } from './biometric-forms';
 import { formatDatePk, formatDateTimePk } from '@/lib/dates';
 
+export const metadata = { title: 'Biometric attendance' };
+
 export const dynamic = 'force-dynamic';
 
 function daysAgo(iso: string, n: number): string {
@@ -68,10 +70,10 @@ export default async function BiometricPage({ searchParams }: { searchParams: Pr
             <table className="w-full text-sm" data-testid="exception-list">
               <thead className="text-left text-xs text-muted-foreground">
                 <tr className="border-b">
-                  <th className="px-5 py-2 font-medium">Date</th>
-                  <th className="px-3 py-2 font-medium">Staff</th>
-                  <th className="px-3 py-2 font-medium">Arrival</th>
-                  <th className="px-5 py-2 font-medium">Problem</th>
+                  <th scope="col" className="px-5 py-2 font-medium">Date</th>
+                  <th scope="col" className="px-3 py-2 font-medium">Staff</th>
+                  <th scope="col" className="px-3 py-2 font-medium">Arrival</th>
+                  <th scope="col" className="px-5 py-2 font-medium">Problem</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -175,9 +177,9 @@ export default async function BiometricPage({ searchParams }: { searchParams: Pr
               <table className="w-full text-sm">
                 <thead className="text-left text-xs text-muted-foreground">
                   <tr className="border-b">
-                    <th className="py-2 font-medium">Staff</th>
-                    <th className="py-2 font-medium">Machine</th>
-                    <th className="py-2 text-right font-medium">Number</th>
+                    <th scope="col" className="py-2 font-medium">Staff</th>
+                    <th scope="col" className="py-2 font-medium">Machine</th>
+                    <th scope="col" className="py-2 text-right font-medium">Number</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">

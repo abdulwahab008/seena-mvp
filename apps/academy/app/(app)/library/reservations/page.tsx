@@ -6,6 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CancelReservationButton, ReserveForBorrower } from './reservation-forms';
 import { formatDateTimePk } from '@/lib/dates';
 
+export const metadata = { title: 'Reservations' };
+
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 
 export default async function LibraryReservationsPage() {
@@ -57,11 +59,11 @@ export default async function LibraryReservationsPage() {
           <table className="w-full text-left text-sm" data-testid="reservation-table">
             <thead className="text-muted-foreground">
               <tr>
-                <th className="py-1 pr-3">Title</th>
-                {isStaff && <th className="pr-3">Borrower</th>}
-                <th className="pr-3">Status</th>
-                <th className="pr-3">Detail</th>
-                <th />
+                <th scope="col" className="py-1 pr-3">Title</th>
+                {isStaff && <th scope="col" className="pr-3">Borrower</th>}
+                <th scope="col" className="pr-3">Status</th>
+                <th scope="col" className="pr-3">Detail</th>
+                <th scope="col" />
               </tr>
             </thead>
             <tbody>

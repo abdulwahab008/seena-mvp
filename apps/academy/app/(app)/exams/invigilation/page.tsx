@@ -6,6 +6,8 @@ import { getExamOfficeScope, one } from '@/lib/exams/office-scope';
 import { AddDutyForm, ExclusionForm, RemoveDutyButton, RemoveExclusionButton, RunPanel } from './invigilation-board';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 
+export const metadata = { title: 'Invigilation duties' };
+
 /**
  * FR-I10. Invigilation duties for a term's datesheet: auto-assignment (fewest
  * duties first, never your own subject, never over the cap, never on leave or

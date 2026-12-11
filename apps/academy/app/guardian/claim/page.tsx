@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { AuthShell } from '@/components/auth-shell';
 import { ClaimForm } from './claim-form';
 
+export const metadata = { title: 'Activate your parent account' };
+
 export default function GuardianClaimPage() {
   return (
     <AuthShell

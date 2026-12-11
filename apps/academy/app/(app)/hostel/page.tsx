@@ -6,6 +6,8 @@ import { SpecForm } from '@/components/spec-form';
 import { currentRole, HOSTEL_STAFF, loose, pickCampus } from '@/lib/transport/rpc';
 import { createBlock } from './actions';
 
+export const metadata = { title: 'Hostel' };
+
 export const dynamic = 'force-dynamic';
 
 type Occ = { block_id: string; code: string; name: string; gender: string; rooms: number; beds_total: number; beds_occupied: number; beds_available: number; beds_out_of_service: number };
@@ -36,13 +38,13 @@ export default async function HostelPage({ searchParams }: { searchParams: Promi
           <table className="w-full text-sm" data-testid="block-list">
             <thead>
               <tr className="text-left text-muted-foreground">
-                <th className="py-1">Block</th>
-                <th>Gender</th>
-                <th>Rooms</th>
-                <th>Beds</th>
-                <th>Occupied</th>
-                <th>Available</th>
-                <th>Out of service</th>
+                <th scope="col" className="py-1">Block</th>
+                <th scope="col">Gender</th>
+                <th scope="col">Rooms</th>
+                <th scope="col">Beds</th>
+                <th scope="col">Occupied</th>
+                <th scope="col">Available</th>
+                <th scope="col">Out of service</th>
               </tr>
             </thead>
             <tbody>

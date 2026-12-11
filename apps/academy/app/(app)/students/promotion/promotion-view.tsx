@@ -163,7 +163,7 @@ export function PromotionView({ campuses, sessions }: { campuses: CampusOption[]
             name="campusId"
             render={({ field }) => (
               <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger data-testid="promotion-campus-trigger">
+                <SelectTrigger id="campusId" data-testid="promotion-campus-trigger">
                   <SelectValue placeholder="Select a campus" />
                 </SelectTrigger>
                 <SelectContent>
@@ -184,7 +184,7 @@ export function PromotionView({ campuses, sessions }: { campuses: CampusOption[]
             name="fromSessionId"
             render={({ field }) => (
               <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger data-testid="promotion-from-session-trigger">
+                <SelectTrigger id="fromSessionId" data-testid="promotion-from-session-trigger">
                   <SelectValue placeholder="Select a session" />
                 </SelectTrigger>
                 <SelectContent>
@@ -205,7 +205,7 @@ export function PromotionView({ campuses, sessions }: { campuses: CampusOption[]
             name="toSessionId"
             render={({ field }) => (
               <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger data-testid="promotion-to-session-trigger">
+                <SelectTrigger id="toSessionId" data-testid="promotion-to-session-trigger">
                   <SelectValue placeholder="Select a session" />
                 </SelectTrigger>
                 <SelectContent>
@@ -304,13 +304,13 @@ export function PromotionView({ campuses, sessions }: { campuses: CampusOption[]
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b bg-muted/50 text-left">
-                  {canEdit && <th className="p-2"></th>}
-                  <th className="p-2">GR</th>
-                  <th className="p-2">Student</th>
-                  <th className="p-2">Current class</th>
-                  <th className="p-2">Decision</th>
-                  <th className="p-2">Target class</th>
-                  <th className="p-2">Status</th>
+                  {canEdit && <th scope="col" className="p-2"></th>}
+                  <th scope="col" className="p-2">GR</th>
+                  <th scope="col" className="p-2">Student</th>
+                  <th scope="col" className="p-2">Current class</th>
+                  <th scope="col" className="p-2">Decision</th>
+                  <th scope="col" className="p-2">Target class</th>
+                  <th scope="col" className="p-2">Status</th>
                 </tr>
               </thead>
               <tbody>
@@ -321,7 +321,7 @@ export function PromotionView({ campuses, sessions }: { campuses: CampusOption[]
                       {canEdit && (
                         <td className="p-2">
                           {rowEditable && (
-                            <input
+                            <input aria-label={`Select ${d.studentName}`}
                               type="checkbox"
                               checked={selected.has(d.studentId)}
                               onChange={() => toggleSelected(d.studentId)}
@@ -335,7 +335,7 @@ export function PromotionView({ campuses, sessions }: { campuses: CampusOption[]
                       <td className="p-2">{d.sourceClassName}</td>
                       <td className="p-2">
                         {rowEditable ? (
-                          <select
+                          <select aria-label={`Decision for ${d.studentName}`}
                             value={d.decision === 'hold' ? 'promote' : d.decision}
                             onChange={(e) => onOverrideOne(d.studentId, e.target.value as (typeof OVERRIDABLE_DECISIONS)[number])}
                             disabled={pending}
@@ -380,11 +380,11 @@ export function PromotionView({ campuses, sessions }: { campuses: CampusOption[]
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b bg-muted/50 text-left">
-                  <th className="p-2">GR</th>
-                  <th className="p-2">Student</th>
-                  <th className="p-2">Current class</th>
-                  <th className="p-2">What happened</th>
-                  <th className="p-2">Reason</th>
+                  <th scope="col" className="p-2">GR</th>
+                  <th scope="col" className="p-2">Student</th>
+                  <th scope="col" className="p-2">Current class</th>
+                  <th scope="col" className="p-2">What happened</th>
+                  <th scope="col" className="p-2">Reason</th>
                 </tr>
               </thead>
               <tbody>

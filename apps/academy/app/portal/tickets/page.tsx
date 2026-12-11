@@ -7,6 +7,9 @@ import { AlertCircle, CheckCircle2, Clock, MessageSquare, ChevronRight } from 'l
 import { formatDatePk } from '@/lib/dates';
 import { getLang } from '@/lib/i18n/server';
 import { t, tCode } from '@/lib/i18n/messages';
+import { portalTitle } from '@/lib/portal/page-title';
+
+export const generateMetadata = portalTitle('nav.tickets');
 
 export default async function PortalTicketsPage() {
   const lang = await getLang();

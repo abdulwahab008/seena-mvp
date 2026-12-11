@@ -7,6 +7,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
 import { EarlierCustomRoles, type CustomRole } from './roles-view';
 
+export const metadata = { title: 'Roles' };
+
 /**
  * What each role can open (audit finding HR-07).
  *

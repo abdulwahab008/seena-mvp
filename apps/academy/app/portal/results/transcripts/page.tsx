@@ -3,6 +3,8 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { getLang } from '@/lib/i18n/server';
 import { t } from '@/lib/i18n/messages';
 
+export const metadata = { title: 'Transcripts' };
+
 /**
  * FR-J13 for parents: the cumulative transcripts the school has issued for
  * their child. transcript_issue's parent policy shows only an issued

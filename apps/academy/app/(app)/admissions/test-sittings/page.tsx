@@ -4,6 +4,8 @@ import { SittingForm } from './sitting-form';
 import { SittingList, type SittingRow, type EligibleApplication, type CandidateRow } from './sitting-list';
 import { pickActiveCampus } from '@/lib/campus-context';
 
+export const metadata = { title: 'Admission test sittings' };
+
 function one<T>(v: T | T[] | null): T | null {
   return Array.isArray(v) ? (v[0] ?? null) : v;
 }

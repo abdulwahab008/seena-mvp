@@ -9,6 +9,8 @@ import { currentRole, loose, pkr, TRANSPORT_STAFF } from '@/lib/transport/rpc';
 import { addStop, editStop } from '../actions';
 import { StopControls } from './stop-controls';
 
+export const metadata = { title: 'Transport route' };
+
 export const dynamic = 'force-dynamic';
 
 type Stop = { id: string; seq: number; name: string; name_ur: string | null; pickup_time: string | null; drop_time: string | null; monthly_amount_paisa: number | null; slab_code: string | null };
@@ -60,12 +62,12 @@ export default async function RouteDetailPage({ params }: { params: Promise<{ ro
           <table className="w-full min-w-[720px] text-sm [&_td]:px-2 [&_td]:align-middle [&_th]:px-2" data-testid="stop-list">
             <thead>
               <tr className="text-left text-muted-foreground">
-                <th className="py-1">#</th>
-                <th>Stop</th>
-                <th>Pickup</th>
-                <th>Drop</th>
-                <th>Fare</th>
-                {canManage && <th>Order</th>}
+                <th scope="col" className="py-1">#</th>
+                <th scope="col">Stop</th>
+                <th scope="col">Pickup</th>
+                <th scope="col">Drop</th>
+                <th scope="col">Fare</th>
+                {canManage && <th scope="col">Order</th>}
               </tr>
             </thead>
             <tbody>

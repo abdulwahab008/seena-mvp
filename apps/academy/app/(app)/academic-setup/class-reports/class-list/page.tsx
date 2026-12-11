@@ -9,6 +9,8 @@ import { renumberAlphabetically } from './actions';
 import { RollInput } from './roll-input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
+export const metadata = { title: 'Class list' };
+
 export const dynamic = 'force-dynamic';
 
 const one = <T,>(v: T | T[] | null | undefined) => (Array.isArray(v) ? v[0] : v) ?? null;

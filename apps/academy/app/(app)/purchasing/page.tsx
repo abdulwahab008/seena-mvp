@@ -8,6 +8,8 @@ import { pkr } from '@/lib/rpc-action';
 import { loose } from '@/lib/transport/rpc';
 import { RequisitionForm, ThresholdForm } from './purchasing-forms';
 
+export const metadata = { title: 'Purchase requisitions' };
+
 type Tier = { level: number; upto_amount: number | null; approver_role: string };
 const ROLE_LABEL: Record<string, string> = { principal: 'Principal', vice_principal: 'Vice Principal', accountant: 'Accountant', hr_manager: 'HR Manager', owner: 'Director' };
 

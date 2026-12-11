@@ -17,6 +17,8 @@ import { SetupChecklist } from './setup-checklist';
 import type { CheckIssue } from '@/lib/timetable-check';
 import { allRows } from '@/lib/supabase/all-rows';
 
+export const metadata = { title: 'Build timetable' };
+
 export default async function TimetablePage({
   searchParams,
 }: {

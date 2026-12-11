@@ -7,6 +7,8 @@ import { DryRunButton, PolicyRow } from './policy-forms';
 import { HoldForm, PrepareListButton, PurgeSwitch, ReleaseHoldButton } from './purge-controls';
 import { RUN_STATE, fmtDate } from './run-labels';
 
+export const metadata = { title: 'Data retention' };
+
 const LABEL: Record<string, { name: string; what: string }> = {
   student_identity: { name: 'Student identifiers', what: 'B-Form number and photo are removed after the student leaves.' },
   student_name_gr: { name: 'Student name and GR number', what: 'Replaced by a one-way pseudonym. Never for a student named on an issued certificate.' },

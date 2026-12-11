@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button';
 import { IssueCertificateForm, TemplateForm } from './certificate-forms';
 import { formatDatePk } from '@/lib/dates';
 
+export const metadata = { title: 'Certificates' };
+
 export const dynamic = 'force-dynamic';
 
 export default async function StaffCertificatesPage() {
@@ -64,11 +66,11 @@ export default async function StaffCertificatesPage() {
           <table className="w-full text-sm" data-testid="certificate-list">
             <thead className="text-left text-xs text-muted-foreground">
               <tr className="border-b">
-                <th className="px-5 py-2 font-medium">Number</th>
-                <th className="px-3 py-2 font-medium">Staff</th>
-                <th className="px-3 py-2 font-medium">Certificate</th>
-                <th className="px-3 py-2 font-medium">Issued</th>
-                <th className="px-5 py-2" />
+                <th scope="col" className="px-5 py-2 font-medium">Number</th>
+                <th scope="col" className="px-3 py-2 font-medium">Staff</th>
+                <th scope="col" className="px-3 py-2 font-medium">Certificate</th>
+                <th scope="col" className="px-3 py-2 font-medium">Issued</th>
+                <th scope="col" className="px-5 py-2" />
               </tr>
             </thead>
             <tbody className="divide-y">

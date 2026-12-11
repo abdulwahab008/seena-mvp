@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button';
 import { pkr } from '@/lib/rpc-action';
 import { ReceiptForm } from '../purchasing-forms';
 
+export const metadata = { title: 'Purchase orders and goods receipts' };
+
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 
 export default async function OrdersPage() {

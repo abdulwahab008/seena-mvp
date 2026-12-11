@@ -203,11 +203,11 @@ export function WithholdBoard({ examTermId, termName, campusId, classes }: Props
               <table className="w-full text-sm">
                 <thead className="text-left text-muted-foreground">
                   <tr>
-                    <th className="py-1">Candidate</th>
-                    <th className="py-1">Section</th>
-                    <th className="py-1">Balance today</th>
-                    <th className="py-1">Disclosure</th>
-                    <th className="py-1" />
+                    <th scope="col" className="py-1">Candidate</th>
+                    <th scope="col" className="py-1">Section</th>
+                    <th scope="col" className="py-1">Balance today</th>
+                    <th scope="col" className="py-1">Disclosure</th>
+                    <th scope="col" className="py-1" />
                   </tr>
                 </thead>
                 <tbody>

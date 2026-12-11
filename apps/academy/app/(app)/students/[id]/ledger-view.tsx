@@ -62,7 +62,7 @@ function PostEntryForm({ studentId, enrolmentId, canPostCredit }: { studentId: s
       <div className="space-y-1">
         <Label>Type</Label>
         <Select value={entryType} onValueChange={setEntryType}>
-          <SelectTrigger data-testid="ledger-entry-type-trigger" className="w-36">
+          <SelectTrigger aria-label="Type" data-testid="ledger-entry-type-trigger" className="w-36">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -77,7 +77,7 @@ function PostEntryForm({ studentId, enrolmentId, canPostCredit }: { studentId: s
       <div className="space-y-1">
         <Label>Direction</Label>
         <Select value={direction} onValueChange={setDirection}>
-          <SelectTrigger data-testid="ledger-direction-trigger" className="w-28">
+          <SelectTrigger aria-label="Direction" data-testid="ledger-direction-trigger" className="w-28">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -143,7 +143,7 @@ function ReverseControl({ studentId, ledgerId }: { studentId: string; ledgerId: 
 
   return (
     <div className="flex items-center gap-1">
-      <Input placeholder="Reason (15+ chars)" className="h-9 w-52" value={reason} onChange={(e) => setReason(e.target.value)} />
+      <Input aria-label="Reason (15+ chars)" placeholder="Reason (15+ chars)" className="h-9 w-52" value={reason} onChange={(e) => setReason(e.target.value)} />
       <Button type="button" size="sm" variant="destructive" disabled={pending} onClick={onConfirm}>
         Confirm
       </Button>

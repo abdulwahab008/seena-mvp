@@ -215,7 +215,7 @@ export function RemarkSheet({ rows, examTermId, options, campusId }: { rows: She
         <table className="w-full text-left text-sm" data-testid="remark-table">
           <thead>
             <tr className="border-b text-muted-foreground">
-              <th className="py-1">
+              <th scope="col" className="py-1">
                 <input
                   type="checkbox"
                   aria-label="Select all students"
@@ -223,10 +223,10 @@ export function RemarkSheet({ rows, examTermId, options, campusId }: { rows: She
                   onChange={(e) => setSelected(e.target.checked ? rows.map((r) => r.enrolmentId) : [])}
                 />
               </th>
-              <th>Roll / GR</th>
-              <th>Student</th>
-              <th>Library</th>
-              <th>Remark</th>
+              <th scope="col">Roll / GR</th>
+              <th scope="col">Student</th>
+              <th scope="col">Library</th>
+              <th scope="col">Remark</th>
             </tr>
           </thead>
           <tbody>

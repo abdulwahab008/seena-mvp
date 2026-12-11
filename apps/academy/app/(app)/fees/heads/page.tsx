@@ -2,6 +2,8 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { CreateFeeHeadForm } from './create-fee-head-form';
 import { FeeHeadList } from './fee-head-list';
 
+export const metadata = { title: 'Fee types' };
+
 export default async function FeeHeadsPage() {
   const supabase = await supabaseServer();
   const {

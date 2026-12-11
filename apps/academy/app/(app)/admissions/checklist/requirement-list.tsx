@@ -17,10 +17,10 @@ export function RequirementList({ requirements, classLabel }: { requirements: Re
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b text-left text-muted-foreground">
-            <th className="p-2">Document</th>
-            <th className="p-2">Class range</th>
-            <th className="p-2">Required</th>
-            <th className="p-2">Count</th>
+            <th scope="col" className="p-2">Document</th>
+            <th scope="col" className="p-2">Class range</th>
+            <th scope="col" className="p-2">Required</th>
+            <th scope="col" className="p-2">Count</th>
           </tr>
         </thead>
         <tbody>

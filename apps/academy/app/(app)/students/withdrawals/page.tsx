@@ -6,6 +6,8 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { allRows } from '@/lib/supabase/all-rows';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 
+export const metadata = { title: 'Withdrawal register' };
+
 export const dynamic = 'force-dynamic';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;

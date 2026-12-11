@@ -130,7 +130,7 @@ export function CreateEnquiryForm({
                 setValue('sessionId', sessions.find((s) => s.campus_id === null || s.campus_id === v)?.id ?? '');
               }}
             >
-              <SelectTrigger data-testid="enquiry-campus-trigger">
+              <SelectTrigger id="campusId" data-testid="enquiry-campus-trigger">
                 <SelectValue placeholder="Select a campus" />
               </SelectTrigger>
               <SelectContent>
@@ -151,7 +151,7 @@ export function CreateEnquiryForm({
           name="sessionId"
           render={({ field }) => (
             <Select value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger data-testid="enquiry-session-trigger">
+              <SelectTrigger id="sessionId" data-testid="enquiry-session-trigger">
                 <SelectValue placeholder="Select a session" />
               </SelectTrigger>
               <SelectContent>
@@ -172,7 +172,7 @@ export function CreateEnquiryForm({
           name="classAppliedId"
           render={({ field }) => (
             <Select value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger data-testid="enquiry-class-trigger">
+              <SelectTrigger id="classAppliedId" data-testid="enquiry-class-trigger">
                 <SelectValue placeholder="Select a class" />
               </SelectTrigger>
               <SelectContent>
@@ -228,7 +228,7 @@ export function CreateEnquiryForm({
           name="source"
           render={({ field }) => (
             <Select value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger data-testid="enquiry-source-trigger">
+              <SelectTrigger id="source" data-testid="enquiry-source-trigger">
                 <SelectValue placeholder="Select a source" />
               </SelectTrigger>
               <SelectContent>

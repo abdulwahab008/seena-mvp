@@ -355,12 +355,12 @@ export function GradingSchemeBoard({ schemes, canEdit, defaultEffectiveFrom }: {
             <table className="w-full text-sm">
               <thead className="text-left text-muted-foreground">
                 <tr>
-                  <th className="py-1">Grade</th>
-                  <th className="py-1">From</th>
-                  <th className="py-1">To</th>
-                  <th className="py-1">GPA</th>
-                  <th className="py-1">Pass</th>
-                  <th className="py-1">Remark</th>
+                  <th scope="col" className="py-1">Grade</th>
+                  <th scope="col" className="py-1">From</th>
+                  <th scope="col" className="py-1">To</th>
+                  <th scope="col" className="py-1">GPA</th>
+                  <th scope="col" className="py-1">Pass</th>
+                  <th scope="col" className="py-1">Remark</th>
                 </tr>
               </thead>
               <tbody>

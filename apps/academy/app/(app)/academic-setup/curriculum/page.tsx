@@ -9,6 +9,8 @@ import Link from '@/components/app-link';
 import { cn } from '@/lib/utils';
 import { schoolDays } from '@/lib/school-days';
 
+export const metadata = { title: 'Subjects & Periods' };
+
 export default async function CurriculumPage({ searchParams }: { searchParams: Promise<{ group?: string }> }) {
   const { group: groupParam } = await searchParams;
   const supabase = await supabaseServer();

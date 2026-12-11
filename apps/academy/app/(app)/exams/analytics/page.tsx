@@ -6,6 +6,8 @@ import { SubjectTrendChart } from '@/components/subject-trend-chart';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 
+export const metadata = { title: 'Subject analytics' };
+
 /**
  * FR-J06 for staff. A section's average per subject and term, and any one
  * student's trend against it.
@@ -138,10 +140,10 @@ export default async function SubjectAnalyticsPage({ searchParams }: { searchPar
           <table className="w-full text-sm">
             <thead className="text-left text-muted-foreground">
               <tr>
-                <th className="py-1">Subject</th>
-                <th className="py-1">Term</th>
-                <th className="py-1">Average</th>
-                <th className="py-1">Candidates</th>
+                <th scope="col" className="py-1">Subject</th>
+                <th scope="col" className="py-1">Term</th>
+                <th scope="col" className="py-1">Average</th>
+                <th scope="col" className="py-1">Candidates</th>
               </tr>
             </thead>
             <tbody>

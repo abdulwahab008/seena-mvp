@@ -6,6 +6,8 @@ import { pkr } from '@/lib/rpc-action';
 import { PrintButton } from './print-button';
 import { formatDateTimePk } from '@/lib/dates';
 
+export const metadata = { title: 'Sale' };
+
 type Receipt = {
   serial: string;
   doc_type: 'sale' | 'credit_note';

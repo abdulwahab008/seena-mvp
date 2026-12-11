@@ -182,7 +182,7 @@ function InvitePanel({ guardianId, phone }: { guardianId: string; phone: string 
     <div className="space-y-2 border-t pt-2">
       <div className="flex flex-wrap items-center gap-2">
         <Select value={channel} onValueChange={(v) => setChannel(v as Channel)}>
-          <SelectTrigger data-testid={`guardian-invite-channel-${guardianId}`} className="w-32">
+          <SelectTrigger aria-label="Invite by" data-testid={`guardian-invite-channel-${guardianId}`} className="w-32">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

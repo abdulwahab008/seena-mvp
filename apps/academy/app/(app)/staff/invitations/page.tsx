@@ -5,6 +5,8 @@ import { roleLabel } from '@/lib/staff-roles';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { getCurrentActor } from '@/lib/hr/current-role';
 
+export const metadata = { title: 'Invitations' };
+
 export const dynamic = 'force-dynamic';
 
 export default async function StaffInvitationsPage() {

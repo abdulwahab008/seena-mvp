@@ -4,7 +4,7 @@ import { getCurrentActor } from '@/lib/hr/current-role';
 import { LoansDesk } from './loans-desk';
 
 export const metadata: Metadata = {
-  title: 'Staff Loans & Advances | Payroll | Classora',
+  title: 'Staff Loans & Advances',
 };
 
 export default async function StaffLoansPage() {
