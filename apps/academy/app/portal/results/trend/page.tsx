@@ -1,5 +1,5 @@
 import { NoChild } from '../../no-child';
-import { pickChild } from '@/lib/portal/children';
+import { childHref, pickChildFromAddress } from '@/lib/portal/children';
 import { rememberedChildId } from '@/lib/portal/children-server';
 import { RememberChild } from '@/components/portal/remember-child';
 import Link from '@/components/app-link';
@@ -21,7 +21,7 @@ export const metadata = { title: 'Results trend' };
  * the papers were locked, so opening this on results day is an indexed read,
  * not a computation.
  */
-type SearchParams = { enrolment?: string };
+type SearchParams = { child?: string; enrolment?: string };
 
 export default async function PortalTrendPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
@@ -44,7 +44,7 @@ export default async function PortalTrendPage({ searchParams }: { searchParams: 
     })
     .filter((c): c is { enrolmentId: string; studentId: string; studentName: string; sectionLabel: string } => !!c);
 
-  const child = pickChild(children, { asked: params.enrolment, askedId: (c) => c.enrolmentId, remembered: await rememberedChildId(), studentId: (c) => c.studentId });
+  const child = pickChildFromAddress(children, params, { studentId: (c) => c.studentId, enrolmentId: (c) => c.enrolmentId }, await rememberedChildId());
 
   const { data: rows } = child
     ? await supabase
@@ -86,7 +86,7 @@ export default async function PortalTrendPage({ searchParams }: { searchParams: 
               {children.map((c) => (
                 <Link
                   key={c.enrolmentId}
-                  href={`/portal/results/trend?enrolment=${c.enrolmentId}`}
+                  href={childHref('/portal/results/trend', c.studentId)}
                   className={`rounded-full border px-3 py-1 text-sm ${
                     c.enrolmentId === child?.enrolmentId ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'
                   }`}

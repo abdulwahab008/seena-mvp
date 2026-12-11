@@ -46,28 +46,35 @@ if a group is left empty.
 A parent with two children picks one on any page; the next page opens on the same child.
 
 - The pick is kept in a cookie, `portal_child`, holding the student's id, for the portal only.
-- A page decides with `pickChild` (`lib/portal/children.ts`): the child its address names, else
-  the one chosen last, else the first.
+- A page decides with `pickChildFromAddress` (`lib/portal/children.ts`): the child its address
+  names, else the one chosen last, else the first.
 - The cookie is a display preference, not a permission. Both it and the address are only ever
   matched against the list of children the database returned for this parent, so neither can
   open somebody else's child. Anything that is not a plain id is ignored.
 
+**One name in every address.** A portal link names the child as `?child=<student id>`, on every
+page, and is built with `childHref('/portal/fees', studentId, { month })`. Pages used to name the
+child three ways (the enrolment on attendance, fees, results and the date sheet; the section on
+the timetable and homework; the student elsewhere). Those older names are still read, so a
+bookmark or a link in an old message opens the right child, but the portal no longer writes them.
+
 **On a page that shows one child at a time:**
 
 ```tsx
-const child = pickChild(children, {
-  asked: params.enrolment,                 // what this page's address names
-  askedId: (c) => c.enrolmentId,
-  remembered: await rememberedChildId(),   // lib/portal/children-server.ts
-  studentId: (c) => c.studentId,
-});
+const child = pickChildFromAddress(
+  children,
+  params,                                              // { child?, enrolment?, section? }
+  { studentId: (c) => c.studentId, enrolmentId: (c) => c.enrolmentId },  // the older names this page once used
+  await rememberedChildId(),                           // lib/portal/children-server.ts
+);
 …
-<RememberChild studentId={child?.studentId} />   // components/portal/remember-child.tsx
+<Link href={childHref('/portal/attendance', c.studentId, { month })}>…</Link>
+<RememberChild studentId={child?.studentId} />         // components/portal/remember-child.tsx
 ```
 
-Pages name the child in their address in three ways (`enrolment`, `section`, `child`). That is
-left as it is, so old links keep working. The timetable and homework links name the child as
-well as the section, because two children of one family can sit in the same section.
+The one address that still names an enrolment is the homework hand-in
+(`/portal/homework/submit?homework=…&enrolment=…`). There the enrolment is not "which child am I
+looking at" but part of what is being handed in, and the same screen serves the student portal.
 
 ### When there is no child to show
 

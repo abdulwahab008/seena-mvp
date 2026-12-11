@@ -1,5 +1,5 @@
 import { NoChild } from '../no-child';
-import { pickChild } from '@/lib/portal/children';
+import { childHref, pickChildFromAddress } from '@/lib/portal/children';
 import { rememberedChildId } from '@/lib/portal/children-server';
 import { RememberChild } from '@/components/portal/remember-child';
 import Link from '@/components/app-link';
@@ -21,6 +21,8 @@ export const generateMetadata = portalTitle('nav.attendance');
  */
 
 type SearchParams = {
+  child?: string;
+  /** The name older links used; still read. */
   enrolment?: string;
   month?: string; // YYYY-MM format
 };
@@ -98,7 +100,7 @@ export default async function PortalAttendancePage({
     })
     .filter((c): c is Child => !!c);
 
-  const child = pickChild(children, { asked: params.enrolment, askedId: (c) => c.enrolmentId, remembered: await rememberedChildId(), studentId: (c) => c.studentId });
+  const child = pickChildFromAddress(children, params, { studentId: (c) => c.studentId, enrolmentId: (c) => c.enrolmentId }, await rememberedChildId());
 
   // 2. Determine target month (defaults to current month or latest available attendance)
   // Pakistan's month, not the server's: on the 1st before 05:00 PKT a UTC clock still shows last month.
@@ -179,7 +181,7 @@ export default async function PortalAttendancePage({
               {children.map((c) => (
                 <Link
                   key={c.enrolmentId}
-                  href={`/portal/attendance?enrolment=${c.enrolmentId}&month=${selectedMonth}`}
+                  href={childHref('/portal/attendance', c.studentId, { month: selectedMonth })}
                   data-testid={`attendance-child-${c.studentName}`}
                   className={`rounded-full border px-3 py-1 text-sm transition-colors ${
                     c.enrolmentId === child?.enrolmentId
@@ -196,7 +198,7 @@ export default async function PortalAttendancePage({
           {/* Month Navigator */}
           <div className="flex items-center justify-between rounded-lg border bg-card p-3">
             <Link
-              href={`/portal/attendance?enrolment=${child?.enrolmentId ?? ''}&month=${prevMonthParam}`}
+              href={childHref('/portal/attendance', child?.studentId, { month: prevMonthParam })}
               className="rounded-md border px-3 py-1.5 text-xs font-medium hover:bg-muted transition-colors"
               data-testid="attendance-prev-month"
             >
@@ -206,7 +208,7 @@ export default async function PortalAttendancePage({
               {monthDisplayName}
             </span>
             <Link
-              href={`/portal/attendance?enrolment=${child?.enrolmentId ?? ''}&month=${nextMonthParam}`}
+              href={childHref('/portal/attendance', child?.studentId, { month: nextMonthParam })}
               className="rounded-md border px-3 py-1.5 text-xs font-medium hover:bg-muted transition-colors"
               data-testid="attendance-next-month"
             >

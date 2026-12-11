@@ -1,5 +1,5 @@
 import { NoChild } from '../../no-child';
-import { pickChild } from '@/lib/portal/children';
+import { childHref, pickChildFromAddress } from '@/lib/portal/children';
 import { rememberedChildId } from '@/lib/portal/children-server';
 import { RememberChild } from '@/components/portal/remember-child';
 import Link from '@/components/app-link';
@@ -15,7 +15,7 @@ export const metadata = { title: 'Topic mastery' };
  * the child belongs to the signed-in guardian, and a paper entered as one total
  * is explained rather than shown as an empty chart.
  */
-type SearchParams = { enrolment?: string };
+type SearchParams = { child?: string; enrolment?: string };
 
 export default async function PortalMasteryPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
@@ -27,7 +27,7 @@ export default async function PortalMasteryPage({ searchParams }: { searchParams
     .eq('status', 'active')
     .eq('is_current', true);
   const children = (enrolments ?? []).map((e) => ({ id: e.id, studentId: e.student_id, name: (Array.isArray(e.student) ? e.student[0] : e.student)?.name_en ?? '' }));
-  const child = pickChild(children, { asked: params.enrolment, askedId: (c) => c.id, remembered: await rememberedChildId(), studentId: (c) => c.studentId });
+  const child = pickChildFromAddress(children, params, { studentId: (c) => c.studentId, enrolmentId: (c) => c.id }, await rememberedChildId());
   const { data } = child ? await supabase.rpc('fn_topic_mastery_sheet', { p_enrolment_id: child.id }) : { data: null };
   const sheet = data as unknown as MasterySheet | null;
 
@@ -48,7 +48,7 @@ export default async function PortalMasteryPage({ searchParams }: { searchParams
           {children.map((c) => (
             <Link
               key={c.id}
-              href={`/portal/results/mastery?enrolment=${c.id}`}
+              href={childHref('/portal/results/mastery', c.studentId)}
               className={`rounded-full border px-3 py-1 text-sm ${c.id === child?.id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}
             >
               {c.name}

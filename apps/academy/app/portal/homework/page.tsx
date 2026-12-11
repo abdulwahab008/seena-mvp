@@ -1,5 +1,5 @@
 import { NoChild } from '../no-child';
-import { pickChild } from '@/lib/portal/children';
+import { childHref, pickChildFromAddress } from '@/lib/portal/children';
 import { rememberedChildId } from '@/lib/portal/children-server';
 import { RememberChild } from '@/components/portal/remember-child';
 import Link from '@/components/app-link';
@@ -44,14 +44,13 @@ export default async function PortalHomeworkPage({ searchParams }: { searchParam
     .filter((c): c is Child => !!c);
 
   // The child the address names, else the one chosen last on any portal page, else the first.
-  // The address names the child as well as the section: two children of one family can sit in the
-  // same section, and the section alone could not say which of them was tapped.
-  const selectedChild = pickChild(children, {
-    asked: childParam ?? sectionParam,
-    askedId: (c) => (childParam ? c.studentId : c.sectionId),
-    remembered: await rememberedChildId(),
-    studentId: (c) => c.studentId,
-  });
+  // Links name the student; an older link that named only the section still opens a child of it.
+  const selectedChild = pickChildFromAddress(
+    children,
+    { child: childParam, section: sectionParam },
+    { studentId: (c) => c.studentId, sectionId: (c) => c.sectionId },
+    await rememberedChildId(),
+  );
   const selectedSectionId = selectedChild?.sectionId;
 
   const { data: feedRows } = selectedSectionId
@@ -91,7 +90,7 @@ export default async function PortalHomeworkPage({ searchParams }: { searchParam
               {children.map((c) => (
                 <Link
                   key={c.studentId}
-                  href={`/portal/homework?section=${c.sectionId}&child=${c.studentId}`}
+                  href={childHref('/portal/homework', c.studentId)}
                   data-testid={`homework-child-${c.studentName}`}
                   className={`rounded-full border px-3 py-1 text-sm ${
                     c.studentId === selectedChild?.studentId ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'

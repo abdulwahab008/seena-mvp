@@ -1,5 +1,5 @@
 import Link from '@/components/app-link';
-import { pickChild } from '@/lib/portal/children';
+import { pickChildFromAddress } from '@/lib/portal/children';
 import { rememberedChildId } from '@/lib/portal/children-server';
 import { RememberChild } from '@/components/portal/remember-child';
 import { supabaseServer } from '@/lib/supabase/server';
@@ -26,7 +26,7 @@ export default async function PortalPtmPage({ searchParams }: { searchParams: Pr
     const s = Array.isArray(e.student) ? e.student[0] : e.student;
     return { id: e.student_id, name: s?.name_en ?? '' };
   });
-  const child = pickChild(children, { asked: sp.child, askedId: (c) => c.id, remembered: await rememberedChildId(), studentId: (c) => c.id });
+  const child = pickChildFromAddress(children, sp, { studentId: (c) => c.id }, await rememberedChildId());
   const event = (events ?? []).find((e) => e.id === sp.event) ?? events?.[0];
 
   let slots: PtmSlot[] = [];

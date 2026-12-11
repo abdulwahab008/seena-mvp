@@ -27,7 +27,7 @@ import { getLang } from '@/lib/i18n/server';
 import { t } from '@/lib/i18n/messages';
 import { PORTAL_GROUPS, PORTAL_PAGES, portalPagesFor } from '@/lib/portal/pages';
 import { schoolFeatureState } from '@/lib/features-server';
-import { pickChild } from '@/lib/portal/children';
+import { childHref, pickChildFromAddress } from '@/lib/portal/children';
 import { rememberedChildId } from '@/lib/portal/children-server';
 import { RememberChild } from '@/components/portal/remember-child';
 import { cn } from '@/lib/utils';
@@ -83,7 +83,7 @@ export default async function PortalHomePage({ searchParams }: { searchParams: P
       return [{ studentId: student.id, name: lang === 'ur' && student.name_ur ? student.name_ur : student.name_en, classLabel: `${level?.name_en ?? ''} ${section.name}`.trim() }];
     })
     .sort((a, b) => a.name.localeCompare(b.name));
-  const child = pickChild(children, { asked, askedId: (c) => c.studentId, remembered, studentId: (c) => c.studentId });
+  const child = pickChildFromAddress(children, { child: asked }, { studentId: (c) => c.studentId }, remembered);
 
   return (
     <div className="space-y-6" data-testid="portal-home">
@@ -104,7 +104,7 @@ export default async function PortalHomePage({ searchParams }: { searchParams: P
               return (
                 <Link
                   key={c.studentId}
-                  href={`/portal/home?child=${c.studentId}`}
+                  href={childHref('/portal/home', c.studentId)}
                   aria-current={chosen ? 'true' : undefined}
                   data-testid="home-child"
                   className={cn('flex min-h-14 items-center gap-3 rounded-lg border p-3', chosen ? 'border-primary bg-primary-muted' : 'hover:bg-muted')}

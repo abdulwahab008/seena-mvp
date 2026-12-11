@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PORTAL_CHILD_COOKIE, childCookie, isChildId, pickChild, splitLinked } from './children';
+import { PORTAL_CHILD_COOKIE, childCookie, childHref, isChildId, pickChild, pickChildFromAddress, splitLinked } from './children';
 
 const A = '11111111-1111-4111-8111-111111111111';
 const B = '22222222-2222-4222-8222-222222222222';
@@ -59,6 +59,65 @@ describe('pickChild', () => {
   it('ignores a remembered value that is not a plain id', () => {
     expect(pickChild(kids, { ...byEnrolment, remembered: `${B}; Path=/` })?.studentId).toBe(A);
     expect(pickChild(kids, { ...byEnrolment, remembered: '<script>' })?.studentId).toBe(A);
+  });
+});
+
+describe('pickChildFromAddress', () => {
+  const ids = {
+    studentId: (c: (typeof kids)[number]) => c.studentId,
+    enrolmentId: (c: (typeof kids)[number]) => c.enrolmentId,
+    sectionId: (c: (typeof kids)[number]) => c.sectionId,
+  };
+
+  it('reads the one name every link uses', () => {
+    expect(pickChildFromAddress(kids, { child: B }, ids)?.studentId).toBe(B);
+    expect(pickChildFromAddress(kids, { child: B }, ids, A)?.studentId).toBe(B);
+  });
+
+  it('still opens the right child from a link that named the enrolment or the section', () => {
+    expect(pickChildFromAddress(kids, { enrolment: 'enr-b' }, ids)?.studentId).toBe(B);
+    expect(pickChildFromAddress(kids, { section: 'sec-b' }, ids)?.studentId).toBe(B);
+  });
+
+  it('prefers the student when a link carries more than one name', () => {
+    expect(pickChildFromAddress(kids, { child: A, enrolment: 'enr-b', section: 'sec-b' }, ids)?.studentId).toBe(A);
+  });
+
+  it('falls back to the older name when the student named is not one of theirs', () => {
+    expect(pickChildFromAddress(kids, { child: OTHER, enrolment: 'enr-b' }, ids)?.studentId).toBe(B);
+  });
+
+  it('tells siblings in one section apart by the child chosen last', () => {
+    const twins = [
+      { studentId: A, enrolmentId: 'enr-a', sectionId: 'sec-x' },
+      { studentId: B, enrolmentId: 'enr-b', sectionId: 'sec-x' },
+    ];
+    expect(pickChildFromAddress(twins, { section: 'sec-x' }, ids, B)?.studentId).toBe(B);
+    expect(pickChildFromAddress(twins, { section: 'sec-x' }, ids)?.studentId).toBe(A);
+  });
+
+  it('opens the child chosen last, then the first, when the address names nobody of theirs', () => {
+    expect(pickChildFromAddress(kids, {}, ids, B)?.studentId).toBe(B);
+    expect(pickChildFromAddress(kids, { child: OTHER, enrolment: 'enr-of-someone-else' }, ids, B)?.studentId).toBe(B);
+    expect(pickChildFromAddress(kids, { child: OTHER }, ids)?.studentId).toBe(A);
+    expect(pickChildFromAddress([], { child: A }, ids, A)).toBeUndefined();
+  });
+
+  it('ignores a name the page does not use', () => {
+    // A page that never named the section is not opened by one.
+    expect(pickChildFromAddress(kids, { section: 'sec-b' }, { studentId: ids.studentId })?.studentId).toBe(A);
+  });
+});
+
+describe('childHref', () => {
+  it('names the child, then whatever else the page takes', () => {
+    expect(childHref('/portal/fees', A)).toBe(`/portal/fees?child=${A}`);
+    expect(childHref('/portal/attendance', A, { month: '2026-12' })).toBe(`/portal/attendance?child=${A}&month=2026-12`);
+  });
+
+  it('leaves out what is missing', () => {
+    expect(childHref('/portal/datesheet', undefined)).toBe('/portal/datesheet');
+    expect(childHref('/portal/results', A, { term: undefined })).toBe(`/portal/results?child=${A}`);
   });
 });
 

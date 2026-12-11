@@ -1,5 +1,5 @@
 import { NoChild } from '../no-child';
-import { pickChild } from '@/lib/portal/children';
+import { childHref, pickChildFromAddress } from '@/lib/portal/children';
 import { rememberedChildId } from '@/lib/portal/children-server';
 import { RememberChild } from '@/components/portal/remember-child';
 import Link from '@/components/app-link';
@@ -22,6 +22,8 @@ export const generateMetadata = portalTitle('nav.fees');
  */
 
 type SearchParams = {
+  child?: string;
+  /** The name older links used; still read. */
   enrolment?: string;
 };
 
@@ -115,7 +117,7 @@ export default async function PortalFeesPage({
     })
     .filter((c): c is Child => !!c);
 
-  const child = pickChild(children, { asked: params.enrolment, askedId: (c) => c.enrolmentId, remembered: await rememberedChildId(), studentId: (c) => c.studentId });
+  const child = pickChildFromAddress(children, params, { studentId: (c) => c.studentId, enrolmentId: (c) => c.enrolmentId }, await rememberedChildId());
 
   // 2. Fetch challans for the selected child
   const dues = new Map<string, { balance: number; lateFee: number; total: number; earlier: number; payNow: number; underReconciliation: boolean; gateways: string[] }>();
@@ -239,7 +241,7 @@ export default async function PortalFeesPage({
               {children.map((c) => (
                 <Link
                   key={c.enrolmentId}
-                  href={`/portal/fees?enrolment=${c.enrolmentId}`}
+                  href={childHref('/portal/fees', c.studentId)}
                   data-testid={`fees-child-${c.studentName}`}
                   className={`rounded-full border px-3 py-1 text-sm transition-colors ${
                     c.enrolmentId === child?.enrolmentId

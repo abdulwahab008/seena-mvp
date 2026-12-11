@@ -5,6 +5,9 @@ import { todayPk } from '@/lib/dates';
 import { getLang } from '@/lib/i18n/server';
 import { t } from '@/lib/i18n/messages';
 import { portalTitle } from '@/lib/portal/page-title';
+import { pickChildFromAddress } from '@/lib/portal/children';
+import { rememberedChildId } from '@/lib/portal/children-server';
+import { RememberChild } from '@/components/portal/remember-child';
 
 export const generateMetadata = portalTitle('nav.consent');
 
@@ -20,7 +23,9 @@ export default async function PortalConsentPage({ searchParams }: { searchParams
   // signed-in guardian's own children.
   const { data: studentRows } = await supabase.from('student').select('id, name_en').eq('status', 'active').order('name_en');
   const children = studentRows ?? [];
-  const selectedId = childParam ?? children[0]?.id;
+  // The child the address names, else the one chosen last on any portal page, else the first.
+  // Matched against the parent's own children, so an id that is not theirs opens their own child.
+  const selectedId = pickChildFromAddress(children, { child: childParam }, { studentId: (c) => c.id }, await rememberedChildId())?.id;
 
   // Which guardian row is this login? record_consent() re-checks it, but the
   // form needs the id to submit and the parent has exactly one.
@@ -77,6 +82,7 @@ export default async function PortalConsentPage({ searchParams }: { searchParams
         </p>
       </div>
 
+      <RememberChild studentId={selectedId} />
       {children.length === 0 || !guardianRow ? (
         <NoChild testId="portal-consent-empty" />
       ) : (

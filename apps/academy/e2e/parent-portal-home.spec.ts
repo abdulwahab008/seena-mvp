@@ -71,18 +71,18 @@ test('a parent of two lands on a home screen that fits a phone, and the chosen c
     expect(box).toBeGreaterThanOrEqual(40);
   }
 
-  // 3. Choosing the second child here is remembered on pages that name the child in three different ways.
+  // 3. Choosing the second child here is remembered on every page that shows one child.
   await page.getByTestId('home-child').filter({ hasText: second.name }).click();
   await expect(page.getByTestId('home-showing')).toContainText(second.name);
 
-  await page.goto('/portal/fees'); // names the enrolment
+  await page.goto('/portal/fees');
   await expect(page.getByTestId(`challan-card-${challanOf(second)}`)).toBeVisible();
   await expect(page.getByTestId(`challan-card-${challanOf(first)}`)).toHaveCount(0);
 
-  await page.goto('/portal/attendance'); // names the enrolment
+  await page.goto('/portal/attendance');
   await expect(page.getByTestId(`attendance-child-${second.name}`)).toHaveClass(/bg-primary/);
 
-  await page.goto('/portal/homework'); // names the section, which these two share
+  await page.goto('/portal/homework');
   await expect(page.getByTestId(`homework-child-${second.name}`)).toHaveClass(/bg-primary/);
   await expect(page.getByTestId(`homework-child-${first.name}`)).not.toHaveClass(/bg-primary/);
 
@@ -104,6 +104,28 @@ test('a parent of two lands on a home screen that fits a phone, and the chosen c
   // 6. An address naming somebody else's child opens the parent's own child, never the other one.
   await page.goto(`/portal/home?child=${randomUUID()}`);
   await expect(page.getByTestId('home-child')).toHaveCount(2);
+
+  // 7. Every page names the child the same way in its address: ?child=<the student>.
+  for (const [path, testId] of [
+    ['/portal/fees', `fees-child-${second.name}`],
+    ['/portal/attendance', `attendance-child-${second.name}`],
+    ['/portal/homework', `homework-child-${second.name}`],
+    ['/portal/timetable', `timetable-child-${second.name}`],
+    ['/portal/results', `results-child-${second.name}`],
+  ] as const) {
+    await page.goto(path);
+    const href = await page.getByTestId(testId).getAttribute('href');
+    expect(href, path).toContain(`child=${second.studentId}`);
+    expect(href, path).not.toMatch(/enrolment=|section=/);
+  }
+
+  // 8. A link made before this, which named the enrolment, still opens that child (the other
+  //    one was chosen last, so it is the address that decides).
+  await page.goto(`/portal/fees?child=${first.studentId}`);
+  await expect(page.getByTestId(`challan-card-${challanOf(first)}`)).toBeVisible();
+  await page.goto(`/portal/fees?enrolment=${second.enrolmentId}`);
+  await expect(page.getByTestId(`challan-card-${challanOf(second)}`)).toBeVisible();
+  await expect(page.getByTestId(`challan-card-${challanOf(first)}`)).toHaveCount(0);
   await phone.close();
 });
 

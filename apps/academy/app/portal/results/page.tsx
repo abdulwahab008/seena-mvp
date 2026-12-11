@@ -1,5 +1,5 @@
 import { NoChild } from '../no-child';
-import { pickChild } from '@/lib/portal/children';
+import { childHref, pickChildFromAddress } from '@/lib/portal/children';
 import { rememberedChildId } from '@/lib/portal/children-server';
 import { RememberChild } from '@/components/portal/remember-child';
 import Link from '@/components/app-link';
@@ -25,7 +25,7 @@ export const generateMetadata = portalTitle('nav.results');
  * unchanged — a parent with two children picks between them the same way on
  * every portal screen.
  */
-type SearchParams = { enrolment?: string; term?: string };
+type SearchParams = { child?: string; enrolment?: string; term?: string };
 
 type Child = { enrolmentId: string; studentId: string; studentName: string; sectionLabel: string };
 
@@ -74,7 +74,7 @@ export default async function PortalResultsPage({ searchParams }: { searchParams
     })
     .filter((c): c is Child => !!c);
 
-  const child = pickChild(children, { asked: params.enrolment, askedId: (c) => c.enrolmentId, remembered: await rememberedChildId(), studentId: (c) => c.studentId });
+  const child = pickChildFromAddress(children, params, { studentId: (c) => c.studentId, enrolmentId: (c) => c.enrolmentId }, await rememberedChildId());
 
   const { data } = child
     ? await supabase.rpc('fn_portal_term_result', {
@@ -118,7 +118,7 @@ export default async function PortalResultsPage({ searchParams }: { searchParams
               {children.map((c) => (
                 <Link
                   key={c.enrolmentId}
-                  href={`/portal/results?enrolment=${c.enrolmentId}`}
+                  href={childHref('/portal/results', c.studentId)}
                   data-testid={`results-child-${c.studentName}`}
                   className={`rounded-full border px-3 py-1 text-sm ${
                     c.enrolmentId === child?.enrolmentId ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'
@@ -135,7 +135,7 @@ export default async function PortalResultsPage({ searchParams }: { searchParams
               {termRows.map((term) => (
                 <Link
                   key={term.exam_term_id}
-                  href={`/portal/results?enrolment=${child.enrolmentId}&term=${term.exam_term_id}`}
+                  href={childHref('/portal/results', child.studentId, { term: term.exam_term_id })}
                   className={`rounded-full border px-3 py-1 text-sm ${
                     term.exam_term_id === result?.exam_term_id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'
                   }`}

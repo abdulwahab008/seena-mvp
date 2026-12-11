@@ -1,5 +1,5 @@
 import { NoChild } from '../no-child';
-import { pickChild } from '@/lib/portal/children';
+import { childHref, pickChildFromAddress } from '@/lib/portal/children';
 import { rememberedChildId } from '@/lib/portal/children-server';
 import { RememberChild } from '@/components/portal/remember-child';
 import Link from '@/components/app-link';
@@ -17,7 +17,7 @@ export const generateMetadata = portalTitle('nav.datesheet');
  * older screenshot can see what was published when. A datesheet still in draft
  * is not listed: fn_portal_datesheet() answers has_datesheet = false.
  */
-type SearchParams = { enrolment?: string; datesheet?: string; version?: string };
+type SearchParams = { child?: string; enrolment?: string; datesheet?: string; version?: string };
 
 type PortalRow = {
   subject_name_en: string;
@@ -70,7 +70,7 @@ export default async function PortalDatesheetPage({ searchParams }: { searchPara
       return { enrolmentId: e.id, studentId: student.id, studentName: student.name_en, sectionLabel: `${level?.name_en ?? ''} · ${section.name}` };
     })
     .filter((c): c is { enrolmentId: string; studentId: string; studentName: string; sectionLabel: string } => !!c);
-  const child = pickChild(children, { asked: params.enrolment, askedId: (c) => c.enrolmentId, remembered: await rememberedChildId(), studentId: (c) => c.studentId });
+  const child = pickChildFromAddress(children, params, { studentId: (c) => c.studentId, enrolmentId: (c) => c.enrolmentId }, await rememberedChildId());
 
   const { data } = child
     ? await supabase.rpc('fn_portal_datesheet', {
@@ -80,7 +80,7 @@ export default async function PortalDatesheetPage({ searchParams }: { searchPara
       })
     : { data: null };
   const sheet = data as unknown as PortalDatesheet | null;
-  const base = child ? `/portal/datesheet?enrolment=${child.enrolmentId}` : '/portal/datesheet';
+  const base = childHref('/portal/datesheet', child?.studentId);
 
   return (
     <div className="space-y-6">
@@ -99,7 +99,7 @@ export default async function PortalDatesheetPage({ searchParams }: { searchPara
               {children.map((c) => (
                 <Link
                   key={c.enrolmentId}
-                  href={`/portal/datesheet?enrolment=${c.enrolmentId}`}
+                  href={childHref('/portal/datesheet', c.studentId)}
                   className={`rounded-full border px-3 py-1 text-sm ${c.enrolmentId === child?.enrolmentId ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}
                 >
                   {t(lang, 'common.childWithClass', { name: c.studentName, class: c.sectionLabel })}
