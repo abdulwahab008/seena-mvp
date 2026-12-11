@@ -19,7 +19,7 @@ describe('dispatchOutbox', () => {
       record,
       requeue,
     });
-    expect(summary).toEqual({ claimed: 4, sent: 1, failed: 1, retrying: 1, noProvider: 1 });
+    expect(summary).toEqual({ claimed: 4, sent: 1, failed: 1, retrying: 1, noProvider: 1, fellBack: 0 });
     expect(requeue).toHaveBeenCalledWith('busy', 5);
     expect(transportFor).toHaveBeenCalledTimes(2);
     expect(record).toHaveBeenCalledWith('nogw', null, expect.objectContaining({ errorCode: 'NO_PROVIDER' }));
@@ -38,7 +38,7 @@ describe('a provider that does not answer', () => {
       100,
       20,
     );
-    expect(summary).toEqual({ claimed: 2, sent: 1, failed: 0, retrying: 1, noProvider: 0 });
+    expect(summary).toEqual({ claimed: 2, sent: 1, failed: 0, retrying: 1, noProvider: 0, fellBack: 0 });
     expect(record).toHaveBeenCalledWith('hangs', 'prov', expect.objectContaining({ ok: false, transient: true, errorCode: 'SEND_TIMEOUT' }));
     expect(requeue).toHaveBeenCalledWith('hangs', 5);
     expect(record).toHaveBeenCalledWith('after', 'prov', expect.objectContaining({ ok: true }));
@@ -89,5 +89,95 @@ describe('drainOutbox', () => {
     expect(summary.drained).toBe(false);
     expect(summary.claimed).toBe(100);
     expect(summary.batches).toBe(2);
+  });
+});
+
+// Audit COMM-03: a send that fails for good goes to the school's next backup channel.
+describe('a send that fails for good', () => {
+  const sending = (result: 'ok' | 'refused' | 'busy') => ({
+    name: 'x',
+    send: vi.fn(async () =>
+      result === 'ok'
+        ? { ok: true as const, providerMsgId: 'p' }
+        : { ok: false as const, transient: result === 'busy', errorCode: result === 'busy' ? 'HTTP_503' : 'INVALID_NUMBER', errorText: result },
+    ),
+  });
+
+  it('moves a message with no provider for its channel to a channel the school can send on', async () => {
+    const fallBack = vi.fn(async () => true);
+    const record = vi.fn(async () => {});
+    const summary = await dispatchOutbox({
+      claim: async () => [msg('slip', { channel: 'whatsapp' })],
+      // This school has an SMS gateway and nothing else.
+      transportFor: async (_tenant, channel) => (channel === 'sms' ? { transport: sending('ok'), providerId: 'gw' } : null),
+      record,
+      requeue: async () => {},
+      fallBack,
+    });
+    expect(record).toHaveBeenCalledWith('slip', null, expect.objectContaining({ errorCode: 'NO_PROVIDER' }));
+    expect(fallBack).toHaveBeenCalledWith('slip', ['sms']);
+    expect(summary).toEqual({ claimed: 1, sent: 0, failed: 0, retrying: 0, noProvider: 1, fellBack: 1 });
+  });
+
+  it('moves a refused message, and one that was busy three times, but not one that still has tries left', async () => {
+    const fallBack = vi.fn(async (_id: string, _available: OutboxMessage['channel'][]) => true);
+    const requeue = vi.fn(async () => {});
+    const summary = await dispatchOutbox({
+      claim: async () => [msg('refused'), msg('tired', { attempts: 2, tenant_id: 't2' }), msg('fresh', { tenant_id: 't2' })],
+      transportFor: async (tenant, channel) => {
+        if (channel === 'email') return { transport: sending('ok'), providerId: null };
+        if (channel === 'sms') return { transport: sending(tenant === 't1' ? 'refused' : 'busy'), providerId: 'gw' };
+        return null;
+      },
+      record: async () => {},
+      requeue,
+      fallBack,
+    });
+    expect(fallBack.mock.calls.map(([id]) => id)).toEqual(['refused', 'tired']);
+    expect(requeue).toHaveBeenCalledWith('fresh', 5);
+    expect(summary).toEqual({ claimed: 3, sent: 0, failed: 0, retrying: 1, noProvider: 0, fellBack: 2 });
+  });
+
+  it('stays failed when the school has no other channel, or the database finds none left', async () => {
+    const none = vi.fn(async () => true);
+    const onlySms = await dispatchOutbox({
+      claim: async () => [msg('refused')],
+      transportFor: async (_tenant, channel) => (channel === 'sms' ? { transport: sending('refused'), providerId: 'gw' } : null),
+      record: async () => {},
+      requeue: async () => {},
+      fallBack: none,
+    });
+    expect(none).not.toHaveBeenCalled();
+    expect(onlySms).toMatchObject({ failed: 1, fellBack: 0 });
+
+    const chainUsedUp = await dispatchOutbox({
+      claim: async () => [msg('refused')],
+      transportFor: async (_tenant, channel) => ({ transport: sending(channel === 'sms' ? 'refused' : 'ok'), providerId: null }),
+      record: async () => {},
+      requeue: async () => {},
+      fallBack: async () => false,
+    });
+    expect(chainUsedUp).toMatchObject({ failed: 1, fellBack: 0 });
+  });
+
+  it('is sent on the backup channel in the same run, not left for the next one', async () => {
+    const queue: OutboxMessage[] = [msg('slip', { channel: 'whatsapp' })];
+    const sms = sending('ok');
+    const summary = await drainOutbox(
+      {
+        claim: async (limit) => queue.splice(0, limit),
+        transportFor: async (_tenant, channel) => (channel === 'sms' ? { transport: sms, providerId: 'gw' } : null),
+        record: async () => {},
+        requeue: async () => {},
+        // What the database does: the message goes back in the queue on the next channel.
+        fallBack: async (id) => {
+          queue.push(msg(id, { channel: 'sms' }));
+          return true;
+        },
+      },
+      { batchSize: 50 },
+    );
+    expect(sms.send).toHaveBeenCalledTimes(1);
+    expect(summary).toMatchObject({ claimed: 2, sent: 1, noProvider: 1, fellBack: 1, failed: 0, drained: true });
   });
 });

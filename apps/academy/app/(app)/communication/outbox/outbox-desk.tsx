@@ -152,8 +152,9 @@ export function OutboxDesk({
       const s = res.summary;
       const parts = [`${s.sent} sent`];
       if (s.retrying) parts.push(`${s.retrying} will be retried`);
+      if (s.fellBack) parts.push(`${s.fellBack} moved to a backup channel`);
       if (s.failed) parts.push(`${s.failed} failed`);
-      if (s.noProvider) parts.push(`${s.noProvider} had no gateway set up`);
+      if (s.noProvider) parts.push(`${s.noProvider} had no gateway set up for the first channel`);
       setDispatchNote(
         s.claimed === 0 ? 'Nothing was waiting to be sent.' : `${parts.join(', ')}.${s.drained ? '' : ' More are waiting and go out within a minute.'}`,
       );

@@ -52383,6 +52383,13 @@ export type Database = {
         Args: { p_error: string; p_job_id: string }
         Returns: undefined
       }
+      fall_back_after_failed_send: {
+        Args: {
+          p_available: Database['public']['Enums']['comm_channel'][]
+          p_message_id: string
+        }
+        Returns: Json
+      }
       family_fee_lookup: {
         Args: { p_query: string }
         Returns: {

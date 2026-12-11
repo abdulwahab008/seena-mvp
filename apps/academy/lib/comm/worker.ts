@@ -38,13 +38,19 @@ export async function runMessageWorker(opts: { budgetMs?: number; batchSize?: nu
         if (rows.length === 0) return [];
         const { data: attempts } = await db
           .from('message_attempt')
-          .select('message_id')
+          .select('message_id, channel, status')
           .in(
             'message_id',
             rows.map((r) => r.id),
           );
+        // Tries on the channel the message is on now: a message that moved to a backup channel
+        // gets its three tries there too, and a channel skipped for an opt-out is not a try.
+        const channelOf = new Map(rows.map((r) => [r.id, r.channel]));
         const count = new Map<string, number>();
-        for (const a of attempts ?? []) count.set(a.message_id, (count.get(a.message_id) ?? 0) + 1);
+        for (const a of attempts ?? []) {
+          if (a.status === 'skipped' || a.channel !== channelOf.get(a.message_id)) continue;
+          count.set(a.message_id, (count.get(a.message_id) ?? 0) + 1);
+        }
         return rows.map((r) => ({ ...r, attempts: count.get(r.id) ?? 0 }));
       },
       transportFor: async (tenantId, channel) => {
@@ -64,6 +70,15 @@ export async function runMessageWorker(opts: { budgetMs?: number; batchSize?: nu
           p_error_code: result.ok ? undefined : (result.errorCode ?? undefined),
           p_error_message: result.ok ? undefined : result.errorText,
         });
+      },
+      fallBack: async (messageId, available) => {
+        const { data, error } = await db.rpc('fall_back_after_failed_send', { p_message_id: messageId, p_available: available });
+        if (error) {
+          // The message stays "failed" with its own reason; the worker carries on.
+          console.error('[message-worker] could not move a failed message to a backup channel:', error.message);
+          return false;
+        }
+        return (data as { fell_back?: boolean } | null)?.fell_back === true;
       },
       requeue: async (messageId, delayMinutes) => {
         await db

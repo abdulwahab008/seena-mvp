@@ -57,12 +57,33 @@ slips).
 A channel with no provider set up fails with that reason, on the Outbox and on the Digests
 screen. Nothing is marked sent without a provider.
 
+## Backup channels
+
+A school's backup channels (Communication, Backup channels) say in what order to try the channels
+for each kind of message. With nothing set, the order is WhatsApp, then SMS. The order is used in
+three situations, and in all three the next channel is one that has not been tried for that
+message and that the recipient has not opted out of:
+
+| When | What moves the message |
+| --- | --- |
+| A delivery receipt says the message did not arrive | `apply_receipt`, when the receipt comes in |
+| No receipt came within the channel's waiting time | `escalate_timed_out_attempts`, on its schedule |
+| The send itself failed for good: the gateway refused it, the provider did not answer after three tries, or the school has no provider for that channel | The message worker calls `fall_back_after_failed_send` as soon as it gives up |
+
+For the third case the worker tells the database which channels this school can send on, because
+the provider keys are not all in the database, and the database also passes over a channel the
+recipient has no address for. So a fee slip queued for WhatsApp, in a school with an SMS gateway
+and no WhatsApp provider, goes out as an SMS in the same run, and is costed as an SMS. A message
+moved this way gets three tries on its new channel. When no channel is left the message stays
+"failed" with the reason from its last try, and the Outbox shows every try in order.
+
+A school that wants a message kind to stay on one channel sets a one-channel order for it on the
+Backup channels screen.
+
 `MESSAGE_TRANSPORT=dev` and `DIGEST_TRANSPORT=dev` swap in a development transport that
 accepts everything and sends nothing. They are for local work and tests, and both are refused
 on the live site.
 
 ## Not done yet
 
-- Falling back to the next channel when a send fails outright. The fallback chain is applied
-  only when a delivery receipt reports a failure.
 - Stopping non-urgent messages when the prepaid balance is empty (see above).
