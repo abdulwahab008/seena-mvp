@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label';
 import { saveVaccination } from './actions';
 import { vaccinationSchema, type VaccinationInput } from './schema';
 import { DatePicker } from '@/components/ui/date-picker';
+import { StudentGrInput } from '@/components/ui/student-gr-input';
 
 export function VaccinationForm() {
   const [pending, startTransition] = useTransition();
@@ -34,7 +35,7 @@ export function VaccinationForm() {
         <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-3" noValidate>
           <div className="space-y-1">
             <Label htmlFor="vx-gr">GR number</Label>
-            <Input id="vx-gr" {...register('grNumber')} />
+            <StudentGrInput id="vx-gr" {...register('grNumber')} />
             {errors.grNumber && <p className="text-sm text-destructive">{errors.grNumber.message}</p>}
           </div>
           <div className="space-y-1">

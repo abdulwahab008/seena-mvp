@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
+import { StudentGrInput } from '@/components/ui/student-gr-input';
 
 function useRun() {
   const router = useRouter();
@@ -119,7 +120,7 @@ export function MoveForm({ houses }: { houses: HouseOption[] }) {
     <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-4" noValidate>
       <div className="space-y-1">
         <Label htmlFor="moveGr">GR number</Label>
-        <Input id="moveGr" {...form.register('grNumber')} />
+        <StudentGrInput id="moveGr" {...form.register('grNumber')} />
         {form.formState.errors.grNumber && <p className="text-xs text-destructive">{form.formState.errors.grNumber.message}</p>}
       </div>
       <div className="space-y-1">
@@ -155,7 +156,7 @@ export function PointsForm() {
     <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-5" noValidate>
       <div className="space-y-1">
         <Label htmlFor="ptGr">GR number</Label>
-        <Input id="ptGr" {...form.register('grNumber')} />
+        <StudentGrInput id="ptGr" {...form.register('grNumber')} />
         {form.formState.errors.grNumber && <p className="text-xs text-destructive">{form.formState.errors.grNumber.message}</p>}
       </div>
       <div className="space-y-1">

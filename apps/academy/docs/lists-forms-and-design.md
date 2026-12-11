@@ -165,6 +165,43 @@ the same, and the open list has a search box on top:
   timetable export, staff qualifications, staff leave, and the two support-access lists.
 - Short fixed lists (a relationship, a decision, a guardian of one child) stay on `<Select>`.
 
+### A GR number box says whose number it is: `<StudentGrInput>`
+
+A form that asks staff for a student's GR number uses `<StudentGrInput>`
+(`components/ui/student-gr-input.tsx`) in place of `<Input>`. It is still a text box with a
+name, and the form still sends the GR number as typed, so the action does not change:
+
+```tsx
+<Label htmlFor="vx-gr">GR number</Label>
+<StudentGrInput id="vx-gr" {...register('grNumber')} />
+```
+
+In a `<SpecForm>` give the field `type: 'student'`:
+`{ name: 'grNumber', label: 'Student GR number', type: 'student' as const, required: true }`.
+
+- A moment after typing stops, the line under the box names the student and class ("Zara Qamar ·
+  Class 5 A", with "left" or another status when the student is not active), or says that no
+  student has that GR number. It uses the rule every one of these actions uses: an exact GR
+  number among students who are not deleted. So the line and the save agree.
+- When the text is not anyone's GR number, students whose GR number starts with it or whose
+  name contains it (from two letters) are listed under the box, up to eight. The arrows and Enter,
+  or a click, put that student's GR number in the box. Enter there chooses instead of sending the
+  form, because the text would only come back as "No student has that GR number". Escape closes
+  the list, not the dialog around it.
+- The lookup (`lib/students/gr-lookup-actions.ts`) reads with the signed-in person's own access,
+  so it finds only students that person can already see. It is not for the parent forms (claim a
+  child, link a child), where the GR number is proof and nothing may be named from it.
+- In a test, fill the box by its label as before. The line is `<data-testid or id>-who` when a
+  student is found and `-none` when not; a listed student is `-option-<GR number>`.
+- 18 boxes use it: withdrawal settlement, no-dues clearance and deposit, sponsorship, board
+  results, vaccinations, coaching enrolment, campus transfer, merge (both numbers), house move
+  and house points, transport allocation and waiting list, hostel allocation and transfer, mess
+  away periods and gate passes. The legal hold on Data retention keeps a plain box: it also accepts
+  a deleted student, which this lookup does not show.
+- Where a button sits at the bottom of the row beside such a box (`items-end`), give the
+  button's cell `pb-5` (or the button `mb-5`) so it lines up with the box and not with the line
+  under it.
+
 ### Dates
 
 `<DatePicker>` holds `2026-12-10`, which is what forms send and tests fill, and reads
@@ -218,7 +255,10 @@ own `bg-indigo-600` or `bg-blue-600`. Status colours come from the tokens (`succ
 - `.toLocaleString()` with no language;
 - money built by hand (`PKR {(x / 100).toLocaleString(…)}`);
 - a solid `bg-indigo-600` / `bg-blue-600` surface with white text;
-- a `<form method="get">` without `<AutoSubmit />` that is not on the short list of exceptions.
+- a `<form method="get">` without `<AutoSubmit />` that is not on the short list of exceptions;
+- a page that reads 100 rows or more with `.limit(n)` and has no `<LatestOnlyNote>`;
+- a GR number box on a staff screen that is a plain `<Input>` or a `SpecForm` field without
+  `type: 'student'`.
 
 ## Not done yet
 

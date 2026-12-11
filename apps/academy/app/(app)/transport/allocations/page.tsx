@@ -55,7 +55,7 @@ export default async function AllocationsPage({ searchParams }: { searchParams: 
   const stopOptions = stopRows.map((s) => ({ value: s.stop_id, label: `${s.route_code} · ${s.seq}. ${s.stop_name}${s.slab_code ? ` (${s.slab_code}, ${pkr(s.monthly_amount_paisa)})` : ''}` }));
   const canAllocate = ALLOCATORS.includes(role);
   const allocFields = (extra: 'allocate' | 'move') => [
-    { name: 'grNumber', label: 'Student GR number', required: true },
+    { name: 'grNumber', label: 'Student GR number', type: 'student' as const, required: true },
     { name: 'pickupStopId', label: 'Pickup stop', type: 'select' as const, required: true, options: stopOptions },
     { name: 'dropStopId', label: 'Drop stop (blank = same)', type: 'select' as const, options: stopOptions },
     { name: 'from', label: extra === 'move' ? 'Changes from' : 'Starts on', type: 'date' as const, required: true, defaultValue: today },
@@ -159,7 +159,7 @@ export default async function AllocationsPage({ searchParams }: { searchParams: 
               action={joinWaitlist}
               columns={3}
               fields={[
-                { name: 'grNumber', label: 'Student GR number', required: true },
+                { name: 'grNumber', label: 'Student GR number', type: 'student' as const, required: true },
                 { name: 'routeId', label: 'Route', type: 'select', required: true, options: routeRows.map((r) => ({ value: r.id, label: `${r.code} · ${r.name}` })) },
               ]}
             />

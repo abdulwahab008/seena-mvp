@@ -52,7 +52,7 @@ export default async function GatePassesPage({ searchParams }: { searchParams: P
             action={issuePass}
             columns={3}
             fields={[
-              { name: 'grNumber', label: 'Student GR number', required: true },
+              { name: 'grNumber', label: 'Student GR number', type: 'student' as const, required: true },
               { name: 'purpose', label: 'Purpose', required: true },
               { name: 'destination', label: 'Destination' },
               { name: 'departsAt', label: 'Leaves at', type: 'datetime-local', required: true },

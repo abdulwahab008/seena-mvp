@@ -5,11 +5,13 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/modal';
+import { StudentGrInput } from '@/components/ui/student-gr-input';
 
 export type SpecField = {
   name: string;
   label: string;
-  type?: 'text' | 'number' | 'date' | 'time' | 'datetime-local' | 'textarea' | 'select' | 'checkbox' | 'hidden';
+  /** 'student': a GR number box that names the student as the number is typed (StudentGrInput). */
+  type?: 'text' | 'number' | 'date' | 'time' | 'datetime-local' | 'textarea' | 'select' | 'checkbox' | 'hidden' | 'student';
   options?: { value: string; label: string }[];
   required?: boolean;
   placeholder?: string;
@@ -75,6 +77,16 @@ export function SpecForm({
         {fields.map((f) =>
           f.type === 'hidden' ? (
             <input key={f.name} type="hidden" name={f.name} defaultValue={f.defaultValue} />
+          ) : f.type === 'student' ? (
+            // Not wrapped in the label: the line under the box (whose GR number it is) would become
+            // part of the box's name.
+            <div key={f.name} className="space-y-1 text-sm">
+              <label htmlFor={`${testId}-${f.name}`} className="block text-muted-foreground">
+                {f.label}
+                {f.required ? ' *' : ''}
+              </label>
+              <StudentGrInput id={`${testId}-${f.name}`} name={f.name} defaultValue={f.defaultValue} placeholder={f.placeholder ?? 'GR number or name'} className="h-9 px-2" />
+            </div>
           ) : (
             <label key={f.name} className={`space-y-1 text-sm ${f.type === 'textarea' ? 'sm:col-span-full' : ''}`}>
               <span className="block text-muted-foreground">

@@ -20,6 +20,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useConfirm } from '@/components/use-confirm';
 import { DatePicker } from '@/components/ui/date-picker';
+import { StudentGrInput } from '@/components/ui/student-gr-input';
 
 const selectClass = 'h-10 w-full rounded-md border bg-background px-3 text-sm';
 type Result = { error: string | null };
@@ -48,9 +49,9 @@ export function StartClearanceForm() {
     <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-2" noValidate>
       <div className="space-y-1">
         <Label htmlFor="clearGr">GR number</Label>
-        <Input id="clearGr" className="w-40" {...form.register('grNumber')} />
+        <StudentGrInput id="clearGr" {...form.register('grNumber')} />
       </div>
-      <Button type="submit" disabled={pending} data-testid="start-clearance">
+      <Button type="submit" disabled={pending} data-testid="start-clearance" className="mb-5">
         Start clearance
       </Button>
       {(error || form.formState.errors.grNumber) && <p role="alert" className="w-full text-sm text-destructive">{error ?? form.formState.errors.grNumber?.message}</p>}
@@ -66,7 +67,7 @@ export function RecordDepositForm() {
     <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-3" noValidate>
       <div className="space-y-1">
         <Label htmlFor="depGr">GR number</Label>
-        <Input id="depGr" {...form.register('grNumber')} />
+        <StudentGrInput id="depGr" {...form.register('grNumber')} />
         {form.formState.errors.grNumber && <p className="text-xs text-destructive">{form.formState.errors.grNumber.message}</p>}
       </div>
       <div className="space-y-1">

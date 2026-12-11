@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
 import { formatPkr } from '@/lib/format-money';
+import { StudentGrInput } from '@/components/ui/student-gr-input';
 
 const pkr = (paisa: number) => formatPkr(paisa);
 const selectClass = 'h-10 w-full rounded-md border bg-background px-3 text-sm';
@@ -46,7 +47,7 @@ export function ProposeForm() {
     <form className="grid gap-4 sm:grid-cols-2" noValidate onSubmit={(e) => e.preventDefault()}>
       <div className="space-y-2">
         <Label htmlFor="grNumber">GR number</Label>
-        <Input id="grNumber" {...form.register('grNumber')} />
+        <StudentGrInput id="grNumber" {...form.register('grNumber')} />
         {form.formState.errors.grNumber && <p className="text-sm text-destructive">{form.formState.errors.grNumber.message}</p>}
       </div>
       <div className="space-y-2">

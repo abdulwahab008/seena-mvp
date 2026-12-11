@@ -124,7 +124,7 @@ export default async function MessPage({ searchParams }: { searchParams: Promise
             action={recordAway}
             columns={4}
             fields={[
-              { name: 'grNumber', label: 'Student GR number', required: true },
+              { name: 'grNumber', label: 'Student GR number', type: 'student' as const, required: true },
               { name: 'from', label: 'First day away', type: 'date', required: true },
               { name: 'to', label: 'Last day away', type: 'date', required: true },
               { name: 'reason', label: 'Reason' },

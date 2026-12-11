@@ -13,6 +13,7 @@ import { endEnrolment, enrolInBatch, postCoachingCharges, saveBatch } from './ac
 import { batchSchema, coachingEnrolSchema, postMonthSchema, type BatchInput, type CoachingEnrolInput, type PostMonthInput } from './schema';
 import { DatePicker } from '@/components/ui/date-picker';
 import { SelectFinder } from '@/components/ui/select-finder';
+import { StudentGrInput } from '@/components/ui/student-gr-input';
 
 const select = 'h-10 w-full rounded-md border bg-background px-3 text-sm';
 
@@ -115,7 +116,7 @@ export function CoachingEnrolForm({ batches }: { batches: Option[] }) {
     <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-4" noValidate data-testid="coaching-enrol-form">
       <div className="space-y-1">
         <Label htmlFor="ce-gr">GR number</Label>
-        <Input id="ce-gr" {...register('grNumber')} />
+        <StudentGrInput id="ce-gr" {...register('grNumber')} />
         {errors.grNumber && <p className="text-sm text-destructive">{errors.grNumber.message}</p>}
       </div>
       <div className="space-y-1">
@@ -135,7 +136,8 @@ export function CoachingEnrolForm({ batches }: { batches: Option[] }) {
         <Controller control={control} name="startsOn" render={({ field }) => <DatePicker id="ce-start" value={field.value ?? ''} onChange={field.onChange} onBlur={field.onBlur} />} />
         {errors.startsOn && <p className="text-sm text-destructive">{errors.startsOn.message}</p>}
       </div>
-      <div className="flex items-end">
+      {/* pb-5: the line under the GR box (whose number it is) sits below the row of boxes. */}
+      <div className="flex items-end pb-5">
         <Button type="submit" disabled={pending}>
           Enrol
         </Button>

@@ -97,4 +97,14 @@ describe('screens follow the house rules', () => {
       .map(({ name }) => name);
     expect(missing).toEqual([]);
   });
+
+  it('says whose GR number it is before a form is sent', () => {
+    // A box for a student's GR number is <StudentGrInput> (or type 'student' in a SpecForm), which
+    // names the student as the number is typed. A plain text box would let a mistyped number reach
+    // the save and come back as "No student has that GR number". Staff screens only: the parent
+    // forms (claim a child, link a child) ask for the number as proof and must never name anyone.
+    const staff = (_line: string, file: string) => file.startsWith('app/(app)/');
+    expect(hits(/<Input\b[^>]*register\('(grNumber|keepGr|removeGr)'/, staff)).toEqual([]);
+    expect(hits(/name: 'grNumber', label: '[^']*'(?![^}]*(type: 'student'|student: true))/, staff)).toEqual([]);
+  });
 });

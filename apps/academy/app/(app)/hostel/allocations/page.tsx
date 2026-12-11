@@ -52,7 +52,7 @@ export default async function HostelAllocationsPage({ searchParams }: { searchPa
             action={allocateBed.bind(null, campus.id)}
             columns={4}
             fields={[
-              { name: 'grNumber', label: 'Student GR number', required: true },
+              { name: 'grNumber', label: 'Student GR number', type: 'student' as const, required: true },
               { name: 'bedCode', label: 'Bed code', required: true, placeholder: 'IQ-105-B3' },
               { name: 'from', label: 'Starts on', type: 'date', required: true, defaultValue: today },
               { name: 'to', label: 'Last night (blank = open)', type: 'date' },
@@ -109,7 +109,7 @@ export default async function HostelAllocationsPage({ searchParams }: { searchPa
             action={transferBed.bind(null, campus.id)}
             columns={4}
             fields={[
-              { name: 'grNumber', label: 'Student GR number', required: true },
+              { name: 'grNumber', label: 'Student GR number', type: 'student' as const, required: true },
               { name: 'bedCode', label: 'New bed code', required: true, placeholder: 'IQ-210-B1' },
               { name: 'from', label: 'Moves on', type: 'date', required: true, defaultValue: today },
               { name: 'reason', label: 'Reason' },
