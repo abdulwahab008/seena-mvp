@@ -2,8 +2,8 @@ import { test, expect } from '@playwright/test';
 import { seedHrTenant, signInAs } from './support/hr-seed';
 import { todayPk } from './support/today';
 
-test('an accountant enters opening balances, closes the last financial year, and the closed year is locked', async ({ page }) => {
-  const { mkUser } = await seedHrTenant('ledger-close-e2e');
+test('an accountant enters opening balances, the owner closes the last financial year, and the closed year is locked', async ({ page }) => {
+  const { mkUser, owner } = await seedHrTenant('ledger-close-e2e');
   const accountant = await mkUser('acc', 'accountant');
   await signInAs(page, accountant.email);
 
@@ -33,6 +33,13 @@ test('an accountant enters opening balances, closes the last financial year, and
   await page.getByRole('button', { name: 'Post voucher' }).click();
   await expect(page.getByTestId('journal-entry').filter({ hasText: 'March fees' })).toBeVisible();
 
+  // The accountant keeps the books; closing them for good is the owner's step.
+  await page.goto('/accounts?tab=year');
+  await expect(page.getByTestId('close-owner-only')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Close year' })).toHaveCount(0);
+
+  await page.context().clearCookies();
+  await signInAs(page, owner.email);
   await page.goto('/accounts?tab=year');
   await expect(page.getByLabel('Year end')).toHaveValue(yearEnd);
   await page.getByRole('button', { name: 'Close year' }).click();

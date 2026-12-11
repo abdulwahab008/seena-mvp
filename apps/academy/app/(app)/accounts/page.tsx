@@ -16,6 +16,22 @@ export const dynamic = 'force-dynamic';
 
 const READERS = ['super_admin', 'owner', 'principal', 'accountant'];
 const WRITERS = ['super_admin', 'owner', 'accountant'];
+// Closing a year locks it for good, so the accountant who keeps the books does not also close them.
+const CLOSERS = ['super_admin', 'owner'];
+// The kinds of record the accounts are posted from, as ledger_reconciliation() names them.
+const SOURCE_LABEL: Record<string, string> = {
+  fee_payment: 'Fee payments',
+  admission_fee: 'Admission fees',
+  library_fine: 'Library fines',
+  shop_sale: 'Shop sales',
+  expense_voucher: 'Expense vouchers',
+  petty_cash: 'Petty cash',
+  payroll: 'Payroll runs',
+  payroll_payment: 'Salary payments',
+  staff_loan: 'Staff loans and advances',
+  loan_repayment: 'Loan repayments',
+  fee_payment_reversal: 'Fee payments taken back',
+};
 const TABS = [
   { id: 'journal', label: 'Vouchers' },
   { id: 'trial', label: 'Trial balance' },
@@ -71,7 +87,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
       {tab === 'trial' && <TrialTab asOf={asOf} />}
       {tab === 'income' && <IncomeTab from={from} to={to} />}
       {tab === 'balance' && <BalanceTab asOf={asOf} />}
-      {tab === 'year' && <YearTab canWrite={canWrite} accounts={(accounts ?? []).filter((a) => a.is_active)} />}
+      {tab === 'year' && <YearTab canWrite={canWrite} canClose={CLOSERS.includes(actor.role)} accounts={(accounts ?? []).filter((a) => a.is_active)} />}
       {tab === 'mapping' && <MappingTab canWrite={canWrite} accounts={(accounts ?? []).filter((a) => a.is_active)} />}
       {tab === 'chart' && (
         <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
@@ -360,24 +376,78 @@ async function MappingTab({ canWrite, accounts }: { canWrite: boolean; accounts:
   );
 }
 
-async function YearTab({ canWrite, accounts }: { canWrite: boolean; accounts: { id: string; code: string; name: string; type: string }[] }) {
+async function YearTab({ canWrite, canClose, accounts }: { canWrite: boolean; canClose: boolean; accounts: { id: string; code: string; name: string; type: string }[] }) {
   const supabase = await supabaseServer();
-  const [{ data: setting }, { count: openingCount }] = await Promise.all([
+  const [{ data: setting }, { count: openingCount }, { data: compared }] = await Promise.all([
     supabase.from('gl_setting').select('locked_through').maybeSingle(),
     supabase.from('journal_entry').select('id', { count: 'exact', head: true }).eq('source_kind', 'opening'),
+    supabase.rpc('ledger_reconciliation'),
   ]);
   const lastYearEnd = `${Number(fyStart(todayPk()).slice(0, 4))}-06-30`;
+  const rows = compared ?? [];
+  const missing = rows.reduce((n, r) => n + r.missing, 0);
   return (
     <div className="space-y-6">
       <p className="text-sm" data-testid="locked-through">
         {setting?.locked_through ? `Books are closed through ${formatDatePk(setting.locked_through)}.` : 'No year has been closed yet.'}
       </p>
+
+      <section className="space-y-2" aria-labelledby="compare-heading">
+        <h2 id="compare-heading" className="text-base font-semibold">Records compared with the accounts</h2>
+        <p className="text-sm text-muted-foreground">
+          Every payment, voucher, payroll run and sale should have an entry in the accounts. A record is left out when the account it posts to is missing or switched off, or when it was taken before the accounts were set up.
+        </p>
+        {rows.length === 0 ? (
+          <p className="text-sm text-muted-foreground">There are no records to compare yet.</p>
+        ) : (
+          <Table data-testid="ledger-compare">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Records</TableHead>
+                <TableHead className="text-right">Count</TableHead>
+                <TableHead className="text-right">Amount</TableHead>
+                <TableHead className="text-right">Not in the accounts</TableHead>
+                <TableHead className="text-right">Amount missing</TableHead>
+                <TableHead>Oldest</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((r) => (
+                <TableRow key={r.source} data-testid={`compare-${r.source}`}>
+                  <TableCell>{SOURCE_LABEL[r.source] ?? r.source}</TableCell>
+                  <TableCell className="text-right tabular-nums">{r.items}</TableCell>
+                  <TableCell className="text-right tabular-nums">{formatPkr(r.amount_paisa)}</TableCell>
+                  <TableCell className={cn('text-right tabular-nums', r.missing > 0 && 'font-semibold text-destructive')}>{r.missing}</TableCell>
+                  <TableCell className={cn('text-right tabular-nums', r.missing > 0 && 'font-semibold text-destructive')}>{r.missing > 0 ? formatPkr(r.missing_paisa) : '—'}</TableCell>
+                  <TableCell>{r.oldest_missing ? formatDatePk(r.oldest_missing) : '—'}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+        {missing > 0 ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="text-sm text-destructive" data-testid="compare-missing">
+              {missing} {missing === 1 ? 'record is' : 'records are'} not in the accounts.
+              {canWrite ? ' Post them, and if some stay on this list check that their account is active under Chart of accounts.' : ' Ask the accountant to post them.'}
+            </p>
+            {canWrite && <BackfillButton />}
+          </div>
+        ) : (
+          rows.length > 0 && <p className="text-sm text-muted-foreground" data-testid="compare-clean">Every record is in the accounts.</p>
+        )}
+      </section>
+
       {canWrite && (openingCount ?? 0) === 0 && (
         <OpeningBalancesForm
           accounts={accounts.filter((a) => ['asset', 'liability', 'equity'].includes(a.type) && a.code !== '3000').map((a) => ({ id: a.id, label: `${a.code} · ${a.name}` }))}
         />
       )}
-      {canWrite && <CloseYearForm defaultYearEnd={lastYearEnd} />}
+      {canClose ? (
+        <CloseYearForm defaultYearEnd={lastYearEnd} />
+      ) : (
+        canWrite && <p className="text-sm text-muted-foreground" data-testid="close-owner-only">The owner closes the financial year, once every record above is in the accounts.</p>
+      )}
     </div>
   );
 }

@@ -142,15 +142,24 @@ export async function postOpeningBalances(input: unknown): Promise<{ error: stri
   return { error: null };
 }
 
-export async function closeYear(yearEnd: string): Promise<{ error: string | null }> {
+export async function closeYear(yearEnd: string, acceptUnposted = false): Promise<{ error: string | null; unposted?: boolean }> {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(yearEnd)) return { error: 'Choose the last day of the year.' };
   // A year end is a month end (30 June for most schools); a mid-month close would lock half a month for good.
   const next = new Date(`${yearEnd}T00:00:00Z`);
   next.setUTCDate(next.getUTCDate() + 1);
   if (next.getUTCDate() !== 1) return { error: 'A financial year ends on the last day of a month, e.g. 30 June.' };
   const supabase = await supabaseServer();
-  const { error } = await supabase.rpc('close_financial_year', { p_year_end: yearEnd });
-  if (error) return { error: message(error.message) };
+  const { error } = await supabase.rpc('close_financial_year', { p_year_end: yearEnd, p_accept_unposted: acceptUnposted });
+  if (error) {
+    // The close first posts whatever was missing. What is still missing after that cannot be
+    // posted as things stand (an account is switched off, say), so the owner decides.
+    if (error.message.includes('UNPOSTED_ITEMS')) {
+      return { error: 'Some records up to this date are not in the accounts. See the comparison on this page.', unposted: true };
+    }
+    if (error.message.includes('FORBIDDEN')) return { error: 'Only the owner can close a financial year.' };
+    if (error.message.includes('DATE_INVALID')) return { error: 'A year can be closed only after its last day has passed.' };
+    return { error: message(error.message) };
+  }
   revalidatePath('/accounts');
   return { error: null };
 }

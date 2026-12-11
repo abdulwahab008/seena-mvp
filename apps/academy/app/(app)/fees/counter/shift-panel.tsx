@@ -33,6 +33,8 @@ export type OpenSession = {
   openingFloatPaisa: number;
   receiptCount: number;
   cashTotalPaisa: number;
+  /** The part of the cash total that is library fines taken during this shift. */
+  libraryFinePaisa: number;
   countersigned: boolean;
 };
 export type RecentSession = {
@@ -229,6 +231,7 @@ export function ShiftPanel({ counters, openSession, canManage = false }: { count
               </p>
               <p className="text-xs text-muted-foreground">
                 Started with {formatPkrCompact(openSession.openingFloatPaisa)} · {openSession.receiptCount} cash receipts, total {formatPkrCompact(openSession.cashTotalPaisa)}
+                {openSession.libraryFinePaisa > 0 && ` (library fines ${formatPkrCompact(openSession.libraryFinePaisa)})`}
               </p>
             </div>
             <CloseForm session={openSession} />

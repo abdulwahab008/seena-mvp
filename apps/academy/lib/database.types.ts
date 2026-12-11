@@ -20306,6 +20306,7 @@ export type Database = {
       inv_item: {
         Row: {
           active: boolean
+          avg_cost_paisa: number | null
           category: Database['public']['Enums']['inv_item_category']
           class_id: string | null
           created_at: string
@@ -20321,6 +20322,7 @@ export type Database = {
         }
         Insert: {
           active?: boolean
+          avg_cost_paisa?: number | null
           category: Database['public']['Enums']['inv_item_category']
           class_id?: string | null
           created_at?: string
@@ -20336,6 +20338,7 @@ export type Database = {
         }
         Update: {
           active?: boolean
+          avg_cost_paisa?: number | null
           category?: Database['public']['Enums']['inv_item_category']
           class_id?: string | null
           created_at?: string
@@ -22446,6 +22449,7 @@ export type Database = {
           amount: number
           borrower_id: string
           campus_id: string
+          counter_session_id: string | null
           created_at: string
           days_overdue: number
           id: string
@@ -22454,6 +22458,7 @@ export type Database = {
           settled_book_date: string | null
           settled_by: string | null
           settled_receipt_id: string | null
+          settlement_id: string | null
           status: Database['public']['Enums']['library_fine_status']
           tenant_id: string
           waive_reason: string | null
@@ -22466,6 +22471,7 @@ export type Database = {
           amount: number
           borrower_id: string
           campus_id: string
+          counter_session_id?: string | null
           created_at?: string
           days_overdue: number
           id?: string
@@ -22474,6 +22480,7 @@ export type Database = {
           settled_book_date?: string | null
           settled_by?: string | null
           settled_receipt_id?: string | null
+          settlement_id?: string | null
           status?: Database['public']['Enums']['library_fine_status']
           tenant_id: string
           waive_reason?: string | null
@@ -22486,6 +22493,7 @@ export type Database = {
           amount?: number
           borrower_id?: string
           campus_id?: string
+          counter_session_id?: string | null
           created_at?: string
           days_overdue?: number
           id?: string
@@ -22494,6 +22502,7 @@ export type Database = {
           settled_book_date?: string | null
           settled_by?: string | null
           settled_receipt_id?: string | null
+          settlement_id?: string | null
           status?: Database['public']['Enums']['library_fine_status']
           tenant_id?: string
           waive_reason?: string | null
@@ -22515,6 +22524,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: 'v_principal_today'
             referencedColumns: ['campus_id']
+          },
+          {
+            foreignKeyName: 'library_fine_counter_session_id_fkey'
+            columns: ['counter_session_id']
+            isOneToOne: false
+            referencedRelation: 'cash_counter_session'
+            referencedColumns: ['id']
           },
           {
             foreignKeyName: 'library_fine_loan_id_fkey'
@@ -48084,7 +48100,10 @@ export type Database = {
         Args: { p_denominations: Json; p_session_id: string }
         Returns: Json
       }
-      close_financial_year: { Args: { p_year_end: string }; Returns: string }
+      close_financial_year: {
+        Args: { p_accept_unposted?: boolean; p_year_end: string }
+        Returns: string
+      }
       close_front_desk_entry: {
         Args: { p_entry_id: string; p_note?: string }
         Returns: undefined
@@ -51191,6 +51210,17 @@ export type Database = {
       late_fee_for: {
         Args: { p_as_of?: string; p_challan_id: string }
         Returns: number
+      }
+      ledger_reconciliation: {
+        Args: { p_through?: string }
+        Returns: {
+          amount_paisa: number
+          items: number
+          missing: number
+          missing_paisa: number
+          oldest_missing: string
+          source: string
+        }[]
       }
       link_enrolment_promotion: {
         Args: { p_new_enrolment_id: string; p_old_enrolment_id: string }

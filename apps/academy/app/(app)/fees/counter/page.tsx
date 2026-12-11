@@ -36,7 +36,7 @@ export default async function CashCounterPage({ searchParams }: { searchParams: 
       .maybeSingle();
     if (mine) {
       const { data: totals } = await supabase.rpc('counter_session_totals', { p_session_id: mine.id });
-      const t = totals as { receipt_count: number; cash_total_paisa: number } | null;
+      const t = totals as { receipt_count: number; cash_total_paisa: number; library_fine_cash_paisa?: number } | null;
       openSession = {
         id: mine.id,
         counterName: mine.counter?.name ?? 'Counter',
@@ -44,6 +44,7 @@ export default async function CashCounterPage({ searchParams }: { searchParams: 
         openingFloatPaisa: mine.opening_float_paisa,
         receiptCount: t?.receipt_count ?? 0,
         cashTotalPaisa: t?.cash_total_paisa ?? 0,
+        libraryFinePaisa: t?.library_fine_cash_paisa ?? 0,
         countersigned: mine.countersigned_by !== null,
       };
     }
