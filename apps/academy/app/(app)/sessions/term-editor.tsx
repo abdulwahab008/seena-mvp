@@ -12,7 +12,15 @@ import { DatePicker } from '@/components/ui/date-picker';
 
 type ExistingTerm = { name: string; starts_on: string; ends_on: string; weightage: string | number };
 
-export function TermEditor({ sessionId, existingTerms }: { sessionId: string; existingTerms: ExistingTerm[] }) {
+export function TermEditor({
+  sessionId,
+  existingTerms,
+  onSaved,
+}: {
+  sessionId: string;
+  existingTerms: ExistingTerm[];
+  onSaved: () => void;
+}) {
   const [pending, startTransition] = useTransition();
   const defaultTerms =
     existingTerms.length > 0
@@ -33,7 +41,10 @@ export function TermEditor({ sessionId, existingTerms }: { sessionId: string; ex
     startTransition(async () => {
       const result = await saveTerms(sessionId, { error: null }, fd);
       if (result.error) toast.error(result.error);
-      else toast.success('Terms saved.');
+      else {
+        toast.success('Terms saved.');
+        onSaved();
+      }
     });
   });
 

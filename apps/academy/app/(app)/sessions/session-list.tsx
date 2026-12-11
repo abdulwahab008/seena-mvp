@@ -53,6 +53,17 @@ export function SessionList({ sessions }: { sessions: SessionRow[] }) {
                   {s.starts_on} → {s.ends_on} · {s.status}
                   {s.is_current && ' · current'}
                 </p>
+                {s.terms.length > 0 && (
+                  <ul className="mt-1 text-sm" data-testid={`session-terms-${s.name}`}>
+                    {[...s.terms]
+                      .sort((a, b) => a.starts_on.localeCompare(b.starts_on))
+                      .map((t) => (
+                        <li key={t.name}>
+                          {t.name}: {t.starts_on} → {t.ends_on} · {Number(t.weightage)}%
+                        </li>
+                      ))}
+                  </ul>
+                )}
               </div>
               <div className="flex gap-2">
                 {!s.is_current && (
@@ -67,7 +78,7 @@ export function SessionList({ sessions }: { sessions: SessionRow[] }) {
                   </Button>
                 )}
                 <Button variant="ghost" size="sm" onClick={() => setOpenTermsFor(openTermsFor === s.id ? null : s.id)}>
-                  {openTermsFor === s.id ? 'Hide terms' : 'Edit terms'}
+                  {openTermsFor === s.id ? 'Hide terms' : s.terms.length ? 'Edit terms' : 'Add terms'}
                 </Button>
               </div>
             </div>
@@ -95,7 +106,7 @@ export function SessionList({ sessions }: { sessions: SessionRow[] }) {
                 </div>
               </div>
             )}
-            {openTermsFor === s.id && <TermEditor sessionId={s.id} existingTerms={s.terms} />}
+            {openTermsFor === s.id && <TermEditor sessionId={s.id} existingTerms={s.terms} onSaved={() => setOpenTermsFor(null)} />}
           </CardContent>
         </Card>
       ))}
