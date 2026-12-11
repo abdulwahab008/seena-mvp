@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import {
   StaffLoanSummaryRow,
   createStaffLoan,
+  decideStaffLoan,
   recordLoanPayoff,
   ActionState,
 } from '../actions';
@@ -31,11 +32,17 @@ import { SelectFinder } from '@/components/ui/select-finder';
 interface Props {
   initialLoans: StaffLoanSummaryRow[];
   staffList: Array<{ id: string; name: string; code: string }>;
+  /** The owner decides loans that the accountant or HR manager entered. */
+  canDecide: boolean;
 }
 
-export function LoansDesk({ initialLoans, staffList }: Props) {
+export function LoansDesk({ initialLoans, staffList, canDecide }: Props) {
   const router = useRouter();
-  const loans = initialLoans;
+  const allLoans = initialLoans;
+  // Money has only left for a loan that was approved: the totals leave out the ones still waiting
+  // and the ones the owner said no to.
+  const loans = allLoans.filter((l) => l.status !== 'pending' && l.status !== 'rejected');
+  const waitingCount = allLoans.filter((l) => l.status === 'pending').length;
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [payoffModalOpen, setPayoffModalOpen] = useState(false);
   const [selectedLoan, setSelectedLoan] = useState<StaffLoanSummaryRow | null>(null);
@@ -58,8 +65,24 @@ export function LoansDesk({ initialLoans, staffList }: Props) {
       if (res.error) {
         toast.error(res.error);
       } else {
-        toast.success('Loan / Advance disbursed successfully.');
+        toast.success(res.waiting ? 'Sent to the owner for approval. Nothing is paid out or recovered until then.' : 'Loan / Advance disbursed successfully.');
         setCreateModalOpen(false);
+        router.refresh();
+      }
+    });
+  };
+
+  // Saying no needs a reason. It is typed into the row itself rather than a browser dialog.
+  const [rejectingId, setRejectingId] = useState<string | null>(null);
+  const [rejectNote, setRejectNote] = useState('');
+  const decide = (loan: StaffLoanSummaryRow, approve: boolean) => {
+    startTransition(async () => {
+      const res = await decideStaffLoan(loan.id, approve, approve ? undefined : rejectNote);
+      if (res.error) toast.error(res.error);
+      else {
+        toast.success(approve ? 'Approved. Recovery starts with payroll.' : 'Rejected. Nothing was paid out.');
+        setRejectingId(null);
+        setRejectNote('');
         router.refresh();
       }
     });
@@ -94,12 +117,18 @@ export function LoansDesk({ initialLoans, staffList }: Props) {
             Staff Loans & Salary Advances
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Manage principal disbursements, automated monthly payroll recovery installments, and payoffs.
+            Manage principal disbursements, automated monthly payroll recovery installments, and payoffs. A loan entered by the
+            accountant or HR manager is paid out and recovered only after the owner approves it.
           </p>
+          {waitingCount > 0 && (
+            <p className="mt-1 text-sm font-medium text-amber-700" data-testid="loans-waiting-count">
+              {waitingCount} waiting for the owner&apos;s approval.
+            </p>
+          )}
         </div>
         <Button onClick={() => setCreateModalOpen(true)} className="gap-2 shadow-sm">
           <Plus className="w-4 h-4" />
-          Disburse New Loan / Advance
+          {canDecide ? 'Disburse New Loan / Advance' : 'Request Loan / Advance'}
         </Button>
       </div>
 
@@ -159,15 +188,15 @@ export function LoansDesk({ initialLoans, staffList }: Props) {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 dark:divide-slate-800 text-sm">
-              {loans.length === 0 ? (
+              {allLoans.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="py-8 text-center text-slate-500 dark:text-slate-400">
                     No staff loans or advances recorded.
                   </td>
                 </tr>
               ) : (
-                loans.map((l) => (
-                  <tr key={l.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
+                allLoans.map((l) => (
+                  <tr key={l.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors" data-testid={`loan-row-${l.id}`}>
                     <td className="py-3.5 px-4">
                       <div>
                         <div className="font-semibold text-slate-900 dark:text-slate-100">{l.staff_name}</div>
@@ -207,11 +236,67 @@ export function LoansDesk({ initialLoans, staffList }: Props) {
                         <Badge variant="default" className="bg-emerald-600">
                           Active
                         </Badge>
+                      ) : l.status === 'pending' ? (
+                        <Badge variant="warning" data-testid={`loan-status-${l.id}`}>
+                          Waiting for the owner
+                        </Badge>
+                      ) : l.status === 'rejected' ? (
+                        <span title={l.decision_note ?? undefined}>
+                          <Badge variant="outline" className="text-slate-500 border-slate-300" data-testid={`loan-status-${l.id}`}>
+                            Rejected
+                          </Badge>
+                        </span>
                       ) : (
                         <Badge variant="default">{l.status}</Badge>
                       )}
                     </td>
                     <td className="py-3.5 px-4 text-right">
+                      {l.status === 'pending' && canDecide && rejectingId !== l.id && (
+                        <span className="inline-flex gap-2">
+                          <Button size="sm" className="h-8 text-xs" disabled={isPending} onClick={() => decide(l, true)} data-testid={`loan-approve-${l.id}`}>
+                            Approve
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-8 text-xs"
+                            disabled={isPending}
+                            onClick={() => {
+                              setRejectingId(l.id);
+                              setRejectNote('');
+                            }}
+                            data-testid={`loan-reject-${l.id}`}
+                          >
+                            Reject
+                          </Button>
+                        </span>
+                      )}
+                      {l.status === 'pending' && canDecide && rejectingId === l.id && (
+                        <span className="inline-flex flex-wrap items-center justify-end gap-2">
+                          <Input
+                            value={rejectNote}
+                            onChange={(e) => setRejectNote(e.target.value)}
+                            placeholder="Why not?"
+                            maxLength={300}
+                            className="h-8 w-44"
+                            aria-label="Reason for rejecting"
+                            data-testid={`loan-reject-note-${l.id}`}
+                          />
+                          <Button
+                            variant="destructive"
+                            size="sm"
+                            className="h-8 text-xs"
+                            disabled={isPending || rejectNote.trim().length < 5}
+                            onClick={() => decide(l, false)}
+                            data-testid={`loan-reject-confirm-${l.id}`}
+                          >
+                            Reject
+                          </Button>
+                          <Button variant="outline" size="sm" className="h-8 text-xs" disabled={isPending} onClick={() => setRejectingId(null)}>
+                            Cancel
+                          </Button>
+                        </span>
+                      )}
                       {l.status === 'active' && l.outstanding_paisa > 0 && (
                         <Button
                           variant="outline"
@@ -239,8 +324,12 @@ export function LoansDesk({ initialLoans, staffList }: Props) {
       <Modal
         open={createModalOpen}
         onClose={() => setCreateModalOpen(false)}
-        title="Disburse Staff Loan or Salary Advance"
-        description="Creates a recovery schedule that automatically deducts from monthly payroll generation."
+        title={canDecide ? 'Disburse Staff Loan or Salary Advance' : 'Request a Staff Loan or Salary Advance'}
+        description={
+          canDecide
+            ? 'Creates a recovery schedule that automatically deducts from monthly payroll generation.'
+            : 'The request goes to the owner. Nothing is paid out, posted to the accounts or deducted from salary until the owner approves it.'
+        }
       >
         <form onSubmit={handleCreateSubmit} className="space-y-4 pt-2">
           <div className="space-y-1.5">
@@ -332,7 +421,7 @@ export function LoansDesk({ initialLoans, staffList }: Props) {
               Cancel
             </Button>
             <Button type="submit" disabled={isPending}>
-              {isPending ? 'Processing...' : 'Disburse Facility'}
+              {isPending ? 'Processing...' : canDecide ? 'Disburse Facility' : 'Send for Approval'}
             </Button>
           </div>
         </form>

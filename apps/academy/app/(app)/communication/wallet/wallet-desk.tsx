@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { topUpWalletAction, checkCampaignCreditGuardAction } from './actions';
 import { formatDateTimePk, formatTimePk } from '@/lib/dates';
 import { formatPkr } from '@/lib/format-money';
+import { parseRupees } from '@/lib/money';
 
 interface RateCardItem {
   id: string;
@@ -77,8 +78,13 @@ export function WalletDesk({
 
   const handleTopUp = async (e: React.FormEvent) => {
     e.preventDefault();
-    const amount = parseFloat(topUpAmount);
-    if (!amount || amount <= 0) return;
+    // Read as rupees and paisa, digit by digit: "12abc" is refused, not read as 12 (audit FIN-19).
+    const topUpPaisa = parseRupees(topUpAmount);
+    if (topUpPaisa === null || topUpPaisa <= 0) {
+      setNotice({ text: 'Enter the amount in rupees, for example 5000 or 5000.50.', type: 'error' });
+      return;
+    }
+    const amount = topUpPaisa / 100;
 
     setIsSubmitting(true);
     setNotice(null);
@@ -91,7 +97,7 @@ export function WalletDesk({
           {
             id: 'temp-' + Date.now(),
             txn_type: 'top_up',
-            amount_paisa: Math.round(amount * 100),
+            amount_paisa: topUpPaisa,
             balance_after_paisa: newBalance,
             reference: topUpRef,
             created_at: new Date().toISOString(),

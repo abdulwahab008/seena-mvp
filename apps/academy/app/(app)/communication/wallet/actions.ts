@@ -87,7 +87,7 @@ export async function topUpWalletAction(amountPkr: number, reference: string = '
   if (!appUser?.tenant_id) return { success: false, error: 'Tenant context missing' };
 
   const paisa = Math.round(amountPkr * 100);
-  if (paisa <= 0) return { success: false, error: 'Top-up amount must be greater than zero' };
+  if (!Number.isSafeInteger(paisa) || paisa <= 0) return { success: false, error: 'Top-up amount must be greater than zero' };
 
   const { data, error } = await (supabase as any).rpc('top_up_comm_wallet', {
     p_tenant_id: appUser.tenant_id,

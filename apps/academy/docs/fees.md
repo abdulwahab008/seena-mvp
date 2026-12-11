@@ -85,6 +85,52 @@ thing. In one step (`reverse_payment`):
 A reversed payment is not counted as money received on the dashboard, the daily collection,
 the counter totals or the collection export, and it is not offered as an advance.
 
+## The date a payment is booked on
+
+A payment has one date, and it is the date the money is booked on in the ledger, the daily
+collection and the cash book (`app.fn_money_date`, used by `record_payment`, by a hand-written
+ledger entry, and by every reversal):
+
+- With no date, or today's, it is today. If today's cash book is already closed for the campus,
+  it is the next open day, the same rule counter sales and library fines follow. Nothing is ever
+  added to a day that has been signed off.
+- An earlier date is accepted only while that day is still open: a bank slip from three days ago
+  keeps its date when the cash book has not been closed that far. A date in a closed cash-book
+  day is refused (`DAY_CLOSED`), so is a date in a closed financial year (`PERIOD_LOCKED`) and a
+  date that has not come (`VALUE_DATE_IN_FUTURE`).
+- A line from a bank statement or a payment gateway carries the bank's own date. It is not
+  refused: it is booked on the first day that is still open.
+- A reversal made after the day was closed is dated on the next open day, so that day shows the
+  money going back out.
+
+The app's own screens send no date, so a cashier never chooses one. The rule matters for
+integrations and for anyone calling the database functions directly.
+
+## Writing off dues that will not be paid
+
+Fees, Defaulters, "Write off" asks for an amount and a reason.
+
+- The **owner's** write-off is applied at once: one `write_off` entry in the fee ledger, and the
+  student's open promises to pay are cancelled.
+- A **principal's** write-off is a request (`fee_bad_debt.status = 'pending'`). Nothing is
+  posted. A principal can ask only for a student of their own campus, and one request per
+  student can be waiting at a time.
+- The owner decides it on Fees, Commitments (card "Write-offs waiting for the owner") or from
+  the approvals inbox: approve, or reject with a reason. Approval checks again what is owed: if
+  the family has paid in the meantime and less is owed than was asked for, it is refused and a
+  new request for the smaller amount is needed.
+- Nobody approves their own request, and the accountant has no part in it.
+
+The bad-debt list and the dashboard figures count approved write-offs only.
+
+## Fee concessions: who can approve
+
+Each concession scheme names the role that approves its awards. Outside the owner, the person
+who asked for an award cannot be the one who approves it (`CONCESSION_SELF_APPROVAL`). Changing
+the value of an approved award sends it back for approval, and the person who changed it is
+then the one asking. Rejecting your own request stays possible: that is how a mistake is
+withdrawn. The owner, with nobody above them, can still approve their own.
+
 ## Known gap
 
 A payment is settled only against challans of the enrolment it was recorded on. Money paid

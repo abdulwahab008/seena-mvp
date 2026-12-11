@@ -28,6 +28,36 @@ instalment, the recovery row says so ("part of the instalment: the month's pay d
 of it"), the rest stays owed, and the next run tries again. A loan never shrinks by money nobody
 received.
 
+## Staff loans and advances: asked for, then approved
+
+A loan or salary advance entered by the accountant or the HR manager (Payroll, Loans, "Request
+Loan / Advance") is a request. It shows as "Waiting for the owner", and until the owner decides:
+
+- nothing is posted to the accounts,
+- payroll recovers nothing for it,
+- no repayment can be recorded against it.
+
+The owner approves or rejects it on the same screen or from the approvals inbox. Approval names
+the owner as approver, dates the payout no earlier than the day of approval, and is what posts
+the loan to the accounts (advances to staff against cash). A rejection needs a reason, which
+stays on the loan. A loan the owner enters is approved at once. Nobody approves a loan they
+entered themselves.
+
+HR and the accountant can enter loans only for staff of their own campus. Loans and repayments
+are written only by the database functions (`request_staff_loan`, `decide_staff_loan`,
+`record_loan_payoff`, payroll and the final settlement); the tables take no rows from the screen.
+
+A lump-sum repayment locks the loan while it is recorded, so two at the same moment are taken
+one after the other, and the total repaid can never be more than was lent (`LOAN_OVERPAID`),
+whichever path writes it.
+
+## Amounts typed into payroll forms
+
+Amounts in salary components, salary structures, loans, budgets and the walk-in admission fee
+are read as rupees and paisa digit by digit (`lib/money.ts`): "45000" and "45000.50" are
+accepted, "45,000" is accepted, and anything else ("12abc", "1e5", three decimals, a negative
+sign) is refused with a message instead of being read as some other number.
+
 ## Unpaid leave across two months
 
 Unpaid leave is deducted in the month its days fall in. Leave from the 28th to the 3rd costs the

@@ -18,6 +18,7 @@ import {
 } from '@/lib/validation';
 import { supabaseServer } from '@/lib/supabase/server';
 import { toPkMobile } from '@/lib/student-import';
+import { parseOptionalRupees } from '@/lib/money';
 import { contentMatchesType } from '@/lib/uploads/sniff';
 
 export type IssueOfferState = { error: string | null };
@@ -424,7 +425,8 @@ export async function quickAdmission(
   const sectionId = formData.get('sectionId')?.toString() || '';
   const parentName = formData.get('parentName')?.toString() || '';
   const phone = formData.get('phone')?.toString() || '';
-  const admissionFee = parseFloat(formData.get('admissionFee')?.toString() || '0');
+  // Read as text, digit by digit: "12abc" is refused instead of being taken as 12.
+  const admissionFeePaisa = parseOptionalRupees(formData.get('admissionFee')?.toString());
   const paymentMode = formData.get('paymentMode')?.toString() || 'cash';
   const rawReceipt = formData.get('paymentReference')?.toString()?.trim();
   const paymentReference = rawReceipt || undefined;
@@ -445,6 +447,9 @@ export async function quickAdmission(
   const rawDue = formData.get('documentsDue')?.toString() || '';
   const documentsDue = /^\d{4}-\d{2}-\d{2}$/.test(rawDue) ? rawDue : undefined;
 
+  if (admissionFeePaisa === null) {
+    return { error: 'Enter the admission fee as a plain number, for example 5000.', grNumber: null, studentId: null, applicationNo: null, receiptNo: null };
+  }
   if (!childName.trim()) return { error: "Child's name is required.", grNumber: null, studentId: null, applicationNo: null, receiptNo: null };
   if (!dob) return { error: 'Date of birth is required.', grNumber: null, studentId: null, applicationNo: null, receiptNo: null };
   if (!classLevelId) return { error: 'Please choose a class.', grNumber: null, studentId: null, applicationNo: null, receiptNo: null };
@@ -484,7 +489,7 @@ export async function quickAdmission(
     p_section_id: sectionId,
     p_parent_name: parentName.trim(),
     p_phone: phone.trim(),
-    p_admission_fee: isNaN(admissionFee) ? 0 : admissionFee,
+    p_admission_fee: admissionFeePaisa / 100,
     p_payment_mode: paymentMode,
     p_payment_reference: paymentReference,
     p_b_form_no: bFormNo,

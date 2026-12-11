@@ -94,7 +94,10 @@ test('an owner takes an enquiry through application, offer, and acceptance', asy
 
   // The parents ask for a few more days: the principal extends the offer.
   await appCard.getByRole('button', { name: 'Extend' }).click();
-  await appCard.getByLabel('New expiry date').fill('2099-01-15');
+  // An offer can be moved at most 180 days ahead, so the new date is the 15th of next month.
+  const now = new Date();
+  const next15 = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 15)).toISOString().slice(0, 10);
+  await appCard.getByLabel('New expiry date').fill(next15);
   await appCard.getByLabel('Reason for extension').fill('Father abroad until next week');
   await appCard.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Offer extended.')).toBeVisible();

@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { todayPk } from '@/lib/dates';
 import { getCurrentActor, one } from '@/lib/hr/current-role';
+import { parseOptionalRupees, parsePercent, parseRupees } from '@/lib/money';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -54,8 +55,9 @@ export type StaffLoanSummaryRow = {
   repayment_start_month: string;
   total_repaid_paisa: number;
   outstanding_paisa: number;
-  status: 'active' | 'paused' | 'closed' | 'written_off';
+  status: 'pending' | 'active' | 'paused' | 'closed' | 'written_off' | 'rejected';
   notes: string | null;
+  decision_note?: string | null;
 };
 
 export type TaxSlabRow = {
@@ -114,7 +116,7 @@ export type PayrollRunLineRow = {
   }>;
 };
 
-export type ActionState = { error: string | null; success?: boolean };
+export type ActionState = { error: string | null; success?: boolean; waiting?: boolean };
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -132,6 +134,16 @@ function parseDbError(e: unknown): string {
     if (msg.includes('RUN_NOT_LOCKED')) return 'Approve and lock the run before recording its payment.';
     if (msg.includes('PAID_DATE_IN_FUTURE')) return 'The payment date cannot be in the future.';
     if (msg.includes('PAID_DATE_BEFORE_PERIOD')) return 'The payment date cannot be before the month the run is for.';
+    if (msg.includes('LOAN_OVERPAID')) return 'That is more than is still owed on this loan.';
+    if (msg.includes('LOAN_NOT_OPEN')) return 'This loan is not open: it is waiting for approval, closed or rejected.';
+    if (msg.includes('LOAN_NOT_PENDING')) return 'This loan has already been decided.';
+    if (msg.includes('LOAN_SELF_APPROVAL')) return 'You asked for this loan, so someone else has to decide it.';
+    if (msg.includes('LOAN_NOT_FOUND')) return 'Loan not found.';
+    if (msg.includes('INSTALLMENT_TOO_LARGE')) return 'The monthly installment cannot be more than the amount lent.';
+    if (msg.includes('REPAYMENT_BEFORE_DISBURSAL')) return 'Recovery cannot start before the month the money is paid out.';
+    if (msg.includes('DISBURSAL_DATE_INVALID')) return 'The payout date is too far ahead.';
+    if (msg.includes('DECISION_NOTE_REQUIRED')) return 'Say why it is rejected, in a few words.';
+    if (msg.includes('STAFF_NOT_FOUND')) return 'That member of staff was not found.';
     if (msg.includes('FORBIDDEN')) return 'Your role cannot do this.';
     if (msg.includes('calc_pct_check') || msg.includes('exemption_cap_pct_check')) return 'Percentages must be between 0 and 100.';
     if (msg.includes('calc_value_paisa_check')) return 'The amount cannot be negative.';
@@ -170,22 +182,19 @@ export async function saveSalaryComponent(
   const nameUr = formData.get('name_ur')?.toString()?.trim() || null;
   const componentType = formData.get('component_type')?.toString() || 'earning';
   const calcMethod = formData.get('calc_method')?.toString() || 'fixed_paisa';
-  const calcValuePkr = parseFloat(formData.get('calc_value_pkr')?.toString() || '0');
-  const calcPct = parseFloat(formData.get('calc_pct')?.toString() || '0');
+  // Read as text, digit by digit: an amount never passes through a floating-point number.
+  const calcValuePaisa = parseOptionalRupees(formData.get('calc_value_pkr')?.toString());
+  const calcPct = parsePercent(formData.get('calc_pct')?.toString());
   const isTaxable = formData.get('is_taxable') === 'true';
-  const exemptionCapPct = parseFloat(formData.get('exemption_cap_pct')?.toString() || '0');
+  const exemptionCapPct = parsePercent(formData.get('exemption_cap_pct')?.toString());
   const proratesOnAbsence = formData.get('prorates_on_absence') === 'true';
   const effectiveFrom = formData.get('effective_from')?.toString() || todayPk();
 
   if (!code || !nameEn) {
     return { error: 'Component code and English name are required.' };
   }
-  if (![calcValuePkr, calcPct, exemptionCapPct].every(Number.isFinite)) return { error: 'Enter numbers for the amount and percentages.' };
-  if (calcValuePkr < 0) return { error: 'The amount cannot be negative.' };
-  if (calcPct < 0 || calcPct > 100 || exemptionCapPct < 0 || exemptionCapPct > 100) return { error: 'Percentages must be between 0 and 100.' };
-
-  // Convert PKR to paisa
-  const calcValuePaisa = Math.round(calcValuePkr * 100);
+  if (calcValuePaisa === null) return { error: 'Enter the amount as a plain number with at most two decimals, for example 2500 or 2500.50.' };
+  if (calcPct === null || exemptionCapPct === null) return { error: 'Percentages must be between 0 and 100, with at most two decimals.' };
 
   try {
     const actor = await getCurrentActor();
@@ -294,18 +303,17 @@ export async function saveEmployeeSalaryStructure(
   const supabase = await supabaseServer();
   const staffId = formData.get('staff_id')?.toString() || '';
   const campusId = formData.get('campus_id')?.toString() || '';
-  const basicPkr = parseFloat(formData.get('basic_pkr')?.toString() || '0');
+  const basicPaisa = parseRupees(formData.get('basic_pkr')?.toString());
   const startDate = formData.get('start_date')?.toString() || '';
   const endDate = formData.get('end_date')?.toString() || null;
   const overridesJson = formData.get('component_overrides')?.toString() || '{}';
   const payScaleId = formData.get('pay_scale_id')?.toString() || null;
 
-  if (!staffId || !startDate || basicPkr <= 0) {
-    return { error: 'Staff member, start date, and a positive basic salary are required.' };
+  if (!staffId || !startDate || basicPaisa === null || basicPaisa <= 0) {
+    return { error: 'Staff member, start date, and a positive basic salary are required. Enter the salary as a plain number, for example 45000.' };
   }
   if (endDate && endDate < startDate) return { error: 'The end date must be on or after the start date.' };
 
-  const basicPaisa = Math.round(basicPkr * 100);
   let componentOverrides = {};
   try {
     componentOverrides = JSON.parse(overridesJson);
@@ -407,59 +415,53 @@ export async function createStaffLoan(
   const supabase = await supabaseServer();
   const staffId = formData.get('staff_id')?.toString() || '';
   const loanType = formData.get('loan_type')?.toString() || 'loan';
-  const principalPkr = parseFloat(formData.get('principal_pkr')?.toString() || '0');
-  const installmentPkr = parseFloat(formData.get('installment_pkr')?.toString() || '0');
+  // Read as text, digit by digit: an amount never passes through a floating-point number.
+  const principalPaisa = parseRupees(formData.get('principal_pkr')?.toString());
+  const installmentPaisa = parseRupees(formData.get('installment_pkr')?.toString());
   const disbursedAt = formData.get('disbursed_at')?.toString() || todayPk();
   const repaymentMonth = formData.get('repayment_start_month')?.toString() || disbursedAt.slice(0, 7) + '-01';
   const notes = formData.get('notes')?.toString()?.trim() || null;
 
-  if (!staffId || principalPkr <= 0 || installmentPkr <= 0) {
-    return { error: 'Staff, principal amount, and monthly installment are required.' };
+  if (!staffId || principalPaisa === null || principalPaisa <= 0 || installmentPaisa === null || installmentPaisa <= 0) {
+    return { error: 'Staff, principal amount, and monthly installment are required. Enter amounts as plain numbers, for example 50000.' };
   }
-  if (installmentPkr > principalPkr) {
+  if (installmentPaisa > principalPaisa) {
     return { error: 'The monthly installment cannot be more than the amount lent.' };
   }
   if (repaymentMonth.slice(0, 7) < disbursedAt.slice(0, 7)) {
     return { error: 'Recovery cannot start before the month the money is paid out.' };
   }
 
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const userRes = await (supabase as any).auth.getUser();
-    const userId = userRes.data?.user?.id;
+  // The database decides who may lend and whether the owner has to approve it first: a loan
+  // entered by the accountant or HR manager waits, and nothing is posted until it is approved.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: loanId, error } = await (supabase as any).rpc('request_staff_loan', {
+    p_staff_id: staffId,
+    p_loan_type: loanType,
+    p_principal_paisa: principalPaisa,
+    p_installment_paisa: installmentPaisa,
+    p_disbursed_at: disbursedAt,
+    p_repayment_start_month: repaymentMonth,
+    p_notes: notes,
+  });
+  if (error) return { error: parseDbError(error) };
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data: staffData } = await (supabase as any)
-      .from('staff')
-      .select('tenant_id, campus_id')
-      .eq('id', staffId)
-      .single();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: loan } = await (supabase as any).from('staff_loan').select('status').eq('id', loanId).maybeSingle();
+  revalidatePath('/payroll/loans');
+  return { error: null, success: true, waiting: loan?.status === 'pending' };
+}
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { error } = await (supabase as any)
-      .from('staff_loan')
-      .insert({
-        tenant_id: staffData.tenant_id,
-        campus_id: staffData.campus_id,
-        staff_id: staffId,
-        loan_type: loanType,
-        principal_paisa: Math.round(principalPkr * 100),
-        installment_paisa: Math.round(installmentPkr * 100),
-        disbursed_at: disbursedAt,
-        repayment_start_month: repaymentMonth,
-        status: 'active',
-        approved_by: userId,
-        created_by: userId,
-        notes,
-      });
-
-    if (error) throw error;
-
-    revalidatePath('/payroll/loans');
-    return { error: null, success: true };
-  } catch (e) {
-    return { error: parseDbError(e) };
-  }
+/** The owner's yes or no on a loan someone else entered. */
+export async function decideStaffLoan(loanId: string, approve: boolean, note?: string): Promise<ActionState> {
+  if (!loanId) return { error: 'Loan not found.' };
+  if (!approve && (note ?? '').trim().length < 5) return { error: 'Say why it is rejected, in a few words.' };
+  const supabase = await supabaseServer();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { error } = await (supabase as any).rpc('decide_staff_loan', { p_loan_id: loanId, p_approve: approve, p_note: note?.trim() || null });
+  if (error) return { error: parseDbError(error) };
+  revalidatePath('/payroll/loans');
+  return { error: null, success: true };
 }
 
 export async function recordLoanPayoff(
@@ -468,37 +470,21 @@ export async function recordLoanPayoff(
 ): Promise<ActionState> {
   const supabase = await supabaseServer();
   const loanId = formData.get('loan_id')?.toString() || '';
-  const amountPkr = parseFloat(formData.get('amount_pkr')?.toString() || '0');
+  const amountPaisa = parseRupees(formData.get('amount_pkr')?.toString());
   const notes = formData.get('notes')?.toString() || 'Manual lump sum payment';
 
-  if (!loanId || !(amountPkr > 0)) {
-    return { error: 'Invalid payoff amount.' };
+  if (!loanId || amountPaisa === null || amountPaisa <= 0) {
+    return { error: 'Enter the amount as a plain number, for example 15000.' };
   }
 
-  try {
-    // ponytail: read-then-insert, so two clerks paying at the same instant could both pass; move into the DB if that ever matters.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data: loan } = await (supabase as any).from('staff_loan').select('principal_paisa, total_repaid_paisa').eq('id', loanId).maybeSingle();
-    if (!loan) return { error: 'Loan not found.' };
-    const outstanding = loan.principal_paisa - loan.total_repaid_paisa;
-    if (Math.round(amountPkr * 100) > outstanding) return { error: `Only Rs ${(outstanding / 100).toLocaleString('en-PK')} is outstanding on this loan.` };
+  // The database locks the loan, checks what is still owed and records the repayment in one step,
+  // so two people paying off the same loan at the same moment cannot take more than is owed.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { error } = await (supabase as any).rpc('record_loan_payoff', { p_loan_id: loanId, p_amount_paisa: amountPaisa, p_notes: notes });
+  if (error) return { error: parseDbError(error) };
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { error } = await (supabase as any)
-      .from('staff_loan_recovery')
-      .insert({
-        loan_id: loanId,
-        amount_paisa: Math.round(amountPkr * 100),
-        notes,
-      });
-
-    if (error) throw error;
-
-    revalidatePath('/payroll/loans');
-    return { error: null, success: true };
-  } catch (e) {
-    return { error: parseDbError(e) };
-  }
+  revalidatePath('/payroll/loans');
+  return { error: null, success: true };
 }
 
 // ─── 4. Tax Slabs (FR-L05) ───────────────────────────────────────────────────

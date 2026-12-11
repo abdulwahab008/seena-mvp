@@ -309,6 +309,9 @@ export async function decideConcessionAward(
     p_rejection_reason: parsed.data.rejectionReason,
   });
   if (error) {
+    if (error.message.includes('CONCESSION_SELF_APPROVAL')) {
+      return { error: 'You asked for this concession (or last changed its value), so someone else has to approve it.' };
+    }
     if (error.message.includes('FORBIDDEN')) return { error: 'You do not have permission to decide this award.' };
     if (error.message.includes('AWARD_NOT_PENDING')) return { error: 'This award was already decided.' };
     return { error: 'Could not record the decision.' };

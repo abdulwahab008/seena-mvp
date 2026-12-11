@@ -106,9 +106,10 @@ select throws_ok(format($$ delete from public.staff_loan where id = %L $$, :'loa
 select throws_ok(format($$ insert into public.staff_loan (tenant_id, campus_id, staff_id, loan_type, principal_paisa, installment_paisa, disbursed_at, repayment_start_month, status, total_repaid_paisa)
   values (%L, %L, %L, 'loan', 500000, 100000, '2026-09-01', '2026-09-01', 'active', 500000) $$, :'tenant_a', :'campus_a', :'staff_a'), '42501', null, 'FIN-02: nor create a loan that is already marked repaid');
 select is((select count(*)::int from public.payroll_run where id = :'run_a'), 1, 'payroll staff can still read the run');
-select lives_ok(format($$ insert into public.staff_loan (tenant_id, campus_id, staff_id, loan_type, principal_paisa, installment_paisa, disbursed_at, repayment_start_month, status)
-  values (%L, %L, %L, 'loan', 500000, 100000, '2026-09-01', '2026-09-01', 'active') $$, :'tenant_a', :'campus_a', :'staff_a'), 'and can still record a new loan from the Loans screen');
-select lives_ok(format($$ insert into public.staff_loan_recovery (loan_id, amount_paisa, notes) values (%L, 100000, 'paid in cash') $$, :'loan_a'), 'and a manual recovery against a loan');
+-- Since audit step 3.32a (FIN-14) a loan is asked for through request_staff_loan and a lump-sum
+-- repayment goes through record_loan_payoff; the tables no longer take rows from the screen.
+select lives_ok(format($$ select public.request_staff_loan(%L, 'loan', 500000, 100000) $$, :'staff_a'), 'and can still enter a new loan from the Loans screen');
+select lives_ok(format($$ select public.record_loan_payoff(%L, 100000, 'paid in cash') $$, :'loan_a'), 'and a manual recovery against a loan');
 select lives_ok(format($$ select public.fn_submit_payroll_for_approval(%L) $$, :'run_a'), 'and still submits a run for approval through the function');
 select throws_ok(format($$ select public.fn_approve_payroll_run(%L) $$, :'run_a'), '42501', null, 'while approval stays with the owner');
 reset role;

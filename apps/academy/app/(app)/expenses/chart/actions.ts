@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
+import { parseOptionalRupees } from '@/lib/money';
 
 const PATH = '/expenses/chart';
 
@@ -145,16 +146,15 @@ export async function saveExpenseBudget(
   const campusId = formData.get('campus_id') as string | null;
   const sessionId = formData.get('session_id') as string | null;
   const budgetMonth = formData.get('budget_month') as string | null;
-  const amountRupees = parseFloat((formData.get('amount_rupees') as string | null) ?? '0');
+  // Read as text, digit by digit: an amount never passes through a floating-point number.
+  const amountPaisa = parseOptionalRupees(formData.get('amount_rupees') as string | null);
 
   if (!headId) return { error: 'Head is required.' };
   if (!campusId) return { error: 'Campus is required.' };
   if (!sessionId) return { error: 'Session is required.' };
   if (!budgetMonth) return { error: 'Month is required.' };
-  if (isNaN(amountRupees) || amountRupees < 0)
-    return { error: 'Amount must be zero or positive.' };
-
-  const amountPaisa = Math.round(amountRupees * 100);
+  if (amountPaisa === null)
+    return { error: 'Enter the amount as a plain number with at most two decimals, for example 15000 or 15000.50.' };
 
   const supabase = await supabaseServer();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

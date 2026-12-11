@@ -14142,10 +14142,15 @@ export type Database = {
           campus_id: string
           created_at: string
           created_by: string | null
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
           enrolment_id: string
-          fee_ledger_id: string
+          fee_ledger_id: string | null
           id: string
           reason: string
+          requested_by: string | null
+          status: Database['public']['Enums']['fee_write_off_status']
           tenant_id: string
           written_off_on: string
         }
@@ -14154,10 +14159,15 @@ export type Database = {
           campus_id: string
           created_at?: string
           created_by?: string | null
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
           enrolment_id: string
-          fee_ledger_id: string
+          fee_ledger_id?: string | null
           id?: string
           reason: string
+          requested_by?: string | null
+          status?: Database['public']['Enums']['fee_write_off_status']
           tenant_id: string
           written_off_on?: string
         }
@@ -14166,10 +14176,15 @@ export type Database = {
           campus_id?: string
           created_at?: string
           created_by?: string | null
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
           enrolment_id?: string
-          fee_ledger_id?: string
+          fee_ledger_id?: string | null
           id?: string
           reason?: string
+          requested_by?: string | null
+          status?: Database['public']['Enums']['fee_write_off_status']
           tenant_id?: string
           written_off_on?: string
         }
@@ -14182,11 +14197,46 @@ export type Database = {
             referencedColumns: ['id']
           },
           {
+            foreignKeyName: 'fee_bad_debt_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
             foreignKeyName: 'fee_bad_debt_enrolment_id_fkey'
             columns: ['enrolment_id']
             isOneToOne: false
             referencedRelation: 'enrolment'
             referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'fee_bad_debt_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_exam_result_input'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'fee_bad_debt_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_fee_defaulter'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'fee_bad_debt_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_student_outstanding'
+            referencedColumns: ['enrolment_id']
+          },
+          {
+            foreignKeyName: 'fee_bad_debt_enrolment_id_fkey'
+            columns: ['enrolment_id']
+            isOneToOne: false
+            referencedRelation: 'v_student_transcript'
+            referencedColumns: ['enrolment_id']
           },
           {
             foreignKeyName: 'fee_bad_debt_fee_ledger_id_fkey'
@@ -33938,6 +33988,8 @@ export type Database = {
           campus_id: string
           created_at: string
           created_by: string | null
+          decided_at: string | null
+          decision_note: string | null
           disbursed_at: string
           id: string
           installment_paisa: number
@@ -33956,6 +34008,8 @@ export type Database = {
           campus_id: string
           created_at?: string
           created_by?: string | null
+          decided_at?: string | null
+          decision_note?: string | null
           disbursed_at?: string
           id?: string
           installment_paisa: number
@@ -33974,6 +34028,8 @@ export type Database = {
           campus_id?: string
           created_at?: string
           created_by?: string | null
+          decided_at?: string | null
+          decision_note?: string | null
           disbursed_at?: string
           id?: string
           installment_paisa?: number
@@ -45716,6 +45772,9 @@ export type Database = {
           approved_by: string | null
           campus_id: string | null
           created_at: string | null
+          created_by: string | null
+          decided_at: string | null
+          decision_note: string | null
           disbursed_at: string | null
           employee_code: string | null
           id: string | null
@@ -48868,6 +48927,10 @@ export type Database = {
         }
         Returns: number
       }
+      decide_bad_debt_write_off: {
+        Args: { p_approve: boolean; p_note?: string; p_write_off_id: string }
+        Returns: string
+      }
       decide_campus_transfer: { Args: { p_approve: boolean; p_id: string; p_note: string }; Returns: undefined }
       decide_concession_award: {
         Args: {
@@ -48907,6 +48970,10 @@ export type Database = {
         Returns: Json
       }
       decide_result_recheck: { Args: { p_changed: boolean; p_id: string; p_marks_after?: number; p_note?: string }; Returns: undefined }
+      decide_staff_loan: {
+        Args: { p_approve: boolean; p_loan_id: string; p_note?: string }
+        Returns: string
+      }
       decide_student_leave: { Args: { p_leave_id: string; p_approve: boolean; p_note?: string }; Returns: undefined }
       decide_transport_request: { Args: { p_request_id: string; p_approve: boolean; p_note?: string }; Returns: undefined }
       declare_competency: {
@@ -51995,6 +52062,10 @@ export type Database = {
         Args: { p_action?: string; p_table: string }
         Returns: string
       }
+      record_loan_payoff: {
+        Args: { p_amount_paisa: number; p_loan_id: string; p_notes?: string }
+        Returns: string
+      }
       record_mess_off: {
         Args: {
           p_from: string
@@ -52471,6 +52542,18 @@ export type Database = {
           p_saved_report_id: string
         }
         Returns: Json
+      }
+      request_staff_loan: {
+        Args: {
+          p_disbursed_at?: string
+          p_installment_paisa: number
+          p_loan_type: string
+          p_notes?: string
+          p_principal_paisa: number
+          p_repayment_start_month?: string
+          p_staff_id: string
+        }
+        Returns: string
       }
       request_tenant_export: {
         Args: Record<PropertyKey, never>
@@ -54947,6 +55030,7 @@ export type Database = {
         | 'approved'
         | 'rejected'
       fee_structure_status: 'draft' | 'published' | 'superseded'
+      fee_write_off_status: 'pending' | 'approved' | 'rejected'
       followup_channel: 'call' | 'whatsapp' | 'sms' | 'email' | 'in_person'
       followup_outcome:
         | 'connected'
@@ -55565,6 +55649,7 @@ export const Constants = {
         'rejected',
       ],
       fee_structure_status: ['draft', 'published', 'superseded'],
+      fee_write_off_status: ['pending', 'approved', 'rejected'],
       followup_channel: ['call', 'whatsapp', 'sms', 'email', 'in_person'],
       followup_outcome: [
         'connected',

@@ -38,13 +38,13 @@ Measured sidebar items: class teacher 55 before, 51 after (including the new inb
 
 `/approvals` lists every queue where a request waits for the signed-in person's decision, with how many are waiting and since when the oldest has waited. The header shows the total on every page, and the dashboard has a tile for it.
 
-The numbers come from one database function, `public.approvals_inbox()` (migration `20270107010000_audit_approvals_inbox.sql`):
+The numbers come from one database function, `public.approvals_inbox()` (first written in migration `20270107010000_audit_approvals_inbox.sql`; its current text is in `20270116010000_audit_money_approvals.sql`):
 
 - It only reads, and it runs with the caller's own rights, so row-level security applies exactly as on each queue's own screen.
 - For each queue it repeats the rule of the function that takes the decision: the roles allowed, the campus, "not your own request", and for stepped queues whose turn it is. A number in the inbox is something the person can act on.
 - A queue the person's role never decides is not returned at all. Someone to whom nothing is routed sees no inbox link in the header.
 
-Queues covered: staff leave, student leave, attendance corrections, cover to review, bonafide certificates, parent portal claims, campus transfers, transport requests, hostel mess-off, fee concessions, fee amount changes, withdrawal settlements, deposit refunds, expense vouchers, petty cash top-ups, purchase requisitions, payroll runs, mark unlocks, result re-checks, notes for parents, staff qualifications.
+Queues covered: staff leave, student leave, attendance corrections, cover to review, bonafide certificates, parent portal claims, campus transfers, transport requests, hostel mess-off, fee concessions, fee amount changes, bad-debt write-offs (owner), withdrawal settlements, deposit refunds, expense vouchers, petty cash top-ups, purchase requisitions, payroll runs, staff loans and advances (owner), mark unlocks, result re-checks, notes for parents, staff qualifications.
 
 The decision is still taken on the queue's own screen, one click from the inbox. Fee concessions have no list screen of their own, so the inbox lists the waiting ones and each row opens the student.
 

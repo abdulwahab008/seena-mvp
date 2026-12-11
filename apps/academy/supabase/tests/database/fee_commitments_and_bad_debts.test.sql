@@ -1,5 +1,5 @@
 begin;
-select plan(11);
+select plan(13);
 
 select public.provision_tenant('test-fee-commit-co', 'Fee Commit Co', 'owner@feecommitco.test');
 select id as tenant_id from public.tenant where slug = 'test-fee-commit-co' \gset
@@ -40,7 +40,13 @@ select set_config('request.jwt.claims',
 select public.add_fee_commitment(:'enrolment_id'::uuid, app.fn_karachi_today() + 7, 100000::bigint) as open_id \gset
 select throws_ok(format('select public.write_off_bad_debt(%L, 600000, ''Family left the city'')', :'enrolment_id'),
   'MORE_THAN_OWED', 'a write-off larger than the balance is rejected');
-select public.write_off_bad_debt(:'enrolment_id'::uuid, 200000::bigint, 'Family left the city');
+-- Since audit step 3.32a (FIN-10) a principal's write-off is a request the owner decides.
+select public.write_off_bad_debt(:'enrolment_id'::uuid, 200000::bigint, 'Family left the city') as write_off_id \gset
+select is(public.student_balance(:'enrolment_id'::uuid), 500000::bigint, 'a principal''s write-off waits for the owner: the balance has not moved');
+select is((select status::text from public.fee_commitment where id = :'open_id'), 'open', 'and the open promise still stands');
+select set_config('request.jwt.claims',
+  json_build_object('tenant_id', :'tenant_id', 'app_role', 'owner', 'campus_ids', json_build_array(:'campus_id'))::text, true);
+select public.decide_bad_debt_write_off(:'write_off_id'::uuid, true);
 select is(public.student_balance(:'enrolment_id'::uuid), 300000::bigint, 'the write-off reduces the balance through the fee ledger');
 select is((select status::text from public.fee_commitment where id = :'open_id'), 'cancelled',
   'open promises are cancelled once a debt is written off');

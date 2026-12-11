@@ -50,15 +50,16 @@ export default async function ApprovalsInboxPage() {
   if (waiting.some((e) => e.key === 'concession_award')) {
     const { data } = await supabase
       .from('concession_award')
-      .select('id, created_at, concession_scheme(name_en, approver_role), enrolment(student(id, name_en, gr_number))')
+      .select('id, created_at, requested_by, concession_scheme(name_en, approver_role), enrolment(student(id, name_en, gr_number))')
       .eq('status', 'pending')
       .order('created_at', { ascending: true })
       .limit(50);
     concessions = (data ?? []).flatMap((a) => {
       const scheme = one(a.concession_scheme);
       const student = one(one(a.enrolment)?.student);
-      // The same rule as the count: the scheme names the approving role; the owner may decide any.
-      const mine = role === 'owner' || role === 'super_admin' || scheme?.approver_role === role;
+      // The same rule as the count: the scheme names the approving role and nobody approves what
+      // they asked for themselves (audit FIN-18); the owner may decide any.
+      const mine = role === 'owner' || role === 'super_admin' || (scheme?.approver_role === role && a.requested_by !== user.id);
       return student && mine ? [{ id: a.id, studentId: student.id, studentName: student.name_en, grNumber: student.gr_number, scheme: scheme?.name_en ?? 'Concession' }] : [];
     });
   }
