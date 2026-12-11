@@ -15,24 +15,9 @@ import { upsertClassSubjectSchema, type UpsertClassSubjectInput } from '@/lib/va
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Modal } from '@/components/ui/modal';
-import {
-  BookOpen,
-  Copy,
-  Plus,
-  Trash2,
-  CheckCircle2,
-  Clock,
-  Layers,
-  ChevronDown,
-  ChevronRight,
-  Sparkles,
-  Check,
-  AlertCircle,
-  GraduationCap,
-} from 'lucide-react';
+import { Copy, Trash2, Check, ChevronDown, ChevronRight, Plus } from 'lucide-react';
 
 
 type ClassLevel = { id: string; code: string; name_en: string; ordinal: number };
@@ -48,6 +33,7 @@ type Mapping = {
 type WeeklyLoad = { class_level_id: string | null; total_weekly_periods: number | null };
 
 export function CurriculumMapper({
+  classLevelId,
   campusId,
   sessionId,
   classLevels,
@@ -56,6 +42,7 @@ export function CurriculumMapper({
   weeklyLoad,
   weeklyPeriods,
 }: {
+  classLevelId: string;
   campusId: string;
   sessionId: string;
   classLevels: ClassLevel[];
@@ -65,15 +52,12 @@ export function CurriculumMapper({
   weeklyPeriods: Record<string, number | null>;
 }) {
   const [pending, startTransition] = useTransition();
-  const [classLevelId, setClassLevelId] = useState(classLevels[0]?.id ?? '');
   const [showMultiClassCopy, setShowMultiClassCopy] = useState(false);
   const [selectedTargetClassIds, setSelectedTargetClassIds] = useState<string[]>([]);
   const [showMultiAssign, setShowMultiAssign] = useState(false);
   const [extraClassIds, setExtraClassIds] = useState<string[]>([]);
 
-  const currentClass = useMemo(() => {
-    return classLevels.find((c) => c.id === classLevelId) ?? classLevels[0];
-  }, [classLevels, classLevelId]);
+  const currentClass = classLevels.find((c) => c.id === classLevelId);
 
   const rows = useMemo(
     () => mappings.filter((m) => m.class_level_id === classLevelId),
@@ -85,7 +69,6 @@ export function CurriculumMapper({
   const electiveCount = rows.filter((r) => !r.is_compulsory).length;
 
   const subjectName = (id: string) => subjects.find((s) => s.id === id)?.name_en ?? id;
-  const subjectCode = (id: string) => subjects.find((s) => s.id === id)?.code ?? '';
 
   const {
     register,
@@ -200,179 +183,65 @@ export function CurriculumMapper({
 
   return (
     <div className="space-y-6">
-      {/* 1. Header Toolbar & Class Navigator */}
-      <div className="bg-card border border-border/70 rounded-2xl p-5 shadow-xs space-y-4">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-              <GraduationCap className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Class
-              </div>
-              <div className="flex items-center gap-2.5 mt-0.5">
-                <Select value={classLevelId} onValueChange={setClassLevelId}>
-                  <SelectTrigger aria-label="Class"
-                    data-testid="curriculum-class-trigger"
-                    className="w-56 font-semibold text-base border-none p-0 h-auto focus:ring-0 shadow-none hover:text-primary transition-colors cursor-pointer"
-                  >
-                    <SelectValue placeholder="Choose a class" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {classLevels.map((c) => (
-                      <SelectItem key={c.id} value={c.id}>
-                        {c.name_en}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Badge variant="outline" className="text-xs font-semibold px-2 py-0.5 bg-muted border-border/80">
-                  {rows.length} {rows.length === 1 ? 'Subject' : 'Subjects'}
-                </Badge>
-              </div>
-            </div>
-          </div>
-
-          {/* Action buttons */}
-          <div className="flex items-center gap-2.5">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={pending || rows.length === 0}
-              onClick={() => {
-                setSelectedTargetClassIds([]);
-                setShowMultiClassCopy(true);
-              }}
-              className="gap-2 h-9 px-3.5 border-border/80 hover:bg-muted font-medium text-xs rounded-xl"
-            >
-              <Copy className="w-3.5 h-3.5 text-primary" />
-              Copy subjects to other classes…
-            </Button>
-          </div>
-        </div>
-
-        {/* Sleek Class Pills Strip */}
-        <div className="pt-3 border-t border-border/50">
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-thin">
-            {classLevels.map((c) => {
-              const count = mappings.filter((m) => m.class_level_id === c.id).length;
-              const isSelected = c.id === classLevelId;
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => setClassLevelId(c.id)}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all whitespace-nowrap flex items-center gap-2 ${
-                    isSelected
-                      ? 'bg-primary text-primary-foreground font-semibold shadow-xs scale-[1.02]'
-                      : 'bg-muted/40 hover:bg-muted text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  <span>{c.name_en}</span>
-                  <span
-                    className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono ${
-                      isSelected
-                        ? 'bg-primary-foreground/20 text-primary-foreground'
-                        : 'bg-background/80 text-muted-foreground border border-border/40'
-                    }`}
-                  >
-                    {count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted-foreground">
+          {compulsoryCount} for everyone{electiveCount > 0 && ` · ${electiveCount} elective`}
+        </p>
+        <div className="flex items-center gap-2">
+          <span
+            data-testid="curriculum-total"
+            className={`rounded-md border px-2.5 py-1 text-xs font-medium ${
+              week !== null && total > week ? 'border-destructive/30 bg-destructive/10 text-destructive' : 'bg-muted/50 text-muted-foreground'
+            }`}
+          >
+            Periods a week: {week !== null ? `${total} / ${week}` : total}
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={pending || rows.length === 0}
+            onClick={() => {
+              setSelectedTargetClassIds([]);
+              setShowMultiClassCopy(true);
+            }}
+            className="gap-1.5"
+          >
+            <Copy className="h-3.5 w-3.5" />
+            Copy subjects to other classes…
+          </Button>
         </div>
       </div>
 
-      {/* 2. Mapped Subjects Table for Current Class */}
-      <div className="bg-card border border-border/70 rounded-2xl shadow-xs overflow-hidden">
-        {/* Table Header Bar with Load Meter */}
-        <div className="p-5 border-b border-border/70 bg-muted/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <h3 className="text-lg font-bold text-foreground">
-                {currentClass?.name_en} subjects
-              </h3>
-              <span className="text-xs text-muted-foreground">
-                ({compulsoryCount} Compulsory · {electiveCount} Elective)
-              </span>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              The subjects {currentClass?.name_en} studies, and periods a week for each.
-            </p>
-          </div>
-
-          {/* Weekly Period Gauge */}
-          <div
-            data-testid="curriculum-total"
-            className={`text-xs font-semibold px-3.5 py-1.5 rounded-xl border flex items-center gap-2 ${
-              week !== null && total > week
-                ? 'bg-destructive/10 text-destructive border-destructive/30'
-                : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25'
-            }`}
-          >
-            <Clock className="w-3.5 h-3.5" />
-            <span>Periods a week: {week !== null ? `${total} / ${week}` : total}</span>
-          </div>
-        </div>
-
+      <div className="overflow-hidden rounded-md border">
         {/* Subjects Table */}
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-border/60 bg-muted/30 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              <th scope="col" className="py-3.5 px-5">Subject</th>
-              <th scope="col" className="py-3.5 px-5">Periods a week</th>
-              <th scope="col" className="py-3.5 px-5">Type</th>
-              <th scope="col" className="py-3.5 px-5 text-right">Actions</th>
+            <tr className="border-b bg-muted/50 text-left text-xs text-muted-foreground">
+              <th scope="col" className="px-3 py-2 font-medium">Subject</th>
+              <th scope="col" className="px-3 py-2 font-medium">Periods a week</th>
+              <th scope="col" className="px-3 py-2 font-medium">Who takes it</th>
+              <th scope="col" className="px-3 py-2">
+                <span className="sr-only">Actions</span>
+              </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border/50">
+          <tbody className="divide-y">
             {rows.map((r) => {
               const sName = subjectName(r.subject_id);
-              const sCode = subjectCode(r.subject_id);
               return (
                 <tr
                   key={r.id}
                   data-testid={`curriculum-row-${sName}`}
-                  className="hover:bg-muted/20 transition-colors"
+                  className="hover:bg-muted/30"
                 >
-                  {/* Subject Name & Code */}
-                  <td className="py-4 px-5">
-                    <div className="flex items-center gap-2.5">
-                      <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-muted text-foreground font-bold border border-border/70">
-                        {sCode}
-                      </span>
-                      <span className="font-semibold text-foreground text-sm">{sName}</span>
-                    </div>
+                  <td className="px-3 py-2 font-medium">{sName}</td>
+                  <td className="px-3 py-2 tabular-nums">{r.weekly_periods}</td>
+                  <td className="px-3 py-2 text-muted-foreground">
+                    {r.is_compulsory ? 'Everyone' : `Elective group ${r.elective_bucket}`}
                   </td>
-
-                  {/* Weekly Periods */}
-                  <td className="py-4 px-5">
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-muted/50 border border-border/50 text-xs font-medium">
-                      <Clock className="w-3 h-3 text-muted-foreground" />
-                      <span className="font-bold text-foreground">{r.weekly_periods}</span>
-                      <span className="text-muted-foreground">a week</span>
-                    </div>
-                  </td>
-
-                  {/* Classification */}
-                  <td className="py-4 px-5 text-xs">
-                    {r.is_compulsory ? (
-                      <Badge variant="outline" className="border-blue-500/30 text-blue-700 dark:text-blue-300 bg-blue-500/10 font-medium">
-                        Compulsory
-                      </Badge>
-                    ) : (
-                      <Badge variant="outline" className="border-purple-500/30 text-purple-700 dark:text-purple-300 bg-purple-500/10 font-medium">
-                        Elective (group {r.elective_bucket})
-                      </Badge>
-                    )}
-                  </td>
-
                   {/* Delete Button */}
-                  <td className="py-4 px-5 text-right">
+                  <td className="px-3 py-1 text-right">
                     <Button
                       type="button"
                       variant="ghost"
@@ -391,10 +260,7 @@ export function CurriculumMapper({
 
             {rows.length === 0 && (
               <tr>
-                <td colSpan={4} className="py-14 text-center text-muted-foreground">
-                  <div className="w-12 h-12 rounded-2xl bg-muted/60 text-muted-foreground/60 flex items-center justify-center mx-auto mb-3">
-                    <BookOpen className="w-6 h-6" />
-                  </div>
+                <td colSpan={4} className="py-8 text-center text-muted-foreground">
                   <div className="font-semibold text-foreground text-sm">{currentClass?.name_en} has no subjects yet</div>
                   <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
                     Add subjects with the form below, or copy them from another class.
@@ -406,12 +272,10 @@ export function CurriculumMapper({
         </table>
       </div>
 
-      {/* 3. Sleek "Add Subject to Class" Panel */}
-      <div className="bg-card border border-border/70 rounded-2xl p-6 shadow-xs space-y-5">
+      <div className="space-y-4 rounded-md border p-4">
         <div className="flex items-center justify-between">
           <div className="space-y-0.5">
-            <h3 className="text-base font-bold text-foreground flex items-center gap-2">
-              <Plus className="w-4 h-4 text-primary" />
+            <h3 className="font-medium">
               Add a subject to {currentClass?.name_en}
             </h3>
             <p className="text-xs text-muted-foreground">

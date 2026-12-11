@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState, useTransition, type ReactNode } from 'react';
 import Link from '@/components/app-link';
 import { useRouter } from 'next/navigation';
 import { useFieldArray, useForm } from 'react-hook-form';
@@ -167,6 +167,17 @@ function StageSubjectsForm({ stage, subjects }: { stage: Stage; subjects: Subjec
           ))}
         </ul>
       )}
+      {fields.length > 0 && (
+        <p className="text-xs text-muted-foreground">
+          &ldquo;Everyone&rdquo; means the whole class takes the subject. Put subjects where each student takes only one (like
+          Biology or Computer Science) in the same elective group: they are taught in the same periods, so the class splits up.
+          Whole groups such as Computer, Biology or Arts, each with their own sections, are made in{' '}
+          <Link href="/academic-setup/streams" className="underline">
+            Board, Groups &amp; Rules
+          </Link>
+          .
+        </p>
+      )}
       {errors.items && (
         <p className="text-xs text-destructive">
           {errors.items.message ??
@@ -316,56 +327,62 @@ export function StagesPanel({
   stages,
   classes,
   subjects,
+  startOpen,
+  children,
 }: {
   stages: Stage[];
   classes: ClassLevel[];
   subjects: Subject[];
+  startOpen: boolean;
+  children?: ReactNode;
 }) {
   const [pending, run] = useRun();
+  const [open, setOpen] = useState(startOpen);
   return (
-    <section className="space-y-4 rounded-lg border bg-card p-4" data-testid="stages-panel">
-      <div>
-        <h2 className="font-semibold">Stages</h2>
+    <details
+      open={open}
+      onToggle={(e) => setOpen(e.currentTarget.open)}
+      className="rounded-md border bg-muted/30"
+      data-testid="stages-panel"
+    >
+      <summary className="cursor-pointer select-none px-4 py-3">
+        <span className="font-medium">Quick fill: same subjects for several classes</span>
+        <span className="ml-2 text-sm text-muted-foreground">
+          {stages.length ? `${stages.length} ${stages.length === 1 ? 'stage' : 'stages'}` : 'Optional'}
+        </span>
+      </summary>
+      <div className="space-y-4 border-t px-4 py-4">
         <p className="text-sm text-muted-foreground">
-          A stage is a group of classes that study the same subjects, like Classes 1–3. Give each
-          stage its subjects, then click &ldquo;Fill from stages&rdquo; below. You can change
-          anything. To rename or add subjects, use the{' '}
-          <Link href="/academic-setup/subjects" className="underline">
-            Subjects
-          </Link>{' '}
-          page or &ldquo;Add subject&rdquo; below.
+          A stage is a group of classes that study the same subjects, like Classes 1–3. Give each stage its subjects, then
+          click &ldquo;Fill from stages&rdquo; to put them in the table. You can still change any box afterwards.
         </p>
+        {stages.length === 0 && (
+          <div className="flex flex-wrap items-center gap-3 rounded-md border border-dashed bg-background p-3 text-sm">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={pending}
+              onClick={() => run(startFromNationalScheme, 'Stages made from the national scheme. Change anything you like.')}
+              data-testid="start-national-scheme"
+            >
+              Start from the national scheme
+            </Button>
+            <span className="text-muted-foreground">
+              Pre-primary, Classes 1–3, 4–5, 6–8, 9 and 10, with the subjects in the 2024 Scheme of Studies. Or add your own
+              below.
+            </span>
+          </div>
+        )}
+        {stages.length > 0 && (
+          <ul className="space-y-3">
+            {stages.map((s) => (
+              <StageCard key={s.id} stage={s} classes={classes} stages={stages} subjects={subjects} />
+            ))}
+          </ul>
+        )}
+        <StageNameForm />
+        {children}
       </div>
-      {stages.length === 0 && (
-        <div className="flex flex-wrap items-center gap-3 rounded-md border border-dashed p-3 text-sm">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={pending}
-            onClick={() =>
-              run(
-                startFromNationalScheme,
-                'Stages made from the national scheme. Change anything you like.',
-              )
-            }
-            data-testid="start-national-scheme"
-          >
-            Start from the national scheme
-          </Button>
-          <span className="text-muted-foreground">
-            Pre-primary, Classes 1–3, 4–5, 6–8, 9 and 10, with the subjects in the 2024 Scheme of
-            Studies. Or add your own below.
-          </span>
-        </div>
-      )}
-      {stages.length > 0 && (
-        <ul className="space-y-3">
-          {stages.map((s) => (
-            <StageCard key={s.id} stage={s} classes={classes} stages={stages} subjects={subjects} />
-          ))}
-        </ul>
-      )}
-      <StageNameForm />
-    </section>
+    </details>
   );
 }
