@@ -134,13 +134,14 @@ export default async function LeavePage() {
   const { data: dbPolicies } = await supabase
     .from('leave_type')
     .select(
-      'id, code, name_en, entitlement_days, accrual_method, is_paid, doc_required_after_days, eligible_genders, eligible_contract_types, is_active'
+      'id, code, name_en, entitlement_days, accrual_method, is_paid, doc_required_after_days, carry_forward_cap_days, eligible_genders, eligible_contract_types, is_active'
     )
     .order('is_paid', { ascending: false })
     .order('code');
   const policies: LeavePolicy[] = (dbPolicies ?? []).map((p) => ({
     ...p,
     entitlement_days: Number(p.entitlement_days),
+    carry_forward_cap_days: p.carry_forward_cap_days === null ? null : Number(p.carry_forward_cap_days),
     is_active: p.is_active ?? true,
   }));
 

@@ -21954,6 +21954,7 @@ export type Database = {
           entry_type: Database['public']['Enums']['leave_ledger_entry_type']
           id: string
           leave_type_id: string
+          period_key: string | null
           reference_id: string | null
           staff_id: string
           tenant_id: string
@@ -21965,6 +21966,7 @@ export type Database = {
           entry_type: Database['public']['Enums']['leave_ledger_entry_type']
           id?: string
           leave_type_id: string
+          period_key?: string | null
           reference_id?: string | null
           staff_id: string
           tenant_id: string
@@ -21976,6 +21978,7 @@ export type Database = {
           entry_type?: Database['public']['Enums']['leave_ledger_entry_type']
           id?: string
           leave_type_id?: string
+          period_key?: string | null
           reference_id?: string | null
           staff_id?: string
           tenant_id?: string
@@ -42804,6 +42807,53 @@ export type Database = {
           },
         ]
       }
+      v_ds_student_balance: {
+        Row: {
+          balance_paisa: number | null
+          campus_id: string | null
+          campus_name: string | null
+          charged_paisa: number | null
+          class_code: string | null
+          class_name: string | null
+          credited_paisa: number | null
+          enrolment_status: string | null
+          father_name: string | null
+          gr_number: string | null
+          guardian_name: string | null
+          guardian_phone: string | null
+          oldest_due_date: string | null
+          roll_no: number | null
+          section_name: string | null
+          session_name: string | null
+          student_name: string | null
+          student_status: string | null
+          tenant_id: string | null
+          unpaid_challans: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'enrolment_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'campus'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'enrolment_campus_id_fkey'
+            columns: ['campus_id']
+            isOneToOne: false
+            referencedRelation: 'v_principal_today'
+            referencedColumns: ['campus_id']
+          },
+          {
+            foreignKeyName: 'enrolment_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       v_ds_student_enrolment: {
         Row: {
           b_form_no: string | null
@@ -48491,6 +48541,7 @@ export type Database = {
       }
       create_custom_leave_policy: {
         Args: {
+          p_carry_forward_cap_days?: number
           p_code: string
           p_doc_required_after_days?: number
           p_entitlement_days: number
@@ -51228,6 +51279,7 @@ export type Database = {
         Args: { p_as_of?: string; p_challan_id: string }
         Returns: number
       }
+      leave_year_run: { Args: { p_today?: string }; Returns: Json }
       ledger_reconciliation: {
         Args: { p_through?: string }
         Returns: {
@@ -54546,6 +54598,7 @@ export type Database = {
       }
       update_school_leave_policy: {
         Args: {
+          p_carry_forward_cap_days?: number
           p_doc_required_after_days?: number
           p_entitlement_days: number
           p_id: string
@@ -55169,6 +55222,7 @@ export type Database = {
         | 'consumption'
         | 'encashment'
         | 'carry_forward'
+        | 'lapse'
       library_copy_status:
         | 'available'
         | 'issued'
@@ -55794,6 +55848,7 @@ export const Constants = {
         'consumption',
         'encashment',
         'carry_forward',
+        'lapse',
       ],
       library_copy_status: [
         'available',

@@ -32,6 +32,7 @@ export function LeavePolicyModal({
   const [requireDoc, setRequireDoc] = useState<boolean>(false);
   const [docDays, setDocDays] = useState<number>(2);
   const [syncStaff, setSyncStaff] = useState<boolean>(true);
+  const [carryDays, setCarryDays] = useState<number>(0);
 
   useEffect(() => {
     if (policy) {
@@ -42,6 +43,7 @@ export function LeavePolicyModal({
       setRequireDoc(policy.doc_required_after_days !== null && policy.doc_required_after_days !== undefined);
       setDocDays(policy.doc_required_after_days ?? 2);
       setSyncStaff(true);
+      setCarryDays(policy.carry_forward_cap_days ?? 0);
     } else {
       setCode('');
       setNameEn('');
@@ -50,6 +52,7 @@ export function LeavePolicyModal({
       setRequireDoc(false);
       setDocDays(2);
       setSyncStaff(true);
+      setCarryDays(0);
     }
   }, [policy, open]);
 
@@ -68,6 +71,10 @@ export function LeavePolicyModal({
       toast.error('Entitlement days cannot be negative.');
       return;
     }
+    if (carryDays < 0) {
+      toast.error('The carry-over limit cannot be negative.');
+      return;
+    }
 
     const payload: SaveLeavePolicyInput = {
       id: policy?.id,
@@ -78,6 +85,7 @@ export function LeavePolicyModal({
       doc_required_after_days: requireDoc ? docDays : null,
       is_active: policy ? policy.is_active : true,
       sync_active_staff: syncStaff,
+      carry_forward_cap_days: carryDays > 0 ? carryDays : null,
     };
 
     startTransition(async () => {
@@ -224,6 +232,26 @@ export function LeavePolicyModal({
           )}
         </div>
 
+        {/* What happens to unused days at year end */}
+        <div className="space-y-1.5">
+          <Label htmlFor="policy-carry">Unused days carried into next year (most)</Label>
+          <Input
+            id="policy-carry"
+            data-testid="policy-carry"
+            type="number"
+            min="0"
+            max="365"
+            step="0.5"
+            value={carryDays}
+            onChange={(e) => setCarryDays(parseFloat(e.target.value) || 0)}
+            className="w-28 text-xs font-semibold"
+          />
+          <p className="text-[11px] text-muted-foreground">
+            0 means unused days lapse on 31 December. With 5, a person who has 8 days left starts the new
+            year with 5 of them plus the new year&apos;s days.
+          </p>
+        </div>
+
         {/* Sync Staff Balances Checkbox */}
         <div className="flex items-start gap-2 pt-1">
           <input
@@ -234,8 +262,10 @@ export function LeavePolicyModal({
             className="h-4 w-4 mt-0.5 rounded border-input text-primary focus:ring-primary"
           />
           <Label htmlFor="sync-staff" className="text-xs font-normal text-muted-foreground cursor-pointer">
-            <strong className="text-foreground">Sync to active staff:</strong> Automatically credit or adjust
-            active staff members&apos; leave balances for the current calendar year.
+            <strong className="text-foreground">Apply to this year:</strong>{' '}
+            {isEditing
+              ? 'Bring what working staff were given this year to the new figure. Unticked, the change starts with next year\u2019s days.'
+              : 'Give working staff this year\u2019s days now. Unticked, they receive them tonight.'}
           </Label>
         </div>
 

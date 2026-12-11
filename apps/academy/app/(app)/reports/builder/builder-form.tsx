@@ -60,9 +60,42 @@ export function BuilderForm({ datasets }: { datasets: DatasetOption[] }) {
       }
     });
 
+  // One click to the report the office asks for most: every enrolled student who owes money,
+  // with the class and the balance. It fills the form and runs the preview; nothing is saved
+  // until the user saves it.
+  const balances = datasets.find((d) => d.key === 'ds_student_balance');
+  const startBalancesByClass = () => {
+    if (!balances) return;
+    const wanted = ['gr_number', 'student_name', 'class_name', 'section_name', 'balance_paisa', 'oldest_due_date'].filter((k) => balances.columns.some((c) => c.key === k));
+    const wantedFilters: FilterRow[] = [
+      { column: 'enrolment_status', op: 'eq', value: 'active' },
+      { column: 'balance_paisa', op: 'gt', value: '0' },
+    ];
+    setDatasetKey(balances.key);
+    setName((n) => n || 'Balances by class');
+    setColumns(wanted);
+    setGroupBy([]);
+    setFilters(wantedFilters);
+    startTransition(async () => {
+      setError(null);
+      const r = await previewReport(balances.key, { columns: wanted, groupBy: [], filters: wantedFilters });
+      setPreview(r);
+      if (r.error) setError(r.error);
+    });
+  };
+
   const select = 'h-9 rounded-md border bg-background px-2 text-sm';
   return (
     <div className="space-y-5" data-testid="report-builder">
+      {balances && (
+        <div className="flex flex-wrap items-center gap-3 rounded-md border bg-muted/30 p-3 text-sm">
+          <span className="text-muted-foreground">Quick start:</span>
+          <Button type="button" size="sm" variant="outline" disabled={pending} onClick={startBalancesByClass} data-testid="quick-balances">
+            Who owes what, by class
+          </Button>
+          <span className="text-xs text-muted-foreground">Enrolled students with a balance due: GR number, name, class, section, balance and the oldest unpaid due date.</span>
+        </div>
+      )}
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1">
           <Label htmlFor="dataset">Dataset</Label>

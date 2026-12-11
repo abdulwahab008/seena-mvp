@@ -5,6 +5,19 @@ import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { allocateTransportSchema, postTransportChargesSchema, transportProrateSchema, transportWaitlistSchema } from '@/lib/validation';
 import { loose, parseValues, rpcError, todayPk, type ActionResult, type LooseClient } from '@/lib/transport/rpc';
+import { formatDatePk } from '@/lib/dates';
+
+// "ROUTE_FULL (40/40)" when the bus is full on the start date; "ROUTE_FULL (40/40) from 2027-02-01"
+// when it has a seat on the start date but is full from a later date (students booked to start
+// then, or a smaller bus taking over). Seats are checked for the whole time the student would ride.
+function routeFullMessage(message: string): string | null {
+  const m = /ROUTE_FULL \((\d+)\/(\d+)\)(?: from (\d{4}-\d{2}-\d{2}))?/.exec(message);
+  if (!m) return null;
+  if (m[3]) {
+    return `There is a seat on the start date, but the route is full from ${formatDatePk(m[3])} (${m[1]}/${m[2]}): students already booked to start then, or a smaller vehicle due that day, take the last seats. Add the student to the waiting list below, or choose an earlier last day for another rider.`;
+  }
+  return `Route full: no seats left (${m[1]}/${m[2]}). Add the student to the waiting list below.`;
+}
 
 const MESSAGES = {
   ROUTE_FULL: 'Route full: no seats left. Add the student to the waiting list below.',
@@ -33,7 +46,7 @@ export async function allocateStudent(values: Record<string, string>): Promise<A
   const studentId = await studentByGr(supabase, p.data.grNumber);
   if (!studentId) return { error: 'No student has that GR number.' };
   const { error } = await supabase.rpc('allocate_transport', { p_student_id: studentId, p_pickup_stop: p.data.pickupStopId, p_drop_stop: p.data.dropStopId ?? p.data.pickupStopId, p_from: p.data.from });
-  if (error) return { error: rpcError(error.message, MESSAGES) + (error.message.includes('ROUTE_FULL') ? ` (${/ROUTE_FULL \((\d+\/\d+)\)/.exec(error.message)?.[1] ?? ''})` : '') };
+  if (error) return { error: routeFullMessage(error.message) ?? rpcError(error.message, MESSAGES) };
   revalidatePath('/transport/allocations');
   return { error: null, message: 'Student allocated. The transport fee follows from the stop.' };
 }
@@ -45,7 +58,7 @@ export async function moveStudent(values: Record<string, string>): Promise<Actio
   const studentId = await studentByGr(supabase, p.data.grNumber);
   if (!studentId) return { error: 'No student has that GR number.' };
   const { error } = await supabase.rpc('move_transport_allocation', { p_student_id: studentId, p_pickup_stop: p.data.pickupStopId, p_drop_stop: p.data.dropStopId ?? p.data.pickupStopId, p_from: p.data.from });
-  if (error) return { error: rpcError(error.message, MESSAGES) };
+  if (error) return { error: routeFullMessage(error.message) ?? rpcError(error.message, MESSAGES) };
   revalidatePath('/transport/allocations');
   return { error: null, message: 'Stop changed. The month\'s fee was split between the two stops.' };
 }

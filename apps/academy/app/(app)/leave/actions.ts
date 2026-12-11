@@ -147,6 +147,8 @@ export type SaveLeavePolicyInput = {
   doc_required_after_days?: number | null;
   is_active?: boolean;
   sync_active_staff?: boolean;
+  /** Most unused days a person keeps when the year ends. Empty or 0: none carry over. */
+  carry_forward_cap_days?: number | null;
 };
 
 export async function saveSchoolLeavePolicy(input: SaveLeavePolicyInput): Promise<{ error: string | null; id?: string }> {
@@ -162,9 +164,12 @@ export async function saveSchoolLeavePolicy(input: SaveLeavePolicyInput): Promis
       p_doc_required_after_days: input.doc_required_after_days ?? null,
       p_is_active: input.is_active ?? true,
       p_sync_active_staff: input.sync_active_staff ?? true,
+      p_carry_forward_cap_days: input.carry_forward_cap_days ?? null,
     });
     if (error) {
       if (error.message.includes('FORBIDDEN')) return { error: 'You do not have permission to update leave policies.' };
+      if (error.message.includes('DAYS_INVALID')) return { error: 'Days per year cannot be below zero.' };
+      if (error.message.includes('CARRY_INVALID')) return { error: 'The carry-over limit cannot be below zero.' };
       return { error: error.message || 'Could not update leave policy.' };
     }
     revalidatePath('/leave');
@@ -181,10 +186,13 @@ export async function saveSchoolLeavePolicy(input: SaveLeavePolicyInput): Promis
       p_is_paid: input.is_paid,
       p_doc_required_after_days: input.doc_required_after_days ?? null,
       p_grant_active_staff: input.sync_active_staff ?? true,
+      p_carry_forward_cap_days: input.carry_forward_cap_days ?? null,
     });
     if (error) {
       if (error.message.includes('LEAVE_CODE_ALREADY_EXISTS')) return { error: `Policy code "${input.code}" already exists in this school.` };
       if (error.message.includes('FORBIDDEN')) return { error: 'You do not have permission to create leave policies.' };
+      if (error.message.includes('DAYS_INVALID')) return { error: 'Days per year cannot be below zero.' };
+      if (error.message.includes('CARRY_INVALID')) return { error: 'The carry-over limit cannot be below zero.' };
       return { error: error.message || 'Could not create leave policy.' };
     }
     revalidatePath('/leave');

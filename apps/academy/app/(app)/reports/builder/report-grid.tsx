@@ -6,8 +6,12 @@ import { formatInt, formatPaisa } from '@/lib/reports/pdf-layout';
 export type GridColumn = { key: string; label: string; type: string };
 export type GridRow = Record<string, string | number | boolean | null>;
 
+/** What the server puts in place of a personal-data value on screen. */
+const HIDDEN = '••••';
+
 function cell(type: string, v: string | number | boolean | null): string {
   if (v === null || v === undefined) return '—';
+  if (v === HIDDEN) return HIDDEN;
   if (type === 'money' && typeof v === 'number') return formatPaisa(v);
   if (type === 'int' && typeof v === 'number') return formatInt(v);
   if (typeof v === 'boolean') return v ? 'Yes' : 'No';

@@ -81,6 +81,7 @@ the school is not ready for **before** deploying, or straight after.
 | `library_fine_accrual` | daily 02:00 | Adds the daily fine on overdue library books |
 | `asset_depreciation_run` | 3rd of the month 01:30 | Posts the monthly depreciation of fixed assets |
 | `contract-expiry-exit` | daily 04:00 | Starts the exit process for staff whose contract has ended |
+| `leave_year_and_accrual` | daily 00:20 | Gives staff the year's leave and the monthly share; on 1 January lets last year's unused days lapse beyond each leave type's carry-over limit ([payroll.md](payroll.md)) |
 | `student-account-sync` | daily 02:00 | Switches off the login of students who have left |
 | `retention-purge` | daily 03:30 | Only for schools that turned purging on: carries out the purge lists an owner approved, and on the 1st prepares the next list for approval ([data-retention.md](data-retention.md)) |
 
@@ -97,7 +98,7 @@ jobs leave it alone until it is active again. Nothing has to be switched off by 
 | Messages | Nothing is sent and nothing new is queued (fee reminders, digests). Messages waiting in the outbox are cancelled at the moment of the change, in both directions, so nothing stale goes out when the school returns. |
 | Devices | Fingerprint devices get `403` and vehicle trackers get `401` ([webhooks.md](webhooks.md)). |
 | Purges | Nothing of the school's is purged: retention lists, deleted records, hostel visitor logs. |
-| Records and deadlines | No staff exit is started for an expired contract. Complaints and show-cause notices are not marked late. |
+| Records and deadlines | No staff exit is started for an expired contract. No leave is given and none lapses. Complaints and show-cause notices are not marked late. |
 
 Still done, on purpose: payment notices from a gateway are accepted (a parent's money has
 moved, and the record of it must not be lost); delivery receipts are recorded; figures are

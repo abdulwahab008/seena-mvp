@@ -62,6 +62,7 @@ export type LeavePolicy = {
   accrual_method: string;
   is_paid: boolean;
   doc_required_after_days: number | null;
+  carry_forward_cap_days: number | null;
   eligible_genders: string[];
   eligible_contract_types: string[];
   is_active: boolean;
@@ -97,6 +98,22 @@ function statusBadgeVariant(status: string): 'warning' | 'success' | 'destructiv
     default:
       return 'outline';
   }
+}
+
+
+/** How the days of a leave type reach a person, in one line. */
+function grantRule(p: LeavePolicy): string {
+  if (p.accrual_method === 'monthly_accrual') return 'A twelfth of the yearly days is added each month.';
+  if (p.accrual_method === 'none') return 'Given by HR when it is needed, not every year.';
+  return 'Given to working staff each 1 January, and to new staff the night after they are added.';
+}
+
+/** What happens to unused days when the year ends, in one line. */
+function carryRule(p: LeavePolicy): string {
+  if (p.accrual_method === 'none') return 'Does not lapse at year end.';
+  const cap = p.carry_forward_cap_days ?? 0;
+  if (cap <= 0) return 'Unused days lapse on 31 December.';
+  return `Up to ${cap} unused ${cap === 1 ? 'day carries' : 'days carry'} into the next year; the rest lapse.`;
 }
 
 export function LeaveDashboard({
@@ -509,6 +526,11 @@ export function LeaveDashboard({
                   <strong>{dynamicPaidQuota} paid leave days</strong> per calendar year ({dynamicPaidHint}). Any
                   leave beyond {dynamicPaidQuota} days or under unpaid categories is treated as Loss of Pay.
                 </p>
+                <p className="text-xs text-emerald-800 dark:text-emerald-300 leading-relaxed max-w-3xl" data-testid="leave-year-rule">
+                  The leave year runs from 1 January to 31 December. Each night the system gives new and
+                  eligible staff their days for the year. On 1 January unused days lapse, except the days a
+                  leave type lets a person carry over. Entries are never edited: a change is a new entry.
+                </p>
               </div>
             </div>
           </div>
@@ -534,7 +556,8 @@ export function LeaveDashboard({
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="p-4 pt-0 text-xs text-muted-foreground space-y-1">
-                  <p>• Annual quota granted to active staff members.</p>
+                  <p>• {grantRule(p)}</p>
+                  <p data-testid={`carry-rule-${p.code}`}>• {carryRule(p)}</p>
                   <p>• Status: {p.is_active ? 'Active policy' : 'Inactive'}</p>
                 </CardContent>
               </Card>
@@ -602,6 +625,7 @@ export function LeaveDashboard({
                       </TableCell>
                       <TableCell className="text-xs font-semibold">
                         {p.entitlement_days} days
+                        <span className="block text-[11px] font-normal text-muted-foreground">{carryRule(p)}</span>
                       </TableCell>
                       <TableCell>
                         {p.is_paid ? (

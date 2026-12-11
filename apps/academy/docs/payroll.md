@@ -76,6 +76,37 @@ For a school that keeps accounts in the app, locking a run posts the salary expe
 salaries payable, and marking it paid clears salaries payable against the bank, dated the day the
 money went out. A run can be marked paid once.
 
+## The leave year: what staff are given, what carries over
+
+The leave year is the calendar year, in Pakistan time.
+
+- **Each night at 00:20** a job (`leave_year_and_accrual`, see `background-jobs.md`) gives every
+  working employee the year's days of each yearly leave type they are eligible for. On 1 January
+  that is everyone; on other nights it is whoever joined or became eligible since the last run.
+  A monthly leave type gets a twelfth of its yearly days for each month so far.
+- **Each of these is written once.** The entry carries the year or month it is for
+  (`leave_ledger.period_key`), and the database refuses a second one.
+- **On 1 January last year closes.** What was unused on 31 December lapses, except the days the
+  leave type lets a person carry over (Leave → Leave types & quotas → Edit → "Unused days carried
+  into next year"). Empty or 0 means none. With a limit of 5, someone with 8 days left starts the
+  year with 5 plus the new year's days.
+- **Leave asked for last year that starts this year** counts against this year, whether it was
+  approved in December or is still waiting.
+- **Leave types with no automatic grant** (Maternity, Hajj) are given by hand when needed and do
+  not lapse.
+- **Someone who has left** is not touched: their days stand for the final settlement.
+- **A suspended or closed school** is skipped until it is active again.
+
+Nothing in the leave ledger is ever changed or removed; the database refuses it for everyone.
+When a leave type's days are changed with "Apply to this year" ticked, each person who already
+has this year's grant gets a new entry for the difference (plus or minus). Unticked, the change
+starts with next year's grant.
+
+The first run after this was introduced treats the first grant each person received in a year as
+that year's grant, so nobody is given the current year twice. From the next 1 January, balances
+that had piled up over several years lapse down to the carry-over limit. **Set the limits you
+want before then.**
+
 ## Cancelling approved leave
 
 - The employee can cancel their own approved leave until the day before it starts.

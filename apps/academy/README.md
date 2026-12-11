@@ -120,8 +120,8 @@ One note per area:
   [family privacy](docs/family-privacy.md), [audit log](docs/audit-log.md)
 - School work: [admissions](docs/admissions.md), [attendance](docs/attendance.md),
   [promotion and school years](docs/promotion-and-sessions.md), [fees](docs/fees.md),
-  [accounts](docs/accounts.md), [exams](docs/exams.md), [staff](docs/staff.md), [payroll](docs/payroll.md),
-  [parent portal](docs/parent-portal.md),
+  [accounts](docs/accounts.md), [exams](docs/exams.md), [staff](docs/staff.md), [payroll and leave](docs/payroll.md),
+  [transport](docs/transport.md), [reports](docs/reports.md), [parent portal](docs/parent-portal.md),
   [messaging](docs/messaging.md)
 - Screens: [navigation and approvals](docs/navigation-and-approvals.md),
   [lists, forms and design](docs/lists-forms-and-design.md), [long lists](docs/long-lists.md)
