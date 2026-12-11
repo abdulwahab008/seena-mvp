@@ -26,6 +26,9 @@ that table is exported too. The only exceptions are the application's own fixed 
   columns are also dropped from tables that are otherwise exported: a fingerprint device's key
   and a student's initial password.
 - **The audit trail.** It has its own export: Compliance → Audit trail export.
+- **Grievances that name a person.** A staff grievance about the owner or the HR manager is
+  hidden from that person in the app ([staff.md](staff.md)). The export is run by the owner, so
+  those rows are left out of `data/staff_grievance.csv`; the other grievances are in it.
 - **Technical tables.** Logs, background-job queues, in-app notices, and figures that are
   worked out from other records.
 

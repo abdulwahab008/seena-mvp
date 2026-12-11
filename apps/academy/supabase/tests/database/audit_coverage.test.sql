@@ -62,7 +62,8 @@ select is(
   -- change of status itself is written to the audit log by platform_set_tenant_status.
   -- 227 with tenant_export_exclusion: a fixed list, the same for every school, written by
   -- migrations only (like tenant_export_source beside it).
-  227, 'the number of tables without an audit trigger is the known one (see the comment above this test)');
+  -- 226 since step 3.33: staff_grievance is audited (its text is kept out of the log).
+  226, 'the number of tables without an audit trigger is the known one (see the comment above this test)');
 
 -- ── a table with a tenant_id ──────────────────────────────────────────────
 insert into public.user_campus (user_id, tenant_id, campus_id) values (:'teacher_uid', :'tenant_id', :'campus_id');

@@ -3,6 +3,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { getCurrentActor } from '@/lib/hr/current-role';
 import { PageHeader } from '@/components/ui/page-header';
 import { GrievanceList, RaiseForm } from './grievance-forms';
+import { roleLabel } from '@/lib/staff-roles';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,6 +21,9 @@ export default async function GrievancesPage() {
     .order('created_at', { ascending: false })
     .limit(200);
 
+  const { data: handlerRows } = await supabase.rpc('staff_grievance_handlers');
+  const handlers = (handlerRows ?? []).map((h) => ({ userId: h.user_id, name: h.full_name, role: roleLabel(h.app_role) }));
+
   const mine = (grievances ?? []).filter((g) => g.raised_by === actor.userId);
   const others = (grievances ?? []).filter((g) => g.raised_by !== actor.userId);
 
@@ -27,14 +31,14 @@ export default async function GrievancesPage() {
     <>
       <PageHeader
         title="Grievances"
-        description={handler ? 'Grievances raised by staff. Only HR and the owner see them; principals do not.' : 'Raise a concern with HR in confidence. Only HR and the owner can read it; your principal cannot.'}
+        description={handler ? 'Grievances raised by staff. Only HR and the owner see them; principals do not. One that is about you is not shown to you.' : 'Raise a concern with HR in confidence. Only HR and the owner can read it; your principal cannot. If it is about one of them, say so and they will not see it.'}
       />
       <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
         <div className="space-y-6">
           {handler && <GrievanceList title="Raised by staff" grievances={others} canHandle />}
           <GrievanceList title="Raised by you" grievances={mine} canHandle={false} />
         </div>
-        <RaiseForm />
+        <RaiseForm handlers={handlers} />
       </div>
     </>
   );

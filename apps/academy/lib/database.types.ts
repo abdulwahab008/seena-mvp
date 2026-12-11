@@ -33868,6 +33868,7 @@ export type Database = {
           reason: string | null
           staff_id: string
           status: Database['public']['Enums']['staff_exit_status']
+          teaching_left_assigned: boolean
           tenant_id: string
         }
         Insert: {
@@ -33885,6 +33886,7 @@ export type Database = {
           reason?: string | null
           staff_id: string
           status?: Database['public']['Enums']['staff_exit_status']
+          teaching_left_assigned?: boolean
           tenant_id: string
         }
         Update: {
@@ -33902,6 +33904,7 @@ export type Database = {
           reason?: string | null
           staff_id?: string
           status?: Database['public']['Enums']['staff_exit_status']
+          teaching_left_assigned?: boolean
           tenant_id?: string
         }
         Relationships: [
@@ -33958,6 +33961,7 @@ export type Database = {
       }
       staff_grievance: {
         Row: {
+          about_user_id: string | null
           category: string
           created_at: string
           description: string
@@ -33971,6 +33975,7 @@ export type Database = {
           tenant_id: string
         }
         Insert: {
+          about_user_id?: string | null
           category: string
           created_at?: string
           description: string
@@ -33984,6 +33989,7 @@ export type Database = {
           tenant_id: string
         }
         Update: {
+          about_user_id?: string | null
           category?: string
           created_at?: string
           description?: string
@@ -33996,7 +34002,15 @@ export type Database = {
           subject?: string
           tenant_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: 'staff_grievance_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
+        ]
       }
       staff_loan: {
         Row: {
@@ -48192,7 +48206,10 @@ export type Database = {
         Args: { p_batch_id: string; p_page_count?: number; p_sha256?: string }
         Returns: Json
       }
-      complete_staff_exit: { Args: { p_exit_id: string }; Returns: undefined }
+      complete_staff_exit: {
+        Args: { p_exit_id: string; p_leave_teaching?: boolean }
+        Returns: undefined
+      }
       complete_storage_delete: {
         Args: { p_error?: string; p_id: string }
         Returns: undefined
@@ -51979,7 +51996,15 @@ export type Database = {
         }
         Returns: string
       }
-      raise_staff_grievance: { Args: { p_category: string; p_description: string; p_subject: string }; Returns: string }
+      raise_staff_grievance: {
+        Args: {
+          p_about_user_id?: string
+          p_category: string
+          p_description: string
+          p_subject: string
+        }
+        Returns: string
+      }
       reassign_appraisal_rater: {
         Args: { p_appraisal_id: string; p_rater_id: string }
         Returns: undefined
@@ -54021,6 +54046,15 @@ export type Database = {
       staff_cpd_hours: {
         Args: { p_campus_id: string; p_year: number }
         Returns: { full_name: string; hours: number; mandatory_missed: number; programs: number; staff_id: string }[]
+      }
+      staff_exit_checks: { Args: { p_exit_id: string }; Returns: Json }
+      staff_grievance_handlers: {
+        Args: never
+        Returns: {
+          app_role: string
+          full_name: string
+          user_id: string
+        }[]
       }
       staff_highest_qualification: {
         Args: { p_staff_id: string }

@@ -143,7 +143,7 @@ Pakistan time. The linker allows for both, so what it flags is neither of those.
 
 ## What is in the log
 
-A table is audited when it has a trigger that runs `app.tg_audit_row()`. 321 of the school's
+A table is audited when it has a trigger that runs `app.tg_audit_row()`. 324 of the school's
 tables have one. The ones that do not are logs, counters, queues and computed figures, where a
 row per write would only be noise.
 
@@ -178,8 +178,8 @@ row then shows the database role (`db_role`).
 Columns listed in `audit_redacted_column` are written as `"[redacted]"` in the before and after
 copies (an empty value stays empty, so "it was filled in" is still visible). The list holds
 passwords and tokens, the stored hashes of device and portal secrets, CNIC, B-Form and passport
-numbers, bank account numbers and IBANs, hostel visitors' details, and the text of appraisals and
-disciplinary records. The whole list: `select * from public.audit_redacted_column order by 1, 2;`
+numbers, bank account numbers and IBANs, hostel visitors' details, and the text of appraisals,
+disciplinary records and staff grievances (a grievance may be about the owner, who reads this log). The whole list: `select * from public.audit_redacted_column order by 1, 2;`
 
 To keep another column out:
 

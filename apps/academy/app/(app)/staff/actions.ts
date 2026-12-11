@@ -127,6 +127,8 @@ export async function registerStaffMember(formData: FormData): Promise<{
     invitation_id?: string | null;
   };
   delivery?: InviteDelivery | null;
+  /** An email was given, but the person registering may not hand out a login: the record is saved without one. */
+  loginSkipped?: boolean;
 }> {
   const emailVal = formData.get('email');
   const deptVal = formData.get('departmentId');
@@ -199,9 +201,10 @@ export async function registerStaffMember(formData: FormData): Promise<{
     employee_code: string;
     full_name: string;
     invitation_id?: string | null;
+    login_skipped?: boolean;
   };
   const delivery = created.invitation_id ? await deliverInvitation(created.invitation_id) : null;
-  return { error: null, data: created, delivery };
+  return { error: null, data: created, delivery, loginSkipped: created.login_skipped === true };
 }
 
 const StaffLoginSchema = z.object({

@@ -6,7 +6,6 @@ import {
   UserPlus,
   UserCheck,
   ChevronDown,
-  Check,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,7 +14,7 @@ import { Modal } from '@/components/ui/modal';
 import { DatePicker } from '@/components/ui/date-picker';
 import { useRouter } from 'next/navigation';
 import { registerStaffMember } from './actions';
-import { rolesToNote } from '@/lib/staff-roles';
+import { canGrantRole, rolesToNote } from '@/lib/staff-roles';
 import type { InviteDelivery } from '@/lib/staff-invite';
 import { InviteLinkPanel } from './invite-link-panel';
 import { todayPk } from '@/lib/dates';
@@ -24,7 +23,6 @@ import { todayPk } from '@/lib/dates';
 export interface AddStaffModalProps {
   campusId: string;
   campusName?: string;
-  subjects?: { id: string; name_en: string; code: string }[];
   departments?: { id: string; name_en: string; code: string; name_ur?: string | null }[];
   triggerButton?: React.ReactNode;
   /** The signed-in person's role: the role list offers only what they may choose for a new member. */
@@ -34,7 +32,6 @@ export interface AddStaffModalProps {
 export function AddStaffModal({
   campusId,
   campusName,
-  subjects = [],
   departments = [],
   triggerButton,
   actorRole,
@@ -59,9 +56,11 @@ export function AddStaffModal({
   const [address, setAddress] = React.useState('');
   const [emergencyContact, setEmergencyContact] = React.useState('');
   const [role, setRole] = React.useState<string>('subject_teacher');
+  // Only someone who may hand out this role may invite a login for it (invite_user decides).
+  const canInvite = canGrantRole(actorRole, role);
   const [departmentId, setDepartmentId] = React.useState<string>('');
   const [email, setEmail] = React.useState('');
-  const [selectedSubjectIds, setSelectedSubjectIds] = React.useState<string[]>([]);
+  const [loginSkipped, setLoginSkipped] = React.useState(false);
 
   // Registration Result
   const [delivery, setDelivery] = React.useState<{ email: string; delivery: InviteDelivery } | null>(null);
@@ -88,14 +87,8 @@ export function AddStaffModal({
     setRole('subject_teacher');
     setDepartmentId('');
     setEmail('');
-    setSelectedSubjectIds([]);
+    setLoginSkipped(false);
     setCreatedStaff(null);
-  };
-
-  const toggleSubject = (subjectId: string) => {
-    setSelectedSubjectIds((prev) =>
-      prev.includes(subjectId) ? prev.filter((id) => id !== subjectId) : [...prev, subjectId]
-    );
   };
 
   // CNIC automatic formatting (xxxxx-xxxxxxx-x)
@@ -158,7 +151,7 @@ export function AddStaffModal({
     if (emergencyContact) fd.set('emergencyContact', emergencyContact);
     fd.set('role', role);
     if (departmentId && departmentId !== 'none') fd.set('departmentId', departmentId);
-    if (email) fd.set('email', email);
+    if (email && canInvite) fd.set('email', email);
 
     startTransition(async () => {
       const result = await registerStaffMember(fd);
@@ -168,6 +161,7 @@ export function AddStaffModal({
         toast.success(`Staff added. Employee code: ${result.data?.employee_code}`);
         setCreatedStaff(result.data ?? null);
         setDelivery(result.delivery && email ? { email, delivery: result.delivery } : null);
+        setLoginSkipped(result.loginSkipped === true);
         router.refresh();
         if (typeof window !== 'undefined') {
           window.dispatchEvent(
@@ -252,6 +246,11 @@ export function AddStaffModal({
               </p>
             </div>
             {delivery && <InviteLinkPanel email={delivery.email} delivery={delivery.delivery} />}
+            {loginSkipped && (
+              <p className="rounded-md border border-warning bg-warning-muted p-3 text-sm" data-testid="login-skipped">
+                Their record is saved, but no login was created: your role cannot give logins. Ask the principal or the owner to give them one from the staff list.
+              </p>
+            )}
 
             <div className="flex justify-end gap-3 pt-2">
               <Button
@@ -468,32 +467,11 @@ export function AddStaffModal({
                 </div>
               </div>
 
-              {/* Teachable Subjects (Visible for Teaching Roles) */}
-              {role.includes('teacher') && subjects.length > 0 && (
-                <div className="space-y-2 pt-1">
-                  <Label className="text-xs">Subjects they can teach</Label>
-                  <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto p-2 rounded-lg border bg-muted/20">
-                    {subjects.map((sub) => {
-                      const isSelected = selectedSubjectIds.includes(sub.id);
-                      return (
-                        <button
-                          key={sub.id}
-                          type="button"
-                          onClick={() => toggleSubject(sub.id)}
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors cursor-pointer ${
-                            isSelected
-                              ? 'bg-primary text-primary-foreground border-primary'
-                              : 'bg-card text-foreground hover:bg-muted border-border'
-                          }`}
-                        >
-                          {isSelected && <Check className="h-3 w-3" />}
-                          <span>{sub.name_en}</span>
-                          <span className="text-[10px] opacity-75">({sub.code})</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+              {/* What they can teach needs a class range and their login, so it is recorded on its own screen. */}
+              {role.includes('teacher') && (
+                <p className="text-[11px] text-muted-foreground" data-testid="teachable-hint">
+                  Once they have a login, record what they can teach under Academic Setup, Teachable subjects.
+                </p>
               )}
             </div>
 
@@ -557,20 +535,26 @@ export function AddStaffModal({
                 4. Login (optional)
               </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="staff-email">Email for their login (optional)</Label>
-                <Input
-                  id="staff-email"
-                  data-testid="staff-email"
-                  type="email"
-                  placeholder="teacher@school.edu.pk"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-                <p className="text-[11px] text-muted-foreground">
-                  If you add an email, they get a login invite. After saving, you can share the link.
+              {canInvite ? (
+                <div className="space-y-1.5">
+                  <Label htmlFor="staff-email">Email for their login (optional)</Label>
+                  <Input
+                    id="staff-email"
+                    data-testid="staff-email"
+                    type="email"
+                    placeholder="teacher@school.edu.pk"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                  <p className="text-[11px] text-muted-foreground">
+                    If you add an email, they get a login invite. After saving, you can share the link.
+                  </p>
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground" data-testid="login-by-leader">
+                  A login is given by the principal or the owner, from this person&apos;s row in the staff list. You can add them now and note their role.
                 </p>
-              </div>
+              )}
             </div>
 
             {/* Actions */}

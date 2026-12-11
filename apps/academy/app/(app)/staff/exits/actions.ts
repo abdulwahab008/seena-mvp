@@ -14,6 +14,8 @@ function mapError(message: string): string {
     const names = message.split('CLEARANCE_OUTSTANDING:')[1]?.trim();
     return `Cannot complete the exit yet. Still outstanding: ${names ?? 'clearance items'}.`;
   }
+  if (message.includes('LIBRARY_NOT_CLEAR')) return 'This person still has library books out or library fines owing. The books are returned and the fines settled at the library first; HR can record a waiver with a reason instead.';
+  if (message.includes('STILL_TEACHING')) return 'This person is still on the published timetable or is a class teacher. Give those to someone else first, or ask the owner to complete the exit.';
   if (message.includes('NOT_ITEM_OWNER')) return 'Only the department that owns this item can mark it cleared. HR can record a waiver with a reason instead.';
   if (message.includes('WAIVER_REASON_TOO_SHORT')) return 'A waiver needs a reason of at least 10 characters.';
   if (message.includes('LAST_WORKING_DATE_NOT_REACHED')) return 'The exit cannot be completed before the last working date; access is cut when it is.';
@@ -80,7 +82,8 @@ export async function completeExit(_prev: ExitState, formData: FormData): Promis
   const id = z.string().uuid().safeParse(formData.get('exitId'));
   if (!id.success) return { error: 'Invalid exit.' };
   const supabase = await supabaseServer();
-  const { error } = await supabase.rpc('complete_staff_exit', { p_exit_id: id.data });
+  // Only the owner can say "complete it and leave the teaching with them"; the database checks who is asking.
+  const { error } = await supabase.rpc('complete_staff_exit', { p_exit_id: id.data, p_leave_teaching: formData.get('leaveTeaching') === 'on' });
   if (error) return { error: mapError(error.message) };
   revalidatePath(`/staff/exits/${id.data}`);
   revalidatePath('/staff/exits');

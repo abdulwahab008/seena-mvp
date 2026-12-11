@@ -10,6 +10,10 @@ insert into auth.users (id, email, aud, role, encrypted_password) values
   (:'hr_uid', 'hr@cpd.test', 'authenticated', 'authenticated', 'x'),
   (:'t_uid', 't@cpd.test', 'authenticated', 'authenticated', 'x'),
   (:'p_uid', 'p@cpd.test', 'authenticated', 'authenticated', 'x');
+-- A grievance is refused when nobody else at the school could receive it, so the people of this
+-- school exist as users, not only as sign-in claims.
+insert into public.app_user (user_id, tenant_id, app_role, full_name) values
+  (:'hr_uid', :'tenant_id', 'hr_manager', 'HR Manager'), (:'t_uid', :'tenant_id', 'subject_teacher', 'Teacher One'), (:'p_uid', :'tenant_id', 'principal', 'Principal');
 insert into public.staff (tenant_id, campus_id, employee_code, cnic, gender, full_name, user_id)
 values (:'tenant_id', :'campus_id', 'E1', '35202-1111111-1', 'female', 'Teacher One', :'t_uid') returning id as t_staff \gset
 insert into public.staff (tenant_id, campus_id, employee_code, cnic, gender, full_name)

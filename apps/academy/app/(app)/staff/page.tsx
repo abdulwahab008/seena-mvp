@@ -16,10 +16,9 @@ export const dynamic = 'force-dynamic';
 export default async function StaffPage() {
   const supabase = await supabaseServer();
   const actor = await getCurrentActor();
-  const [{ data }, { data: campuses }, { data: subjects }, { data: departments }] = await Promise.all([
+  const [{ data }, { data: campuses }, { data: departments }] = await Promise.all([
     supabase.rpc('search_staff', { p_include_former: false }),
     supabase.from('campus').select('id, name').eq('status', 'active').order('code'),
-    supabase.from('subject').select('id, name_en, code').order('name_en'),
     supabase.from('department').select('id, name_en, code').order('code'),
   ]);
   const { data: designations } = await supabase.from('designation').select('id, name_en').order('name_en');
@@ -43,7 +42,6 @@ export default async function StaffPage() {
           <AddStaffModal
             campusId={firstCampus.id}
             campusName={firstCampus.name}
-            subjects={subjects ?? []}
             departments={departments ?? []}
             actorRole={actor.role}
           />
