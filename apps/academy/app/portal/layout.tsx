@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { LogOut } from 'lucide-react';
 import { PortalNav } from './portal-nav';
 import { MAIN_CONTENT_ID, SkipLink } from '@/components/skip-link';
+import { OfflineCopy, OfflineNotice } from '@/components/portal/offline-copy';
 
 // The parent/guardian portal. Deliberately separate from (app)'s layout —
 // that one's nav links (Campuses, Fees, Staff...) are all staff surfaces a
@@ -85,9 +86,14 @@ export default async function PortalLayout({ children }: { children: React.React
         moreLabel={t(lang, 'nav.more')}
         menuLabel={t(lang, 'nav.menu')}
       />
+      <OfflineNotice lang={lang} />
       <main id={MAIN_CONTENT_ID} tabIndex={-1} className="focus:outline-none">
         {children}
       </main>
+      {/* Off unless the parent turns it on, on their own phone (audit FE-03, UX-11). */}
+      <footer className="mt-10 border-t pt-4">
+        <OfflineCopy userId={user.id} lang={lang} />
+      </footer>
     </div>
   );
 }

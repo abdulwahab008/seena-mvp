@@ -207,8 +207,12 @@ makes a repeated send harmless.
 - A queue saved before queues had owners is given, once, to the first person who opens the screen.
 - The mark grid does not queue offline. It keeps unsent marks in memory, retries, warns before the
   page is closed with marks unsent, and sends what it has when the tab is put away.
-- There is no service worker: a page that is not already open cannot be opened without a
-  connection. That is a known limit ([parent-portal.md](parent-portal.md)).
+- The parent portal's pages can be kept on the parent's own phone, if the parent ticks the box at
+  the foot of a portal page (`public/portal-sw.js`, a service worker scoped to `/portal`). The
+  choice belongs to that parent on that phone, the copies are used only when the network cannot be
+  reached, and the sign-in pages delete them ([parent-portal.md](parent-portal.md), Pages kept on
+  the phone). The staff app and the student pages have no offline copy: a staff page that is not
+  already open cannot be opened without a connection.
 
 ## Where a change goes
 

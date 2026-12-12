@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { KeyRound, Smartphone, UserRound, Users } from 'lucide-react';
 import { AuthShell } from '@/components/auth-shell';
+import { ForgetPortalCopy } from '@/components/portal/offline-copy';
 import { Alert } from '@/components/ui/alert';
 import { safeRedirectTo } from '@/lib/auth/redirect';
 import { schoolBrandBySlug } from '@/lib/school-brand';
@@ -74,6 +75,8 @@ export default async function LoginPage({
         </>
       }
     >
+      {/* Whoever signs in next on this phone does not see the last parent's saved portal pages. */}
+      <ForgetPortalCopy />
       {params.reset ? (
         <Alert variant="success" title="Password updated" data-testid="reset-success">
           <p>Your password has been changed. Sign in with your new password.</p>

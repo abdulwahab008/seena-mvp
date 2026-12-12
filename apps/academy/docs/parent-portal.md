@@ -96,7 +96,34 @@ Home screen" and the app then opens full screen from its own icon.
 - It opens on `/dashboard`, which already sends each kind of user to their own place.
 - `/manifest.webmanifest` is in the public list in `middleware.ts`: a browser asks for it
   without the session cookie. It holds nothing private.
-- **It does not work without a connection.** There is no offline copy of any page.
+- Without a connection, only the pages the parent chose to keep open (next section).
+
+### Pages kept on the phone for when there is no internet
+
+At the foot of every portal page is a tick box: "Keep pages on this phone for when there is no
+internet". It is off until the parent ticks it.
+
+- Once ticked, each portal page the parent opens is kept on the phone, by a service worker
+  (`public/portal-sw.js`, scope `/portal`). A page reached by tapping a link is drawn without a
+  page load, so the page itself asks the worker to keep it (`components/portal/offline-copy.tsx`).
+- With a connection the page always comes from the school; the kept copy is used only when the
+  network cannot be reached. A line at the top then says there is no connection and the page may be
+  out of date. A copy older than seven days is not shown, and a page never opened says plainly, in
+  both languages, that it has not been kept yet.
+- Only whole portal pages and the app's own code files are kept. Nothing from the staff app or the
+  student pages, no form sent, no download, no other site.
+- **The choice belongs to one parent on one phone.** It is stored with the parent's id. Another
+  person signing in on the phone does not inherit it and nothing of theirs is kept; the worker is
+  told who is signed in and deletes the kept pages when that changes.
+- **Signing out deletes them.** The sign-in pages (`/login`, `/login/otp`) delete every kept page
+  and the worker, so whoever signs in next sees nothing of the last parent's. Unticking the box
+  does the same and forgets the choice; signing out keeps the choice, so the parent's next sign-in
+  on that phone starts keeping pages again.
+- `/portal-sw.js` is in the public list in `middleware.ts`: a browser checks it for a newer copy on
+  its own. It holds nothing private.
+- Covered by `e2e/portal-offline-copy.spec.ts`: the box off at first, pages kept from both kinds of
+  visit, a kept page opened offline with the line at the top, an unkept page, signing out, a second
+  parent on the same phone, and unticking.
 
 ## Urdu
 

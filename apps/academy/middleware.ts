@@ -39,6 +39,9 @@ const PUBLIC_PATHS = new Set([
   // The "add to home screen" description (app/manifest.ts): the app's name, colours and icons,
   // the same for everyone. A browser asks for it without the session cookie.
   '/manifest.webmanifest',
+  // The parent portal's offline worker (public/portal-sw.js): one file, the same for everyone. A
+  // browser checks it for a newer copy on its own, with or without a session.
+  '/portal-sw.js',
 ]);
 
 /**
