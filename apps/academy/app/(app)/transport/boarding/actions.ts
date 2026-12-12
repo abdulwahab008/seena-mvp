@@ -14,7 +14,7 @@ const MESSAGES = {
 
 export async function openLeg(values: Record<string, string>): Promise<ActionResult & { legId?: string }> {
   const p = parseValues(openLegSchema, values);
-  if (!p.ok) return { error: p.error };
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('open_trip_leg', { p_route_id: p.data.routeId, p_date: todayPk(), p_leg_type: p.data.legType });
   if (error) return { error: rpcError(error.message, MESSAGES) };
@@ -24,7 +24,7 @@ export async function openLeg(values: Record<string, string>): Promise<ActionRes
 /** One batched RPC per leg. Safe to call again with the same events (idempotent on device_event_id). */
 export async function syncBoarding(events: unknown): Promise<ActionResult & { counts?: Record<string, number> }> {
   const p = parseValues(boardingBatchSchema, events);
-  if (!p.ok) return { error: p.error };
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('sync_boarding_batch', { p_events: p.data });
   if (error) return { error: rpcError(error.message, MESSAGES) };

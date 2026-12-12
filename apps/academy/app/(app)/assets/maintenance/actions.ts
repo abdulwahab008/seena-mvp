@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
-import { mapRpcError, toPaisa, type ActionError } from '@/lib/rpc-action';
+import { invalid, mapRpcError, toPaisa, type ActionError } from '@/lib/rpc-action';
 import { capitalisationThresholdSchema, maintenanceSchema, vendorSchema } from '@/lib/validation/inventory';
 
 const MESSAGES: [string, string][] = [
@@ -15,11 +15,10 @@ const MESSAGES: [string, string][] = [
   ['MAINTENANCE_ALREADY_CLOSED', 'This repair is already closed.'],
   ['FORBIDDEN', 'You do not have permission to log maintenance for this asset.'],
 ];
-const first = (e: { issues: { message: string }[] } | undefined) => e?.issues[0]?.message ?? 'Invalid input.';
 
 export async function logMaintenanceAction(input: Record<string, string>): Promise<ActionError> {
   const p = maintenanceSchema.safeParse({ ...input, isCapitalised: input.isCapitalised === 'true' });
-  if (!p.success) return { error: first(p.error) };
+  if (!p.success) return invalid(p.error);
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('log_asset_maintenance', {
     p_asset_id: p.data.assetId,
@@ -51,7 +50,7 @@ export async function closeMaintenanceAction(maintenanceId: string): Promise<Act
 
 export async function createVendorAction(input: Record<string, string>): Promise<ActionError> {
   const p = vendorSchema.safeParse(input);
-  if (!p.success) return { error: first(p.error) };
+  if (!p.success) return invalid(p.error);
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('create_procurement_vendor', { p_name: p.data.name, p_phone: p.data.phone || undefined });
   if (error) return { error: mapRpcError(error.message, MESSAGES) };
@@ -61,7 +60,7 @@ export async function createVendorAction(input: Record<string, string>): Promise
 
 export async function setThresholdAction(input: Record<string, string>): Promise<ActionError> {
   const p = capitalisationThresholdSchema.safeParse(input);
-  if (!p.success) return { error: first(p.error) };
+  if (!p.success) return invalid(p.error);
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_capitalisation_threshold', { p_threshold_paisa: toPaisa(p.data.thresholdPkr) });
   if (error) return { error: mapRpcError(error.message, MESSAGES) };

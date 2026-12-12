@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
-import { mapRpcError, type ActionError } from '@/lib/rpc-action';
+import { invalid, mapRpcError, type ActionError } from '@/lib/rpc-action';
 import { saleReturnSchema, saleSchema, type SaleInput } from '@/lib/validation/inventory';
 
 const MESSAGES: [string, string][] = [
@@ -17,11 +17,10 @@ const MESSAGES: [string, string][] = [
   ['STUDENT_NOT_FOUND', 'Student not found.'],
   ['FORBIDDEN', 'You do not have permission for this sale.'],
 ];
-const first = (e: { issues: { message: string }[] } | undefined) => e?.issues[0]?.message ?? 'Invalid input.';
 
 export async function createSaleAction(input: SaleInput): Promise<ActionError & { saleId?: string }> {
   const p = saleSchema.safeParse(input);
-  if (!p.success) return { error: first(p.error) };
+  if (!p.success) return invalid(p.error);
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('create_sale', {
     p_student_id: p.data.studentId,
@@ -35,7 +34,7 @@ export async function createSaleAction(input: SaleInput): Promise<ActionError & 
 
 export async function returnItemAction(input: Record<string, string>): Promise<ActionError> {
   const p = saleReturnSchema.safeParse(input);
-  if (!p.success) return { error: first(p.error) };
+  if (!p.success) return invalid(p.error);
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('return_sale_items', { p_sale_id: p.data.saleId, p_lines: [{ item_id: p.data.itemId, qty: p.data.qty }] });
   if (error) return { error: mapRpcError(error.message, MESSAGES) };

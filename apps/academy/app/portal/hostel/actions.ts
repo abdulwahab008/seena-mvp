@@ -15,7 +15,7 @@ const MESSAGES = {
 
 export async function requestMessOff(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(messOffSchema, values);
-  if (!p.ok) return { error: p.error };
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
   if (!p.data.studentId) return { error: 'Choose your child.' };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('request_mess_off', { p_student_id: p.data.studentId, p_from: p.data.from, p_to: p.data.to, p_reason: p.data.reason });

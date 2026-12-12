@@ -17,7 +17,7 @@ const done = (message: string): ActionResult => {
 
 export async function setExpenseApprovalLimits(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(expenseApprovalLimitsSchema, values);
-  if (!p.ok) return { error: p.error };
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_expense_approval_limits', {
     p_campus_id: p.data.campusId,
@@ -29,7 +29,7 @@ export async function setExpenseApprovalLimits(values: Record<string, string>): 
 
 export async function setPettyCashLimits(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(pettyCashLimitsSchema, values);
-  if (!p.ok) return { error: p.error };
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_petty_cash_limits', { p_account_id: p.data.accountId, p_float_paisa: toPaisa(p.data.floatPkr), p_txn_cap_paisa: toPaisa(p.data.txnCapPkr) });
   return error ? { error: rpcError(error.message, MESSAGES) } : done('Petty cash limits saved.');
@@ -37,7 +37,7 @@ export async function setPettyCashLimits(values: Record<string, string>): Promis
 
 export async function setSettlementThreshold(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(settlementThresholdSchema, values);
-  if (!p.ok) return { error: p.error };
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_settlement_owner_threshold', { p_paisa: toPaisa(p.data.thresholdPkr) });
   return error ? { error: rpcError(error.message) } : done('Settlement approval limit saved.');
@@ -45,7 +45,7 @@ export async function setSettlementThreshold(values: Record<string, string>): Pr
 
 export async function setTcNoDues(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(tcNoDuesSchema, values);
-  if (!p.ok) return { error: p.error };
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_tc_requires_no_dues', { p_required: p.data.required === 'yes' });
   return error ? { error: rpcError(error.message) } : done('Transfer certificate rule saved.');
@@ -53,7 +53,7 @@ export async function setTcNoDues(values: Record<string, string>): Promise<Actio
 
 export async function setReturnWindow(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(returnWindowSchema, values);
-  if (!p.ok) return { error: p.error };
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_inv_return_window', { p_days: p.data.days });
   return error ? { error: rpcError(error.message) } : done('Return window saved.');

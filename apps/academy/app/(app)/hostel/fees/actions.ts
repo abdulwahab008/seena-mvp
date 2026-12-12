@@ -17,7 +17,7 @@ const MESSAGES = {
 
 export async function saveTariff(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(hostelTariffSchema, values);
-  if (!p.ok) return { error: p.error };
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('save_hostel_tariff', {
     p_campus_id: p.data.campusId, p_room_type: p.data.roomType, p_monthly_paisa: rupeesToPaisa(p.data.monthly),
@@ -30,7 +30,7 @@ export async function saveTariff(values: Record<string, string>): Promise<Action
 
 export async function postCharges(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(postHostelChargesSchema, values);
-  if (!p.ok) return { error: p.error };
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('post_hostel_charges', { p_month: p.data.month });
   if (error) return { error: rpcError(error.message, MESSAGES) };
@@ -49,7 +49,7 @@ export async function receiveDeposit(depositId: string): Promise<ActionResult> {
 
 export async function refundDeposit(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(hostelDepositRefundSchema, values);
-  if (!p.ok) return { error: p.error };
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('refund_hostel_deposit', { p_deposit_id: p.data.depositId, p_voucher_no: p.data.voucherNo });
   if (error) return { error: rpcError(error.message, MESSAGES) };

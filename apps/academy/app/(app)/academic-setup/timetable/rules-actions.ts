@@ -7,7 +7,7 @@ import { parseValues, rpcError, type ActionResult } from '@/lib/transport/rpc';
 
 export async function saveTimetableRules(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(timetableRulesSchema, values);
-  if (!p.ok) return { error: p.error };
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
   const supabase = await supabaseServer();
   const rules: [string, number | null, boolean][] = [
     ['max_periods_per_day', p.data.maxPerDay, true],

@@ -246,6 +246,16 @@ test id are `<field id>-error`. Clear a field's message when it is changed, and 
 until they are fixed. A react-hook-form form already has `formState.errors`; show them the same
 way.
 
+`<SpecForm>` and `<ActionForm>` do this on their own. A field marked `required` that is left
+empty is named under it ("Vehicle is required.") before anything is sent. The server's checks
+come back the same way: an action that validates with `parseValues()` (`lib/transport/rpc.ts`)
+or answers a zod refusal with `invalid(error)` (`lib/rpc-action.ts`) returns `fieldErrors`,
+one message per field name, and the form puts each under its field. A refusal from the
+database ("That bed is already taken") and a message about a hidden field stay on the line
+under the form. The message's test id is `<form test id>-<field name>-error`. An action of
+your own does the same by returning `{ error, fieldErrors: fieldErrorsOf(parsed.error) }`
+(`lib/field-errors.ts`).
+
 The Add staff dialog works like this (`lib/staff-new-check.ts` holds its checks, with unit
 tests), and it opens on the eleven fields that are needed: another name, a second phone, the
 home address and an emergency contact are under "More details (optional)", folded away.
@@ -363,6 +373,6 @@ screenshots before and after, and for tables that scroll sideways at laptop and 
 - Short "recent" panels that read fewer than 100 rows (the last 20 exports, the last 30
   imports) do not say that they are the latest only.
 - Forms are still built four ways (react-hook-form, `SpecForm`, `ActionForm`, and plain state).
-  Messages under fields are in the react-hook-form forms and the Add staff dialog; `SpecForm`
-  and `ActionForm` show the server's one message under the form.
+  Messages under fields are in the react-hook-form forms, the Add staff dialog, `SpecForm` and
+  `ActionForm`; forms built on plain state show one message under the form.
 

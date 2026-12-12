@@ -12,7 +12,7 @@ const MESSAGES = {
 
 export async function addStaffContract(staffId: string, values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(staffContractSchema, values);
-  if (!p.ok) return { error: p.error };
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
   const supabase = await supabaseServer();
   const { count: earlier } = await supabase.from('staff_contract').select('id', { count: 'exact', head: true }).eq('staff_id', staffId);
   const { error } = await supabase.rpc('create_staff_contract', {

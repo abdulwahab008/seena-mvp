@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
-import { mapRpcError, toPaisa, type ActionError } from '@/lib/rpc-action';
+import { invalid, mapRpcError, toPaisa, type ActionError } from '@/lib/rpc-action';
 import { assetDisposalSchema, assetSchema, depreciationRunSchema } from '@/lib/validation/inventory';
 
 const MESSAGES: [string, string][] = [
@@ -16,11 +16,10 @@ const MESSAGES: [string, string][] = [
   ['PROCEEDS_INVALID', 'A write-off has no sale proceeds.'],
   ['FORBIDDEN', 'You do not have permission for this asset.'],
 ];
-const first = (e: { issues: { message: string }[] } | undefined) => e?.issues[0]?.message ?? 'Invalid input.';
 
 export async function createAssetAction(input: Record<string, string>): Promise<ActionError> {
   const p = assetSchema.safeParse(input);
-  if (!p.success) return { error: first(p.error) };
+  if (!p.success) return invalid(p.error);
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('create_asset', {
     p_campus_id: p.data.campusId,
@@ -42,7 +41,7 @@ export async function createAssetAction(input: Record<string, string>): Promise<
 
 export async function runDepreciationAction(input: Record<string, string>): Promise<ActionError & { message?: string }> {
   const p = depreciationRunSchema.safeParse(input);
-  if (!p.success) return { error: first(p.error) };
+  if (!p.success) return invalid(p.error);
   const supabase = await supabaseServer();
   const period = p.data.period.length === 7 ? `${p.data.period}-01` : p.data.period;
   const { data, error } = await supabase.rpc('run_monthly_depreciation', { p_period: period });
@@ -54,7 +53,7 @@ export async function runDepreciationAction(input: Record<string, string>): Prom
 
 export async function disposeAssetAction(input: Record<string, string>): Promise<ActionError> {
   const p = assetDisposalSchema.safeParse({ ...input, writeOff: input.writeOff === 'true' });
-  if (!p.success) return { error: first(p.error) };
+  if (!p.success) return invalid(p.error);
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('dispose_asset', {
     p_asset_id: p.data.assetId,

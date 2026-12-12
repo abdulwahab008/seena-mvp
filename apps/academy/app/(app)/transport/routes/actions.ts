@@ -19,7 +19,7 @@ const MESSAGES = {
 
 export async function createRoute(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(transportRouteSchema, values);
-  if (!p.ok) return { error: p.error };
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('save_transport_route', {
     p_campus_id: p.data.campusId, p_code: p.data.code, p_name: p.data.name, p_shift: p.data.shift, p_active: p.data.active,
@@ -31,7 +31,7 @@ export async function createRoute(values: Record<string, string>): Promise<Actio
 
 export async function saveFareSlab(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(fareSlabSchema, values);
-  if (!p.ok) return { error: p.error };
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('save_fare_slab', {
     p_campus_id: p.data.campusId, p_code: p.data.code, p_name: p.data.name,
@@ -44,7 +44,7 @@ export async function saveFareSlab(values: Record<string, string>): Promise<Acti
 
 export async function addStop(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(transportStopSchema, values);
-  if (!p.ok) return { error: p.error };
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
   const supabase = await supabaseServer();
   const { data: sameName } = await supabase
     .from('transport_stop')
@@ -65,7 +65,7 @@ export async function addStop(values: Record<string, string>): Promise<ActionRes
 
 export async function editStop(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(transportStopEditSchema, values);
-  if (!p.ok) return { error: p.error };
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
   const supabase = await supabaseServer();
   const { data: stop } = await supabase
     .from('transport_stop')

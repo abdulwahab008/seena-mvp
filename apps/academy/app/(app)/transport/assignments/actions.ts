@@ -22,7 +22,7 @@ const MESSAGES = {
 
 export async function assignTrip(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(assignTripSchema, values);
-  if (!p.ok) return { error: p.error };
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('assign_transport_trip', {
     p_route_id: p.data.routeId, p_vehicle_id: p.data.vehicleId, p_driver_id: p.data.driverId, p_from: p.data.from, p_to: p.data.to,
@@ -40,7 +40,7 @@ export async function assignTrip(values: Record<string, string>): Promise<Action
 
 export async function endAssignment(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(endAssignmentSchema, values);
-  if (!p.ok) return { error: p.error };
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('end_transport_assignment', { p_assignment_id: p.data.assignmentId, p_last_day: p.data.lastDay });
   if (error) return { error: rpcError(error.message, { ...MESSAGES, SPAN_INVALID: 'The last day cannot be before the assignment started.', ASSIGNMENT_NOT_FOUND: 'That assignment was not found.' }) };

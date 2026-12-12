@@ -8,11 +8,13 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/database.types';
 import type { ZodTypeAny, z } from 'zod';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { fieldErrorsOf, type FieldErrors } from '@/lib/field-errors';
 import { unexpected } from '@/lib/observability/unexpected';
 
 export type DbClient = SupabaseClient<Database>;
 
-export type ActionResult = { error: string | null; message?: string };
+/** `fieldErrors`: a message for a single field, which the form shows under it. */
+export type ActionResult = { error: string | null; message?: string; fieldErrors?: FieldErrors };
 
 const COMMON: Record<string, string> = {
   FORBIDDEN: 'You do not have permission to do this.',
@@ -27,10 +29,16 @@ export function rpcError(message: string, map: Record<string, string> = {}): str
   return unexpected(message, 'lib/transport/rpc');
 }
 
-/** Parse form values with a zod schema; first issue becomes the error. */
-export function parseValues<S extends ZodTypeAny>(schema: S, values: unknown): { ok: true; data: z.output<S> } | { ok: false; error: string } {
+/**
+ * Parse form values with a zod schema. The first issue becomes the error, and each field's first
+ * issue is kept for the form to show under that field (audit UX-08).
+ */
+export function parseValues<S extends ZodTypeAny>(
+  schema: S,
+  values: unknown,
+): { ok: true; data: z.output<S> } | { ok: false; error: string; fieldErrors: FieldErrors } {
   const p = schema.safeParse(values);
-  if (!p.success) return { ok: false, error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { ok: false, error: p.error.issues[0]?.message ?? 'Invalid input.', fieldErrors: fieldErrorsOf(p.error) };
   return { ok: true, data: p.data };
 }
 

@@ -41,7 +41,8 @@ test('a principal lets a blocked van run for a set period, it is assigned, then 
   await override.getByLabel('Last day').fill(karachiDay(30));
   await override.getByLabel('Reason').fill('short');
   await page.getByTestId('vehicle-override-form-submit').click();
-  await expect(page.getByTestId('vehicle-override-form-error')).toContainText('at least 10 characters');
+  // A message about one field is shown under that field.
+  await expect(page.getByTestId('vehicle-override-form-reason-error')).toContainText('at least 10 characters');
   await override.getByLabel('Reason').fill('Fitness renewal booked, papers due next week');
   await page.getByTestId('vehicle-override-form-submit').click();
   await expect(page.getByTestId('vehicle-overrides')).toContainText('VAN-7 may run');

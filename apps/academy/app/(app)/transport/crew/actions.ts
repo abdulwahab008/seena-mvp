@@ -14,7 +14,7 @@ const MESSAGES = {
 
 export async function saveCrew(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(transportCrewSchema, values);
-  if (!p.ok) return { error: p.error };
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('save_transport_crew', {
     p_campus_id: p.data.campusId, p_full_name: p.data.fullName, p_cnic: p.data.cnic, p_crew_role: p.data.crewRole, p_phone: p.data.phone,

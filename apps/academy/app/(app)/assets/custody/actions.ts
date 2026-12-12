@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
-import { mapRpcError, type ActionError } from '@/lib/rpc-action';
+import { invalid, mapRpcError, type ActionError } from '@/lib/rpc-action';
 import { custodyAckSchema, custodyIssueSchema, custodyReturnSchema } from '@/lib/validation/inventory';
 
 const MESSAGES: [string, string][] = [
@@ -21,11 +21,10 @@ const MESSAGES: [string, string][] = [
   ['ASSET_CLEARANCE_BLOCKED', 'Assets are still with this person.'],
   ['FORBIDDEN', 'You do not have permission for this step.'],
 ];
-const first = (e: { issues: { message: string }[] } | undefined) => e?.issues[0]?.message ?? 'Invalid input.';
 
 export async function issueCustodyAction(input: Record<string, string>): Promise<ActionError> {
   const p = custodyIssueSchema.safeParse(input);
-  if (!p.success) return { error: first(p.error) };
+  if (!p.success) return invalid(p.error);
   const [type, id] = p.data.custodian.split(':') as ['department' | 'room' | 'staff', string];
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('issue_asset_custody', {
@@ -44,7 +43,7 @@ export async function issueCustodyAction(input: Record<string, string>): Promise
 
 export async function returnCustodyAction(input: Record<string, string>): Promise<ActionError> {
   const p = custodyReturnSchema.safeParse(input);
-  if (!p.success) return { error: first(p.error) };
+  if (!p.success) return invalid(p.error);
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('return_asset_custody', {
     p_custody_id: p.data.custodyId,
@@ -67,7 +66,7 @@ export async function requestOtpAction(custodyId: string): Promise<ActionError> 
 
 export async function acknowledgeCustodyAction(input: Record<string, string>): Promise<ActionError> {
   const p = custodyAckSchema.safeParse(input);
-  if (!p.success) return { error: first(p.error) };
+  if (!p.success) return invalid(p.error);
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('acknowledge_asset_custody', {
     p_custody_id: p.data.custodyId,

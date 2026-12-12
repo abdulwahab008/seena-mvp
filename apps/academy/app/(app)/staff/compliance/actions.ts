@@ -5,6 +5,8 @@ import { complianceDocumentSchema, documentPolicySchema, renewDocumentSchema } f
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import { contentMatchesType } from '@/lib/uploads/sniff';
 import { unexpected } from '@/lib/observability/unexpected';
+import { invalid } from '@/lib/rpc-action';
+import type { SpecResult } from '@/components/spec-form';
 
 export type ActionState = { error: string | null; message?: string | null };
 
@@ -80,9 +82,9 @@ export async function runExpiryCheck(): Promise<ActionState> {
   return { error: null, message: `${data ?? 0} new reminder(s) generated.` };
 }
 
-export async function saveDocumentPolicy(values: Record<string, string>): Promise<{ error: string | null; message?: string }> {
+export async function saveDocumentPolicy(values: Record<string, string>): Promise<SpecResult> {
   const p = documentPolicySchema.safeParse(values);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return invalid(p.error);
   const code =
     p.data.documentType === 'new'
       ? p.data.label.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^[^a-z]+|_+$/g, '').slice(0, 40)

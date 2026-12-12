@@ -41,7 +41,7 @@ async function studentByGr(supabase: DbClient, gr: string): Promise<string | nul
 
 export async function allocateStudent(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(allocateTransportSchema, values);
-  if (!p.ok) return { error: p.error };
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
   const supabase = await supabaseServer();
   const studentId = await studentByGr(supabase, p.data.grNumber);
   if (!studentId) return { error: 'No student has that GR number.' };
@@ -53,7 +53,7 @@ export async function allocateStudent(values: Record<string, string>): Promise<A
 
 export async function moveStudent(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(allocateTransportSchema, values);
-  if (!p.ok) return { error: p.error };
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
   const supabase = await supabaseServer();
   const studentId = await studentByGr(supabase, p.data.grNumber);
   if (!studentId) return { error: 'No student has that GR number.' };
@@ -65,7 +65,7 @@ export async function moveStudent(values: Record<string, string>): Promise<Actio
 
 export async function joinWaitlist(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(transportWaitlistSchema, values);
-  if (!p.ok) return { error: p.error };
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
   const supabase = await supabaseServer();
   const studentId = await studentByGr(supabase, p.data.grNumber);
   if (!studentId) return { error: 'No student has that GR number.' };
@@ -86,7 +86,7 @@ export async function endAllocation(allocationId: string): Promise<ActionResult>
 
 export async function setProratePolicy(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(transportProrateSchema, values);
-  if (!p.ok) return { error: p.error };
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_transport_setting', { p_key: 'transport.prorate', p_value: p.data.mode });
   if (error) return { error: rpcError(error.message, MESSAGES) };
@@ -96,7 +96,7 @@ export async function setProratePolicy(values: Record<string, string>): Promise<
 
 export async function postCharges(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(postTransportChargesSchema, values);
-  if (!p.ok) return { error: p.error };
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('post_transport_charges', { p_month: p.data.month });
   if (error) return { error: rpcError(error.message, MESSAGES) };

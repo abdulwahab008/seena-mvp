@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
-import { mapRpcError, toPaisa, type ActionError } from '@/lib/rpc-action';
+import { invalid, mapRpcError, toPaisa, type ActionError } from '@/lib/rpc-action';
 import { goodsReceiptSchema, requisitionSchema, thresholdTiersSchema, type GoodsReceiptInput, type RequisitionInput, type ThresholdTiersInput } from '@/lib/validation/inventory';
 
 const MESSAGES: [string, string][] = [
@@ -26,14 +26,13 @@ const MESSAGES: [string, string][] = [
   ['QTY_MUST_BE_POSITIVE', 'Each quantity must be more than zero.'],
   ['LINES_REQUIRED', 'Add at least one line.'],
 ];
-const first = (e: { issues: { message: string }[] } | undefined) => e?.issues[0]?.message ?? 'Invalid input.';
 const uuid = z.string().uuid();
 const toLines = (lines: z.output<typeof requisitionSchema>['lines']) =>
   lines.map((l) => ({ item_id: l.itemId || null, description: l.description, qty: l.qty, est_unit_cost: toPaisa(l.estUnitCostPkr) }));
 
 export async function createRequisitionAction(input: RequisitionInput): Promise<ActionError & { reqId?: string }> {
   const p = requisitionSchema.safeParse(input);
-  if (!p.success) return { error: first(p.error) };
+  if (!p.success) return invalid(p.error);
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('create_requisition', {
     p_campus_id: p.data.campusId,
@@ -49,7 +48,7 @@ export async function createRequisitionAction(input: RequisitionInput): Promise<
 export async function updateRequisitionAction(reqId: string, input: RequisitionInput): Promise<ActionError> {
   if (!uuid.safeParse(reqId).success) return { error: 'Invalid requisition.' };
   const p = requisitionSchema.safeParse(input);
-  if (!p.success) return { error: first(p.error) };
+  if (!p.success) return invalid(p.error);
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('update_requisition', { p_req_id: reqId, p_justification: p.data.justification, p_lines: toLines(p.data.lines) });
   if (error) return { error: mapRpcError(error.message, MESSAGES) };
@@ -83,7 +82,7 @@ export async function decideRequisitionAction(reqId: string, decision: 'approve'
 
 export async function convertToPoAction(input: Record<string, string>): Promise<ActionError> {
   const p = z.object({ reqId: uuid, vendorId: z.string().uuid('Choose a vendor') }).safeParse(input);
-  if (!p.success) return { error: first(p.error) };
+  if (!p.success) return invalid(p.error);
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('convert_to_purchase_order', { p_req_id: p.data.reqId, p_vendor_id: p.data.vendorId });
   if (error) return { error: mapRpcError(error.message, MESSAGES) };
@@ -94,7 +93,7 @@ export async function convertToPoAction(input: Record<string, string>): Promise<
 
 export async function saveThresholdsAction(input: ThresholdTiersInput): Promise<ActionError> {
   const p = thresholdTiersSchema.safeParse(input);
-  if (!p.success) return { error: first(p.error) };
+  if (!p.success) return invalid(p.error);
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('save_purchase_thresholds', {
     p_tiers: p.data.tiers.map((t) => ({ upto_amount: typeof t.uptoPkr === 'number' ? toPaisa(t.uptoPkr) : null, approver_role: t.role })),
@@ -108,7 +107,7 @@ export async function saveThresholdsAction(input: ThresholdTiersInput): Promise<
 
 export async function postGoodsReceiptAction(input: GoodsReceiptInput): Promise<ActionError> {
   const p = goodsReceiptSchema.safeParse(input);
-  if (!p.success) return { error: first(p.error) };
+  if (!p.success) return invalid(p.error);
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('post_goods_receipt', {
     p_po_id: p.data.poId,

@@ -22,7 +22,7 @@ const MESSAGES = {
 
 export async function issuePass(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(issueGatePassSchema, values);
-  if (!p.ok) return { error: p.error };
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
   const supabase = await supabaseServer();
   const { data: s } = await supabase.from('student').select('id').eq('gr_number', p.data.grNumber).is('deleted_at', null).maybeSingle();
   if (!s) return { error: MESSAGES.STUDENT_NOT_FOUND };
@@ -47,7 +47,7 @@ export async function returnPass(passId: string): Promise<ActionResult> {
 
 export async function cancelPass(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(cancelGatePassSchema, values);
-  if (!p.ok) return { error: p.error };
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('cancel_gate_pass', { p_pass_id: p.data.passId, p_reason: p.data.reason });
   if (error) return { error: rpcError(error.message, MESSAGES) };

@@ -36,7 +36,7 @@ export async function lookupRelationship(studentId: string, cnic: string): Promi
 
 export async function logVisit(values: Record<string, string>): Promise<ActionResult & { verified?: boolean }> {
   const p = parseValues(visitorEntrySchema, values);
-  if (!p.ok) return { error: p.error };
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('log_hostel_visit', {
     p_student_id: p.data.studentId, p_visitor_name: p.data.visitorName, p_visitor_cnic: p.data.visitorCnic, p_relationship: p.data.relationship,
@@ -59,7 +59,7 @@ export async function signOutVisitor(visitId: string): Promise<ActionResult> {
 
 export async function saveHostelSettings(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(hostelSettingsSchema, values);
-  if (!p.ok) return { error: p.error };
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
   const supabase = await supabaseServer();
   for (const [key, value] of [
     ['hostel.visiting_close', p.data.visitingClose],

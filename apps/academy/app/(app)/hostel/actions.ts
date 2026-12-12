@@ -17,7 +17,7 @@ const MESSAGES = {
 
 export async function createBlock(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(hostelBlockSchema, values);
-  if (!p.ok) return { error: p.error };
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('create_hostel_block', {
     p_campus_id: p.data.campusId, p_code: p.data.code, p_name: p.data.name, p_gender: p.data.gender, p_rooms: p.data.rooms,
@@ -30,7 +30,7 @@ export async function createBlock(values: Record<string, string>): Promise<Actio
 
 export async function updateBlock(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(hostelBlockUpdateSchema, values);
-  if (!p.ok) return { error: p.error };
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('update_hostel_block', { p_block_id: p.data.blockId, p_name: p.data.name, p_warden_staff_id: p.data.wardenStaffId, p_active: p.data.active });
   if (error) return { error: rpcError(error.message, MESSAGES) };
@@ -40,7 +40,7 @@ export async function updateBlock(values: Record<string, string>): Promise<Actio
 
 export async function updateRoom(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(hostelRoomUpdateSchema, values);
-  if (!p.ok) return { error: p.error };
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('update_hostel_room', { p_room_id: p.data.roomId, p_bed_count: p.data.bedCount, p_room_type: p.data.roomType, p_status: p.data.status });
   if (error) return { error: rpcError(error.message, MESSAGES) };
@@ -51,7 +51,7 @@ export async function updateRoom(values: Record<string, string>): Promise<Action
 
 export async function addRoom(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(hostelAddRoomSchema, values);
-  if (!p.ok) return { error: p.error };
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('add_hostel_room', { p_block_id: p.data.blockId, p_room_no: p.data.roomNo, p_bed_count: p.data.bedCount, p_room_type: p.data.roomType, p_floor: p.data.floor });
   if (error) return { error: rpcError(error.message, MESSAGES) };

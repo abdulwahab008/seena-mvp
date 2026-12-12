@@ -33,7 +33,7 @@ async function lookup(supabase: DbClient, campusId: string, gr: string, bedCode:
 export async function allocateBed(campusId: string, values: Record<string, string>): Promise<ActionResult> {
   if (!z.string().uuid().safeParse(campusId).success) return { error: 'Invalid campus.' };
   const p = parseValues(hostelAllocateSchema, values);
-  if (!p.ok) return { error: p.error };
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
   const supabase = await supabaseServer();
   const found = await lookup(supabase, campusId, p.data.grNumber, p.data.bedCode);
   if ('error' in found) return found;
@@ -46,7 +46,7 @@ export async function allocateBed(campusId: string, values: Record<string, strin
 export async function transferBed(campusId: string, values: Record<string, string>): Promise<ActionResult> {
   if (!z.string().uuid().safeParse(campusId).success) return { error: 'Invalid campus.' };
   const p = parseValues(hostelAllocateSchema, values);
-  if (!p.ok) return { error: p.error };
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
   const supabase = await supabaseServer();
   const found = await lookup(supabase, campusId, p.data.grNumber, p.data.bedCode);
   if ('error' in found) return found;
