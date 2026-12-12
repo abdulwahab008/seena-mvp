@@ -1,4 +1,8 @@
 import { supabaseServer } from '@/lib/supabase/server';
+import { allRows, allRowsFor } from '@/lib/supabase/all-rows';
+import { readPage } from '@/lib/supabase/read-page';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref } from '@/lib/list-controls';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DecideButtons, DisburseForm, ProposeForm } from './settlement-forms';
@@ -8,14 +12,30 @@ export const metadata = { title: 'Withdrawal settlements' };
 
 const pkr = (paisa: number) => formatPkr(paisa);
 
-export default async function SettlementsPage() {
+const COLUMNS =
+  'id, leaving_date, basis, credit_adjustment_paisa, net_refund_paisa, remaining_dues_paisa, requires_owner, status, instrument_ref, created_at, enrolment:enrolment_id(student:student_id(name_en, gr_number))';
+/** Settlements someone still has to act on: approve or reject, then pay out. */
+const WAITING = ['pending', 'approved'];
+
+export default async function SettlementsPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const sp = await searchParams;
   const supabase = await supabaseServer();
-  const { data: rows } = await supabase
-    .from('fee_settlement')
-    .select('id, leaving_date, basis, credit_adjustment_paisa, net_refund_paisa, remaining_dues_paisa, requires_owner, status, instrument_ref, created_at, enrolment:enrolment_id(student:student_id(name_en, gr_number))')
-    .order('created_at', { ascending: false })
-    .limit(50);
-  const { data: approvals } = await supabase.from('fee_settlement_approval').select('settlement_id, role, decision');
+  // Settlements waiting for a decision or a payout are all shown first; finished ones are paged
+  // after them (audit UX-07). The latest 50 used to be read, so an old one still waiting dropped off.
+  const [{ data: waiting }, { rows: finished, window }] = await Promise.all([
+    allRows((from, to) => supabase.from('fee_settlement').select(COLUMNS).in('status', WAITING).order('created_at', { ascending: false }).order('id').range(from, to)),
+    readPage(
+      (from, to) =>
+        supabase.from('fee_settlement').select(COLUMNS, { count: 'exact' }).not('status', 'in', `(${WAITING.join(',')})`).order('created_at', { ascending: false }).order('id').range(from, to),
+      sp.page,
+    ),
+  ]);
+  const rows = [...waiting, ...finished];
+  // The approvals of the settlements shown, and only theirs (every approval in the school used to be read).
+  const { data: approvals } = await allRowsFor(
+    rows.map((r) => r.id),
+    (ids, from, to) => supabase.from('fee_settlement_approval').select('settlement_id, role, decision').in('settlement_id', ids).order('id').range(from, to),
+  );
 
   return (
     <div className="space-y-6">
@@ -40,11 +60,11 @@ export default async function SettlementsPage() {
           <CardTitle className="text-base">Settlements</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3" data-testid="settlement-list">
-          {(rows ?? []).length === 0 && <p className="text-sm text-muted-foreground">None yet.</p>}
-          {(rows ?? []).map((s) => {
+          {rows.length === 0 && <p className="text-sm text-muted-foreground">None yet.</p>}
+          {rows.map((s) => {
             const enrol = Array.isArray(s.enrolment) ? s.enrolment[0] : s.enrolment;
             const student = enrol ? (Array.isArray(enrol.student) ? enrol.student[0] : enrol.student) : null;
-            const done = (approvals ?? []).filter((a) => a.settlement_id === s.id && a.decision === 'approved').map((a) => a.role);
+            const done = approvals.filter((a) => a.settlement_id === s.id && a.decision === 'approved').map((a) => a.role);
             return (
               <div key={s.id} className="space-y-2 border-b pb-3 text-sm" data-testid="settlement-row">
                 <div className="flex items-center justify-between">
@@ -64,6 +84,7 @@ export default async function SettlementsPage() {
               </div>
             );
           })}
+          <Pager window={window} hrefFor={(page) => listHref('/fees/settlements', sp, { page: page > 1 ? String(page) : undefined })} what="finished settlements" />
         </CardContent>
       </Card>
     </div>

@@ -72,10 +72,13 @@ export function IssueTransferCertificate({
   issued,
   templates,
   initialEnrolmentId = '',
+  pager,
 }: {
   candidates: CandidateRow[];
   issued: IssuedRow[];
   templates: TemplateOption[];
+  /** The register's pager, drawn on the server (its links are built there). */
+  pager?: React.ReactNode;
   /** From a link on the student's page: the form opens on that student. */
   initialEnrolmentId?: string;
 }) {
@@ -412,6 +415,7 @@ export function IssueTransferCertificate({
             </Table>
           </div>
         )}
+        {pager && <div className="mt-3">{pager}</div>}
       </div>
     </div>
   );

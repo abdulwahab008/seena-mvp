@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SpecForm } from '@/components/spec-form';
 import { requestTransportChange } from './actions';
 import { portalTitle } from '@/lib/portal/page-title';
+import { LatestOnly } from '@/components/ui/list-controls';
 
 export const generateMetadata = portalTitle('nav.transport');
 
@@ -138,6 +139,7 @@ export default async function PortalTransportPage() {
                     </li>
                   ))}
                 </ul>
+                <LatestOnly shown={(requests ?? []).length} limit={10} what="requests" label={t(lang, 'list.latestOnly', { n: '10' })} />
               </div>
             )}
           </CardContent>

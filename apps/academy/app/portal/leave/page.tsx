@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CancelLeaveButton, LeaveForm } from './leave-form';
 import { portalTitle } from '@/lib/portal/page-title';
+import { LatestOnly } from '@/components/ui/list-controls';
 
 export const generateMetadata = portalTitle('nav.leave');
 
@@ -69,6 +70,7 @@ export default async function PortalLeavePage() {
               {a.status === 'pending' && <CancelLeaveButton lang={lang} leaveId={a.id} />}
             </div>
           ))}
+          <LatestOnly shown={(applications ?? []).length} limit={30} what="applications" label={t(lang, 'list.latestOnly', { n: '30' })} />
         </CardContent>
       </Card>
     </div>

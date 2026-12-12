@@ -1,6 +1,7 @@
 import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
+import { allRows } from '@/lib/supabase/all-rows';
 import { one } from '@/lib/hr/current-role';
 import { loadStatutoryReport } from '@/lib/payroll/statutory-load';
 import { formatPkr } from '@/lib/challan/html';
@@ -24,8 +25,12 @@ export default async function StatutoryPage({ searchParams }: { searchParams: Pr
   const { run: runParam } = await searchParams;
 
   const supabase = await supabaseServer();
-  const { data: runs } = await supabase.from('payroll_run').select('id, period_month, status, campus:campus_id(name)').order('period_month', { ascending: false }).limit(36);
-  const run = (runs ?? []).find((r) => r.id === runParam) ?? (runs ?? [])[0];
+  // Every run, so the picker reaches any month (it offered the latest 36 runs, which with three
+  // campuses is a single year).
+  const { data: runs } = await allRows((from, to) =>
+    supabase.from('payroll_run').select('id, period_month, status, campus:campus_id(name)').order('period_month', { ascending: false }).order('id').range(from, to),
+  );
+  const run = runs.find((r) => r.id === runParam) ?? runs[0];
   const report = run ? await loadStatutoryReport(supabase, run.id) : null;
 
   return (
@@ -50,7 +55,7 @@ export default async function StatutoryPage({ searchParams }: { searchParams: Pr
             <label className="space-y-1">
               <span className="block text-muted-foreground">Payroll run</span>
               <select name="run" defaultValue={run.id} className="h-9 rounded-md border bg-background px-2">
-                {(runs ?? []).map((r) => (
+                {runs.map((r) => (
                   <option key={r.id} value={r.id}>
                     {monthLabel(r.period_month)} · {one(r.campus)?.name} · {r.status}
                   </option>

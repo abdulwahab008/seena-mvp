@@ -26,25 +26,31 @@ export async function fetchDeliveryDashboardData() {
     .eq('tenant_id', appUser.tenant_id);
 
   // 3. Fetch recent receipts (last 50)
-  const { data: receipts } = await supabase
+  //    With how many there are in all: the desk's counts used to stop at the 50 read. The desk says
+  //    it lists the latest 50 (<LatestOnly>).
+  const { data: receipts, count: receiptTotal } = await supabase
     .from('message_receipt')
-    .select('id, provider, provider_ref, status, raw, received_at, message_attempt_id')
+    .select('id, provider, provider_ref, status, raw, received_at, message_attempt_id', { count: 'exact' })
     .eq('tenant_id', appUser.tenant_id)
     .order('received_at', { ascending: false })
+    .order('id')
     .limit(50);
 
-  // 4. Fetch dead letter queue
-  const { data: deadLetters } = await supabase
+  // 4. Fetch dead letter queue (the latest 50, and the count; <LatestOnly> in the desk)
+  const { data: deadLetters, count: deadLetterTotal } = await supabase
     .from('dead_letter_receipt')
-    .select('id, provider, provider_ref, payload, reason, received_at, expires_at')
+    .select('id, provider, provider_ref, payload, reason, received_at, expires_at', { count: 'exact' })
     .eq('tenant_id', appUser.tenant_id)
     .order('received_at', { ascending: false })
+    .order('id')
     .limit(50);
 
   return {
     stats: stats || [],
     receipts: receipts || [],
     deadLetters: deadLetters || [],
+    receiptTotal: receiptTotal ?? (receipts ?? []).length,
+    deadLetterTotal: deadLetterTotal ?? (deadLetters ?? []).length,
     role: appUser.app_role,
   };
 }

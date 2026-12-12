@@ -37,6 +37,7 @@ import {
   resolveComplianceAlert,
 } from './actions';
 import { formatDateTimePk, formatTimePk } from '@/lib/dates';
+import { LatestOnly } from '@/components/ui/list-controls';
 
 export function WhatsAppComplianceDesk({ initialData, testTools = false }: { initialData: WhatsAppComplianceData; testTools?: boolean }) {
   const router = useRouter();
@@ -506,7 +507,7 @@ export function WhatsAppComplianceDesk({ initialData, testTools = false }: { ini
               </CardHeader>
               <CardContent className="p-4 pt-0">
                 <div className="space-y-2 mt-2">
-                  {data.recentInbound.slice(0, 5).map((inb) => (
+                  {data.recentInbound.map((inb) => (
                     <div
                       key={inb.id}
                       className="flex items-center justify-between p-2.5 rounded bg-muted/40 text-xs"
@@ -524,6 +525,7 @@ export function WhatsAppComplianceDesk({ initialData, testTools = false }: { ini
                     </div>
                   ))}
                 </div>
+                <LatestOnly shown={data.recentInbound.length} limit={5} what="messages" className="mt-2" />
               </CardContent>
             </Card>
           )}

@@ -6,6 +6,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { pkr } from '@/lib/rpc-action';
 import { PrintButton } from './print-button';
 import { formatDateTimePk } from '@/lib/dates';
+import { ActionForm } from '@/components/action-form';
+import { canSellAtCounter } from '@/lib/stores-access';
+import { frameActor } from '@/lib/frame';
+import { returnItemAction } from '../actions';
 
 export const metadata = { title: 'Sale' };
 
@@ -25,6 +29,9 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
   const { data, error } = await supabase.rpc('get_sale_receipt', { p_sale_id: id });
   if (error || !data) notFound();
   const r = data as unknown as Receipt;
+  // A sale can be returned from its own receipt, however old (audit UX-07: the form on the sales
+  // page offers the latest 25 only). return_sale_items() makes the same decision as this check.
+  const canReturn = r.doc_type === 'sale' && canSellAtCounter((await frameActor())?.role);
   return (
     <div className="mx-auto max-w-xl space-y-4">
       <Link href="/inventory/sales" className="text-sm text-muted-foreground hover:underline print:hidden">
@@ -71,6 +78,25 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
         </CardContent>
       </Card>
       <PrintButton />
+      {canReturn && (
+        <Card className="print:hidden">
+          <CardHeader>
+            <CardTitle className="text-base">Return an item</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ActionForm
+              testId="receipt-return-form"
+              submitLabel="Issue credit note"
+              action={returnItemAction}
+              fields={[
+                { name: 'saleId', label: 'Receipt', type: 'hidden', defaultValue: id },
+                { name: 'itemId', label: 'Item', type: 'select', required: true, options: r.lines.map((l) => ({ value: l.item_id, label: `${l.item_code} · ${l.name}${l.size ? ` (${l.size})` : ''}` })) },
+                { name: 'qty', label: 'Quantity', type: 'number', defaultValue: '1' },
+              ]}
+            />
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

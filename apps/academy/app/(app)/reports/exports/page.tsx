@@ -5,6 +5,7 @@ import { AutoRefresh, ExportForm, type DatasetOption } from './export-form';
 import { formatDateTimePk } from '@/lib/dates';
 import { ActionButton } from '@/components/spec-form';
 import { markNotificationsRead } from './actions';
+import { LatestOnly } from '@/components/ui/list-controls';
 
 export const metadata = { title: 'Excel exports' };
 
@@ -15,7 +16,14 @@ export default async function ExportsPage() {
   const { data: user } = await supabase.auth.getUser();
   const [datasetsRes, jobsRes, notesRes] = await Promise.all([
     supabase.from('report_dataset').select('dataset_key, display_name').order('display_name'),
-    supabase.from('v_report_export_job').select('id, requested_by, dataset_key, format, page_count, status, row_count, error, created_at, finished_at, expires_at, downloadable').order('created_at', { ascending: false }).limit(30),
+    // This person's own exports, asked of the database: the latest 30 of everyone's used to be read
+    // and then narrowed to theirs, so in a busy office their own could all be missing.
+    supabase
+      .from('v_report_export_job')
+      .select('id, requested_by, dataset_key, format, page_count, status, row_count, error, created_at, finished_at, expires_at, downloadable')
+      .eq('requested_by', user.user?.id ?? '00000000-0000-0000-0000-000000000000')
+      .order('created_at', { ascending: false })
+      .limit(30),
     supabase.from('user_notification').select('id, title, body, link, created_at, read_at').order('created_at', { ascending: false }).limit(5),
   ]);
 
@@ -44,6 +52,7 @@ export default async function ExportsPage() {
                 <strong>{n.title}</strong> — {n.body} <span className="text-muted-foreground">{formatDateTimePk(n.created_at)}</span>
               </p>
             ))}
+            <LatestOnly shown={(notesRes.data ?? []).length} limit={5} what="notifications" />
           </CardContent>
         </Card>
       )}
@@ -80,6 +89,7 @@ export default async function ExportsPage() {
               </span>
             </div>
           ))}
+          <LatestOnly shown={jobs.length} limit={30} what="exports" />
         </CardContent>
       </Card>
     </div>

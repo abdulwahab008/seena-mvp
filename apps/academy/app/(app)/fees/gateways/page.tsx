@@ -4,6 +4,7 @@ import { GatewayForm } from './gateway-form';
 import { formatDateTimePk } from '@/lib/dates';
 import { formatPkr } from '@/lib/format-money';
 import { isPaymentSecretName, paymentSecret } from '@/lib/payments/secret';
+import { LatestOnly } from '@/components/ui/list-controls';
 
 export const metadata = { title: 'Online payments' };
 
@@ -29,9 +30,11 @@ export default async function PaymentGatewaysPage() {
     supabase.from('payment_gateway_config').select('id, gateway, merchant_id, is_live, is_enabled, secret_ref').order('gateway'),
     supabase
       .from('payment_alert')
-      .select('id, kind, expected_paisa, received_paisa, detail, created_at, resolved_at')
+      // The latest 50, with the true number of open alerts for the heading (it stopped at 50).
+      .select('id, kind, expected_paisa, received_paisa, detail, created_at, resolved_at', { count: 'exact' })
       .is('resolved_at', null)
       .order('created_at', { ascending: false })
+      .order('id')
       .limit(50),
   ]);
 
@@ -84,7 +87,7 @@ export default async function PaymentGatewaysPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Payment alerts ({alertRes.data?.length ?? 0})</CardTitle>
+          <CardTitle className="text-base">Payment alerts ({(alertRes.count ?? 0).toLocaleString('en-PK')})</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
           {(alertRes.data ?? []).length === 0 && <p className="text-muted-foreground">No open alerts.</p>}
@@ -100,6 +103,7 @@ export default async function PaymentGatewaysPage() {
               {a.detail && <p className="text-muted-foreground">{a.detail}</p>}
             </div>
           ))}
+          <LatestOnly shown={(alertRes.data ?? []).length} limit={50} what="open alerts" />
         </CardContent>
       </Card>
     </div>

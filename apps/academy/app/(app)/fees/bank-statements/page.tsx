@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { BankAccountForm, UploadForm, ProfileForm } from './bank-forms';
 import { formatDatePk } from '@/lib/dates';
 import { frameCampuses } from '@/lib/frame';
+import { LatestOnly } from '@/components/ui/list-controls';
 
 export const metadata = { title: 'Bank statements' };
 
@@ -85,6 +86,7 @@ export default async function BankStatementsPage() {
               </span>
             </div>
           ))}
+          <LatestOnly shown={(importsRes.data ?? []).length} limit={30} what="statement imports" />
         </CardContent>
       </Card>
     </div>

@@ -6,6 +6,7 @@ import { endReasonLabel } from '@/lib/impersonation';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { LatestOnly } from '@/components/ui/list-controls';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -52,11 +53,16 @@ export function ImpersonationView({
   users,
   consents,
   sessions,
+  history,
 }: {
   role: string;
   users: UserOption[];
+  /** Every live consent, then the latest revoked or expired ones. */
   consents: ConsentRow[];
+  /** Every session not yet ended, then the latest ended ones. */
   sessions: SessionRow[];
+  /** How many past consents and sessions the lists hold, and how many the page reads at most. */
+  history?: { consents: number; sessions: number; consentLimit: number; sessionLimit: number };
 }) {
   const [pending, startTransition] = React.useTransition();
   const [consentTarget, setConsentTarget] = React.useState(WHOLE_SCHOOL);
@@ -263,6 +269,7 @@ export function ImpersonationView({
               </TableBody>
             </Table>
           )}
+          {history && <LatestOnly shown={history.consents} limit={history.consentLimit} what="revoked or expired consents" />}
         </CardContent>
       </Card>
 
@@ -336,6 +343,7 @@ export function ImpersonationView({
               </TableBody>
             </Table>
           )}
+          {history && <LatestOnly shown={history.sessions} limit={history.sessionLimit} what="ended sessions" />}
         </CardContent>
       </Card>
     </div>

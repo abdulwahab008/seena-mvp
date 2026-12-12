@@ -154,6 +154,7 @@ export async function findStudents(query: string): Promise<StudentMatch[]> {
   const q = query.trim().replace(/[%,()]/g, ' ');
   if (q.length < 2) return [];
   const supabase = await supabaseServer();
+  // Lookup: the first ten students matching what was typed.
   const { data } = await supabase
     .from('student')
     .select('id, name_en, gr_number')

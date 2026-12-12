@@ -3,6 +3,7 @@ import { formatPkr } from '@/lib/challan/html';
 import { formatDatePk } from '@/lib/dates';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ApplySponsorships, DonationForm, DonorForm, EndSponsorship, SponsorshipForm } from './donor-forms';
+import { LatestOnly } from '@/components/ui/list-controls';
 
 export const metadata = { title: 'Donors and sponsorships' };
 
@@ -98,6 +99,7 @@ export default async function DonorsPage() {
                 </TableBody>
               </Table>
             )}
+            <LatestOnly shown={(donations ?? []).length} limit={50} what="donations" />
           </section>
         </div>
         <div className="space-y-6">

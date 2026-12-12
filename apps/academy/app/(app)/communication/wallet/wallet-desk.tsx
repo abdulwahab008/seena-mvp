@@ -6,6 +6,7 @@ import { topUpWalletAction, checkCampaignCreditGuardAction } from './actions';
 import { formatDateTimePk, formatTimePk } from '@/lib/dates';
 import { formatPkr } from '@/lib/format-money';
 import { parseRupees } from '@/lib/money';
+import { LatestOnly } from '@/components/ui/list-controls';
 
 interface RateCardItem {
   id: string;
@@ -49,6 +50,8 @@ interface WalletDeskProps {
   rateCards: RateCardItem[];
   transactions: WalletTxn[];
   ledger: LedgerItem[];
+  /** How many cost ledger rows there are in all; `ledger` holds the latest 25. */
+  ledgerTotal?: number;
   monthlySpend: MonthlySpend[];
   role: string;
 }
@@ -59,6 +62,7 @@ export function WalletDesk({
   rateCards,
   transactions,
   ledger,
+  ledgerTotal = ledger.length,
   monthlySpend,
   role,
 }: WalletDeskProps) {
@@ -263,7 +267,7 @@ export function WalletDesk({
               : 'border-transparent text-muted-foreground hover:text-foreground'
           }`}
         >
-          Cost Ledger Entries ({ledger.length})
+          Cost Ledger Entries ({ledgerTotal})
         </button>
         <button
           onClick={() => setActiveTab('transactions')}
@@ -372,6 +376,7 @@ export function WalletDesk({
               )}
             </TableBody>
           </Table>
+          <LatestOnly shown={ledger.length} limit={25} what="ledger rows" className="mt-2" />
         </div>
       )}
 
@@ -424,6 +429,7 @@ export function WalletDesk({
               )}
             </TableBody>
           </Table>
+          <LatestOnly shown={transactions.length} limit={25} what="transactions" className="mt-2" />
         </div>
       )}
 

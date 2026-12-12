@@ -11,6 +11,9 @@ import { AccountForm, BackfillButton, CloseYearForm, HeadAccountSelect, OpeningB
 import { DatePicker } from '@/components/ui/date-picker';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 import { frameActor } from '@/lib/frame';
+import { readPage } from '@/lib/supabase/read-page';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref } from '@/lib/list-controls';
 
 export const metadata = { title: 'Accounts' };
 
@@ -52,7 +55,7 @@ function fyStart(today: string): string {
 }
 const TYPE_LABEL: Record<string, string> = { asset: 'Asset', liability: 'Liability', equity: 'Equity', income: 'Income', expense: 'Expense' };
 
-export default async function AccountsPage({ searchParams }: { searchParams: Promise<{ tab?: string; asOf?: string; from?: string; to?: string }> }) {
+export default async function AccountsPage({ searchParams }: { searchParams: Promise<{ tab?: string; asOf?: string; from?: string; to?: string; page?: string }> }) {
   const actor = await frameActor();
   if (!actor || !READERS.includes(actor.role)) notFound();
   const canWrite = WRITERS.includes(actor.role);
@@ -85,7 +88,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
         ))}
       </nav>
 
-      {tab === 'journal' && <JournalTab canWrite={canWrite} accounts={(accounts ?? []).filter((a) => a.is_active)} />}
+      {tab === 'journal' && <JournalTab canWrite={canWrite} accounts={(accounts ?? []).filter((a) => a.is_active)} sp={sp} />}
       {tab === 'trial' && <TrialTab asOf={asOf} />}
       {tab === 'income' && <IncomeTab from={from} to={to} />}
       {tab === 'balance' && <BalanceTab asOf={asOf} />}
@@ -120,14 +123,21 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
   );
 }
 
-async function JournalTab({ canWrite, accounts }: { canWrite: boolean; accounts: { id: string; code: string; name: string }[] }) {
+async function JournalTab({ canWrite, accounts, sp }: { canWrite: boolean; accounts: { id: string; code: string; name: string }[]; sp: Record<string, string | undefined> }) {
   const supabase = await supabaseServer();
-  const [{ data: entries }, { data: costCenters }] = await Promise.all([
-    supabase
-      .from('journal_entry')
-      .select('id, entry_no, entry_date, narration, reversal_of, reversed_by, source_kind, journal_line(debit, credit, account:account_id(code, name), cost_center:cost_center_id(code))')
-      .order('created_at', { ascending: false })
-      .limit(50),
+  const [{ rows: entries, window }, { data: costCenters }] = await Promise.all([
+    // Every voucher, 50 to a page (audit UX-07). The latest 50 used to be read, and fees, expenses
+    // and payroll post several a day, so an older voucher could not be found to reverse.
+    readPage(
+      (from, to) =>
+        supabase
+          .from('journal_entry')
+          .select('id, entry_no, entry_date, narration, reversal_of, reversed_by, source_kind, journal_line(debit, credit, account:account_id(code, name), cost_center:cost_center_id(code))', { count: 'exact' })
+          .order('created_at', { ascending: false })
+          .order('id')
+          .range(from, to),
+      sp.page,
+    ),
     supabase.from('gl_cost_center').select('id, code, name').eq('is_active', true).order('code'),
   ]);
   return (
@@ -145,8 +155,8 @@ async function JournalTab({ canWrite, accounts }: { canWrite: boolean; accounts:
         </div>
       )}
       <div className="space-y-2">
-        {(entries ?? []).length === 0 && <p className="text-sm text-muted-foreground">No vouchers yet.</p>}
-        {(entries ?? []).map((e) => {
+        {entries.length === 0 && <p className="text-sm text-muted-foreground">No vouchers yet.</p>}
+        {entries.map((e) => {
           const total = (e.journal_line ?? []).reduce((s, l) => s + l.debit, 0);
           return (
             <div key={e.id} className="rounded-md border p-3 text-sm" data-testid="journal-entry">
@@ -175,6 +185,7 @@ async function JournalTab({ canWrite, accounts }: { canWrite: boolean; accounts:
             </div>
           );
         })}
+        <Pager window={window} hrefFor={(page) => listHref('/accounts', sp, { page: page > 1 ? String(page) : undefined })} what="vouchers" />
       </div>
     </div>
   );

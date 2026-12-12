@@ -6,7 +6,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { formatDateTimePk } from '@/lib/dates';
 import { DatePicker } from '@/components/ui/date-picker';
 import { AutoSubmit } from '@/components/ui/auto-submit';
-import { Pager, SortableHead } from '@/components/ui/list-controls';
+import { Pager, SortableHead, LatestOnly } from '@/components/ui/list-controls';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { listHref, parseSort, sortParam, type Sort } from '@/lib/list-controls';
 import { readPage } from '@/lib/supabase/read-page';
@@ -83,6 +83,7 @@ export default async function ReportAuditPage({ searchParams }: { searchParams: 
                 {nameOf(a.user_id)} exported {a.pii_report_count} reports ({a.report_keys.join(', ')}) — {formatDateTimePk(a.created_at)}
               </p>
             ))}
+            <LatestOnly shown={(alerts ?? []).length} limit={20} what="alerts" />
           </CardContent>
         </Card>
       )}

@@ -14,6 +14,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Textarea } from '@/components/ui/textarea';
 import { resolveGuardianClaim } from './actions';
 import { formatDateTimePk, formatTimePk } from '@/lib/dates';
+import { LatestOnly } from '@/components/ui/list-controls';
 
 export type ClaimRow = {
   id: string;
@@ -114,7 +115,20 @@ function ClaimCard({ claim }: { claim: ClaimRow }) {
 }
 
 /** Every claim waiting for the office, then one page of the others; `pager` moves between those pages. */
-export function ClaimsDesk({ claims, attempts, paused = [], pager }: { claims: ClaimRow[]; attempts: AttemptRow[]; paused?: PausedRow[]; pager?: ReactNode }) {
+export function ClaimsDesk({
+  claims,
+  attempts,
+  attemptTotal = attempts.length,
+  paused = [],
+  pager,
+}: {
+  claims: ClaimRow[];
+  /** The latest failed attempts of the last 24 hours (50 at most); `attemptTotal` counts them all. */
+  attempts: AttemptRow[];
+  attemptTotal?: number;
+  paused?: PausedRow[];
+  pager?: ReactNode;
+}) {
   const queue = claims.filter((c) => c.status === 'manual_review');
   const rest = claims.filter((c) => c.status !== 'manual_review');
   return (
@@ -164,7 +178,7 @@ export function ClaimsDesk({ claims, attempts, paused = [], pager }: { claims: C
         </section>
       )}
       <section className="space-y-2">
-        <h2 className="text-lg font-medium">Failed and locked attempts, last 24 hours ({attempts.length})</h2>
+        <h2 className="text-lg font-medium">Failed and locked attempts, last 24 hours ({attemptTotal})</h2>
         {attempts.length === 0 ? (
           <p className="text-sm text-muted-foreground">No failed claim attempts.</p>
         ) : (
@@ -179,6 +193,7 @@ export function ClaimsDesk({ claims, attempts, paused = [], pager }: { claims: C
             ))}
           </ul>
         )}
+        <LatestOnly shown={attempts.length} limit={50} what="attempts" />
       </section>
     </div>
   );

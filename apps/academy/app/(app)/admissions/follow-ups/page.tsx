@@ -5,7 +5,7 @@ import { FOLLOWUP_CHANNEL_LABEL, FOLLOWUP_OUTCOME_LABEL } from '@/lib/validation
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CompleteFollowupControl } from './complete-followup-control';
-import { Pager } from '@/components/ui/list-controls';
+import { Pager, LatestOnly } from '@/components/ui/list-controls';
 import { listHref } from '@/lib/list-controls';
 import { readPage } from '@/lib/supabase/read-page';
 
@@ -94,6 +94,7 @@ export default async function FollowupsPage({ searchParams }: { searchParams: Pr
               </p>
             );
           })}
+          <LatestOnly shown={(done ?? []).length} limit={30} what="finished follow-ups" />
         </CardContent>
       </Card>
     </div>

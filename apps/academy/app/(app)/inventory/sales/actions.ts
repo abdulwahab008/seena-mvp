@@ -39,6 +39,8 @@ export async function returnItemAction(input: Record<string, string>): Promise<A
   const { error } = await supabase.rpc('return_sale_items', { p_sale_id: p.data.saleId, p_lines: [{ item_id: p.data.itemId, qty: p.data.qty }] });
   if (error) return { error: mapRpcError(error.message, MESSAGES) };
   revalidatePath('/inventory/sales');
+  // The receipt page has a return form of its own (audit UX-07).
+  revalidatePath('/inventory/sales/[id]', 'page');
   return { error: null };
 }
 

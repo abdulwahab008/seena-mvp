@@ -33,6 +33,10 @@ import {
   simulateReceiptWebhook,
 } from './actions';
 import { formatDatePk, formatTimePk } from '@/lib/dates';
+import { LatestOnly } from '@/components/ui/list-controls';
+
+/** How many escalated messages getRecentEscalations() reads (its `.limit(30)`). */
+const ESCALATIONS_READ = 30;
 
 interface Props {
   initialChains: CommChannelChainRow[];
@@ -269,7 +273,7 @@ export function FallbackChainsDesk({
               : 'border-transparent text-muted-foreground hover:text-foreground'
           }`}
         >
-          <RotateCcw className="w-3.5 h-3.5" /> Escalations & Cost Ledger ({escalations.length})
+          <RotateCcw className="w-3.5 h-3.5" /> Escalations & Cost Ledger ({escalations.length >= ESCALATIONS_READ ? `latest ${ESCALATIONS_READ}` : escalations.length})
         </button>
         <button
           onClick={() => setActiveTab('optouts')}
@@ -490,6 +494,7 @@ export function FallbackChainsDesk({
                 )}
               </TableBody>
             </Table>
+            <LatestOnly shown={escalations.length} limit={ESCALATIONS_READ} what="escalated messages" className="mt-2" />
           </div>
         </div>
       )}

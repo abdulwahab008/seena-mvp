@@ -3,7 +3,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SettlementUploadForm, UnsettledDaysForm } from './settlement-forms';
 import { formatPkr } from '@/lib/format-money';
-import { Pager } from '@/components/ui/list-controls';
+import { LatestOnly, Pager } from '@/components/ui/list-controls';
 import { listHref } from '@/lib/list-controls';
 import { readPage } from '@/lib/supabase/read-page';
 
@@ -17,7 +17,14 @@ export default async function GatewaySettlementsPage({ searchParams }: { searchP
   const supabase = await supabaseServer();
   const [importsRes, exceptionsRes, unsettledRes, policyRes, commissionRes] = await Promise.all([
     supabase.from('gateway_settlement_import').select('id, gateway, file_name, row_count, matched_count, exception_count, status, settlement_date, created_at').order('created_at', { ascending: false }).limit(20),
-    supabase.from('gateway_settlement_line').select('id, line_no, gateway_txn_id, gross_paisa, status, error_text, raw_line, import_id').in('status', ['unmatched', 'exception', 'parse_error']).order('created_at', { ascending: false }).limit(50),
+    // The latest 50 lines, with the true number of them for the heading (it stopped at 50).
+    supabase
+      .from('gateway_settlement_line')
+      .select('id, line_no, gateway_txn_id, gross_paisa, status, error_text, raw_line, import_id', { count: 'exact' })
+      .in('status', ['unmatched', 'exception', 'parse_error'])
+      .order('created_at', { ascending: false })
+      .order('id')
+      .limit(50),
     readPage(
       (from, to) =>
         supabase
@@ -80,7 +87,7 @@ export default async function GatewaySettlementsPage({ searchParams }: { searchP
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Exceptions ({(exceptionsRes.data ?? []).length})</CardTitle>
+          <CardTitle className="text-base">Exceptions ({(exceptionsRes.count ?? 0).toLocaleString('en-PK')})</CardTitle>
         </CardHeader>
         <CardContent className="space-y-1 text-sm" data-testid="settlement-exceptions">
           {(exceptionsRes.data ?? []).length === 0 && <p className="text-muted-foreground">No exceptions.</p>}
@@ -90,6 +97,7 @@ export default async function GatewaySettlementsPage({ searchParams }: { searchP
               {l.gross_paisa !== null && ` · ${pkr(Number(l.gross_paisa))}`} — {l.error_text ?? l.status}
             </div>
           ))}
+          <LatestOnly shown={(exceptionsRes.data ?? []).length} limit={50} what="exceptions" />
         </CardContent>
       </Card>
 
@@ -107,6 +115,7 @@ export default async function GatewaySettlementsPage({ searchParams }: { searchP
               <span className="text-muted-foreground">{i.status}</span>
             </div>
           ))}
+          <LatestOnly shown={(importsRes.data ?? []).length} limit={20} what="settlement files" />
         </CardContent>
       </Card>
       <Pager window={unsettledRes.window} what="unsettled payments, oldest first" hrefFor={(p) => listHref('/fees/gateway-settlements', sp, { page: p > 1 ? String(p) : undefined })} />

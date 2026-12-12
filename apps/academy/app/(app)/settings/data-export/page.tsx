@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { RequestExportButton } from './request-button';
 import { formatDateTimePk } from '@/lib/dates';
+import { LatestOnly } from '@/components/ui/list-controls';
 
 export const metadata = { title: 'Export school data' };
 
@@ -99,6 +100,7 @@ export default async function DataExportPage() {
                   </div>
                 );
               })}
+              <LatestOnly shown={(requests ?? []).length} limit={20} what="exports" />
             </CardContent>
           </Card>
         </>

@@ -11,6 +11,7 @@ import { AutoSubmit } from '@/components/ui/auto-submit';
 import { SelectFinder } from '@/components/ui/select-finder';
 import { formatRupees } from '@/lib/format-money';
 import { frameActor } from '@/lib/frame';
+import { LatestOnly } from '@/components/ui/list-controls';
 
 export const metadata = { title: 'Payroll reports' };
 
@@ -114,6 +115,7 @@ export default async function PayrollReportsPage({ searchParams }: { searchParam
             </TableBody>
           </Table>
         )}
+        <LatestOnly shown={(runs ?? []).length} limit={24} what="payroll runs" />
       </section>
 
       <section className="space-y-3">

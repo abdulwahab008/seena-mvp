@@ -32,6 +32,7 @@ export default async function LateFeeRulesPage() {
         .eq('campus_id', campus.id)
         .eq('session_id', session.id)
         .order('effective_from', { ascending: false }),
+      // Preview: a rule is tried on one of the latest 50 challans before it is saved.
       supabase
         .from('fee_challan')
         .select('id, challan_no')

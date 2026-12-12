@@ -37,6 +37,7 @@ import {
 import { PrintableReceiptModal } from '@/components/admissions/printable-receipt-modal';
 import { formatDatePk, formatDateTimePk, todayPk } from '@/lib/dates';
 import { admissionFeeKey } from '@/lib/admissions/admission-fee-defaults';
+import { LatestOnly } from '@/components/ui/list-controls';
 
 export interface WalkInFormProps {
   campuses: { id: string; name: string; code: string }[];
@@ -44,6 +45,8 @@ export interface WalkInFormProps {
   classLevels: { id: string; name_en: string; code: string }[];
   sections: { id: string; class_level_id: string; campus_id: string; session_id: string; name: string }[];
   admissionFeeDefaults: Record<string, number>;
+  /** How many students were admitted today in all; `recentAdmissions` holds the latest seven. */
+  admittedToday?: number;
   recentAdmissions: {
     id: string;
     gr_number: string;
@@ -59,6 +62,7 @@ export function WalkInForm({
   sections: initialSections,
   admissionFeeDefaults,
   recentAdmissions,
+  admittedToday = recentAdmissions.length,
 }: WalkInFormProps) {
   const router = useRouter();
   const [pending, startTransition] = React.useTransition();
@@ -703,7 +707,7 @@ export function WalkInForm({
               <CardTitle className="text-sm font-semibold flex items-center justify-between">
                 <span>Admitted today</span>
                 <Badge variant="outline" className="text-[10px]">
-                  {recentAdmissions.length}
+                  {admittedToday}
                 </Badge>
               </CardTitle>
             </CardHeader>
@@ -714,7 +718,7 @@ export function WalkInForm({
                 </p>
               ) : (
                 <div className="divide-y text-xs">
-                  {recentAdmissions.slice(0, 7).map((adm) => (
+                  {recentAdmissions.map((adm) => (
                     <div key={adm.id} className="py-2.5 flex items-center justify-between">
                       <div className="space-y-0.5">
                         <p className="font-medium text-foreground truncate max-w-[140px]">{adm.name_en}</p>
@@ -729,6 +733,7 @@ export function WalkInForm({
                   ))}
                 </div>
               )}
+              <LatestOnly shown={recentAdmissions.length} limit={7} what="admissions" className="pt-2" />
             </CardContent>
           </Card>
         </div>

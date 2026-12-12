@@ -5,6 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { VaccinationForm } from './vaccination-form';
 import { MarkGivenButton } from './mark-given-button';
 import { allRows } from '@/lib/supabase/all-rows';
+import { LatestOnly } from '@/components/ui/list-controls';
 
 export const metadata = { title: 'Vaccinations' };
 
@@ -106,6 +107,7 @@ export default async function VaccinationsPage() {
             })}
           </ul>
         )}
+        <LatestOnly shown={(recent ?? []).length} limit={50} what="doses given" />
       </section>
     </div>
   );

@@ -12,6 +12,7 @@ import Link from '@/components/app-link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { ProgramForm } from './program-form';
 import { frameActor, frameCampuses } from '@/lib/frame';
+import { LatestOnly } from '@/components/ui/list-controls';
 
 export const metadata = { title: 'Staff training' };
 
@@ -120,6 +121,7 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
                   </TableBody>
                 </Table>
               )}
+              <LatestOnly shown={(programs ?? []).length} limit={50} what="programmes" />
             </CardContent>
           </Card>
         </div>

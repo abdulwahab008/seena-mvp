@@ -92,3 +92,30 @@ export function Pager({ window: w, hrefFor, what = 'rows' }: { window: PageWindo
     </nav>
   );
 }
+
+/**
+ * The line under a short "latest few" panel that reads only its newest rows (`.limit(30)`), shown
+ * once the panel is full, so nobody takes the panel for the whole history (audit UX-07). A list
+ * that must be complete is paged with `readPage()` or read in full with `allRows()` instead.
+ */
+export function LatestOnly({
+  shown,
+  limit,
+  what,
+  label,
+  className,
+}: {
+  shown: number;
+  limit: number;
+  what: string;
+  /** The sentence in another language (the parent portal passes its Urdu); `what` is then unused. */
+  label?: string;
+  className?: string;
+}) {
+  if (shown < limit) return null;
+  return (
+    <p className={cn('text-xs text-muted-foreground', className)} data-testid="latest-only">
+      {label ?? `The latest ${limit} ${what} are shown; older ones are not listed here.`}
+    </p>
+  );
+}

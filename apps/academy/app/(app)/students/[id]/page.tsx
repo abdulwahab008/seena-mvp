@@ -48,6 +48,7 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
     .maybeSingle();
   if (!student) notFound();
 
+  // The latest 50; the incident list says so under them (<LatestOnly>).
   const { data: incidents } = await supabase
     .from('student_incident')
     .select('id, occurred_on, category, severity, description, action_taken, parent_informed')

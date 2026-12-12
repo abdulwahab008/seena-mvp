@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CensusForm } from './census-form';
 import { frameCampuses } from '@/lib/frame';
+import { LatestOnly } from '@/components/ui/list-controls';
 
 export const metadata = { title: 'Census & EMIS returns' };
 
@@ -66,6 +67,7 @@ export default async function CensusPage() {
               </p>
             </div>
           ))}
+          <LatestOnly shown={(runs ?? []).length} limit={30} what="returns" />
         </CardContent>
       </Card>
     </div>

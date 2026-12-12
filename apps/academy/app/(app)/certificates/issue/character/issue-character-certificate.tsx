@@ -64,10 +64,13 @@ export function IssueCharacterCertificate({
   issued,
   templates,
   initialStudentId,
+  pager,
 }: {
   students: StudentRow[];
   issued: IssuedRow[];
   templates: TemplateOption[];
+  /** The register's pager, drawn on the server (its links are built there). */
+  pager?: React.ReactNode;
   /** From a link on the student's page: the form opens on that student. */
   initialStudentId?: string;
 }) {
@@ -327,6 +330,7 @@ export function IssueCharacterCertificate({
             </Table>
           </div>
         )}
+        {pager && <div className="mt-3">{pager}</div>}
       </div>
     </div>
   );

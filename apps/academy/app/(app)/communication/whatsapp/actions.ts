@@ -156,12 +156,13 @@ export async function getWhatsAppComplianceData(): Promise<WhatsAppComplianceDat
     .order('created_at', { ascending: false });
 
   // 4. Fetch Recent Inbound Messages
+  // The desk says it lists the latest five (<LatestOnly>).
   const { data: recentInbound } = await client
     .from('wa_inbound_message')
     .select('*')
     .eq('tenant_id', tenantId)
     .order('received_at', { ascending: false })
-    .limit(20);
+    .limit(5); // the desk lists the latest five and says so
 
   const now = new Date();
   const rawWindows = (sessionWindows || []) as WaSessionWindowRow[];

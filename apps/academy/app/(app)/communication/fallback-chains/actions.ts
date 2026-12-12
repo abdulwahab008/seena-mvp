@@ -293,6 +293,7 @@ export async function getRecentEscalations(): Promise<FallbackMessageReportRow[]
   const supabase = await supabaseServer();
   const client = supabase;
 
+  // The latest 30; the desk says so under them (<LatestOnly>).
   const { data, error } = await client
     .from('message')
     .select(`

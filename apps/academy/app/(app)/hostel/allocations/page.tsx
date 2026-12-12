@@ -1,5 +1,6 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { supabaseServer } from '@/lib/supabase/server';
+import { allRows } from '@/lib/supabase/all-rows';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ActionButton, SpecForm } from '@/components/spec-form';
 import { pickCampus, todayPk } from '@/lib/transport/rpc';
@@ -29,7 +30,10 @@ export default async function HostelAllocationsPage({ searchParams }: { searchPa
       .eq('campus_id', campus.id)
       .or(`ends_on.is.null,ends_on.gte.${today}`)
       .order('starts_on', { ascending: false }),
-    supabase.from('hostel_bed').select('bed_code, room:room_id(status)').eq('campus_id', campus.id).eq('status', 'available').order('bed_code').limit(60),
+    // Every free bed, so the line below does not stop at the first 60 of a large hostel.
+    allRows((from, to) =>
+      supabase.from('hostel_bed').select('bed_code, room:room_id(status)').eq('campus_id', campus.id).eq('status', 'available').order('bed_code').order('id').range(from, to),
+    ),
   ]);
   const freeBeds = ((free ?? []) as { bed_code: string; room: { status: string } | { status: string }[] | null }[]).filter((b) => one(b.room)?.status === 'in_service');
 

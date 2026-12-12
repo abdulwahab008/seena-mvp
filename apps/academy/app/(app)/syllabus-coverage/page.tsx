@@ -3,6 +3,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CoverageRow, type CoverageUnit } from './coverage-row';
 import { AutoSubmit } from '@/components/ui/auto-submit';
+import { LatestOnly } from '@/components/ui/list-controls';
 
 export const metadata = { title: 'Syllabus coverage' };
 
@@ -145,6 +146,7 @@ export default async function SyllabusCoveragePage({ searchParams }: { searchPar
                 {h.at} · {h.unit}: {h.change} · {h.who}
               </p>
             ))}
+            <LatestOnly shown={history.length} limit={15} what="changes" />
           </CardContent>
         </Card>
       )}

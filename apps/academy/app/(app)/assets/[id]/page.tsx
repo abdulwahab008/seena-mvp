@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
 import { pkr } from '@/lib/rpc-action';
-import { Pager } from '@/components/ui/list-controls';
+import { Pager, LatestOnly } from '@/components/ui/list-controls';
 import { listHref } from '@/lib/list-controls';
 import { readPage } from '@/lib/supabase/read-page';
 
@@ -93,6 +93,7 @@ export default async function AssetLedgerPage({ params, searchParams }: { params
               {r.is_capitalised ? ' (capital improvement)' : ''}
             </p>
           ))}
+          <LatestOnly shown={(repairs ?? []).length} limit={20} what="repairs" />
         </CardContent>
       </Card>
 

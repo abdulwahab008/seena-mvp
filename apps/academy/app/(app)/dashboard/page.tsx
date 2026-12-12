@@ -128,6 +128,7 @@ export default async function DashboardPage() {
     supabase.from('class_section').select('id', { count: 'exact', head: true }).eq('is_active', true).eq('is_current', true),
     marksToday(),
     marksToday().in('status', ['present', 'late', 'half_day']),
+    // Preview: the newest admissions; the card links to the full list of students.
     supabase
       .from('student')
       .select('id, name_en, gr_number, created_at')

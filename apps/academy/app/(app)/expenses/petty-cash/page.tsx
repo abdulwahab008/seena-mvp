@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CreateAccountForm, CustodianForm, DecideButtons, PayForm, ReplenishForm } from './petty-forms';
 import { formatPkr } from '@/lib/format-money';
 import { frameCampuses } from '@/lib/frame';
+import { LatestOnly } from '@/components/ui/list-controls';
 
 export const metadata = { title: 'Petty cash' };
 
@@ -11,16 +12,38 @@ const pkr = (paisa: number) => formatPkr(paisa);
 
 export default async function PettyCashPage() {
   const supabase = await supabaseServer();
-  const [accountRes, campusRes, headRes, staffRes, txnRes, reconRes] = await Promise.all([
+  const [accountRes, campusRes, headRes, staffRes, reconRes] = await Promise.all([
     supabase.from('petty_cash_account').select('id, campus_id, float_paisa, txn_cap_paisa, custodian_user_id, current_balance_paisa'),
     frameCampuses('name'),
     supabase.from('expense_head').select('id, name_en').eq('is_active', true).order('name_en'),
     // Staff only: parents have accounts too, and were listed here as possible custodians.
     supabase.from('app_user').select('user_id, full_name, app_role').not('app_role', 'in', '(parent,student)').order('full_name'),
-    supabase.from('petty_cash_txn').select('id, account_id, direction, amount_paisa, narrative, balance_after_paisa, created_at').order('created_at', { ascending: false }).limit(60),
-    supabase.from('petty_cash_reconciliation').select('id, account_id, system_balance_paisa, counted_paisa, variance_paisa, explanation, status, requested_at').order('requested_at', { ascending: false }).limit(40),
+    // Every count still waiting for sign-off (one per tin at most). The latest 40 counts of the whole
+    // school used to be read, so a tin's waiting count could be missed and its pay form shown.
+    supabase.from('petty_cash_reconciliation').select('id, account_id, system_balance_paisa, counted_paisa, variance_paisa, explanation, status, requested_at').eq('status', 'pending'),
   ]);
   const accounts = accountRes.data ?? [];
+  // The latest payments of each tin, read per tin: the latest 60 of the whole school used to be
+  // shared out, so a quiet campus showed none of its own.
+  const txnsByAccount = new Map(
+    await Promise.all(
+      accounts.map(
+        async (a) =>
+          [
+            a.id,
+            (
+              await supabase
+                .from('petty_cash_txn')
+                .select('id, account_id, direction, amount_paisa, narrative, balance_after_paisa, created_at')
+                .eq('account_id', a.id)
+                .order('created_at', { ascending: false })
+                .order('id')
+                .limit(10)
+            ).data ?? [],
+          ] as const,
+      ),
+    ),
+  );
   const campuses = campusRes.data ?? [];
   const staff = (staffRes.data ?? []).map((s) => ({ id: s.user_id, label: `${s.full_name} (${s.app_role})` }));
   const heads = (headRes.data ?? []).map((h) => ({ id: h.id, label: h.name_en }));
@@ -38,9 +61,8 @@ export default async function PettyCashPage() {
       </div>
 
       {accounts.map((a) => {
-        const txns = (txnRes.data ?? []).filter((t) => t.account_id === a.id).slice(0, 10);
-        const recons = (reconRes.data ?? []).filter((r) => r.account_id === a.id);
-        const pending = recons.find((r) => r.status === 'pending');
+        const txns = txnsByAccount.get(a.id) ?? [];
+        const pending = (reconRes.data ?? []).find((r) => r.account_id === a.id);
         return (
           <Card key={a.id} data-testid="petty-account">
             <CardHeader>
@@ -79,6 +101,7 @@ export default async function PettyCashPage() {
                     </span>
                   </div>
                 ))}
+                <LatestOnly shown={txns.length} limit={10} what="payments and top-ups" />
               </div>
             </CardContent>
           </Card>

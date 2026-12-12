@@ -34,25 +34,31 @@ export async function fetchOptOutDashboardData() {
   );
 
   // 2. Fetch inbound SMS
-  const { data: inbounds } = await supabase
+  //    The latest 50, with how many there are in all for the counts (the desk says it shows the
+  //    latest only, <LatestOnly>; its counts used to stop at 50).
+  const { data: inbounds, count: inboundTotal } = await supabase
     .from('inbound_sms')
-    .select('*')
+    .select('*', { count: 'exact' })
     .eq('tenant_id', appUser.tenant_id)
     .order('received_at', { ascending: false })
+    .order('id')
     .limit(50);
 
-  // 3. Fetch audit log
-  const { data: audits } = await supabase
+  // 3. Fetch audit log (the latest 50, and the count)
+  const { data: audits, count: auditTotal } = await supabase
     .from('comm_opt_out_audit')
-    .select('*')
+    .select('*', { count: 'exact' })
     .eq('tenant_id', appUser.tenant_id)
     .order('created_at', { ascending: false })
+    .order('id')
     .limit(50);
 
   return {
     optOuts: optOuts || [],
     inbounds: inbounds || [],
     audits: audits || [],
+    inboundTotal: inboundTotal ?? (inbounds ?? []).length,
+    auditTotal: auditTotal ?? (audits ?? []).length,
     role: appUser.app_role,
   };
 }

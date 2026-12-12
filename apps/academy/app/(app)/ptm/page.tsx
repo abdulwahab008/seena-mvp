@@ -3,6 +3,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { allRowsFor } from '@/lib/supabase/all-rows';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { LatestOnly } from '@/components/ui/list-controls';
 import { EventForm, SlotsForm } from './ptm-forms';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { frameCampuses } from '@/lib/frame';
@@ -116,6 +117,7 @@ export default async function PtmPage() {
           </Card>
         );
       })}
+      <LatestOnly shown={(events ?? []).length} limit={10} what="meetings" />
     </div>
   );
 }

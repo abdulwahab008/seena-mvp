@@ -133,7 +133,31 @@ At the audit 42 pages read "the latest 200" (or 100, 300, 500) and said so in a 
 list; some of them also counted or filtered those rows, so a count or a queue was short without
 saying. Every one of them now pages, or reads in full where the list must be complete, and the
 note is gone. `lib/design-rules.test.ts` fails, naming the file and line, on a `.limit(n)` of 100
-or more anywhere in the app's code; a short "latest few" card (`.limit(20)`) is fine.
+or more anywhere in the app's code.
+
+A short "latest few" panel (`.limit(30)`: the last exports, the reminders sent, the closed
+warnings) says so once it is full, with `<LatestOnly shown={rows.length} limit={30} what="reminders" />`
+under it: "The latest 30 reminders are shown; older ones are not listed here." In the parent
+portal pass the sentence in the parent's language (`label={t(lang, 'list.latestOnly', { n: '30' })}`).
+A count shown beside such a panel is asked of the database (`{ count: 'exact' }` on the same
+read), never the number of rows read: tiles and tabs on the opt-out, receipts, wallet and segment
+screens, open payment alerts, settlement exceptions, failed sign-up attempts and admissions today
+used to stop at the number read. The same test fails on a `.limit(n)` under 100 in a file that
+does not draw `<LatestOnly>`, unless a comment just above the read says `Lookup` (a type-ahead, a
+single row by key), `Preview` (a dashboard card that links to the full list or counts it) or names
+`<LatestOnly>` (the line is drawn by the component the rows are handed to).
+
+A panel that someone works from is not a "latest few" panel. Settlements waiting for a decision
+or a payout, open no-dues clearances, students still out on a gate pass, purchase orders waiting
+for goods, open repairs, open cash counter shifts, live support consents and sessions, pending
+concessions, open follow-up calls and free hostel beds are read in full and shown first; what is
+finished is paged after them. Registers are paged: the journal in Accounts, the certificate
+registers, homework, purchase requisitions, shop receipts. Where one tin, one job or one list is
+looked up among "the latest N" of the whole school, it is read for itself instead: each petty cash
+tin's own payments and its count waiting for sign-off, the papers of the question-paper jobs
+listed, the retention list waiting for approval, the import run a link names, the person's own
+report exports. A sale is returned from its own receipt page, so the return form on the sales page
+can offer the latest 25 sales and say so.
 
 A list that must be complete is not cut at all. What is owed and who is to be paid are read to
 the end with `allRows()` ([long-lists.md](long-lists.md), which also covers the database's own
@@ -389,8 +413,6 @@ screenshots before and after, and for tables that scroll sideways at laptop and 
 - Sorting is on fourteen lists (see "Sortable today"). Work queues and history lists keep
   their one order (oldest waiting first, newest first); any other register gets sorting by
   following the recipe above.
-- Short "recent" panels that read fewer than 100 rows (the last 20 exports, the last 30
-  imports) do not say that they are the latest only.
 - Forms are still built four ways (react-hook-form, `SpecForm`, `ActionForm`, and plain state).
   Messages under fields are in the react-hook-form forms, the Add staff dialog, `SpecForm` and
   `ActionForm`; forms built on plain state show one message under the form.

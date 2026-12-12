@@ -23,7 +23,9 @@ export default async function GuardianClaimsPage({ searchParams }: { searchParam
     readPage((from, to) => supabase.from('guardian_claim').select(columns, { count: 'exact' }).neq('status', 'manual_review').order('created_at', { ascending: false }).order('id').range(from, to), sp.page),
     supabase
       .from('guardian_claim_attempt')
-      .select('id, gr_digits, outcome, created_at')
+      // The latest 50, with how many there were (the heading's count used to stop at 50); the desk
+      // says it lists the latest only (<LatestOnly>).
+      .select('id, gr_digits, outcome, created_at', { count: 'exact' })
       .neq('outcome', 'matched')
       .gte('created_at', since)
       .order('created_at', { ascending: false })
@@ -70,6 +72,7 @@ export default async function GuardianClaimsPage({ searchParams }: { searchParam
       <ClaimsDesk
         claims={claims}
         attempts={attempts}
+        attemptTotal={attemptsRes.count ?? attempts.length}
         paused={paused}
         pager={<Pager window={restRes.window} what="other claims" hrefFor={(p) => listHref('/admissions/guardian-claims', sp, { page: p > 1 ? String(p) : undefined })} />}
       />

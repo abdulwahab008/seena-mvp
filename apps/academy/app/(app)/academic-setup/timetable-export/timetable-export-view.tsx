@@ -6,6 +6,7 @@ import { triggerTimetableExport } from './actions';
 import type { TimetableExportLayout } from '@/lib/validation/academic-setup';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { LatestOnly } from '@/components/ui/list-controls';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatDateTimePk } from '@/lib/dates';
@@ -209,6 +210,7 @@ export function TimetableExportView({
             </Card>
           ))
         )}
+        <LatestOnly shown={jobs.length} limit={20} what="exports" />
       </div>
     </div>
   );

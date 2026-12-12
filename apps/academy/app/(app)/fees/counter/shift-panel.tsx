@@ -20,6 +20,7 @@ import { formatPkrCompact } from '@/lib/format-money';
 import { closeCounterSession, countersignCounterSession, createCashCounter, openCounterSession } from './shift-actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { LatestOnly } from '@/components/ui/list-controls';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
@@ -273,10 +274,16 @@ export function ShiftPanel({ counters, openSession, canManage = false }: { count
 export function ManagePanel({
   campuses,
   recent,
+  recentClosed = 0,
+  recentLimit = Infinity,
   counters,
 }: {
   campuses: { id: string; name: string }[];
+  /** Every open shift, then the latest closed ones. */
   recent: RecentSession[];
+  /** How many closed shifts `recent` holds, and how many the page reads at most. */
+  recentClosed?: number;
+  recentLimit?: number;
   counters: { id: string; name: string; campusName: string; thresholdPaisa: number }[];
 }) {
   return (
@@ -326,6 +333,7 @@ export function ManagePanel({
               ))}
             </ul>
           )}
+          <LatestOnly shown={recentClosed} limit={recentLimit} what="closed shifts" />
         </div>
       </CardContent>
     </Card>

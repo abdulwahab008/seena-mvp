@@ -16,6 +16,7 @@ export default async function CommunicationWalletPage() {
         rateCards={data.rateCards}
         transactions={data.transactions}
         ledger={data.ledger}
+        ledgerTotal={data.ledgerTotal}
         monthlySpend={data.monthlySpend}
         role={data.role}
       />

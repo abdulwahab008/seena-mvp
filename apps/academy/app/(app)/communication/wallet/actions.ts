@@ -39,7 +39,7 @@ export async function fetchWalletDashboardData() {
     .order('channel', { ascending: true })
     .order('effective_from', { ascending: false });
 
-  // 3. Fetch recent wallet transactions
+  // 3. Fetch recent wallet transactions (the latest 25; the desk says so, <LatestOnly>)
   const { data: txns } = await supabase
     .from('tenant_comm_wallet_txn')
     .select('*')
@@ -48,9 +48,11 @@ export async function fetchWalletDashboardData() {
     .limit(25);
 
   // 4. Fetch recent cost ledger rows
-  const { data: ledger } = await supabase
+  //    The latest 25, with how many there are in all (the tab's count used to be the 25 read);
+  //    the desk says it lists the latest only (<LatestOnly>).
+  const { data: ledger, count: ledgerTotal } = await supabase
     .from('comm_cost_ledger')
-    .select('*')
+    .select('*', { count: 'exact' })
     .eq('tenant_id', appUser.tenant_id)
     .order('created_at', { ascending: false })
     .limit(25);
@@ -70,6 +72,7 @@ export async function fetchWalletDashboardData() {
     ledger: (ledger ?? []).flatMap((l) =>
       l.id ? [{ id: l.id, channel: l.channel ?? '', units: Number(l.units ?? 0), cost_paisa: Number(l.cost_paisa ?? 0), conversation_id: l.conversation_id, status: l.status ?? '', created_at: l.created_at ?? '' }] : [],
     ),
+    ledgerTotal: ledgerTotal ?? (ledger ?? []).length,
     monthlySpend: (monthlySpend ?? []).map((m) => ({ billing_month: m.billing_month ?? '', channel: m.channel ?? '', total_units: Number(m.total_units ?? 0), total_spend_pkr: Number(m.total_spend_pkr ?? 0) })),
     role: appUser.app_role,
   };

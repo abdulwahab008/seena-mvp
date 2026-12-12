@@ -39,6 +39,7 @@ export async function lookupStudentByGr(raw: string): Promise<GrLookup> {
       .eq('enrolment.is_current', true);
 
   const [exactRes, grRes, nameRes] = await Promise.all([
+    // Lookup: a type-ahead, eight matches by GR number and eight by name.
     base().eq('gr_number', q).limit(1),
     base().ilike('gr_number', `${likeEscape(q)}%`).order('gr_number').limit(8),
     searchesNames(q) ? base().ilike('name_en', `%${likeEscape(q)}%`).order('name_en').order('gr_number').limit(8) : Promise.resolve({ data: [] }),

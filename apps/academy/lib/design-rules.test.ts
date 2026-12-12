@@ -113,6 +113,39 @@ describe('screens follow the house rules', () => {
     expect(cut).toEqual([]);
   });
 
+  it('says so when a short panel shows only its latest rows', () => {
+    // A panel that reads its newest few rows (.limit(30)) shows the line "The latest 30 … are shown"
+    // once it is full (<LatestOnly>, components/ui/list-controls.tsx), so nobody takes it for the whole
+    // history (audit UX-07). A queue or a register is read in full or paged instead. A read that is
+    // not a list on screen says what it is in a comment just above it: "Lookup" (a type-ahead, a
+    // single row by key) or "Preview" (a dashboard card that links to the full list or counts it), or
+    // names <LatestOnly> when the line is drawn by the component the rows are handed to.
+    const code: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (/\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name)) code.push(full);
+      }
+    };
+    for (const dir of ['app', 'components', 'lib']) walk(path.join(ROOT, dir));
+    const unsaid: string[] = [];
+    for (const file of code) {
+      const text = readFileSync(file, 'utf8');
+      if (/LatestOnly/.test(text)) continue;
+      const lines = text.split('\n');
+      lines.forEach((line, i) => {
+        if (line.trim().startsWith('//')) return;
+        const short = [...line.matchAll(/\.limit\((\d+)\)/g)].some((m) => Number(m[1]) >= 3 && Number(m[1]) < 100);
+        if (!short) return;
+        const above = lines.slice(Math.max(0, i - 8), i + 1).join('\n');
+        if (/\/\/.*\b(Lookup|Preview|LatestOnly)\b/.test(above)) return;
+        unsaid.push(`${path.relative(ROOT, file)}:${i + 1}`);
+      });
+    }
+    expect(unsaid).toEqual([]);
+  });
+
   it('colours every screen with the tokens, not raw palette classes', () => {
     // text-success, bg-destructive-muted, border-border... follow the theme; text-emerald-700 or
     // bg-rose-50 do not, and drift from screen to screen. A dimmed backdrop (bg-black/50), the

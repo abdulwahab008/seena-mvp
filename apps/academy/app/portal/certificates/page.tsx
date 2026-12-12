@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CertificateRequestForm } from './request-form';
 import { portalTitle } from '@/lib/portal/page-title';
+import { LatestOnly } from '@/components/ui/list-controls';
 
 export const generateMetadata = portalTitle('nav.certificates');
 
@@ -79,6 +80,7 @@ export default async function PortalCertificatesPage() {
               </div>
             );
           })}
+          <LatestOnly shown={(requests ?? []).length} limit={30} what="requests" label={t(lang, 'list.latestOnly', { n: '30' })} />
         </CardContent>
       </Card>
     </div>

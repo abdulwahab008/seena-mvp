@@ -137,10 +137,13 @@ export async function getSegmentsData(): Promise<SegmentDataResult> {
   // Recent snapshots. The table keeps when the audience was frozen in `resolved_at`, and the dues and
   // attendance it was frozen with inside `snapshot_meta`. This read used to ask for columns the table
   // never had, so it failed every time and the audit trail tab was always empty.
-  const { data: snapshots } = await client
+  // The latest 50, with how many there are in all: the total used to be the 50 read.
+  // The desk says it lists the latest 50 (<LatestOnly>).
+  const { data: snapshots, count: snapshotTotal } = await client
     .from('message_audience_snapshot')
-    .select('id, campaign_id, segment_id, student_id, guardian_id, student_name, gr_number, recipient_name, recipient_phone, snapshot_meta, resolved_at')
+    .select('id, campaign_id, segment_id, student_id, guardian_id, student_name, gr_number, recipient_name, recipient_phone, snapshot_meta, resolved_at', { count: 'exact' })
     .order('resolved_at', { ascending: false })
+    .order('id')
     .limit(50);
 
   const segmentList: MessageSegmentRow[] = (segments ?? []).map(toSegmentRow);
@@ -168,7 +171,7 @@ export async function getSegmentsData(): Promise<SegmentDataResult> {
     defaulterSegments: segmentList.filter((s) => s.segment_type === 'defaulters').length,
     absenteeSegments: segmentList.filter((s) => s.segment_type === 'absent_today').length,
     customSegments: segmentList.filter((s) => s.segment_type !== 'defaulters' && s.segment_type !== 'absent_today').length,
-    totalSnapshots: snapshotList.length,
+    totalSnapshots: snapshotTotal ?? snapshotList.length,
   };
 
   return {

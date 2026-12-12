@@ -20,6 +20,8 @@ export default async function DeliveryReceiptsPage() {
         stats={data.stats as unknown as DeskProps['stats']}
         receipts={data.receipts}
         deadLetters={data.deadLetters}
+        receiptTotal={data.receiptTotal}
+        deadLetterTotal={data.deadLetterTotal}
         role={data.role}
       />
     </div>

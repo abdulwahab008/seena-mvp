@@ -14,7 +14,18 @@ export type LeavingIssued = { id: string; serial_no: string; status: string; stu
 
 const control = 'h-9 w-full rounded-md border bg-background px-2 text-sm';
 
-export function IssueLeavingCertificate({ leavers, templates, issued }: { leavers: LeaverOption[]; templates: LeavingTemplate[]; issued: LeavingIssued[] }) {
+export function IssueLeavingCertificate({
+  leavers,
+  templates,
+  issued,
+  pager,
+}: {
+  leavers: LeaverOption[];
+  templates: LeavingTemplate[];
+  issued: LeavingIssued[];
+  /** The register's pager, drawn on the server (its links are built there). */
+  pager?: React.ReactNode;
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [enrolmentId, setEnrolmentId] = useState(leavers[0]?.id ?? '');
@@ -117,6 +128,7 @@ export function IssueLeavingCertificate({ leavers, templates, issued }: { leaver
             ))}
           </div>
         )}
+        {pager && <div className="mt-3">{pager}</div>}
       </div>
     </div>
   );

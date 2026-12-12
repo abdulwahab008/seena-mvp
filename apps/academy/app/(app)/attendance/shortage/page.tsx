@@ -5,7 +5,7 @@ import { CloseForm, RunButton } from './controls';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { formatDatePk } from '@/lib/dates';
 import { frameCampuses } from '@/lib/frame';
-import { Pager } from '@/components/ui/list-controls';
+import { Pager, LatestOnly } from '@/components/ui/list-controls';
 import { listHref } from '@/lib/list-controls';
 import { readPage } from '@/lib/supabase/read-page';
 
@@ -123,6 +123,7 @@ export default async function ShortagePage({ searchParams }: { searchParams: Pro
                 </span>
               </div>
             ))}
+            <LatestOnly shown={closed.length} limit={20} what="closed warnings" />
           </CardContent>
         </Card>
       )}

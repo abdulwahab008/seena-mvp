@@ -1,5 +1,7 @@
 import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
+import { allRowsFor } from '@/lib/supabase/all-rows';
+import { LatestOnly } from '@/components/ui/list-controls';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { getExamOfficeScope, one } from '@/lib/exams/office-scope';
@@ -52,9 +54,14 @@ export default async function PapersPage() {
     .select('id, exam_subject_id, status, attempts, max_retries, last_error, chapters, total_marks, set_count, next_attempt_at, created_at, pattern_snapshot')
     .order('created_at', { ascending: false })
     .limit(30);
-  const { data: paperList } = await supabase.from('exam_paper').select('id, job_id, set_code, status, title, total_marks, created_at').order('created_at', { ascending: false }).limit(60);
+  // The papers of the jobs listed, and all of them: the latest 60 papers used to be read, so with
+  // several sets to a job the older jobs on the list showed none.
+  const { data: paperList } = await allRowsFor(
+    (jobs ?? []).map((j) => j.id),
+    (ids, from, to) => supabase.from('exam_paper').select('id, job_id, set_code, status, title, total_marks, created_at').in('job_id', ids).order('created_at', { ascending: false }).order('id').range(from, to),
+  );
   const papersByJob = new Map<string, { id: string; set_code: string; status: string }[]>();
-  for (const p of paperList ?? []) papersByJob.set(p.job_id, [...(papersByJob.get(p.job_id) ?? []), p]);
+  for (const p of paperList) papersByJob.set(p.job_id, [...(papersByJob.get(p.job_id) ?? []), p]);
   const { data: cooldown } = scope.campus ? await supabase.from('exam_settings').select('question_cooldown_terms, cooldown_mode').eq('campus_id', scope.campus.id).maybeSingle() : { data: null };
   const active = (jobs ?? []).some((j) => j.status === 'queued' || j.status === 'running');
   // A job re-queued after a failed attempt waits out its backoff; the poller's
@@ -147,6 +154,7 @@ export default async function PapersPage() {
               </div>
             );
           })}
+          <LatestOnly shown={(jobs ?? []).length} limit={30} what="requests" />
         </CardContent>
       </Card>
 

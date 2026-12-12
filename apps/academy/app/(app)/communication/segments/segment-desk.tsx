@@ -47,6 +47,7 @@ import { stripLeadingZeros } from '@/components/ui/input';
 import { toast } from 'sonner';
 import { formatPkr } from '@/lib/format-money';
 import { segmentFilterMatches, segmentRuleLabel, type SegmentTypeFilter } from '@/lib/comm/segment-types';
+import { LatestOnly } from '@/components/ui/list-controls';
 
 interface Props {
   initialSegments: MessageSegmentRow[];
@@ -369,7 +370,7 @@ export function DynamicSegmentDesk({
           }`}
         >
           <ShieldCheck className="h-4 w-4" />
-          Audience Audit Trail ({snapshots.length})
+          Audience Audit Trail ({stats.totalSnapshots})
         </button>
 
         <button
@@ -617,6 +618,7 @@ export function DynamicSegmentDesk({
                   )}
                 </TableBody>
               </Table>
+              <LatestOnly shown={snapshots.length} limit={50} what="snapshots" className="mt-2" />
             </div>
           </div>
         </div>

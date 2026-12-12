@@ -25,6 +25,7 @@ export default async function TranscriptsPage({ searchParams }: { searchParams: 
   const q = (params.q ?? '').trim();
 
   const { data: matches } = q
+    // Lookup: the first 15 students matching what was typed.
     ? await supabase
         .from('student')
         .select('id, name_en, gr_number')

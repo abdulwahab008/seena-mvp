@@ -5,6 +5,7 @@ import React, { useState } from 'react';
 import { manualOptOutAction, resubscribeAction, simulateInboundStopAction } from './actions';
 import { formatDateTimePk, formatTimePk } from '@/lib/dates';
 import { DEFAULT_SENDER_MASK } from '@/lib/brand';
+import { LatestOnly } from '@/components/ui/list-controls';
 
 interface OptOutItem {
   id: string;
@@ -37,6 +38,9 @@ interface OptOutDeskProps {
   optOuts: OptOutItem[];
   inbounds: InboundSmsItem[];
   audits: AuditItem[];
+  /** How many inbound messages and audit events there are in all; the lists hold the latest 50. */
+  inboundTotal?: number;
+  auditTotal?: number;
   role: string;
 }
 
@@ -44,12 +48,17 @@ export function OptOutDesk({
   optOuts: initialOptOuts,
   inbounds: initialInbounds,
   audits: initialAudits,
+  inboundTotal,
+  auditTotal,
   role,
   testTools = false,
 }: OptOutDeskProps & { testTools?: boolean }) {
   const [optOutList, setOptOutList] = useState(initialOptOuts);
   const [inboundList, setInboundList] = useState(initialInbounds);
   const [auditList, setAuditList] = useState(initialAudits);
+  // The totals, plus what was added on this screen since it was opened.
+  const inboundCount = (inboundTotal ?? initialInbounds.length) + inboundList.length - initialInbounds.length;
+  const auditCount = (auditTotal ?? initialAudits.length) + auditList.length - initialAudits.length;
 
   const [activeTab, setActiveTab] = useState<'suppressions' | 'inbound' | 'audits'>('suppressions');
   const [simPhone, setSimPhone] = useState('+923001234567');
@@ -158,12 +167,12 @@ export function OptOutDesk({
         </div>
         <div className="p-4 rounded-lg border bg-card text-card-foreground shadow-sm">
           <div className="text-xs font-medium text-muted-foreground">Inbound Ingested Messages</div>
-          <div className="text-2xl font-bold text-foreground mt-1">{inboundList.length}</div>
+          <div className="text-2xl font-bold text-foreground mt-1">{inboundCount}</div>
           <div className="text-xs text-muted-foreground mt-0.5">PTA keyword stream</div>
         </div>
         <div className="p-4 rounded-lg border bg-card text-card-foreground shadow-sm">
           <div className="text-xs font-medium text-muted-foreground">Audit Actions Recorded</div>
-          <div className="text-2xl font-bold text-foreground mt-1">{auditList.length}</div>
+          <div className="text-2xl font-bold text-foreground mt-1">{auditCount}</div>
           <div className="text-xs text-muted-foreground mt-0.5">Opt-outs & Re-subs</div>
         </div>
         <div className="p-4 rounded-lg border bg-card text-card-foreground shadow-sm">
@@ -239,7 +248,7 @@ export function OptOutDesk({
               : 'border-transparent text-muted-foreground hover:text-foreground'
           }`}
         >
-          Inbound Messages ({inboundList.length})
+          Inbound Messages ({inboundCount})
         </button>
         <button
           onClick={() => setActiveTab('audits')}
@@ -249,7 +258,7 @@ export function OptOutDesk({
               : 'border-transparent text-muted-foreground hover:text-foreground'
           }`}
         >
-          Suppression Audit Trail ({auditList.length})
+          Suppression Audit Trail ({auditCount})
         </button>
       </div>
 
@@ -337,6 +346,7 @@ export function OptOutDesk({
               )}
             </TableBody>
           </Table>
+          <LatestOnly shown={inboundList.length} limit={50} what="inbound messages" className="mt-2" />
         </div>
       )}
 
@@ -387,6 +397,7 @@ export function OptOutDesk({
               )}
             </TableBody>
           </Table>
+          <LatestOnly shown={auditList.length} limit={50} what="audit events" className="mt-2" />
         </div>
       )}
     </div>

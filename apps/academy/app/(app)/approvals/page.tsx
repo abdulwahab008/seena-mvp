@@ -1,6 +1,7 @@
 import Link from '@/components/app-link';
 import { CheckCircle2, ChevronRight, Inbox } from 'lucide-react';
 import { supabaseServer } from '@/lib/supabase/server';
+import { allRows } from '@/lib/supabase/all-rows';
 import { loadFrame } from '@/lib/frame';
 import { buildInbox, inboxTotal, waitingSince, type InboxEntry } from '@/lib/approvals';
 import { resolveFeatureSet, visibleNavSections } from '@/lib/features';
@@ -48,13 +49,17 @@ export default async function ApprovalsInboxPage() {
   // Concessions are decided on each student's page and have no list of their own, so the inbox is the list.
   let concessions: PendingConcession[] = [];
   if (waiting.some((e) => e.key === 'concession_award')) {
-    const { data } = await supabase
-      .from('concession_award')
-      .select('id, created_at, requested_by, concession_scheme(name_en, approver_role), enrolment(student(id, name_en, gr_number))')
-      .eq('status', 'pending')
-      .order('created_at', { ascending: true })
-      .limit(50);
-    concessions = (data ?? []).flatMap((a) => {
+    // A queue is read in full: the oldest request waits first, and none drops off the end.
+    const { data } = await allRows((from, to) =>
+      supabase
+        .from('concession_award')
+        .select('id, created_at, requested_by, concession_scheme(name_en, approver_role), enrolment(student(id, name_en, gr_number))')
+        .eq('status', 'pending')
+        .order('created_at', { ascending: true })
+        .order('id')
+        .range(from, to),
+    );
+    concessions = data.flatMap((a) => {
       const scheme = one(a.concession_scheme);
       const student = one(one(a.enrolment)?.student);
       // The same rule as the count: the scheme names the approving role and nobody approves what

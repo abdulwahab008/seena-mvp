@@ -1,6 +1,9 @@
 import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { allRowsFor } from '@/lib/supabase/all-rows';
+import { readPage } from '@/lib/supabase/read-page';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref } from '@/lib/list-controls';
 import { CreateHomeworkForm } from './create-homework-form';
 import { HomeworkList } from './homework-list';
 import { SectionLoadCalendar } from './section-load-calendar';
@@ -14,8 +17,9 @@ const ADMIN_ROLES = ['super_admin', 'owner', 'principal'];
 
 // Audit UX-03. ?section=…&subject=… opens the form on that class and subject (the teacher
 // dashboard's "set homework" link), and the load calendar on the same section.
-export default async function HomeworkPage({ searchParams }: { searchParams: Promise<{ loadSection?: string; section?: string; subject?: string }> }) {
-  const { loadSection, section: linkSection, subject: linkSubject } = await searchParams;
+export default async function HomeworkPage({ searchParams }: { searchParams: Promise<{ loadSection?: string; section?: string; subject?: string; page?: string }> }) {
+  const sp = await searchParams;
+  const { loadSection, section: linkSection, subject: linkSubject } = sp;
   const supabase = await supabaseServer();
   const {
     data: { user },
@@ -81,16 +85,23 @@ export default async function HomeworkPage({ searchParams }: { searchParams: Pro
     }
   }
 
-  const { data: homeworkRows } = campusId
-    ? await supabase
-        .from('homework')
-        .select('id, title, status, teacher_id, max_score, assigned_date, due_date, class_section:section_id(name, class_level(name_en)), subject:subject_id(name_en)')
-        .eq('campus_id', campusId)
-        .order('due_date', { ascending: false })
-        .limit(50)
-    : { data: [] as never[] };
+  // Every piece of homework of the campus, 50 to a page (audit UX-07). The latest 50 used to be
+  // read, which on a busy campus is a day or two, so older homework still to be marked was gone.
+  const { rows: homeworkRows, window } = campusId
+    ? await readPage(
+        (from, to) =>
+          supabase
+            .from('homework')
+            .select('id, title, status, teacher_id, max_score, assigned_date, due_date, class_section:section_id(name, class_level(name_en)), subject:subject_id(name_en)', { count: 'exact' })
+            .eq('campus_id', campusId)
+            .order('due_date', { ascending: false })
+            .order('id')
+            .range(from, to),
+        sp.page,
+      )
+    : { rows: [], window: null };
 
-  const homeworkIds = (homeworkRows ?? []).map((h) => h.id);
+  const homeworkIds = homeworkRows.map((h) => h.id);
   // Read in full, a batch of ids at a time. Fifty pieces of homework for a class of 35 is already
   // more than 1,000 submissions, so the later ones used to be missing; and the files were asked for
   // with every submission id in one address, which the gateway refuses once there are a few hundred.
@@ -156,7 +167,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: Pro
         <CreateHomeworkForm assignments={assignments} initial={linked ? { sectionId: linked.sectionId, subjectId: linked.subjectId } : undefined} />
       )}
       <HomeworkList
-        rows={(homeworkRows ?? []).map((h) => {
+        rows={homeworkRows.map((h) => {
           const mine = h.teacher_id === user!.id || isAdmin;
           const section = Array.isArray(h.class_section) ? h.class_section[0] : h.class_section;
           const level = section ? (Array.isArray(section.class_level) ? section.class_level[0] : section.class_level) : null;
@@ -193,6 +204,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: Pro
           };
         })}
       />
+      {window && <Pager window={window} hrefFor={(page) => listHref('/homework', sp, { page: page > 1 ? String(page) : undefined })} what="homework" />}
       {loadSections.length > 0 && selectedLoadSectionId && (
         <SectionLoadCalendar
           sections={loadSections}

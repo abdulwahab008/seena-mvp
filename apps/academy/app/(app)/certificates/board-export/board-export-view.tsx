@@ -7,6 +7,7 @@ import { checkBoardExport, generateBoardExport, normaliseBoardExport, type Gener
 import { boardExportFieldLabel, type BoardExportRowError } from '@/lib/board-export';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { LatestOnly } from '@/components/ui/list-controls';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatDateTimePk } from '@/lib/dates';
@@ -271,6 +272,7 @@ export function BoardExportView({
             </Card>
           ))
         )}
+        <LatestOnly shown={runs.length} limit={20} what="board files" />
       </div>
     </div>
   );

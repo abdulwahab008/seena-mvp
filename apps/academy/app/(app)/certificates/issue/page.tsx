@@ -3,6 +3,9 @@ import { certificateDownloadPath } from '@/lib/certificates/issue';
 import { IssueTransferCertificate, type CandidateRow, type IssuedRow, type TemplateOption } from './issue-transfer-certificate';
 import { frameRole } from '@/lib/frame';
 import { allRows } from '@/lib/supabase/all-rows';
+import { readPage } from '@/lib/supabase/read-page';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref, type PageWindow } from '@/lib/list-controls';
 
 export const metadata = { title: 'Issue a Transfer Certificate' };
 
@@ -19,8 +22,9 @@ const CANDIDATE_COLUMNS =
   'id, status, left_on, student:student_id(id, name_en, gr_number), class_level:class_level_id(name_en), section:section_id(name)';
 
 // ?student=<id> opens the form on that student (the link on a student's own page).
-export default async function IssueCertificatePage({ searchParams }: { searchParams: Promise<{ student?: string }> }) {
-  const { student: linkedStudentId } = await searchParams;
+export default async function IssueCertificatePage({ searchParams }: { searchParams: Promise<{ student?: string; page?: string }> }) {
+  const sp = await searchParams;
+  const linkedStudentId = sp.student;
   const supabase = await supabaseServer();
   const { data: appUser } = await frameRole();
   const role = appUser?.app_role ?? 'none';
@@ -30,10 +34,11 @@ export default async function IssueCertificatePage({ searchParams }: { searchPar
   let issued: IssuedRow[] = [];
   let templates: TemplateOption[] = [];
   let initialEnrolmentId = '';
+  let window: PageWindow | null = null;
 
   if (canIssue) {
     const linked = /^[0-9a-f-]{36}$/i.test(linkedStudentId ?? '') ? linkedStudentId! : null;
-    const [{ data: enrolmentRows }, { data: withdrawnRows }, { data: linkedRows }, { data: issueRows }, { data: templateRows }] = await Promise.all([
+    const [{ data: enrolmentRows }, { data: withdrawnRows }, { data: linkedRows }, { rows: issueRows, window: issueWindow }, { data: templateRows }] = await Promise.all([
       // Both lists in full, so the picker offers every enrolled student and every withdrawn one
       // still without a certificate.
       allRows((from, to) => supabase.from('enrolment').select(CANDIDATE_COLUMNS).eq('status', 'active').is('deleted_at', null).eq('is_current', true).order('id').range(from, to)),
@@ -53,12 +58,18 @@ export default async function IssueCertificatePage({ searchParams }: { searchPar
             .or('is_current.eq.true,is_withdrawn_from.eq.true')
             .limit(1)
         : Promise.resolve({ data: [] as never[] }),
-      supabase
-        .from('certificate_issue')
-        .select('id, serial_no, status, issued_at, pdf_path, revoke_reason, student:student_id(name_en, gr_number)')
-        .eq('certificate_type', 'transfer')
-        .order('issued_at', { ascending: false })
-        .limit(50),
+      // The register, 50 to a page with a true total (audit UX-07); it was the latest 50.
+      readPage(
+        (from, to) =>
+          supabase
+            .from('certificate_issue')
+            .select('id, serial_no, status, issued_at, pdf_path, revoke_reason, student:student_id(name_en, gr_number)', { count: 'exact' })
+            .eq('certificate_type', 'transfer')
+            .order('issued_at', { ascending: false })
+            .order('id')
+            .range(from, to),
+        sp.page,
+      ),
       supabase
         .from('certificate_template')
         .select('id, board_code, language, version, title')
@@ -72,6 +83,7 @@ export default async function IssueCertificatePage({ searchParams }: { searchPar
     candidates = linkedRow && !listed.some((c) => c.id === linkedRow.id) ? [linkedRow, ...listed] : listed;
     initialEnrolmentId = linkedRow?.id ?? '';
     templates = (templateRows ?? []) as TemplateOption[];
+    window = issueWindow;
 
     const rows = (issueRows ?? []) as unknown as Omit<IssuedRow, 'downloadUrl'>[];
     // FR-T09: through the verifying route, not a signed bucket URL. A link
@@ -97,7 +109,13 @@ export default async function IssueCertificatePage({ searchParams }: { searchPar
           Only an Owner, Super Admin, Principal or Admissions Officer can issue certificates.
         </p>
       ) : (
-        <IssueTransferCertificate candidates={candidates} issued={issued} templates={templates} initialEnrolmentId={initialEnrolmentId} />
+        <IssueTransferCertificate
+          candidates={candidates}
+          issued={issued}
+          templates={templates}
+          initialEnrolmentId={initialEnrolmentId}
+          pager={window && <Pager window={window} hrefFor={(page) => listHref('/certificates/issue', sp, { page: page > 1 ? String(page) : undefined })} what="certificates" />}
+        />
       )}
     </div>
   );

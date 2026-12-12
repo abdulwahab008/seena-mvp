@@ -17,7 +17,7 @@ export default async function WalkInAdmissionPage() {
     { data: sessions },
     { data: classLevels },
     { data: sections },
-    { data: recentStudents },
+    { data: recentStudents, count: admittedToday },
   ] = await Promise.all([
     frameCampuses(),
     supabase.from('academic_session').select('id, name, campus_id').order('is_current', { ascending: false }).order('starts_on', { ascending: false }),
@@ -25,11 +25,13 @@ export default async function WalkInAdmissionPage() {
     supabase.from('class_section').select('id, campus_id, session_id, class_level_id, name').eq('is_active', true),
     supabase
       .from('student')
-      .select('id, name_en, gr_number, created_at')
+      // The latest seven, with how many were admitted today in all (the badge used to stop at 10);
+      // the form says it lists the latest only (<LatestOnly>).
+      .select('id, name_en, gr_number, created_at', { count: 'exact' })
       .is('deleted_at', null)
       .gte('created_at', `${todayPk()}T00:00:00+05:00`)
       .order('created_at', { ascending: false })
-      .limit(10),
+      .limit(7),
   ]);
   const admissionFeeDefaults = await loadAdmissionFeeDefaults(supabase);
   const orderedCampuses = await activeCampusFirst(campuses);
@@ -41,6 +43,7 @@ export default async function WalkInAdmissionPage() {
       classLevels={classLevels ?? []}
       sections={sections ?? []}
       admissionFeeDefaults={admissionFeeDefaults}
+      admittedToday={admittedToday ?? (recentStudents ?? []).length}
       recentAdmissions={
         (recentStudents ?? []).map((s) => ({
           id: s.id,

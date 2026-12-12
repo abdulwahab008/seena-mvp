@@ -29,6 +29,7 @@ export default async function ExamsDashboardPage() {
     supabase.from('exam_term').select('id, name').eq('campus_id', campus.id).eq('status', 'locked').order('locked_at', { ascending: false, nullsFirst: false }).limit(1).maybeSingle(),
     supabase.from('exam_term').select('id', { count: 'exact', head: true }).eq('campus_id', campus.id).eq('status', 'locked'),
     supabase.from('datesheet_slot').select('id', { count: 'exact', head: true }).eq('campus_id', campus.id).gte('start_at', now),
+    // Preview: the next six papers; the tile above counts every one still to come.
     supabase
       .from('datesheet_slot')
       .select('id, start_at, exam_subject:exam_subject_id(class_subject:class_subject_id(class_level:class_level_id(name_en), subject:subject_id(name_en)))')

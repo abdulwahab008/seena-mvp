@@ -39,6 +39,7 @@ export default async function BoardExportPage() {
       supabase.from('academic_session').select('id, name, campus:campus_id(name)').order('starts_on', { ascending: false }),
       supabase.from('class_level').select('id, code, name_en').eq('is_active', true).order('ordinal'),
       supabase.from('board_profile').select('board_code').eq('export_kind', 'registration'),
+      // The latest 20 runs; the view says so under them (<LatestOnly>).
       supabase
         .from('board_export_run')
         .select('id, board_code, class_level_id, status, row_count, checksum, file_path, generated_at, requested_at')

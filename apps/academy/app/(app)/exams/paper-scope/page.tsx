@@ -6,6 +6,7 @@ import { PaperForm, type ScopeUnit } from './paper-form';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 import { paperGeneratorAvailable } from '@/lib/exam-papers/generator';
 import { PAPERS_NOT_AVAILABLE_NOTICE } from './availability';
+import { LatestOnly } from '@/components/ui/list-controls';
 
 export const metadata = { title: 'Exam paper scope' };
 
@@ -108,6 +109,7 @@ export default async function PapersPage({ searchParams }: { searchParams: Promi
               </span>
             </div>
           ))}
+          <LatestOnly shown={(requests ?? []).length} limit={30} what="papers" />
         </CardContent>
       </Card>
     </div>

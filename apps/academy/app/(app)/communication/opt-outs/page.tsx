@@ -19,6 +19,8 @@ export default async function CommunicationOptOutPage() {
         optOuts={data.optOuts}
         inbounds={data.inbounds as DeskProps['inbounds']}
         audits={data.audits}
+        inboundTotal={data.inboundTotal}
+        auditTotal={data.auditTotal}
         role={data.role}
       />
     </div>

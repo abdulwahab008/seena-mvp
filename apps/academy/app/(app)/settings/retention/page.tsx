@@ -7,7 +7,7 @@ import { DryRunButton, PolicyRow } from './policy-forms';
 import { HoldForm, PrepareListButton, PurgeSwitch, ReleaseHoldButton } from './purge-controls';
 import { RUN_STATE, fmtDate } from './run-labels';
 import { frameRole } from '@/lib/frame';
-import { Pager } from '@/components/ui/list-controls';
+import { Pager, LatestOnly } from '@/components/ui/list-controls';
 import { listHref } from '@/lib/list-controls';
 import { readPage } from '@/lib/supabase/read-page';
 
@@ -24,13 +24,13 @@ const ORDER = ['student_identity', 'student_name_gr', 'guardian_contact', 'fee_l
 export default async function RetentionPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   const sp = await searchParams;
   const supabase = await supabaseServer();
-  const [{ data: policies }, { data: runs }, { data: setting }, { rows: holds, window }] = await Promise.all([
+  const runColumns = 'id, as_of, dry_run, status, candidates_count, purged_count, exempted_count, skipped_count, started_at, expires_at, approved_at, cancel_reason, last_error';
+  const [{ data: policies }, { data: runs }, { data: openRuns }, { data: setting }, { rows: holds, window }] = await Promise.all([
     supabase.from('retention_policy').select('tenant_id, data_category, retention_years'),
-    supabase
-      .from('retention_purge_run')
-      .select('id, as_of, dry_run, status, candidates_count, purged_count, exempted_count, skipped_count, started_at, expires_at, approved_at, cancel_reason, last_error')
-      .order('started_at', { ascending: false })
-      .limit(15),
+    supabase.from('retention_purge_run').select(runColumns).order('started_at', { ascending: false }).order('id').limit(15),
+    // The list waiting for approval or for the nightly job, asked for on its own: it used to be
+    // looked for among the latest 15 runs only, and fifteen dry runs after it hid it.
+    supabase.from('retention_purge_run').select(runColumns).eq('dry_run', false).in('status', ['awaiting_approval', 'running']).order('started_at', { ascending: false }).limit(1),
     supabase.from('retention_setting').select('purge_enabled, changed_at').maybeSingle(),
     readPage((from, to) => supabase.from('retention_hold').select('id, reason, placed_at, student:student_id(name_en, gr_number)', { count: 'exact' }).is('released_at', null).order('placed_at', { ascending: false }).order('id').range(from, to), sp.page),
   ]);
@@ -40,7 +40,7 @@ export default async function RetentionPage({ searchParams }: { searchParams: Pr
   const years = (cat: string) => (policies ?? []).find((p) => p.data_category === cat && p.tenant_id !== null)?.retention_years ?? (policies ?? []).find((p) => p.data_category === cat)?.retention_years ?? 0;
 
   const purgeOn = setting?.purge_enabled === true;
-  const open = (runs ?? []).find((r) => !r.dry_run && (r.status === 'awaiting_approval' || r.status === 'running'));
+  const open = (openRuns ?? [])[0];
 
   return (
     <div className="space-y-6">
@@ -165,6 +165,7 @@ export default async function RetentionPage({ searchParams }: { searchParams: Pr
               </div>
             );
           })}
+          <LatestOnly shown={(runs ?? []).length} limit={15} what="lists and dry runs" />
         </CardContent>
       </Card>
       <Pager window={window} what="students on hold" hrefFor={(p) => listHref('/settings/retention', sp, { page: p > 1 ? String(p) : undefined })} />

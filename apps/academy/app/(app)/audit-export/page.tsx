@@ -21,6 +21,7 @@ export default async function AuditExportPage() {
     const { data: campusRows } = await frameCampuses();
     campuses = campusRows ?? [];
 
+    // The latest 20 exports; the view says so under them (<LatestOnly>).
     const { data: jobRows } = await supabase
       .from('audit_export_job')
       .select('id, from_date, to_date, table_names, campus_id, status, row_count, download_url, download_expires_at, requested_at, error')

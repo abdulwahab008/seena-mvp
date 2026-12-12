@@ -19,6 +19,7 @@ import { splitLinked } from '@/lib/portal/children';
  */
 export async function NoChild({ testId }: { testId?: string }) {
   const [lang, supabase] = await Promise.all([getLang(), supabaseServer()]);
+  // Lookup: the parent's own children, read to explain why none is shown.
   const { data: linked } = await supabase.from('student').select('name_en, name_ur, status').order('name_en').limit(10);
   const { gone, waiting } = splitLinked(linked ?? []);
   const names = (list: typeof gone) => list.map((s) => (lang === 'ur' && s.name_ur ? s.name_ur : s.name_en)).join(lang === 'ur' ? '، ' : ', ');

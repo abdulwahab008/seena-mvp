@@ -64,6 +64,7 @@ export default async function TimetableExportPage() {
       staff = await teachingStaff(supabase);
     }
 
+    // The latest 20 exports; the view says so under them (<LatestOnly>).
     const { data: jobRows } = await supabase
       .from('timetable_export_job')
       .select('id, layout, status, page_count, missing_glyph_count, font_family, download_url, download_expires_at, requested_at, error')

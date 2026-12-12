@@ -8,6 +8,7 @@ import { ImportForm } from './import-form';
 import { GuardianImportForm } from './guardian-import-form';
 import { formatDateTimePk } from '@/lib/dates';
 import { allRows } from '@/lib/supabase/all-rows';
+import { LatestOnly } from '@/components/ui/list-controls';
 import { frameCampuses, frameRole } from '@/lib/frame';
 
 export const metadata = { title: 'Bulk student import' };
@@ -69,19 +70,18 @@ export default async function StudentImportPage({ searchParams }: { searchParams
     );
   }
 
-  const [{ data: campuses }, { data: sessions }, { data: batches }] = await Promise.all([
+  const batchColumns =
+    'id, original_filename, commit_state, can_undo, total_rows, ok_rows, warning_rows, error_rows, committed_rows, committed_at, undo_deadline, undone_at, failed_row_no, failed_message, error_report_path, created_at';
+  const [{ data: campuses }, { data: sessions }, { data: batches }, { data: linked }] = await Promise.all([
     frameCampuses(),
     supabase.from('academic_session').select('id, name, campus:campus_id(name)').order('starts_on', { ascending: false }),
-    supabase
-      .from('v_import_batch')
-      .select(
-        'id, original_filename, commit_state, can_undo, total_rows, ok_rows, warning_rows, error_rows, committed_rows, committed_at, undo_deadline, undone_at, failed_row_no, failed_message, error_report_path, created_at',
-      )
-      .order('created_at', { ascending: false })
-      .limit(10),
+    supabase.from('v_import_batch').select(batchColumns).order('created_at', { ascending: false }).order('id').limit(10),
+    // The run a link names, read on its own: it was looked for among the latest 10 only, so the
+    // link to an older run opened an empty page.
+    batchId ? supabase.from('v_import_batch').select(batchColumns).eq('id', batchId).maybeSingle() : Promise.resolve({ data: null }),
   ]);
 
-  const batch = batchId ? (batches ?? []).find((b) => b.id === batchId) ?? null : null;
+  const batch = linked ?? null;
   let issues: ReportIssue[] = [];
   let shownRows = 0;
   let reportUrl: string | null = null;
@@ -265,6 +265,7 @@ export default async function StudentImportPage({ searchParams }: { searchParams
             ))}
           </ul>
         )}
+        <LatestOnly shown={(batches ?? []).length} limit={10} what="runs" />
       </div>
     </div>
   );

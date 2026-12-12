@@ -4,6 +4,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import React, { useState } from 'react';
 import { runStaleSweeperAction, submitSimulatedReceiptAction } from './actions';
 import { formatDatePk, formatTimePk } from '@/lib/dates';
+import { LatestOnly } from '@/components/ui/list-controls';
 
 interface DeliveryStats {
   campaign_id: string | null;
@@ -40,6 +41,9 @@ interface ReceiptsDeskProps {
   stats: DeliveryStats[];
   receipts: ReceiptItem[];
   deadLetters: DeadLetterItem[];
+  /** How many receipts and undelivered receipts there are in all; the lists hold the latest 50. */
+  receiptTotal?: number;
+  deadLetterTotal?: number;
   role: string;
 }
 
@@ -47,6 +51,8 @@ export function ReceiptsDesk({
   stats,
   receipts: initialReceipts,
   deadLetters: initialDeadLetters,
+  receiptTotal = initialReceipts.length,
+  deadLetterTotal = initialDeadLetters.length,
   role,
   testTools = false,
 }: ReceiptsDeskProps & { testTools?: boolean }) {
@@ -169,7 +175,7 @@ export function ReceiptsDesk({
         </div>
         <div className="p-4 rounded-lg border bg-card text-card-foreground shadow-sm">
           <div className="text-xs font-medium text-muted-foreground">Dead-Letter Count</div>
-          <div className="text-2xl font-bold text-destructive mt-1">{initialDeadLetters.length}</div>
+          <div className="text-2xl font-bold text-destructive mt-1">{deadLetterTotal}</div>
           <div className="text-xs text-muted-foreground mt-0.5">Unmatched refs</div>
         </div>
       </div>
@@ -194,7 +200,7 @@ export function ReceiptsDesk({
               : 'border-transparent text-muted-foreground hover:text-foreground'
           }`}
         >
-          Recent Receipts Log ({initialReceipts.length})
+          Recent Receipts Log ({receiptTotal})
         </button>
         <button
           onClick={() => setActiveTab('dead_letters')}
@@ -204,7 +210,7 @@ export function ReceiptsDesk({
               : 'border-transparent text-muted-foreground hover:text-foreground'
           }`}
         >
-          Not delivered ({initialDeadLetters.length})
+          Not delivered ({deadLetterTotal})
         </button>
       </div>
 
@@ -376,6 +382,7 @@ export function ReceiptsDesk({
               )}
             </TableBody>
           </Table>
+          <LatestOnly shown={initialReceipts.length} limit={50} what="receipts" className="mt-2" />
         </div>
       )}
 
@@ -387,7 +394,7 @@ export function ReceiptsDesk({
               Payloads with unmatched provider references are retained for 30 days before auto-purge.
             </span>
             <span className="font-semibold text-destructive">
-              {initialDeadLetters.length} Unmatched Receipts
+              {deadLetterTotal} Unmatched Receipts
             </span>
           </div>
           <Table className="text-xs">
@@ -428,6 +435,7 @@ export function ReceiptsDesk({
               )}
             </TableBody>
           </Table>
+          <LatestOnly shown={initialDeadLetters.length} limit={50} what="undelivered receipts" className="mt-2" />
         </div>
       )}
     </div>

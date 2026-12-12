@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { currentRole} from '@/lib/transport/rpc';
 import { KeyForm } from './key-form';
+import { LatestOnly } from '@/components/ui/list-controls';
 
 export const metadata = { title: 'Live bus tracking' };
 
@@ -106,6 +107,7 @@ export default async function LiveTrackingPage() {
               ))}
             </TableBody>
           </Table>
+          <LatestOnly shown={(daily ?? []).length} limit={30} what="daily totals" className="mt-2" />
         </CardContent>
       </Card>
 

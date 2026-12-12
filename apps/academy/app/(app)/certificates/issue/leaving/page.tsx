@@ -3,6 +3,9 @@ import { certificateDownloadPath } from '@/lib/certificates/issue';
 import { IssueLeavingCertificate, type LeaverOption, type LeavingIssued, type LeavingTemplate } from './leaving-form';
 import { frameRole } from '@/lib/frame';
 import { allRows } from '@/lib/supabase/all-rows';
+import { readPage } from '@/lib/supabase/read-page';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref, type PageWindow } from '@/lib/list-controls';
 
 export const metadata = { title: 'Issue a School Leaving Certificate' };
 
@@ -14,7 +17,8 @@ export const maxDuration = 60;
 const ISSUE_ROLES = ['super_admin', 'owner', 'principal', 'admissions_officer', 'exam_controller'];
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 
-export default async function IssueLeavingCertificatePage() {
+export default async function IssueLeavingCertificatePage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const sp = await searchParams;
   const supabase = await supabaseServer();
   const { data: appUser } = await frameRole();
   const canIssue = ISSUE_ROLES.includes(appUser?.app_role ?? 'none');
@@ -22,9 +26,10 @@ export default async function IssueLeavingCertificatePage() {
   let leavers: LeaverOption[] = [];
   let templates: LeavingTemplate[] = [];
   let issued: LeavingIssued[] = [];
+  let window: PageWindow | null = null;
 
   if (canIssue) {
-    const [{ data: enrolments }, { data: templateRows }, { data: issueRows }] = await Promise.all([
+    const [{ data: enrolments }, { data: templateRows }, { rows: issueRows, window: issueWindow }] = await Promise.all([
       // Only Grade 10 and 12 enrolments of students who finished or were struck off: the database decides who is eligible.
       // In full, so the picker offers every one of them.
       allRows((from, to) =>
@@ -39,12 +44,18 @@ export default async function IssueLeavingCertificatePage() {
           .range(from, to),
       ),
       supabase.from('certificate_template').select('id, board_code, language, version, title').eq('certificate_type', 'leaving').eq('status', 'active').order('board_code'),
-      supabase
-        .from('certificate_issue')
-        .select('id, serial_no, status, payload_snapshot, student:student_id(name_en, gr_number)')
-        .eq('certificate_type', 'leaving')
-        .order('issued_at', { ascending: false })
-        .limit(50),
+      // The register, 50 to a page with a true total (audit UX-07); it was the latest 50.
+      readPage(
+        (from, to) =>
+          supabase
+            .from('certificate_issue')
+            .select('id, serial_no, status, payload_snapshot, student:student_id(name_en, gr_number)', { count: 'exact' })
+            .eq('certificate_type', 'leaving')
+            .order('issued_at', { ascending: false })
+            .order('id')
+            .range(from, to),
+        sp.page,
+      ),
     ]);
 
     leavers = enrolments.map((e) => {
@@ -53,7 +64,8 @@ export default async function IssueLeavingCertificatePage() {
       return { id: e.id, label: `${s?.name_en ?? ''} (${s?.gr_number ?? ''}) · ${c?.name_en ?? ''} · ${(s?.status ?? '').replace('_', ' ')}` };
     });
     templates = (templateRows ?? []).map((t) => ({ value: `${t.board_code ?? '_any'}|${t.language}`, label: `${t.board_code ?? 'Any board'} · ${t.language === 'ur' ? 'اردو' : 'English'} · v${t.version} — ${t.title}` }));
-    issued = (issueRows ?? []).map((r) => ({
+    window = issueWindow;
+    issued = issueRows.map((r) => ({
       id: r.id,
       serial_no: r.serial_no,
       status: r.status,
@@ -76,7 +88,12 @@ export default async function IssueLeavingCertificatePage() {
           Only an Owner, Super Admin, Principal, Admissions Officer or Exam Controller can issue certificates.
         </p>
       ) : (
-        <IssueLeavingCertificate leavers={leavers} templates={templates} issued={issued} />
+        <IssueLeavingCertificate
+          leavers={leavers}
+          templates={templates}
+          issued={issued}
+          pager={window && <Pager window={window} hrefFor={(page) => listHref('/certificates/issue/leaving', sp, { page: page > 1 ? String(page) : undefined })} what="certificates" />}
+        />
       )}
     </div>
   );
