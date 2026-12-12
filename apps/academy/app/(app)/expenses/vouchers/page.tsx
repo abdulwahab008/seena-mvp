@@ -1,9 +1,9 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { activeCampusFirst } from '@/lib/campus-context';
-import { readVouchers, type VoucherStatus } from '@/lib/expenses/voucher-query';
+import { DEFAULT_VOUCHER_SORT, readVouchers, VOUCHER_SORT_KEYS, type VoucherStatus } from '@/lib/expenses/voucher-query';
 import { VoucherDesk } from './voucher-desk';
 import { Pager } from '@/components/ui/list-controls';
-import { listHref } from '@/lib/list-controls';
+import { listHref, parseSort } from '@/lib/list-controls';
 import { frameCampuses, frameRole } from '@/lib/frame';
 
 export const metadata = { title: 'Expense vouchers' };
@@ -20,7 +20,7 @@ const VOUCHER_ROLES = ['super_admin', 'owner', 'principal', 'vice_principal', 'a
 
 const STATUSES: VoucherStatus[] = ['pending_approval', 'approved', 'rejected', 'paid'];
 
-type SearchParams = { campus?: string; status?: string; page?: string };
+type SearchParams = { campus?: string; status?: string; sort?: string; page?: string };
 
 export default async function ExpenseVouchersPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
@@ -48,6 +48,7 @@ export default async function ExpenseVouchersPage({ searchParams }: { searchPara
   const filters = {
     campusId: campuses.some((c) => c.id === params.campus) ? params.campus! : '',
     status: (STATUSES as string[]).includes(params.status ?? '') ? (params.status as VoucherStatus) : ('' as const),
+    sort: parseSort(params.sort, VOUCHER_SORT_KEYS, DEFAULT_VOUCHER_SORT),
   };
 
   const { rows, approvals, window } = await readVouchers(supabase, filters, params.page);

@@ -6,16 +6,26 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 import { frameActor } from '@/lib/frame';
+import { SortableHead } from '@/components/ui/list-controls';
+import { listHref, parseSort, sortParam, sortRows } from '@/lib/list-controls';
 
 export const metadata = { title: 'Family list' };
+
+// The columns a heading sorts by (audit UX-07): the family number, the parent's name, and the
+// number of children (largest families first).
+const SORT_KEYS = ['no', 'name', 'students'] as const;
+const DEFAULT_SORT = { key: 'no', dir: 'asc' } as const;
 
 export const dynamic = 'force-dynamic';
 
 const one = <T,>(v: T | T[] | null | undefined) => (Array.isArray(v) ? v[0] : v) ?? null;
 const localPhone = (e164: string) => (e164.startsWith('+92') ? `0${e164.slice(3)}` : e164);
 
-export default async function FamilyListPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  const q = (await searchParams).q?.trim() ?? '';
+export default async function FamilyListPage({ searchParams }: { searchParams: Promise<{ q?: string; sort?: string }> }) {
+  const sp = await searchParams;
+  const q = sp.q?.trim() ?? '';
+  const sort = parseSort(sp.sort, SORT_KEYS, DEFAULT_SORT);
+  const sortHref = (order: string) => listHref('/students/families', sp, { sort: order === sortParam(DEFAULT_SORT) ? undefined : order });
   const supabase = await supabaseServer();
   const actor = await frameActor();
   // The father's CNIC is shown to, and searched by, only the roles that handle identity papers.
@@ -47,6 +57,7 @@ export default async function FamilyListPage({ searchParams }: { searchParams: P
         (f.guardian?.name_en ?? '').toLowerCase().includes(q.toLowerCase()) ||
         f.students.some((s) => s.name_en.toLowerCase().includes(q.toLowerCase())),
     );
+  const shown = sortRows(rows, sort, { no: (f) => f.family_no, name: (f) => f.guardian?.name_en, students: (f) => f.students.length });
 
   return (
     <div className="space-y-6">
@@ -56,12 +67,13 @@ export default async function FamilyListPage({ searchParams }: { searchParams: P
         {!showCnic && <p className="text-sm text-muted-foreground">CNIC numbers are shown to the school office and leadership only.</p>}
       </div>
       <form method="get" className="flex flex-wrap items-end gap-2 rounded-lg border p-4 text-sm print:hidden">
+        {sp.sort && <input type="hidden" name="sort" value={sortParam(sort)} />}
         <input name="q" defaultValue={q} placeholder={showCnic ? 'Family number, CNIC, phone, parent or student name' : 'Family number, phone, parent or student name'} aria-label="Search families" className="h-9 min-w-72 flex-1 rounded-md border bg-background px-3" />
         <Button type="submit" size="sm">
           Search
         </Button>
         {q && (
-          <Link href="/students/families" className="h-9 px-2 leading-9 text-muted-foreground underline">
+          <Link href={listHref('/students/families', sp, { q: undefined })} className="h-9 px-2 leading-9 text-muted-foreground underline">
             Clear
           </Link>
         )}
@@ -82,15 +94,15 @@ export default async function FamilyListPage({ searchParams }: { searchParams: P
           <TableHeader>
             <TableRow>
               <TableHead className="w-10">#</TableHead>
-              <TableHead>Family no.</TableHead>
-              <TableHead>Family name</TableHead>
+              <SortableHead label="Family no." column="no" sort={sort} href={sortHref} />
+              <SortableHead label="Family name" column="name" sort={sort} href={sortHref} />
               {showCnic && <TableHead>CNIC</TableHead>}
               <TableHead>Mobile</TableHead>
-              <TableHead>Students</TableHead>
+              <SortableHead label="Students" column="students" sort={sort} href={sortHref} firstDir="desc" />
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.map((f, i) => (
+            {shown.map((f, i) => (
               <TableRow key={f.id} data-testid="family-row">
                 <TableCell className="tabular text-muted-foreground">{i + 1}</TableCell>
                 <TableCell className="tabular font-mono">{f.family_no}</TableCell>

@@ -6,8 +6,14 @@ import { ActionButton, SpecForm } from '@/components/spec-form';
 import { currentRole, pickCampus, pkr, todayPk } from '@/lib/transport/rpc';
 import { allocateStudent, endAllocation, joinWaitlist, moveStudent, postCharges, setProratePolicy } from './actions';
 import { allRows } from '@/lib/supabase/all-rows';
+import { SortableHead } from '@/components/ui/list-controls';
+import { listHref, parseSort, sortParam, sortRows } from '@/lib/list-controls';
 
 export const metadata = { title: 'Transport allocation' };
+
+// The columns a heading sorts by (audit UX-07); the newest allocation first unless asked.
+const SORT_KEYS = ['student', 'route', 'stop', 'from', 'until'] as const;
+const DEFAULT_SORT = { key: 'from', dir: 'desc' } as const;
 
 export const dynamic = 'force-dynamic';
 
@@ -21,8 +27,10 @@ const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? nu
 const ALLOCATORS = ['owner', 'super_admin', 'principal', 'vice_principal', 'transport_manager', 'accountant', 'admissions_officer'];
 const POLICY_EDITORS = ['owner', 'super_admin', 'principal', 'accountant'];
 
-export default async function AllocationsPage({ searchParams }: { searchParams: Promise<{ campus_id?: string }> }) {
+export default async function AllocationsPage({ searchParams }: { searchParams: Promise<{ campus_id?: string; sort?: string }> }) {
   const sp = await searchParams;
+  const sort = parseSort(sp.sort, SORT_KEYS, DEFAULT_SORT);
+  const sortHref = (order: string) => listHref('/transport/allocations', sp, { sort: order === sortParam(DEFAULT_SORT) ? undefined : order });
   const supabase = await supabaseServer();
   const [campus, role] = await Promise.all([pickCampus(supabase, sp.campus_id), currentRole(supabase)]);
   if (!campus) return <p className="text-sm text-muted-foreground">No campus is assigned to you.</p>;
@@ -52,6 +60,14 @@ export default async function AllocationsPage({ searchParams }: { searchParams: 
   const taken = new Map<string, number>();
   const allocRows = (allocs ?? []) as Alloc[];
   for (const a of allocRows) if (a.starts_on <= today) taken.set(a.route_id, (taken.get(a.route_id) ?? 0) + 1);
+  const routeCode = (id: string) => (routes ?? []).find((r) => r.id === id)?.code;
+  const shownAllocs = sortRows(allocRows, sort, {
+    student: (a) => one(a.student)?.name_en,
+    route: (a) => routeCode(a.route_id),
+    stop: (a) => one(a.pickup)?.name,
+    from: (a) => a.starts_on,
+    until: (a) => a.ends_on,
+  });
   const stopRows = (stops ?? []) as { stop_id: string; route_code: string; seq: number; stop_name: string; slab_code: string | null; monthly_amount_paisa: number | null }[];
   const stopOptions = stopRows.map((s) => ({ value: s.stop_id, label: `${s.route_code} · ${s.seq}. ${s.stop_name}${s.slab_code ? ` (${s.slab_code}, ${pkr(s.monthly_amount_paisa)})` : ''}` }));
   const canAllocate = ALLOCATORS.includes(role);
@@ -103,16 +119,16 @@ export default async function AllocationsPage({ searchParams }: { searchParams: 
           <Table data-testid="allocation-list">
             <TableHeader>
               <TableRow>
-                <TableHead>Student</TableHead>
-                <TableHead>Route</TableHead>
-                <TableHead>Pickup stop</TableHead>
-                <TableHead>From</TableHead>
-                <TableHead>Until</TableHead>
+                <SortableHead label="Student" column="student" sort={sort} href={sortHref} />
+                <SortableHead label="Route" column="route" sort={sort} href={sortHref} />
+                <SortableHead label="Pickup stop" column="stop" sort={sort} href={sortHref} />
+                <SortableHead label="From" column="from" sort={sort} href={sortHref} firstDir="desc" />
+                <SortableHead label="Until" column="until" sort={sort} href={sortHref} />
                 {canAllocate && <TableHead />}
               </TableRow>
             </TableHeader>
             <TableBody>
-              {allocRows.map((a) => (
+              {shownAllocs.map((a) => (
                 <TableRow key={a.id} data-testid="allocation-row">
                   <TableCell>
                     {one(a.student)?.name_en} <span className="text-muted-foreground">({one(a.student)?.gr_number})</span>

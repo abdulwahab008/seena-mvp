@@ -4,12 +4,21 @@ import { pkr } from '@/lib/rpc-action';
 import { PrintButton } from '@/components/print-button';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { allRows } from '@/lib/supabase/all-rows';
+import { SortableHead } from '@/components/ui/list-controls';
+import { listHref, parseSort, sortParam, sortRows } from '@/lib/list-controls';
 
 export const metadata = { title: 'Supplier report' };
 
 export const dynamic = 'force-dynamic';
 
-export default async function SupplierReportPage() {
+// The columns a heading sorts by (audit UX-07), applied to the totals worked out below.
+const SORT_KEYS = ['supplier', 'orders', 'open', 'ordered', 'received', 'due', 'last'] as const;
+const DEFAULT_SORT = { key: 'supplier', dir: 'asc' } as const;
+
+export default async function SupplierReportPage({ searchParams }: { searchParams: Promise<{ sort?: string }> }) {
+  const sp = await searchParams;
+  const sort = parseSort(sp.sort, SORT_KEYS, DEFAULT_SORT);
+  const sortHref = (order: string) => listHref('/purchasing/suppliers', sp, { sort: order === sortParam(DEFAULT_SORT) ? undefined : order });
   const supabase = await supabaseServer();
   const [{ data: vendors }, { data: orders }, { data: lines }] = await Promise.all([
     supabase.from('procurement_vendor').select('id, name, phone, active').order('name'),
@@ -27,6 +36,15 @@ export default async function SupplierReportPage() {
     return { ...v, orders: pos.length, open: pos.filter((o) => o.status === 'open' || o.status === 'partially_fulfilled').length, ordered, received, last };
   });
   const total = (k: 'orders' | 'ordered' | 'received') => rows.reduce((t, r) => t + r[k], 0);
+  const shown = sortRows(rows, sort, {
+    supplier: (r) => r.name,
+    orders: (r) => r.orders,
+    open: (r) => r.open,
+    ordered: (r) => r.ordered,
+    received: (r) => r.received,
+    due: (r) => r.ordered - r.received,
+    last: (r) => r.last,
+  });
 
   return (
     <div className="space-y-6">
@@ -45,18 +63,18 @@ export default async function SupplierReportPage() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Supplier</TableHead>
+              <SortableHead label="Supplier" column="supplier" sort={sort} href={sortHref} />
               <TableHead>Phone</TableHead>
-              <TableHead className="text-right">Orders</TableHead>
-              <TableHead className="text-right">Open</TableHead>
-              <TableHead className="text-right">Ordered</TableHead>
-              <TableHead className="text-right">Received</TableHead>
-              <TableHead className="text-right">Still to arrive</TableHead>
-              <TableHead>Last order</TableHead>
+              <SortableHead label="Orders" column="orders" sort={sort} href={sortHref} firstDir="desc" numeric />
+              <SortableHead label="Open" column="open" sort={sort} href={sortHref} firstDir="desc" numeric />
+              <SortableHead label="Ordered" column="ordered" sort={sort} href={sortHref} firstDir="desc" numeric />
+              <SortableHead label="Received" column="received" sort={sort} href={sortHref} firstDir="desc" numeric />
+              <SortableHead label="Still to arrive" column="due" sort={sort} href={sortHref} firstDir="desc" numeric />
+              <SortableHead label="Last order" column="last" sort={sort} href={sortHref} firstDir="desc" />
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.map((r) => (
+            {shown.map((r) => (
               <TableRow key={r.id} data-testid="supplier-row">
                 <TableCell className="font-medium">
                   {r.name}

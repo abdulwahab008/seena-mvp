@@ -11,10 +11,20 @@ import { pickActiveCampus } from '@/lib/campus-context';
 import { createAssetAction, disposeAssetAction, runDepreciationAction } from './actions';
 import { allRows } from '@/lib/supabase/all-rows';
 import { frameCampuses } from '@/lib/frame';
+import { SortableHead } from '@/components/ui/list-controls';
+import { listHref, parseSort, sortParam, sortRows } from '@/lib/list-controls';
 
 export const metadata = { title: 'Asset register' };
 
-export default async function AssetsPage() {
+// The columns a heading sorts by (audit UX-07). The register is read in full, so the order is
+// applied to the rows in hand.
+const SORT_KEYS = ['tag', 'name', 'cost', 'accumulated', 'nbv', 'status'] as const;
+const DEFAULT_SORT = { key: 'tag', dir: 'asc' } as const;
+
+export default async function AssetsPage({ searchParams }: { searchParams: Promise<{ sort?: string }> }) {
+  const sp = await searchParams;
+  const sort = parseSort(sp.sort, SORT_KEYS, DEFAULT_SORT);
+  const sortHref = (order: string) => listHref('/assets', sp, { sort: order === sortParam(DEFAULT_SORT) ? undefined : order });
   const supabase = await supabaseServer();
   const [{ data: assets }, { data: campuses }] = await Promise.all([
     // The whole register: every chair and desk is a row, and the totals are added up from them.
@@ -29,6 +39,14 @@ export default async function AssetsPage() {
     frameCampuses('name'),
   ]);
   const live = (assets ?? []).filter((a) => a.status === 'active' || a.status === 'in_repair');
+  const shown = sortRows(assets ?? [], sort, {
+    tag: (a) => a.tag_no,
+    name: (a) => a.name,
+    cost: (a) => a.capitalised_cost,
+    accumulated: (a) => a.accumulated_depreciation,
+    nbv: (a) => a.net_book_value,
+    status: (a) => a.status,
+  });
   const monthDefault = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' }).slice(0, 7);
 
   return (
@@ -46,17 +64,17 @@ export default async function AssetsPage() {
           <Table data-testid="asset-table">
             <TableHeader>
               <TableRow>
-                <TableHead>Tag</TableHead>
-                <TableHead>Name</TableHead>
+                <SortableHead label="Tag" column="tag" sort={sort} href={sortHref} />
+                <SortableHead label="Name" column="name" sort={sort} href={sortHref} />
                 <TableHead>Method</TableHead>
-                <TableHead className="text-right">Cost</TableHead>
-                <TableHead className="text-right">Accumulated</TableHead>
-                <TableHead className="text-right">Net book value</TableHead>
-                <TableHead>Status</TableHead>
+                <SortableHead label="Cost" column="cost" sort={sort} href={sortHref} firstDir="desc" numeric />
+                <SortableHead label="Accumulated" column="accumulated" sort={sort} href={sortHref} firstDir="desc" numeric />
+                <SortableHead label="Net book value" column="nbv" sort={sort} href={sortHref} firstDir="desc" numeric />
+                <SortableHead label="Status" column="status" sort={sort} href={sortHref} />
               </TableRow>
             </TableHeader>
             <TableBody>
-              {(assets ?? []).map((a) => (
+              {shown.map((a) => (
                 <TableRow key={a.asset_id} data-testid="asset-row">
                   <TableCell className="font-mono">
                     <Link href={`/assets/${a.asset_id}`} className="underline">

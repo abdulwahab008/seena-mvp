@@ -8,9 +8,11 @@ import { ReturnDesk } from './return-desk';
 import { RenewButton } from '../reservations/reservation-forms';
 import { RemindOverdueButton } from './remind-overdue-button';
 import { pickActiveCampus } from '@/lib/campus-context';
-import { Pager } from '@/components/ui/list-controls';
+import { Pager, SortableHead } from '@/components/ui/list-controls';
+import { listHref, parseSort, sortParam } from '@/lib/list-controls';
 import { readPage } from '@/lib/supabase/read-page';
 import { frameCampuses } from '@/lib/frame';
+import { formatDatePk } from '@/lib/dates';
 
 export const metadata = { title: 'Circulation desk' };
 
@@ -18,8 +20,15 @@ const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? nu
 const todayIso = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
 const PAGE_SIZE = 50;
 
-export default async function LibraryCirculationPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+// The columns a heading sorts by (audit UX-07), ordered by the database because the list is paged.
+const SORTS = { due: 'due_on', issued: 'issued_at' } as const;
+const DEFAULT_SORT = { key: 'due', dir: 'asc' } as const;
+
+export default async function LibraryCirculationPage({ searchParams }: { searchParams: Promise<{ page?: string; sort?: string }> }) {
   const sp = await searchParams;
+  const sort = parseSort(sp.sort, ['due', 'issued'], DEFAULT_SORT);
+  // A new order starts again from the first page.
+  const sortHref = (order: string) => listHref('/library/circulation', sp, { sort: order === sortParam(DEFAULT_SORT) ? undefined : order, page: undefined });
   const { supabase, isStaff } = await libraryViewer();
   if (!isStaff) {
     return (
@@ -39,7 +48,7 @@ export default async function LibraryCirculationPage({ searchParams }: { searchP
           .from('library_loan')
           .select('id, borrower_id, borrower_role, issued_at, due_on, copy:copy_id(accession_no, title:title_id(title))', { count: 'exact' })
           .is('returned_at', null)
-          .order('due_on')
+          .order(SORTS[sort.key], { ascending: sort.dir === 'asc' })
           .order('id')
           .range(from, to),
       sp.page,
@@ -89,7 +98,8 @@ export default async function LibraryCirculationPage({ searchParams }: { searchP
                 <TableHead>Title</TableHead>
                 <TableHead>Accession</TableHead>
                 <TableHead>Borrower</TableHead>
-                <TableHead>Due</TableHead>
+                <SortableHead label="Issued" column="issued" sort={sort} href={sortHref} firstDir="desc" />
+                <SortableHead label="Due" column="due" sort={sort} href={sortHref} />
                 <TableHead />
               </TableRow>
             </TableHeader>
@@ -102,6 +112,7 @@ export default async function LibraryCirculationPage({ searchParams }: { searchP
                     <TableCell>{title?.title}</TableCell>
                     <TableCell className="font-mono">{copy?.accession_no}</TableCell>
                     <TableCell>{names.get(l.borrower_id) ?? l.borrower_role}</TableCell>
+                    <TableCell className="whitespace-nowrap">{formatDatePk(l.issued_at)}</TableCell>
                     <TableCell>
                       {l.due_on} {l.due_on < today && <Badge variant="destructive">Overdue</Badge>}
                     </TableCell>
@@ -113,7 +124,7 @@ export default async function LibraryCirculationPage({ searchParams }: { searchP
               })}
               {(loans ?? []).length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={5} className="py-3 text-muted-foreground">
+                  <TableCell colSpan={6} className="py-3 text-muted-foreground">
                     No books are out.
                   </TableCell>
                 </TableRow>
@@ -121,7 +132,7 @@ export default async function LibraryCirculationPage({ searchParams }: { searchP
             </TableBody>
           </Table>
           <div className="mt-3">
-            <Pager window={pager} hrefFor={(p) => (p > 1 ? `/library/circulation?page=${p}` : '/library/circulation')} what={pager.total === 1 ? 'book on loan' : 'books on loan'} />
+            <Pager window={pager} hrefFor={(p) => listHref('/library/circulation', sp, { page: p > 1 ? String(p) : undefined })} what={pager.total === 1 ? 'book on loan' : 'books on loan'} />
           </div>
         </CardContent>
       </Card>

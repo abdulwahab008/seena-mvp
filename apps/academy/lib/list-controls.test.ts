@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ariaSort, filterUrl, listHref, nextSort, pageWindow, parseSort, shouldApplyOnChange, sortParam } from './list-controls';
+import { ariaSort, filterUrl, listHref, nextSort, pageWindow, parseSort, shouldApplyOnChange, sortParam, sortRows } from './list-controls';
 
 const field = (over: Partial<Parameters<typeof shouldApplyOnChange>[0]>) => ({ tag: 'input', type: 'text', value: '', dateField: false, optedOut: false, ...over });
 
@@ -70,6 +70,39 @@ describe('sorting by a column (audit UX-07)', () => {
     expect(ariaSort({ key: 'name', dir: 'asc' }, 'name')).toBe('ascending');
     expect(ariaSort({ key: 'name', dir: 'desc' }, 'name')).toBe('descending');
     expect(ariaSort({ key: 'name', dir: 'desc' }, 'gr')).toBe('none');
+  });
+});
+
+describe('sorting a list read in full (audit UX-07)', () => {
+  type Row = { id: number; name: string; amount: number | null; on: string | null };
+  const rows: Row[] = [
+    { id: 1, name: 'class 10', amount: 500, on: '2026-03-01' },
+    { id: 2, name: 'Class 2', amount: null, on: null },
+    { id: 3, name: 'class 2', amount: 1200, on: '2026-01-15' },
+    { id: 4, name: 'Apple', amount: 500, on: '2026-02-01' },
+  ];
+  const by = { name: (r: Row) => r.name, amount: (r: Row) => r.amount, on: (r: Row) => r.on };
+  const ids = (list: Row[]) => list.map((r) => r.id);
+
+  it('orders text as people read it, ignoring case and taking numbers by value', () => {
+    expect(ids(sortRows(rows, { key: 'name', dir: 'asc' }, by))).toEqual([4, 2, 3, 1]);
+    expect(ids(sortRows(rows, { key: 'name', dir: 'desc' }, by))).toEqual([1, 2, 3, 4]);
+  });
+
+  it('orders numbers by value and keeps ties in the order they came in', () => {
+    expect(ids(sortRows(rows, { key: 'amount', dir: 'desc' }, by))).toEqual([3, 1, 4, 2]);
+    expect(ids(sortRows(rows, { key: 'amount', dir: 'asc' }, by))).toEqual([1, 4, 3, 2]);
+  });
+
+  it('puts an empty value last whichever way the column runs', () => {
+    expect(ids(sortRows(rows, { key: 'on', dir: 'asc' }, by))).toEqual([3, 4, 1, 2]);
+    expect(ids(sortRows(rows, { key: 'on', dir: 'desc' }, by))).toEqual([1, 4, 3, 2]);
+  });
+
+  it('leaves the list it was given as it was', () => {
+    const copy = [...rows];
+    sortRows(rows, { key: 'name', dir: 'asc' }, by);
+    expect(rows).toEqual(copy);
   });
 });
 

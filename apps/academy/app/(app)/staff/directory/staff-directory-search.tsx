@@ -17,6 +17,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Modal } from '@/components/ui/modal';
 import { assignStaffDepartmentAction } from '../departments/actions';
+import { SortButtonHead } from '@/components/ui/sort-button-head';
+import { sortRows, type Sort } from '@/lib/list-controls';
+
+type SortKey = 'name' | 'role' | 'department';
 
 export interface DepartmentFilterItem {
   id: string;
@@ -44,6 +48,8 @@ export function StaffDirectorySearch({
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkDeptId, setBulkDeptId] = useState<string>('');
   const [bulkRole, setBulkRole] = useState<string>('');
+  // Null keeps the order the directory sent: closest matches first for a search, else by name.
+  const [sort, setSort] = useState<Sort<SortKey> | null>(null);
 
   // 1. Synchronize when Server Component updates initialResults
   useEffect(() => {
@@ -137,12 +143,19 @@ export function StaffDirectorySearch({
       router.refresh();
     });
 
-  const filteredResults =
+  const inDepartment =
     selectedDeptFilter === 'all'
       ? results
       : selectedDeptFilter === 'unassigned'
       ? results.filter((r) => !r.department)
       : results.filter((r) => r.department === selectedDeptFilter);
+  const filteredResults = sort
+    ? sortRows(inDepartment, sort, {
+        name: (r) => r.full_name,
+        role: (r) => r.designation ?? (r.role ? roleLabel(r.role) : null),
+        department: (r) => r.department,
+      })
+    : inDepartment;
 
   const allShownSelected = filteredResults.length > 0 && filteredResults.every((r) => selected.has(r.staff_id));
   const toggle = (id: string, on: boolean) =>
@@ -234,9 +247,9 @@ export function StaffDirectorySearch({
                   data-testid="select-all-staff"
                 />
               </TableHead>
-              <TableHead>Name</TableHead>
-              <TableHead>Role</TableHead>
-              <TableHead>Department</TableHead>
+              <SortButtonHead label="Name" column="name" sort={sort} onSort={setSort} />
+              <SortButtonHead label="Role" column="role" sort={sort} onSort={setSort} />
+              <SortButtonHead label="Department" column="department" sort={sort} onSort={setSort} />
               <TableHead>Mobile</TableHead>
               <TableHead>CNIC</TableHead>
               <TableHead className="w-10">

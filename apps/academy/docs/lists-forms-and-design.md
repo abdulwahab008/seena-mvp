@@ -60,11 +60,29 @@ const sortHref = (order: string) => listHref('/students', sp, { sort: order, pag
 - In a table built from plain `<th>` cells, use `<SortLink>` inside the cell and
   `aria-sort={ariaSort(sort, 'name')}` on it.
 
+A list read in full (a register the page adds up, or works out columns for) is sorted in hand
+with `sortRows`, which needs no query change and can sort a worked-out column too:
+
+```tsx
+const shown = sortRows(rows, sort, { name: (r) => r.name, due: (r) => r.ordered - r.received });
+```
+
+Text sorts as people read it (case ignored, "Class 2" before "Class 10"), an empty value goes
+last either way, and ties keep the order the rows came in. A list held in the browser (search
+results fetched after the page opened, as in the staff directory) uses `<SortButtonHead>`
+(`components/ui/sort-button-head.tsx`), which sorts in place so the search is kept.
+
 Sortable today: Students (name, father name, GR number), Fee defaulters (GR, student,
 outstanding, oldest due, days), Challans on `/fees/challans` (newest, challan number, month,
-due date, amount, status), the report audit trail (when, report, rows) and Alumni (name, GR
-number). A list drawn as cards, not a table, puts the `<SortLink>`s in a
-"Sort by" row above the cards (`challan-list.tsx`).
+due date, amount, status), the report audit trail (when, report, rows), Alumni (name, GR
+number), the asset register (tag, name, cost, accumulated, net book value, status), stock items
+in each store (code, item, on hand, reorder level, price), the supplier report (supplier,
+orders, open, ordered, received, still to arrive, last order), the family list (family number,
+family name, number of students), transport allocations (student, route, stop, from, until),
+the withdrawal register (left on, student, class, joined), open library loans (issued, due),
+the staff directory (name, role, department) and expense vouchers (newest, oldest, amount,
+payee). A list drawn as cards, not a table, puts the `<SortLink>`s in a "Sort by" row above the
+cards (`challan-list.tsx`), or a "Sort by" choice in its filter bar (expense vouchers).
 
 Finding a row by a student's name on a list of something else (a challan, a receipt): filter
 through the link with `!inner` and `.or(…, { referencedTable: 'student' })`, not by first
@@ -368,8 +386,9 @@ screenshots before and after, and for tables that scroll sideways at laptop and 
 
 ## Not done yet
 
-- Sorting is on five lists (Students, Fee defaulters, Challans, the report audit trail,
-  Alumni). Any other list gets it by following the recipe above.
+- Sorting is on fourteen lists (see "Sortable today"). Work queues and history lists keep
+  their one order (oldest waiting first, newest first); any other register gets sorting by
+  following the recipe above.
 - Short "recent" panels that read fewer than 100 rows (the last 20 exports, the last 30
   imports) do not say that they are the latest only.
 - Forms are still built four ways (react-hook-form, `SpecForm`, `ActionForm`, and plain state).

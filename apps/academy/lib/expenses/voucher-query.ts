@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '../database.types';
-import type { PageWindow } from '../list-controls';
+import type { PageWindow, Sort } from '../list-controls';
 import { readPage } from '../supabase/read-page';
 
 /**
@@ -54,19 +54,32 @@ export function requiredApproverLabel(requiredRole: string | null): string {
   return requiredRole ? (APPROVER_ROLE_LABEL[requiredRole] ?? requiredRole) : 'Self-approval';
 }
 
-export type VoucherFilters = { campusId: string; status: VoucherStatus | '' };
+/** The orders the voucher desk offers (audit UX-07): `?sort=-date` (newest, the usual), `amount`, `payee`. */
+export const VOUCHER_SORT_KEYS = ['date', 'amount', 'payee'] as const;
+export type VoucherSortKey = (typeof VOUCHER_SORT_KEYS)[number];
+export const DEFAULT_VOUCHER_SORT: Sort<VoucherSortKey> = { key: 'date', dir: 'desc' };
+const VOUCHER_SORT_COLUMNS = { date: 'voucher_date', amount: 'amount_paisa', payee: 'payee_name' } as const;
 
-/** One page of the vouchers (`page` is the `?page=` value), newest first, and the decisions on them. */
+export type VoucherFilters = { campusId: string; status: VoucherStatus | ''; sort?: Sort<VoucherSortKey> };
+
+/**
+ * One page of the vouchers (`page` is the `?page=` value) in the order asked for, newest first
+ * unless asked otherwise, and the decisions on them.
+ */
 export async function readVouchers(
   supabase: Db,
   filters: VoucherFilters,
   page?: unknown,
 ): Promise<{ rows: VoucherRow[]; approvals: ApprovalRow[]; window: PageWindow }> {
   const { rows, window } = await readPage((from, to) => {
-    let query = supabase.from('v_expense_voucher').select('*', { count: 'exact' }).order('voucher_date', { ascending: false }).order('created_at', { ascending: false }).order('id');
+    const sort = filters.sort ?? DEFAULT_VOUCHER_SORT;
+    let query = supabase.from('v_expense_voucher').select('*', { count: 'exact' });
     if (filters.campusId) query = query.eq('campus_id', filters.campusId);
     if (filters.status) query = query.eq('status', filters.status);
-    return query.range(from, to);
+    let ordered = query.order(VOUCHER_SORT_COLUMNS[sort.key], { ascending: sort.dir === 'asc' });
+    // The newest first among equals, then the id, so a voucher keeps its place from page to page.
+    if (sort.key !== 'date') ordered = ordered.order('voucher_date', { ascending: false });
+    return ordered.order('created_at', { ascending: false }).order('id').range(from, to);
   }, page);
 
   const voucherIds = rows.map((r) => r.id).filter((id): id is string => id !== null);

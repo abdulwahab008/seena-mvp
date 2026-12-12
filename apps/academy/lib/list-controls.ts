@@ -88,6 +88,35 @@ export function nextSort<K extends string>(current: Sort<K>, key: K, firstDir: S
   return { key, dir: current.dir === 'asc' ? 'desc' : 'asc' };
 }
 
+type SortValue = string | number | boolean | null | undefined;
+
+const TEXT_ORDER = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+
+/**
+ * A list read in full, in the order a heading asks for. `valueOf` gives, for each column the page
+ * offers, the value a row sorts by (a name, an amount, an ISO date).
+ *
+ * Text compares as people read it: case is ignored and numbers inside it go by value ("Class 2"
+ * before "Class 10", "A-9" before "A-10"). An empty value goes last whichever way the column
+ * runs, so a missing date never heads the list. Rows that tie keep the order they came in, which
+ * is the page's usual order.
+ */
+export function sortRows<T, K extends string>(rows: readonly T[], sort: Sort<K>, valueOf: Record<K, (row: T) => SortValue>): T[] {
+  const read = valueOf[sort.key];
+  const sign = sort.dir === 'asc' ? 1 : -1;
+  return rows
+    .map((row, index) => ({ row, index, value: read(row) }))
+    .sort((a, b) => {
+      const aEmpty = a.value === null || a.value === undefined || a.value === '';
+      const bEmpty = b.value === null || b.value === undefined || b.value === '';
+      if (aEmpty || bEmpty) return aEmpty === bEmpty ? a.index - b.index : aEmpty ? 1 : -1;
+      const order =
+        typeof a.value === 'string' && typeof b.value === 'string' ? TEXT_ORDER.compare(a.value, b.value) : Number(a.value) - Number(b.value);
+      return order === 0 ? a.index - b.index : order * sign;
+    })
+    .map((entry) => entry.row);
+}
+
 /** For a heading cell: how a screen reader should announce the order. */
 export function ariaSort<K extends string>(current: Sort<K>, key: K): 'ascending' | 'descending' | 'none' {
   if (current.key !== key) return 'none';

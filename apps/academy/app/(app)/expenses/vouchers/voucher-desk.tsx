@@ -9,6 +9,7 @@ import {
   requiredApproverLabel,
   VOUCHER_STATUS_LABEL,
   type ApprovalRow,
+  DEFAULT_VOUCHER_SORT,
   type VoucherFilters,
   type VoucherRow,
 } from '@/lib/expenses/voucher-query';
@@ -19,6 +20,17 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/date-picker';
 import { todayPk, formatDateTimePk } from '@/lib/dates';
+import { sortParam } from '@/lib/list-controls';
+
+// The orders the list offers (audit UX-07), as they are written in the address.
+const SORT_CHOICES = [
+  { value: '-date', label: 'Newest first' },
+  { value: 'date', label: 'Oldest first' },
+  { value: '-amount', label: 'Largest amount' },
+  { value: 'amount', label: 'Smallest amount' },
+  { value: 'payee', label: 'Payee A to Z' },
+  { value: '-payee', label: 'Payee Z to A' },
+] as const;
 
 // Radix's Select.Item rejects an empty-string value; '' is this page's
 // "all" sentinel, mapped the same way every other filtered page here does.
@@ -74,12 +86,15 @@ export function VoucherDesk({
     }
   }, [state, router]);
 
-  const applyFilter = (next: Partial<{ campus: string; status: string }>) => {
+  const currentSort = sortParam(filters.sort ?? DEFAULT_VOUCHER_SORT);
+  const applyFilter = (next: Partial<{ campus: string; status: string; sort: string }>) => {
     const params = new URLSearchParams();
     const campus = next.campus ?? filters.campusId;
     const status = next.status ?? filters.status;
+    const sort = next.sort ?? currentSort;
     if (campus) params.set('campus', campus);
     if (status) params.set('status', status);
+    if (sort !== sortParam(DEFAULT_VOUCHER_SORT)) params.set('sort', sort);
     router.push(`/expenses/vouchers${params.toString() ? `?${params.toString()}` : ''}`);
   };
 
@@ -264,6 +279,21 @@ export function VoucherDesk({
                 {Object.entries(VOUCHER_STATUS_LABEL).map(([value, label]) => (
                   <SelectItem key={value} value={value}>
                     {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1">
+            <Label>Sort by</Label>
+            <Select value={currentSort} onValueChange={(v) => applyFilter({ sort: v })}>
+              <SelectTrigger aria-label="Sort by" className="w-56" data-testid="voucher-sort-trigger">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {SORT_CHOICES.map((c) => (
+                  <SelectItem key={c.value} value={c.value}>
+                    {c.label}
                   </SelectItem>
                 ))}
               </SelectContent>

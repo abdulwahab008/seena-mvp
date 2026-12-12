@@ -11,12 +11,22 @@ import { pickActiveCampus } from '@/lib/campus-context';
 import { allRows } from '@/lib/supabase/all-rows';
 import { canKeepStock, canMoveStock, VIEW_ONLY_STOCK } from '@/lib/stores-access';
 import { frameActor, frameCampuses } from '@/lib/frame';
+import { SortableHead } from '@/components/ui/list-controls';
+import { listHref, parseSort, sortParam, sortRows } from '@/lib/list-controls';
 
 export const metadata = { title: 'Stores and stock' };
 
+// The columns a heading sorts by (audit UX-07); one order for every store's table, with On hand
+// taken from that store.
+const SORT_KEYS = ['code', 'item', 'onhand', 'reorder', 'price'] as const;
+const DEFAULT_SORT = { key: 'code', dir: 'asc' } as const;
+
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 
-export default async function InventoryPage() {
+export default async function InventoryPage({ searchParams }: { searchParams: Promise<{ sort?: string }> }) {
+  const sp = await searchParams;
+  const sort = parseSort(sp.sort, SORT_KEYS, DEFAULT_SORT);
+  const sortHref = (order: string) => listHref('/inventory', sp, { sort: order === sortParam(DEFAULT_SORT) ? undefined : order });
   const supabase = await supabaseServer();
   const [actor, stores, items, onHand, classes, subjects, campuses, alerts] = await Promise.all([
     frameActor(),
@@ -67,17 +77,23 @@ export default async function InventoryPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Code</TableHead>
-                  <TableHead>Item</TableHead>
+                  <SortableHead label="Code" column="code" sort={sort} href={sortHref} />
+                  <SortableHead label="Item" column="item" sort={sort} href={sortHref} />
                   <TableHead>Size</TableHead>
-                  <TableHead className="text-right">On hand</TableHead>
-                  <TableHead className="text-right">Reorder at</TableHead>
-                  <TableHead className="text-right">Price</TableHead>
+                  <SortableHead label="On hand" column="onhand" sort={sort} href={sortHref} firstDir="desc" numeric />
+                  <SortableHead label="Reorder at" column="reorder" sort={sort} href={sortHref} firstDir="desc" numeric />
+                  <SortableHead label="Price" column="price" sort={sort} href={sortHref} firstDir="desc" numeric />
                   <TableHead />
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {itemRows.map((i) => {
+                {sortRows(itemRows, sort, {
+                  code: (i) => i.item_code,
+                  item: (i) => i.name,
+                  onhand: (i) => Number(balance.get(`${s.id}:${i.id}`)?.on_hand ?? 0),
+                  reorder: (i) => Number(i.reorder_level),
+                  price: (i) => (i.sale_price === null ? null : Number(i.sale_price)),
+                }).map((i) => {
                   const b = balance.get(`${s.id}:${i.id}`);
                   const qty = Number(b?.on_hand ?? 0);
                   return (
