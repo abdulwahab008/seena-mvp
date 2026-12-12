@@ -5,12 +5,13 @@ import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { COUNTER_PAYMENT_MODES } from '@/lib/validation/common';
 import type { Database } from '@/lib/database.types';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type FamilyChild = Database['public']['Functions']['family_fee_lookup']['Returns'][number];
 
 export async function lookupFamily(query: string): Promise<{ error: string | null; children: FamilyChild[] }> {
   const q = z.string().trim().min(1, 'Enter a family number, CNIC, mobile or GR number').max(40).safeParse(query);
-  if (!q.success) return { error: q.error.issues[0]?.message ?? 'Invalid search.', children: [] };
+  if (!q.success) return { error: q.error.issues[0]?.message ?? 'Invalid search.', ...withFieldErrors(q.error), children: [] };
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('family_fee_lookup', { p_query: q.data });
   if (error) return { error: error.message.includes('FORBIDDEN') ? 'You cannot look up family dues.' : 'Search failed.', children: [] };
@@ -30,7 +31,7 @@ type Receipt = { receipt_no: string; student_name: string; amount_paisa: number;
 
 export async function collectFamilyPayment(input: z.input<typeof familyPaymentSchema>): Promise<{ error: string | null; receipts: Receipt[] }> {
   const p = familyPaymentSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', receipts: [] };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error), receipts: [] };
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('collect_family_payment', {
     p_family_group_id: p.data.familyGroupId,

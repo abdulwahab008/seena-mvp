@@ -9,6 +9,7 @@ import {
   recordAttemptSchema,
   setResitPolicySchema,
 } from '@/lib/validation/exams';
+import { withFieldErrors } from '@/lib/field-errors';
 
 /** FR-J14. Every action is one RPC; the substitution rule lives in the database. */
 export type ResitSheetState = { error: string | null; sheet?: ResitSheet };
@@ -23,7 +24,7 @@ export async function readResitSheet(examTermId: string): Promise<ResitSheetStat
 
 export async function generateResitList(input: unknown): Promise<ResitActionState> {
   const parsed = generateResitListSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('fn_generate_resit_eligibility_list', { p_exam_term_id: parsed.data.examTermId });
   if (error) return { error: resitError(error.message) };
@@ -33,7 +34,7 @@ export async function generateResitList(input: unknown): Promise<ResitActionStat
 
 export async function recordAttempt(input: unknown): Promise<ResitActionState> {
   const parsed = recordAttemptSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('record_exam_attempt', {
     p_enrolment_id: parsed.data.enrolmentId,
@@ -49,7 +50,7 @@ export async function recordAttempt(input: unknown): Promise<ResitActionState> {
 
 export async function grantException(input: unknown): Promise<ResitActionState> {
   const parsed = grantResitExceptionSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('grant_resit_exception', {
     p_enrolment_id: parsed.data.enrolmentId,
@@ -63,7 +64,7 @@ export async function grantException(input: unknown): Promise<ResitActionState> 
 
 export async function setPolicy(input: unknown): Promise<ResitActionState> {
   const parsed = setResitPolicySchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_resit_policy', { p_campus_id: parsed.data.campusId, p_policy: parsed.data.policy });
   if (error) return { error: resitError(error.message) };

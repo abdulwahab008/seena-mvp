@@ -5,12 +5,15 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { todayPk } from '@/lib/dates';
 import { getCurrentActor, one } from '@/lib/hr/current-role';
 import { parseOptionalRupees, parsePercent, parseRupees } from '@/lib/money';
+import { onField } from '@/lib/field-errors';
 
 /** A stored JSON object read as code -> amount; anything that is not a number is left out. */
 function numberMap(value: unknown): Record<string, number> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
   return Object.fromEntries(Object.entries(value).filter((e): e is [string, number] => typeof e[1] === 'number'));
 }
+
+/** A refusal about one field of the form: the form shows it under that field (audit UX-08). */
 
 const COMPONENT_TYPES = ['earning', 'deduction', 'employer_contribution'] as const;
 const CALC_METHODS = ['fixed_paisa', 'pct_of_basic', 'pct_of_gross'] as const;
@@ -199,11 +202,11 @@ export async function saveSalaryComponent(
   const effectiveFrom = formData.get('effective_from')?.toString() || todayPk();
 
   if (!code || !nameEn) {
-    return { error: 'Component code and English name are required.' };
+    return onField(code ? 'name_en' : 'code', 'Component code and English name are required.');
   }
   if (!componentType || !calcMethod) return { error: 'Choose the component type and how it is calculated.' };
-  if (calcValuePaisa === null) return { error: 'Enter the amount as a plain number with at most two decimals, for example 2500 or 2500.50.' };
-  if (calcPct === null || exemptionCapPct === null) return { error: 'Percentages must be between 0 and 100, with at most two decimals.' };
+  if (calcValuePaisa === null) return onField('calc_value_pkr', 'Enter the amount as a plain number with at most two decimals, for example 2500 or 2500.50.');
+  if (calcPct === null || exemptionCapPct === null) return onField(calcPct === null ? 'calc_pct' : 'exemption_cap_pct', 'Percentages must be between 0 and 100, with at most two decimals.');
 
   try {
     const actor = await getCurrentActor();
@@ -423,13 +426,16 @@ export async function createStaffLoan(
   const notes = formData.get('notes')?.toString()?.trim() || null;
 
   if (!staffId || principalPaisa === null || principalPaisa <= 0 || installmentPaisa === null || installmentPaisa <= 0) {
-    return { error: 'Staff, principal amount, and monthly installment are required. Enter amounts as plain numbers, for example 50000.' };
+    return onField(
+      !staffId ? 'staff_id' : principalPaisa === null || principalPaisa <= 0 ? 'principal_pkr' : 'installment_pkr',
+      'Staff, principal amount, and monthly installment are required. Enter amounts as plain numbers, for example 50000.',
+    );
   }
   if (installmentPaisa > principalPaisa) {
-    return { error: 'The monthly installment cannot be more than the amount lent.' };
+    return onField('installment_pkr', 'The monthly installment cannot be more than the amount lent.');
   }
   if (repaymentMonth.slice(0, 7) < disbursedAt.slice(0, 7)) {
-    return { error: 'Recovery cannot start before the month the money is paid out.' };
+    return onField('repayment_start_month', 'Recovery cannot start before the month the money is paid out.');
   }
 
   // The database decides who may lend and whether the owner has to approve it first: a loan
@@ -471,7 +477,7 @@ export async function recordLoanPayoff(
   const notes = formData.get('notes')?.toString() || 'Manual lump sum payment';
 
   if (!loanId || amountPaisa === null || amountPaisa <= 0) {
-    return { error: 'Enter the amount as a plain number, for example 15000.' };
+    return onField('amount_pkr', 'Enter the amount as a plain number, for example 15000.');
   }
 
   // The database locks the loan, checks what is still owed and records the repayment in one step,

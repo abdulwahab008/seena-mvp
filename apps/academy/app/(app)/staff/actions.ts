@@ -10,6 +10,7 @@ import { todayPk } from '@/lib/dates';
 import { createStaffLoginFor, loginName, schoolSignIn, type LoginSlip } from '@/lib/staff-login';
 import { tempPassword } from '@/lib/auth/temp-password';
 import { resetAccountPassword } from '../users/actions';
+import { withFieldErrors } from '@/lib/field-errors';
 
 const CORE_STAFF_ROLES = STAFF_ROLES;
 
@@ -29,7 +30,7 @@ export async function inviteStaff(
     email: formData.get('email'),
     role: formData.get('role'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data: invitationId, error } = await supabase.rpc('invite_user', {
@@ -153,7 +154,7 @@ export async function registerStaffMember(formData: FormData): Promise<{
   });
 
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? 'Invalid input' };
+    return { error: parsed.error.issues[0]?.message ?? 'Invalid input', ...withFieldErrors(parsed.error) };
   }
 
   const supabase = await supabaseServer();
@@ -216,7 +217,7 @@ const StaffLoginSchema = z.object({
 /** Invites a login for an existing staff record; accepting it links the login to the record. */
 export async function inviteStaffLogin(input: unknown): Promise<InviteState> {
   const parsed = StaffLoginSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the form.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the form.', ...withFieldErrors(parsed.error) };
   const supabase = await supabaseServer();
   const { data: invitationId, error } = await supabase.rpc('invite_staff_login', {
     p_staff_id: parsed.data.staffId,
@@ -244,7 +245,7 @@ const UsernameLoginSchema = z.object({
 /** Gives a staff record a username and temporary password, shown once on a slip. */
 export async function createStaffLogin(input: unknown): Promise<{ error: string | null; slip?: LoginSlip }> {
   const parsed = UsernameLoginSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the form.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the form.', ...withFieldErrors(parsed.error) };
   const supabase = await supabaseServer();
   const { error: roleError } = await supabase.rpc('set_staff_login_role', { p_staff_id: parsed.data.staffId, p_role: parsed.data.role });
   if (roleError) return { error: isRoleRefusal(roleError) ? ROLE_REFUSED : roleError.message.includes('FORBIDDEN') ? 'Only the owner or principal can give logins.' : 'This person already has a login.' };

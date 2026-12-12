@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatTimePk, formatDatePk, toPkDate, toPkDateTimeInput } from '@/lib/dates';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Field, FieldErrorsScope, useFieldErrors } from '@/components/ui/field-errors';
 import { toast } from 'sonner';
 
 interface CampusItem {
@@ -64,6 +65,9 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
   const [endsAt, setEndsAt] = useState('');
   const [isAllDay, setIsAllDay] = useState(true);
   const [hijriLabel, setHijriLabel] = useState('');
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay in the line at the top.
+  const eventFields = useFieldErrors();
+  const overrideFields = useFieldErrors();
 
   // Override Modal State (AC 2)
   const [selectedEventForOverride, setSelectedEventForOverride] = useState<EffectiveEventItem | null>(null);
@@ -119,7 +123,7 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
 
       const res = await createCampusEventAction(payload);
       if (!res.success) {
-        setErrorMessage(res.error || 'Failed to create event.');
+        setErrorMessage(eventFields.take({ ...res, error: res.error || 'Failed to create event.' }));
       } else {
         setSuccessMessage(
           `Event "${title}" saved successfully!${
@@ -130,6 +134,7 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
         );
         setIsNewEventOpen(false);
         // Reset form
+        eventFields.reset();
         setTitle('');
         setDescription('');
         setStartsAt('');
@@ -163,7 +168,7 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
 
       const res = await createCampusEventOverrideAction(payload);
       if (!res.success) {
-        setErrorMessage(res.error || 'Failed to save campus override.');
+        setErrorMessage(overrideFields.take({ ...res, error: res.error || 'Failed to save campus override.' }));
       } else {
         setSuccessMessage(`Campus override saved for "${selectedEventForOverride.title}".`);
         setSelectedEventForOverride(null);
@@ -247,7 +252,13 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
           >
             📅 iCal Feed (.ics)
           </Button>
-          <Button id="btn-create-event" onClick={() => setIsNewEventOpen(true)}>
+          <Button
+            id="btn-create-event"
+            onClick={() => {
+              eventFields.reset();
+              setIsNewEventOpen(true);
+            }}
+          >
             + New Campus Event
           </Button>
         </div>
@@ -427,6 +438,7 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
                           variant="outline"
                           size="sm"
                           onClick={() => {
+                            overrideFields.reset();
                             setSelectedEventForOverride(ev);
                             setOverrideCampusId(ev.campus_id);
                             setOverrideTitle(ev.title);
@@ -464,108 +476,123 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
         <div className="app-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="relative w-full max-w-lg rounded-lg bg-card p-6 shadow-xl border">
             <h2 className="text-xl font-bold text-foreground mb-4">Create Campus Event</h2>
-            <div className="space-y-4">
-              <div>
-                <Label htmlFor="event-title">Title *</Label>
-                <Input
-                  id="event-title"
-                  placeholder="e.g. Eid-ul-Fitr Holidays"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  className="mt-1"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
+            <FieldErrorsScope fields={eventFields}>
+              <div className="space-y-4">
                 <div>
-                  <Label htmlFor="event-type">Event Type *</Label>
-                  <select
-                    id="event-type"
-                    value={eventType}
-                    onChange={(e: any) => setEventType(e.target.value)}
-                    className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm capitalize"
-                  >
-                    <option value="holiday">Holiday</option>
-                    <option value="exam">Exam</option>
-                    <option value="ptm">PTM</option>
-                    <option value="sports">Sports</option>
-                    <option value="academic">Academic</option>
-                    <option value="cultural">Cultural</option>
-                    <option value="other">Other</option>
-                  </select>
-                </div>
-
-                <div>
-                  <Label htmlFor="event-campus">Campus Scope</Label>
-                  <select
-                    id="event-campus"
-                    value={campusId}
-                    onChange={(e) => setCampusId(e.target.value)}
-                    className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
-                  >
-                    <option value="">All Campuses (Tenant-wide)</option>
-                    {campuses.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <Checkbox id="event-all-day" checked={isAllDay} onCheckedChange={setIsAllDay} />
-                <Label htmlFor="event-all-day">All day</Label>
-                {!isAllDay && <span className="text-xs text-muted-foreground">Times are Pakistan time.</span>}
-              </div>
-
-              {/* All day: dates only. Otherwise a date and a time. The date typed so far is kept when the box is ticked or cleared. */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <Label htmlFor="event-starts-at">{isAllDay ? 'First day *' : 'Starts at *'}</Label>
+                  <Label htmlFor="event-title">Title *</Label>
                   <Input
-                    id="event-starts-at"
-                    type={isAllDay ? 'date' : 'datetime-local'}
-                    value={isAllDay ? startsAt.slice(0, 10) : startsAt}
-                    onChange={(e) => setStartsAt(isAllDay && e.target.value ? `${e.target.value}T00:00` : e.target.value)}
+                    id="event-title"
+                  name="title"
+                    placeholder="e.g. Eid-ul-Fitr Holidays"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    className="mt-1"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label htmlFor="event-type">Event Type *</Label>
+                    <Field>
+                      <select
+                        id="event-type"
+                        name="event_type"
+                        value={eventType}
+                        onChange={(e: any) => setEventType(e.target.value)}
+                        className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm capitalize"
+                      >
+                        <option value="holiday">Holiday</option>
+                        <option value="exam">Exam</option>
+                        <option value="ptm">PTM</option>
+                        <option value="sports">Sports</option>
+                        <option value="academic">Academic</option>
+                        <option value="cultural">Cultural</option>
+                        <option value="other">Other</option>
+                      </select>
+                    </Field>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="event-campus">Campus Scope</Label>
+                    <Field>
+                      <select
+                        id="event-campus"
+                        name="campus_id"
+                        value={campusId}
+                        onChange={(e) => setCampusId(e.target.value)}
+                        className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
+                      >
+                        <option value="">All Campuses (Tenant-wide)</option>
+                        {campuses.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <Checkbox id="event-all-day" checked={isAllDay} onCheckedChange={setIsAllDay} />
+                  <Label htmlFor="event-all-day">All day</Label>
+                  {!isAllDay && <span className="text-xs text-muted-foreground">Times are Pakistan time.</span>}
+                </div>
+
+                {/* All day: dates only. Otherwise a date and a time. The date typed so far is kept when the box is ticked or cleared. */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label htmlFor="event-starts-at">{isAllDay ? 'First day *' : 'Starts at *'}</Label>
+                    <Input
+                      id="event-starts-at"
+                      name="starts_at"
+                      type={isAllDay ? 'date' : 'datetime-local'}
+                      value={isAllDay ? startsAt.slice(0, 10) : startsAt}
+                      onChange={(e) => setStartsAt(isAllDay && e.target.value ? `${e.target.value}T00:00` : e.target.value)}
+                      className="mt-1 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="event-ends-at">{isAllDay ? 'Last day' : 'Ends at *'}</Label>
+                    <Input
+                      id="event-ends-at"
+                      name="ends_at"
+                      type={isAllDay ? 'date' : 'datetime-local'}
+                      value={isAllDay ? endsAt.slice(0, 10) : endsAt}
+                      onChange={(e) => setEndsAt(isAllDay && e.target.value ? `${e.target.value}T00:00` : e.target.value)}
+                      className="mt-1 text-sm"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <Label htmlFor="event-hijri">Hijri / Moon Sighting Label (Optional)</Label>
+                  <Input
+                    id="event-hijri"
+                    name="hijri_label"
+                    placeholder="e.g. 1st Shawwal / Confirmed by Ruet"
+                    value={hijriLabel}
+                    onChange={(e) => setHijriLabel(e.target.value)}
                     className="mt-1 text-sm"
                   />
                 </div>
+
                 <div>
-                  <Label htmlFor="event-ends-at">{isAllDay ? 'Last day' : 'Ends at *'}</Label>
-                  <Input
-                    id="event-ends-at"
-                    type={isAllDay ? 'date' : 'datetime-local'}
-                    value={isAllDay ? endsAt.slice(0, 10) : endsAt}
-                    onChange={(e) => setEndsAt(isAllDay && e.target.value ? `${e.target.value}T00:00` : e.target.value)}
-                    className="mt-1 text-sm"
-                  />
+                  <Label htmlFor="event-desc">Description (Optional)</Label>
+                  <Field>
+                    <textarea
+                      id="event-desc"
+                      name="description"
+                      rows={2}
+                      placeholder="Additional notes for parents and staff..."
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
+                    />
+                  </Field>
                 </div>
               </div>
-
-              <div>
-                <Label htmlFor="event-hijri">Hijri / Moon Sighting Label (Optional)</Label>
-                <Input
-                  id="event-hijri"
-                  placeholder="e.g. 1st Shawwal / Confirmed by Ruet"
-                  value={hijriLabel}
-                  onChange={(e) => setHijriLabel(e.target.value)}
-                  className="mt-1 text-sm"
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="event-desc">Description (Optional)</Label>
-                <textarea
-                  id="event-desc"
-                  rows={2}
-                  placeholder="Additional notes for parents and staff..."
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
-                />
-              </div>
-            </div>
+            </FieldErrorsScope>
 
             <div className="mt-6 flex justify-end gap-3 border-t pt-4">
               <Button variant="outline" onClick={() => setIsNewEventOpen(false)} disabled={isSubmitting}>
@@ -590,85 +617,97 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
               Create a campus-specific override without affecting other campuses.
             </p>
 
-            <div className="space-y-4">
-              <div>
-                <Label htmlFor="override-campus">Target Campus *</Label>
-                <select
-                  id="override-campus"
-                  value={overrideCampusId}
-                  onChange={(e) => setOverrideCampusId(e.target.value)}
-                  className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
-                >
-                  {campuses.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name} ({c.code})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
+            <FieldErrorsScope fields={overrideFields}>
+              <div className="space-y-4">
                 <div>
-                  <Label htmlFor="override-type">Override Action</Label>
-                  <select
-                    id="override-type"
-                    value={overrideType}
-                    onChange={(e: any) => setOverrideType(e.target.value)}
-                    className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
-                  >
-                    <option value="rescheduled">Reschedule Dates</option>
-                    <option value="modified">Modify Details</option>
-                    <option value="cancelled">Cancel for this Campus</option>
-                  </select>
+                  <Label htmlFor="override-campus">Target Campus *</Label>
+                  <Field>
+                    <select
+                      id="override-campus"
+                      name="campus_id"
+                      value={overrideCampusId}
+                      onChange={(e) => setOverrideCampusId(e.target.value)}
+                      className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
+                    >
+                      {campuses.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name} ({c.code})
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
                 </div>
 
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label htmlFor="override-type">Override Action</Label>
+                    <Field>
+                      <select
+                        id="override-type"
+                        name="override_type"
+                        value={overrideType}
+                        onChange={(e: any) => setOverrideType(e.target.value)}
+                        className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
+                      >
+                        <option value="rescheduled">Reschedule Dates</option>
+                        <option value="modified">Modify Details</option>
+                        <option value="cancelled">Cancel for this Campus</option>
+                      </select>
+                    </Field>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="override-title">Overridden Title</Label>
+                    <Input
+                      id="override-title"
+                      name="title"
+                      value={overrideTitle}
+                      onChange={(e) => setOverrideTitle(e.target.value)}
+                      className="mt-1 text-sm"
+                    />
+                  </div>
+                </div>
+
+                {overrideType !== 'cancelled' && (
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <Label htmlFor="override-starts">New Start Date</Label>
+                      <Input
+                        id="override-starts"
+                        name="starts_at"
+                        type="datetime-local"
+                        value={overrideStartsAt}
+                        onChange={(e) => setOverrideStartsAt(e.target.value)}
+                        className="mt-1 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="override-ends">New End Date</Label>
+                      <Input
+                        id="override-ends"
+                        name="ends_at"
+                        type="datetime-local"
+                        value={overrideEndsAt}
+                        onChange={(e) => setOverrideEndsAt(e.target.value)}
+                        className="mt-1 text-sm"
+                      />
+                    </div>
+                  </div>
+                )}
+
                 <div>
-                  <Label htmlFor="override-title">Overridden Title</Label>
+                  <Label htmlFor="override-reason">Reason for Override</Label>
                   <Input
-                    id="override-title"
-                    value={overrideTitle}
-                    onChange={(e) => setOverrideTitle(e.target.value)}
+                    id="override-reason"
+                    name="reason"
+                    placeholder="e.g. Local sports competition clash"
+                    value={overrideReason}
+                    onChange={(e) => setOverrideReason(e.target.value)}
                     className="mt-1 text-sm"
                   />
                 </div>
               </div>
-
-              {overrideType !== 'cancelled' && (
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <Label htmlFor="override-starts">New Start Date</Label>
-                    <Input
-                      id="override-starts"
-                      type="datetime-local"
-                      value={overrideStartsAt}
-                      onChange={(e) => setOverrideStartsAt(e.target.value)}
-                      className="mt-1 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="override-ends">New End Date</Label>
-                    <Input
-                      id="override-ends"
-                      type="datetime-local"
-                      value={overrideEndsAt}
-                      onChange={(e) => setOverrideEndsAt(e.target.value)}
-                      className="mt-1 text-sm"
-                    />
-                  </div>
-                </div>
-              )}
-
-              <div>
-                <Label htmlFor="override-reason">Reason for Override</Label>
-                <Input
-                  id="override-reason"
-                  placeholder="e.g. Local sports competition clash"
-                  value={overrideReason}
-                  onChange={(e) => setOverrideReason(e.target.value)}
-                  className="mt-1 text-sm"
-                />
-              </div>
-            </div>
+            </FieldErrorsScope>
 
             <div className="mt-6 flex justify-end gap-3 border-t pt-4">
               <Button variant="outline" onClick={() => setSelectedEventForOverride(null)} disabled={isSubmitting}>

@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { applyLeaveSchema, decideLeaveSchema } from '@/lib/validation/staff';
 import { supabaseServer } from '@/lib/supabase/server';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type ApplyLeaveState = { error: string | null };
 
@@ -19,7 +20,7 @@ export async function applyLeave(staffId: string, _prev: ApplyLeaveState, formDa
     isHalfDay: formData.get('isHalfDay') === 'on',
     reason: formData.get('reason') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('apply_for_leave', {
@@ -86,7 +87,7 @@ export async function decideLeave(_prev: DecideLeaveState, formData: FormData): 
     decision: formData.get('decision'),
     comment: formData.get('comment') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error: chainError } = await supabase.rpc('advance_leave_approval', {

@@ -15,6 +15,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Field, FieldErrorsScope, useFieldErrors } from '@/components/ui/field-errors';
 import { ConfirmDialog } from '@/components/ui/modal';
 
 type ComponentDraft = { component: MarkComponentCode; maxMarks: string; passMarks: string };
@@ -75,6 +76,8 @@ export function SubjectSetup({
   const [pending, startTransition] = useTransition();
   const [classSubjectId, setClassSubjectId] = useState('');
   const [drafts, setDrafts] = useState<ComponentDraft[]>(BLANK);
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay in the toast.
+  const fields = useFieldErrors();
 
   // AC1: the total the Controller sees before saving. examSubjectTotalMax is
   // the same sum fn_exam_subject_total_max() computes in SQL.
@@ -93,7 +96,8 @@ export function SubjectSetup({
 
   const onSave = () => {
     if (!classSubjectId) {
-      toast.error('Choose a class subject.');
+      const rest = fields.take({ error: 'Choose a class subject.', fieldErrors: { classSubjectId: 'Choose a class subject.' } });
+      if (rest) toast.error(rest);
       return;
     }
     const fd = new FormData();
@@ -110,9 +114,12 @@ export function SubjectSetup({
 
     startTransition(async () => {
       const result = await upsertExamSubject({ error: null }, fd);
-      if (result.error) toast.error(result.error);
-      else {
+      if (result.error) {
+        const rest = fields.take(result);
+        if (rest) toast.error(rest);
+      } else {
         toast.success('Exam setup saved.');
+        fields.reset();
         setDrafts(BLANK);
         setClassSubjectId('');
       }
@@ -223,33 +230,38 @@ export function SubjectSetup({
             )}
           </div>
 
-          <div className="space-y-1">
-            <Label htmlFor="classSubjectId">Class subject</Label>
-            <select
-              id="classSubjectId"
-              className="h-9 w-full rounded-md border bg-background px-3 text-sm md:w-96"
-              value={classSubjectId}
-              data-testid="class-subject-select"
-              onChange={(e) => setClassSubjectId(e.target.value)}
-            >
-              <option value="">Choose a class subject…</option>
-              {options.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {describe(o)}
-                  {o.isConfigured ? ' (configured)' : ''}
-                </option>
-              ))}
-            </select>
-            {options.length === 0 && (
-              <p className="text-sm text-muted-foreground" data-testid="no-class-subjects">
-                No class offers a subject yet. Map subjects to classes in{' '}
-                <Link href="/academic-setup/curriculum" className="underline">
-                  Curriculum mapping
-                </Link>{' '}
-                first, then come back to set their marks.
-              </p>
-            )}
-          </div>
+          <FieldErrorsScope fields={fields}>
+            <div className="space-y-1">
+              <Label htmlFor="classSubjectId">Class subject</Label>
+              <Field>
+                <select
+                  id="classSubjectId"
+                  name="classSubjectId"
+                  className="h-9 w-full rounded-md border bg-background px-3 text-sm md:w-96"
+                  value={classSubjectId}
+                  data-testid="class-subject-select"
+                  onChange={(e) => setClassSubjectId(e.target.value)}
+                >
+                  <option value="">Choose a class subject…</option>
+                  {options.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {describe(o)}
+                      {o.isConfigured ? ' (configured)' : ''}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              {options.length === 0 && (
+                <p className="text-sm text-muted-foreground" data-testid="no-class-subjects">
+                  No class offers a subject yet. Map subjects to classes in{' '}
+                  <Link href="/academic-setup/curriculum" className="underline">
+                    Curriculum mapping
+                  </Link>{' '}
+                  first, then come back to set their marks.
+                </p>
+              )}
+            </div>
+          </FieldErrorsScope>
 
           {/* Quick Assessment Presets */}
           <div className="space-y-1.5 pt-1">

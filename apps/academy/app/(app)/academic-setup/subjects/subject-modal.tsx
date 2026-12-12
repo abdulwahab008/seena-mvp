@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import { Field, FieldErrorsForm, useFieldErrors } from '@/components/ui/field-errors';
 import { saveSubject, type SubjectInput } from './actions';
 import { BookOpen, Sparkles, Check, FileCheck } from 'lucide-react';
 
@@ -45,6 +46,12 @@ export function SubjectModal({
 }) {
   const isEditing = !!subject;
   const [pending, startTransition] = useTransition();
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay in the toast.
+  const fields = useFieldErrors();
+  const fail = (name: string, message: string) => {
+    const rest = fields.take({ error: message, fieldErrors: { [name]: message } });
+    if (rest) toast.error(rest);
+  };
 
   const [code, setCode] = useState('');
   const [nameEn, setNameEn] = useState('');
@@ -78,11 +85,11 @@ export function SubjectModal({
     e.preventDefault();
 
     if (!code.trim()) {
-      toast.error('Subject code is required (e.g. MTH, PHY, ENG).');
+      fail('code', 'Subject code is required (e.g. MTH, PHY, ENG).');
       return;
     }
     if (!nameEn.trim()) {
-      toast.error('Subject name is required.');
+      fail('name_en', 'Subject name is required.');
       return;
     }
 
@@ -100,8 +107,10 @@ export function SubjectModal({
     startTransition(async () => {
       const res = await saveSubject(payload);
       if (res.error) {
-        toast.error(res.error);
+        const rest = fields.take(res);
+        if (rest) toast.error(rest);
       } else {
+        fields.reset();
         toast.success(
           isEditing
             ? `Subject "${nameEn}" updated successfully.`
@@ -121,7 +130,7 @@ export function SubjectModal({
       description="Configure subject code, title, curriculum classification, and examination defaults."
       size="lg"
     >
-      <form onSubmit={handleSubmit} className="space-y-5 pt-2">
+      <FieldErrorsForm fields={fields} onSubmit={handleSubmit} className="space-y-5 pt-2">
         {/* Code & Name Row */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="space-y-1.5">
@@ -130,6 +139,7 @@ export function SubjectModal({
             </Label>
             <Input
               id="subjectCode"
+              name="code"
               placeholder="e.g. MTH"
               value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase())}
@@ -147,6 +157,7 @@ export function SubjectModal({
             </Label>
             <Input
               id="subjectName"
+              name="name_en"
               placeholder="e.g. Mathematics"
               value={nameEn}
               onChange={(e) => setNameEn(e.target.value)}
@@ -200,19 +211,22 @@ export function SubjectModal({
           <Label htmlFor="roomNeed" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Taught in
           </Label>
-          <select
-            id="roomNeed"
-            className="h-9 w-full rounded-md border bg-background px-3 text-sm"
-            value={roomNeed}
-            onChange={(e) => setRoomNeed(e.target.value as RoomNeed | '')}
-            disabled={pending}
-          >
-            {ROOM_NEEDS.map(([v, label]) => (
-              <option key={v} value={v}>
-                {label}
-              </option>
-            ))}
-          </select>
+          <Field>
+            <select
+              id="roomNeed"
+              name="needs_room_type"
+              className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+              value={roomNeed}
+              onChange={(e) => setRoomNeed(e.target.value as RoomNeed | '')}
+              disabled={pending}
+            >
+              {ROOM_NEEDS.map(([v, label]) => (
+                <option key={v} value={v}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </Field>
           <p className="text-[11px] text-muted-foreground">The timetable books a free room of this kind for its lessons.</p>
         </div>
 
@@ -220,18 +234,21 @@ export function SubjectModal({
           <Label htmlFor="doublePeriods" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Double periods a week
           </Label>
-          <select
-            id="doublePeriods"
-            className="h-9 w-full rounded-md border bg-background px-3 text-sm"
-            value={doubles}
-            onChange={(e) => setDoubles(Number(e.target.value))}
-            disabled={pending}
-          >
-            <option value={0}>None, single periods only</option>
-            <option value={1}>1 (two periods in a row, once a week)</option>
-            <option value={2}>2</option>
-            <option value={3}>3</option>
-          </select>
+          <Field>
+            <select
+              id="doublePeriods"
+              name="double_periods"
+              className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+              value={doubles}
+              onChange={(e) => setDoubles(Number(e.target.value))}
+              disabled={pending}
+            >
+              <option value={0}>None, single periods only</option>
+              <option value={1}>1 (two periods in a row, once a week)</option>
+              <option value={2}>2</option>
+              <option value={3}>3</option>
+            </select>
+          </Field>
           <p className="text-[11px] text-muted-foreground">For practicals. Autofill puts these lessons two in a row.</p>
         </div>
 
@@ -273,6 +290,7 @@ export function SubjectModal({
                 <div className="w-32">
                   <Input
                     id="defaultMarks"
+                    name="default_max_marks"
                     type="number"
                     min={1}
                     max={500}
@@ -304,7 +322,7 @@ export function SubjectModal({
             )}
           </Button>
         </div>
-      </form>
+      </FieldErrorsForm>
     </Modal>
   );
 }

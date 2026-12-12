@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { FieldErrorsForm, useFieldErrors } from '@/components/ui/field-errors';
 import { ROOM_TYPES, type RoomType } from '@/lib/validation/academic-setup';
 import { updateRoom } from './actions';
 import { Building, Hash, Users, Layers } from 'lucide-react';
@@ -32,6 +33,12 @@ export function EditRoomModal({
   room: RoomItem | null;
 }) {
   const [pending, startTransition] = useTransition();
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay in the toast.
+  const fields = useFieldErrors();
+  const fail = (name: string, message: string) => {
+    const rest = fields.take({ error: message, fieldErrors: { [name]: message } });
+    if (rest) toast.error(rest);
+  };
 
   const [code, setCode] = useState(room?.code || '');
   const [name, setName] = useState(room?.name || '');
@@ -45,15 +52,15 @@ export function EditRoomModal({
     e.preventDefault();
 
     if (!code.trim()) {
-      toast.error('Enter a room code.');
+      fail('code', 'Enter a room code.');
       return;
     }
     if (!name.trim()) {
-      toast.error('Enter a room name.');
+      fail('name', 'Enter a room name.');
       return;
     }
     if (!capacity || Number(capacity) < 1) {
-      toast.error('Seats must be at least 1.');
+      fail('capacity', 'Seats must be at least 1.');
       return;
     }
 
@@ -71,9 +78,11 @@ export function EditRoomModal({
     startTransition(async () => {
       const result = await updateRoom(room.id, { error: null }, fd);
       if (result.error) {
-        toast.error(result.error);
+        const rest = fields.take(result);
+        if (rest) toast.error(rest);
       } else {
         toast.success(`${name.trim()} saved.`);
+        fields.reset();
         onClose();
       }
     });
@@ -87,7 +96,7 @@ export function EditRoomModal({
       description="Change the room's name, type, seats or block."
       size="md"
     >
-      <form onSubmit={handleSubmit} className="space-y-4 pt-2">
+      <FieldErrorsForm fields={fields} onSubmit={handleSubmit} className="space-y-4 pt-2">
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
             <Label htmlFor="edit-code" className="flex items-center gap-1.5 text-xs font-semibold text-foreground/80">
@@ -96,6 +105,7 @@ export function EditRoomModal({
             </Label>
             <Input
               id="edit-code"
+              name="code"
               placeholder="e.g. SL-1, 101"
               value={code}
               onChange={(e) => setCode(e.target.value)}
@@ -109,7 +119,7 @@ export function EditRoomModal({
               <Layers className="h-3.5 w-3.5 text-muted-foreground" />
               Room type
             </Label>
-            <Select value={roomType} onValueChange={(val) => val && setRoomType(val)}>
+            <Select name="roomType" value={roomType} onValueChange={(val) => val && setRoomType(val)}>
               <SelectTrigger id="edit-type" className="h-9">
                 <SelectValue />
               </SelectTrigger>
@@ -131,6 +141,7 @@ export function EditRoomModal({
           </Label>
           <Input
             id="edit-name"
+            name="name"
             placeholder="e.g. Science Lab 1, Grade 9 Room"
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -147,6 +158,7 @@ export function EditRoomModal({
             </Label>
             <Input
               id="edit-capacity"
+              name="capacity"
               type="number"
               min={1}
               placeholder="30"
@@ -164,6 +176,7 @@ export function EditRoomModal({
             </Label>
             <Input
               id="edit-block"
+              name="blockLabel"
               placeholder="e.g. Block C, Science Wing"
               value={blockLabel}
               onChange={(e) => setBlockLabel(e.target.value)}
@@ -191,7 +204,7 @@ export function EditRoomModal({
             {pending ? 'Saving…' : 'Save'}
           </Button>
         </div>
-      </form>
+      </FieldErrorsForm>
     </Modal>
   );
 }

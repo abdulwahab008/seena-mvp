@@ -4,6 +4,7 @@ import { jsonFields, text } from '@/lib/json-result';
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
+import { withFieldErrors } from '@/lib/field-errors';
 
 const DepartmentSchema = z.object({
   id: z.string().uuid().optional().or(z.literal('')),
@@ -34,7 +35,7 @@ export async function upsertDepartmentAction(formData: FormData): Promise<{
   });
 
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? 'Invalid department input.' };
+    return { error: parsed.error.issues[0]?.message ?? 'Invalid department input.', ...withFieldErrors(parsed.error) };
   }
 
   const supabase = await supabaseServer();

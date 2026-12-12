@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { issueTransferCertificateSchema } from '@/lib/validation/certificates';
 import { supabaseServer } from '@/lib/supabase/server';
 import { renderAndStoreCertificate, type IssuedCertificate } from '@/lib/certificates/issue';
+import { withFieldErrors } from '@/lib/field-errors';
 
 /**
  * FR-T03: the issuing action.
@@ -71,7 +72,7 @@ export async function issueTransferCertificate(formData: FormData): Promise<Issu
     language: formData.get('language'),
     overrideReason: formData.get('overrideReason') ?? '',
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('issue_transfer_certificate', {

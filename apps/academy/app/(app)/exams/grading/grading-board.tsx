@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
+import { Field, FieldErrorsScope, useFieldErrors } from '@/components/ui/field-errors';
 import { todayPk } from '@/lib/dates';
 
 /** One row of v_grading_scheme. */
@@ -84,15 +85,19 @@ export function GradingSchemeBoard({ schemes, canEdit, defaultEffectiveFrom }: {
   const [bands, setBands] = useState<GradingBandInput[]>([]);
   const [busy, setBusy] = useState('');
   const [versionDates, setVersionDates] = useState<Record<string, string>>({});
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay in the toast.
+  const fields = useFieldErrors();
 
   const coverageError = editing ? gradingBandCoverageError(bands) : null;
 
   const openNew = () => {
+    fields.reset();
     setEditing({ board: 'FBISE', name: '', effectiveFrom: defaultEffectiveFrom ?? today() });
     setBands([]);
   };
 
   const openDraft = (scheme: GradingSchemeRow) => {
+    fields.reset();
     setEditing({
       schemeId: scheme.id,
       board: scheme.board,
@@ -111,9 +116,11 @@ export function GradingSchemeBoard({ schemes, canEdit, defaultEffectiveFrom }: {
     const result = await saveGradingScheme({ ...editing, bands });
     setBusy('');
     if (result.error) {
-      toast.error(result.error);
+      const rest = fields.take(result);
+      if (rest) toast.error(rest);
       return;
     }
+    fields.reset();
     toast.success('Grades saved as a draft. Click Activate to start using them.');
     setEditing(null);
     router.refresh();
@@ -156,50 +163,57 @@ export function GradingSchemeBoard({ schemes, canEdit, defaultEffectiveFrom }: {
 
       {editing && (
         <section className="space-y-4 rounded-lg border p-4" data-testid="grading-editor">
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="space-y-1">
-              <Label htmlFor="grading-board-select">Board</Label>
-              <select
-                id="grading-board-select"
-                className="h-9 rounded-md border bg-background px-3 text-sm"
-                data-testid="grading-board-select"
-                value={editing.board}
-                onChange={(e) => setEditing({ ...editing, board: e.target.value as Board })}
+          <FieldErrorsScope fields={fields}>
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="space-y-1">
+                <Label htmlFor="grading-board-select">Board</Label>
+                <Field>
+                  <select
+                    id="grading-board-select"
+                    name="board"
+                    className="h-9 rounded-md border bg-background px-3 text-sm"
+                    data-testid="grading-board-select"
+                    value={editing.board}
+                    onChange={(e) => setEditing({ ...editing, board: e.target.value as Board })}
+                  >
+                    {BOARDS.map((b) => (
+                      <option key={b} value={b}>
+                        {b}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="grading-name">Name</Label>
+                <Input
+                  id="grading-name"
+                  name="name"
+                  data-testid="grading-name"
+                  placeholder="FBISE 2025"
+                  value={editing.name}
+                  onChange={(e) => setEditing({ ...editing, name: e.target.value })}
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="grading-effective-from">Starts on</Label>
+                <DatePicker
+                  id="grading-effective-from"
+                  name="effectiveFrom"
+                  data-testid="grading-effective-from"
+                  value={editing.effectiveFrom}
+                  onChange={(date) => setEditing({ ...editing, effectiveFrom: date })}
+                />
+              </div>
+              <Button
+                variant="outline"
+                data-testid="grading-preset-fbise"
+                onClick={() => setBands(FBISE_PRESET_BANDS.map((b) => ({ ...b })))}
               >
-                {BOARDS.map((b) => (
-                  <option key={b} value={b}>
-                    {b}
-                  </option>
-                ))}
-              </select>
+                Use FBISE grades
+              </Button>
             </div>
-            <div className="space-y-1">
-              <Label htmlFor="grading-name">Name</Label>
-              <Input
-                id="grading-name"
-                data-testid="grading-name"
-                placeholder="FBISE 2025"
-                value={editing.name}
-                onChange={(e) => setEditing({ ...editing, name: e.target.value })}
-              />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="grading-effective-from">Starts on</Label>
-              <DatePicker
-                id="grading-effective-from"
-                data-testid="grading-effective-from"
-                value={editing.effectiveFrom}
-                onChange={(date) => setEditing({ ...editing, effectiveFrom: date })}
-              />
-            </div>
-            <Button
-              variant="outline"
-              data-testid="grading-preset-fbise"
-              onClick={() => setBands(FBISE_PRESET_BANDS.map((b) => ({ ...b })))}
-            >
-              Use FBISE grades
-            </Button>
-          </div>
+          </FieldErrorsScope>
 
           <div className="space-y-2">
             {bands.length === 0 && (

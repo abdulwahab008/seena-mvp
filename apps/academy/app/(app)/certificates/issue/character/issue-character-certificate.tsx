@@ -14,6 +14,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/date-picker';
 import { PersonPicker } from '@/components/ui/person-picker';
+import { FieldErrorsScope, useFieldErrors } from '@/components/ui/field-errors';
 
 export type StudentRow = {
   id: string;
@@ -85,6 +86,8 @@ export function IssueCharacterCertificate({
   const [template, setTemplate] = useState<string>(templates[0] ? templateValue(templates[0]) : '');
   const [span, setSpan] = useState<AttendanceSpan | null>(null);
   const [issueError, setIssueError] = useState<string | null>(null);
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay under the form.
+  const fields = useFieldErrors();
   const [lastIssued, setLastIssued] = useState<{ serialNo: string; downloadUrl?: string; from?: string; to?: string } | null>(null);
 
   // AC1. The period is the school's own record, so it is shown BEFORE anyone
@@ -118,10 +121,12 @@ export function IssueCharacterCertificate({
     startTransition(async () => {
       const result = await issueCharacterCertificate(fd);
       if (result.error) {
-        setIssueError(result.error);
-        toast.error(result.error);
+        const rest = fields.take(result);
+        setIssueError(rest);
+        if (rest) toast.error(rest);
         return;
       }
+      fields.reset();
       setLastIssued({
         serialNo: result.serialNo!,
         downloadUrl: result.downloadUrl,
@@ -150,11 +155,12 @@ export function IssueCharacterCertificate({
               No student to issue a Character Certificate for.
             </p>
           ) : (
-            <>
+            <FieldErrorsScope fields={fields}>
               <div className="space-y-2">
                 <Label htmlFor="cc-issue-student">Student</Label>
                 <PersonPicker
                   id="cc-issue-student"
+                  name="studentId"
                   data-testid="cc-issue-student-trigger"
                   value={studentId}
                   onValueChange={setStudentId}
@@ -197,7 +203,7 @@ export function IssueCharacterCertificate({
 
               <div className="space-y-2">
                 <Label htmlFor="cc-issue-conduct">Conduct</Label>
-                <Select value={conduct} onValueChange={(v) => setConduct(v as CharacterConductGrade)}>
+                <Select name="conduct" value={conduct} onValueChange={(v) => setConduct(v as CharacterConductGrade)}>
                   <SelectTrigger id="cc-issue-conduct" data-testid="cc-issue-conduct-trigger">
                     <SelectValue placeholder="Choose a conduct grade" />
                   </SelectTrigger>
@@ -216,6 +222,7 @@ export function IssueCharacterCertificate({
                   <Label htmlFor="cc-issue-period-from">Attended from (override)</Label>
                   <DatePicker
                     id="cc-issue-period-from"
+                    name="periodFrom"
                     value={periodFrom}
                     onChange={setPeriodFrom}
                     data-testid="cc-issue-period-from"
@@ -225,6 +232,7 @@ export function IssueCharacterCertificate({
                   <Label htmlFor="cc-issue-period-to">Attended to (override)</Label>
                   <DatePicker
                     id="cc-issue-period-to"
+                    name="periodTo"
                     value={periodTo}
                     onChange={setPeriodTo}
                     data-testid="cc-issue-period-to"
@@ -240,6 +248,7 @@ export function IssueCharacterCertificate({
                 <Label htmlFor="cc-issue-remarks">Remarks</Label>
                 <Input
                   id="cc-issue-remarks"
+                  name="remarks"
                   value={remarks}
                   onChange={(e) => setRemarks(e.target.value)}
                   placeholder="Bore an excellent character throughout"
@@ -274,7 +283,7 @@ export function IssueCharacterCertificate({
                   )}
                 </div>
               )}
-            </>
+            </FieldErrorsScope>
           )}
         </CardContent>
       </Card>

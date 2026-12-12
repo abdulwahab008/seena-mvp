@@ -9,6 +9,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { FieldErrorsForm, useFieldErrors } from '@/components/ui/field-errors';
 import { ThermalReceipt } from './thermal-receipt';
 import { useConfirm } from '@/components/use-confirm';
 import { formatPkr } from '@/lib/format-money';
@@ -51,6 +52,8 @@ export function CounterView({ initialChallanNo = '' }: { initialChallanNo?: stri
   const [lookup, setLookup] = useState<LookupState | null>(null);
   const [amount, setAmount] = useState('');
   const [mode, setMode] = useState<string>('cash');
+  // Each problem with a payment goes under its own field (audit UX-08); the database's refusals stay in the toast.
+  const fields = useFieldErrors();
   const [idemKey, setIdemKey] = useState<string | null>(null);
   const [receiptId, setReceiptId] = useState<string | null>(null);
   const [printResult, setPrintResult] = useState<PrintResult | null>(null);
@@ -113,6 +116,7 @@ export function CounterView({ initialChallanNo = '' }: { initialChallanNo?: stri
       // AC: the amount field is pre-filled with the (outstanding) net
       // payable — the accountant can still adjust it for a partial payment.
       setAmount((result.outstandingPaisa! / 100).toString());
+      fields.reset();
       // A fresh idempotency key per lookup: reused across retries of the
       // SAME collection attempt (a flaky connection resending this exact
       // click), regenerated only when starting a genuinely new one.
@@ -139,7 +143,8 @@ export function CounterView({ initialChallanNo = '' }: { initialChallanNo?: stri
   const onCollect = async () => {
     if (!lookup || !idemKey) return;
     if (!amount) {
-      toast.error('Enter an amount.');
+      const rest = fields.take({ error: 'Enter an amount.', fieldErrors: { amountRupees: 'Enter an amount.' } });
+      if (rest) toast.error(rest);
       return;
     }
     // More than the challan owes was taken without a word: a typed 30000 for 3000 became a silent advance.
@@ -161,9 +166,11 @@ export function CounterView({ initialChallanNo = '' }: { initialChallanNo?: stri
     startTransition(async () => {
       const result = await collectCashPayment({ error: null }, fd);
       if (result.error) {
-        toast.error(result.error);
+        const rest = fields.take(result);
+        if (rest) toast.error(rest);
         return;
       }
+      fields.reset();
       toast.success(result.isReplay ? 'Already collected — showing the original receipt.' : 'Payment collected.');
       setReceiptId(result.receiptId!);
       setPrintResult(null);
@@ -313,7 +320,8 @@ export function CounterView({ initialChallanNo = '' }: { initialChallanNo?: stri
                 {lookup.lateFeePaisa > 0 && <> (late fee {formatPkr(lookup.lateFeePaisa)} included)</>}
               </p>
             )}
-            <form
+            <FieldErrorsForm
+              fields={fields}
               className="flex flex-wrap items-end gap-2"
               noValidate
               onSubmit={(e) => {
@@ -325,6 +333,7 @@ export function CounterView({ initialChallanNo = '' }: { initialChallanNo?: stri
                 <Label htmlFor="counter-amount">Amount (PKR)</Label>
                 <Input
                   id="counter-amount"
+                  name="amountRupees"
                   ref={amountRef}
                   type="number"
                   data-testid="counter-amount-input"
@@ -335,7 +344,7 @@ export function CounterView({ initialChallanNo = '' }: { initialChallanNo?: stri
               </div>
               <div className="space-y-1">
                 <Label>Paid by</Label>
-                <Select value={mode} onValueChange={setMode}>
+                <Select name="mode" value={mode} onValueChange={setMode}>
                   <SelectTrigger aria-label="Paid by" data-testid="counter-mode-trigger" className="w-36">
                     <SelectValue />
                   </SelectTrigger>
@@ -351,7 +360,7 @@ export function CounterView({ initialChallanNo = '' }: { initialChallanNo?: stri
               <Button type="submit" disabled={pending || lookup.outstandingPaisa <= 0} data-testid="counter-collect-button">
                 {pending ? 'Collecting…' : 'Collect payment'}
               </Button>
-            </form>
+            </FieldErrorsForm>
             <label className="flex min-h-6 items-center gap-2 text-xs text-muted-foreground">
               <input
                 type="checkbox"

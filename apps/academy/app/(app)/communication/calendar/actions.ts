@@ -3,6 +3,7 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { pkDateTimeInputToIso } from '@/lib/dates';
+import { onField } from '@/lib/field-errors';
 
 export interface CampusEventInput {
   title: string;
@@ -26,6 +27,11 @@ export interface CampusEventOverrideInput {
   ends_at?: string;
   is_cancelled?: boolean;
   reason?: string;
+}
+
+/** A refusal about one field of the form: the form shows it under that field (audit UX-08). */
+function refuseField(field: string, error: string) {
+  return { success: false as const, ...onField(field, error) };
 }
 
 export async function fetchCampusEventsDashboardData() {
@@ -59,11 +65,11 @@ export async function createCampusEventAction(payload: CampusEventInput) {
   const client = supabase;
 
   if (!payload.title || !payload.title.trim()) {
-    return { success: false, error: 'Event title is required.' };
+    return refuseField('title', 'Event title is required.');
   }
 
   if (!payload.starts_at || !payload.ends_at) {
-    return { success: false, error: 'Start and end dates are required.' };
+    return refuseField(payload.starts_at ? 'ends_at' : 'starts_at', 'Start and end dates are required.');
   }
 
   // Audit CAL-01: the typed date and time are school (Pakistan) time. Sent on as typed, the
@@ -71,11 +77,11 @@ export async function createCampusEventAction(payload: CampusEventInput) {
   const startsAt = pkDateTimeInputToIso(payload.starts_at);
   const endsAt = pkDateTimeInputToIso(payload.ends_at);
   if (!startsAt || !endsAt) {
-    return { success: false, error: 'Choose the start and end from the date fields.' };
+    return refuseField(startsAt ? 'ends_at' : 'starts_at', 'Choose the start and end from the date fields.');
   }
 
   if (endsAt < startsAt) {
-    return { success: false, error: 'End date cannot be earlier than start date.' };
+    return refuseField('ends_at', 'End date cannot be earlier than start date.');
   }
 
   // AC 4: Check if retroactive holiday
@@ -140,10 +146,10 @@ export async function createCampusEventOverrideAction(payload: CampusEventOverri
   const startsAt = payload.starts_at ? pkDateTimeInputToIso(payload.starts_at) : null;
   const endsAt = payload.ends_at ? pkDateTimeInputToIso(payload.ends_at) : null;
   if ((payload.starts_at && !startsAt) || (payload.ends_at && !endsAt)) {
-    return { success: false, error: 'Choose the new start and end from the date fields.' };
+    return refuseField(payload.starts_at && !startsAt ? 'starts_at' : 'ends_at', 'Choose the new start and end from the date fields.');
   }
   if (startsAt && endsAt && endsAt < startsAt) {
-    return { success: false, error: 'End date cannot be earlier than start date.' };
+    return refuseField('ends_at', 'End date cannot be earlier than start date.');
   }
 
   const { data, error } = await client

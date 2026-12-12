@@ -21,6 +21,7 @@ import { siteUrl } from '@/lib/auth/recovery';
 import { IMPERSONATION_WRITE_BLOCKED_MESSAGE, isImpersonationWriteBlocked } from '@/lib/impersonation';
 import { supabaseServer } from '@/lib/supabase/server';
 import { toMobileE164 } from '@/lib/phone';
+import { withFieldErrors, onField } from '@/lib/field-errors';
 
 export type CreateStudentState = { error: string | null; studentId: string | null; enrolError?: string | null };
 
@@ -39,7 +40,7 @@ export async function createStudent(_prev: CreateStudentState, formData: FormDat
     bFormNo: formData.get('bFormNo') || undefined,
     sectionId: formData.get('sectionId') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', studentId: null };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error), studentId: null };
 
   const supabase = await supabaseServer();
   const { data: studentId, error } = await supabase.rpc('create_student', {
@@ -83,7 +84,7 @@ export async function linkGuardianToStudent(studentId: string, _prev: LinkGuardi
     receivesBilling: formData.get('receivesBilling') === 'on',
     mayCollectChild: formData.get('mayCollectChild') === 'on',
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
   // Stored as typed ("0300…"), the number could neither receive SMS nor sign in to the portal.
   // A parent who lives abroad is recorded with the country code, so they can still sign in.
   const phone = parsed.data.phone ? toMobileE164(parsed.data.phone) : undefined;
@@ -179,7 +180,7 @@ export type EnrolStudentState = { error: string | null };
 // advisory-lock race guard all live inside enrol_student() itself.
 export async function enrolStudentIntoSection(studentId: string, _prev: EnrolStudentState, formData: FormData): Promise<EnrolStudentState> {
   const parsed = enrolStudentSchema.safeParse({ sectionId: formData.get('sectionId') });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('enrol_student', { p_section_id: parsed.data.sectionId, p_student_id: studentId });
@@ -206,7 +207,7 @@ export async function proposeFeePlanOverride(studentId: string, _prev: FeePlanAc
     amountRupees: formData.get('amountRupees'),
     reason: formData.get('reason'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('propose_fee_plan_override', {
@@ -270,7 +271,7 @@ export async function requestConcessionAward(
     effectiveTo: formData.get('effectiveTo'),
     documentPath: formData.get('documentPath') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('request_concession_award', {
@@ -301,7 +302,7 @@ export async function decideConcessionAward(
   rejectionReason?: string
 ): Promise<FeePlanActionState> {
   const parsed = decideConcessionAwardSchema.safeParse({ awardId, approve, rejectionReason });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('decide_concession_award', {
@@ -331,7 +332,7 @@ export async function postLedgerEntry(studentId: string, enrolmentId: string, _p
     direction: formData.get('direction'),
     reason: formData.get('reason') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('post_ledger_entry', {
@@ -359,7 +360,7 @@ export async function reverseLedgerEntry(studentId: string, _prev: FeePlanAction
     ledgerId: formData.get('ledgerId'),
     reason: formData.get('reason'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('reverse_ledger_entry', {
@@ -382,7 +383,7 @@ export async function reverseLedgerEntry(studentId: string, _prev: FeePlanAction
 // challans, the receipt and the accounts voucher. Owner only.
 export async function reversePayment(studentId: string, _prev: FeePlanActionState, formData: FormData): Promise<FeePlanActionState> {
   const parsed = reversePaymentSchema.safeParse({ paymentId: formData.get('paymentId'), reason: formData.get('reason') });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('reverse_payment', { p_payment_id: parsed.data.paymentId, p_reason: parsed.data.reason });
@@ -409,7 +410,7 @@ export async function recordPayment(studentId: string, enrolmentId: string, _pre
     mode: formData.get('mode'),
     referenceNo: formData.get('referenceNo') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('record_payment', {
@@ -482,7 +483,7 @@ export async function setElectiveChoice(studentId: string, _prev: SetElectiveCho
     electiveBucket: formData.get('electiveBucket'),
     subjectId: formData.get('subjectId'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_student_elective_choice', {
@@ -505,6 +506,8 @@ export async function setElectiveChoice(studentId: string, _prev: SetElectiveCho
 
 export type UpdateStudentState = { error: string | null };
 
+/** A refusal about one field of the form: the form shows it under that field (audit UX-08). */
+
 // Correct a student's own details. The GR number is permanent and is not part of this.
 // The form posts only the fields its user changed; every other field keeps the value currently saved,
 // so two people editing different fields of the same student do not overwrite each other.
@@ -521,9 +524,9 @@ export async function updateStudentDetails(studentId: string, _prev: UpdateStude
   const gender = field('gender', current.gender);
   const nameEn = field('nameEn', current.name_en).trim();
   const dob = field('dob', current.dob);
-  if (!nameEn) return { error: "Enter the student's name." };
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dob)) return { error: 'Enter a date of birth.' };
-  if (gender !== 'male' && gender !== 'female' && gender !== 'other') return { error: 'Choose a gender.' };
+  if (!nameEn) return onField('nameEn', "Enter the student's name.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dob)) return onField('dob', 'Enter a date of birth.');
+  if (gender !== 'male' && gender !== 'female' && gender !== 'other') return onField('gender', 'Choose a gender.');
 
   const { error } = await supabase.rpc('update_student_details', {
     p_student_id: studentId,
@@ -573,7 +576,7 @@ export async function withdrawStudent(studentId: string, formData: FormData): Pr
     reason: formData.get('reason'),
     note: formData.get('note') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('withdraw_student', {
@@ -598,7 +601,7 @@ export async function readmitStudent(studentId: string, formData: FormData): Pro
     sectionId: formData.get('sectionId'),
     overrideReason: formData.get('overrideReason') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('fn_readmit_student', {
@@ -630,7 +633,7 @@ export async function saveStudentMedical(studentId: string, formData: FormData):
     emergencyContactName: formData.get('emergencyContactName') ?? '',
     emergencyContactPhone: formData.get('emergencyContactPhone') ?? '',
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const d = parsed.data;
   const supabase = await supabaseServer();

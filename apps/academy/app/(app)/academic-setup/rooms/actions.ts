@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { createRoomSchema } from '@/lib/validation/academic-setup';
 import { supabaseServer } from '@/lib/supabase/server';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type ActionState = { error: string | null };
 
@@ -23,7 +24,7 @@ export async function createRoom(campusId: string, _prev: ActionState, formData:
     capacity: formData.get('capacity'),
     blockLabel: formData.get('blockLabel') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('create_room', {
@@ -54,7 +55,7 @@ export async function updateRoom(roomId: string, _prev: ActionState, formData: F
     capacity: formData.get('capacity'),
     blockLabel: formData.get('blockLabel') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('update_room', {

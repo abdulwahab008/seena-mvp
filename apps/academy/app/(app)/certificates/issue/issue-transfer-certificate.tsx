@@ -19,6 +19,7 @@ import { CheckCircle2, AlertTriangle } from 'lucide-react';
 import { formatDatePk, todayPk } from '@/lib/dates';
 import { formatPkr } from '@/lib/format-money';
 import { PersonPicker } from '@/components/ui/person-picker';
+import { Field, FieldErrorsScope, useFieldErrors } from '@/components/ui/field-errors';
 
 export type CandidateRow = {
   id: string;
@@ -95,6 +96,8 @@ export function IssueTransferCertificate({
   // find the existing document by.
   const [issueError, setIssueError] = useState<string | null>(null);
   const [lastIssued, setLastIssued] = useState<{ serialNo: string; downloadUrl?: string } | null>(null);
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay under the form.
+  const fields = useFieldErrors();
 
   // FR-T04: Dues clearance gate
   const [clearanceItems, setClearanceItems] = useState<ClearanceItem[]>([]);
@@ -136,8 +139,9 @@ export function IssueTransferCertificate({
   const onIssue = () => {
     if (hasDues && overrideReason.trim().length < 20) {
       const err = 'Outstanding dues detected. A principal override reason of at least 20 characters is required to issue this TC.';
-      setIssueError(err);
-      toast.error(err);
+      const rest = fields.take({ error: err, fieldErrors: { overrideReason: err } });
+      setIssueError(rest);
+      if (rest) toast.error(rest);
       return;
     }
 
@@ -158,10 +162,12 @@ export function IssueTransferCertificate({
     startTransition(async () => {
       const result = await issueTransferCertificate(fd);
       if (result.error) {
-        setIssueError(result.error);
-        toast.error(result.error);
+        const rest = fields.take(result);
+        setIssueError(rest);
+        if (rest) toast.error(rest);
         return;
       }
+      fields.reset();
       setLastIssued({ serialNo: result.serialNo!, downloadUrl: result.downloadUrl });
       toast.success(`Transfer Certificate ${result.serialNo} issued.`);
       router.refresh();
@@ -185,11 +191,12 @@ export function IssueTransferCertificate({
               No enrolled or withdrawn student to issue a Transfer Certificate for.
             </p>
           ) : (
-            <>
+            <FieldErrorsScope fields={fields}>
               <div className="space-y-2">
                 <Label htmlFor="cert-issue-student">Student</Label>
                 <PersonPicker
                   id="cert-issue-student"
+                  name="enrolmentId"
                   data-testid="cert-issue-student-trigger"
                   value={enrolmentId}
                   onValueChange={setEnrolmentId}
@@ -268,14 +275,17 @@ export function IssueTransferCertificate({
                             {overrideReason.trim().length} / 20 chars
                           </span>
                         </div>
-                        <textarea
-                          id="cert-issue-override"
-                          value={overrideReason}
-                          onChange={(e) => setOverrideReason(e.target.value)}
-                          placeholder="State the reason for TC release without full clearance (e.g., Principal approved with signed parent affidavit and deferred installment plan)..."
-                          className="w-full rounded-md border border-input bg-background p-2 text-xs ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 min-h-[60px]"
-                          data-testid="cert-issue-override-reason"
-                        />
+                        <Field>
+                          <textarea
+                            id="cert-issue-override"
+                            name="overrideReason"
+                            value={overrideReason}
+                            onChange={(e) => setOverrideReason(e.target.value)}
+                            placeholder="State the reason for TC release without full clearance (e.g., Principal approved with signed parent affidavit and deferred installment plan)..."
+                            className="w-full rounded-md border border-input bg-background p-2 text-xs ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 min-h-[60px]"
+                            data-testid="cert-issue-override-reason"
+                          />
+                        </Field>
                       </div>
                     </div>
                   )}
@@ -315,6 +325,7 @@ export function IssueTransferCertificate({
                   ) : (
                     <DatePicker
                       id="cert-issue-leaving-date"
+                      name="leavingDate"
                       value={leavingDate}
                       onChange={setLeavingDate}
                       data-testid="cert-issue-leaving-date"
@@ -325,6 +336,7 @@ export function IssueTransferCertificate({
                   <Label htmlFor="cert-issue-conduct">Conduct</Label>
                   <Input
                     id="cert-issue-conduct"
+                    name="conduct"
                     value={conduct}
                     onChange={(e) => setConduct(e.target.value)}
                     placeholder="Good"
@@ -337,6 +349,7 @@ export function IssueTransferCertificate({
                 <Label htmlFor="cert-issue-reason">Reason for leaving</Label>
                 <Input
                   id="cert-issue-reason"
+                  name="reason"
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   placeholder="Family relocation"
@@ -364,7 +377,7 @@ export function IssueTransferCertificate({
                   )}
                 </div>
               )}
-            </>
+            </FieldErrorsScope>
           )}
         </CardContent>
       </Card>

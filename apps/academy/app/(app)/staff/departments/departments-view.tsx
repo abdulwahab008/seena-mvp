@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Modal, ConfirmDialog } from '@/components/ui/modal';
+import { FieldErrorsForm, useFieldErrors } from '@/components/ui/field-errors';
 import {
   upsertDepartmentAction,
   deleteDepartmentAction,
@@ -65,6 +66,8 @@ export function DepartmentsView({
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingDept, setEditingDept] = useState<DepartmentItem | null>(null);
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay in the toast.
+  const fields = useFieldErrors();
   const [assignModalDept, setAssignModalDept] = useState<DepartmentItem | null>(null);
   const [selectedStaffId, setSelectedStaffId] = useState('');
   const [deptToDelete, setDeptToDelete] = useState<DepartmentItem | null>(null);
@@ -106,9 +109,11 @@ export function DepartmentsView({
     startTransition(async () => {
       const res = await upsertDepartmentAction(fd);
       if (res.error) {
-        toast.error(res.error);
+        const rest = fields.take(res);
+        if (rest) toast.error(rest);
       } else {
         toast.success(editingDept ? 'Department saved.' : 'Department added.');
+        fields.reset();
         setIsCreateOpen(false);
         if (res.data) {
           const updated = res.data;
@@ -542,6 +547,7 @@ export function DepartmentsView({
       <Modal
         open={isCreateOpen}
         onClose={() => {
+          fields.reset();
           setIsCreateOpen(false);
           setEditingDept(null);
         }}
@@ -549,7 +555,7 @@ export function DepartmentsView({
         description="Give the department a name. A short code is made from it unless you type one."
         size="md"
       >
-        <form key={isCreateOpen ? (editingDept?.id ?? 'new') : 'closed'} onSubmit={handleSaveDepartment} className="space-y-4 py-1">
+        <FieldErrorsForm fields={fields} key={isCreateOpen ? (editingDept?.id ?? 'new') : 'closed'} onSubmit={handleSaveDepartment} className="space-y-4 py-1">
           <div className="space-y-1.5">
             <Label htmlFor="code">Short code (optional)</Label>
             <Input
@@ -580,6 +586,7 @@ export function DepartmentsView({
               type="button"
               variant="outline"
               onClick={() => {
+                fields.reset();
                 setIsCreateOpen(false);
                 setEditingDept(null);
               }}
@@ -591,7 +598,7 @@ export function DepartmentsView({
               {pending ? 'Saving…' : editingDept ? 'Save' : 'Add department'}
             </Button>
           </div>
-        </form>
+        </FieldErrorsForm>
       </Modal>
 
       {/* Assign Faculty Modal */}

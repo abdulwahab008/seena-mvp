@@ -10,12 +10,13 @@ import {
 } from '@/lib/validation/fees';
 import { supabaseServer } from '@/lib/supabase/server';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type ActionState = { error: string | null; note?: string };
 
 export async function createDraftStructure(campusId: string, sessionId: string, _prev: ActionState, _formData: FormData): Promise<ActionState> {
   const parsed = createDraftStructureSchema.safeParse({ campusId, sessionId });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('create_draft_structure', {
@@ -52,7 +53,7 @@ export async function addStructureLine(_prev: ActionState, formData: FormData): 
     frequency: formData.get('frequency'),
     months: formData.getAll('months').map(Number),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data: classes } = await supabase.from('class_level').select('id').eq('is_active', true).order('ordinal');
@@ -86,7 +87,7 @@ export async function publishStructure(structureId: string, _prev: ActionState, 
     structureId,
     regulatorReference: formData.get('regulatorReference') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('publish_fee_structure', {
@@ -115,7 +116,7 @@ export async function createNextStructureVersion(_prev: ActionState, formData: F
     priorStructureId: formData.get('priorStructureId'),
     effectiveFrom: formData.get('effectiveFrom'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('create_next_structure_version', {
@@ -139,7 +140,7 @@ export async function updateStructureLine(_prev: ActionState, formData: FormData
     frequency: formData.get('frequency'),
     months: formData.getAll('months').map(Number),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('update_structure_line', {

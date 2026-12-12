@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { issueLeavingCertificateSchema } from '@/lib/validation/certificates';
 import { supabaseServer } from '@/lib/supabase/server';
 import { renderAndStoreCertificate, type IssuedCertificate } from '@/lib/certificates/issue';
+import { withFieldErrors } from '@/lib/field-errors';
 
 /**
  * FR-T07: the Leaving Certificate issuing action. Same two-phase shape as the
@@ -49,7 +50,7 @@ export async function issueLeavingCertificate(formData: FormData): Promise<Issue
     boardCode: formData.get('boardCode') || undefined,
     language: formData.get('language'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('issue_leaving_certificate', {

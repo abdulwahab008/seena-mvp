@@ -7,6 +7,7 @@ import { ACADEMIC_GROUPS, FOLLOWUP_CHANNEL_LABEL } from '@/lib/validation/admiss
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Field, FieldErrorsForm, useFieldErrors } from '@/components/ui/field-errors';
 import { formatDateTimePk } from '@/lib/dates';
 
 export type EnquiryRow = {
@@ -70,6 +71,8 @@ function ScheduleFollowupControl({ enquiryId, enquiryNo }: { enquiryId: string; 
   const [open, setOpen] = useState(false);
   const [dueAt, setDueAt] = useState('');
   const [pending, startTransition] = useTransition();
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay in the toast.
+  const fields = useFieldErrors();
   if (!open) {
     return (
       <Button type="button" size="sm" variant="outline" onClick={() => setOpen(true)} data-testid={`schedule-followup-${enquiryNo}`}>
@@ -78,50 +81,66 @@ function ScheduleFollowupControl({ enquiryId, enquiryNo }: { enquiryId: string; 
     );
   }
   return (
-    <form
+    <FieldErrorsForm
+      fields={fields}
       className="flex flex-wrap items-center gap-1"
       onSubmit={(e) => {
         e.preventDefault();
         const fd = new FormData(e.currentTarget);
         startTransition(async () => {
           const r = await scheduleFollowup(enquiryId, fd);
-          if (r.error) toast.error(r.error);
-          else {
+          if (r.error) {
+            const rest = fields.take(r);
+            if (rest) toast.error(rest);
+          } else {
             toast.success('Follow-up scheduled.');
+            fields.reset();
             setOpen(false);
           }
         });
       }}
     >
-      <input
-        name="dueAt"
-        type="datetime-local"
-        required
-        aria-label="Follow up on"
-        value={dueAt}
-        onChange={(e) => setDueAt(e.target.value)}
-        className="h-9 rounded-md border bg-background px-2 text-sm"
-      />
+      <Field>
+        <input
+          name="dueAt"
+          type="datetime-local"
+          required
+          aria-label="Follow up on"
+          value={dueAt}
+          onChange={(e) => setDueAt(e.target.value)}
+          className="h-9 rounded-md border bg-background px-2 text-sm"
+        />
+      </Field>
       <Button type="button" size="sm" variant="ghost" onClick={() => setDueAt(localAt(1, 10))}>
         Tomorrow 10:00
       </Button>
       <Button type="button" size="sm" variant="ghost" onClick={() => setDueAt(localAt(3, 10))}>
         In 3 days
       </Button>
-      <select name="channel" required defaultValue="call" aria-label="Follow up by" className="h-9 rounded-md border bg-background px-2 text-sm">
-        {Object.entries(FOLLOWUP_CHANNEL_LABEL).map(([v, label]) => (
-          <option key={v} value={v}>
-            {label}
-          </option>
-        ))}
-      </select>
+      <Field>
+        <select name="channel" required defaultValue="call" aria-label="Follow up by" className="h-9 rounded-md border bg-background px-2 text-sm">
+          {Object.entries(FOLLOWUP_CHANNEL_LABEL).map(([v, label]) => (
+            <option key={v} value={v}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </Field>
       <Button type="submit" size="sm" disabled={pending}>
         {pending ? 'Saving…' : 'Save'}
       </Button>
-      <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>
+      <Button
+        type="button"
+        size="sm"
+        variant="ghost"
+        onClick={() => {
+          fields.reset();
+          setOpen(false);
+        }}
+      >
         Cancel
       </Button>
-    </form>
+    </FieldErrorsForm>
   );
 }
 

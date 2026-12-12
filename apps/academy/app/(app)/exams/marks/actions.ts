@@ -10,6 +10,7 @@ import {
   setExamAttendanceSchema,
   upsertMarksSchema,
 } from '@/lib/validation/exams';
+import { withFieldErrors } from '@/lib/field-errors';
 
 /**
  * FR-I12. mark_entry has a SELECT policy and no write policy, so
@@ -42,7 +43,7 @@ export async function readMarkEntrySheet(
 
 export async function saveMarks(input: unknown): Promise<SaveMarksState> {
   const parsed = upsertMarksSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('fn_upsert_marks', {
@@ -76,7 +77,7 @@ export async function saveMarks(input: unknown): Promise<SaveMarksState> {
  */
 export async function setExamAttendance(input: unknown): Promise<SaveMarksState> {
   const parsed = setExamAttendanceSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_exam_attendance', {
@@ -108,7 +109,7 @@ export type OcrReviewState = {
 
 export async function recordOcrReviews(input: unknown): Promise<OcrReviewState> {
   const parsed = recordOcrReviewSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('fn_record_ocr_review', {
@@ -138,7 +139,7 @@ export type PromoteOcrState = {
 
 export async function promoteOcrMarks(input: unknown): Promise<PromoteOcrState> {
   const parsed = promoteOcrMarksSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('fn_promote_ocr_marks', { p_job_id: parsed.data.jobId });
@@ -155,7 +156,7 @@ export async function promoteOcrMarks(input: unknown): Promise<PromoteOcrState> 
 /** The way out of a scan that came back unusable. See the migration header. */
 export async function cancelOcrJob(input: unknown): Promise<{ error: string | null }> {
   const parsed = cancelOcrJobSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('fn_cancel_ocr_job', {

@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { promotionError, type PromotionSheet } from '@/lib/exams/promotion-query';
 import { evaluatePromotionSchema, overridePromotionSchema, promotionRuleSchema } from '@/lib/validation/exams';
+import { withFieldErrors } from '@/lib/field-errors';
 
 /**
  * FR-J04. Reading, evaluating, configuring the rule, and the Principal's
@@ -23,7 +24,7 @@ export async function readPromotionSheet(sessionId: string, classId: string): Pr
 
 export async function evaluatePromotion(input: unknown): Promise<PromotionActionState> {
   const parsed = evaluatePromotionSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('fn_evaluate_promotion', {
     p_session_id: parsed.data.sessionId,
@@ -43,7 +44,7 @@ export async function evaluatePromotion(input: unknown): Promise<PromotionAction
 
 export async function savePromotionRule(input: unknown): Promise<PromotionActionState> {
   const parsed = promotionRuleSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('save_promotion_rule', {
     p_campus_id: parsed.data.campusId,
@@ -59,7 +60,7 @@ export async function savePromotionRule(input: unknown): Promise<PromotionAction
 
 export async function overridePromotion(input: unknown): Promise<PromotionActionState> {
   const parsed = overridePromotionSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('override_promotion_decision', {
     p_decision_id: parsed.data.decisionId,

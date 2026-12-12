@@ -10,6 +10,7 @@ import {
   revokeImpersonationConsentSchema,
   startImpersonationSchema,
 } from '@/lib/validation/school';
+import { withFieldErrors } from '@/lib/field-errors';
 
 const PATH = '/impersonation';
 
@@ -37,7 +38,7 @@ export async function grantConsent(
     targetUserId: formData.get('targetUserId') || undefined,
     hours: formData.get('hours'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('grant_impersonation_consent', {
@@ -55,7 +56,7 @@ export async function withdrawConsent(
   formData: FormData,
 ): Promise<ImpersonationActionState> {
   const parsed = revokeImpersonationConsentSchema.safeParse({ consentId: formData.get('consentId') });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('revoke_impersonation_consent', { p_consent_id: parsed.data.consentId });
@@ -73,7 +74,7 @@ export async function startSession(
     targetUserId: formData.get('targetUserId'),
     minutes: formData.get('minutes'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('start_impersonation', {
@@ -96,7 +97,7 @@ export async function endSession(
   formData: FormData,
 ): Promise<ImpersonationActionState> {
   const parsed = endImpersonationSchema.safeParse({ sessionId: formData.get('sessionId') || undefined });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('end_impersonation', { p_session_id: parsed.data.sessionId });

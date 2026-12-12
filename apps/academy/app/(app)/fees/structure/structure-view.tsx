@@ -12,6 +12,7 @@ import { FEE_FREQUENCIES, MONTH_LABELS } from '@/lib/validation/fees';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
+import { FieldErrorsScope, useFieldErrors } from '@/components/ui/field-errors';
 import { formatPkr } from '@/lib/format-money';
 
 type ClassLevel = { id: string; name_en: string };
@@ -130,6 +131,8 @@ function LineEditRow({ line, onDone }: { line: StructureLineRow; onDone: () => v
   const [amount, setAmount] = useState(String(line.amountPaisa / 100));
   const [frequency, setFrequency] = useState(line.frequency);
   const [months, setMonths] = useState(maskToMonths(line.billingMonthMask));
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay in the toast.
+  const fields = useFieldErrors();
 
   const onSave = () => {
     const fd = new FormData();
@@ -139,8 +142,10 @@ function LineEditRow({ line, onDone }: { line: StructureLineRow; onDone: () => v
     months.forEach((m) => fd.append('months', String(m)));
     startTransition(async () => {
       const result = await updateStructureLine({ error: null }, fd);
-      if (result.error) toast.error(result.error);
-      else {
+      if (result.error) {
+        const rest = fields.take(result);
+        if (rest) toast.error(rest);
+      } else {
         toast.success('Fee updated.');
         onDone();
       }
@@ -150,33 +155,36 @@ function LineEditRow({ line, onDone }: { line: StructureLineRow; onDone: () => v
   return (
     <TableRow className="bg-muted/40 hover:bg-muted/40">
       <TableCell colSpan={5} className="space-y-3 py-3">
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="space-y-1">
-            <Label htmlFor={`amount-${line.id}`}>Amount (PKR)</Label>
-            <Input id={`amount-${line.id}`} type="number" min="0" className="h-9 w-32" value={amount} onChange={(e) => setAmount(e.target.value)} />
+        <FieldErrorsScope fields={fields}>
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="space-y-1">
+              <Label htmlFor={`amount-${line.id}`}>Amount (PKR)</Label>
+              <Input id={`amount-${line.id}`} name="amountRupees" type="number" min="0" className="h-9 w-32" value={amount} onChange={(e) => setAmount(e.target.value)} />
+            </div>
+            <div className="space-y-1">
+              <Label>How often</Label>
+              <Select
+                name="frequency"
+                value={frequency}
+                onValueChange={(v) => {
+                  setFrequency(v);
+                  setMonths(monthsForFrequency(v));
+                }}
+              >
+                <SelectTrigger className="h-9 w-36" aria-label="Frequency">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {FEE_FREQUENCIES.map((f) => (
+                    <SelectItem key={f} value={f}>
+                      {frequencyLabel(f)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
-          <div className="space-y-1">
-            <Label>How often</Label>
-            <Select
-              value={frequency}
-              onValueChange={(v) => {
-                setFrequency(v);
-                setMonths(monthsForFrequency(v));
-              }}
-            >
-              <SelectTrigger className="h-9 w-36" aria-label="Frequency">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {FEE_FREQUENCIES.map((f) => (
-                  <SelectItem key={f} value={f}>
-                    {frequencyLabel(f)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
+        </FieldErrorsScope>
         <MonthPicker value={months} onChange={setMonths} />
         <div className="flex gap-2">
           <Button type="button" size="sm" disabled={pending} onClick={onSave}>

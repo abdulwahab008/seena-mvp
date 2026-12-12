@@ -7,6 +7,7 @@ import { saveSubject } from '../subjects/actions';
 import { NATIONAL_STAGES, nationalStageOf, subjectKey } from '@/lib/subject-templates';
 import { stageNameSchema, stageSubjectsSchema, type StageSubjectsInput } from '@/lib/validation/academic-setup';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type UpsertClassSubjectState = { error: string | null };
 
@@ -201,7 +202,7 @@ const periodsTableSchema = z.object({
 // mapping already has (marks, how many of a group a student picks) is kept.
 export async function saveWeeklyPeriods(input: z.input<typeof periodsTableSchema>): Promise<{ error: string | null }> {
   const parsed = periodsTableSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the numbers.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the numbers.', ...withFieldErrors(parsed.error) };
   const { campusId, sessionId, streamId, cells } = parsed.data;
   const supabase = await supabaseServer();
   const ids = cells.flatMap((c) => (c.existingId ? [c.existingId] : []));
@@ -295,7 +296,7 @@ const done = (error: { message: string } | null) => {
 
 export async function saveStage(id: string | null, name: string): Promise<{ error: string | null }> {
   const parsed = stageNameSchema.safeParse({ name });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid name.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid name.', ...withFieldErrors(parsed.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('save_curriculum_stage', { p_id: id ?? undefined, p_name: parsed.data.name });
   return done(error);
@@ -313,7 +314,7 @@ export async function setClassStage(classLevelId: string, stageId: string | null
 
 export async function setStageSubjects(stageId: string, input: StageSubjectsInput): Promise<{ error: string | null }> {
   const parsed = stageSubjectsSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
   const supabase = await supabaseServer();
   const items = parsed.data.items.map((i) => ({ subject_id: i.subjectId, weekly_periods: i.weeklyPeriods, elective_bucket: i.electiveBucket }));
   return done((await supabase.rpc('set_curriculum_stage_subjects', { p_stage_id: stageId, p_items: items })).error);

@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { todayPk } from '@/lib/dates';
 import { DatePicker } from '@/components/ui/date-picker';
+import { FieldErrorsForm, useFieldErrors } from '@/components/ui/field-errors';
 
 interface Props {
   initialComponents: SalaryComponentRow[];
@@ -45,6 +46,8 @@ export function ComponentsDesk({ initialComponents }: Props) {
   const [isTaxable, setIsTaxable] = useState(true);
   const [prorates, setProrates] = useState(true);
   const [formKey, setFormKey] = useState(0);
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay in the toast.
+  const fields = useFieldErrors();
 
   const openCreateModal = () => {
     setSelectedComp(null);
@@ -53,6 +56,7 @@ export function ComponentsDesk({ initialComponents }: Props) {
     setIsTaxable(true);
     setProrates(true);
     setFormKey((k) => k + 1);
+    fields.reset();
     setModalOpen(true);
   };
 
@@ -63,6 +67,7 @@ export function ComponentsDesk({ initialComponents }: Props) {
     setIsTaxable(c.is_taxable);
     setProrates(c.prorates_on_absence);
     setFormKey((k) => k + 1);
+    fields.reset();
     setModalOpen(true);
   };
 
@@ -80,7 +85,8 @@ export function ComponentsDesk({ initialComponents }: Props) {
     startTransition(async () => {
       const res: ActionState = await saveSalaryComponent({ error: null }, formData);
       if (res.error) {
-        toast.error(res.error);
+        const rest = fields.take(res);
+        if (rest) toast.error(rest);
       } else {
         toast.success(selectedComp ? 'Component updated' : 'Component created');
         setModalOpen(false);
@@ -275,7 +281,7 @@ export function ComponentsDesk({ initialComponents }: Props) {
         title={selectedComp ? `Edit Component: ${selectedComp.code}` : 'Add Salary Component'}
         description="Define calculation parameters, taxability, and attendance deduction rules."
       >
-        <form key={formKey} onSubmit={handleSubmit} className="space-y-4 pt-2">
+        <FieldErrorsForm fields={fields} key={formKey} onSubmit={handleSubmit} className="space-y-4 pt-2">
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <Label htmlFor="code">Component Code *</Label>
@@ -439,7 +445,7 @@ export function ComponentsDesk({ initialComponents }: Props) {
               {isPending ? 'Saving...' : selectedComp ? 'Update Component' : 'Save Component'}
             </Button>
           </div>
-        </form>
+        </FieldErrorsForm>
       </Modal>
     </div>
   );

@@ -7,6 +7,7 @@ import { checkGlyphCoverage, parseCmapRanges, resolveNastaliqFont, NASTALIQ_FONT
 import { buildExportHtml } from '@/lib/timetable-export/html';
 import { collectUrduStrings, type ExportPayload } from '@/lib/timetable-export/layout';
 import { BATCH_RENDER_TIMEOUT_MS, RendererUnavailableError, pdfPageCount, renderPdf } from '@/lib/pdf/render';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type TimetableExportState = {
   error: string | null;
@@ -45,7 +46,7 @@ export async function triggerTimetableExport(_prev: TimetableExportState, formDa
     layout: formData.get('layout'),
     staffId: formData.get('staffId') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data: jobId, error: requestError } = await supabase.rpc('request_timetable_export', {

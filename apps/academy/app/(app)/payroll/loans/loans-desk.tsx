@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { todayPk } from '@/lib/dates';
 import { DatePicker } from '@/components/ui/date-picker';
+import { Field, FieldErrorsForm, useFieldErrors } from '@/components/ui/field-errors';
 import { SelectFinder } from '@/components/ui/select-finder';
 
 interface Props {
@@ -48,6 +49,9 @@ export function LoansDesk({ initialLoans, staffList, canDecide }: Props) {
   const [payoffModalOpen, setPayoffModalOpen] = useState(false);
   const [selectedLoan, setSelectedLoan] = useState<StaffLoanSummaryRow | null>(null);
   const [isPending, startTransition] = useTransition();
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay in the toast.
+  const createFields = useFieldErrors();
+  const payoffFields = useFieldErrors();
 
   const totalDisbursedPaisa = loans.reduce((acc, l) => acc + Number(l.principal_paisa || 0), 0);
   const totalRepaidPaisa = loans.reduce((acc, l) => acc + Number(l.total_repaid_paisa || 0), 0);
@@ -64,8 +68,10 @@ export function LoansDesk({ initialLoans, staffList, canDecide }: Props) {
     startTransition(async () => {
       const res: ActionState = await createStaffLoan({ error: null }, formData);
       if (res.error) {
-        toast.error(res.error);
+        const rest = createFields.take(res);
+        if (rest) toast.error(rest);
       } else {
+        createFields.reset();
         toast.success(res.waiting ? 'Sent to the owner for approval. Nothing is paid out or recovered until then.' : 'Loan / Advance disbursed successfully.');
         setCreateModalOpen(false);
         router.refresh();
@@ -99,7 +105,8 @@ export function LoansDesk({ initialLoans, staffList, canDecide }: Props) {
     startTransition(async () => {
       const res: ActionState = await recordLoanPayoff({ error: null }, formData);
       if (res.error) {
-        toast.error(res.error);
+        const rest = payoffFields.take(res);
+        if (rest) toast.error(rest);
       } else {
         toast.success('Lump sum payment recorded.');
         setPayoffModalOpen(false);
@@ -304,6 +311,7 @@ export function LoansDesk({ initialLoans, staffList, canDecide }: Props) {
                           size="sm"
                           onClick={() => {
                             setSelectedLoan(l);
+                            payoffFields.reset();
                             setPayoffModalOpen(true);
                           }}
                           className="gap-1 text-xs h-8"
@@ -332,36 +340,40 @@ export function LoansDesk({ initialLoans, staffList, canDecide }: Props) {
             : 'The request goes to the owner. Nothing is paid out, posted to the accounts or deducted from salary until the owner approves it.'
         }
       >
-        <form onSubmit={handleCreateSubmit} className="space-y-4 pt-2">
+        <FieldErrorsForm fields={createFields} onSubmit={handleCreateSubmit} className="space-y-4 pt-2">
           <div className="space-y-1.5">
             <Label htmlFor="staff_id">Staff Member *</Label>
-            <select
-              id="staff_id"
-              name="staff_id"
-              required
-              className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm"
-            >
-              <option value="">-- Choose employee --</option>
-              {staffList.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name} ({s.code})
-                </option>
-              ))}
-            </select>
+            <Field>
+              <select
+                id="staff_id"
+                name="staff_id"
+                required
+                className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm"
+              >
+                <option value="">-- Choose employee --</option>
+                {staffList.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} ({s.code})
+                  </option>
+                ))}
+              </select>
+            </Field>
             <SelectFinder />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <Label htmlFor="loan_type">Facility Type</Label>
-              <select
-                id="loan_type"
-                name="loan_type"
-                className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm"
-              >
-                <option value="loan">Staff Loan (Multi-Month)</option>
-                <option value="salary_advance">Emergency Advance</option>
-              </select>
+              <Field>
+                <select
+                  id="loan_type"
+                  name="loan_type"
+                  className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm"
+                >
+                  <option value="loan">Staff Loan (Multi-Month)</option>
+                  <option value="salary_advance">Emergency Advance</option>
+                </select>
+              </Field>
             </div>
 
             <div className="space-y-1.5">
@@ -425,7 +437,7 @@ export function LoansDesk({ initialLoans, staffList, canDecide }: Props) {
               {isPending ? 'Processing...' : canDecide ? 'Disburse Facility' : 'Send for Approval'}
             </Button>
           </div>
-        </form>
+        </FieldErrorsForm>
       </Modal>
 
       {/* Lump-Sum Payoff Modal */}
@@ -435,7 +447,7 @@ export function LoansDesk({ initialLoans, staffList, canDecide }: Props) {
         title="Record Early Loan Payoff"
         description={`Record manual settlement for ${selectedLoan?.staff_name || 'employee'}.`}
       >
-        <form key={`${selectedLoan?.id}-${selectedLoan?.outstanding_paisa}`} onSubmit={handlePayoffSubmit} className="space-y-4 pt-2">
+        <FieldErrorsForm fields={payoffFields} key={`${selectedLoan?.id}-${selectedLoan?.outstanding_paisa}`} onSubmit={handlePayoffSubmit} className="space-y-4 pt-2">
           {selectedLoan && (
             <div className="p-3 rounded-lg bg-muted text-sm space-y-1">
               <div className="flex justify-between">
@@ -483,7 +495,7 @@ export function LoansDesk({ initialLoans, staffList, canDecide }: Props) {
               {isPending ? 'Recording...' : 'Confirm Payment'}
             </Button>
           </div>
-        </form>
+        </FieldErrorsForm>
       </Modal>
     </div>
   );

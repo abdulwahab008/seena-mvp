@@ -8,6 +8,7 @@ import { BASIS_LABEL, POLICY_LABEL, type ResitRow, type ResitSheet } from '@/lib
 import { RESIT_POLICIES, type ResitPolicy } from '@/lib/validation/exams';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
+import { Field, FieldErrorsScope, useFieldErrors } from '@/components/ui/field-errors';
 
 type Props = { examTermId: string; campusId: string };
 
@@ -23,6 +24,8 @@ export function ResitBoard({ examTermId, campusId }: Props) {
   const [satOn, setSatOn] = useState(today());
   const [reason, setReason] = useState('');
   const [policy, setPolicyValue] = useState<ResitPolicy>('capped_at_pass');
+  // Each problem with an attempt goes under its own field (audit UX-08); the database's refusals stay in the toast.
+  const fields = useFieldErrors();
 
   const load = async () => {
     const r = await readResitSheet(examTermId);
@@ -39,8 +42,13 @@ export function ResitBoard({ examTermId, campusId }: Props) {
     setBusy(true);
     const r = await fn();
     setBusy(false);
-    if (r.error) return void toast.error(r.error);
+    if (r.error) {
+      const rest = fields.take(r);
+      if (rest) toast.error(rest);
+      return;
+    }
     toast.success(r.message ?? 'Done.');
+    fields.reset();
     setTarget(null);
     setMarks('');
     setReason('');
@@ -133,6 +141,7 @@ export function ResitBoard({ examTermId, campusId }: Props) {
                       variant="outline"
                       data-testid={`record-${r.gr_number}-${r.subject_name}`}
                       onClick={() => {
+                        fields.reset();
                         setTarget(r);
                         setMode('attempt');
                         setAttemptType('resit');
@@ -167,54 +176,62 @@ export function ResitBoard({ examTermId, campusId }: Props) {
           <p className="font-medium">
             Record an attempt: {target.student_name} · {target.subject_name}
           </p>
-          <div className="flex flex-wrap items-end gap-3 text-sm">
-            <label className="space-y-1">
-              <span className="block text-muted-foreground">Type</span>
-              <select
-                className="h-9 rounded-md border bg-background px-2"
-                value={attemptType}
-                data-testid="attempt-type"
-                onChange={(e) => setAttemptType(e.target.value as 'resit' | 'improvement')}
+          <FieldErrorsScope fields={fields}>
+            <div className="flex flex-wrap items-end gap-3 text-sm">
+              <label className="space-y-1">
+                <span className="block text-muted-foreground">Type</span>
+                <Field>
+                  <select
+                    name="attemptType"
+                    className="h-9 rounded-md border bg-background px-2"
+                    value={attemptType}
+                    data-testid="attempt-type"
+                    onChange={(e) => setAttemptType(e.target.value as 'resit' | 'improvement')}
+                  >
+                    <option value="resit">Re-sit</option>
+                    <option value="improvement">Improvement</option>
+                  </select>
+                </Field>
+              </label>
+              <label className="space-y-1">
+                <span className="block text-muted-foreground">Marks obtained</span>
+                <Field>
+                  <input
+                    name="obtained"
+                    className="h-9 w-28 rounded-md border bg-background px-2"
+                    inputMode="decimal"
+                    value={marks}
+                    data-testid="attempt-marks"
+                    onChange={(e) => setMarks(e.target.value)}
+                  />
+                </Field>
+              </label>
+              <label className="space-y-1">
+                <span className="block text-muted-foreground">Sat on</span>
+                <DatePicker name="satOn" value={satOn} max={today()} data-testid="attempt-date" onChange={setSatOn} className="w-44" />
+              </label>
+              <Button
+                disabled={busy}
+                data-testid="attempt-save"
+                onClick={() =>
+                  void run(() =>
+                    recordAttempt({
+                      enrolmentId: target.enrolment_id,
+                      examSubjectId: target.exam_subject_id,
+                      attemptType,
+                      obtained: Number(marks),
+                      satOn,
+                    }),
+                  )
+                }
               >
-                <option value="resit">Re-sit</option>
-                <option value="improvement">Improvement</option>
-              </select>
-            </label>
-            <label className="space-y-1">
-              <span className="block text-muted-foreground">Marks obtained</span>
-              <input
-                className="h-9 w-28 rounded-md border bg-background px-2"
-                inputMode="decimal"
-                value={marks}
-                data-testid="attempt-marks"
-                onChange={(e) => setMarks(e.target.value)}
-              />
-            </label>
-            <label className="space-y-1">
-              <span className="block text-muted-foreground">Sat on</span>
-              <DatePicker value={satOn} max={today()} data-testid="attempt-date" onChange={setSatOn} className="w-44" />
-            </label>
-            <Button
-              disabled={busy}
-              data-testid="attempt-save"
-              onClick={() =>
-                void run(() =>
-                  recordAttempt({
-                    enrolmentId: target.enrolment_id,
-                    examSubjectId: target.exam_subject_id,
-                    attemptType,
-                    obtained: Number(marks),
-                    satOn,
-                  }),
-                )
-              }
-            >
-              Save attempt
-            </Button>
-            <Button variant="ghost" onClick={() => setTarget(null)}>
-              Cancel
-            </Button>
-          </div>
+                Save attempt
+              </Button>
+              <Button variant="ghost" onClick={() => setTarget(null)}>
+                Cancel
+              </Button>
+            </div>
+          </FieldErrorsScope>
         </section>
       )}
 

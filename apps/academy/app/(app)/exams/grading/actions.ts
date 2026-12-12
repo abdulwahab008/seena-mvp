@@ -8,6 +8,7 @@ import {
   newGradingSchemeVersionSchema,
   saveGradingSchemeSchema,
 } from '@/lib/validation/exams';
+import { withFieldErrors } from '@/lib/field-errors';
 
 /**
  * FR-J01. Nothing here writes to grading_scheme or grading_band directly:
@@ -22,7 +23,7 @@ export type GradingSchemeState = { error: string | null; schemeId?: string };
 
 export async function saveGradingScheme(input: unknown): Promise<GradingSchemeState> {
   const parsed = saveGradingSchemeSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('save_grading_scheme', {
@@ -65,7 +66,7 @@ export async function activateGradingScheme(input: unknown): Promise<GradingSche
  */
 export async function newGradingSchemeVersion(input: unknown): Promise<GradingSchemeState> {
   const parsed = newGradingSchemeVersionSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('new_grading_scheme_version', {

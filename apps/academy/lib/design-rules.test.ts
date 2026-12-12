@@ -41,6 +41,35 @@ function hits(pattern: RegExp, keep: (line: string, file: string) => boolean = (
   return found;
 }
 
+/** Plain-state screens with three or more fields that keep one message under the form, and why. */
+const PLAIN_STATE_EXEMPT: [string, string][] = [
+  ['app/(app)/academic-setup/curriculum/periods-table.tsx', 'a grid of periods a week edited box by box, and a one-field add'],
+  ['app/(app)/academic-setup/timetable-export/timetable-export-view.tsx', 'chooses what to print from fixed lists; nothing is typed'],
+  ['app/(app)/academic-setup/timetable-teachers/teachers-desk.tsx', 'grids of sections and teachers saved as lists, and a one-field days box: no single box to put a message under'],
+  ['app/(app)/attendance/monthly-summary/monthly-summary-view.tsx', 'a report: section, year and month only choose what is shown'],
+  ['app/(app)/certificates/board-export/board-export-view.tsx', 'chooses which class to check; the check returns one message about the three choices together'],
+  ['app/(app)/certificates/register/certificate-register-view.tsx', 'filters that only change what is listed, and one-field cancel and link panels'],
+  ['app/(app)/communication/outbox/outbox-desk.tsx', 'its actions check nothing per field: what comes back is a refusal from the database or a permission'],
+  ['app/(app)/exams/marks/mark-grid.tsx', 'a grid of marks that shows its own message on each cell'],
+  ['app/(app)/exams/results/report-card-board.tsx', 'chooses a section, one remark per row, and what to print'],
+  ['app/(app)/exams/results/withhold-board.tsx', 'chooses a class, a one-field threshold, and a one-field reason per row'],
+  ['app/(app)/fees/challans/challan-generator.tsx', 'chooses the month and classes to bill; nothing is typed'],
+  ['app/(app)/fees/reports/collection-report-view.tsx', 'a report: the campus and dates only choose what is shown'],
+  ['app/(app)/inventory/sales/sale-form.tsx', 'a basket of quantities checked as one list, so no message is about one box'],
+  ['app/(app)/leave/leave-dashboard.tsx', 'a search bar that only changes what is listed, and row buttons with no fields'],
+  ['app/(app)/payroll/runs/runs-desk.tsx', 'starts a run for a campus and month (both filled in) and marks one paid; nothing is checked per field'],
+  ['app/portal/tickets/new-ticket-dialog.tsx', 'the portal translates its messages; the action\'s English text is not shown there'],
+];
+
+/** Server checks whose message is not about one field of a form. */
+const SERVER_EXEMPT = [
+  // a single date in the address, not a form field
+  'app/(app)/fees/opening-balances/actions.ts',
+  // the parent and student portal translates its messages: the schema's English text is never shown there
+  'app/portal/certificates/actions.ts',
+  'app/portal/leave/actions.ts',
+];
+
 describe('screens follow the house rules', () => {
   it('reads the screens it is checking', () => {
     expect(files.length).toBeGreaterThan(500);
@@ -174,6 +203,57 @@ describe('screens follow the house rules', () => {
     ];
     const lists = (_line: string, file: string) => !KEEP.includes(file) && !/\.test\.tsx?$/.test(file);
     expect(hits(/<(?:table|thead|tbody|tr|th|td)[\s>]/, lists)).toEqual([]);
+  });
+
+  it('shows each message under its own field on a form built on plain state', () => {
+    // A form that keeps its fields in useState and shows its action's error used to show one
+    // message under the whole form, one problem at a time. It now hands the answer to
+    // useFieldErrors() (components/ui/field-errors.tsx), and each message goes under its field
+    // (audit UX-08). Forms on react-hook-form, SpecForm or ActionForm do this their own way. A form
+    // with three or more fields that does neither fails here, unless it is listed below with why.
+    const FIELD = /<(Input|Textarea|Select|select|textarea|input|DatePicker|DateTimePicker|PersonPicker|StudentGrInput)[\s>]/g;
+    const SHOWS_ERROR = /(toast\.error|setError|setErr|setMsg)\(/;
+    const exempt = new Map<string, string>(PLAIN_STATE_EXEMPT);
+    const single: string[] = [];
+    for (const { name, text } of files) {
+      if (!/^['"]use client['"]/m.test(text) || !/useState/.test(text) || !SHOWS_ERROR.test(text)) continue;
+      if (/useForm\b|SpecForm|ActionForm|@\/components\/ui\/field-(errors|message)/.test(text)) continue;
+      if ((text.match(FIELD) ?? []).length < 3 || exempt.has(name)) continue;
+      single.push(name);
+    }
+    expect(single).toEqual([]);
+    // an exemption that no longer matches anything is taken off the list
+    const stale = [...exempt.keys()].filter((name) => {
+      const file = files.find((f) => f.name === name);
+      return !file || /@\/components\/ui\/field-errors/.test(file.text);
+    });
+    expect(stale).toEqual([]);
+  });
+
+  it('returns a message for each field from a server action’s checks', () => {
+    // A server action that checks its input with zod returns, beside the first message, one message
+    // per field (`...withFieldErrors(parsed.error)`, lib/field-errors.ts), so the form can put each
+    // under its field (audit UX-08).
+    const plain: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (/\.ts$/.test(entry.name) && !/\.test\.ts$/.test(entry.name)) {
+          const text = readFileSync(full, 'utf8');
+          if (!/^['"]use server['"]/m.test(text)) continue;
+          const lines = text.split('\n');
+          lines.forEach((line, i) => {
+            // the message may be taken on one line and returned on the next
+            if (!/\.error\.issues\[0\]/.test(line) || /withFieldErrors|fieldErrors/.test(lines.slice(i, i + 3).join('\n'))) return;
+            const at = `${path.relative(ROOT, full)}:${i + 1}`;
+            if (!SERVER_EXEMPT.some((e) => at.startsWith(e))) plain.push(at);
+          });
+        }
+      }
+    };
+    for (const dir of ['app', 'lib']) walk(path.join(ROOT, dir));
+    expect(plain).toEqual([]);
   });
 
   it('says whose GR number it is before a form is sent', () => {

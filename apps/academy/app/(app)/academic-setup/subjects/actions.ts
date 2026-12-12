@@ -3,6 +3,7 @@
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
+import { withFieldErrors } from '@/lib/field-errors';
 
 const SubjectSchema = z.object({
   id: z.string().uuid().optional(),
@@ -37,7 +38,7 @@ export async function saveSubject(
 ): Promise<{ error: string | null; id?: string }> {
   const parsed = SubjectSchema.safeParse(data);
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? 'Invalid input' };
+    return { error: parsed.error.issues[0]?.message ?? 'Invalid input', ...withFieldErrors(parsed.error) };
   }
 
   const supabase = await supabaseServer();

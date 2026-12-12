@@ -294,9 +294,39 @@ come back the same way: an action that validates with `parseValues()` (`lib/tran
 or answers a zod refusal with `invalid(error)` (`lib/rpc-action.ts`) returns `fieldErrors`,
 one message per field name, and the form puts each under its field. A refusal from the
 database ("That bed is already taken") and a message about a hidden field stay on the line
-under the form. The message's test id is `<form test id>-<field name>-error`. An action of
-your own does the same by returning `{ error, fieldErrors: fieldErrorsOf(parsed.error) }`
-(`lib/field-errors.ts`).
+under the form. The message's test id is `<form test id>-<field name>-error`.
+
+A form built on plain state (its fields in `useState`, its action called by hand) does the same
+with `useFieldErrors()` (`components/ui/field-errors.tsx`):
+
+```tsx
+const fields = useFieldErrors();
+const res = await saveVehicle({ registration_no: reg, capacity });
+const rest = fields.take(res);   // each field's message goes under that field
+if (rest) toast.error(rest);     // what is left is about the form as a whole
+
+<FieldErrorsForm fields={fields} onSubmit={…}>      {/* or <FieldErrorsScope fields={fields}> around a div */}
+  <Input name="registration_no" value={reg} onChange={…} />
+  <Field><select name="vehicleId">…</select></Field>
+</FieldErrorsForm>
+```
+
+Inside the scope the shared fields (`Input`, `Textarea`, `Select` with `name` on its root,
+`DatePicker`, `DateTimePicker`, `PersonPicker`, `StudentGrInput`) show the message for their
+`name` under themselves, set `aria-invalid` and `aria-describedby`, and drop the message once
+they are changed; the cursor goes to the first field on screen with a message. `<Field>` does
+the same for one native element; `<FieldError name forId />` with `fields.aria(name, id)` for
+anything else (a group of tick boxes, a table of marks). A check the form makes before sending
+goes the same way: `fields.take({ error: msg, fieldErrors: { reason: msg } })`. Outside a
+scope the shared fields change nothing. The `name` is the key the action's check uses, so it
+is the key of the object or FormData the form sends.
+
+Every server action that checks with zod returns one message per field beside the first:
+`return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) }`
+(`lib/field-errors.ts`). The spread is on purpose: the action's own result type need not name
+`fieldErrors`. An action that checks by hand collects every problem first and returns them all
+(`quickAdmission`, `extendOffer`, `createExpenseHead`), rather than stopping at the first; a single hand check about one field returns
+`onField(name, message)`.
 
 The Add staff dialog works like this (`lib/staff-new-check.ts` holds its checks, with unit
 tests), and it opens on the eleven fields that are needed: another name, a second phone, the
@@ -405,6 +435,10 @@ screenshots before and after, and for tables that scroll sideways at laptop and 
 - a `.limit(n)` of 100 or more anywhere under `app/`, `components/` or `lib/` (page it instead);
 - a GR number box on a staff screen that is a plain `<Input>` or a `SpecForm` field without
   `type: 'student'`;
+- a client screen on plain state with three or more fields that shows an error without
+  `useFieldErrors()` (or react-hook-form, `SpecForm`, `ActionForm`), unless it is on the list of
+  exceptions with its reason;
+- a zod check in a server action that returns its first message without `withFieldErrors`;
 - a raw palette colour (`text-emerald-700`, `bg-rose-50`...) anywhere in the app;
 - a hand-built `<table>`, `<tr>` or `<td>` outside the ten files named under Tables.
 
@@ -414,6 +448,9 @@ screenshots before and after, and for tables that scroll sideways at laptop and 
   their one order (oldest waiting first, newest first); any other register gets sorting by
   following the recipe above.
 - Forms are still built four ways (react-hook-form, `SpecForm`, `ActionForm`, and plain state).
-  Messages under fields are in the react-hook-form forms, the Add staff dialog, `SpecForm` and
-  `ActionForm`; forms built on plain state show one message under the form.
+  All four put each message under its field. A screen with three or more fields on plain state
+  that is not a form in that sense (a report's choices, a grid of marks, a page of one-field
+  actions) keeps one message and is listed in the guard test with the reason.
+- Actions whose checks are left to the database (message templates, segments, the outbox)
+  answer with the database's refusal, which stays on the line under the form.
 

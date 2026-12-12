@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { completeFollowupSchema, createEnquirySchema, scheduleFollowupSchema, submitApplicationSchema } from '@/lib/validation/admissions';
 import { karachiLocalToIso } from '@/lib/validation/common';
 import { supabaseServer } from '@/lib/supabase/server';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type DuplicateCandidate = {
   id: string;
@@ -45,7 +46,7 @@ export async function createEnquiry(_prev: CreateEnquiryState, formData: FormDat
     ageOverrideReason: formData.get('ageOverrideReason') || undefined,
   });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', newEnquiryId: null, duplicates: null };
+    return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error), newEnquiryId: null, duplicates: null };
   }
 
   const supabase = await supabaseServer();
@@ -131,7 +132,7 @@ export async function submitApplication(_prev: SubmitApplicationState, formData:
     enquiryId: formData.get('enquiryId'),
     groupApplied: formData.get('groupApplied') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('fn_submit_application', {
@@ -153,7 +154,7 @@ export async function submitApplication(_prev: SubmitApplicationState, formData:
 
 export async function scheduleFollowup(enquiryId: string, formData: FormData): Promise<{ error: string | null }> {
   const parsed = scheduleFollowupSchema.safeParse({ dueAt: formData.get('dueAt'), channel: formData.get('channel') });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('create_followup', {
     p_enquiry_id: enquiryId,
@@ -171,7 +172,7 @@ export async function scheduleFollowup(enquiryId: string, formData: FormData): P
 
 export async function completeFollowup(followupId: string, formData: FormData): Promise<{ error: string | null }> {
   const parsed = completeFollowupSchema.safeParse({ outcome: formData.get('outcome'), note: formData.get('note') || undefined });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('fn_complete_followup', {
     p_followup_id: followupId,

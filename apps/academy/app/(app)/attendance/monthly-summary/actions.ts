@@ -2,6 +2,7 @@
 
 import { recomputeMonthlyAttendanceSchema } from '@/lib/validation/attendance';
 import { supabaseServer } from '@/lib/supabase/server';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type SummaryRow = {
   enrolmentId: string;
@@ -85,7 +86,7 @@ export async function recomputeMonthlyAttendance(
     year: formData.get('year'),
     month: formData.get('month'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', count: null };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error), count: null };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('compute_month_attendance', {

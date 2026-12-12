@@ -31,6 +31,7 @@ import {
   syncFeeWithholdsSchema,
   withholdSheetSchema,
 } from '@/lib/validation/exams';
+import { withFieldErrors } from '@/lib/field-errors';
 
 /**
  * Audit ACAD-04. Results reach parents and students only once a section is released.
@@ -110,7 +111,7 @@ export async function readResultSheet(examTermId: string, sectionId: string): Pr
 
 export async function computeSubjectResults(input: unknown): Promise<ComputeResultState> {
   const parsed = computeSubjectResultSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('fn_compute_subject_result', {
@@ -155,7 +156,7 @@ export async function readPositionSheet(examTermId: string, classLevelId: string
 
 export async function computePositions(input: unknown): Promise<ComputePositionsState> {
   const parsed = computePositionsSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('fn_compute_positions', {
@@ -169,7 +170,7 @@ export async function computePositions(input: unknown): Promise<ComputePositions
 
 export async function setRankPolicy(input: unknown): Promise<{ error: string | null }> {
   const parsed = setRankPolicySchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_rank_policy', {
@@ -200,7 +201,7 @@ export type WithholdSyncState = { error: string | null; result?: WithholdSyncRes
 
 export async function readWithholdSheet(input: unknown): Promise<WithholdSheetState> {
   const parsed = withholdSheetSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('fn_withhold_sheet', {
@@ -215,7 +216,7 @@ export async function readWithholdSheet(input: unknown): Promise<WithholdSheetSt
 
 export async function syncFeeWithholds(input: unknown): Promise<WithholdSyncState> {
   const parsed = syncFeeWithholdsSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('fn_sync_fee_withholds', {
@@ -229,7 +230,7 @@ export async function syncFeeWithholds(input: unknown): Promise<WithholdSyncStat
 
 export async function releaseWithhold(input: unknown): Promise<{ error: string | null }> {
   const parsed = releaseWithholdSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('release_result_withhold', {
@@ -243,7 +244,7 @@ export async function releaseWithhold(input: unknown): Promise<{ error: string |
 
 export async function raiseWithhold(input: unknown): Promise<{ error: string | null }> {
   const parsed = raiseWithholdSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('raise_result_withhold', {
@@ -259,7 +260,7 @@ export async function raiseWithhold(input: unknown): Promise<{ error: string | n
 
 export async function setWithholdThreshold(input: unknown): Promise<{ error: string | null }> {
   const parsed = setWithholdThresholdSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_result_withhold_threshold', {
@@ -294,7 +295,7 @@ export type GenerateReportCardState = {
 
 export async function readReportCardSheet(input: unknown): Promise<ReportCardSheetState> {
   const parsed = reportCardSheetSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('fn_report_card_sheet', {
@@ -309,7 +310,7 @@ export async function readReportCardSheet(input: unknown): Promise<ReportCardShe
 
 export async function generateReportCard(input: unknown): Promise<GenerateReportCardState> {
   const parsed = generateReportCardSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('begin_report_card', {
@@ -353,7 +354,7 @@ export type ReportCardBatchState = { error: string | null; batch?: ReportCardBat
 
 export async function startReportCardBatch(input: unknown): Promise<ReportCardBatchState> {
   const parsed = startReportCardBatchSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('start_report_card_batch', {
@@ -371,7 +372,7 @@ export async function startReportCardBatch(input: unknown): Promise<ReportCardBa
 
 export async function advanceReportCardBatch(input: unknown): Promise<ReportCardBatchState> {
   const parsed = reportCardBatchSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const result = await advanceBatch(supabase, parsed.data.batchId);
@@ -381,7 +382,7 @@ export async function advanceReportCardBatch(input: unknown): Promise<ReportCard
 
 export async function readReportCardBatch(input: unknown): Promise<ReportCardBatchState> {
   const parsed = latestReportCardBatchSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('fn_latest_report_card_batch', {
@@ -395,7 +396,7 @@ export async function readReportCardBatch(input: unknown): Promise<ReportCardBat
 
 export async function retryReportCardBatch(input: unknown): Promise<ReportCardBatchState> {
   const parsed = retryReportCardBatchSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('retry_report_card_batch', {

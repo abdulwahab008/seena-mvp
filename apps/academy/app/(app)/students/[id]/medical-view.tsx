@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Modal } from '@/components/ui/modal';
+import { Field, FieldErrorsForm, useFieldErrors } from '@/components/ui/field-errors';
 
 export type StudentMedical = {
   allergies: string[];
@@ -23,6 +24,8 @@ export function MedicalView({ studentId, medical }: { studentId: string; medical
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay under the form.
+  const fields = useFieldErrors();
   const m = medical;
   const rows: [string, string][] = m
     ? [
@@ -57,16 +60,18 @@ export function MedicalView({ studentId, medical }: { studentId: string; medical
       </Button>
       {open && (
         <Modal open={open} onClose={() => setOpen(false)} title="Medical details" description="Separate several items with commas. Only the principal, owner and nurse can see these.">
-          <form
+          <FieldErrorsForm
+            fields={fields}
             className="grid gap-3 sm:grid-cols-2"
             onSubmit={(e) => {
               e.preventDefault();
               const fd = new FormData(e.currentTarget);
               startTransition(async () => {
                 const r = await saveStudentMedical(studentId, fd);
-                if (r.error) setError(r.error);
+                if (r.error) setError(fields.take(r));
                 else {
                   toast.success('Medical details saved.');
+                  fields.reset();
                   setOpen(false);
                 }
               });
@@ -86,18 +91,20 @@ export function MedicalView({ studentId, medical }: { studentId: string; medical
             ))}
             <div className="space-y-1">
               <Label htmlFor="medical-disability">Disability</Label>
-              <select
-                id="medical-disability"
-                name="disabilityType"
-                defaultValue={m?.disability_type ?? 'none'}
-                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-              >
-                {Object.entries(DISABILITY_LABEL).map(([v, label]) => (
-                  <option key={v} value={v}>
-                    {label}
-                  </option>
-                ))}
-              </select>
+              <Field>
+                <select
+                  id="medical-disability"
+                  name="disabilityType"
+                  defaultValue={m?.disability_type ?? 'none'}
+                  className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                >
+                  {Object.entries(DISABILITY_LABEL).map(([v, label]) => (
+                    <option key={v} value={v}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </Field>
             </div>
             <label className="flex items-center gap-2 self-end pb-2 text-sm">
               <input type="checkbox" name="hasCriticalAllergy" defaultChecked={m?.has_critical_allergy ?? false} className="size-4" />
@@ -124,7 +131,7 @@ export function MedicalView({ studentId, medical }: { studentId: string; medical
                 {pending ? 'Saving…' : 'Save'}
               </Button>
             </div>
-          </form>
+          </FieldErrorsForm>
         </Modal>
       )}
     </div>

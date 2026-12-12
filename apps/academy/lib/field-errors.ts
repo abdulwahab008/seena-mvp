@@ -33,6 +33,17 @@ export function withFieldErrors(error: ZodError): { fieldErrors: FieldErrors } {
   return { fieldErrors: fieldErrorsOf(error) };
 }
 
+/**
+ * The answer for a check made by hand that is about one field: its message, also under that field.
+ *
+ *   if (!nameEn) return onField('nameEn', 'Enter the name in English.');
+ *
+ * Like `withFieldErrors`, it fits whatever the action returns without naming `fieldErrors`.
+ */
+export function onField(name: string, message: string): { error: string; fieldErrors: FieldErrors } {
+  return { error: message, fieldErrors: { [name]: message } };
+}
+
 /** "Collector CNIC is required." A note in brackets at the end of a label is left out. */
 export function requiredMessage(label: string): string {
   const name = label.replace(/\s*\([^)]*\)\s*$/, '').trim() || label.trim();

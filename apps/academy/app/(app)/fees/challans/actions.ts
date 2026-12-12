@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { generateChallansSchema, setChallanTemplateSchema } from '@/lib/validation/fees';
 import { supabaseServer } from '@/lib/supabase/server';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type GenerateResult = {
   error: string | null;
@@ -34,7 +35,7 @@ export async function generateChallans(_prev: GenerateResult, formData: FormData
     classLevelId: formData.get('classLevelId') || undefined,
     sectionId: formData.get('sectionId') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('generate_challans', {
@@ -75,7 +76,7 @@ export async function setChallanTemplate(_prev: ActionState, formData: FormData)
     bankAccountNo: formData.get('bankAccountNo'),
     footerNoteEn: formData.get('footerNoteEn') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_challan_template', {

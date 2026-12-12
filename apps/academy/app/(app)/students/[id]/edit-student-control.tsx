@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Modal } from '@/components/ui/modal';
 import { DatePicker } from '@/components/ui/date-picker';
+import { Field, FieldErrorsForm, useFieldErrors } from '@/components/ui/field-errors';
 
 export type EditableStudent = {
   id: string;
@@ -37,6 +38,8 @@ export function EditStudentControl({ student, options }: { student: EditableStud
   ];
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay under the form.
+  const fields = useFieldErrors();
   const [pending, startTransition] = useTransition();
 
   return (
@@ -51,7 +54,8 @@ export function EditStudentControl({ student, options }: { student: EditableStud
           title="Edit student details"
           description="The GR number does not change."
         >
-          <form
+          <FieldErrorsForm
+            fields={fields}
             className="grid gap-3 sm:grid-cols-2"
             onSubmit={(e) => {
               e.preventDefault();
@@ -72,9 +76,10 @@ export function EditStudentControl({ student, options }: { student: EditableStud
               for (const [name, value] of Object.entries(original)) if (fd.get(name) === value) fd.delete(name);
               startTransition(async () => {
                 const r = await updateStudentDetails(student.id, { error: null }, fd);
-                if (r.error) setError(r.error);
+                if (r.error) setError(fields.take(r));
                 else {
                   toast.success('Student details saved.');
+                  fields.reset();
                   setOpen(false);
                 }
               });
@@ -99,16 +104,18 @@ export function EditStudentControl({ student, options }: { student: EditableStud
             </div>
             <div className="space-y-1">
               <Label htmlFor="edit-gender">Gender</Label>
-              <select
-                id="edit-gender"
-                name="gender"
-                defaultValue={student.gender}
-                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-              >
-                <option value="male">Male</option>
-                <option value="female">Female</option>
-                <option value="other">Other</option>
-              </select>
+              <Field>
+                <select
+                  id="edit-gender"
+                  name="gender"
+                  defaultValue={student.gender}
+                  className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                >
+                  <option value="male">Male</option>
+                  <option value="female">Female</option>
+                  <option value="other">Other</option>
+                </select>
+              </Field>
             </div>
             <div className="space-y-1">
               <Label htmlFor="edit-father">Father&apos;s name</Label>
@@ -129,37 +136,41 @@ export function EditStudentControl({ student, options }: { student: EditableStud
             </div>
             <div className="space-y-1">
               <Label htmlFor="edit-religion">Religion</Label>
-              <select
-                id="edit-religion"
-                name="religion"
-                defaultValue={student.religion ?? ''}
-                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-              >
-                <option value="">Not recorded</option>
-                {[...RELIGIONS, ...(student.religion && !RELIGIONS.includes(student.religion) ? [student.religion] : [])].map((r) => (
-                  <option key={r} value={r}>
-                    {r}
-                  </option>
-                ))}
-              </select>
+              <Field>
+                <select
+                  id="edit-religion"
+                  name="religion"
+                  defaultValue={student.religion ?? ''}
+                  className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                >
+                  <option value="">Not recorded</option>
+                  {[...RELIGIONS, ...(student.religion && !RELIGIONS.includes(student.religion) ? [student.religion] : [])].map((r) => (
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
+                  ))}
+                </select>
+              </Field>
               <p className="text-xs text-muted-foreground">Students of other religions study Ethics instead of Islamiyat.</p>
             </div>
             {lookups.map((l) => (
               <div key={l.name} className="space-y-1">
                 <Label htmlFor={`edit-${l.name}`}>{l.label}</Label>
-                <select
-                  id={`edit-${l.name}`}
-                  name={l.name}
-                  defaultValue={l.value ?? ''}
-                  className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-                >
-                  <option value="">None</option>
-                  {l.options.map((o) => (
-                    <option key={o.id} value={o.id}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
+                <Field>
+                  <select
+                    id={`edit-${l.name}`}
+                    name={l.name}
+                    defaultValue={l.value ?? ''}
+                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                  >
+                    <option value="">None</option>
+                    {l.options.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
               </div>
             ))}
             {error && (
@@ -175,7 +186,7 @@ export function EditStudentControl({ student, options }: { student: EditableStud
                 {pending ? 'Saving…' : 'Save'}
               </Button>
             </div>
-          </form>
+          </FieldErrorsForm>
         </Modal>
       )}
     </>

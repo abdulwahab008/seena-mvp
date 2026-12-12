@@ -8,6 +8,7 @@ import {
   isImpersonationWriteBlocked,
   recordBlockedWrite,
 } from '@/lib/impersonation';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type LookupResult = {
   error: string | null;
@@ -40,7 +41,7 @@ type LookupResponse = {
 // worked out today (audit FIN-04), not the arrears that were printed on the challan.
 export async function lookupChallan(_prev: LookupResult, formData: FormData): Promise<LookupResult> {
   const parsed = lookupChallanSchema.safeParse({ challanNo: formData.get('challanNo') });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('lookup_challan_for_counter', { p_challan_no: parsed.data.challanNo });
@@ -79,7 +80,7 @@ export async function collectCashPayment(_prev: CollectResult, formData: FormDat
     clientIdempotencyKey: formData.get('clientIdempotencyKey'),
     referenceNo: formData.get('referenceNo') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('collect_cash_payment', {
@@ -137,7 +138,7 @@ type PrintResponse = {
 // the second+ call is watermarked as a duplicate.
 export async function printReceipt(_prev: PrintResult, formData: FormData): Promise<PrintResult> {
   const parsed = printReceiptSchema.safeParse({ receiptId: formData.get('receiptId') });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('print_receipt', { p_receipt_id: parsed.data.receiptId });

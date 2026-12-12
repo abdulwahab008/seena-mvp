@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { FieldErrorsScope, useFieldErrors } from '@/components/ui/field-errors';
 import { formatPkr } from '@/lib/format-money';
 
 export type PaymentAllocationRow = { challanNo: string; feeHeadCode: string; amountPaisa: number };
@@ -80,16 +81,20 @@ function RecordPaymentForm({ studentId, enrolmentId, canAdjust }: { studentId: s
   const [amount, setAmount] = useState('');
   const [mode, setMode] = useState<string>('cash');
   const [referenceNo, setReferenceNo] = useState('');
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay in the toast.
+  const fields = useFieldErrors();
   const modes = canAdjust ? FEE_PAYMENT_MODES : COUNTER_PAYMENT_MODES;
   const isAdjustment = mode === 'adjustment';
 
   const onSubmit = () => {
     if (!amount) {
-      toast.error('Enter an amount.');
+      const rest = fields.take({ error: 'Enter an amount.', fieldErrors: { amountRupees: 'Enter an amount.' } });
+      if (rest) toast.error(rest);
       return;
     }
     if (isAdjustment && referenceNo.trim().length < 10) {
-      toast.error('Write the reason for the adjustment in the reference (at least 10 characters).');
+      const rest = fields.take({ error: 'Write the reason for the adjustment in the reference (at least 10 characters).', fieldErrors: { referenceNo: 'Write the reason for the adjustment in the reference (at least 10 characters).' } });
+      if (rest) toast.error(rest);
       return;
     }
     const fd = new FormData();
@@ -98,9 +103,12 @@ function RecordPaymentForm({ studentId, enrolmentId, canAdjust }: { studentId: s
     if (referenceNo) fd.set('referenceNo', referenceNo);
     startTransition(async () => {
       const result = await recordPayment(studentId, enrolmentId, { error: null }, fd);
-      if (result.error) toast.error(result.error);
-      else {
+      if (result.error) {
+        const rest = fields.take(result);
+        if (rest) toast.error(rest);
+      } else {
         toast.success('Payment recorded and allocated.');
+        fields.reset();
         setAmount('');
         setReferenceNo('');
       }
@@ -108,47 +116,51 @@ function RecordPaymentForm({ studentId, enrolmentId, canAdjust }: { studentId: s
   };
 
   return (
-    <div className="flex flex-wrap items-end gap-2 rounded-lg bg-muted/50 p-4">
-      <div className="space-y-1">
-        <Label htmlFor="payment-amount">Amount (PKR)</Label>
-        <Input
-          id="payment-amount"
-          type="number"
-          className="w-28"
-          value={amount}
-          onChange={(e) => setAmount(e.target.value)}
-          data-testid="payment-amount-input"
-        />
+    <FieldErrorsScope fields={fields}>
+      <div className="flex flex-wrap items-end gap-2 rounded-lg bg-muted/50 p-4">
+        <div className="space-y-1">
+          <Label htmlFor="payment-amount">Amount (PKR)</Label>
+          <Input
+            id="payment-amount"
+            name="amountRupees"
+            type="number"
+            className="w-28"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            data-testid="payment-amount-input"
+          />
+        </div>
+        <div className="space-y-1">
+          <Label>Mode</Label>
+          <Select name="mode" value={mode} onValueChange={setMode}>
+            <SelectTrigger aria-label="Mode" data-testid="payment-mode-trigger" className="w-36">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {modes.map((m) => (
+                <SelectItem key={m} value={m}>
+                  {m.replace(/_/g, ' ')}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="payment-reference">{isAdjustment ? 'Reason' : 'Reference'}</Label>
+          <Input
+            id="payment-reference"
+            name="referenceNo"
+            className={isAdjustment ? 'w-64' : 'w-36'}
+            value={referenceNo}
+            onChange={(e) => setReferenceNo(e.target.value)}
+            placeholder={isAdjustment ? 'Why no money was taken (10+ chars)' : 'optional'}
+          />
+        </div>
+        <Button type="button" disabled={pending} onClick={onSubmit} data-testid="record-payment-button">
+          {pending ? 'Recording…' : 'Record payment'}
+        </Button>
       </div>
-      <div className="space-y-1">
-        <Label>Mode</Label>
-        <Select value={mode} onValueChange={setMode}>
-          <SelectTrigger aria-label="Mode" data-testid="payment-mode-trigger" className="w-36">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {modes.map((m) => (
-              <SelectItem key={m} value={m}>
-                {m.replace(/_/g, ' ')}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-      <div className="space-y-1">
-        <Label htmlFor="payment-reference">{isAdjustment ? 'Reason' : 'Reference'}</Label>
-        <Input
-          id="payment-reference"
-          className={isAdjustment ? 'w-64' : 'w-36'}
-          value={referenceNo}
-          onChange={(e) => setReferenceNo(e.target.value)}
-          placeholder={isAdjustment ? 'Why no money was taken (10+ chars)' : 'optional'}
-        />
-      </div>
-      <Button type="button" disabled={pending} onClick={onSubmit} data-testid="record-payment-button">
-        {pending ? 'Recording…' : 'Record payment'}
-      </Button>
-    </div>
+    </FieldErrorsScope>
   );
 }
 
