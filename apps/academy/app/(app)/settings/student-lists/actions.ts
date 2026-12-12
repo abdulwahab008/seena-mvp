@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { mapRpcError } from '@/lib/rpc-action';
 import { lookupSchema } from './schema';
+import { withFieldErrors } from '@/lib/field-errors';
 
 const ERRORS: [string, string][] = [
   ['FORBIDDEN', 'Only the Principal or an admissions officer can change these lists.'],
@@ -14,7 +15,7 @@ const ERRORS: [string, string][] = [
 
 export async function saveLookup(input: unknown): Promise<{ error: string | null }> {
   const p = lookupSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('save_student_lookup', { p_kind: p.data.kind, p_name: p.data.name, p_area: p.data.area || undefined, p_id: p.data.id });
   if (error) return { error: mapRpcError(error.message, ERRORS) };

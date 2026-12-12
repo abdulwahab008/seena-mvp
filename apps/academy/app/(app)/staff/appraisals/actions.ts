@@ -6,6 +6,7 @@ import { appraisalCycleSchema, appraisalDisputeSchema, appraisalScoresSchema } f
 import { parseCompetencies } from '@/lib/appraisal/scoring';
 import { supabaseServer } from '@/lib/supabase/server';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type AppraisalState = { error: string | null; message?: string | null; id?: string | null };
 
@@ -33,7 +34,7 @@ export async function createCycle(_prev: AppraisalState, formData: FormData): Pr
     sessionId: formData.get('sessionId'), name: formData.get('name'), opensOn: formData.get('opensOn'),
     closesOn: formData.get('closesOn'), minServiceDays: formData.get('minServiceDays'),
   });
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const parsed = parseCompetencies(String(formData.get('competencies') ?? ''));
   // creating a cycle with a template that cannot be published is allowed (it stays a draft), but
   // lines that cannot even be read are not
@@ -88,7 +89,7 @@ export async function saveScores(_prev: AppraisalState, formData: FormData): Pro
     if (k.startsWith('rating:') && typeof v === 'string' && v !== '') ratings.push({ competencyId: k.slice('rating:'.length), rating: v });
   }
   const p = appraisalScoresSchema.safeParse({ appraisalId: formData.get('appraisalId'), ratings });
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Rate at least one competency.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Rate at least one competency.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('save_appraisal_scores', {
     p_appraisal_id: p.data.appraisalId,
@@ -129,7 +130,7 @@ export async function finaliseAppraisal(_prev: AppraisalState, formData: FormDat
 
 export async function disputeAppraisal(_prev: AppraisalState, formData: FormData): Promise<AppraisalState> {
   const p = appraisalDisputeSchema.safeParse({ appraisalId: formData.get('appraisalId'), comment: blank(formData.get('comment')) ?? '' });
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('dispute_appraisal', { p_appraisal_id: p.data.appraisalId, p_comment: p.data.comment });
   if (error) return { error: mapError(error.message) };

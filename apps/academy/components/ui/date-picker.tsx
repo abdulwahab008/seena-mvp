@@ -4,6 +4,7 @@ import * as React from 'react';
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, X, Clock, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { useFieldError } from '@/components/ui/field-errors';
 
 export interface DatePickerProps {
   id?: string;
@@ -68,7 +69,7 @@ export function DatePicker({
   name,
   value: controlledValue,
   defaultValue,
-  onChange,
+  onChange: onChangeProp,
   onBlur,
   placeholder = 'Pick a date',
   min,
@@ -82,6 +83,12 @@ export function DatePicker({
   'aria-describedby': ariaDescribedBy,
   yearRange,
 }: DatePickerProps) {
+  // Inside a FieldErrorsScope, the message for this field's name goes under it (audit UX-08).
+  const field = useFieldError(name, id);
+  const onChange = (date: string) => {
+    field.clear();
+    onChangeProp?.(date);
+  };
   const [internalValue, setInternalValue] = React.useState<string>(controlledValue ?? defaultValue ?? '');
   const [open, setOpen] = React.useState(false);
   const [focused, setFocused] = React.useState(false);
@@ -198,7 +205,7 @@ export function DatePicker({
         {/* Real input for automation, direct typing, and form submissions */}
         <input
           ref={inputRef}
-          id={id}
+          id={field.id}
           name={name}
           type="text"
           data-date-field=""
@@ -242,8 +249,8 @@ export function DatePicker({
           required={required}
           data-testid={testId}
           aria-label={ariaLabel}
-          aria-invalid={ariaInvalid || undefined}
-          aria-describedby={ariaDescribedBy}
+          aria-invalid={ariaInvalid || field.invalid}
+          aria-describedby={field.describedBy(ariaDescribedBy)}
           className={cn(
             'flex h-10 w-full rounded-md border border-input bg-background pl-3 pr-16 py-2 text-sm ring-offset-background transition-colors',
             'file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground',
@@ -424,6 +431,7 @@ export function DatePicker({
           </div>
         </div>
       )}
+      {field.node}
     </div>
   );
 }
@@ -485,7 +493,7 @@ export function DateTimePicker({
   name,
   value: controlledValue,
   defaultValue,
-  onChange,
+  onChange: onChangeProp,
   onBlur,
   placeholder = 'Select date & time (YYYY-MM-DDTHH:mm)',
   min,
@@ -497,6 +505,12 @@ export function DateTimePicker({
   'aria-label': ariaLabel,
   yearRange,
 }: DateTimePickerProps) {
+  // Inside a FieldErrorsScope, the message for this field's name goes under it (audit UX-08).
+  const field = useFieldError(name, id);
+  const onChange = (datetime: string) => {
+    field.clear();
+    onChangeProp?.(datetime);
+  };
   const [internalValue, setInternalValue] = React.useState<string>(controlledValue ?? defaultValue ?? '');
   const [open, setOpen] = React.useState(false);
   const containerRef = React.useRef<HTMLDivElement>(null);
@@ -617,7 +631,7 @@ export function DateTimePicker({
       <div className="relative flex items-center w-full">
         {/* Real input for direct typing, automation, and form submissions */}
         <input
-          id={id}
+          id={field.id}
           name={name}
           type="text"
           value={currentValue}
@@ -643,6 +657,8 @@ export function DateTimePicker({
           required={required}
           data-testid={testId}
           aria-label={ariaLabel}
+          aria-invalid={field.invalid}
+          aria-describedby={field.describedBy()}
           className={cn(
             'flex h-9 w-full rounded-md border border-input bg-background pl-3 pr-16 py-1.5 text-xs ring-offset-background transition-colors',
             'file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground',
@@ -905,6 +921,7 @@ export function DateTimePicker({
           </div>
         </div>
       )}
+      {field.node}
     </div>
   );
 }

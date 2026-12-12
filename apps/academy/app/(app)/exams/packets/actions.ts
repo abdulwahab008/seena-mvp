@@ -4,6 +4,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { packetError, type PacketPlan } from '@/lib/exams/packet-query';
 import { renderAndStorePacket, type ReservedPacket } from '@/lib/report-cards/packet';
 import { assemblePacketSchema, packetPlanSchema } from '@/lib/validation/exams';
+import { withFieldErrors } from '@/lib/field-errors';
 
 /**
  * FR-J11. Planning a section's packets, and assembling one candidate's.
@@ -23,7 +24,7 @@ const period = (v: string | undefined) => (v ? (v.length === 7 ? `${v}-01` : v) 
 
 export async function readPacketPlan(input: unknown): Promise<PacketPlanState> {
   const parsed = packetPlanSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('fn_report_card_packet_plan', {
     p_exam_term_id: parsed.data.examTermId,
@@ -36,7 +37,7 @@ export async function readPacketPlan(input: unknown): Promise<PacketPlanState> {
 
 export async function assemblePacket(input: unknown): Promise<AssemblePacketState> {
   const parsed = assemblePacketSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('begin_report_card_packet', {
     p_enrolment_id: parsed.data.enrolmentId,

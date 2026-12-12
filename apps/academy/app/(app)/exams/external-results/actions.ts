@@ -4,10 +4,11 @@ import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { externalResultSchema } from './schema';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export async function saveExternalResult(input: unknown): Promise<{ error: string | null }> {
   const p = externalResultSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { data: student } = await supabase.from('student').select('id').eq('gr_number', p.data.grNumber).maybeSingle();
   if (!student) return { error: 'No student has that GR number.' };

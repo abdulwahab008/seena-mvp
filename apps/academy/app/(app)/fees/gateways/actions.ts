@@ -3,10 +3,11 @@
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { paymentGatewayConfigSchema, type PaymentGatewayConfigInput } from '@/lib/validation/fees';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export async function saveGatewayConfig(input: PaymentGatewayConfigInput): Promise<{ error: string | null }> {
   const parsed = paymentGatewayConfigSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('upsert_payment_gateway_config', {

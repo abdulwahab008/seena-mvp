@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 const STREAMS = ['hifz', 'nazra', 'qaida'] as const;
 
@@ -24,7 +25,7 @@ const halqaSchema = z.object({
 
 export async function saveHalqa(input: z.input<typeof halqaSchema>): Promise<{ error: string | null; id?: string }> {
   const p = halqaSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('save_halqa', { p_campus_id: p.data.campusId, p_name: p.data.name, p_stream: p.data.stream, p_teacher_id: p.data.teacherId || null });
   if (error) return { error: message(error.message) };
@@ -61,7 +62,7 @@ const lessonSchema = z.object({
 
 export async function recordLesson(input: unknown): Promise<{ error: string | null }> {
   const p = lessonSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.', ...withFieldErrors(p.error) };
   const v = p.data;
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('record_hifz_lesson', {

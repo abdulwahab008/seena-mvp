@@ -4,6 +4,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { annualResultError } from '@/lib/exams/errors';
 import type { AnnualResultSheet } from '@/lib/exams/annual-query';
 import { computeAnnualResultSchema } from '@/lib/validation/exams';
+import { withFieldErrors } from '@/lib/field-errors';
 
 /**
  * FR-J03. Reading and recomputing, split the way FR-J02 split them: the
@@ -31,7 +32,7 @@ export async function readAnnualSheet(sessionId: string, sectionId: string): Pro
 
 export async function computeAnnualResults(input: unknown): Promise<ComputeAnnualState> {
   const parsed = computeAnnualResultSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('fn_compute_annual_result', {

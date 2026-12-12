@@ -6,12 +6,13 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { libraryCopySchema, type LibraryCopyInput } from '@/lib/validation/library';
 import { libraryErrorMessage, parseCopyCsv, pkrToPaisa } from '@/lib/library';
 import { parseCsv } from '@/lib/student-import';
+import { withFieldErrors } from '@/lib/field-errors';
 
 type Result = { error: string | null };
 
 export async function registerCopy(input: LibraryCopyInput): Promise<Result> {
   const p = libraryCopySchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('register_library_copy', {
     p_title_id: p.data.titleId,

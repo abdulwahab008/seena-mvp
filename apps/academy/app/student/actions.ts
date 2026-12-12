@@ -5,6 +5,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { requireSession } from '@/lib/auth/require-session';
 import { revalidatePath } from 'next/cache';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 // The same length rule as every other account (supabase/config.toml: minimum_password_length).
 const STUDENT_PASSWORD_MIN_LENGTH = 10;
@@ -43,7 +44,7 @@ export async function changeStudentPasswordAction(
 
   if (!parsed.success) {
     const errorMsg = parsed.error.issues[0]?.message ?? 'Invalid password input';
-    return { error: errorMsg, success: false };
+    return { error: errorMsg, success: false, ...withFieldErrors(parsed.error) };
   }
 
   const supabase = await supabaseServer();

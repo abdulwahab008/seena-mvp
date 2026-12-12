@@ -21,6 +21,18 @@ export function fieldErrorsOf(error: ZodError): FieldErrors {
   return out;
 }
 
+/**
+ * `{ fieldErrors }` for an action's answer, spread into whatever the action returns:
+ *
+ *   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
+ *
+ * The action's own result type need not name it: a form reads it with `useFieldErrors().take()`
+ * (components/ui/field-errors.tsx) or through SpecForm and ActionForm, and other callers ignore it.
+ */
+export function withFieldErrors(error: ZodError): { fieldErrors: FieldErrors } {
+  return { fieldErrors: fieldErrorsOf(error) };
+}
+
 /** "Collector CNIC is required." A note in brackets at the end of a label is left out. */
 export function requiredMessage(label: string): string {
   const name = label.replace(/\s*\([^)]*\)\s*$/, '').trim() || label.trim();

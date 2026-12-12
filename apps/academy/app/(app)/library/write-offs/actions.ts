@@ -6,6 +6,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { formatPkrCompact } from '@/lib/format-money';
 import { libraryWriteOffSchema, type LibraryWriteOffInput } from '@/lib/validation/library';
 import { libraryErrorMessage, pkrToPaisa } from '@/lib/library';
+import { withFieldErrors } from '@/lib/field-errors';
 
 type Result = { error: string | null; message?: string };
 
@@ -18,7 +19,7 @@ function describe(message: string): string {
 
 export async function writeOff(input: LibraryWriteOffInput): Promise<Result> {
   const p = libraryWriteOffSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { data: copy } = await supabase.from('library_copy').select('id').eq('barcode', p.data.barcode).maybeSingle();
   if (!copy) return { error: 'No copy has that barcode.' };

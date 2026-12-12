@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { lessonPlanSchema, type LessonPlanInput } from '@/lib/validation/teaching';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 type Result = { error: string | null };
 
@@ -18,7 +19,7 @@ function mapError(message: string): string {
 
 export async function createPlan(input: LessonPlanInput): Promise<Result> {
   const p = lessonPlanSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('create_lesson_plan', {
     p_section_id: p.data.sectionId, p_subject_id: p.data.subjectId, p_week_start: p.data.weekStart,
@@ -31,7 +32,7 @@ export async function createPlan(input: LessonPlanInput): Promise<Result> {
 
 export async function updatePlan(planId: string, input: LessonPlanInput): Promise<Result> {
   const p = lessonPlanSchema.safeParse(input);
-  if (!p.success || !z.string().uuid().safeParse(planId).success) return { error: p.success ? 'Invalid plan.' : (p.error.issues[0]?.message ?? 'Invalid input.') };
+  if (!p.success || !z.string().uuid().safeParse(planId).success) return { error: p.success ? 'Invalid plan.' : (p.error.issues[0]?.message ?? 'Invalid input.'), ...(p.success ? {} : withFieldErrors(p.error)) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('update_lesson_plan', {
     p_plan_id: planId,

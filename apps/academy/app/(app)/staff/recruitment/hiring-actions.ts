@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 type Result = { error: string | null };
 
@@ -47,7 +48,7 @@ const offerSchema = z.object({ applicationId: z.string().uuid(), salary: z.coerc
 
 export async function makeOffer(input: unknown): Promise<Result> {
   const p = offerSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the offer.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the offer.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('make_job_offer', { p_application_id: p.data.applicationId, p_salary_paisa: Math.round(p.data.salary * 100), p_joining_on: p.data.joiningOn });
   return finish(error);
@@ -57,7 +58,7 @@ const hireSchema = z.object({ applicationId: z.string().uuid(), employeeCode: z.
 
 export async function hire(input: unknown): Promise<Result> {
   const p = hireSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('hire_applicant', { p_application_id: p.data.applicationId, p_employee_code: p.data.employeeCode, p_gender: p.data.gender, p_cnic: p.data.cnic || undefined });
   return finish(error);

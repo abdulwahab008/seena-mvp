@@ -3,6 +3,7 @@
 import { z } from 'zod';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import { passwordSchema, passwordsMatch } from '@/lib/auth/password';
+import { withFieldErrors } from '@/lib/field-errors';
 
 const ChangeSchema = z
   .object({ password: passwordSchema, confirmPassword: z.string() })
@@ -10,7 +11,7 @@ const ChangeSchema = z
 
 export async function changeTemporaryPassword(input: z.input<typeof ChangeSchema>): Promise<{ error: string | null }> {
   const parsed = ChangeSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the form and try again.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the form and try again.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const {

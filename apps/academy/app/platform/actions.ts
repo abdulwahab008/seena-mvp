@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { provisionTenantSchema } from '@/lib/validation/school';
 import { supabaseServer } from '@/lib/supabase/server';
 import { deliverInvitation, type InviteDelivery } from '@/lib/staff-invite';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type ProvisionState = { error: string | null; tenantId: string | null; delivery?: InviteDelivery | null };
 
@@ -15,7 +16,7 @@ export async function provisionSchool(_prev: ProvisionState, formData: FormData)
     ownerEmail: formData.get('ownerEmail'),
   });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', tenantId: null };
+    return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error), tenantId: null };
   }
 
   const supabase = await supabaseServer();
@@ -49,7 +50,7 @@ const StatusSchema = z.object({
 
 export async function setSchoolStatus(input: z.input<typeof StatusSchema>): Promise<{ error: string | null }> {
   const parsed = StatusSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('platform_set_tenant_status', {

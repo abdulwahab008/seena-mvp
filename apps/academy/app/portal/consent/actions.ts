@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { recordConsentSchema } from '@/lib/validation/common';
 import { supabaseServer } from '@/lib/supabase/server';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type PortalConsentState = { error: string | null; effective?: boolean };
 
@@ -18,7 +19,7 @@ export async function recordPortalConsent(_prev: PortalConsentState, formData: F
     decision: formData.get('decision'),
     channel: 'portal',
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('record_consent', {

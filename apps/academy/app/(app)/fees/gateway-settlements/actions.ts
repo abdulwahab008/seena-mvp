@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import { parseSettlement } from '@/lib/payments/settlement-parser';
 import { unsettledDaysSchema, type UnsettledDaysInput } from '@/lib/validation/fees';
+import { withFieldErrors } from '@/lib/field-errors';
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const CHUNK = 500;
@@ -63,7 +64,7 @@ export async function uploadGatewaySettlement(formData: FormData): Promise<Settl
 
 export async function setUnsettledDays(input: UnsettledDaysInput): Promise<{ error: string | null }> {
   const p = unsettledDaysSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_unsettled_after_days', { p_days: p.data.days });
   if (error) return { error: error.message.includes('FORBIDDEN') ? 'You do not have permission to change this.' : 'Could not save.' };

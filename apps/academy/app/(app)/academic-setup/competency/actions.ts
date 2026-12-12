@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { declareCompetencySchema, verifyCompetencySchema, suggestSubstitutesSchema } from '@/lib/validation/academic-setup';
 import { supabaseServer } from '@/lib/supabase/server';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type ActionState = { error: string | null };
 
@@ -15,7 +16,7 @@ export async function declareCompetency(_prev: ActionState, formData: FormData):
     minClassOrdinal: formData.get('minClassOrdinal'),
     maxClassOrdinal: formData.get('maxClassOrdinal'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('declare_competency', {
@@ -45,7 +46,7 @@ export async function verifyCompetency(_prev: ActionState, formData: FormData): 
     subjectId: formData.get('subjectId'),
     documentPath: formData.get('documentPath') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('verify_competency', {
@@ -82,7 +83,7 @@ export async function suggestSubstitutes(_prev: SuggestSubstitutesState, formDat
     subjectId: formData.get('subjectId'),
     classLevelId: formData.get('classLevelId'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', candidates: null };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error), candidates: null };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('suggest_substitute_teachers', {

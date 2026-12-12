@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { decideAttendanceCorrectionSchema } from '@/lib/validation/attendance';
 import { supabaseServer } from '@/lib/supabase/server';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type DecideCorrectionState = { error: string | null };
 
@@ -11,7 +12,7 @@ async function decide(command: 'approve' | 'reject', formData: FormData): Promis
     correctionId: formData.get('correctionId'),
     note: formData.get('note'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } =

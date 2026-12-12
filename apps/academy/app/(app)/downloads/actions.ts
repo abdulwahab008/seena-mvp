@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import { contentMatchesType } from '@/lib/uploads/sniff';
+import { withFieldErrors } from '@/lib/field-errors';
 
 const ALLOWED = new Set([
   'application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'text/plain',
@@ -23,7 +24,7 @@ const metaSchema = z.object({
 
 export async function uploadDownload(formData: FormData): Promise<{ error: string | null }> {
   const meta = metaSchema.safeParse(Object.fromEntries(['campusId', 'category', 'title', 'classLevelId', 'sectionId'].map((k) => [k, formData.get(k) ?? undefined])));
-  if (!meta.success) return { error: meta.error.issues[0]?.message ?? 'Check the form.' };
+  if (!meta.success) return { error: meta.error.issues[0]?.message ?? 'Check the form.', ...withFieldErrors(meta.error) };
   const file = formData.get('file');
   if (!(file instanceof File) || file.size === 0) return { error: 'Choose a file.' };
   if (file.size > MAX_BYTES) return { error: 'Files can be at most 10 MB.' };

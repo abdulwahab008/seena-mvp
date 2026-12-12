@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
+import { withFieldErrors } from '@/lib/field-errors';
 
 const schema = z.object({
   campusId: z.string().uuid(),
@@ -16,7 +17,7 @@ const schema = z.object({
 
 export async function saveProgram(input: unknown): Promise<{ error: string | null }> {
   const p = schema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('save_training_program', {
     p_campus_id: p.data.campusId,

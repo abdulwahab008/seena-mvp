@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { bulkCheckSchema, checkSubmissionSchema, type BulkCheckInput, type CheckSubmissionInput } from '@/lib/validation/teaching';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type ReviewResult = { error: string | null; count?: number };
 
@@ -22,7 +23,7 @@ function mapError(message: string, details: string | null | undefined): string {
 
 export async function checkSubmission(input: CheckSubmissionInput): Promise<ReviewResult> {
   const p = checkSubmissionSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('check_submission', { p_submission_id: p.data.submissionId, p_feedback_code: p.data.feedbackCode, p_remark: p.data.remark || undefined, p_score: p.data.score ?? undefined });
   if (error) return { error: mapError(error.message, error.details) };
@@ -32,7 +33,7 @@ export async function checkSubmission(input: CheckSubmissionInput): Promise<Revi
 
 export async function bulkCheck(input: BulkCheckInput): Promise<ReviewResult> {
   const p = bulkCheckSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('bulk_check_submissions', { p_homework_id: p.data.homeworkId, p_submission_ids: p.data.submissionIds, p_feedback_code: p.data.feedbackCode, p_remark: p.data.remark || undefined });
   if (error) return { error: mapError(error.message, error.details) };

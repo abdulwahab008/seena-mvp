@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 const schema = z.object({ keepGr: z.string().trim().min(1, 'Enter the GR number to keep'), removeGr: z.string().trim().min(1, 'Enter the duplicate GR number') });
 
@@ -11,7 +12,7 @@ type Pair = { keep: { id: string; name: string; gr: string }; remove: { id: stri
 
 async function resolve(input: unknown): Promise<{ error: string } | Pair> {
   const p = schema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the GR numbers.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the GR numbers.', ...withFieldErrors(p.error) };
   if (p.data.keepGr === p.data.removeGr) return { error: 'Enter two different GR numbers.' };
   const supabase = await supabaseServer();
   const { data } = await supabase.from('student').select('id, name_en, gr_number').in('gr_number', [p.data.keepGr, p.data.removeGr]).is('deleted_at', null);

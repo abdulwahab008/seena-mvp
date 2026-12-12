@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { createConcessionSchemeSchema, setFeePolicySchema } from '@/lib/validation/fees';
 import { supabaseServer } from '@/lib/supabase/server';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type ActionState = { error: string | null };
 
@@ -20,7 +21,7 @@ export async function createConcessionScheme(_prev: ActionState, formData: FormD
     applicableHeadIds: formData.getAll('applicableHeadIds'),
     requiresDocument: formData.get('requiresDocument') === 'on',
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('create_concession_scheme', {
@@ -52,7 +53,7 @@ export async function setFeePolicy(_prev: ActionState, formData: FormData): Prom
     maxStackedConcessionPct: formData.get('maxStackedConcessionPct') || undefined,
     allowNegativeNet: formData.get('allowNegativeNet') === 'on',
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_fee_policy', {

@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { markUnlockError } from '@/lib/exams/errors';
 import { breakGlassUnlockSchema, rejectMarkUnlockSchema, requestMarkUnlockSchema } from '@/lib/validation/exams';
+import { withFieldErrors } from '@/lib/field-errors';
 
 /**
  * FR-I17. Three writes, and the split between them is the control: a request
@@ -19,7 +20,7 @@ export type UnlockActionState = { error: string | null; requestId?: string; expi
 
 export async function requestMarkUnlock(input: unknown): Promise<UnlockActionState> {
   const parsed = requestMarkUnlockSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('request_mark_unlock', {
@@ -35,7 +36,7 @@ export async function requestMarkUnlock(input: unknown): Promise<UnlockActionSta
 
 export async function breakGlassUnlock(input: unknown): Promise<UnlockActionState> {
   const parsed = breakGlassUnlockSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('fn_break_glass_unlock', {
@@ -52,7 +53,7 @@ export async function breakGlassUnlock(input: unknown): Promise<UnlockActionStat
 
 export async function rejectMarkUnlock(input: unknown): Promise<UnlockActionState> {
   const parsed = rejectMarkUnlockSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('reject_mark_unlock', {

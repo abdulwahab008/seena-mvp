@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { createHomeworkSchema } from '@/lib/validation/teaching';
 import { supabaseServer } from '@/lib/supabase/server';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type ActionState = { error: string | null };
 
@@ -21,7 +22,7 @@ export async function createHomework(_prev: ActionState, formData: FormData): Pr
     dueDate: formData.get('dueDate'),
     estimatedMinutes: formData.get('estimatedMinutes') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const publishNow = formData.get('publishNow') === 'on';
   const supabase = await supabaseServer();

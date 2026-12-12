@@ -7,6 +7,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { kickMessageWorker } from '@/lib/comm/kick';
 import { renderAndStoreCertificate, type IssuedCertificate } from '@/lib/certificates/issue';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 /**
  * FR-T06: an officer decides a bonafide request.
@@ -42,7 +43,7 @@ async function requestOrigin(): Promise<string | null> {
 
 export async function decideCertificateRequest(input: CertificateRequestDecisionInput): Promise<DecisionState> {
   const parsed = certificateRequestDecisionSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
   const { requestId, decision, reason, language } = parsed.data;
   const supabase = await supabaseServer();
 

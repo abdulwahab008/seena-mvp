@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
+import { withFieldErrors } from '@/lib/field-errors';
 
 const GRIEVANCE_CATEGORIES = ['pay', 'workload', 'conduct', 'harassment', 'facilities', 'policy', 'other'] as const;
 
@@ -16,7 +17,7 @@ const raiseSchema = z.object({
 
 export async function raiseGrievance(input: unknown): Promise<{ error: string | null }> {
   const p = raiseSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('raise_staff_grievance', {
     p_category: p.data.category,

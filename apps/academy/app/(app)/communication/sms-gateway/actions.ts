@@ -5,6 +5,7 @@ import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import { HttpSmsTransport, formatPkMobile, type HttpSmsConfig } from '@/lib/comm/http-sms';
 import { getCurrentActor } from '@/lib/hr/current-role';
 import { addressProblem } from '@/lib/net/public-address';
+import { withFieldErrors } from '@/lib/field-errors';
 
 const param = z.string().trim().regex(/^[A-Za-z0-9_.-]{1,40}$/, 'Letters, numbers, _ . - only');
 const schema = z.object({
@@ -26,7 +27,7 @@ const schema = z.object({
 
 export async function saveGateway(input: unknown): Promise<{ error: string | null }> {
   const p = schema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.', ...withFieldErrors(p.error) };
   const { senderId, apiKey, ...config } = p.data;
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('save_sms_gateway', { p_sender_id: senderId, p_config: config, p_api_key: apiKey || undefined });

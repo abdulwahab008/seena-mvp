@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { startRolloverSchema } from '@/lib/validation/students';
 import { supabaseServer } from '@/lib/supabase/server';
 import { allRows } from '@/lib/supabase/all-rows';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type RolloverRunSummary = {
   run_id: string;
@@ -47,7 +48,7 @@ export async function startRollover(_prev: StartRolloverState, formData: FormDat
     fromSessionId: formData.get('fromSessionId'),
     toSessionId: formData.get('toSessionId'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', summary: null };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error), summary: null };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('start_session_rollover', {

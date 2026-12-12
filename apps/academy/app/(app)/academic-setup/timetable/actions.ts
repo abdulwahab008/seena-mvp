@@ -9,6 +9,7 @@ import {
 } from '@/lib/validation/academic-setup';
 import { supabaseServer } from '@/lib/supabase/server';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type ActionState = { error: string | null };
 
@@ -49,7 +50,7 @@ export async function createTimetableVersion(
     shift: formData.get('shift'),
     name: formData.get('name'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('create_timetable_version', {
@@ -89,7 +90,7 @@ export async function upsertTimetableSlot(
     electiveBucket: formData.get('electiveBucket') || undefined,
     parallelGroupId: formData.get('parallelGroupId') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('upsert_timetable_slot', {
@@ -123,7 +124,7 @@ export async function createParallelGroup(
   electiveBucket: number,
 ): Promise<CreateParallelGroupState> {
   const parsed = createTimetableParallelGroupSchema.safeParse({ weekday, periodNo, electiveBucket });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', groupId: null };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error), groupId: null };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('create_timetable_parallel_group', {
@@ -147,7 +148,7 @@ export async function publishTimetable(versionId: string, _prev: ActionState, fo
     effectiveFrom: formData.get('effectiveFrom'),
     overrideReason: formData.get('overrideReason') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('publish_timetable', {

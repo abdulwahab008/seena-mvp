@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { createFeeHeadSchema } from '@/lib/validation/fees';
 import { supabaseServer } from '@/lib/supabase/server';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type ActionState = { error: string | null };
 
@@ -30,7 +31,7 @@ export async function createFeeHead(_prev: ActionState, formData: FormData): Pro
     isRefundable: formData.get('isRefundable') === 'on',
     defaultFrequency: formData.get('defaultFrequency'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('create_fee_head', {

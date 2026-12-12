@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { digestSubscriptionSchema, type DigestSubscriptionInput } from '@/lib/validation/reports';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 type Result = { error: string | null };
 
@@ -21,7 +22,7 @@ function mapError(message: string): string {
 
 export async function subscribe(input: DigestSubscriptionInput): Promise<Result> {
   const p = digestSubscriptionSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('upsert_digest_subscription', {
     p_report_key: p.data.reportKey,

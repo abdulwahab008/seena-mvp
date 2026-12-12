@@ -7,6 +7,7 @@ import { contentMatchesType } from '@/lib/uploads/sniff';
 import { unexpected } from '@/lib/observability/unexpected';
 import { invalid } from '@/lib/rpc-action';
 import type { SpecResult } from '@/components/spec-form';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type ActionState = { error: string | null; message?: string | null };
 
@@ -29,7 +30,7 @@ export async function addComplianceDocument(_prev: ActionState, formData: FormDa
     documentType: formData.get('documentType'),
     expiresOn: formData.get('expiresOn'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const file = formData.get('document');
@@ -66,7 +67,7 @@ export async function addComplianceDocument(_prev: ActionState, formData: FormDa
 // and the reminder thresholds are re-armed for the new date.
 export async function renewDocument(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const parsed = renewDocumentSchema.safeParse({ documentId: formData.get('documentId'), expiresOn: formData.get('expiresOn') });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_staff_document_expiry', { p_document_id: parsed.data.documentId, p_expires_on: parsed.data.expiresOn });
   if (error) return { error: mapError(error.message) };

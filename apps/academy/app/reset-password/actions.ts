@@ -3,6 +3,7 @@
 import { z } from 'zod';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import { passwordSchema, passwordsMatch } from '@/lib/auth/password';
+import { withFieldErrors } from '@/lib/field-errors';
 
 const ResetSchema = z.object({
   tokenHash: z.string().trim().min(1),
@@ -28,7 +29,7 @@ export async function resetPassword(_prev: ResetState, formData: FormData): Prom
     confirmPassword: formData.get('confirmPassword'),
   });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? 'Check the form and try again.', ok: false };
+    return { error: parsed.error.issues[0]?.message ?? 'Check the form and try again.', ...withFieldErrors(parsed.error), ok: false };
   }
 
   const supabase = await supabaseServer();

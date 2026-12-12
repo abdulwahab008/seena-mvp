@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type RemarkResult = { error: string | null };
 
@@ -31,7 +32,7 @@ const noteSchema = z.object({
 
 export async function submitRemark(input: unknown): Promise<RemarkResult> {
   const p = noteSchema.extend({ studentId: z.string().uuid('Choose a student.') }).safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the note.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the note.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('submit_student_remark', { p_student_id: p.data.studentId, p_body: p.data.body, p_language: p.data.language });
   return error ? { error: message(error.message) } : done();
@@ -39,7 +40,7 @@ export async function submitRemark(input: unknown): Promise<RemarkResult> {
 
 export async function editRemark(input: unknown): Promise<RemarkResult> {
   const p = noteSchema.extend({ remarkId: z.string().uuid() }).safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the note.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the note.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('edit_student_remark', { p_remark_id: p.data.remarkId, p_body: p.data.body, p_language: p.data.language });
   return error ? { error: message(error.message) } : done();
@@ -50,7 +51,7 @@ export async function decideRemark(input: unknown): Promise<RemarkResult> {
     .object({ versionId: z.string().uuid(), action: z.enum(['approved', 'rejected']), reason: z.string().trim().max(500).optional() })
     .refine((v) => v.action === 'approved' || !!v.reason, { message: 'Tell the teacher why it is sent back.' })
     .safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the reason.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the reason.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('moderate_student_remark', { p_version_id: p.data.versionId, p_action: p.data.action, p_reason: p.data.reason });
   return error ? { error: message(error.message) } : done();

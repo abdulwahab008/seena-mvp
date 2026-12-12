@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { createSessionSchema, termsSchema } from '@/lib/validation/academic-setup';
 import { supabaseServer } from '@/lib/supabase/server';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type ActionState = { error: string | null };
 
@@ -28,7 +29,7 @@ export async function createSession(campusId: string, _prev: ActionState, formDa
     startsOn: formData.get('startsOn'),
     endsOn: formData.get('endsOn'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('create_academic_session', {
@@ -92,7 +93,7 @@ export async function markCurrent(sessionId: string, confirm = false): Promise<M
 export async function saveTerms(sessionId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
   const raw = formData.get('terms');
   const parsed = termsSchema.safeParse({ terms: raw ? JSON.parse(raw as string) : [] });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_academic_terms', {

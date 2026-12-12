@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { moderationError } from '@/lib/exams/moderation-errors';
 import { moderationSchema, reverseModerationSchema, type ModerationInput, type ReverseModerationInput } from '@/lib/validation/exams';
+import { withFieldErrors } from '@/lib/field-errors';
 
 /**
  * FR-I15. mark_moderation has a SELECT policy and no write policy; marks only
@@ -17,7 +18,7 @@ export type ModerationResult = { error: string | null; affected?: number; capped
 
 export async function applyModeration(input: ModerationInput): Promise<ModerationResult> {
   const p = moderationSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('fn_apply_moderation', {
     p_exam_subject_id: p.data.examSubjectId,
@@ -33,7 +34,7 @@ export async function applyModeration(input: ModerationInput): Promise<Moderatio
 
 export async function reverseModeration(input: ReverseModerationInput): Promise<{ error: string | null; restored?: number; skipped?: number }> {
   const p = reverseModerationSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('fn_reverse_moderation', { p_moderation_id: p.data.moderationId, p_reason: p.data.reason });
   if (error) return { error: moderationError(error.message, error.details) };

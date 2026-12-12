@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import { sniffMime } from '@/lib/uploads/sniff';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 const MAX_FILES = 5;
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -27,7 +28,7 @@ export async function submitHomework(formData: FormData): Promise<SubmitResult> 
     enrolmentId: formData.get('enrolmentId'),
     text: (formData.get('text') as string | null) || undefined,
   });
-  if (!ids.success) return { error: ids.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!ids.success) return { error: ids.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(ids.error) };
   const files = formData.getAll('files').filter((f): f is File => f instanceof File && f.size > 0);
   if (files.length > MAX_FILES) return { error: 'Maximum 5 files per submission' };
 

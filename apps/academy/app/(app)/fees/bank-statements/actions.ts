@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import { parseStatement, type MappingProfile } from '@/lib/bank/parse-statement';
 import { bankMappingProfileSchema, campusBankAccountSchema, type BankMappingProfileInput, type CampusBankAccountInput } from '@/lib/validation/fees';
+import { withFieldErrors } from '@/lib/field-errors';
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const CHUNK = 500;
@@ -86,7 +87,7 @@ export async function uploadBankStatement(formData: FormData): Promise<UploadRes
 
 export async function saveMappingProfile(input: BankMappingProfileInput): Promise<{ error: string | null }> {
   const parsed = bankMappingProfileSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid profile.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid profile.', ...withFieldErrors(parsed.error) };
   const v = parsed.data;
 
   const supabase = await supabaseServer();
@@ -111,7 +112,7 @@ export async function saveMappingProfile(input: BankMappingProfileInput): Promis
 
 export async function addBankAccount(input: CampusBankAccountInput): Promise<{ error: string | null }> {
   const parsed = campusBankAccountSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the form.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the form.', ...withFieldErrors(parsed.error) };
   const v = parsed.data;
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('add_campus_bank_account', { p_campus_id: v.campusId, p_bank_name: v.bankName, p_title: v.title, p_account_no: v.accountNo });

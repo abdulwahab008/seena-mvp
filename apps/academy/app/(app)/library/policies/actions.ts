@@ -4,12 +4,13 @@ import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { libraryPolicySchema, type LibraryPolicyInput } from '@/lib/validation/library';
 import { libraryErrorMessage, pkrToPaisa } from '@/lib/library';
+import { withFieldErrors } from '@/lib/field-errors';
 
 type Result = { error: string | null };
 
 export async function savePolicy(input: LibraryPolicyInput): Promise<Result> {
   const p = libraryPolicySchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const v = p.data;
   const hasBand = !!v.bandFrom && !!v.bandTo;
   if ((!!v.bandFrom) !== (!!v.bandTo)) return { error: 'Choose both ends of the class band, or neither.' };

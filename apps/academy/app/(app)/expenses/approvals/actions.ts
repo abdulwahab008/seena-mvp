@@ -6,6 +6,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { clientIpFromHeaders } from '@/lib/request-ip';
 import { decideExpenseVoucherSchema } from '@/lib/validation/expenses';
 import { expenseError } from '@/lib/expenses/errors';
+import { withFieldErrors } from '@/lib/field-errors';
 
 /**
  * FR-L11 AC2 + AC4. decide_expense_voucher() is the only writer of an
@@ -21,7 +22,7 @@ export async function decideExpenseVoucher(formData: FormData): Promise<DecideVo
     decision: formData.get('decision'),
     reason: formData.get('reason') ?? '',
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('decide_expense_voucher', {

@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { assignSubstitutionSchema } from '@/lib/validation/academic-setup';
 import { supabaseServer } from '@/lib/supabase/server';
 import { allRows, allRowsFor } from '@/lib/supabase/all-rows';
+import { withFieldErrors } from '@/lib/field-errors';
 
 function one<T>(v: T | T[] | null): T | null {
   return Array.isArray(v) ? (v[0] ?? null) : v;
@@ -201,7 +202,7 @@ export async function assignSubstitution(input: {
   reason: string;
 }): Promise<AssignSubstitutionState> {
   const parsed = assignSubstitutionSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('create_substitution', {

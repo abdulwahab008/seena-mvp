@@ -4,10 +4,11 @@ import { revalidatePath } from 'next/cache';
 import { pfSchema } from './schema';
 import { supabaseServer } from '@/lib/supabase/server';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export async function addProvidentFund(input: unknown): Promise<{ error: string | null }> {
   const p = pfSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the percentages.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the percentages.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('add_provident_fund_components', { p_employee_pct: Number(p.data.employeePct), p_employer_pct: Number(p.data.employerPct) });
   if (error) {

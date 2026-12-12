@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { bulkFeePlanOverrideSchema, type BulkFeePlanOverrideInput } from '@/lib/validation/fees';
 import { supabaseServer } from '@/lib/supabase/server';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type BulkFeeState = { error: string | null; note?: string };
 
@@ -16,7 +17,7 @@ function feeError(message: string, fallback: string): BulkFeeState {
 
 export async function changeStudentFees(input: BulkFeePlanOverrideInput): Promise<BulkFeeState> {
   const parsed = bulkFeePlanOverrideSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('bulk_propose_fee_plan_override', {

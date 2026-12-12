@@ -5,6 +5,7 @@ import { addStaffQualificationSchema, verifyStaffQualificationSchema } from '@/l
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import { contentMatchesType } from '@/lib/uploads/sniff';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type ActionState = { error: string | null };
 
@@ -24,7 +25,7 @@ export async function addStaffQualification(_prev: ActionState, formData: FormDa
     institution: formData.get('institution'),
     yearCompleted: formData.get('yearCompleted'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const file = formData.get('document');
@@ -96,7 +97,7 @@ export async function verifyStaffQualification(_prev: ActionState, formData: For
     qualificationId: formData.get('qualificationId'),
     status: formData.get('status'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('verify_staff_qualification', {

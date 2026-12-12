@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { cloneAcademicStructureSchema } from '@/lib/validation/academic-setup';
 import { supabaseServer } from '@/lib/supabase/server';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type RolloverSummary = {
   sections: { created: number; skipped: number };
@@ -19,7 +20,7 @@ async function runClone(formData: FormData, dryRun: boolean): Promise<RolloverSt
     fromSessionId: formData.get('fromSessionId'),
     toSessionId: formData.get('toSessionId'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', summary: null, applied: false };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error), summary: null, applied: false };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('clone_academic_structure', {

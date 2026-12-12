@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { examTermError } from '@/lib/exams/errors';
 import { activateExamTermsSchema, examTermIdSchema, upsertExamTermSchema } from '@/lib/validation/exams';
+import { withFieldErrors } from '@/lib/field-errors';
 
 /**
  * FR-I01. Nothing here writes to exam_term directly: the table has a SELECT
@@ -29,7 +30,7 @@ export async function upsertExamTerm(_prev: ExamTermState, formData: FormData): 
     weightPct: formData.get('weightPct'),
     countsTowardAnnual: formData.get('countsTowardAnnual') === 'on',
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('upsert_exam_term', {
@@ -58,7 +59,7 @@ export async function activateExamTerms(_prev: ActivateState, formData: FormData
     campusId: formData.get('campusId'),
     sessionId: formData.get('sessionId'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('activate_exam_terms', {

@@ -7,6 +7,7 @@ import { passwordSchema } from '@/lib/auth/password';
 import { STAFF_ROLES } from '@/lib/staff-roles';
 import { newAccountSchema, type NewAccountInput } from './schema';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 type Result = { error: string | null };
 
@@ -22,7 +23,7 @@ function rpcError(message: string): string {
 
 export async function createAccount(input: NewAccountInput): Promise<Result> {
   const parsed = newAccountSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the form.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the form.', ...withFieldErrors(parsed.error) };
   const v = parsed.data;
   const username = v.loginType === 'username' ? v.username.toLowerCase() : null;
   const email = v.loginType === 'email' ? v.email.toLowerCase() : null;
@@ -71,7 +72,7 @@ export async function createAccount(input: NewAccountInput): Promise<Result> {
 
 export async function resetAccountPassword(userId: string, password: string): Promise<Result> {
   const parsed = z.object({ userId: z.string().uuid(), password: passwordSchema }).safeParse({ userId, password });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the password.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the password.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data: kind, error } = await supabase.rpc('user_account_kind', { p_user_id: userId });

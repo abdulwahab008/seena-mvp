@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { notifyNonSubmittersSchema, type NotifyNonSubmittersInput } from '@/lib/validation/teaching';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type NonSubmitter = { enrolmentId: string; name: string; grNumber: string; guardianName: string | null; guardianPhone: string | null; onLeave: boolean; notifiedToday: boolean };
 export type LoadResult = { error: string | null; rows: NonSubmitter[] };
@@ -30,7 +31,7 @@ export async function loadNonSubmitters(homeworkId: string): Promise<LoadResult>
 
 export async function notifyNonSubmitters(input: NotifyNonSubmittersInput): Promise<NotifyResult> {
   const p = notifyNonSubmittersSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('notify_non_submitters', { p_homework_id: p.data.homeworkId, p_enrolment_ids: p.data.enrolmentIds, p_include_on_leave: p.data.includeOnLeave });
   if (error) {

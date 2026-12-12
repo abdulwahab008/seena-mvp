@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { schemeThresholdSchema, type SchemeThresholdInput } from '@/lib/validation/fees';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 type Result = { error: string | null };
 const refreshResultSchema = z.object({ evaluated: z.number(), flipped: z.number(), tasks: z.number() });
@@ -18,7 +19,7 @@ function mapError(message: string): string {
 
 export async function setSchemeThreshold(input: SchemeThresholdInput): Promise<Result> {
   const p = schemeThresholdSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_scheme_min_attendance', { p_scheme_id: p.data.schemeId, p_min_pct: p.data.minPct ?? undefined });
   if (error) return { error: mapError(error.message) };

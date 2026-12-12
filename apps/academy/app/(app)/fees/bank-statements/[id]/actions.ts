@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { resolveBankExceptionSchema, type ResolveBankExceptionInput } from '@/lib/validation/fees';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 const idSchema = z.string().uuid();
 
@@ -29,7 +30,7 @@ export async function reconcileImport(importId: string): Promise<{ error: string
 
 export async function resolveException(importId: string, input: ResolveBankExceptionInput): Promise<{ error: string | null }> {
   const parsed = resolveBankExceptionSchema.safeParse(input);
-  if (!parsed.success || !idSchema.safeParse(importId).success) return { error: parsed.success ? 'Invalid import.' : (parsed.error.issues[0]?.message ?? 'Invalid input.') };
+  if (!parsed.success || !idSchema.safeParse(importId).success) return { error: parsed.success ? 'Invalid import.' : (parsed.error.issues[0]?.message ?? 'Invalid input.'), ...(parsed.success ? {} : withFieldErrors(parsed.error)) };
 
   const supabase = await supabaseServer();
   let challanId: string | null = null;

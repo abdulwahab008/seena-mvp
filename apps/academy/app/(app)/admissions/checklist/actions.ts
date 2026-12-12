@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { setDocumentRequirementSchema } from '@/lib/validation/admissions';
 import { supabaseServer } from '@/lib/supabase/server';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type ActionState = { error: string | null };
 
@@ -19,7 +20,7 @@ export async function setDocumentRequirement(campusId: string, _prev: ActionStat
     isMandatory: formData.get('isMandatory') === 'on',
     minCount: formData.get('minCount'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_document_requirement', {

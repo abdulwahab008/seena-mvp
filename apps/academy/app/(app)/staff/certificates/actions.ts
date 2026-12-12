@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { certificateTemplateSchema, issueCertificateSchema } from '@/lib/validation/staff';
 import { supabaseServer } from '@/lib/supabase/server';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type CertificateState = { error: string | null; message?: string | null; certificateId?: string | null; needsOverride?: boolean };
 
@@ -23,7 +24,7 @@ export async function issueCertificate(_prev: CertificateState, formData: FormDa
     certType: formData.get('certType'),
     overrideReason: (formData.get('overrideReason') as string | null)?.trim() || undefined,
   });
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('issue_staff_certificate', {
     p_staff_id: p.data.staffId,
@@ -42,7 +43,7 @@ export async function saveTemplate(_prev: CertificateState, formData: FormData):
     bodyHtml: formData.get('bodyHtml'),
     numberFormat: formData.get('numberFormat'),
   });
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('upsert_staff_certificate_template', {
     p_cert_type: p.data.certType,

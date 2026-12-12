@@ -4,10 +4,11 @@ import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { cnicExpirySchema } from './schema';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export async function setCnicExpiry(input: unknown): Promise<{ error: string | null }> {
   const p = cnicExpirySchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { data: staff } = await supabase.from('staff').select('id').eq('employee_code', p.data.employeeCode).maybeSingle();
   if (!staff) return { error: 'No staff member has that employee code.' };

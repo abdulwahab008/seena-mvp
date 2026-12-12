@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { setSiblingDiscountSchemeSchema, detectSiblingGroupsSchema } from '@/lib/validation/fees';
 import { supabaseServer } from '@/lib/supabase/server';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type ActionState = { error: string | null };
 
@@ -11,7 +12,7 @@ export async function setSiblingDiscountScheme(_prev: ActionState, formData: For
     siblingRank: formData.get('siblingRank'),
     schemeId: formData.get('schemeId'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_sibling_discount_scheme', {
@@ -46,7 +47,7 @@ export async function detectSiblingGroups(_prev: ScanState, formData: FormData):
     campusId: formData.get('campusId'),
     sessionId: formData.get('sessionId'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('detect_sibling_groups', {

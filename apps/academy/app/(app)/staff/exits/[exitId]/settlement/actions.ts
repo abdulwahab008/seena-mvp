@@ -6,6 +6,7 @@ import { settlementLineSchema } from '@/lib/validation/staff';
 import { parseRupeesToPaisa } from '@/lib/settlements/statement';
 import { supabaseServer } from '@/lib/supabase/server';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type SettlementState = { error: string | null; message?: string | null };
 
@@ -48,7 +49,7 @@ export async function addLine(_prev: SettlementState, formData: FormData): Promi
     amount: formData.get('amount'),
     sign: formData.get('sign'),
   });
-  if (!exitId.success || !p.success) return { error: p.success ? 'Invalid exit.' : (p.error.issues[0]?.message ?? 'Invalid input.') };
+  if (!exitId.success || !p.success) return { error: p.success ? 'Invalid exit.' : (p.error.issues[0]?.message ?? 'Invalid input.'), ...(p.success ? {} : withFieldErrors(p.error)) };
   const paisa = parseRupeesToPaisa(p.data.amount);
   if (paisa === null) return { error: 'Enter the amount in rupees, for example 1500 or 1500.50.' };
   const supabase = await supabaseServer();

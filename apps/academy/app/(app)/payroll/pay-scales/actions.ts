@@ -4,10 +4,11 @@ import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { payScaleSchema } from './schema';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export async function savePayScale(input: unknown): Promise<{ error: string | null }> {
   const p = payScaleSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the pay scale.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the pay scale.', ...withFieldErrors(p.error) };
   const v = p.data;
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('save_pay_scale', {

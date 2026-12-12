@@ -14,6 +14,7 @@ import {
   type ExamHallInput,
   type ExamSettingsInput,
 } from '@/lib/validation/exams';
+import { withFieldErrors } from '@/lib/field-errors';
 
 /**
  * FR-I03. Nothing here writes a table directly: datesheet, datesheet_slot and
@@ -30,7 +31,7 @@ type Result = { error: string | null };
 
 export async function createDatesheet(input: CreateDatesheetInput): Promise<Result> {
   const p = createDatesheetSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('create_datesheet', { p_campus_id: p.data.campusId, p_exam_term_id: p.data.examTermId, p_title: p.data.title });
   if (error) return { error: datesheetError(error.message, error.details) };
@@ -40,7 +41,7 @@ export async function createDatesheet(input: CreateDatesheetInput): Promise<Resu
 
 export async function saveHall(input: ExamHallInput): Promise<Result> {
   const p = examHallSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('save_exam_hall', {
     p_campus_id: p.data.campusId,
@@ -56,7 +57,7 @@ export async function saveHall(input: ExamHallInput): Promise<Result> {
 
 export async function saveSlot(input: DatesheetSlotInput): Promise<SlotResult> {
   const p = datesheetSlotSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('save_datesheet_slot', {
     p_datesheet_id: p.data.datesheetId,
@@ -104,7 +105,7 @@ export async function reopenDatesheet(datesheetId: string): Promise<Result> {
 
 export async function saveExamSettings(input: ExamSettingsInput): Promise<Result> {
   const p = examSettingsSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const { campusId, ...rest } = p.data;
   const patch: Record<string, string | number | null> = {};
   if (rest.jummahCutoff !== undefined) patch.jummah_cutoff = rest.jummahCutoff;

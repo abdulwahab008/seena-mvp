@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { setAttendancePolicySchema, setAttendanceStatusWeightSchema } from '@/lib/validation/academic-setup';
 import { supabaseServer } from '@/lib/supabase/server';
 import { schoolDays } from '@/lib/school-days';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type ActionState = { error: string | null };
 
@@ -21,7 +22,7 @@ export async function setAttendancePolicy(_prev: ActionState, formData: FormData
     lockWindowHours: formData.get('lockWindowHours'),
     minAttendancePct: formData.get('minAttendancePct') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   // Saturday follows the campus's school days, set on School timings.
@@ -58,7 +59,7 @@ export async function setAttendanceStatusWeight(_prev: ActionState, formData: Fo
     status: formData.get('status'),
     weight: formData.get('weight'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_attendance_status_weight', {

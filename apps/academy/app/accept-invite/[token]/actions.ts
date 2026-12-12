@@ -3,6 +3,7 @@
 import { z } from 'zod';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 const AcceptSchema = z.object({
   token: z.string().min(1),
@@ -38,7 +39,7 @@ export async function acceptInvite(_email: string, _prev: AcceptState, formData:
     fullName: formData.get('fullName'),
     username: formData.get('username') ?? '',
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ok: false };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error), ok: false };
   const { token, password, fullName, username } = parsed.data;
 
   const admin = supabaseServiceRole();

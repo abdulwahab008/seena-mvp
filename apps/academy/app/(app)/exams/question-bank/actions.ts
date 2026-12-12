@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { bankQuestionSchema, type BankQuestionInput } from '@/lib/validation/exams';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 const PATH = '/exams/question-bank';
 type Result = { error: string | null };
@@ -20,7 +21,7 @@ function bankError(message: string): string {
 
 export async function addBankQuestion(input: BankQuestionInput): Promise<Result> {
   const p = bankQuestionSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const v = p.data;
   const mcq = v.type === 'mcq';
   const supabase = await supabaseServer();

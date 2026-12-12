@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { invigilationError } from '@/lib/exams/invigilation-errors';
 import { invigilationDutySchema, invigilationExclusionSchema, type InvigilationDutyInput, type InvigilationExclusionInput } from '@/lib/validation/exams';
+import { withFieldErrors } from '@/lib/field-errors';
 
 /**
  * FR-I10. The roster is written only through assign_invigilation(),
@@ -34,7 +35,7 @@ export async function runAssignment(datesheetId: string): Promise<AssignResult> 
 
 export async function addDuty(input: InvigilationDutyInput): Promise<Result> {
   const p = invigilationDutySchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('add_invigilation_duty', { p_slot_id: p.data.slotId, p_staff_user_id: p.data.staffUserId });
   if (error) return { error: invigilationError(error.message) };
@@ -53,7 +54,7 @@ export async function removeDuty(dutyId: string): Promise<Result> {
 
 export async function addExclusion(input: InvigilationExclusionInput): Promise<Result> {
   const p = invigilationExclusionSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('add_invigilation_exclusion', {
     p_exam_term_id: p.data.examTermId,

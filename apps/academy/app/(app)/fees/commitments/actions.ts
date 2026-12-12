@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 function message(m: string) {
   if (m.includes('FORBIDDEN')) return 'You do not have permission to do this.';
@@ -35,7 +36,7 @@ const commitmentSchema = z.object({
 
 export async function addFeeCommitment(input: unknown): Promise<{ error: string | null }> {
   const p = commitmentSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('add_fee_commitment', {
     p_enrolment_id: p.data.enrolmentId,
@@ -81,7 +82,7 @@ const writeOffSchema = z.object({
  */
 export async function writeOffBadDebt(input: unknown): Promise<{ error: string | null; waiting?: boolean }> {
   const p = writeOffSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { data: id, error } = await supabase.rpc('write_off_bad_debt', {
     p_enrolment_id: p.data.enrolmentId,

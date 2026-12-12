@@ -19,6 +19,7 @@ import {
   type PublishPaperInput,
   type ReplaceQuestionInput,
 } from '@/lib/validation/exams';
+import { withFieldErrors } from '@/lib/field-errors';
 
 /**
  * FR-I05. A request is one RPC that writes a queued job row; the generation
@@ -29,7 +30,7 @@ type Result = { error: string | null };
 
 export async function requestPaper(input: PaperRequestFormInput): Promise<Result & { jobId?: string }> {
   const p = paperRequestSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const chapters = parseChapters(p.data.chaptersText);
   if (chapters.length === 0) return { error: 'Enter at least one chapter' };
   const supabase = await supabaseServer();
@@ -68,7 +69,7 @@ function setsError(message: string, details?: string | null): string {
 
 export async function buildSets(input: BuildSetsInput): Promise<Result & { paperIds?: string[] }> {
   const p = buildSetsSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const chapters = parseChapters(p.data.chaptersText);
   if (chapters.length === 0) return { error: 'Enter at least one chapter' };
   const supabase = await supabaseServer();
@@ -98,7 +99,7 @@ function publishError(message: string, details?: string | null): string {
 
 export async function publishPaper(input: PublishPaperInput): Promise<Result & { flagged?: number; overridden?: boolean }> {
   const p = publishPaperSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('publish_exam_paper', { p_paper_id: p.data.paperId, p_override_reason: p.data.overrideReason || undefined });
   if (error) return { error: publishError(error.message, error.details) };
@@ -110,7 +111,7 @@ export async function publishPaper(input: PublishPaperInput): Promise<Result & {
 
 export async function replaceQuestion(paperId: string, input: ReplaceQuestionInput): Promise<Result> {
   const p = replaceQuestionSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('replace_paper_question', { p_item_id: p.data.itemId, p_text: p.data.text });
   if (error) return { error: publishError(error.message) };
@@ -120,7 +121,7 @@ export async function replaceQuestion(paperId: string, input: ReplaceQuestionInp
 
 export async function saveCooldownSettings(input: CooldownSettingsInput): Promise<Result> {
   const p = cooldownSettingsSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('save_exam_settings', {
     p_campus_id: p.data.campusId,
@@ -133,7 +134,7 @@ export async function saveCooldownSettings(input: CooldownSettingsInput): Promis
 
 export async function savePattern(input: BoardPatternInput): Promise<Result> {
   const p = boardPatternSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const sections = [
     { type: 'mcq', name: 'Section A (MCQ)', count: p.data.mcqCount, marks_each: p.data.mcqMarks },
     { type: 'short', name: 'Section B (short questions)', count: p.data.shortCount, marks_each: p.data.shortMarks },

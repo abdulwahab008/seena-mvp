@@ -2,6 +2,7 @@
 
 import { dispatchAbsenteeNotificationsSchema } from '@/lib/validation/attendance';
 import { supabaseServer } from '@/lib/supabase/server';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type NotificationRow = {
   enrolmentId: string;
@@ -58,7 +59,7 @@ export async function runAbsenteeDispatch(_prev: RunDispatchState, formData: For
     date: formData.get('date'),
   });
   if (!parsed.success)
-    return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', queued: null, skippedNoContact: null, sectionsNotMarked: null };
+    return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error), queued: null, skippedNoContact: null, sectionsNotMarked: null };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('dispatch_absentee_notifications', {

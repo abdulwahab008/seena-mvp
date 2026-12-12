@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { donationSchema, donorSchema, sponsorshipSchema } from './schema';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 type Result = { error: string | null };
 const paisa = (rupees: string) => Math.round(Number(rupees) * 100);
@@ -26,7 +27,7 @@ async function done(error: { message: string } | null): Promise<Result> {
 
 export async function addDonor(input: unknown): Promise<Result> {
   const p = donorSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('save_donor', { p_name: p.data.name, p_phone: p.data.phone });
   return done(error);
@@ -34,7 +35,7 @@ export async function addDonor(input: unknown): Promise<Result> {
 
 export async function addDonation(input: unknown): Promise<Result> {
   const p = donationSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('record_donation', {
     p_donor_id: p.data.donorId, p_amount_paisa: paisa(p.data.amount), p_received_on: p.data.receivedOn,
@@ -45,7 +46,7 @@ export async function addDonation(input: unknown): Promise<Result> {
 
 export async function addSponsorship(input: unknown): Promise<Result> {
   const p = sponsorshipSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { data: student } = await supabase.from('student').select('id').eq('gr_number', p.data.grNumber).is('deleted_at', null).maybeSingle();
   if (!student) return { error: 'No student has that GR number.' };

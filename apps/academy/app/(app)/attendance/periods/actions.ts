@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { periodAttendanceSchema, type PeriodAttendanceInput } from '@/lib/validation/attendance';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 function mapError(message: string): string {
   const known: [string, string][] = [
@@ -21,7 +22,7 @@ function mapError(message: string): string {
 
 export async function savePeriodAttendance(input: PeriodAttendanceInput): Promise<{ error: string | null }> {
   const p = periodAttendanceSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('save_period_attendance', {
     p_slot_id: p.data.slotId,

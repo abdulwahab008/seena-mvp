@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { houseMoveSchema, housePointsSchema, houseSchema, type HouseInput, type HouseMoveInput, type HousePointsInput } from '@/lib/validation/students';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 type Result = { error: string | null };
 export type AutoAssignResult = Result & { summary?: { assigned: number; siblingMatch: number; balanced: number; spread: number } };
@@ -29,7 +30,7 @@ async function studentByGr(supabase: Awaited<ReturnType<typeof supabaseServer>>,
 
 export async function createHouse(campusId: string, input: HouseInput): Promise<Result> {
   const h = houseSchema.safeParse(input);
-  if (!z.string().uuid().safeParse(campusId).success || !h.success) return { error: h.success ? 'Invalid campus.' : (h.error.issues[0]?.message ?? 'Invalid input.') };
+  if (!z.string().uuid().safeParse(campusId).success || !h.success) return { error: h.success ? 'Invalid campus.' : (h.error.issues[0]?.message ?? 'Invalid input.'), ...(h.success ? {} : withFieldErrors(h.error)) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('create_house', { p_campus_id: campusId, p_name: h.data.name, p_colour_hex: h.data.colourHex, p_motto: h.data.motto || undefined });
   if (error) return { error: mapError(error.message) };
@@ -67,7 +68,7 @@ export async function autoAssign(campusId: string, sessionId: string): Promise<A
 
 export async function moveStudent(input: HouseMoveInput): Promise<Result> {
   const m = houseMoveSchema.safeParse(input);
-  if (!m.success) return { error: m.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!m.success) return { error: m.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(m.error) };
   const supabase = await supabaseServer();
   const studentId = await studentByGr(supabase, m.data.grNumber);
   if (!studentId) return { error: mapError('STUDENT_NOT_FOUND') };
@@ -79,7 +80,7 @@ export async function moveStudent(input: HouseMoveInput): Promise<Result> {
 
 export async function awardPoints(input: HousePointsInput): Promise<Result> {
   const p = housePointsSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const studentId = await studentByGr(supabase, p.data.grNumber);
   if (!studentId) return { error: mapError('STUDENT_NOT_FOUND') };

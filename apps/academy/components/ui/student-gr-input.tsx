@@ -2,6 +2,7 @@
 import { forwardRef, useCallback, useEffect, useId, useRef, useState, type ChangeEvent, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
 import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useFieldError } from './field-errors';
 import { describeStudent, grQuery, NO_LOOKUP, type GrLookup, type GrStudent } from '@/lib/students/gr-lookup';
 import { lookupStudentByGr } from '@/lib/students/gr-lookup-actions';
 
@@ -34,6 +35,8 @@ export const StudentGrInput = forwardRef<HTMLInputElement, Props>(function Stude
   const autoId = useId();
   const id = idProp ?? `gr-${autoId.replace(/:/g, '')}`;
   const testId = testIdProp ?? id;
+  // Inside a FieldErrorsScope, the message for this field's name goes under it (audit UX-08).
+  const field = useFieldError(rest.name, id);
   const whoId = `${id}-who`;
   const listId = `${id}-list`;
 
@@ -109,6 +112,7 @@ export const StudentGrInput = forwardRef<HTMLInputElement, Props>(function Stude
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     setText(e.target.value);
     setListShut(false);
+    field.clear();
     onChange?.(e);
   };
 
@@ -165,7 +169,8 @@ export const StudentGrInput = forwardRef<HTMLInputElement, Props>(function Stude
         aria-expanded={listOpen}
         aria-controls={listOpen ? listId : undefined}
         aria-activedescendant={listOpen && active >= 0 ? `${listId}-${active}` : undefined}
-        aria-describedby={[describedBy, whoId].filter(Boolean).join(' ')}
+        aria-describedby={[describedBy, whoId, field.message ? `${id}-error` : undefined].filter(Boolean).join(' ')}
+        aria-invalid={rest['aria-invalid'] ?? field.invalid}
         autoComplete={autoComplete}
         data-testid={testIdProp}
         className={cn(
@@ -217,6 +222,7 @@ export const StudentGrInput = forwardRef<HTMLInputElement, Props>(function Stude
       <p id={whoId} aria-live="polite" className="mt-1 min-h-4 text-xs">
         {line}
       </p>
+      {field.node}
     </div>
   );
 });

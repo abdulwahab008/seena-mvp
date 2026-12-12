@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 function message(m: string) {
   if (m.includes('FORBIDDEN')) return 'You cannot schedule or cancel classes for that section.';
@@ -25,7 +26,7 @@ const schema = z.object({
 
 export async function scheduleLiveClass(input: unknown): Promise<{ error: string | null }> {
   const p = schema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('schedule_live_class', {
     p_section_id: p.data.sectionId, p_subject_id: p.data.subjectId || undefined, p_title: p.data.title,

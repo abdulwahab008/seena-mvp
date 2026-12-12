@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { clearItemSchema, initiateExitSchema, waiveItemSchema } from '@/lib/validation/staff';
 import { supabaseServer } from '@/lib/supabase/server';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type ExitState = { error: string | null; message?: string | null; exitId?: string | null };
 
@@ -38,7 +39,7 @@ export async function initiateExit(_prev: ExitState, formData: FormData): Promis
     lastWorkingDate: formData.get('lastWorkingDate'),
     reason: blank(formData.get('reason')),
   });
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('initiate_staff_exit', {
     p_staff_id: p.data.staffId,
@@ -70,7 +71,7 @@ export async function clearItem(_prev: ExitState, formData: FormData): Promise<E
 
 export async function waiveItem(_prev: ExitState, formData: FormData): Promise<ExitState> {
   const p = waiveItemSchema.safeParse({ exitId: formData.get('exitId'), itemCode: formData.get('itemCode'), reason: formData.get('reason') });
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('waive_exit_item', { p_exit_id: p.data.exitId, p_item_code: p.data.itemCode, p_reason: p.data.reason });
   if (error) return { error: mapError(error.message) };

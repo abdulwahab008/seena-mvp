@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { installmentFormSchema, splitPlan } from './plan';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 function message(m: string) {
   if (m.includes('FORBIDDEN')) return 'Only the accountant, Principal or owner can set installments.';
@@ -15,7 +16,7 @@ function message(m: string) {
 
 export async function setInstallments(input: unknown): Promise<{ error: string | null; parts?: number }> {
   const p = installmentFormSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { data: challan } = await supabase.from('fee_challan').select('id, net_paisa, status').eq('challan_no', p.data.challanNo).is('deleted_at', null).maybeSingle();
   if (!challan) return { error: 'No challan has that number.' };

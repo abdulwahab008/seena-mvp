@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 function message(m: string) {
   if (m.includes('FORBIDDEN')) return 'Only the accountant and owner can post to the ledger.';
@@ -45,7 +46,7 @@ const accountSchema = z.object({
 
 export async function addAccount(input: unknown): Promise<{ error: string | null }> {
   const p = accountSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('save_gl_account', { p_code: p.data.code, p_name: p.data.name, p_type: p.data.type });
   if (error) return { error: message(error.message) };
@@ -85,7 +86,7 @@ function toPaisaLines(lines: VoucherLineInput[]) {
 
 export async function postVoucher(input: unknown): Promise<{ error: string | null }> {
   const p = voucherSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the voucher.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the voucher.', ...withFieldErrors(p.error) };
   const lines = toPaisaLines(p.data.lines);
   if (lines.some((l) => l.debit > 0 && l.credit > 0)) return { error: 'A line is either a debit or a credit, not both.' };
   const supabase = await supabaseServer();
@@ -97,7 +98,7 @@ export async function postVoucher(input: unknown): Promise<{ error: string | nul
 
 export async function reverseVoucher(entryId: string, reason: string): Promise<{ error: string | null }> {
   const p = z.object({ entryId: z.string().uuid(), reason: z.string().trim().min(1, 'Give a reason').max(300) }).safeParse({ entryId, reason });
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Give a reason.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Give a reason.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('reverse_journal_entry', { p_entry_id: p.data.entryId, p_reason: p.data.reason });
   if (error) return { error: message(error.message) };
@@ -132,7 +133,7 @@ const openingSchema = z.object({
 
 export async function postOpeningBalances(input: unknown): Promise<{ error: string | null }> {
   const p = openingSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the amounts.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the amounts.', ...withFieldErrors(p.error) };
   const lines = p.data.lines.filter((l) => l.amount > 0).map((l) => ({ account_id: l.accountId, amount: Math.round(l.amount * 100) }));
   if (lines.length === 0) return { error: 'Enter at least one balance.' };
   const supabase = await supabaseServer();
@@ -173,7 +174,7 @@ const costCenterSchema = z.object({
 
 export async function saveCostCenter(input: unknown): Promise<{ error: string | null }> {
   const p = costCenterSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('save_gl_cost_center', { p_code: p.data.code, p_name: p.data.name, p_is_active: p.data.isActive, p_id: p.data.id });
   if (error) return { error: message(error.message) };
@@ -190,7 +191,7 @@ const recurringSchema = voucherSchema.omit({ entryDate: true }).extend({
 
 export async function saveRecurringJournal(input: unknown): Promise<{ error: string | null }> {
   const p = recurringSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the voucher.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the voucher.', ...withFieldErrors(p.error) };
   const lines = toPaisaLines(p.data.lines);
   if (lines.some((l) => l.debit > 0 && l.credit > 0)) return { error: 'A line is either a debit or a credit, not both.' };
   const supabase = await supabaseServer();
@@ -233,7 +234,7 @@ const budgetSchema = z.object({
 
 export async function saveAccountBudget(input: unknown): Promise<{ error: string | null }> {
   const p = budgetSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the amounts.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the amounts.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('save_account_budget', {
     p_account_id: p.data.accountId,

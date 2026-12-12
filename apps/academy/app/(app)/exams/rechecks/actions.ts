@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 function message(m: string) {
   if (m.includes('FORBIDDEN')) return 'Only the exam controller or Principal can handle re-checks.';
@@ -25,7 +26,7 @@ const requestSchema = z.object({
 
 export async function requestRecheck(input: unknown): Promise<{ error: string | null }> {
   const p = requestSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('request_result_recheck', {
     p_exam_term_id: p.data.termId, p_enrolment_id: p.data.enrolmentId, p_subject_id: p.data.subjectId,
@@ -40,7 +41,7 @@ const decideSchema = z.object({ id: z.string().uuid(), changed: z.boolean(), mar
 
 export async function decideRecheck(input: unknown): Promise<{ error: string | null }> {
   const p = decideSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the outcome.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the outcome.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('decide_result_recheck', {
     p_id: p.data.id, p_changed: p.data.changed, p_marks_after: p.data.changed ? (p.data.marksAfter ?? undefined) : undefined, p_note: p.data.note,

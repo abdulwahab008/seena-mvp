@@ -4,6 +4,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { markApprovalError } from '@/lib/exams/errors';
 import type { MarkApprovalQueue } from '@/lib/exams/mark-query';
 import { approveMarksSchema } from '@/lib/validation/exams';
+import { withFieldErrors } from '@/lib/field-errors';
 
 /**
  * FR-I16. Two calls, and the split is the requirement's:
@@ -36,7 +37,7 @@ export async function readApprovalQueue(examTermId: string, sectionId: string): 
 
 export async function approveMarks(input: unknown): Promise<ApproveMarksState> {
   const parsed = approveMarksSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('fn_approve_marks', {

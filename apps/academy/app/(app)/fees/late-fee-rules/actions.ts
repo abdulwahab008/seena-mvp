@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { createLateFeeRuleSchema, previewLateFeeSchema } from '@/lib/validation/fees';
 import { supabaseServer } from '@/lib/supabase/server';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type ActionState = { error: string | null };
 
@@ -16,7 +17,7 @@ export async function createLateFeeRule(_prev: ActionState, formData: FormData):
     percentage: formData.get('percentage') || undefined,
     capRupees: formData.get('capRupees') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('create_late_fee_rule', {
@@ -46,7 +47,7 @@ export async function previewLateFee(_prev: PreviewState, formData: FormData): P
     challanId: formData.get('challanId'),
     asOf: formData.get('asOf'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('compute_late_fee', {

@@ -3,6 +3,7 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type R
 import { Check, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { findOptions } from '@/lib/select-finder';
+import { useFieldError } from './field-errors';
 
 export type PickerOption = {
   value: string;
@@ -57,6 +58,8 @@ export function PersonPicker({
   'data-testid'?: string;
 }) {
   const listId = useId();
+  // Inside a FieldErrorsScope, the message for this field's name goes under it (audit UX-08).
+  const field = useFieldError(name, id);
   const wrapper = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const search = useRef<HTMLInputElement>(null);
@@ -82,6 +85,7 @@ export function PersonPicker({
   };
   const choose = (option: PickerOption | undefined) => {
     if (!option || option.disabled) return;
+    field.clear();
     onValueChange(option.value);
     close(true);
   };
@@ -145,13 +149,15 @@ export function PersonPicker({
     <div ref={wrapper} className={cn('relative', className)}>
       <button
         ref={button}
-        id={id}
+        id={field.id}
         type="button"
         role="combobox"
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
         aria-label={ariaLabel}
+        aria-invalid={field.invalid}
+        aria-describedby={field.describedBy()}
         data-testid={testId}
         data-value={value ?? ''}
         disabled={disabled}
@@ -163,6 +169,7 @@ export function PersonPicker({
         <ChevronDown className="h-4 w-4 shrink-0 opacity-50" aria-hidden />
       </button>
       {name !== undefined && <input type="hidden" name={name} value={value ?? ''} />}
+      {field.node}
       {open && (
         <div className="absolute left-0 top-full z-50 mt-1 w-full min-w-[16rem] rounded-md border bg-card text-card-foreground shadow-md">
           <div className="border-b p-1.5">
