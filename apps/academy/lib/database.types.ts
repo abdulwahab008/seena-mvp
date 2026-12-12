@@ -10938,6 +10938,63 @@ export type Database = {
           },
         ]
       }
+      data_export_file_part: {
+        Row: {
+          bytes: number
+          checksum_sha256: string
+          created_at: string
+          file_count: number
+          files: Json
+          first_key: string
+          last_key: string
+          part: number
+          request_id: string
+          storage_path: string | null
+          tenant_id: string
+        }
+        Insert: {
+          bytes: number
+          checksum_sha256: string
+          created_at?: string
+          file_count: number
+          files?: Json
+          first_key: string
+          last_key: string
+          part: number
+          request_id: string
+          storage_path?: string | null
+          tenant_id: string
+        }
+        Update: {
+          bytes?: number
+          checksum_sha256?: string
+          created_at?: string
+          file_count?: number
+          files?: Json
+          first_key?: string
+          last_key?: string
+          part?: number
+          request_id?: string
+          storage_path?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'data_export_file_part_request_id_fkey'
+            columns: ['request_id']
+            isOneToOne: false
+            referencedRelation: 'data_export_request'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'data_export_file_part_tenant_id_fkey'
+            columns: ['tenant_id']
+            isOneToOne: false
+            referencedRelation: 'tenant'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       data_export_request: {
         Row: {
           attempts: number
@@ -39688,6 +39745,21 @@ export type Database = {
           },
         ]
       }
+      tenant_export_bucket_exclusion: {
+        Row: {
+          bucket: string
+          reason: string
+        }
+        Insert: {
+          bucket: string
+          reason: string
+        }
+        Update: {
+          bucket?: string
+          reason?: string
+        }
+        Relationships: []
+      }
       tenant_export_exclusion: {
         Row: {
           reason: string
@@ -39702,6 +39774,38 @@ export type Database = {
           source_table?: string
         }
         Relationships: []
+      }
+      tenant_export_file_source: {
+        Row: {
+          bucket: string
+          id: number
+          path_check: string | null
+          path_expr: string
+          table_key: string
+        }
+        Insert: {
+          bucket: string
+          id?: never
+          path_check?: string | null
+          path_expr: string
+          table_key: string
+        }
+        Update: {
+          bucket?: string
+          id?: never
+          path_check?: string | null
+          path_expr?: string
+          table_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'tenant_export_file_source_table_key_fkey'
+            columns: ['table_key']
+            isOneToOne: false
+            referencedRelation: 'tenant_export_source'
+            referencedColumns: ['table_key']
+          },
+        ]
       }
       tenant_export_source: {
         Row: {
@@ -53852,6 +53956,10 @@ export type Database = {
         }[]
       }
       get_tenant_export_download: { Args: { p_id: string }; Returns: string }
+      get_tenant_export_part_download: {
+        Args: { p_id: string; p_part: number }
+        Returns: string
+      }
       global_search: {
         Args: { p_limit?: number; p_q: string }
         Returns: {
@@ -54498,6 +54606,10 @@ export type Database = {
       mark_staff_attendance_bulk: {
         Args: { p_campus_id: string; p_date: string; p_rows: Json }
         Returns: Json
+      }
+      mark_tenant_export_part_purged: {
+        Args: { p_part: number; p_request_id: string }
+        Returns: undefined
       }
       mark_tenant_export_purged: {
         Args: { p_request_id: string }
@@ -55252,6 +55364,20 @@ export type Database = {
           p_student_id: string
         }
         Returns: string
+      }
+      record_tenant_export_part: {
+        Args: {
+          p_bytes: number
+          p_checksum: string
+          p_file_count: number
+          p_files: Json
+          p_first_key: string
+          p_last_key: string
+          p_part: number
+          p_request_id: string
+          p_storage_path: string
+        }
+        Returns: undefined
       }
       refresh_agg_campus_day: {
         Args: { p_from: string; p_tenant_id?: string; p_to: string }
@@ -57404,6 +57530,10 @@ export type Database = {
           weekday: number
         }[]
       }
+      tenant_export_files: {
+        Args: { p_after?: string; p_limit: number; p_request_id: string }
+        Returns: Json
+      }
       tenant_export_nonempty: {
         Args: { p_request_id: string }
         Returns: string[]
@@ -57416,6 +57546,14 @@ export type Database = {
           p_table_key: string
         }
         Returns: Json
+      }
+      tenant_export_parts_to_purge: {
+        Args: { p_limit?: number }
+        Returns: {
+          part: number
+          request_id: string
+          storage_path: string
+        }[]
       }
       tenant_export_rows: {
         Args: {
@@ -57983,6 +58121,10 @@ export type Database = {
           p_reason?: string
         }
         Returns: Json
+      }
+      yield_tenant_export: {
+        Args: { p_request_id: string }
+        Returns: undefined
       }
     }
     Enums: {

@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { RequestExportButton } from './request-button';
 import { formatDateTimePk } from '@/lib/dates';
 import { LatestOnly } from '@/components/ui/list-controls';
+import { readableBytes } from '@/lib/tenant-export/archive';
 
 export const metadata = { title: 'Export school data' };
 
@@ -20,6 +21,17 @@ export default async function DataExportPage() {
     ? await supabase.from('data_export_request').select('id, status, bytes, checksum_sha256, row_counts, expires_at, created_at, completed_at, error').order('created_at', { ascending: false }).limit(20)
     : { data: [] };
   const busy = (requests ?? []).some((r) => r.status === 'queued' || r.status === 'running');
+  // Audit HR-16: the uploaded files come in parts beside the records archive, each its own download.
+  const { data: partRows } = (requests ?? []).length
+    ? await supabase
+        .from('data_export_file_part')
+        .select('request_id, part, file_count, bytes')
+        .in('request_id', (requests ?? []).map((r) => r.id))
+        .not('storage_path', 'is', null)
+        .order('part')
+    : { data: [] };
+  const partsByRequest = new Map<string, { part: number; file_count: number; bytes: number }[]>();
+  for (const p of partRows ?? []) partsByRequest.set(p.request_id, [...(partsByRequest.get(p.request_id) ?? []), p]);
   const now = Date.now();
 
   return (
@@ -27,7 +39,7 @@ export default async function DataExportPage() {
       <div>
         <h1 className="text-2xl font-semibold">Export school data</h1>
         <p className="text-sm text-muted-foreground">
-          One ZIP file with all of the school&apos;s records. Your records are yours: no lock-in.
+          A ZIP file with all of the school&apos;s records, and its uploaded files beside it. Your records are yours: no lock-in.
         </p>
       </div>
 
@@ -55,10 +67,14 @@ export default async function DataExportPage() {
                   <li>
                     <span className="text-foreground">README.txt</span>: how the files fit together, and the list of what is left out and why.
                   </li>
+                  <li>
+                    <span className="text-foreground">Uploaded files</span>: photographs, scanned documents and the PDFs the system made (certificates, report cards, payslips), in separate ZIP files
+                    of about 200 MB each, downloaded from here. The records say which file is whose.
+                  </li>
                 </ul>
                 <p>
-                  Not in the file: uploaded photographs, scanned documents and generated PDFs (their records are, the files are not), sign-in details and keys, and the audit trail, which has its own export. The
-                  archive cannot be loaded back in from this screen.
+                  Not in the file: passwords and keys (the sign-in email or phone of each user is in, so their sign-ins can be made again); the audit trail, which has its own export; and files made by
+                  exports and imports, which can be made again. Loading an archive back into a database is done by technical support with the restore script, not from this screen.
                 </p>
                 <p>It holds personal data, including medical notes, identity numbers, salaries and bank details. Keep it safe.</p>
               </div>
@@ -90,6 +106,16 @@ export default async function DataExportPage() {
                         )}
                       </span>
                     </div>
+                    {live && (partsByRequest.get(r.id) ?? []).length > 0 && (
+                      <p className="flex flex-wrap gap-x-3 text-xs" data-testid="tenant-export-parts">
+                        <span className="text-muted-foreground">Uploaded files:</span>
+                        {(partsByRequest.get(r.id) ?? []).map((p) => (
+                          <a key={p.part} className="underline-offset-2 hover:underline" href={`/api/tenant-exports/${r.id}/download?part=${p.part}`} data-testid="tenant-export-part">
+                            Part {p.part} ({p.file_count.toLocaleString('en-PK')} {p.file_count === 1 ? 'file' : 'files'}, {readableBytes(Number(p.bytes))})
+                          </a>
+                        ))}
+                      </p>
+                    )}
                     {r.status === 'done' && (
                       <p className="text-xs text-muted-foreground">
                         {total?.toLocaleString('en-PK')} records in {counts.length} files · {r.bytes ? `${(Number(r.bytes) / 1024).toFixed(0)} KB` : ''} · SHA-256 {r.checksum_sha256?.slice(0, 16)}…
