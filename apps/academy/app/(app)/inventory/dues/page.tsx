@@ -66,7 +66,7 @@ export default async function ShopDuesPage() {
               <TableHead>Date</TableHead>
               <TableHead>Student</TableHead>
               <TableHead>Class</TableHead>
-              <TableHead className="text-right">Amount</TableHead>
+              <TableHead className="text-end">Amount</TableHead>
               <TableHead>Challan</TableHead>
             </TableRow>
           </TableHeader>
@@ -86,7 +86,7 @@ export default async function ShopDuesPage() {
                   <span className="text-muted-foreground">({s.student_gr})</span>
                 </TableCell>
                 <TableCell>{s.class_name ?? ''}</TableCell>
-                <TableCell className="tabular text-right">{pkr(s.total)}</TableCell>
+                <TableCell className="tabular text-end">{pkr(s.total)}</TableCell>
                 <TableCell>
                   {s.challanNo ? (
                     <span className="flex items-center gap-2">

@@ -7,8 +7,9 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { summaryLine, type MasterySheet } from '@/lib/exams/mastery';
 import { getLang } from '@/lib/i18n/server';
 import { t } from '@/lib/i18n/messages';
+import { portalTitle } from '@/lib/portal/page-title';
 
-export const metadata = { title: 'Topic mastery' };
+export const generateMetadata = portalTitle('mastery.title');
 
 /**
  * FR-J07 for parents: their own child's chapters, weakest first. The RPC checks

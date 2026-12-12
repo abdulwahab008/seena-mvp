@@ -72,7 +72,7 @@ export function ClearanceChecker({ staff }: { staff: { id: string; label: string
       {result && !result.error && !result.cleared && (
         <div className="text-sm" data-testid="clearance-blocked">
           <p className="font-medium text-destructive">Blocked: {result.assets?.length} asset(s) still with this person.</p>
-          <ul className="list-disc pl-5">
+          <ul className="list-disc ps-5">
             {result.assets?.map((a) => (
               <li key={a.tag_no}>
                 {a.tag_no} · {a.name}

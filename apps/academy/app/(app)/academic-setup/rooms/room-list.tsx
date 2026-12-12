@@ -185,12 +185,12 @@ export function RoomList({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         {/* Search */}
         <div className="relative flex-1 max-w-sm">
-          <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Search className="absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input aria-label="Search rooms"
             placeholder="Search by code, name, block..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="h-9 pl-9 text-xs"
+            className="h-9 ps-9 text-xs"
           />
         </div>
 
@@ -218,7 +218,7 @@ export function RoomList({
           ))}
 
           {/* Status filter toggle */}
-          <div className="ml-auto flex items-center rounded-lg border border-border/70 p-0.5 bg-muted/30">
+          <div className="ms-auto flex items-center rounded-lg border border-border/70 p-0.5 bg-muted/30">
             <button
               onClick={() => setStatusFilter('ALL')}
               className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors ${

@@ -429,7 +429,7 @@ export function RegisterForm({
                   <span>
                     {s.name} <span className="text-muted-foreground">({s.grNumber})</span>
                     {s.onLeave && (
-                      <span className="ml-2 rounded bg-info-muted px-1.5 py-0.5 text-xs text-info" data-testid={`register-on-leave-${s.enrolmentId}`}>
+                      <span className="ms-2 rounded bg-info-muted px-1.5 py-0.5 text-xs text-info" data-testid={`register-on-leave-${s.enrolmentId}`}>
                         On approved leave
                       </span>
                     )}

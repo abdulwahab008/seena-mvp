@@ -146,7 +146,7 @@ export function UserList({
             <TableHead>Campus</TableHead>
             <TableHead>Last sign-in</TableHead>
             <TableHead>Status</TableHead>
-            <TableHead className="text-right">Actions</TableHead>
+            <TableHead className="text-end">Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -165,7 +165,7 @@ export function UserList({
                     <Badge variant="info" className="ms-1" data-testid="account-two-step">Two-step</Badge>
                   )}
                 </TableCell>
-                <TableCell className="text-right">
+                <TableCell className="text-end">
                   {!self && (
                     <div className="flex justify-end gap-1">
                       <Button variant="outline" size="sm" onClick={() => setResetting(a)}>Reset password</Button>

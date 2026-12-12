@@ -349,7 +349,7 @@ export function LeaveDashboard({
               <Icon className={cn('h-4 w-4', isActive ? 'text-primary' : 'text-muted-foreground')} />
               <span>{t.label}</span>
               {t.badge !== null && t.badge !== undefined && (
-                <Badge variant={t.badgeVariant ?? 'default'} className="ml-1 text-[11px] py-0 px-1.5">
+                <Badge variant={t.badgeVariant ?? 'default'} className="ms-1 text-[11px] py-0 px-1.5">
                   {t.badge}
                 </Badge>
               )}
@@ -398,12 +398,12 @@ export function LeaveDashboard({
                   <input type="hidden" name="tab" value="roster" />
                   {roster.status !== 'all' && <input type="hidden" name="rstatus" value={roster.status} />}
                   <div className="relative w-full sm:w-64">
-                    <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+                    <Search className="absolute start-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
                     <Input aria-label="Search staff name or code"
                       name="rq"
                       placeholder="Search staff name or code…"
                       defaultValue={roster.q}
-                      className="pl-8 h-8 text-xs bg-background"
+                      className="ps-8 h-8 text-xs bg-background"
                     />
                   </div>
                   <Button type="submit" size="sm" variant="outline" className="h-8 text-xs">
@@ -448,7 +448,7 @@ export function LeaveDashboard({
                       <TableHead>Pay Type</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead>Reason</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
+                      <TableHead className="text-end">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -492,7 +492,7 @@ export function LeaveDashboard({
                         <TableCell className="text-xs text-muted-foreground max-w-xs truncate">
                           {row.reason || '—'}
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-end">
                           {row.status === 'approved' && (
                             <Button
                               type="button"
@@ -625,7 +625,7 @@ export function LeaveDashboard({
                     <TableHead>Remuneration</TableHead>
                     <TableHead>Doc Rule</TableHead>
                     <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableHead className="text-end">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -665,7 +665,7 @@ export function LeaveDashboard({
                           {p.is_active ? 'Active' : 'Disabled'}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="text-end">
                         {isApprover && (
                           <div className="flex items-center justify-end gap-1.5">
                             <Button

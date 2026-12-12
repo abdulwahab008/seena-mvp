@@ -406,12 +406,12 @@ export function IssueTransferCertificate({
                     <TableCell className="font-mono">{r.serial_no}</TableCell>
                     <TableCell>
                       {r.student?.name_en}
-                      <span className="ml-2 text-xs text-muted-foreground">{r.student?.gr_number}</span>
+                      <span className="ms-2 text-xs text-muted-foreground">{r.student?.gr_number}</span>
                     </TableCell>
                     <TableCell>{formatDatePk(r.issued_at)}</TableCell>
                     <TableCell data-testid={`cert-issue-status-${r.serial_no}`}>
                       {r.status}
-                      {r.revoke_reason && <span className="ml-2 text-xs text-muted-foreground">{r.revoke_reason}</span>}
+                      {r.revoke_reason && <span className="ms-2 text-xs text-muted-foreground">{r.revoke_reason}</span>}
                     </TableCell>
                     <TableCell>
                       {r.downloadUrl ? (

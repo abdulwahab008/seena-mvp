@@ -99,10 +99,10 @@ export default async function HifzProgressPage({ searchParams }: { searchParams:
               <TableHead>Halqa</TableHead>
               <TableHead>Lesson</TableHead>
               <TableHead>Portion</TableHead>
-              <TableHead className="text-right">Lines</TableHead>
+              <TableHead className="text-end">Lines</TableHead>
               <TableHead>Grade</TableHead>
-              <TableHead className="text-right">Mistakes</TableHead>
-              <TableHead className="text-right">Tajweed</TableHead>
+              <TableHead className="text-end">Mistakes</TableHead>
+              <TableHead className="text-end">Tajweed</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -123,10 +123,10 @@ export default async function HifzProgressPage({ searchParams }: { searchParams:
                   <TableCell>{one(l.halqa)?.name ?? ''}</TableCell>
                   <TableCell>{TYPES[l.lesson_type as keyof typeof TYPES] ?? l.lesson_type}</TableCell>
                   <TableCell>{[paras, l.portion].filter(Boolean).join(', ')}</TableCell>
-                  <TableCell className="tabular text-right">{l.lines ?? ''}</TableCell>
+                  <TableCell className="tabular text-end">{l.lines ?? ''}</TableCell>
                   <TableCell className="capitalize">{l.grade ?? ''}</TableCell>
-                  <TableCell className="tabular text-right">{l.mistakes}</TableCell>
-                  <TableCell className="tabular text-right">{l.tajweed_mistakes}</TableCell>
+                  <TableCell className="tabular text-end">{l.mistakes}</TableCell>
+                  <TableCell className="tabular text-end">{l.tajweed_mistakes}</TableCell>
                 </TableRow>
               );
             })}

@@ -48,7 +48,7 @@ export default async function RouteSheetPage({ params }: { params: Promise<{ rou
       </header>
       <table className="w-full border-collapse text-sm [&_td]:px-2 [&_td]:py-1 [&_th]:px-2 [&_th]:py-1">
         <thead>
-          <tr className="border-b text-left">
+          <tr className="border-b text-start">
             <th scope="col" className="py-1">#</th>
             <th scope="col">Stop</th>
             <th scope="col">Pickup</th>

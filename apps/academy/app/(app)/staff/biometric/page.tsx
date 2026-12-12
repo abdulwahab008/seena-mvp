@@ -181,7 +181,7 @@ export default async function BiometricPage({ searchParams }: { searchParams: Pr
                   <TableRow>
                     <TableHead>Staff</TableHead>
                     <TableHead>Machine</TableHead>
-                    <TableHead className="text-right">Number</TableHead>
+                    <TableHead className="text-end">Number</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -189,7 +189,7 @@ export default async function BiometricPage({ searchParams }: { searchParams: Pr
                     <TableRow key={`${m.device_id}-${m.staff_device_code}`}>
                       <TableCell>{staffName.get(m.staff_id) ?? 'Former staff'}</TableCell>
                       <TableCell className="text-muted-foreground">{serialOf.get(m.device_id)}</TableCell>
-                      <TableCell className="text-right tabular-nums">{m.staff_device_code}</TableCell>
+                      <TableCell className="text-end tabular-nums">{m.staff_device_code}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

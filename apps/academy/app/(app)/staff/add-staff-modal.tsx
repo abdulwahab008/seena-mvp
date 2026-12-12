@@ -325,13 +325,13 @@ export function AddStaffModal({
                       data-testid="staff-gender-select"
                       value={gender}
                       onChange={(e) => setGender(e.target.value as 'male' | 'female' | 'other')}
-                      className="flex h-10 w-full appearance-none items-center justify-between rounded-md border border-input bg-background px-3 py-2 pr-8 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+                      className="flex h-10 w-full appearance-none items-center justify-between rounded-md border border-input bg-background px-3 py-2 pe-8 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
                     >
                       <option value="male">Male</option>
                       <option value="female">Female</option>
                       <option value="other">Other</option>
                     </select>
-                    <ChevronDown className="pointer-events-none absolute right-3 top-3 h-4 w-4 opacity-50" />
+                    <ChevronDown className="pointer-events-none absolute end-3 top-3 h-4 w-4 opacity-50" />
                   </div>
                 </div>
 
@@ -343,12 +343,12 @@ export function AddStaffModal({
                       data-testid="staff-id-doc-type-select"
                       value={idDocType}
                       onChange={(e) => setIdDocType(e.target.value as 'cnic' | 'passport')}
-                      className="flex h-10 w-full appearance-none items-center justify-between rounded-md border border-input bg-background px-3 py-2 pr-8 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+                      className="flex h-10 w-full appearance-none items-center justify-between rounded-md border border-input bg-background px-3 py-2 pe-8 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
                     >
                       <option value="cnic">CNIC</option>
                       <option value="passport">Passport</option>
                     </select>
-                    <ChevronDown className="pointer-events-none absolute right-3 top-3 h-4 w-4 opacity-50" />
+                    <ChevronDown className="pointer-events-none absolute end-3 top-3 h-4 w-4 opacity-50" />
                   </div>
                 </div>
 
@@ -439,7 +439,7 @@ export function AddStaffModal({
                       data-testid="staff-role-select"
                       value={role}
                       onChange={(e) => setRole(e.target.value)}
-                      className="flex h-10 w-full appearance-none items-center justify-between rounded-md border border-input bg-background px-3 py-2 pr-8 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+                      className="flex h-10 w-full appearance-none items-center justify-between rounded-md border border-input bg-background px-3 py-2 pe-8 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
                     >
                       {roleOptions.map((opt) => (
                         <option key={opt.value} value={opt.value}>
@@ -447,7 +447,7 @@ export function AddStaffModal({
                         </option>
                       ))}
                     </select>
-                    <ChevronDown className="pointer-events-none absolute right-3 top-3 h-4 w-4 opacity-50" />
+                    <ChevronDown className="pointer-events-none absolute end-3 top-3 h-4 w-4 opacity-50" />
                   </div>
                 </div>
 
@@ -459,13 +459,13 @@ export function AddStaffModal({
                       data-testid="staff-contract-type-select"
                       value={contractType}
                       onChange={(e) => setContractType(e.target.value as 'permanent' | 'contractual' | 'visiting')}
-                      className="flex h-10 w-full appearance-none items-center justify-between rounded-md border border-input bg-background px-3 py-2 pr-8 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+                      className="flex h-10 w-full appearance-none items-center justify-between rounded-md border border-input bg-background px-3 py-2 pe-8 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
                     >
                       <option value="permanent">Permanent</option>
                       <option value="contractual">Contract</option>
                       <option value="visiting">Visiting / Part-time</option>
                     </select>
-                    <ChevronDown className="pointer-events-none absolute right-3 top-3 h-4 w-4 opacity-50" />
+                    <ChevronDown className="pointer-events-none absolute end-3 top-3 h-4 w-4 opacity-50" />
                   </div>
                 </div>
               </div>
@@ -478,7 +478,7 @@ export function AddStaffModal({
                     data-testid="staff-department-select"
                     value={departmentId}
                     onChange={(e) => setDepartmentId(e.target.value)}
-                    className="flex h-10 w-full appearance-none items-center justify-between rounded-md border border-input bg-background px-3 py-2 pr-8 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+                    className="flex h-10 w-full appearance-none items-center justify-between rounded-md border border-input bg-background px-3 py-2 pe-8 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
                   >
                     <option value="">-- Choose a department --</option>
                     <option value="none">-- None (office staff) --</option>
@@ -488,7 +488,7 @@ export function AddStaffModal({
                       </option>
                     ))}
                   </select>
-                  <ChevronDown className="pointer-events-none absolute right-3 top-3 h-4 w-4 opacity-50" />
+                  <ChevronDown className="pointer-events-none absolute end-3 top-3 h-4 w-4 opacity-50" />
                 </div>
               </div>
 
@@ -566,7 +566,7 @@ export function AddStaffModal({
             >
               <summary className="cursor-pointer text-sm font-medium" data-testid="staff-more-details-toggle">
                 More details (optional)
-                <span className="ml-1 font-normal text-muted-foreground">another name, a second phone, home address, emergency contact</span>
+                <span className="ms-1 font-normal text-muted-foreground">another name, a second phone, home address, emergency contact</span>
               </summary>
               <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">

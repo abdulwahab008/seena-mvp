@@ -3,10 +3,14 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { Award, CheckCircle2, XCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { getLang } from '@/lib/i18n/server';
+import { t } from '@/lib/i18n/messages';
+import { portalTitle } from '@/lib/portal/page-title';
 
-export const metadata = { title: 'Results' };
+export const generateMetadata = portalTitle('nav.results');
 
 export default async function StudentResultsPage() {
+  const lang = await getLang();
   const supabase = await supabaseServer();
 
   // Query own subject results (RLS enforces student self scope and checks fn_result_withheld)
@@ -48,23 +52,21 @@ export default async function StudentResultsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold tracking-tight">Academic Results</h2>
-        <p className="text-sm text-muted-foreground">
-          Subject-wise marks and evaluation reports for your examinations.
-        </p>
+        <h2 className="text-xl font-bold tracking-tight">{t(lang, 'student.results.title')}</h2>
+        <p className="text-sm text-muted-foreground">{t(lang, 'student.results.intro')}</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {results.length > 0 && (
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-xs font-medium text-muted-foreground">Overall Score</CardTitle>
+              <CardTitle className="text-xs font-medium text-muted-foreground">{t(lang, 'student.results.overall')}</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">
                 {totalObtained} <span className="text-sm font-normal text-muted-foreground">/ {totalMax}</span>
               </div>
-              <p className="text-xs text-muted-foreground mt-1">Aggregate: {overallPercentage}%</p>
+              <p className="text-xs text-muted-foreground mt-1">{t(lang, 'student.results.aggregate', { pct: String(overallPercentage) })}</p>
             </CardContent>
           </Card>
         )}
@@ -73,7 +75,7 @@ export default async function StudentResultsPage() {
         {latestPosition && latestPosition.is_ranked && latestPosition.rank_in_section && (
           <Card className="border-primary/20 bg-primary/5">
             <CardHeader className="pb-2">
-              <CardTitle className="text-xs font-medium text-primary">Class Rank</CardTitle>
+              <CardTitle className="text-xs font-medium text-primary">{t(lang, 'student.results.rank')}</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-primary">
@@ -83,7 +85,9 @@ export default async function StudentResultsPage() {
                 ) : null}
               </div>
               <p className="text-xs text-muted-foreground mt-1">
-                Section Rank · Term: {(Array.isArray(latestPosition.exam_term) ? latestPosition.exam_term[0] : latestPosition.exam_term)?.name ?? 'Current'}
+                {t(lang, 'student.results.rankTerm', {
+                  term: (Array.isArray(latestPosition.exam_term) ? latestPosition.exam_term[0] : latestPosition.exam_term)?.name ?? t(lang, 'student.results.currentTerm'),
+                })}
               </p>
             </CardContent>
           </Card>
@@ -93,20 +97,20 @@ export default async function StudentResultsPage() {
       {results.length === 0 ? (
         <div className="rounded-lg border bg-card p-12 text-center text-muted-foreground">
           <Award className="mx-auto h-10 w-10 mb-3 opacity-40" />
-          <p className="font-medium">No results published yet.</p>
-          <p className="text-xs mt-1">Term marks will be displayed here once officially declared.</p>
+          <p className="font-medium">{t(lang, 'student.results.none')}</p>
+          <p className="text-xs mt-1">{t(lang, 'student.results.noneHint')}</p>
         </div>
       ) : (
         <div className="overflow-hidden rounded-lg border bg-card shadow-sm">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Term</TableHead>
-                <TableHead>Subject</TableHead>
-                <TableHead className="text-center">Marks Obtained</TableHead>
-                <TableHead className="text-center">Max Marks</TableHead>
-                <TableHead className="text-center">Percentage</TableHead>
-                <TableHead className="text-center">Status</TableHead>
+                <TableHead>{t(lang, 'student.results.col.term')}</TableHead>
+                <TableHead>{t(lang, 'results.col.subject')}</TableHead>
+                <TableHead className="text-center">{t(lang, 'student.results.col.obtained')}</TableHead>
+                <TableHead className="text-center">{t(lang, 'student.results.col.max')}</TableHead>
+                <TableHead className="text-center">{t(lang, 'student.results.col.pct')}</TableHead>
+                <TableHead className="text-center">{t(lang, 'student.results.col.status')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -124,11 +128,11 @@ export default async function StudentResultsPage() {
                     <TableCell className="text-center">
                       {r.is_pass ? (
                         <Badge variant="outline" className="border-success/30 text-success bg-success-muted ">
-                          <CheckCircle2 className="mr-1 h-3 w-3" /> Pass
+                          <CheckCircle2 className="me-1 h-3 w-3" /> {t(lang, 'student.results.pass')}
                         </Badge>
                       ) : (
                         <Badge variant="destructive">
-                          <XCircle className="mr-1 h-3 w-3" /> Fail
+                          <XCircle className="me-1 h-3 w-3" /> {t(lang, 'student.results.fail')}
                         </Badge>
                       )}
                     </TableCell>

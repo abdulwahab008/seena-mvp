@@ -179,7 +179,7 @@ export function SubjectSetup({
                     data-testid={`exam-subject-total-${row.subjectName}`}>
                     {row.totalMaxMarks}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-end">
                     {canWrite && (
                       <Button
                         variant="ghost"
@@ -356,7 +356,7 @@ export function SubjectSetup({
                 {PASS_EXCEEDS_MAX}
               </p>
             )}
-            <Button className="ml-auto" disabled={pending} data-testid="save-exam-subject" onClick={onSave}>
+            <Button className="ms-auto" disabled={pending} data-testid="save-exam-subject" onClick={onSave}>
               {pending ? 'Saving…' : 'Save exam setup'}
             </Button>
           </div>

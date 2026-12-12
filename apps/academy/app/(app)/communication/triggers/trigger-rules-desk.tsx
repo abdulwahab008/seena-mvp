@@ -169,7 +169,7 @@ export function TriggerRulesDesk({ initialData }: Props) {
       {toastMessage && (
         <div
           role="status"
-          className={`fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-xl border px-4 py-3 shadow-lg transition-all ${
+          className={`fixed bottom-6 end-6 z-50 flex items-center gap-3 rounded-xl border px-4 py-3 shadow-lg transition-all ${
             toastMessage.type === 'success'
               ? 'border-success/30 bg-success/90 text-success'
               : 'border-destructive/30 bg-destructive/90 text-destructive'
@@ -355,7 +355,7 @@ export function TriggerRulesDesk({ initialData }: Props) {
                   <TableHead>Channel</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Last Evaluated</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead className="text-end">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -420,7 +420,7 @@ export function TriggerRulesDesk({ initialData }: Props) {
                             ? formatTimePk(rule.last_evaluated_at)
                             : '—'}
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-end">
                           <button
                             type="button"
                             onClick={() => handleDelete(rule.id)}

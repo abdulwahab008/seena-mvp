@@ -137,7 +137,7 @@ export function SameSectionsModal({
                 <label key={c.id} className="flex items-center gap-2 rounded px-1 py-0.5 hover:bg-muted">
                   <input type="checkbox" value={c.id} {...register('classLevelIds')} />
                   <span className="truncate">{c.name_en}</span>
-                  {has.length > 0 && <span className="ml-auto shrink-0 text-xs text-muted-foreground">has {has.join(', ')}</span>}
+                  {has.length > 0 && <span className="ms-auto shrink-0 text-xs text-muted-foreground">has {has.join(', ')}</span>}
                 </label>
               );
             })}

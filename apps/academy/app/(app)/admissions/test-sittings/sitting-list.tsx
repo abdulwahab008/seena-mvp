@@ -270,7 +270,7 @@ function RollSlipViewer({
                       <h4 className="font-bold text-sm tracking-tight text-foreground">{campusName}</h4>
                       <p className="text-[11px] text-muted-foreground uppercase font-semibold">Admission Entry Assessment</p>
                     </div>
-                    <div className="text-right">
+                    <div className="text-end">
                       <span className="rounded-full bg-primary/10 text-primary font-bold text-xs px-2.5 py-0.5 border border-primary/20">
                         ROLL / SEAT #{c.seat_no}
                       </span>
@@ -297,7 +297,7 @@ function RollSlipViewer({
                   </div>
 
                   <div className="rounded-lg bg-background p-2.5 text-[11px] text-muted-foreground border">
-                    <span className="font-semibold text-foreground mr-1">Instructions:</span>
+                    <span className="font-semibold text-foreground me-1">Instructions:</span>
                     Arrive 15 minutes before scheduled start ({formatTimePk(startsAt)}). Bring clipboard, blue pen/pencil, and eraser. Electronic devices are strictly prohibited.
                   </div>
                 </div>
@@ -681,12 +681,12 @@ export function SittingList({
             </div>
 
             <div className="relative w-44 sm:w-52">
-              <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-muted-foreground" />
+              <Search className="absolute start-2.5 top-2 h-3.5 w-3.5 text-muted-foreground" />
               <Input aria-label="Search sittings"
                 placeholder="Search sittings..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="h-7.5 pl-8 text-xs bg-card"
+                className="h-7.5 ps-8 text-xs bg-card"
               />
             </div>
           </div>
@@ -754,7 +754,7 @@ export function SittingList({
                         <span>
                           Capacity: <span data-testid={`sitting-seats-${s.id}`} className="font-semibold text-foreground">{s.activeCount}</span>/{s.capacity} seats ({pctFilled}%)
                         </span>
-                        <div className="w-20 bg-muted rounded-full h-1.5 overflow-hidden ml-1 inline-block align-middle">
+                        <div className="w-20 bg-muted rounded-full h-1.5 overflow-hidden ms-1 inline-block align-middle">
                           <div
                             className={`h-1.5 rounded-full ${pctFilled >= 100 ? 'bg-warning' : 'bg-primary'}`}
                             style={{ width: `${pctFilled}%` }}

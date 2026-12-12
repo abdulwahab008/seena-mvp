@@ -83,7 +83,7 @@ export default async function StaffAttendanceReportPage({ searchParams }: { sear
             <TableRow>
               <TableHead>Name</TableHead>
               {COLS.map(([k, l]) => (
-                <TableHead key={k} className="text-right">
+                <TableHead key={k} className="text-end">
                   {l}
                 </TableHead>
               ))}
@@ -98,7 +98,7 @@ export default async function StaffAttendanceReportPage({ searchParams }: { sear
                     <span className="font-medium">{s.full_name}</span> <span className="text-xs text-muted-foreground">{s.employee_code}</span>
                   </TableCell>
                   {COLS.map(([k]) => (
-                    <TableCell key={k} className={`tabular text-right ${k === 'late' && c?.late ? 'text-warning' : ''} ${k === 'absent' && c?.absent ? 'text-destructive' : ''}`}>
+                    <TableCell key={k} className={`tabular text-end ${k === 'late' && c?.late ? 'text-warning' : ''} ${k === 'absent' && c?.absent ? 'text-destructive' : ''}`}>
                       {c ? c[k] : '—'}
                     </TableCell>
                   ))}
@@ -110,7 +110,7 @@ export default async function StaffAttendanceReportPage({ searchParams }: { sear
             <TableRow>
               <TableCell>Total</TableCell>
               {COLS.map(([k]) => (
-                <TableCell key={k} className="tabular text-right">
+                <TableCell key={k} className="tabular text-end">
                   {total(k)}
                 </TableCell>
               ))}

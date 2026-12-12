@@ -316,8 +316,8 @@ export function ClassesSectionsView({
           <span className="font-medium text-foreground">{totalEnrolled}</span> of {totalCapacity} seats filled ({overallOccupancyPct}%)
         </p>
         <div className="relative w-full sm:w-72">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input aria-label="Search classes" placeholder="Search classes" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9 h-9" />
+          <Search className="absolute start-3 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Input aria-label="Search classes" placeholder="Search classes" value={search} onChange={(e) => setSearch(e.target.value)} className="ps-9 h-9" />
         </div>
       </div>
 
@@ -457,10 +457,10 @@ export function ClassesSectionsView({
                             <TableRow key={sec.id} data-testid={`section-card-${sec.name}`}>
                               <TableCell>
                                 <span className="font-medium text-foreground">{sec.name}</span>
-                                {sec.shift === 'AFTERNOON' && <span className="ml-2 text-xs text-muted-foreground">Afternoon</span>}
-                                {sec.medium === 'URDU' && <span className="ml-2 text-xs text-muted-foreground">Urdu medium</span>}
+                                {sec.shift === 'AFTERNOON' && <span className="ms-2 text-xs text-muted-foreground">Afternoon</span>}
+                                {sec.medium === 'URDU' && <span className="ms-2 text-xs text-muted-foreground">Urdu medium</span>}
                                 {sec.home_room_id && (
-                                  <span className="ml-2 text-xs text-muted-foreground">Room {rooms.find((r) => r.id === sec.home_room_id)?.code}</span>
+                                  <span className="ms-2 text-xs text-muted-foreground">Room {rooms.find((r) => r.id === sec.home_room_id)?.code}</span>
                                 )}
                               </TableCell>
                               <TableCell>
@@ -484,7 +484,7 @@ export function ClassesSectionsView({
                                   <span className="text-muted-foreground">None yet</span>
                                 )}
                               </TableCell>
-                              <TableCell className="text-right whitespace-nowrap">
+                              <TableCell className="text-end whitespace-nowrap">
                                 <Button
                                   size="sm"
                                   variant="ghost"

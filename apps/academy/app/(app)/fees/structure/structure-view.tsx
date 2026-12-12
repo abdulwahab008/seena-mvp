@@ -219,7 +219,7 @@ function LinesTable({ lines, editable }: { lines: StructureLineRow[]; editable: 
         <TableHeader>
           <TableRow>
             <TableHead>Fee type</TableHead>
-            <TableHead className="text-right">Amount</TableHead>
+            <TableHead className="text-end">Amount</TableHead>
             <TableHead>How often</TableHead>
             <TableHead>Months</TableHead>
             <TableHead className="w-0" />
@@ -230,7 +230,7 @@ function LinesTable({ lines, editable }: { lines: StructureLineRow[]; editable: 
             <TableRow key={className} className="bg-muted/60 hover:bg-muted/60">
               <TableCell colSpan={5} className="py-2 font-medium">
                 {className}
-                <span className="ml-2 text-xs font-normal text-muted-foreground">
+                <span className="ms-2 text-xs font-normal text-muted-foreground">
                   {formatPkr(classLines.filter((l) => l.frequency === 'monthly').reduce((t, l) => t + l.amountPaisa, 0))} a month
                 </span>
               </TableCell>
@@ -242,9 +242,9 @@ function LinesTable({ lines, editable }: { lines: StructureLineRow[]; editable: 
                     <TableRow key={l.id} data-testid={`structure-line-row-${l.className}-${l.headName}-${l.groupCode ?? 'all'}`}>
                       <TableCell>
                         {l.headName}
-                        {l.groupCode && <span className="ml-1 text-xs text-muted-foreground">({l.groupCode})</span>}
+                        {l.groupCode && <span className="ms-1 text-xs text-muted-foreground">({l.groupCode})</span>}
                       </TableCell>
-                      <TableCell className="text-right tabular-nums">{formatPkr(l.amountPaisa)}</TableCell>
+                      <TableCell className="text-end tabular-nums">{formatPkr(l.amountPaisa)}</TableCell>
                       <TableCell className="capitalize">{frequencyLabel(l.frequency)}</TableCell>
                       <TableCell className="text-muted-foreground">{monthsLabel(l.billingMonthMask)}</TableCell>
                       <TableCell>
@@ -330,7 +330,7 @@ export function StructureView({
       {structure.status === 'draft' && missing.length > 0 && (
         <div className="rounded-md border border-warning/30 bg-warning-muted p-3 text-sm text-foreground" data-testid="structure-missing">
           <p className="font-medium">Add these required fees before you publish:</p>
-          <ul className="mt-1 list-disc pl-5">
+          <ul className="mt-1 list-disc ps-5">
             {missing.map((m) => (
               <li key={m.head}>
                 {m.head}: {m.classes.join(', ')}

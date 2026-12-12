@@ -119,7 +119,7 @@ export default async function StaffCompliancePage() {
                     {(r.expired_types ?? []).length > 0 && <span className="text-destructive">Expired: {papers(r.expired_types)}. </span>}
                     {(r.missing_types ?? []).length > 0 && <span className="text-muted-foreground">Missing: {papers(r.missing_types)}</span>}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-end">
                     <Badge variant={STATUS_VARIANT[r.compliance_status ?? 'incomplete'] ?? 'outline'}>{STATUS_LABEL[r.compliance_status ?? ''] ?? r.compliance_status}</Badge>
                   </TableCell>
                 </TableRow>

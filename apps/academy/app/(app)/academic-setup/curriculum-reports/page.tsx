@@ -163,10 +163,10 @@ export default async function CurriculumReportsPage() {
               <TableRow>
                 <TableHead>Class</TableHead>
                 <TableHead>Subject</TableHead>
-                <TableHead className="text-right">Chapters</TableHead>
-                <TableHead className="text-right">Completed</TableHead>
-                <TableHead className="text-right">On time</TableHead>
-                <TableHead className="text-right">Missed</TableHead>
+                <TableHead className="text-end">Chapters</TableHead>
+                <TableHead className="text-end">Completed</TableHead>
+                <TableHead className="text-end">On time</TableHead>
+                <TableHead className="text-end">Missed</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -174,10 +174,10 @@ export default async function CurriculumReportsPage() {
                 <TableRow key={r.key} data-testid="coverage-row">
                   <TableCell className="font-medium">{r.cls}</TableCell>
                   <TableCell>{r.subject}</TableCell>
-                  <TableCell className="tabular text-right">{r.chapters}</TableCell>
-                  <TableCell className="tabular text-right">{pct(r.done, r.planned)}</TableCell>
-                  <TableCell className="tabular text-right">{pct(r.onTime, r.done)}</TableCell>
-                  <TableCell className={`tabular text-right ${r.missed > 0 ? 'font-medium text-destructive' : ''}`}>{r.missed}</TableCell>
+                  <TableCell className="tabular text-end">{r.chapters}</TableCell>
+                  <TableCell className="tabular text-end">{pct(r.done, r.planned)}</TableCell>
+                  <TableCell className="tabular text-end">{pct(r.onTime, r.done)}</TableCell>
+                  <TableCell className={`tabular text-end ${r.missed > 0 ? 'font-medium text-destructive' : ''}`}>{r.missed}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -194,10 +194,10 @@ export default async function CurriculumReportsPage() {
               <TableRow>
                 <TableHead>Class</TableHead>
                 <TableHead>Subject</TableHead>
-                <TableHead className="text-right">Chapters</TableHead>
-                <TableHead className="text-right">Topics</TableHead>
+                <TableHead className="text-end">Chapters</TableHead>
+                <TableHead className="text-end">Topics</TableHead>
                 <TableHead>Teacher</TableHead>
-                <TableHead className="text-right">Questions</TableHead>
+                <TableHead className="text-end">Questions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -206,12 +206,12 @@ export default async function CurriculumReportsPage() {
                   <TableCell className="font-medium">{r.cls}</TableCell>
                   <TableCell>{r.subject}</TableCell>
                   {[r.chapters, r.topics].map((n, i) => (
-                    <TableCell key={i} className={`tabular text-right ${n === 0 ? 'text-destructive' : ''}`}>
+                    <TableCell key={i} className={`tabular text-end ${n === 0 ? 'text-destructive' : ''}`}>
                       {n}
                     </TableCell>
                   ))}
                   <TableCell>{r.teacher ? 'Yes' : <span className="text-destructive">No</span>}</TableCell>
-                  <TableCell className={`tabular text-right ${r.questions === 0 ? 'text-destructive' : ''}`}>{r.questions}</TableCell>
+                  <TableCell className={`tabular text-end ${r.questions === 0 ? 'text-destructive' : ''}`}>{r.questions}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -229,11 +229,11 @@ export default async function CurriculumReportsPage() {
               <TableRow>
                 <TableHead>Subject</TableHead>
                 {difficulties.map((d) => (
-                  <TableHead key={d} className="text-right capitalize">
+                  <TableHead key={d} className="text-end capitalize">
                     {d}
                   </TableHead>
                 ))}
-                <TableHead className="text-right">Total</TableHead>
+                <TableHead className="text-end">Total</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -241,11 +241,11 @@ export default async function CurriculumReportsPage() {
                 <TableRow key={subject} data-testid="bank-row">
                   <TableCell className="font-medium">{subject}</TableCell>
                   {difficulties.map((d) => (
-                    <TableCell key={d} className="tabular text-right">
+                    <TableCell key={d} className="tabular text-end">
                       {counts.get(d) ?? 0}
                     </TableCell>
                   ))}
-                  <TableCell className="tabular text-right font-medium">{[...counts.values()].reduce((t, n) => t + n, 0)}</TableCell>
+                  <TableCell className="tabular text-end font-medium">{[...counts.values()].reduce((t, n) => t + n, 0)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

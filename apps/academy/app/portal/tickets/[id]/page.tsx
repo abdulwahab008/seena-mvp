@@ -8,8 +8,9 @@ import { ArrowLeft, Clock, AlertCircle, User, ShieldCheck } from 'lucide-react';
 import { formatDateTimePk } from '@/lib/dates';
 import { getLang } from '@/lib/i18n/server';
 import { t, tCode } from '@/lib/i18n/messages';
+import { portalTitle } from '@/lib/portal/page-title';
 
-export const metadata = { title: 'Ticket' };
+export const generateMetadata = portalTitle('tickets.title');
 
 export default async function PortalTicketDetailPage({
   params,

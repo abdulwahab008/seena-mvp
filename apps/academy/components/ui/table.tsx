@@ -73,8 +73,8 @@ export const TableHead = React.forwardRef<
     scope={scope}
     className={cn(
       // Tighter at the sides on a phone, so a four-column list fits a narrow screen.
-      'h-11 whitespace-nowrap px-2 text-left align-middle text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:px-4',
-      numeric && 'numeric text-right',
+      'h-11 whitespace-nowrap px-2 text-start align-middle text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:px-4',
+      numeric && 'numeric text-end',
       className,
     )}
     {...props}
@@ -88,7 +88,7 @@ export const TableCell = React.forwardRef<
 >(({ className, numeric, ...props }, ref) => (
   <td
     ref={ref}
-    className={cn('px-2 py-3 align-middle sm:px-4', numeric && 'numeric text-right', className)}
+    className={cn('px-2 py-3 align-middle sm:px-4', numeric && 'numeric text-end', className)}
     {...props}
   />
 ));

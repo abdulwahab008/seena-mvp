@@ -216,7 +216,7 @@ export function FallbackChainsDesk({
             disabled={isScanning}
             className="text-xs"
           >
-            <Clock className="w-3.5 h-3.5 mr-1 text-warning" />
+            <Clock className="w-3.5 h-3.5 me-1 text-warning" />
             {isScanning ? 'Scanning...' : 'Scan Timeouts'}
           </Button>
 
@@ -226,7 +226,7 @@ export function FallbackChainsDesk({
             onClick={() => setIsOptOutModalOpen(true)}
             className="text-xs"
           >
-            <ShieldAlert className="w-3.5 h-3.5 mr-1 text-destructive" />
+            <ShieldAlert className="w-3.5 h-3.5 me-1 text-destructive" />
             Capture Opt-Out
           </Button>
 
@@ -240,7 +240,7 @@ export function FallbackChainsDesk({
             }}
             className="text-xs"
           >
-            <Plus className="w-3.5 h-3.5 mr-1" />
+            <Plus className="w-3.5 h-3.5 me-1" />
             Configure Chain
           </Button>
         </div>
@@ -517,7 +517,7 @@ export function FallbackChainsDesk({
               onClick={() => setIsOptOutModalOpen(true)}
               className="text-xs"
             >
-              <Plus className="w-3 h-3 mr-1" /> Add Suppression
+              <Plus className="w-3 h-3 me-1" /> Add Suppression
             </Button>
           </div>
 
@@ -529,7 +529,7 @@ export function FallbackChainsDesk({
                   <TableHead>Suppressed Channel</TableHead>
                   <TableHead>Reason / Source</TableHead>
                   <TableHead>Opted-Out Date</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead className="text-end">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -556,14 +556,14 @@ export function FallbackChainsDesk({
                       <TableCell className="text-muted-foreground font-mono">
                         {formatDatePk(o.opted_out_at)}
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="text-end">
                         <Button
                           size="sm"
                           variant="ghost"
                           onClick={() => handleRemoveOptOut(o.id)}
                           className="text-destructive hover:text-destructive h-6 px-2 text-xs"
                         >
-                          <Trash2 className="w-3 h-3 mr-1" /> Unblock
+                          <Trash2 className="w-3 h-3 me-1" /> Unblock
                         </Button>
                       </TableCell>
                     </TableRow>
@@ -631,7 +631,7 @@ export function FallbackChainsDesk({
             </div>
 
             <Button type="submit" disabled={isSimulating} className="w-full text-xs">
-              <Send className="w-3.5 h-3.5 mr-1" />
+              <Send className="w-3.5 h-3.5 me-1" />
               {isSimulating ? 'Applying Webhook...' : 'Dispatch Simulated Webhook Receipt'}
             </Button>
           </form>

@@ -194,7 +194,7 @@ export function RunsDesk({ initialRuns, campuses, selectedCampusId }: Props) {
                 <TableHead>Deductions</TableHead>
                 <TableHead>Net Disbursable</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead className="text-end">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody className="text-sm">
@@ -243,7 +243,7 @@ export function RunsDesk({ initialRuns, campuses, selectedCampusId }: Props) {
                         </p>
                       )}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">
                       <div className="flex items-center justify-end gap-1.5">
                         {r.status === 'draft' && (
                           <Button

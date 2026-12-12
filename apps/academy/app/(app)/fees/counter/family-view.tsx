@@ -95,7 +95,7 @@ export function FamilyCounterView() {
                   <TableHead>GR</TableHead>
                   <TableHead>Class</TableHead>
                   <TableHead>Oldest due date</TableHead>
-                  <TableHead className="text-right">Owes</TableHead>
+                  <TableHead className="text-end">Owes</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -105,14 +105,14 @@ export function FamilyCounterView() {
                     <TableCell>{c.gr_number}</TableCell>
                     <TableCell>{c.class_name}</TableCell>
                     <TableCell>{c.oldest_due_date ? formatDatePk(c.oldest_due_date) : '—'}</TableCell>
-                    <TableCell className="text-right">{formatPkr(c.balance_paisa)}</TableCell>
+                    <TableCell className="text-end">{formatPkr(c.balance_paisa)}</TableCell>
                   </TableRow>
                 ))}
                 <TableRow>
                   <TableCell colSpan={4} className="font-medium">
                     Family total
                   </TableCell>
-                  <TableCell className="text-right font-medium" data-testid="family-total">
+                  <TableCell className="text-end font-medium" data-testid="family-total">
                     {formatPkr(total)}
                   </TableCell>
                 </TableRow>

@@ -132,7 +132,7 @@ export function Modal({
             type="button"
             variant="ghost"
             size="icon"
-            className="-mr-2 -mt-2 h-8 w-8 shrink-0"
+            className="-me-2 -mt-2 h-8 w-8 shrink-0"
             onClick={onClose}
             aria-label="Close"
           >
@@ -146,7 +146,7 @@ export function Modal({
           type="button"
           variant="ghost"
           size="icon"
-          className="absolute right-3.5 top-3.5 z-20 h-8 w-8 rounded-full bg-background/80 hover:bg-background shadow-xs text-muted-foreground hover:text-foreground"
+          className="absolute end-3.5 top-3.5 z-20 h-8 w-8 rounded-full bg-background/80 hover:bg-background shadow-xs text-muted-foreground hover:text-foreground"
           onClick={onClose}
           aria-label="Close"
         >

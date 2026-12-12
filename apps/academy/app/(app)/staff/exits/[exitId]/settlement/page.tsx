@@ -90,8 +90,8 @@ export default async function SettlementPage({ params }: { params: Promise<{ exi
               <TableHeader>
                 <TableRow>
                   <TableHead>Description</TableHead>
-                  <TableHead className="text-right">Dues</TableHead>
-                  <TableHead className="text-right">Deductions</TableHead>
+                  <TableHead className="text-end">Dues</TableHead>
+                  <TableHead className="text-end">Deductions</TableHead>
                   <TableHead />
                 </TableRow>
               </TableHeader>
@@ -99,14 +99,14 @@ export default async function SettlementPage({ params }: { params: Promise<{ exi
                 {rows.map((r) => (
                   <TableRow key={r.id} data-testid={`line-${r.line_type}`}>
                     <TableCell>{r.description}</TableCell>
-                    <TableCell className="text-right tabular-nums">{r.signV === 1 ? formatRupees(r.amountPaisa) : ''}</TableCell>
-                    <TableCell className="text-right tabular-nums">{r.signV === -1 ? formatRupees(r.amountPaisa) : ''}</TableCell>
-                    <TableCell className="text-right">{draft && r.is_manual && <RemoveLineButton exitId={exitId} lineId={r.id} />}</TableCell>
+                    <TableCell className="text-end tabular-nums">{r.signV === 1 ? formatRupees(r.amountPaisa) : ''}</TableCell>
+                    <TableCell className="text-end tabular-nums">{r.signV === -1 ? formatRupees(r.amountPaisa) : ''}</TableCell>
+                    <TableCell className="text-end">{draft && r.is_manual && <RemoveLineButton exitId={exitId} lineId={r.id} />}</TableCell>
                   </TableRow>
                 ))}
                 <TableRow className="font-semibold">
                   <TableCell>{net >= 0 ? 'Net payable to the employee' : 'Net recoverable from the employee'}</TableCell>
-                  <TableCell className="py-2 text-right tabular-nums" colSpan={2} data-testid="settlement-net">
+                  <TableCell className="py-2 text-end tabular-nums" colSpan={2} data-testid="settlement-net">
                     {net < 0 ? '-' : ''}
                     {formatRupees(net)}
                   </TableCell>

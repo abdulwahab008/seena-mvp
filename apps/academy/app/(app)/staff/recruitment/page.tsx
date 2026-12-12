@@ -72,7 +72,7 @@ export default async function RecruitmentPage({ searchParams }: { searchParams: 
                 <li key={o.id}>
                   <Link
                     href={`/staff/recruitment?job=${o.id}`}
-                    className={cn('block border-l-2 px-4 py-3 text-sm', o.id === selected?.id ? 'border-l-primary bg-primary/5' : 'border-l-transparent hover:bg-muted/50')}
+                    className={cn('block border-s-2 px-4 py-3 text-sm', o.id === selected?.id ? 'border-s-primary bg-primary/5' : 'border-s-transparent hover:bg-muted/50')}
                   >
                     <span className="flex items-center justify-between gap-2">
                       <span className="truncate font-medium">{o.title}</span>

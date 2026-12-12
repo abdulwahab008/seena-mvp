@@ -45,7 +45,7 @@ function PinButton({
       aria-describedby={describedBy}
       data-testid={`nav-pin-${href}`}
       className={cn(
-        'absolute right-1 top-1/2 -translate-y-1/2 rounded p-1 transition-opacity hover:text-white focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-accent disabled:cursor-not-allowed',
+        'absolute end-1 top-1/2 -translate-y-1/2 rounded p-1 transition-opacity hover:text-white focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-accent disabled:cursor-not-allowed',
         pinned ? 'text-white' : 'text-sidebar-muted opacity-70 lg:opacity-0 lg:group-hover/item:opacity-100',
       )}
     >
@@ -131,7 +131,7 @@ function SectionGroup({
         )}
       >
         <Icon className="h-4 w-4 shrink-0" aria-hidden />
-        <span className="flex-1 truncate text-left">{section.label}</span>
+        <span className="flex-1 truncate text-start">{section.label}</span>
         <ChevronDown
           className={cn('h-3.5 w-3.5 shrink-0 transition-transform', open && 'rotate-180')}
           aria-hidden
@@ -139,7 +139,7 @@ function SectionGroup({
       </button>
 
       {open ? (
-        <ul className="mt-0.5 space-y-0.5 border-l border-sidebar-border pl-3 ml-[1.4rem]">
+        <ul className="mt-0.5 space-y-0.5 border-s border-sidebar-border ps-3 ms-[1.4rem]">
           {section.items.map((item, n) => {
             const isActive = active?.href === item.href;
             const linkId = `${id}-${n}`;
@@ -151,7 +151,7 @@ function SectionGroup({
                   onClick={onNavigate}
                   aria-current={isActive ? 'page' : undefined}
                   className={cn(
-                    'block rounded-md py-1.5 pl-3 pr-8 text-sm transition-colors',
+                    'block rounded-md py-1.5 ps-3 pe-8 text-sm transition-colors',
                     isActive
                       ? 'bg-sidebar-accent font-medium text-white'
                       : 'text-sidebar-muted hover:bg-sidebar-accent/50 hover:text-white',
@@ -236,7 +236,7 @@ export function SidebarContent({
       <div
         className={cn(
           'flex items-center gap-2.5 border-b border-sidebar-border px-4 py-4',
-          reserveCloseSpace && 'pr-14',
+          reserveCloseSpace && 'pe-14',
         )}
       >
         {schoolLogoUrl ? (
@@ -253,13 +253,13 @@ export function SidebarContent({
       <div className="px-3 pt-3">
         <label className="relative block">
           <span className="sr-only">Search the menu</span>
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-sidebar-muted" aria-hidden />
+          <Search className="pointer-events-none absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-sidebar-muted" aria-hidden />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search the menu"
-            className="w-full rounded-md border border-sidebar-border bg-transparent py-1.5 pl-8 pr-2 text-sm text-white placeholder:text-sidebar-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-accent"
+            className="w-full rounded-md border border-sidebar-border bg-transparent py-1.5 ps-8 pe-2 text-sm text-white placeholder:text-sidebar-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-accent"
           />
         </label>
       </div>
@@ -304,7 +304,7 @@ export function SidebarContent({
                           onClick={onNavigate}
                           aria-current={isActive ? 'page' : undefined}
                           className={cn(
-                            'block truncate rounded-md py-1.5 pl-3 pr-8 text-sm transition-colors',
+                            'block truncate rounded-md py-1.5 ps-3 pe-8 text-sm transition-colors',
                             isActive ? 'bg-sidebar-accent font-medium text-white' : 'text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-white',
                           )}
                         >
@@ -331,11 +331,11 @@ export function SidebarContent({
                   className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-sidebar-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-white"
                 >
                   <Clock className="h-4 w-4 shrink-0" aria-hidden />
-                  <span className="flex-1 truncate text-left">Recent</span>
+                  <span className="flex-1 truncate text-start">Recent</span>
                   <ChevronDown className={cn('h-3.5 w-3.5 shrink-0 transition-transform', recentOpen && 'rotate-180')} aria-hidden />
                 </button>
                 {recentOpen ? (
-                  <ul className="ml-[1.4rem] mt-0.5 space-y-0.5 border-l border-sidebar-border pl-3">
+                  <ul className="ms-[1.4rem] mt-0.5 space-y-0.5 border-s border-sidebar-border ps-3">
                     {recent.map((page) => (
                       <li key={page.href}>
                         <Link
@@ -386,8 +386,8 @@ export function Sidebar({
   impersonating?: boolean;
 }) {
   return (
-    <aside className="hidden w-64 shrink-0 border-r border-sidebar-border lg:block print:hidden">
-      <div className={cn('fixed bottom-0 left-0 w-64', impersonating ? 'top-11' : 'top-0')}>
+    <aside className="hidden w-64 shrink-0 border-e border-sidebar-border lg:block print:hidden">
+      <div className={cn('fixed bottom-0 start-0 w-64', impersonating ? 'top-11' : 'top-0')}>
         <SidebarContent schoolName={schoolName} schoolLogoUrl={schoolLogoUrl} features={features} role={role} navState={navState} userId={userId} />
       </div>
     </aside>

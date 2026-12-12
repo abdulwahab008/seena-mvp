@@ -440,6 +440,9 @@ screenshots before and after, and for tables that scroll sideways at laptop and 
   exceptions with its reason;
 - a zod check in a server action that returns its first message without `withFieldErrors`;
 - a raw palette colour (`text-emerald-700`, `bg-rose-50`...) anywhere in the app;
+- a left or right class (`ml-`, `pr-`, `left-`, `text-right`, `border-l`...) instead of its start
+  or end form (`ms-`, `pe-`, `start-`, `text-end`, `border-s`...), so a page shown right to left
+  mirrors (see docs/parent-portal.md, "Sides, not left and right");
 - a hand-built `<table>`, `<tr>` or `<td>` outside the ten files named under Tables.
 
 ## Not done yet

@@ -382,12 +382,12 @@ export function WhatsAppComplianceDesk({ initialData, testTools = false }: { ini
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row gap-3 justify-between items-center">
             <div className="relative w-full sm:w-72">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Search className="absolute start-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input aria-label="Search by phone number"
                 placeholder="Search by phone number..."
                 value={searchMsisdn}
                 onChange={(e) => setSearchMsisdn(e.target.value)}
-                className="pl-8 text-sm"
+                className="ps-8 text-sm"
               />
             </div>
             <div className="text-xs text-muted-foreground">
@@ -405,7 +405,7 @@ export function WhatsAppComplianceDesk({ initialData, testTools = false }: { ini
                     <TableHead>Window Opened At</TableHead>
                     <TableHead>Window Expires At</TableHead>
                     <TableHead>Time Remaining</TableHead>
-                    <TableHead className="text-right">Quick Action</TableHead>
+                    <TableHead className="text-end">Quick Action</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -471,7 +471,7 @@ export function WhatsAppComplianceDesk({ initialData, testTools = false }: { ini
                               </span>
                             )}
                           </TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="text-end">
                             <Button
                               variant="ghost"
                               size="sm"
@@ -519,7 +519,7 @@ export function WhatsAppComplianceDesk({ initialData, testTools = false }: { ini
                         </div>
                         <p className="text-foreground italic">&ldquo;{inb.body}&rdquo;</p>
                       </div>
-                      <span className="text-muted-foreground whitespace-nowrap ml-4">
+                      <span className="text-muted-foreground whitespace-nowrap ms-4">
                         {formatTimePk(inb.received_at)}
                       </span>
                     </div>
@@ -688,7 +688,7 @@ export function WhatsAppComplianceDesk({ initialData, testTools = false }: { ini
                       className="text-xs shrink-0"
                       onClick={() => handleResolveAlert(alert.id)}
                     >
-                      <Check className="h-3.5 w-3.5 mr-1" />
+                      <Check className="h-3.5 w-3.5 me-1" />
                       Mark Resolved
                     </Button>
                   )}
@@ -735,7 +735,7 @@ export function WhatsAppComplianceDesk({ initialData, testTools = false }: { ini
                   <button
                     type="button"
                     onClick={() => setSimIsFreeform(true)}
-                    className={`p-3 rounded-lg border text-left text-xs transition-colors ${
+                    className={`p-3 rounded-lg border text-start text-xs transition-colors ${
                       simIsFreeform
                         ? 'border-success bg-success-muted text-success font-semibold'
                         : 'border-border bg-card hover:bg-muted'
@@ -759,7 +759,7 @@ export function WhatsAppComplianceDesk({ initialData, testTools = false }: { ini
                         setSimTemplateId(approved.id);
                       }
                     }}
-                    className={`p-3 rounded-lg border text-left text-xs transition-colors ${
+                    className={`p-3 rounded-lg border text-start text-xs transition-colors ${
                       !simIsFreeform
                         ? 'border-success bg-success-muted text-success font-semibold'
                         : 'border-border bg-card hover:bg-muted'
@@ -903,14 +903,14 @@ export function WhatsAppComplianceDesk({ initialData, testTools = false }: { ini
                               </Badge>
                             </div>
 
-                            <div className="text-right">
+                            <div className="text-end">
                               {att.error_code && (
                                 <span className="font-semibold text-destructive">
                                   [{att.error_code}]
                                 </span>
                               )}
                               {att.channel === 'sms' && (
-                                <span className="text-success font-semibold ml-2">
+                                <span className="text-success font-semibold ms-2">
                                   Fallback Delivered
                                 </span>
                               )}

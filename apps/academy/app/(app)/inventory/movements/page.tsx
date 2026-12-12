@@ -115,8 +115,8 @@ export default async function StockMovementsPage({ searchParams }: { searchParam
               <TableHead>Item</TableHead>
               <TableHead>Store</TableHead>
               <TableHead>Movement</TableHead>
-              <TableHead className="text-right">Quantity</TableHead>
-              <TableHead className="text-right">Unit cost (PKR)</TableHead>
+              <TableHead className="text-end">Quantity</TableHead>
+              <TableHead className="text-end">Unit cost (PKR)</TableHead>
               <TableHead>Reason</TableHead>
             </TableRow>
           </TableHeader>
@@ -133,11 +133,11 @@ export default async function StockMovementsPage({ searchParams }: { searchParam
                   <TableCell>
                     <Badge variant={m.qty > 0 ? 'success' : 'outline'}>{TYPES[m.movement_type]}</Badge>
                   </TableCell>
-                  <TableCell className={`tabular text-right ${m.qty < 0 ? 'text-destructive' : ''}`}>
+                  <TableCell className={`tabular text-end ${m.qty < 0 ? 'text-destructive' : ''}`}>
                     {m.qty > 0 ? '+' : ''}
                     {Number(m.qty)} {item?.uom}
                   </TableCell>
-                  <TableCell className="tabular text-right">{formatPkr(m.unit_cost, { bare: true, empty: '' })}</TableCell>
+                  <TableCell className="tabular text-end">{formatPkr(m.unit_cost, { bare: true, empty: '' })}</TableCell>
                   <TableCell>{m.reason_code ?? ''}</TableCell>
                 </TableRow>
               );

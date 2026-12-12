@@ -339,7 +339,7 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
               <TableHead>Attachments</TableHead>
               <TableHead>Read Stats</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead className="text-end">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -387,7 +387,7 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
                       <div>{formatDatePk(circ.publish_at)}</div>
                       <div className="text-xs text-muted-foreground">
                         {formatTimePk(circ.publish_at)}
-                        {isFuture && <span className="ml-1 text-warning font-semibold">(Scheduled)</span>}
+                        {isFuture && <span className="ms-1 text-warning font-semibold">(Scheduled)</span>}
                       </div>
                     </TableCell>
                     <TableCell>
@@ -431,7 +431,7 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
                         {circ.status}
                       </span>
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">
                       <div className="flex items-center justify-end gap-2">
                         <Button
                           id={`btn-view-stats-${circ.id}`}

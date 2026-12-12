@@ -118,7 +118,7 @@ export default async function PaperDetailPage({ params }: { params: Promise<{ pa
                       </p>
                     )}
                     {options.length > 0 && (
-                      <ol className="space-y-0.5 pl-6 text-muted-foreground">
+                      <ol className="space-y-0.5 ps-6 text-muted-foreground">
                         {options.map((o, i) => (
                           <li key={i}>
                             <span className="font-medium text-foreground">{String.fromCharCode(65 + i)}.</span> {o}

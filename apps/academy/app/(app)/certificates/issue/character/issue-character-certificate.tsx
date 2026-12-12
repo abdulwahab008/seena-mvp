@@ -313,7 +313,7 @@ export function IssueCharacterCertificate({
                     <TableCell className="font-mono">{r.serial_no}</TableCell>
                     <TableCell>
                       {r.student?.name_en}
-                      <span className="ml-2 text-xs text-muted-foreground">{r.student?.gr_number}</span>
+                      <span className="ms-2 text-xs text-muted-foreground">{r.student?.gr_number}</span>
                     </TableCell>
                     <TableCell>
                       {r.payload_snapshot?.values?.['character.period_from']} –{' '}
@@ -322,7 +322,7 @@ export function IssueCharacterCertificate({
                     <TableCell>{r.payload_snapshot?.values?.['character.conduct_grade']}</TableCell>
                     <TableCell data-testid={`cc-issue-status-${r.serial_no}`}>
                       {r.status}
-                      {r.revoke_reason && <span className="ml-2 text-xs text-muted-foreground">{r.revoke_reason}</span>}
+                      {r.revoke_reason && <span className="ms-2 text-xs text-muted-foreground">{r.revoke_reason}</span>}
                     </TableCell>
                     <TableCell>
                       {r.downloadUrl ? (

@@ -67,10 +67,10 @@ export default async function VerificationActivityPage({ searchParams }: { searc
                 <TableHead>Day</TableHead>
                 <TableHead>Type</TableHead>
                 <TableHead>Serials</TableHead>
-                <TableHead className="text-right">Valid</TableHead>
-                <TableHead className="text-right">Cancelled</TableHead>
-                <TableHead className="text-right">Addresses</TableHead>
-                <TableHead className="text-right">Total</TableHead>
+                <TableHead className="text-end">Valid</TableHead>
+                <TableHead className="text-end">Cancelled</TableHead>
+                <TableHead className="text-end">Addresses</TableHead>
+                <TableHead className="text-end">Total</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -81,10 +81,10 @@ export default async function VerificationActivityPage({ searchParams }: { searc
                   <TableCell>
                     {a.serial_bucket_start}–{(a.serial_bucket_start ?? 0) + 49}
                   </TableCell>
-                  <TableCell className="text-right">{a.valid_scans}</TableCell>
-                  <TableCell className="text-right">{a.cancelled_scans}</TableCell>
-                  <TableCell className="text-right">{a.distinct_addresses}</TableCell>
-                  <TableCell className="text-right font-medium">{a.total_scans}</TableCell>
+                  <TableCell className="text-end">{a.valid_scans}</TableCell>
+                  <TableCell className="text-end">{a.cancelled_scans}</TableCell>
+                  <TableCell className="text-end">{a.distinct_addresses}</TableCell>
+                  <TableCell className="text-end font-medium">{a.total_scans}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

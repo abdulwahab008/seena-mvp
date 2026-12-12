@@ -96,10 +96,10 @@ export function ReleaseBoard({ examTermId, termName, initialRows }: Props) {
           <TableHeader>
             <TableRow>
               <TableHead>Section</TableHead>
-              <TableHead className="text-right">Students</TableHead>
-              <TableHead className="text-right">With a result</TableHead>
+              <TableHead className="text-end">Students</TableHead>
+              <TableHead className="text-end">With a result</TableHead>
               <TableHead>Parents see</TableHead>
-              <TableHead className="text-right">Action</TableHead>
+              <TableHead className="text-end">Action</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -108,8 +108,8 @@ export function ReleaseBoard({ examTermId, termName, initialRows }: Props) {
                 <TableCell className="font-medium">
                   {r.class_name} {r.section_name}
                 </TableCell>
-                <TableCell className="text-right tabular-nums">{r.candidates}</TableCell>
-                <TableCell className="text-right tabular-nums">{r.with_result}</TableCell>
+                <TableCell className="text-end tabular-nums">{r.candidates}</TableCell>
+                <TableCell className="text-end tabular-nums">{r.with_result}</TableCell>
                 <TableCell data-testid={`release-status-${r.section_id}`}>
                   {r.released_at ? (
                     <span className="flex flex-wrap items-center gap-2">
@@ -127,7 +127,7 @@ export function ReleaseBoard({ examTermId, termName, initialRows }: Props) {
                     <Badge variant="outline">Not released</Badge>
                   )}
                 </TableCell>
-                <TableCell className="text-right">
+                <TableCell className="text-end">
                   {r.released_at ? (
                     <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void withdraw(r)} data-testid={`release-withdraw-${r.section_id}`}>
                       Take back

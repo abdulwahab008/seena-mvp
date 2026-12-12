@@ -60,7 +60,7 @@ export default async function QuizzesPage({ searchParams }: { searchParams: Prom
                 <TableHead>Class</TableHead>
                 <TableHead>Open</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead className="text-right">Submitted</TableHead>
+                <TableHead className="text-end">Submitted</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -80,7 +80,7 @@ export default async function QuizzesPage({ searchParams }: { searchParams: Prom
                     <TableCell>
                       <Badge variant={q.status === 'published' ? 'success' : 'outline'}>{q.status}</Badge>
                     </TableCell>
-                    <TableCell className="text-right">{(q.quiz_attempt ?? []).filter((a) => a.submitted_at).length}</TableCell>
+                    <TableCell className="text-end">{(q.quiz_attempt ?? []).filter((a) => a.submitted_at).length}</TableCell>
                   </TableRow>
                 );
               })}

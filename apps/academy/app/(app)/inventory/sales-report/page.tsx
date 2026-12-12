@@ -84,16 +84,16 @@ export default async function SalesReportPage({ searchParams }: { searchParams: 
           <TableHeader>
             <TableRow>
               <TableHead>Item</TableHead>
-              <TableHead className="text-right">Quantity</TableHead>
-              <TableHead className="text-right">Amount</TableHead>
+              <TableHead className="text-end">Quantity</TableHead>
+              <TableHead className="text-end">Amount</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {summary.items.map((i) => (
               <TableRow key={i.item} data-testid="sales-item">
                 <TableCell>{i.item}</TableCell>
-                <TableCell className="text-right">{i.qty}</TableCell>
-                <TableCell className="text-right">{formatPkr(i.amount)}</TableCell>
+                <TableCell className="text-end">{i.qty}</TableCell>
+                <TableCell className="text-end">{formatPkr(i.amount)}</TableCell>
               </TableRow>
             ))}
           </TableBody>

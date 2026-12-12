@@ -59,7 +59,7 @@ function ConfirmButton({ step }: { step: SetupStep }) {
         })
       }
     >
-      <Check className="mr-1 h-4 w-4" aria-hidden />
+      <Check className="me-1 h-4 w-4" aria-hidden />
       It&apos;s correct
     </Button>
   );
@@ -95,7 +95,7 @@ export function SetupGuideView({ parts, classCtx }: { parts: SetupPart[]; classC
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <Button asChild data-testid="setup-next-go">
               <Link href={next.href}>
-                {next.confirmKey ? 'Open and check' : 'Start'} <ArrowRight className="ml-1 h-4 w-4" aria-hidden />
+                {next.confirmKey ? 'Open and check' : 'Start'} <ArrowRight className="ms-1 h-4 w-4" aria-hidden />
               </Link>
             </Button>
             {next.confirmKey && <ConfirmButton step={next} />}
@@ -119,7 +119,7 @@ export function SetupGuideView({ parts, classCtx }: { parts: SetupPart[]; classC
           <li key={part.title} className="space-y-2">
             <h3 className="text-sm font-semibold text-muted-foreground">
               {part.title}
-              <span className="ml-2 font-normal">
+              <span className="ms-2 font-normal">
                 {part.steps.filter((s) => s.done).length} / {part.steps.length}
               </span>
             </h3>
@@ -141,7 +141,7 @@ export function SetupGuideView({ parts, classCtx }: { parts: SetupPart[]; classC
                     <div className="min-w-0 flex-1">
                       <p className={cn('text-sm font-medium', s.done && 'text-muted-foreground')}>
                         {s.title}
-                        {s.optional && <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-[11px] font-normal text-muted-foreground">Optional</span>}
+                        {s.optional && <span className="ms-2 rounded bg-muted px-1.5 py-0.5 text-[11px] font-normal text-muted-foreground">Optional</span>}
                       </p>
                       {!s.done && <p className="text-xs text-muted-foreground">{s.why}</p>}
                     </div>

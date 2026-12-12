@@ -119,7 +119,7 @@ export default async function MoveYourSchoolPage() {
       </ol>
       <section className="space-y-2 rounded-lg border bg-card p-5 text-sm">
         <h2 className="font-semibold">Then</h2>
-        <ul className="list-disc space-y-1 pl-5">
+        <ul className="list-disc space-y-1 ps-5">
           {(noLogin ?? 0) > 0 && (
             <li data-testid="move-no-login">
               {noLogin} staff have no login yet. Give them one from{' '}

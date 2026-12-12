@@ -43,8 +43,8 @@ export default async function DonorsPage() {
                   <TableRow>
                     <TableHead>Student</TableHead>
                     <TableHead>Sponsor</TableHead>
-                    <TableHead className="text-right">Monthly</TableHead>
-                    <TableHead className="text-right">Paid so far</TableHead>
+                    <TableHead className="text-end">Monthly</TableHead>
+                    <TableHead className="text-end">Paid so far</TableHead>
                     <TableHead />
                   </TableRow>
                 </TableHeader>
@@ -57,9 +57,9 @@ export default async function DonorsPage() {
                           {st?.name_en} <span className="text-xs text-muted-foreground">{st?.gr_number}</span>
                         </TableCell>
                         <TableCell>{one(s.donor)?.name}</TableCell>
-                        <TableCell className="text-right">{formatPkr(s.monthly_paisa)}</TableCell>
-                        <TableCell className="text-right">{formatPkr((s.sponsorship_payment ?? []).reduce((n, p) => n + p.amount_paisa, 0))}</TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-end">{formatPkr(s.monthly_paisa)}</TableCell>
+                        <TableCell className="text-end">{formatPkr((s.sponsorship_payment ?? []).reduce((n, p) => n + p.amount_paisa, 0))}</TableCell>
+                        <TableCell className="text-end">
                           <EndSponsorship id={s.id} />
                         </TableCell>
                       </TableRow>
@@ -83,7 +83,7 @@ export default async function DonorsPage() {
                     <TableHead>Donor</TableHead>
                     <TableHead>Purpose</TableHead>
                     <TableHead>Mode</TableHead>
-                    <TableHead className="text-right">Amount</TableHead>
+                    <TableHead className="text-end">Amount</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -93,7 +93,7 @@ export default async function DonorsPage() {
                       <TableCell>{one(d.donor)?.name}</TableCell>
                       <TableCell className="capitalize">{d.purpose}</TableCell>
                       <TableCell className="capitalize">{d.mode}</TableCell>
-                      <TableCell className="text-right">{formatPkr(d.amount_paisa)}</TableCell>
+                      <TableCell className="text-end">{formatPkr(d.amount_paisa)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

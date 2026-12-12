@@ -112,7 +112,7 @@ export default async function AppraisalCyclePage({ params, searchParams }: { par
                 {(competencies ?? []).map((c) => (
                   <TableRow key={c.id}>
                     <TableCell>{c.name}</TableCell>
-                    <TableCell className="text-right tabular-nums">{Number(c.weight_pct)}%</TableCell>
+                    <TableCell className="text-end tabular-nums">{Number(c.weight_pct)}%</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

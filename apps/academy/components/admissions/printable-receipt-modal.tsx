@@ -64,7 +64,7 @@ export function PrintableReceiptModal({ open, onClose, receiptData }: PrintableR
               <span className="text-muted-foreground block">Student Name:</span>
               <span className="font-semibold text-sm">{receiptData.studentName}</span>
             </div>
-            <div className="text-right">
+            <div className="text-end">
               <span className="text-muted-foreground block">GR Number:</span>
               <span className="font-mono font-bold text-sm text-primary">
                 {receiptData.grNumber}
@@ -74,7 +74,7 @@ export function PrintableReceiptModal({ open, onClose, receiptData }: PrintableR
               <span className="text-muted-foreground block">Guardian:</span>
               <span className="font-medium">{receiptData.parentName}</span>
             </div>
-            <div className="text-right">
+            <div className="text-end">
               <span className="text-muted-foreground block">Class & Section:</span>
               <span className="font-medium">{receiptData.className} · Sec {receiptData.sectionName}</span>
             </div>
@@ -82,7 +82,7 @@ export function PrintableReceiptModal({ open, onClose, receiptData }: PrintableR
               <span className="text-muted-foreground block">Academic Session:</span>
               <span className="font-medium">{receiptData.sessionName}</span>
             </div>
-            <div className="text-right">
+            <div className="text-end">
               <span className="text-muted-foreground block">Application Ref:</span>
               <span className="font-mono text-xs">{receiptData.applicationNo}</span>
             </div>
@@ -118,8 +118,8 @@ export function PrintableReceiptModal({ open, onClose, receiptData }: PrintableR
                 RECEIVED, PENDING BANK CLEARANCE
               </div>
             )}
-            <div className="text-right text-muted-foreground">
-              <div className="h-8 border-b border-dashed border-border w-28 ml-auto" />
+            <div className="text-end text-muted-foreground">
+              <div className="h-8 border-b border-dashed border-border w-28 ms-auto" />
               <span className="text-[10px]">Cashier Stamp / Signature</span>
             </div>
           </div>

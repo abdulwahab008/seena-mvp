@@ -214,9 +214,9 @@ async function TrialTab({ asOf }: { asOf: string }) {
           <TableRow>
             <TableHead>Code</TableHead>
             <TableHead>Account</TableHead>
-            <TableHead className="text-right">Debits</TableHead>
-            <TableHead className="text-right">Credits</TableHead>
-            <TableHead className="text-right">Balance</TableHead>
+            <TableHead className="text-end">Debits</TableHead>
+            <TableHead className="text-end">Credits</TableHead>
+            <TableHead className="text-end">Balance</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -224,9 +224,9 @@ async function TrialTab({ asOf }: { asOf: string }) {
             <TableRow key={r.account_id} data-testid="trial-row">
               <TableCell className="font-mono">{r.code}</TableCell>
               <TableCell>{r.name}</TableCell>
-              <TableCell className="text-right">{formatPkr(r.debit)}</TableCell>
-              <TableCell className="text-right">{formatPkr(r.credit)}</TableCell>
-              <TableCell className="text-right">{formatPkr(r.balance)}</TableCell>
+              <TableCell className="text-end">{formatPkr(r.debit)}</TableCell>
+              <TableCell className="text-end">{formatPkr(r.credit)}</TableCell>
+              <TableCell className="text-end">{formatPkr(r.balance)}</TableCell>
             </TableRow>
           ))}
         </TableBody>
@@ -235,10 +235,10 @@ async function TrialTab({ asOf }: { asOf: string }) {
             <TableCell colSpan={2} className="font-medium">
               Total {debit === credit ? '' : '(does not balance!)'}
             </TableCell>
-            <TableCell className="text-right font-medium" data-testid="trial-debits">
+            <TableCell className="text-end font-medium" data-testid="trial-debits">
               {formatPkr(debit)}
             </TableCell>
-            <TableCell className="text-right font-medium" data-testid="trial-credits">
+            <TableCell className="text-end font-medium" data-testid="trial-credits">
               {formatPkr(credit)}
             </TableCell>
             <TableCell />
@@ -282,14 +282,14 @@ function StatementSection({ title, rows, testId }: { title: string; rows: Statem
         <TableRow key={r.account_id ?? r.name}>
           <TableCell className="font-mono">{r.code}</TableCell>
           <TableCell>{r.name}</TableCell>
-          <TableCell className="text-right">{formatPkr(r.amount)}</TableCell>
+          <TableCell className="text-end">{formatPkr(r.amount)}</TableCell>
         </TableRow>
       ))}
       <TableRow>
         <TableCell colSpan={2} className="font-medium">
           Total {title.toLowerCase()}
         </TableCell>
-        <TableCell className="text-right font-medium" data-testid={testId}>
+        <TableCell className="text-end font-medium" data-testid={testId}>
           {formatPkr(total)}
         </TableCell>
       </TableRow>
@@ -315,7 +315,7 @@ async function IncomeTab({ from, to }: { from: string; to: string }) {
             <TableCell colSpan={2} className="font-medium">
               {surplus >= 0 ? 'Surplus' : 'Deficit'} for the period
             </TableCell>
-            <TableCell className="text-right font-medium" data-testid="period-surplus">
+            <TableCell className="text-end font-medium" data-testid="period-surplus">
               {formatPkr(surplus)}
             </TableCell>
           </TableRow>
@@ -346,7 +346,7 @@ async function BalanceTab({ asOf }: { asOf: string }) {
             <TableCell colSpan={2} className="font-medium">
               Liabilities and equity {balanced ? '' : '(does not balance!)'}
             </TableCell>
-            <TableCell className="text-right font-medium">{formatPkr(sum(liabilities) + sum(equity))}</TableCell>
+            <TableCell className="text-end font-medium">{formatPkr(sum(liabilities) + sum(equity))}</TableCell>
           </TableRow>
         </TableFooter>
       </Table>
@@ -417,10 +417,10 @@ async function YearTab({ canWrite, canClose, accounts }: { canWrite: boolean; ca
             <TableHeader>
               <TableRow>
                 <TableHead>Records</TableHead>
-                <TableHead className="text-right">Count</TableHead>
-                <TableHead className="text-right">Amount</TableHead>
-                <TableHead className="text-right">Not in the accounts</TableHead>
-                <TableHead className="text-right">Amount missing</TableHead>
+                <TableHead className="text-end">Count</TableHead>
+                <TableHead className="text-end">Amount</TableHead>
+                <TableHead className="text-end">Not in the accounts</TableHead>
+                <TableHead className="text-end">Amount missing</TableHead>
                 <TableHead>Oldest</TableHead>
               </TableRow>
             </TableHeader>
@@ -428,10 +428,10 @@ async function YearTab({ canWrite, canClose, accounts }: { canWrite: boolean; ca
               {rows.map((r) => (
                 <TableRow key={r.source} data-testid={`compare-${r.source}`}>
                   <TableCell>{SOURCE_LABEL[r.source] ?? r.source}</TableCell>
-                  <TableCell className="text-right tabular-nums">{r.items}</TableCell>
-                  <TableCell className="text-right tabular-nums">{formatPkr(r.amount_paisa)}</TableCell>
-                  <TableCell className={cn('text-right tabular-nums', r.missing > 0 && 'font-semibold text-destructive')}>{r.missing}</TableCell>
-                  <TableCell className={cn('text-right tabular-nums', r.missing > 0 && 'font-semibold text-destructive')}>{r.missing > 0 ? formatPkr(r.missing_paisa) : '—'}</TableCell>
+                  <TableCell className="text-end tabular-nums">{r.items}</TableCell>
+                  <TableCell className="text-end tabular-nums">{formatPkr(r.amount_paisa)}</TableCell>
+                  <TableCell className={cn('text-end tabular-nums', r.missing > 0 && 'font-semibold text-destructive')}>{r.missing}</TableCell>
+                  <TableCell className={cn('text-end tabular-nums', r.missing > 0 && 'font-semibold text-destructive')}>{r.missing > 0 ? formatPkr(r.missing_paisa) : '—'}</TableCell>
                   <TableCell>{r.oldest_missing ? formatDatePk(r.oldest_missing) : '—'}</TableCell>
                 </TableRow>
               ))}

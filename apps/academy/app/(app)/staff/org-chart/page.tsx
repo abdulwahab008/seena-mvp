@@ -19,7 +19,7 @@ type Person = { id: string; name: string; code: string; designation: string | nu
 function Branch({ person, reports }: { person: Person; reports: Map<string, Person[]> }) {
   const children = reports.get(person.id) ?? [];
   return (
-    <li className="relative pl-5 before:absolute before:left-0 before:top-5 before:h-px before:w-4 before:bg-border" data-testid="org-node">
+    <li className="relative ps-5 before:absolute before:start-0 before:top-5 before:h-px before:w-4 before:bg-border" data-testid="org-node">
       <div className="inline-block rounded-md border bg-card px-3 py-2 text-sm shadow-xs">
         <span className="font-medium">{person.name}</span>
         <span className="block text-xs text-muted-foreground">
@@ -27,7 +27,7 @@ function Branch({ person, reports }: { person: Person; reports: Map<string, Pers
         </span>
       </div>
       {children.length > 0 && (
-        <ul className="ml-4 mt-2 space-y-2 border-l">
+        <ul className="ms-4 mt-2 space-y-2 border-s">
           {children.map((c) => (
             <Branch key={c.id} person={c} reports={reports} />
           ))}

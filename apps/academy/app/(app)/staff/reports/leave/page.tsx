@@ -71,11 +71,11 @@ export default async function LeaveTakenReportPage({ searchParams }: { searchPar
             <TableRow>
               <TableHead>Name</TableHead>
               {columns.map((t) => (
-                <TableHead key={t.id} className="text-right">
+                <TableHead key={t.id} className="text-end">
                   {t.name_en}
                 </TableHead>
               ))}
-              <TableHead className="text-right">Total days</TableHead>
+              <TableHead className="text-end">Total days</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -85,11 +85,11 @@ export default async function LeaveTakenReportPage({ searchParams }: { searchPar
                   <span className="font-medium">{s.full_name}</span> <span className="text-xs text-muted-foreground">{s.employee_code}</span>
                 </TableCell>
                 {columns.map((t) => (
-                  <TableCell key={t.id} className="tabular text-right">
+                  <TableCell key={t.id} className="tabular text-end">
                     {fmt(days.get(`${s.id}|${t.id}`) ?? 0)}
                   </TableCell>
                 ))}
-                <TableCell className="tabular text-right font-medium">{fmt(personTotal(s.id))}</TableCell>
+                <TableCell className="tabular text-end font-medium">{fmt(personTotal(s.id))}</TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -97,11 +97,11 @@ export default async function LeaveTakenReportPage({ searchParams }: { searchPar
             <TableRow>
               <TableCell>Total</TableCell>
               {columns.map((t) => (
-                <TableCell key={t.id} className="tabular text-right">
+                <TableCell key={t.id} className="tabular text-end">
                   {fmt(typeTotal(t.id))}
                 </TableCell>
               ))}
-              <TableCell className="tabular text-right">{fmt(columns.reduce((n, t) => n + typeTotal(t.id), 0))}</TableCell>
+              <TableCell className="tabular text-end">{fmt(columns.reduce((n, t) => n + typeTotal(t.id), 0))}</TableCell>
             </TableRow>
           </TableFooter>
         </Table>

@@ -229,7 +229,7 @@ export function LeavePolicyModal({
           </label>
 
           {requireDoc && (
-            <div className="flex items-center gap-2 pt-1 pl-6">
+            <div className="flex items-center gap-2 pt-1 ps-6">
               <span className="text-xs text-muted-foreground">Document mandatory if leave exceeds</span>
               <Input aria-label="Days of leave after which a document is required"
                 name="doc_required_after_days"

@@ -234,7 +234,7 @@ export function ReportCardBoard({ examTermId, termName, campusId, sections }: Pr
                     <TableCell className="font-medium">
                       {c.roll_no !== null ? `${c.roll_no}. ` : ''}
                       {c.student_name}
-                      <span className="ml-2 text-xs text-muted-foreground">{c.gr_number}</span>
+                      <span className="ms-2 text-xs text-muted-foreground">{c.gr_number}</span>
                     </TableCell>
                     <TableCell>
                       {c.report_card_id ? (
@@ -267,7 +267,7 @@ export function ReportCardBoard({ examTermId, termName, campusId, sections }: Pr
                         onChange={(e) => setRemarks((r) => ({ ...r, [c.enrolment_id]: e.target.value }))}
                       />
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">
                       {sheet.can_print && (
                         <Button
                           size="sm"
@@ -381,7 +381,7 @@ export function ReportCardBoard({ examTermId, termName, campusId, sections }: Pr
                               <TableCell className="font-medium">
                                 {i.roll_no !== null ? `${i.roll_no}. ` : ''}
                                 {i.student_name}
-                                <span className="ml-2 text-xs text-muted-foreground">{i.section_name}</span>
+                                <span className="ms-2 text-xs text-muted-foreground">{i.section_name}</span>
                               </TableCell>
                               <TableCell>
                                 <span

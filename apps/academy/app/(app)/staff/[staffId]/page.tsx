@@ -199,7 +199,7 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
               'Role',
               <>
                 {roleName ?? <span className="rounded bg-warning-muted px-1.5 py-0.5 text-xs font-normal text-foreground">Role not set</span>}
-                {staff.also_teaches && <span className="ml-1.5 text-xs font-normal text-muted-foreground">· also teaches</span>}
+                {staff.also_teaches && <span className="ms-1.5 text-xs font-normal text-muted-foreground">· also teaches</span>}
               </>,
             )}
             {item('Designation', designation ?? '—')}
@@ -302,7 +302,7 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
                     <TableHead>Type</TableHead>
                     <TableHead>From</TableHead>
                     <TableHead>To</TableHead>
-                    <TableHead className="text-right">Gross / month</TableHead>
+                    <TableHead className="text-end">Gross / month</TableHead>
                     <TableHead>Notice</TableHead>
                     <TableHead />
                   </TableRow>
@@ -315,9 +315,9 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
                         <TableCell>{CONTRACT_TYPE_LABEL[c.contract_type]}</TableCell>
                         <TableCell>{formatDatePk(c.start_date)}</TableCell>
                         <TableCell>{c.end_date ? formatDatePk(c.end_date) : 'Current'}</TableCell>
-                        <TableCell className="text-right tabular">{gross == null ? '-' : pkr(Math.round(Number(gross) * 100))}</TableCell>
+                        <TableCell className="text-end tabular">{gross == null ? '-' : pkr(Math.round(Number(gross) * 100))}</TableCell>
                         <TableCell>{c.notice_period_days ? `${c.notice_period_days} days` : '-'}</TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-end">
                           {c.contract_type === 'probation' && !c.end_date && !c.probation_confirmed_at && (
                             <ActionButton label="Confirm probation" testId="confirm-probation" action={confirmProbation} args={[staffId, c.id]} />
                           )}

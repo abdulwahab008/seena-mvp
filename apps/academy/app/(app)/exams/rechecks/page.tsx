@@ -64,8 +64,8 @@ export default async function RechecksPage({ searchParams }: { searchParams: Pro
               <TableHead>Student</TableHead>
               <TableHead>Subject</TableHead>
               <TableHead>Requested</TableHead>
-              <TableHead className="text-right">Fee</TableHead>
-              <TableHead className="text-right">Marks</TableHead>
+              <TableHead className="text-end">Fee</TableHead>
+              <TableHead className="text-end">Marks</TableHead>
               <TableHead>Outcome</TableHead>
             </TableRow>
           </TableHeader>
@@ -80,8 +80,8 @@ export default async function RechecksPage({ searchParams }: { searchParams: Pro
                   </TableCell>
                   <TableCell>{one(r.subject)?.name_en}</TableCell>
                   <TableCell>{formatDatePk(r.requested_at.slice(0, 10))}</TableCell>
-                  <TableCell className="text-right">{formatPkr(r.fee_paisa)}</TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-end">{formatPkr(r.fee_paisa)}</TableCell>
+                  <TableCell className="text-end">
                     {Number(r.marks_before)}
                     {r.status === 'changed' ? ` → ${Number(r.marks_after)}` : ''}
                   </TableCell>

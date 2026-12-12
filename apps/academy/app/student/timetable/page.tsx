@@ -1,11 +1,15 @@
 import { supabaseServer } from '@/lib/supabase/server';
-import { SectionWeek, type Week } from '@/components/section-week';
+import { SectionWeek, type Week, type WeekWords } from '@/components/section-week';
 import { todayPk } from '@/lib/dates';
 import { Clock } from 'lucide-react';
+import { getLang } from '@/lib/i18n/server';
+import { t, tCode } from '@/lib/i18n/messages';
+import { portalTitle } from '@/lib/portal/page-title';
 
-export const metadata = { title: 'Timetable' };
+export const generateMetadata = portalTitle('nav.timetable');
 
 export default async function StudentTimetablePage() {
+  const lang = await getLang();
   const supabase = await supabaseServer();
 
   // Get student's enrolled section
@@ -26,14 +30,23 @@ export default async function StudentTimetablePage() {
 
   const { data } = enrolment?.section_id ? await supabase.rpc('section_week', { p_section_id: enrolment.section_id, p_week_start: todayPk() }) : { data: null };
   const week = (data ?? { slots: [], times: [], holidays: [] }) as unknown as Week;
+  const words: WeekWords = {
+    period: t(lang, 'timetable.period'),
+    holiday: t(lang, 'timetable.holiday'),
+    holidayNamed: (name) => t(lang, 'timetable.holidayNamed', { name }),
+    free: t(lang, 'timetable.free'),
+    day: (weekday) => tCode(lang, 'day', String(weekday % 7)),
+    noPeriod: (day, period) => t(lang, 'timetable.noPeriod', { day, period: String(period) }),
+  };
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-xl font-bold tracking-tight">Class Timetable</h2>
+          <h2 className="text-xl font-bold tracking-tight">{t(lang, 'student.timetable.title')}</h2>
           <p className="text-sm text-muted-foreground">
-            {level ? `${level.name_en} · ` : ''}{section ? `Section ${section.name}` : 'Enrolled Class'}
+            {level ? `${level.name_en} · ` : ''}
+            {section ? t(lang, 'student.timetable.section', { name: section.name }) : t(lang, 'student.timetable.yourClass')}
           </p>
         </div>
       </div>
@@ -41,11 +54,11 @@ export default async function StudentTimetablePage() {
       {week.slots.length === 0 && week.holidays.length === 0 ? (
         <div className="rounded-lg border bg-card p-12 text-center text-muted-foreground">
           <Clock className="mx-auto h-10 w-10 mb-3 opacity-40" />
-          <p className="font-medium">No published timetable available yet.</p>
-          <p className="text-xs mt-1">Please check back once the timetable is published by your school.</p>
+          <p className="font-medium">{t(lang, 'student.timetable.empty')}</p>
+          <p className="text-xs mt-1">{t(lang, 'student.timetable.emptyHint')}</p>
         </div>
       ) : (
-        <SectionWeek week={week} cellTestId="student-grid-cell" />
+        <SectionWeek week={week} cellTestId="student-grid-cell" words={words} />
       )}
     </div>
   );

@@ -62,10 +62,10 @@ export default async function SecurityDepositsPage() {
             <TableRow>
               <TableHead className="w-10">#</TableHead>
               <TableHead>Staff</TableHead>
-              <TableHead className="text-right">Deposit</TableHead>
-              <TableHead className="text-right">Monthly</TableHead>
-              <TableHead className="text-right">Collected</TableHead>
-              <TableHead className="text-right">Remaining</TableHead>
+              <TableHead className="text-end">Deposit</TableHead>
+              <TableHead className="text-end">Monthly</TableHead>
+              <TableHead className="text-end">Collected</TableHead>
+              <TableHead className="text-end">Remaining</TableHead>
               <TableHead>Starts</TableHead>
               <TableHead>Status</TableHead>
             </TableRow>
@@ -80,10 +80,10 @@ export default async function SecurityDepositsPage() {
                   <TableCell className="font-medium">
                     {s?.full_name} <span className="text-muted-foreground">({s?.employee_code})</span>
                   </TableCell>
-                  <TableCell className="tabular text-right">{pkr(d.principal_paisa)}</TableCell>
-                  <TableCell className="tabular text-right">{pkr(d.installment_paisa)}</TableCell>
-                  <TableCell className="tabular text-right">{pkr(d.total_repaid_paisa)}</TableCell>
-                  <TableCell className="tabular text-right">{pkr(Math.max(0, d.principal_paisa - d.total_repaid_paisa))}</TableCell>
+                  <TableCell className="tabular text-end">{pkr(d.principal_paisa)}</TableCell>
+                  <TableCell className="tabular text-end">{pkr(d.installment_paisa)}</TableCell>
+                  <TableCell className="tabular text-end">{pkr(d.total_repaid_paisa)}</TableCell>
+                  <TableCell className="tabular text-end">{pkr(Math.max(0, d.principal_paisa - d.total_repaid_paisa))}</TableCell>
                   <TableCell className="whitespace-nowrap">{formatDatePk(d.repayment_start_month)}</TableCell>
                   <TableCell>
                     <Badge variant={status === 'Refunded' ? 'outline' : status === 'Collected' ? 'success' : 'warning'}>{status}</Badge>

@@ -86,10 +86,10 @@ export default async function PayrollReportsPage({ searchParams }: { searchParam
             <TableHeader>
               <TableRow>
                 <TableHead>Month</TableHead>
-                <TableHead className="text-right">Staff</TableHead>
-                <TableHead className="text-right">Gross (PKR)</TableHead>
-                <TableHead className="text-right">Deductions (PKR)</TableHead>
-                <TableHead className="text-right">Net (PKR)</TableHead>
+                <TableHead className="text-end">Staff</TableHead>
+                <TableHead className="text-end">Gross (PKR)</TableHead>
+                <TableHead className="text-end">Deductions (PKR)</TableHead>
+                <TableHead className="text-end">Net (PKR)</TableHead>
                 <TableHead>Status</TableHead>
               </TableRow>
             </TableHeader>
@@ -101,10 +101,10 @@ export default async function PayrollReportsPage({ searchParams }: { searchParam
                       {month(r.period_month)}
                     </Link>
                   </TableCell>
-                  <TableCell className="tabular text-right">{r.employee_count}</TableCell>
-                  <TableCell className="tabular text-right">{pkr(r.total_gross_paisa)}</TableCell>
-                  <TableCell className="tabular text-right">{pkr(r.total_deductions_paisa)}</TableCell>
-                  <TableCell className="tabular text-right">{pkr(r.total_net_paisa)}</TableCell>
+                  <TableCell className="tabular text-end">{r.employee_count}</TableCell>
+                  <TableCell className="tabular text-end">{pkr(r.total_gross_paisa)}</TableCell>
+                  <TableCell className="tabular text-end">{pkr(r.total_deductions_paisa)}</TableCell>
+                  <TableCell className="tabular text-end">{pkr(r.total_net_paisa)}</TableCell>
                   <TableCell>
                     <Badge variant="outline" className="capitalize">
                       {r.status}
@@ -143,35 +143,35 @@ export default async function PayrollReportsPage({ searchParams }: { searchParam
               <TableHeader>
                 <TableRow>
                   <TableHead>Month</TableHead>
-                  <TableHead className="text-right">Basic</TableHead>
-                  <TableHead className="text-right">Gross</TableHead>
-                  <TableHead className="text-right">Absence</TableHead>
-                  <TableHead className="text-right">Tax</TableHead>
-                  <TableHead className="text-right">Loan / deposit</TableHead>
-                  <TableHead className="text-right">Other</TableHead>
-                  <TableHead className="text-right">Net</TableHead>
+                  <TableHead className="text-end">Basic</TableHead>
+                  <TableHead className="text-end">Gross</TableHead>
+                  <TableHead className="text-end">Absence</TableHead>
+                  <TableHead className="text-end">Tax</TableHead>
+                  <TableHead className="text-end">Loan / deposit</TableHead>
+                  <TableHead className="text-end">Other</TableHead>
+                  <TableHead className="text-end">Net</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {statement.map((l) => (
                   <TableRow key={l.id} data-testid="statement-row">
                     <TableCell className="font-medium">{month(l.run!.period_month)}</TableCell>
-                    <TableCell className="tabular text-right">{pkr(l.basic_paisa)}</TableCell>
-                    <TableCell className="tabular text-right">{pkr(l.gross_paisa)}</TableCell>
-                    <TableCell className="tabular text-right">{pkr(l.attendance_deduction_paisa)}</TableCell>
-                    <TableCell className="tabular text-right">{pkr(l.tax_withholding_paisa)}</TableCell>
-                    <TableCell className="tabular text-right">{pkr(l.loan_recovery_paisa)}</TableCell>
-                    <TableCell className="tabular text-right">{pkr(l.other_deductions_paisa)}</TableCell>
-                    <TableCell className="tabular text-right font-medium">{pkr(l.net_paisa)}</TableCell>
+                    <TableCell className="tabular text-end">{pkr(l.basic_paisa)}</TableCell>
+                    <TableCell className="tabular text-end">{pkr(l.gross_paisa)}</TableCell>
+                    <TableCell className="tabular text-end">{pkr(l.attendance_deduction_paisa)}</TableCell>
+                    <TableCell className="tabular text-end">{pkr(l.tax_withholding_paisa)}</TableCell>
+                    <TableCell className="tabular text-end">{pkr(l.loan_recovery_paisa)}</TableCell>
+                    <TableCell className="tabular text-end">{pkr(l.other_deductions_paisa)}</TableCell>
+                    <TableCell className="tabular text-end font-medium">{pkr(l.net_paisa)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
               <TableFooter>
                 <TableRow>
                   <TableCell colSpan={2}>Total</TableCell>
-                  <TableCell className="tabular text-right">{pkr(sum('gross_paisa'))}</TableCell>
+                  <TableCell className="tabular text-end">{pkr(sum('gross_paisa'))}</TableCell>
                   <TableCell colSpan={4} />
-                  <TableCell className="tabular text-right">{pkr(sum('net_paisa'))}</TableCell>
+                  <TableCell className="tabular text-end">{pkr(sum('net_paisa'))}</TableCell>
                 </TableRow>
               </TableFooter>
             </Table>

@@ -83,9 +83,9 @@ export default async function ClassTestsPage({ searchParams }: { searchParams: P
               <TableHead>Subject</TableHead>
               <TableHead>Test</TableHead>
               <TableHead>Date</TableHead>
-              <TableHead className="text-right">Total</TableHead>
-              <TableHead className="text-right">Students</TableHead>
-              <TableHead className="text-right">Average</TableHead>
+              <TableHead className="text-end">Total</TableHead>
+              <TableHead className="text-end">Students</TableHead>
+              <TableHead className="text-end">Average</TableHead>
               <TableHead>Results</TableHead>
             </TableRow>
           </TableHeader>
@@ -105,9 +105,9 @@ export default async function ClassTestsPage({ searchParams }: { searchParams: P
                     </Link>
                   </TableCell>
                   <TableCell className="whitespace-nowrap">{formatDatePk(t.test_date)}</TableCell>
-                  <TableCell className="tabular text-right">{Number(t.total_marks)}</TableCell>
-                  <TableCell className="tabular text-right">{(t.class_test_mark ?? []).length}</TableCell>
-                  <TableCell className="tabular text-right">{avg === null ? '' : avg.toFixed(1)}</TableCell>
+                  <TableCell className="tabular text-end">{Number(t.total_marks)}</TableCell>
+                  <TableCell className="tabular text-end">{(t.class_test_mark ?? []).length}</TableCell>
+                  <TableCell className="tabular text-end">{avg === null ? '' : avg.toFixed(1)}</TableCell>
                   <TableCell>{t.results_sent_at ? <Badge variant="success">Sent</Badge> : <Badge variant="outline">Not sent</Badge>}</TableCell>
                 </TableRow>
               );

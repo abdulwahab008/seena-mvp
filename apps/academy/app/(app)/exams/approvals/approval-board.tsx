@@ -167,7 +167,7 @@ export function ApprovalBoard({ examTermId, termName, sections }: Props) {
                   )}
                   {!subject.is_locked && confirming !== subject.exam_subject_id && (
                     <Button
-                      className="ml-auto"
+                      className="ms-auto"
                       disabled={!queue.can_approve || !c.complete || busy === subject.exam_subject_id}
                       data-testid={`approve-${subject.subject_name}`}
                       onClick={() => setConfirming(subject.exam_subject_id)}
@@ -176,7 +176,7 @@ export function ApprovalBoard({ examTermId, termName, sections }: Props) {
                     </Button>
                   )}
                   {!subject.is_locked && confirming === subject.exam_subject_id && (
-                    <div className="ml-auto flex flex-wrap items-center gap-2">
+                    <div className="ms-auto flex flex-wrap items-center gap-2">
                       <span className="text-sm">Lock {subject.subject_name} marks for everyone? Only a break-glass unlock can change them.</span>
                       <Button
                         data-testid={`approve-confirm-${subject.subject_name}`}

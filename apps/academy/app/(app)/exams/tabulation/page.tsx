@@ -113,9 +113,9 @@ export default async function TabulationPage({ searchParams }: { searchParams: P
                   {s.name}
                 </TableHead>
               ))}
-              <TableHead className="text-right">Total</TableHead>
-              <TableHead className="text-right">%</TableHead>
-              <TableHead className="text-right">Position</TableHead>
+              <TableHead className="text-end">Total</TableHead>
+              <TableHead className="text-end">%</TableHead>
+              <TableHead className="text-end">Position</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -134,11 +134,11 @@ export default async function TabulationPage({ searchParams }: { searchParams: P
                     </TableCell>
                   );
                 })}
-                <TableCell className="text-right">
+                <TableCell className="text-end">
                   {marks(r.total)}/{r.max}
                 </TableCell>
-                <TableCell className="text-right">{r.pct.toFixed(1)}</TableCell>
-                <TableCell className="text-right">{r.rank ?? (r.excluded === 'withheld' ? 'Withheld' : '–')}</TableCell>
+                <TableCell className="text-end">{r.pct.toFixed(1)}</TableCell>
+                <TableCell className="text-end">{r.rank ?? (r.excluded === 'withheld' ? 'Withheld' : '–')}</TableCell>
               </TableRow>
             ))}
           </TableBody>

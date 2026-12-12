@@ -194,7 +194,7 @@ export function PositionBoard({ examTermId, termName, campusId, classes }: Props
                       <TableCell className="font-medium">
                         {c.roll_no !== null ? `${c.roll_no}. ` : ''}
                         {c.student_name}
-                        <span className="ml-2 text-xs text-muted-foreground">{c.gr_number}</span>
+                        <span className="ms-2 text-xs text-muted-foreground">{c.gr_number}</span>
                       </TableCell>
                       <TableCell>{c.section_name}</TableCell>
                       <TableCell>
@@ -209,7 +209,7 @@ export function PositionBoard({ examTermId, termName, campusId, classes }: Props
                         </span>
                         {!c.is_ranked && (
                           <span
-                            className="ml-2 text-xs text-muted-foreground"
+                            className="ms-2 text-xs text-muted-foreground"
                             data-testid={`position-excluded-${c.gr_number}`}
                           >
                             {exclusionLabel(c.exclusion_reason)}

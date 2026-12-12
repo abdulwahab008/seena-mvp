@@ -11,7 +11,7 @@ import { t, tCode, type Lang } from '@/lib/i18n/messages';
 type SearchParams = { homework?: string; enrolment?: string };
 
 // Shared with the student portal, which reaches the same RPCs as the student themselves.
-// `lang` is the parent's chosen language in the portal; the student pages, which share this screen, leave it out.
+// `lang` is the reader's chosen language: the parent's in the portal, the student's on the student pages.
 export async function SubmitHomeworkView({ sp, backHref, lang = 'en' }: { sp: SearchParams; backHref: string; lang?: Lang }) {
   const ids = z.object({ homework: z.string().uuid(), enrolment: z.string().uuid() }).safeParse(sp);
   if (!ids.success)

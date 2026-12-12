@@ -5,8 +5,9 @@ import Link from '@/components/app-link';
 import { useForm } from 'react-hook-form';
 import { startQuiz, submitQuiz, type StartedQuiz } from '../actions';
 import { Button } from '@/components/ui/button';
+import { t, type Lang } from '@/lib/i18n/messages';
 
-export function TakeQuiz({ quizId }: { quizId: string }) {
+export function TakeQuiz({ quizId, lang }: { quizId: string; lang: Lang }) {
   const [quiz, setQuiz] = useState<StartedQuiz | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{ score: number; maxScore: number } | null>(null);
@@ -39,12 +40,12 @@ export function TakeQuiz({ quizId }: { quizId: string }) {
   if (result) {
     return (
       <div className="space-y-3">
-        <h1 className="text-2xl font-semibold">Submitted</h1>
+        <h1 className="text-2xl font-semibold">{t(lang, 'student.quiz.submitted')}</h1>
         <p className="text-lg" data-testid="quiz-score">
-          You scored {result.score} out of {result.maxScore}.
+          {t(lang, 'student.quiz.scored', { score: String(result.score), max: String(result.maxScore) })}
         </p>
         <Link href="/student/quizzes" className="text-primary underline">
-          Back to quizzes
+          {t(lang, 'student.quiz.back')}
         </Link>
       </div>
     );
@@ -56,12 +57,12 @@ export function TakeQuiz({ quizId }: { quizId: string }) {
           {error}
         </p>
         <Link href="/student/quizzes" className="text-primary underline">
-          Back to quizzes
+          {t(lang, 'student.quiz.back')}
         </Link>
       </div>
     );
   }
-  if (!quiz) return <p className="text-sm text-muted-foreground">Loading the quiz…</p>;
+  if (!quiz) return <p className="text-sm text-muted-foreground">{t(lang, 'student.quiz.loading')}</p>;
 
   return (
     <form onSubmit={onSubmit} className="space-y-5">
@@ -69,14 +70,14 @@ export function TakeQuiz({ quizId }: { quizId: string }) {
         <h1 className="text-2xl font-semibold">{quiz.title}</h1>
         {left !== null && (
           <span className={left < 60 ? 'font-medium text-destructive' : 'text-muted-foreground'} aria-live="polite">
-            {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')} left
+            {t(lang, 'student.quiz.left', { time: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` })}
           </span>
         )}
       </div>
       {quiz.questions.map((q, i) => (
         <fieldset key={q.id} className="space-y-2 rounded-md border p-3">
           <legend className="px-1 font-medium">
-            {i + 1}. {q.prompt} <span className="text-xs text-muted-foreground">({q.marks} marks)</span>
+            {i + 1}. {q.prompt} <span className="text-xs text-muted-foreground">{t(lang, 'student.quiz.marks', { marks: String(q.marks) })}</span>
           </legend>
           {q.options.map((o, oi) => (
             <label key={oi} className="flex items-center gap-2 text-sm">
@@ -86,7 +87,7 @@ export function TakeQuiz({ quizId }: { quizId: string }) {
         </fieldset>
       ))}
       <Button type="submit" disabled={pending || left === 0}>
-        Submit answers
+        {t(lang, 'student.quiz.submit')}
       </Button>
     </form>
   );

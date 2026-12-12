@@ -51,9 +51,9 @@ export default async function StaffStrengthPage() {
             <TableRow>
               <TableHead>Department</TableHead>
               <TableHead>Designation</TableHead>
-              <TableHead className="text-right">Men</TableHead>
-              <TableHead className="text-right">Women</TableHead>
-              <TableHead className="text-right">Total</TableHead>
+              <TableHead className="text-end">Men</TableHead>
+              <TableHead className="text-end">Women</TableHead>
+              <TableHead className="text-end">Total</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -61,18 +61,18 @@ export default async function StaffStrengthPage() {
               <TableRow key={`${r.department}|${r.designation}`} data-testid="strength-row">
                 <TableCell className="font-medium">{r.department}</TableCell>
                 <TableCell>{r.designation}</TableCell>
-                <TableCell className="tabular text-right">{r.male}</TableCell>
-                <TableCell className="tabular text-right">{r.female}</TableCell>
-                <TableCell className="tabular text-right font-medium">{r.male + r.female}</TableCell>
+                <TableCell className="tabular text-end">{r.male}</TableCell>
+                <TableCell className="tabular text-end">{r.female}</TableCell>
+                <TableCell className="tabular text-end font-medium">{r.male + r.female}</TableCell>
               </TableRow>
             ))}
           </TableBody>
           <TableFooter>
             <TableRow>
               <TableCell colSpan={2}>Total</TableCell>
-              <TableCell className="tabular text-right">{male}</TableCell>
-              <TableCell className="tabular text-right">{female}</TableCell>
-              <TableCell className="tabular text-right">{male + female}</TableCell>
+              <TableCell className="tabular text-end">{male}</TableCell>
+              <TableCell className="tabular text-end">{female}</TableCell>
+              <TableCell className="tabular text-end">{male + female}</TableCell>
             </TableRow>
           </TableFooter>
         </Table>

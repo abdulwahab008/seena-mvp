@@ -74,10 +74,10 @@ export default async function StatutoryPage({ searchParams }: { searchParams: Pr
             <TableHeader>
               <TableRow>
                 <TableHead>Staff</TableHead>
-                <TableHead className="text-right">Gross</TableHead>
-                <TableHead className="text-right">Income tax</TableHead>
+                <TableHead className="text-end">Gross</TableHead>
+                <TableHead className="text-end">Income tax</TableHead>
                 {report.columns.map((c) => (
-                  <TableHead key={c.code} className="text-right">
+                  <TableHead key={c.code} className="text-end">
                     {c.name}
                     {c.type === 'employer_contribution' ? ' (school)' : ''}
                   </TableHead>
@@ -90,10 +90,10 @@ export default async function StatutoryPage({ searchParams }: { searchParams: Pr
                   <TableCell>
                     {r.staffName} <span className="text-xs text-muted-foreground">{r.employeeCode}</span>
                   </TableCell>
-                  <TableCell className="text-right">{formatPkr(r.grossPaisa)}</TableCell>
-                  <TableCell className="text-right">{formatPkr(r.taxPaisa)}</TableCell>
+                  <TableCell className="text-end">{formatPkr(r.grossPaisa)}</TableCell>
+                  <TableCell className="text-end">{formatPkr(r.taxPaisa)}</TableCell>
                   {report.columns.map((c) => (
-                    <TableCell key={c.code} className="text-right">
+                    <TableCell key={c.code} className="text-end">
                       {formatPkr(r.amounts[c.code] ?? 0)}
                     </TableCell>
                   ))}
@@ -105,12 +105,12 @@ export default async function StatutoryPage({ searchParams }: { searchParams: Pr
                 <TableCell className="font-medium">
                   Total
                 </TableCell>
-                <TableCell className="text-right font-medium">{formatPkr(report.totals.grossPaisa)}</TableCell>
-                <TableCell className="text-right font-medium" data-testid="statutory-total-tax">
+                <TableCell className="text-end font-medium">{formatPkr(report.totals.grossPaisa)}</TableCell>
+                <TableCell className="text-end font-medium" data-testid="statutory-total-tax">
                   {formatPkr(report.totals.taxPaisa)}
                 </TableCell>
                 {report.columns.map((c) => (
-                  <TableCell key={c.code} className="text-right font-medium">
+                  <TableCell key={c.code} className="text-end font-medium">
                     {formatPkr(report.totals.amounts[c.code] ?? 0)}
                   </TableCell>
                 ))}

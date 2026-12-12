@@ -419,13 +419,13 @@ export function TemplateDesk({
           </select>
 
           <div className="relative min-w-[200px]">
-            <Search className="w-4 h-4 absolute left-2.5 top-2.5 text-muted-foreground" />
+            <Search className="w-4 h-4 absolute start-2.5 top-2.5 text-muted-foreground" />
             <input aria-label="Search templates"
               type="text"
               placeholder="Search templates..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="text-xs pl-8 pr-3 py-1.5 border border-input rounded-md w-full bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+              className="text-xs ps-8 pe-3 py-1.5 border border-input rounded-md w-full bg-background focus:outline-none focus:ring-1 focus:ring-ring"
             />
           </div>
         </div>
@@ -517,7 +517,7 @@ export function TemplateDesk({
                         </div>
                         <p
                           dir="rtl"
-                          className="text-[12px] leading-relaxed text-foreground/90 line-clamp-2 text-right font-serif"
+                          className="text-[12px] leading-relaxed text-foreground/90 line-clamp-2 text-end font-serif"
                         >
                           {latest.body_ur}
                         </p>
@@ -740,7 +740,7 @@ export function TemplateDesk({
                 placeholder="محترم والدین، آپ کے بچے {{student_name}} ..."
                 value={createBodyUr}
                 onChange={(e) => setCreateBodyUr(e.target.value)}
-                className="w-full text-xs font-serif text-right border border-input rounded-md p-2.5 bg-background focus:ring-1 focus:ring-ring"
+                className="w-full text-xs font-serif text-end border border-input rounded-md p-2.5 bg-background focus:ring-1 focus:ring-ring"
               />
             </Field>
           </div>
@@ -777,7 +777,7 @@ export function TemplateDesk({
           title={`Versions: ${selectedTemplate.name}`}
           description={`Audience: ${selectedTemplate.audience_entity} · Category: ${selectedTemplate.category}`}
         >
-          <div className="space-y-5 pt-1 max-h-[75vh] overflow-y-auto pr-1">
+          <div className="space-y-5 pt-1 max-h-[75vh] overflow-y-auto pe-1">
             {/* Existing Versions History */}
             <div>
               <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
@@ -812,7 +812,7 @@ export function TemplateDesk({
                           onClick={() => openPreview(selectedTemplate, v)}
                           className="h-6 text-[11px] px-2"
                         >
-                          <Eye className="w-3 h-3 mr-1" /> Test
+                          <Eye className="w-3 h-3 me-1" /> Test
                         </Button>
                         {!v.is_published && (
                           <Button
@@ -832,7 +832,7 @@ export function TemplateDesk({
                     {v.body_ur && (
                       <p
                         dir="rtl"
-                        className="text-xs font-serif text-right text-muted-foreground bg-success-muted/30 p-2 rounded"
+                        className="text-xs font-serif text-end text-muted-foreground bg-success-muted/30 p-2 rounded"
                       >
                         {v.body_ur}
                       </p>
@@ -925,7 +925,7 @@ export function TemplateDesk({
                       dir="rtl"
                       value={newVersionBodyUr}
                       onChange={(e) => setNewVersionBodyUr(e.target.value)}
-                      className="w-full text-xs font-serif text-right border border-input rounded-md p-2 bg-background"
+                      className="w-full text-xs font-serif text-end border border-input rounded-md p-2 bg-background"
                     />
                   </Field>
                 </div>
@@ -969,7 +969,7 @@ export function TemplateDesk({
           title={`Test Render: ${selectedTemplate.name} (v${previewVersion.version_no})`}
           description="Verify placeholder substitution and strict null enforcement before dispatch."
         >
-          <div className="space-y-4 pt-1 max-h-[75vh] overflow-y-auto pr-1">
+          <div className="space-y-4 pt-1 max-h-[75vh] overflow-y-auto pe-1">
             {previewError && (
               <div className="p-3 bg-warning-muted border border-warning/30 text-foreground text-xs rounded-md flex items-start gap-2">
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-warning" />
@@ -1054,7 +1054,7 @@ export function TemplateDesk({
                   renderedPreview
                     ? 'bg-success-muted/50 border-success/30 text-foreground'
                     : 'bg-muted/40 border-dashed border-border text-muted-foreground flex items-center justify-center'
-                } ${previewLang === 'ur' ? 'font-serif text-right text-[13px]' : 'font-mono'}`}
+                } ${previewLang === 'ur' ? 'font-serif text-end text-[13px]' : 'font-mono'}`}
               >
                 {isRendering ? (
                   <span className="text-muted-foreground">Rendering preview...</span>

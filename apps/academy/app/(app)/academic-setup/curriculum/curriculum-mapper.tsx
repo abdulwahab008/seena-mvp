@@ -238,7 +238,7 @@ export function CurriculumMapper({
                     {r.is_compulsory ? 'Everyone' : `Elective group ${r.elective_bucket}`}
                   </TableCell>
                   {/* Delete Button */}
-                  <TableCell className="text-right">
+                  <TableCell className="text-end">
                     <Button
                       type="button"
                       variant="ghost"
@@ -394,7 +394,7 @@ export function CurriculumMapper({
               {showMultiAssign ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
               <span>Also add this subject to other classes?</span>
               {extraClassIds.length > 0 && (
-                <span className="ml-1 px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-bold">
+                <span className="ms-1 px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-bold">
                   {extraClassIds.length} extra selected
                 </span>
               )}
@@ -527,7 +527,7 @@ export function CurriculumMapper({
                         if (checked) setSelectedTargetClassIds(selectedTargetClassIds.filter((id) => id !== c.id));
                         else setSelectedTargetClassIds([...selectedTargetClassIds, c.id]);
                       }}
-                      className={`p-3 rounded-xl border text-left text-xs transition-all flex items-center justify-between ${
+                      className={`p-3 rounded-xl border text-start text-xs transition-all flex items-center justify-between ${
                         checked
                           ? 'border-primary bg-primary/10 text-foreground ring-1 ring-primary font-bold shadow-2xs'
                           : 'border-border/70 hover:bg-muted/40 text-muted-foreground bg-card'

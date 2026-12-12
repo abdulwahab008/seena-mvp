@@ -396,13 +396,13 @@ export function DynamicSegmentDesk({
           {/* Search & Filters */}
           <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
             <div className="relative w-full sm:w-80">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Search className="absolute start-3 top-2.5 h-4 w-4 text-muted-foreground" />
               <input aria-label="Search segments"
                 type="text"
                 placeholder="Search segments..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 text-sm border rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-primary"
+                className="w-full ps-9 pe-4 py-2 text-sm border rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-primary"
               />
             </div>
             <div className="flex items-center gap-2 w-full sm:w-auto">
@@ -758,7 +758,7 @@ export function DynamicSegmentDesk({
                       GR: {r.gr_number || 'N/A'} • Guardian: {r.guardian_name} ({r.guardian_phone})
                     </div>
                   </div>
-                  <div className="text-right">
+                  <div className="text-end">
                     {r.dues_pkr ? (
                       <div className="font-bold text-warning">{formatPkr(Number(r.dues_pkr) * 100)}</div>
                     ) : r.attendance_status ? (

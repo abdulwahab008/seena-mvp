@@ -173,7 +173,7 @@ export function TermSetEditor({ campusId, sessionId, canWrite, terms }: Props) {
                 <TableCell className="font-mono text-xs">{t.code}</TableCell>
                 <TableCell>
                   {t.name}
-                  {t.name_ur && <span className="ml-2 text-muted-foreground">{t.name_ur}</span>}
+                  {t.name_ur && <span className="ms-2 text-muted-foreground">{t.name_ur}</span>}
                 </TableCell>
                 <TableCell className="tabular-nums" data-testid={`exam-term-weight-${t.code}`}>
                   {formatWeightPct(Number(t.weight_pct ?? 0))}%
@@ -182,7 +182,7 @@ export function TermSetEditor({ campusId, sessionId, canWrite, terms }: Props) {
                 <TableCell data-testid={`exam-term-status-${t.code}`}>
                   {STATUS_LABEL[t.status] ?? t.status}
                 </TableCell>
-                <TableCell className="text-right">
+                <TableCell className="text-end">
                   {canWrite && t.status === 'draft' && (
                     <Button
                       variant="ghost"
@@ -226,7 +226,7 @@ export function TermSetEditor({ campusId, sessionId, canWrite, terms }: Props) {
           Counted terms must add up to exactly 100% before you can activate. Other terms still show on the report card.
         </p>
         {canWrite && (
-          <Button className="ml-auto" disabled={pending || !hasDraft} data-testid="activate-terms" onClick={onActivate}>
+          <Button className="ms-auto" disabled={pending || !hasDraft} data-testid="activate-terms" onClick={onActivate}>
             {pending ? 'Working…' : 'Activate exam terms'}
           </Button>
         )}

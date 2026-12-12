@@ -73,7 +73,7 @@ function UserMenu({ email, role }: { email: string; role: string }) {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="flex items-center gap-2 rounded-full p-1 pr-2 text-sm transition-colors hover:bg-muted"
+        className="flex items-center gap-2 rounded-full p-1 pe-2 text-sm transition-colors hover:bg-muted"
         data-testid="user-menu-trigger"
       >
         <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
@@ -85,7 +85,7 @@ function UserMenu({ email, role }: { email: string; role: string }) {
       {open ? (
         <div
           role="menu"
-          className="absolute right-0 z-50 mt-2 w-64 animate-fade-in overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-lg"
+          className="absolute end-0 z-50 mt-2 w-64 animate-fade-in overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-lg"
           data-testid="user-menu"
         >
           <div className="border-b px-4 py-3">
@@ -108,7 +108,7 @@ function UserMenu({ email, role }: { email: string; role: string }) {
               <button
                 type="submit"
                 role="menuitem"
-                className="flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm text-destructive hover:bg-destructive-muted"
+                className="flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-start text-sm text-destructive hover:bg-destructive-muted"
                 data-testid="sign-out"
               >
                 <LogOut className="h-4 w-4" aria-hidden />
@@ -199,7 +199,7 @@ export function AppHeader({
 
         <Breadcrumbs />
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ms-auto flex items-center gap-2">
           <CampusSwitcher campuses={campuses} activeId={activeCampusId} />
           <GlobalSearch pages={pages} />
           {approvalsWaiting !== null ? (
@@ -211,7 +211,7 @@ export function AppHeader({
             >
               <ClipboardCheck className="h-5 w-5" aria-hidden />
               {approvalsWaiting > 0 ? (
-                <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground" data-testid="approvals-waiting">
+                <span className="absolute end-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground" data-testid="approvals-waiting">
                   {approvalsWaiting > 99 ? '99+' : approvalsWaiting}
                 </span>
               ) : null}
@@ -225,7 +225,7 @@ export function AppHeader({
           >
             <Bell className="h-5 w-5" aria-hidden />
             {unreadCount > 0 ? (
-              <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-destructive-foreground" data-testid="notifications-unread">
+              <span className="absolute end-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-destructive-foreground" data-testid="notifications-unread">
                 {unreadCount > 99 ? '99+' : unreadCount}
               </span>
             ) : null}
@@ -247,7 +247,7 @@ export function AppHeader({
               type="button"
               variant="ghost"
               size="icon"
-              className="absolute right-2 top-3 z-10 text-sidebar-foreground hover:bg-sidebar-accent hover:text-white"
+              className="absolute end-2 top-3 z-10 text-sidebar-foreground hover:bg-sidebar-accent hover:text-white"
               onClick={() => setDrawer(false)}
               aria-label="Close navigation"
             >

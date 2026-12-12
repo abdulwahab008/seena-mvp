@@ -86,7 +86,7 @@ export default async function LibraryWriteOffsPage({ searchParams }: { searchPar
                     <TableCell className="font-medium">{isReversal ? `-${formatPkrCompact(r.charge_amount)}` : formatPkrCompact(r.charge_amount)}</TableCell>
                     <TableCell>
                       {isReversal ? <Badge variant="info">Reversal (credit note)</Badge> : r.reversed_at ? <Badge variant="outline">Reversed</Badge> : <Badge variant="destructive">Written off</Badge>}
-                      {r.recovery_note && <span className="ml-2 text-xs text-muted-foreground">{r.recovery_note}</span>}
+                      {r.recovery_note && <span className="ms-2 text-xs text-muted-foreground">{r.recovery_note}</span>}
                     </TableCell>
                     {canWrite && <TableCell>{!isReversal && !r.reversed_at && <ReverseButton writeOffId={r.id} />}</TableCell>}
                   </TableRow>

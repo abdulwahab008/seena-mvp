@@ -96,7 +96,7 @@ export default async function AppraisalsPage() {
                     <TableHead>Cycle</TableHead>
                     <TableHead>Open</TableHead>
                     <TableHead>Appraisals</TableHead>
-                    <TableHead className="text-right">Status</TableHead>
+                    <TableHead className="text-end">Status</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -118,7 +118,7 @@ export default async function AppraisalsPage() {
                           {formatDatePk(c.opens_on)} – {formatDatePk(c.closes_on)}
                         </TableCell>
                         <TableCell className="text-muted-foreground">{c.status === 'draft' ? 'Not published yet' : `${done} of ${inCycle.length} closed`}</TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-end">
                           <Badge variant={STATUS_VARIANT[c.status] ?? 'outline'}>{STATUS_LABEL[c.status] ?? c.status}</Badge>
                         </TableCell>
                       </TableRow>

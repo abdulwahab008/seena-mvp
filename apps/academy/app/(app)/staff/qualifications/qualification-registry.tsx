@@ -212,7 +212,7 @@ export function QualificationRegistry({ staff, qualifications, canVerify }: { st
                   <TableCell className={STATUS[q.verification_status].className} data-testid={`qualification-status-${q.id}`}>
                     {STATUS[q.verification_status].label}
                   </TableCell>
-                  <TableCell className="whitespace-nowrap text-right">
+                  <TableCell className="whitespace-nowrap text-end">
                     {q.document_id && (
                       <Button type="button" size="sm" variant="ghost" disabled={pending} onClick={() => openFile(q.document_id!)} data-testid={`qualification-view-doc-${q.id}`}>
                         View copy

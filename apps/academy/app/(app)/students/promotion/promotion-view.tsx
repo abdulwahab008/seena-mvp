@@ -233,7 +233,7 @@ export function PromotionView({ campuses, sessions }: { campuses: CampusOption[]
             <div>
               <p className="text-sm font-medium">
                 Status: <span data-testid="promotion-status">{runSummary.status}</span>
-                {runSummary.is_no_op === true && <span className="ml-2 text-muted-foreground">(no-op — nothing changed)</span>}
+                {runSummary.is_no_op === true && <span className="ms-2 text-muted-foreground">(no-op — nothing changed)</span>}
               </p>
               <p className="text-sm text-muted-foreground">
                 {runSummary.processed_count} of {runSummary.total_count} processed

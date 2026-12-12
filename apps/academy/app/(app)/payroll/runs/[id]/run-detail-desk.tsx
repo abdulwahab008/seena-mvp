@@ -276,7 +276,7 @@ export function RunDetailDesk({ run, lines }: Props) {
                 <TableHead>Loan Recovery</TableHead>
                 <TableHead>Other Ded.</TableHead>
                 <TableHead>Net Salary</TableHead>
-                <TableHead className="text-right">Payslip</TableHead>
+                <TableHead className="text-end">Payslip</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody className="text-sm">
@@ -318,7 +318,7 @@ export function RunDetailDesk({ run, lines }: Props) {
                   <TableCell className="font-bold text-success">
                     {formatPkr(l.net_paisa)}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-end">
                     <Button
                       variant="ghost"
                       size="sm"
@@ -332,7 +332,7 @@ export function RunDetailDesk({ run, lines }: Props) {
                       Breakdown
                     </Button>
                     {locked && (
-                      <a href={`/api/payroll/payslips/${l.id}`} target="_blank" rel="noreferrer" className="ml-1 text-xs text-info hover:underline" data-testid={`payslip-pdf-${l.employee_code}`}>
+                      <a href={`/api/payroll/payslips/${l.id}`} target="_blank" rel="noreferrer" className="ms-1 text-xs text-info hover:underline" data-testid={`payslip-pdf-${l.employee_code}`}>
                         PDF
                       </a>
                     )}

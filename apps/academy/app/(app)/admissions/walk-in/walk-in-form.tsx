@@ -710,7 +710,7 @@ export function WalkInForm({
                       'Enrolling & Issuing GR…'
                     ) : (
                       <>
-                        <Zap className="h-4 w-4 mr-1.5" />
+                        <Zap className="h-4 w-4 me-1.5" />
                         Complete Spot Admission
                       </>
                     )}

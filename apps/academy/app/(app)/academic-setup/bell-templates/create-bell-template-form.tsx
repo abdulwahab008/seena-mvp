@@ -15,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 type Segment = CreateBellTemplateInput['segments'][number];
 
 // The browser's own clock icon is loud and sits mid-field; keep it small and at the end.
-const TIME = 'tabular-nums [&::-webkit-calendar-picker-indicator]:ml-auto [&::-webkit-calendar-picker-indicator]:opacity-40 [&::-webkit-calendar-picker-indicator]:hover:opacity-80';
+const TIME = 'tabular-nums [&::-webkit-calendar-picker-indicator]:ms-auto [&::-webkit-calendar-picker-indicator]:opacity-40 [&::-webkit-calendar-picker-indicator]:hover:opacity-80';
 
 const day = (rows: [Segment['kind'], string, string][]): Segment[] => rows.map(([kind, startTime, endTime]) => ({ kind, startTime, endTime }));
 

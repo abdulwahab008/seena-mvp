@@ -609,7 +609,7 @@ export function MarkGrid({ examTermId, sections, subjects, initialSectionId, ini
           {loading ? 'Opening…' : 'Open mark entry'}
         </Button>
         {upNext && (
-          <Button variant="outline" className="ml-auto" data-testid="next-mark-paper" onClick={() => openNext(upNext)}>
+          <Button variant="outline" className="ms-auto" data-testid="next-mark-paper" onClick={() => openNext(upNext)}>
             Next: {upNext.label}
           </Button>
         )}
@@ -660,7 +660,7 @@ export function MarkGrid({ examTermId, sections, subjects, initialSectionId, ini
                 ? 'Whole numbers only'
                 : `Up to ${sheet.mark_precision} decimal place${sheet.mark_precision === 1 ? '' : 's'}`}
             </p>
-            <p className="ml-auto text-muted-foreground" data-testid="mark-entry-save-status">
+            <p className="ms-auto text-muted-foreground" data-testid="mark-entry-save-status">
               {status}
             </p>
             {queued > 0 && (

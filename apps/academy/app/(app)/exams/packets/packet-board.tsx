@@ -156,7 +156,7 @@ export function PacketBoard({ examTermId, sections }: Props) {
                     <TableCell data-testid={`packet-payable-${c.gr_number}`}>
                       {c.payable_paisa === null ? '—' : formatPkr(c.payable_paisa)}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">
                       {out?.state === 'error' && (
                         <span className="block text-xs text-destructive" role="alert">
                           {out.message}
@@ -179,7 +179,7 @@ export function PacketBoard({ examTermId, sections }: Props) {
                         <Button
                           size="sm"
                           variant="outline"
-                          className="ml-2"
+                          className="ms-2"
                           disabled={running}
                           data-testid={`assemble-${c.gr_number}`}
                           onClick={() => void assembleOne(c).then(() => load())}

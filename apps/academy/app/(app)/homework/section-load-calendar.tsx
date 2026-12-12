@@ -58,7 +58,7 @@ export function SectionLoadCalendar({
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b text-left text-muted-foreground">
+            <tr className="border-b text-start text-muted-foreground">
               <th scope="col" className="p-2">Date</th>
               <th scope="col" className="p-2">Assignments due</th>
               <th scope="col" className="p-2">Est. minutes</th>

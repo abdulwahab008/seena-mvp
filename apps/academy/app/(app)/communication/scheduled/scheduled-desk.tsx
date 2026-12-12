@@ -324,7 +324,7 @@ export function ScheduledDesk({ initialData }: Props) {
       {toastMessage && (
         <div
           role="status"
-          className={`fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-xl border px-4 py-3 shadow-lg transition-all ${
+          className={`fixed bottom-6 end-6 z-50 flex items-center gap-3 rounded-xl border px-4 py-3 shadow-lg transition-all ${
             toastMessage.type === 'success'
               ? 'border-success/30 bg-success/90 text-success'
               : 'border-destructive/30 bg-destructive/90 text-destructive'
@@ -530,7 +530,7 @@ export function ScheduledDesk({ initialData }: Props) {
                   <TableHead>Scheduled (PKT)</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Deferred Resumption</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead className="text-end">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -628,7 +628,7 @@ export function ScheduledDesk({ initialData }: Props) {
                         <TableCell className="font-mono text-xs text-warning/90">
                           {deferredDate}
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-end">
                           {c.status === 'draft' && (
                             <span className="inline-flex gap-3">
                               <button
@@ -1187,7 +1187,7 @@ export function ScheduledDesk({ initialData }: Props) {
               </div>
 
               <div className="rounded-lg bg-muted/40 p-3 text-[11px] text-muted-foreground">
-                <Info className="h-3.5 w-3.5 inline mr-1 text-primary" />
+                <Info className="h-3.5 w-3.5 inline me-1 text-primary" />
                 Under PTA regulations, standard commercial and bulk broadcast sends are prohibited between 21:00 and 08:00 PKT.
               </div>
 

@@ -92,13 +92,13 @@ export default async function HousesPage({ searchParams }: { searchParams: Promi
                 return (
                   <TableRow key={h.id} data-testid="house-row">
                     <TableCell>
-                      <span className="mr-2 inline-block h-3 w-3 rounded-full align-middle" style={{ backgroundColor: h.colour_hex }} />
+                      <span className="me-2 inline-block h-3 w-3 rounded-full align-middle" style={{ backgroundColor: h.colour_hex }} />
                       {h.name}
-                      {h.motto && <span className="ml-2 text-xs text-muted-foreground">{h.motto}</span>}
+                      {h.motto && <span className="ms-2 text-xs text-muted-foreground">{h.motto}</span>}
                     </TableCell>
                     <TableCell data-testid="house-members">{s?.members ?? 0}</TableCell>
                     <TableCell data-testid="house-points">{s?.points ?? 0}</TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">
                       <DeleteHouseButton houseId={h.id} />
                     </TableCell>
                   </TableRow>

@@ -482,7 +482,7 @@ export function CreateRoomForm({
                         Code: {code} · {batchCapacity} seats
                       </p>
                     </div>
-                    <CheckCircle2 className="h-4 w-4 text-primary shrink-0 ml-2" />
+                    <CheckCircle2 className="h-4 w-4 text-primary shrink-0 ms-2" />
                   </div>
                 );
               })}
@@ -526,7 +526,7 @@ export function CreateRoomForm({
                     {fac.code} · {fac.capacity} seats · {fac.block}
                   </p>
                 </div>
-                <Sparkles className="h-4 w-4 text-success shrink-0 ml-2" />
+                <Sparkles className="h-4 w-4 text-success shrink-0 ms-2" />
               </div>
             ))}
           </div>

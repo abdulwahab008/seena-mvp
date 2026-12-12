@@ -160,7 +160,7 @@ function HeadRow({
           <div>
             <span>{node.name_en}</span>
             {node.name_ur && (
-              <span className="ml-2 text-muted-foreground text-xs" dir="rtl">
+              <span className="ms-2 text-muted-foreground text-xs" dir="rtl">
                 {node.name_ur}
               </span>
             )}
@@ -184,19 +184,19 @@ function HeadRow({
           )}
         </TableCell>
         {/* Budget column */}
-        <TableCell className="text-sm text-right font-mono">
+        <TableCell className="text-sm text-end font-mono">
           {node.budget_paisa !== null ? formatPKR(node.budget_paisa) : '—'}
         </TableCell>
         {/* Actual spend */}
-        <TableCell className="text-sm text-right font-mono">
+        <TableCell className="text-sm text-end font-mono">
           {node.actual_paisa !== null ? formatPKR(node.actual_paisa) : '—'}
         </TableCell>
         {/* Remaining */}
         <TableCell
-          className={`text-right font-mono ${node.is_overspent ? 'font-semibold text-destructive' : ''}`}>
+          className={`text-end font-mono ${node.is_overspent ? 'font-semibold text-destructive' : ''}`}>
           {node.remaining_paisa !== null ? formatPKR(node.remaining_paisa) : '—'}
           {node.is_overspent && (
-            <span className="ml-1 rounded bg-destructive-muted text-destructive px-1 py-0.5 text-xs">
+            <span className="ms-1 rounded bg-destructive-muted text-destructive px-1 py-0.5 text-xs">
               Over!
             </span>
           )}
@@ -211,7 +211,7 @@ function HeadRow({
         </TableCell>
         {/* Actions */}
         {canEdit && (
-          <TableCell className="text-right">
+          <TableCell className="text-end">
             <div className="flex gap-1 justify-end">
               <Button
                 variant="outline"
@@ -634,7 +634,7 @@ export function ExpenseChartDesk({
             className="w-40"
           />
         </div>
-        <div className="ml-auto">
+        <div className="ms-auto">
           {canEdit && (
             <Button
               onClick={() => setShowCreate(true)}
@@ -679,12 +679,12 @@ export function ExpenseChartDesk({
                 <TableHead>Level</TableHead>
                 <TableHead>Type</TableHead>
                 <TableHead>Flags</TableHead>
-                <TableHead className="text-right">Budget</TableHead>
-                <TableHead className="text-right">Actual</TableHead>
-                <TableHead className="text-right">Remaining</TableHead>
+                <TableHead className="text-end">Budget</TableHead>
+                <TableHead className="text-end">Actual</TableHead>
+                <TableHead className="text-end">Remaining</TableHead>
                 <TableHead>Progress</TableHead>
                 {canEdit && (
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead className="text-end">Actions</TableHead>
                 )}
               </TableRow>
             </TableHeader>

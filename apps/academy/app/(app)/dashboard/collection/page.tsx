@@ -145,7 +145,7 @@ export default async function CollectionDashboardPage({ searchParams }: { search
                   <div className="h-3 rounded bg-primary" style={{ width: `${Number(t.billed_paisa) > 0 ? (Number(t.collected_paisa) / Number(t.billed_paisa)) * 100 : 0}%` }} />
                 </div>
               </div>
-              <span className="text-right">{pkr(Number(t.billed_paisa))} · {formatPct(t.collection_efficiency_pct === null ? null : Number(t.collection_efficiency_pct))}</span>
+              <span className="text-end">{pkr(Number(t.billed_paisa))} · {formatPct(t.collection_efficiency_pct === null ? null : Number(t.collection_efficiency_pct))}</span>
             </div>
           ))}
         </CardContent>

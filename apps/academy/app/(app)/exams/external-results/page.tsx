@@ -45,8 +45,8 @@ export default async function ExternalResultsPage({ searchParams }: { searchPara
               <TableHead>Exam</TableHead>
               <TableHead>Year</TableHead>
               <TableHead>Roll no</TableHead>
-              <TableHead className="text-right">Marks</TableHead>
-              <TableHead className="text-right">%</TableHead>
+              <TableHead className="text-end">Marks</TableHead>
+              <TableHead className="text-end">%</TableHead>
               <TableHead>Grade</TableHead>
             </TableRow>
           </TableHeader>
@@ -62,10 +62,10 @@ export default async function ExternalResultsPage({ searchParams }: { searchPara
                   <TableCell>{r.exam}</TableCell>
                   <TableCell>{r.exam_year}</TableCell>
                   <TableCell>{r.roll_no}</TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-end">
                     {Number(r.obtained)}/{r.total}
                   </TableCell>
-                  <TableCell className="text-right">{((Number(r.obtained) * 100) / r.total).toFixed(1)}</TableCell>
+                  <TableCell className="text-end">{((Number(r.obtained) * 100) / r.total).toFixed(1)}</TableCell>
                   <TableCell>{r.grade ?? ''}</TableCell>
                 </TableRow>
               );

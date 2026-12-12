@@ -64,7 +64,7 @@ export default async function LibraryCopiesPage({ searchParams }: { searchParams
               <a className="underline" href={`/library/copies?title=${t.id}`}>
                 {t.title}
               </a>
-              {t.title_ur && <span dir="rtl" className="ml-2 text-muted-foreground">{t.title_ur}</span>}
+              {t.title_ur && <span dir="rtl" className="ms-2 text-muted-foreground">{t.title_ur}</span>}
             </li>
           ))}
           {(found ?? []).length === 0 && <li className="text-muted-foreground">No titles found.</li>}

@@ -74,7 +74,7 @@ export function CheckPanel({
               <p className={`font-medium ${g.must ? 'text-destructive' : ''}`}>
                 {g.title} ({here.length})
               </p>
-              <ul className="ml-4 list-disc space-y-0.5">
+              <ul className="ms-4 list-disc space-y-0.5">
                 {here.slice(0, 30).map((l, i) => (
                   <li key={i}>
                     {l.sectionId ? (

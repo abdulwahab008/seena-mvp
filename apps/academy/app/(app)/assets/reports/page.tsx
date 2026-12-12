@@ -61,30 +61,30 @@ export default async function AssetReportsPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Category</TableHead>
-                <TableHead className="text-right">Assets</TableHead>
-                <TableHead className="text-right">Cost</TableHead>
-                <TableHead className="text-right">Depreciation</TableHead>
-                <TableHead className="text-right">Book value</TableHead>
+                <TableHead className="text-end">Assets</TableHead>
+                <TableHead className="text-end">Cost</TableHead>
+                <TableHead className="text-end">Depreciation</TableHead>
+                <TableHead className="text-end">Book value</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {byCategory.map((c) => (
                 <TableRow key={c.label} data-testid="asset-category-row">
                   <TableCell className="font-medium">{c.label}</TableCell>
-                  <TableCell className="tabular text-right">{c.count}</TableCell>
-                  <TableCell className="tabular text-right">{pkr(c.cost)}</TableCell>
-                  <TableCell className="tabular text-right">{pkr(c.dep)}</TableCell>
-                  <TableCell className="tabular text-right font-medium">{pkr(c.nbv)}</TableCell>
+                  <TableCell className="tabular text-end">{c.count}</TableCell>
+                  <TableCell className="tabular text-end">{pkr(c.cost)}</TableCell>
+                  <TableCell className="tabular text-end">{pkr(c.dep)}</TableCell>
+                  <TableCell className="tabular text-end font-medium">{pkr(c.nbv)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
             <TableFooter>
               <TableRow>
                 <TableCell>Total</TableCell>
-                <TableCell className="tabular text-right">{sum('count')}</TableCell>
-                <TableCell className="tabular text-right">{pkr(sum('cost'))}</TableCell>
-                <TableCell className="tabular text-right">{pkr(sum('dep'))}</TableCell>
-                <TableCell className="tabular text-right">{pkr(sum('nbv'))}</TableCell>
+                <TableCell className="tabular text-end">{sum('count')}</TableCell>
+                <TableCell className="tabular text-end">{pkr(sum('cost'))}</TableCell>
+                <TableCell className="tabular text-end">{pkr(sum('dep'))}</TableCell>
+                <TableCell className="tabular text-end">{pkr(sum('nbv'))}</TableCell>
               </TableRow>
             </TableFooter>
           </Table>
@@ -100,8 +100,8 @@ export default async function AssetReportsPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Item</TableHead>
-                <TableHead className="text-right">In stock</TableHead>
-                <TableHead className="text-right">Reorder at</TableHead>
+                <TableHead className="text-end">In stock</TableHead>
+                <TableHead className="text-end">Reorder at</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -111,8 +111,8 @@ export default async function AssetReportsPage() {
                     {i.item_name}
                     {i.size ? ` (${i.size})` : ''}
                   </TableCell>
-                  <TableCell className="tabular text-right text-destructive">{i.on_hand ?? 0}</TableCell>
-                  <TableCell className="tabular text-right">{i.reorder_level ?? 0}</TableCell>
+                  <TableCell className="tabular text-end text-destructive">{i.on_hand ?? 0}</TableCell>
+                  <TableCell className="tabular text-end">{i.reorder_level ?? 0}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

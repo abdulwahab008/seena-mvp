@@ -130,7 +130,7 @@ export async function TeacherDashboard({ userId }: { userId: string }) {
                   {sectionLabel(one(r.class_section))} · class teacher
                   <Link
                     href={`/attendance/register?section=${r.section_id}`}
-                    className="ml-2 text-primary underline"
+                    className="ms-2 text-primary underline"
                     data-testid={`teacher-register-link-${r.section_id}`}
                   >
                     {markedIds.has(r.section_id) ? 'open today’s register' : 'mark today’s register'}
@@ -143,7 +143,7 @@ export async function TeacherDashboard({ userId }: { userId: string }) {
                   {/* Opens the mark sheet for this class and subject, with nothing left to choose. */}
                   <Link
                     href={`/exams/marks?section=${r.section_id}&subject=${r.subject_id}`}
-                    className="ml-2 text-primary underline"
+                    className="ms-2 text-primary underline"
                     data-testid={`teacher-marks-link-${r.section_id}-${r.subject_id}`}
                   >
                     enter marks
@@ -151,7 +151,7 @@ export async function TeacherDashboard({ userId }: { userId: string }) {
                   {/* And the homework form on this class and subject, with the caret in Title. */}
                   <Link
                     href={`/homework?section=${r.section_id}&subject=${r.subject_id}`}
-                    className="ml-2 text-primary underline"
+                    className="ms-2 text-primary underline"
                     data-testid={`teacher-homework-link-${r.section_id}-${r.subject_id}`}
                   >
                     set homework

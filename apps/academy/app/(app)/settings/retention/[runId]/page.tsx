@@ -96,7 +96,7 @@ export default async function RetentionRunPage({ params }: { params: Promise<{ r
                 <TableRow>
                   <TableHead scope="col">Kind</TableHead>
                   <TableHead scope="col">What happens</TableHead>
-                  <TableHead scope="col" className="text-right">
+                  <TableHead scope="col" className="text-end">
                     Records
                   </TableHead>
                 </TableRow>
@@ -109,7 +109,7 @@ export default async function RetentionRunPage({ params }: { params: Promise<{ r
                       {actionLabel(r.action_taken)}
                       {r.exemption_reason ? `: ${reasonLabel(r.exemption_reason)}` : ''}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">{r.items.toLocaleString('en-PK')}</TableCell>
+                    <TableCell className="text-end tabular-nums">{r.items.toLocaleString('en-PK')}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

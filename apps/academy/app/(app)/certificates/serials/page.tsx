@@ -76,7 +76,7 @@ export default async function CertificateSerialsPage() {
                 <TableHead>Certificate</TableHead>
                 <TableHead>Academic year</TableHead>
                 <TableHead>Format</TableHead>
-                <TableHead className="text-right">Issued</TableHead>
+                <TableHead className="text-end">Issued</TableHead>
                 <TableHead>Last serial</TableHead>
                 <TableHead>Next serial</TableHead>
               </TableRow>
@@ -89,15 +89,15 @@ export default async function CertificateSerialsPage() {
                   data-testid={`cert-serial-row-${s.campus_code}-${s.certificate_type}`}>
                   <TableCell>
                     <span className="font-medium">{s.campus_code}</span>
-                    <span className="ml-2 text-xs text-muted-foreground">{s.campus_name}</span>
+                    <span className="ms-2 text-xs text-muted-foreground">{s.campus_name}</span>
                   </TableCell>
                   <TableCell>{TYPE_LABELS[s.certificate_type] ?? s.certificate_type}</TableCell>
                   <TableCell>
                     {s.academic_year}
-                    <span className="ml-2 text-xs text-muted-foreground">{s.session_name}</span>
+                    <span className="ms-2 text-xs text-muted-foreground">{s.session_name}</span>
                   </TableCell>
                   <TableCell className="font-mono text-xs text-muted-foreground">{s.prefix_pattern}</TableCell>
-                  <TableCell className="text-right tabular-nums" data-testid={`cert-serial-count-${s.campus_code}-${s.certificate_type}`}>
+                  <TableCell className="text-end tabular-nums" data-testid={`cert-serial-count-${s.campus_code}-${s.certificate_type}`}>
                     {s.current_value}
                   </TableCell>
                   <TableCell className="font-mono" data-testid={`cert-serial-last-${s.campus_code}-${s.certificate_type}`}>

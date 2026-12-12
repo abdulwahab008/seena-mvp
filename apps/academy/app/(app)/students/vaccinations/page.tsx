@@ -78,7 +78,7 @@ export default async function VaccinationsPage() {
                       {v.due_on ? formatDatePk(v.due_on) : ''}
                       {overdue ? ' (overdue)' : ''}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">
                       {s?.gr_number && (
                         <MarkGivenButton grNumber={s.gr_number} vaccine={v.vaccine} doseNo={v.dose_no} dueOn={v.due_on} notes={v.notes} today={today} />
                       )}

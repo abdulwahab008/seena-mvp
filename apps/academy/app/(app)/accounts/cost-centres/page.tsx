@@ -74,7 +74,7 @@ export default async function CostCentresPage({ searchParams }: { searchParams: 
                     <TableCell>
                       {c.name} {!c.is_active && <Badge variant="outline">inactive</Badge>}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">
                       {canWrite && <CostCenterActiveButton id={c.id} code={c.code} name={c.name} isActive={c.is_active} />}
                     </TableCell>
                   </TableRow>
@@ -108,9 +108,9 @@ export default async function CostCentresPage({ searchParams }: { searchParams: 
               <TableHeader>
                 <TableRow>
                   <TableHead>Cost centre</TableHead>
-                  <TableHead className="text-right">Income</TableHead>
-                  <TableHead className="text-right">Expenses</TableHead>
-                  <TableHead className="text-right">Surplus</TableHead>
+                  <TableHead className="text-end">Income</TableHead>
+                  <TableHead className="text-end">Expenses</TableHead>
+                  <TableHead className="text-end">Surplus</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -131,18 +131,18 @@ export default async function CostCentresPage({ searchParams }: { searchParams: 
                         </ul>
                       </details>
                     </TableCell>
-                    <TableCell className="text-right align-top">{formatPkr(r.income)}</TableCell>
-                    <TableCell className="text-right align-top">{formatPkr(r.expense)}</TableCell>
-                    <TableCell className="text-right align-top">{formatPkr(r.income - r.expense)}</TableCell>
+                    <TableCell className="text-end align-top">{formatPkr(r.income)}</TableCell>
+                    <TableCell className="text-end align-top">{formatPkr(r.expense)}</TableCell>
+                    <TableCell className="text-end align-top">{formatPkr(r.income - r.expense)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
               <TableFooter>
                 <TableRow>
                   <TableCell className="font-medium">Total</TableCell>
-                  <TableCell className="text-right font-medium">{formatPkr(rows.reduce((s, r) => s + r.income, 0))}</TableCell>
-                  <TableCell className="text-right font-medium">{formatPkr(rows.reduce((s, r) => s + r.expense, 0))}</TableCell>
-                  <TableCell className="text-right font-medium">{formatPkr(rows.reduce((s, r) => s + r.income - r.expense, 0))}</TableCell>
+                  <TableCell className="text-end font-medium">{formatPkr(rows.reduce((s, r) => s + r.income, 0))}</TableCell>
+                  <TableCell className="text-end font-medium">{formatPkr(rows.reduce((s, r) => s + r.expense, 0))}</TableCell>
+                  <TableCell className="text-end font-medium">{formatPkr(rows.reduce((s, r) => s + r.income - r.expense, 0))}</TableCell>
                 </TableRow>
               </TableFooter>
             </Table>

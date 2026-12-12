@@ -63,7 +63,7 @@ export function ModerationForm({ examSubjectId, sectionId, cap }: { examSubjectI
           {result.capped.length > 0 ? (
             <div data-testid="capped-list">
               <p className="font-medium">Candidates who hit the component maximum or zero:</p>
-              <ul className="list-disc pl-5">
+              <ul className="list-disc ps-5">
                 {result.capped.map((c) => (
                   <li key={c.enrolment_id}>
                     {c.gr_number} {c.name}: {c.before} to {c.after}

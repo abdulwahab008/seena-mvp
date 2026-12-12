@@ -54,7 +54,7 @@ export default async function StudentDocumentsPage({ searchParams }: { searchPar
           <TableRow>
             <TableHead className="w-12">#</TableHead>
             <TableHead>Issue a document</TableHead>
-            <TableHead className="w-24 text-right" />
+            <TableHead className="w-24 text-end" />
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -62,7 +62,7 @@ export default async function StudentDocumentsPage({ searchParams }: { searchPar
             <TableRow key={d.href} data-testid="document-row">
               <TableCell className="tabular text-muted-foreground">{i + 1}</TableCell>
               <TableCell>{d.label}</TableCell>
-              <TableCell className="text-right">
+              <TableCell className="text-end">
                 <Link href={d.href} className="text-sm font-medium text-primary hover:underline">
                   Issue
                 </Link>
@@ -101,7 +101,7 @@ export default async function StudentDocumentsPage({ searchParams }: { searchPar
                 <TableHead>Student</TableHead>
                 <TableHead>Issued</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead className="text-right" />
+                <TableHead className="text-end" />
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -122,7 +122,7 @@ export default async function StudentDocumentsPage({ searchParams }: { searchPar
                     <TableCell>
                       <Badge variant={r.status === 'issued' ? 'success' : 'destructive'}>{r.status}</Badge>
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">
                       {r.status === 'issued' && (
                         <a href={certificateDownloadPath(r.id)} className="text-sm font-medium text-primary hover:underline">
                           Download

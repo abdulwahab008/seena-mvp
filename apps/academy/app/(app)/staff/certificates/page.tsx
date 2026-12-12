@@ -94,7 +94,7 @@ export default async function StaffCertificatesPage({ searchParams }: { searchPa
                     {formatDatePk(c.issued_at)}
                     {c.override_id ? ' · released by Owner override' : ''}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-end">
                     <Button asChild size="sm" variant="outline">
                       <a href={`/api/staff-certificates/${c.id}/pdf`} target="_blank" rel="noreferrer" data-testid="print-certificate">
                         Print

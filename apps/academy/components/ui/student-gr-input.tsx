@@ -194,7 +194,7 @@ export const StudentGrInput = forwardRef<HTMLInputElement, Props>(function Stude
           id={listId}
           role="listbox"
           aria-label="Students who match"
-          className="absolute left-0 top-full z-50 mt-1 max-h-64 w-full min-w-[16rem] overflow-auto rounded-md border bg-popover p-1 text-sm text-popover-foreground shadow-md"
+          className="absolute start-0 top-full z-50 mt-1 max-h-64 w-full min-w-[16rem] overflow-auto rounded-md border bg-popover p-1 text-sm text-popover-foreground shadow-md"
         >
           {matches.map((s, i) => (
             <li

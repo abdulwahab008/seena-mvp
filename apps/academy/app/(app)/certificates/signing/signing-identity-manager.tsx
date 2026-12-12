@@ -211,11 +211,11 @@ export function SigningIdentityManager({ campuses, identities }: { campuses: Cam
                   <p className="font-medium">
                     {i.holderName} · {i.designation}
                     {i.validTo ? (
-                      <span className="ml-2 text-xs text-muted-foreground" data-testid={`signing-identity-closed-${i.id}`}>
+                      <span className="ms-2 text-xs text-muted-foreground" data-testid={`signing-identity-closed-${i.id}`}>
                         closed {i.validTo}
                       </span>
                     ) : (
-                      <span className="ml-2 text-xs text-success" data-testid={`signing-identity-current-${i.id}`}>
+                      <span className="ms-2 text-xs text-success" data-testid={`signing-identity-current-${i.id}`}>
                         current
                       </span>
                     )}

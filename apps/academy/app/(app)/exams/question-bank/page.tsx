@@ -153,7 +153,7 @@ export default async function QuestionBankPage({ searchParams }: { searchParams:
                         )}
                         {!q.is_active && <span className="mt-1 block text-xs">Retired: not used in new sets</span>}
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="text-end">
                         <ActiveToggle id={q.id} active={q.is_active} />
                       </TableCell>
                     </TableRow>

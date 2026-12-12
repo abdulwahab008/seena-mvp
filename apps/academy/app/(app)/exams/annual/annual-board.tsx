@@ -188,7 +188,7 @@ export function AnnualBoard({ sessionId, sections }: Props) {
                             {row.subject_name}
                             {row.is_stale && (
                               <span
-                                className="ml-2 text-xs text-destructive"
+                                className="ms-2 text-xs text-destructive"
                                 data-testid={`annual-stale-${c.gr_number}-${row.subject_name}`}
                               >
                                 stale
@@ -196,7 +196,7 @@ export function AnnualBoard({ sessionId, sections }: Props) {
                             )}
                             {row.status === 'provisional' && (
                               <span
-                                className="ml-2 text-xs text-muted-foreground"
+                                className="ms-2 text-xs text-muted-foreground"
                                 data-testid={`annual-status-${c.gr_number}-${row.subject_name}`}
                               >
                                 provisional

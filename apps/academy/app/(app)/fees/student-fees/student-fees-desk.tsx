@@ -137,7 +137,7 @@ export function StudentFeesDesk({
               <TableHead>Student</TableHead>
               <TableHead>GR no.</TableHead>
               <TableHead>Section · Roll</TableHead>
-              <TableHead className="text-right">Current fee</TableHead>
+              <TableHead className="text-end">Current fee</TableHead>
               <TableHead>Change</TableHead>
             </TableRow>
           </TableHeader>
@@ -157,7 +157,7 @@ export function StudentFeesDesk({
                   {r.section}
                   {r.rollNo != null && ` · ${r.rollNo}`}
                 </TableCell>
-                <TableCell className="text-right tabular-nums">{pkr(r.amountPaisa)}</TableCell>
+                <TableCell className="text-end tabular-nums">{pkr(r.amountPaisa)}</TableCell>
                 <TableCell>
                   {r.pending && r.pendingAmountPaisa != null && (
                     <Badge variant="warning" title={r.reason ?? undefined}>

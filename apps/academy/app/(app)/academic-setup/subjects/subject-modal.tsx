@@ -191,7 +191,7 @@ export function SubjectModal({
                     setDefaultMarks('');
                   }
                 }}
-                className={`p-3 rounded-lg border text-left transition-all ${
+                className={`p-3 rounded-lg border text-start transition-all ${
                   subjectType === opt.type
                     ? 'border-primary bg-primary/5 ring-1 ring-primary'
                     : 'border-border/60 hover:border-border hover:bg-muted/30'
@@ -297,7 +297,7 @@ export function SubjectModal({
                     value={defaultMarks}
                     onChange={(e) => setDefaultMarks(e.target.value === '' ? '' : Number(e.target.value))}
                     disabled={pending}
-                    className="text-right font-medium"
+                    className="text-end font-medium"
                     placeholder="100"
                   />
                 </div>

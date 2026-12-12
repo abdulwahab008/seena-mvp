@@ -42,8 +42,8 @@ export default async function InstallmentsPage() {
               <TableHead>Student</TableHead>
               <TableHead>Challan</TableHead>
               <TableHead>Part</TableHead>
-              <TableHead className="text-right">Amount</TableHead>
-              <TableHead className="text-right">Unpaid</TableHead>
+              <TableHead className="text-end">Amount</TableHead>
+              <TableHead className="text-end">Unpaid</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -62,8 +62,8 @@ export default async function InstallmentsPage() {
                     </TableCell>
                     <TableCell className="font-mono">{r.challan_no}</TableCell>
                     <TableCell>{r.seq}</TableCell>
-                    <TableCell className="text-right">{formatPkr(r.amount_paisa)}</TableCell>
-                    <TableCell className="text-right">{formatPkr(r.unpaid_paisa)}</TableCell>
+                    <TableCell className="text-end">{formatPkr(r.amount_paisa)}</TableCell>
+                    <TableCell className="text-end">{formatPkr(r.unpaid_paisa)}</TableCell>
                   </TableRow>
                 );
               })}

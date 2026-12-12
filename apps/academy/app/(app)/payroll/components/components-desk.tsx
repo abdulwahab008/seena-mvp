@@ -181,7 +181,7 @@ export function ComponentsDesk({ initialComponents }: Props) {
                 <TableHead>Taxability</TableHead>
                 <TableHead>Absence Proration</TableHead>
                 <TableHead>Effective Date</TableHead>
-                <TableHead className="text-right">Action</TableHead>
+                <TableHead className="text-end">Action</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody className="text-sm">
@@ -255,7 +255,7 @@ export function ComponentsDesk({ initialComponents }: Props) {
                     <TableCell className="text-muted-foreground font-mono text-xs">
                       {c.effective_from}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">
                       <Button
                         variant="ghost"
                         size="sm"
@@ -397,7 +397,7 @@ export function ComponentsDesk({ initialComponents }: Props) {
             </div>
 
             {isTaxable && (
-              <div className="space-y-1.5 pl-4 border-l-2 border-border">
+              <div className="space-y-1.5 ps-4 border-s-2 border-border">
                 <Label htmlFor="exemption_cap_pct">Tax Exemption Cap (%)</Label>
                 <Input
                   id="exemption_cap_pct"

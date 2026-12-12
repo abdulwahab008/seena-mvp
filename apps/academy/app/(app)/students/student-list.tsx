@@ -68,7 +68,7 @@ export function StudentList({
                 </span>
                 {s.name_en}
               </Link>
-              {s.status !== 'active' && <span className="ml-9 text-xs text-muted-foreground">{s.status}</span>}
+              {s.status !== 'active' && <span className="ms-9 text-xs text-muted-foreground">{s.status}</span>}
             </TableCell>
             <TableCell>{s.father_name_en ?? ''}</TableCell>
             <TableCell className="tabular">

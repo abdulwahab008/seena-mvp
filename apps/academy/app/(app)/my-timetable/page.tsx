@@ -92,11 +92,11 @@ export default async function MyTimetablePage({ searchParams }: { searchParams: 
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b bg-muted/50">
-                <th scope="col" className="p-2 text-left font-medium">Period</th>
+                <th scope="col" className="p-2 text-start font-medium">Period</th>
                 {days.map((w) => (
-                  <th scope="col" key={w} className={cn('p-2 text-left font-medium', w === todayWeekday && 'bg-primary/10 text-primary')} data-today={w === todayWeekday || undefined}>
+                  <th scope="col" key={w} className={cn('p-2 text-start font-medium', w === todayWeekday && 'bg-primary/10 text-primary')} data-today={w === todayWeekday || undefined}>
                     {dayName(w)}
-                    {w === todayWeekday && <span className="ml-1 text-xs font-normal">(today)</span>}
+                    {w === todayWeekday && <span className="ms-1 text-xs font-normal">(today)</span>}
                     {holidayOn(w) && <span className="block text-xs font-normal text-warning">Holiday: {holidayOn(w)}</span>}
                   </th>
                 ))}

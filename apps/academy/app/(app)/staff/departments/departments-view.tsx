@@ -295,12 +295,12 @@ export function DepartmentsView({
         <div className="flex flex-wrap items-center gap-2">
           {/* Quick Search */}
           <div className="relative w-full sm:w-56">
-            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Search className="absolute start-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input aria-label="Search departments"
               placeholder="Search departments..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-8 h-9 text-xs"
+              className="ps-8 h-9 text-xs"
             />
           </div>
 
@@ -416,7 +416,7 @@ export function DepartmentsView({
                         </button>
                       </div>
 
-                      <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
+                      <div className="space-y-1.5 max-h-36 overflow-y-auto pe-1">
                         {dept.teachers.map((t) => (
                           <div
                             key={t.id}
@@ -429,7 +429,7 @@ export function DepartmentsView({
                             <button
                               type="button"
                               onClick={() => handleUnassignStaff(t.id, t.full_name, dept.id)}
-                              className="ml-2 text-muted-foreground hover:text-destructive text-sm leading-none"
+                              className="ms-2 text-muted-foreground hover:text-destructive text-sm leading-none"
                               title="Remove from department"
                             >
                               &times;
@@ -464,7 +464,7 @@ export function DepartmentsView({
                   <TableHead>Code</TableHead>
                   <TableHead>Department</TableHead>
                   <TableHead>Teachers</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead className="text-end">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -491,7 +491,7 @@ export function DepartmentsView({
                               <button
                                 type="button"
                                 onClick={() => handleUnassignStaff(t.id, t.full_name, dept.id)}
-                                className="ml-0.5 text-muted-foreground hover:text-destructive"
+                                className="ms-0.5 text-muted-foreground hover:text-destructive"
                                 title="Remove"
                               >
                                 &times;
@@ -503,7 +503,7 @@ export function DepartmentsView({
                         <span className="text-muted-foreground/60 italic text-[11px]">No teachers yet</span>
                       )}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">
                       <div className="flex items-center justify-end gap-1.5">
                         <button
                           type="button"
@@ -620,12 +620,12 @@ export function DepartmentsView({
         <div className="space-y-3 py-1">
           {/* Quick Search inside modal */}
           <div className="relative">
-            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Search className="absolute start-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input aria-label="Search by name or employee code"
               placeholder="Search by name or employee code..."
               value={facultySearch}
               onChange={(e) => setFacultySearch(e.target.value)}
-              className="pl-8 h-9 text-xs"
+              className="ps-8 h-9 text-xs"
             />
           </div>
 

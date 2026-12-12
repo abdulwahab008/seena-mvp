@@ -58,10 +58,10 @@ export default async function PayScalesPage({ searchParams }: { searchParams: Pr
             <TableRow>
               <TableHead>Code</TableHead>
               <TableHead>Name</TableHead>
-              <TableHead className="text-right">Minimum</TableHead>
-              <TableHead className="text-right">Maximum</TableHead>
-              <TableHead className="text-right">Annual increment</TableHead>
-              <TableHead className="text-right">Stages</TableHead>
+              <TableHead className="text-end">Minimum</TableHead>
+              <TableHead className="text-end">Maximum</TableHead>
+              <TableHead className="text-end">Annual increment</TableHead>
+              <TableHead className="text-end">Stages</TableHead>
               {canWrite && <TableHead />}
             </TableRow>
           </TableHeader>
@@ -70,12 +70,12 @@ export default async function PayScalesPage({ searchParams }: { searchParams: Pr
               <TableRow key={s.id} data-testid="pay-scale-row">
                 <TableCell className="font-medium">{s.code}</TableCell>
                 <TableCell>{s.name}</TableCell>
-                <TableCell className="text-right">{formatPkr(s.min_basic_paisa)}</TableCell>
-                <TableCell className="text-right">{formatPkr(s.max_basic_paisa)}</TableCell>
-                <TableCell className="text-right">{formatPkr(s.annual_increment_paisa)}</TableCell>
-                <TableCell className="text-right">{s.annual_increment_paisa > 0 ? Math.floor((s.max_basic_paisa - s.min_basic_paisa) / s.annual_increment_paisa) : '—'}</TableCell>
+                <TableCell className="text-end">{formatPkr(s.min_basic_paisa)}</TableCell>
+                <TableCell className="text-end">{formatPkr(s.max_basic_paisa)}</TableCell>
+                <TableCell className="text-end">{formatPkr(s.annual_increment_paisa)}</TableCell>
+                <TableCell className="text-end">{s.annual_increment_paisa > 0 ? Math.floor((s.max_basic_paisa - s.min_basic_paisa) / s.annual_increment_paisa) : '—'}</TableCell>
                 {canWrite && (
-                  <TableCell className="text-right">
+                  <TableCell className="text-end">
                     <Link href={`/payroll/pay-scales?edit=${s.id}`} className="text-sm underline">
                       Edit
                     </Link>

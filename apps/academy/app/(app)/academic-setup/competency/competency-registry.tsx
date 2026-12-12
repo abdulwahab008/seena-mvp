@@ -300,7 +300,7 @@ export function CompetencyRegistry({
             {candidates.map((cand) => (
               <li key={cand.staff_id} data-testid={`substitute-candidate-${cand.full_name}`}>
                 {cand.full_name} — {cand.source}
-                {cand.out_of_range && <span className="ml-2 rounded-full border px-2 py-0.5 text-xs text-muted-foreground">out of class range</span>}
+                {cand.out_of_range && <span className="ms-2 rounded-full border px-2 py-0.5 text-xs text-muted-foreground">out of class range</span>}
               </li>
             ))}
           </ul>

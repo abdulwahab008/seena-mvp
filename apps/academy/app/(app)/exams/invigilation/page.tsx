@@ -187,7 +187,7 @@ export default async function InvigilationPage({ searchParams }: { searchParams:
                         <li key={d.id} className="flex items-center justify-between gap-2" data-testid="duty-row">
                           <span>
                             {staffName.get(d.staff_id) ?? 'Staff'} <span className="text-xs text-muted-foreground">({counts.get(d.staff_id) ?? 0} duties)</span>
-                            {d.status === 'substitution_needed' && <span className="ml-2 text-xs text-destructive">needs a substitute</span>}
+                            {d.status === 'substitution_needed' && <span className="ms-2 text-xs text-destructive">needs a substitute</span>}
                           </span>
                           <RemoveDutyButton dutyId={d.id} />
                         </li>

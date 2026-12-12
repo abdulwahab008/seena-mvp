@@ -4,41 +4,38 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { LatestOnly } from '@/components/ui/list-controls';
 import { Calendar, CheckCircle2, XCircle, Clock, AlertTriangle } from 'lucide-react';
+import { getLang } from '@/lib/i18n/server';
+import { t, tCode } from '@/lib/i18n/messages';
+import { portalTitle } from '@/lib/portal/page-title';
 
-export const metadata = { title: 'Attendance' };
+export const generateMetadata = portalTitle('nav.attendance');
 
-const STATUS_CONFIG: Record<
-  string,
-  { label: string; badgeClass: string; icon: typeof CheckCircle2 }
-> = {
+// Each status's words come from the shared table (att.status.*), in the student's language.
+const STATUS_CONFIG: Record<string, { badgeClass: string; icon: typeof CheckCircle2 }> = {
   present: {
-    label: 'Present',
     badgeClass: 'bg-success-muted text-success border-success/30',
     icon: CheckCircle2,
   },
   absent: {
-    label: 'Absent',
     badgeClass: 'bg-destructive-muted text-destructive border-destructive/30',
     icon: XCircle,
   },
   late: {
-    label: 'Late',
     badgeClass: 'bg-warning-muted text-foreground border-warning/30',
     icon: Clock,
   },
   half_day: {
-    label: 'Half Day',
     badgeClass: 'bg-warning-muted text-foreground border-warning/30',
     icon: AlertTriangle,
   },
   excused: {
-    label: 'Excused',
     badgeClass: 'bg-info-muted text-info border-info/30',
     icon: CheckCircle2,
   },
 };
 
 export default async function StudentAttendancePage() {
+  const lang = await getLang();
   const supabase = await supabaseServer();
 
   // Query own attendance records (scoped by RLS attendance_day_student_self)
@@ -56,42 +53,40 @@ export default async function StudentAttendancePage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold tracking-tight">Attendance Record</h2>
-        <p className="text-sm text-muted-foreground">
-          Your recorded daily attendance and session summary.
-        </p>
+        <h2 className="text-xl font-bold tracking-tight">{t(lang, 'student.att.title')}</h2>
+        <p className="text-sm text-muted-foreground">{t(lang, 'student.att.intro')}</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground">Attendance Rate</CardTitle>
+            <CardTitle className="text-xs font-medium text-muted-foreground">{t(lang, 'student.att.rate')}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{attendanceRate === null ? "—" : `${attendanceRate}%`}</div>
-            <p className="text-xs text-muted-foreground mt-1">Based on recent {totalCount} school days</p>
+            <p className="text-xs text-muted-foreground mt-1">{t(lang, 'student.att.rateBasis', { count: String(totalCount) })}</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground">Days Present</CardTitle>
+            <CardTitle className="text-xs font-medium text-muted-foreground">{t(lang, 'student.att.daysPresent')}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-success">{presentCount}</div>
-            <p className="text-xs text-muted-foreground mt-1">Present or Excused</p>
+            <p className="text-xs text-muted-foreground mt-1">{t(lang, 'student.att.presentOrExcused')}</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground">Days Absent</CardTitle>
+            <CardTitle className="text-xs font-medium text-muted-foreground">{t(lang, 'student.att.daysAbsent')}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-destructive">
               {days.filter((d) => d.status === 'absent').length}
             </div>
-            <p className="text-xs text-muted-foreground mt-1">Unexcused absences</p>
+            <p className="text-xs text-muted-foreground mt-1">{t(lang, 'student.att.unexcused')}</p>
           </CardContent>
         </Card>
       </div>
@@ -99,17 +94,17 @@ export default async function StudentAttendancePage() {
       {days.length === 0 ? (
         <div className="rounded-lg border bg-card p-12 text-center text-muted-foreground">
           <Calendar className="mx-auto h-10 w-10 mb-3 opacity-40" />
-          <p className="font-medium">No attendance records logged yet.</p>
-          <p className="text-xs mt-1">Attendance records will appear here as daily registers are marked.</p>
+          <p className="font-medium">{t(lang, 'student.att.none')}</p>
+          <p className="text-xs mt-1">{t(lang, 'student.att.noneHint')}</p>
         </div>
       ) : (
         <div className="overflow-hidden rounded-lg border bg-card shadow-sm">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Date</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Arrival</TableHead>
+                <TableHead>{t(lang, 'att.col.date')}</TableHead>
+                <TableHead>{t(lang, 'att.col.status')}</TableHead>
+                <TableHead>{t(lang, 'student.att.col.arrival')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -122,7 +117,7 @@ export default async function StudentAttendancePage() {
                     <TableCell>
                       <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${cfg.badgeClass}`}>
                         <Icon className="h-3 w-3" />
-                        {cfg.label}
+                        {tCode(lang, 'att.status', record.status)}
                       </span>
                     </TableCell>
                     <TableCell className="text-muted-foreground">
@@ -135,7 +130,7 @@ export default async function StudentAttendancePage() {
           </Table>
         </div>
       )}
-      <LatestOnly shown={days.length} limit={60} what="school days" />
+      <LatestOnly shown={days.length} limit={60} what="school days" label={t(lang, 'student.att.latestOnly', { count: '60' })} />
     </div>
   );
 }

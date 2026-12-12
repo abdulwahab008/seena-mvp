@@ -58,9 +58,9 @@ export default async function GratuityPage() {
                 <TableRow>
                   <TableHead>Staff</TableHead>
                   <TableHead>Joined</TableHead>
-                  <TableHead className="text-right">Years</TableHead>
-                  <TableHead className="text-right">Basic</TableHead>
-                  <TableHead className="text-right">Gratuity</TableHead>
+                  <TableHead className="text-end">Years</TableHead>
+                  <TableHead className="text-end">Basic</TableHead>
+                  <TableHead className="text-end">Gratuity</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -71,9 +71,9 @@ export default async function GratuityPage() {
                       <p className="text-xs text-muted-foreground">{r.employee_code}</p>
                     </TableCell>
                     <TableCell className="whitespace-nowrap">{formatDatePk(r.doj)}</TableCell>
-                    <TableCell className="text-right">{r.years_completed}</TableCell>
-                    <TableCell className="text-right">{r.basic_paisa ? formatPkr(r.basic_paisa) : <span className="text-muted-foreground">Not set</span>}</TableCell>
-                    <TableCell className="whitespace-nowrap text-right">{formatPkr(r.gratuity_paisa)}</TableCell>
+                    <TableCell className="text-end">{r.years_completed}</TableCell>
+                    <TableCell className="text-end">{r.basic_paisa ? formatPkr(r.basic_paisa) : <span className="text-muted-foreground">Not set</span>}</TableCell>
+                    <TableCell className="whitespace-nowrap text-end">{formatPkr(r.gratuity_paisa)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -82,7 +82,7 @@ export default async function GratuityPage() {
                   <TableCell colSpan={4} className="font-medium">
                     Total gratuity owed
                   </TableCell>
-                  <TableCell className="text-right font-medium" data-testid="gratuity-total">
+                  <TableCell className="text-end font-medium" data-testid="gratuity-total">
                     {formatPkr(total)}
                   </TableCell>
                 </TableRow>

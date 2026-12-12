@@ -90,7 +90,7 @@ export default async function StaffImportPage() {
                 <TableRow key={g.column} className="[&>td]:align-top">
                   <TableCell className="whitespace-nowrap font-medium">
                     {g.column}
-                    <span className={`ml-2 rounded px-1.5 py-0.5 text-xs font-normal ${g.required ? 'bg-destructive/10 text-destructive' : 'bg-muted text-muted-foreground'}`}>
+                    <span className={`ms-2 rounded px-1.5 py-0.5 text-xs font-normal ${g.required ? 'bg-destructive/10 text-destructive' : 'bg-muted text-muted-foreground'}`}>
                       {g.required ? 'Required' : 'Optional'}
                     </span>
                   </TableCell>

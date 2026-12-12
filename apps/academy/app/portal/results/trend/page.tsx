@@ -8,8 +8,9 @@ import { groupTrend } from '@/lib/exams/trend';
 import { SubjectTrendChart, type TrendWords } from '@/components/subject-trend-chart';
 import { getLang } from '@/lib/i18n/server';
 import { t } from '@/lib/i18n/messages';
+import { portalTitle } from '@/lib/portal/page-title';
 
-export const metadata = { title: 'Results trend' };
+export const generateMetadata = portalTitle('trend.title');
 
 /**
  * FR-J06. A child's subject performance across terms against the section

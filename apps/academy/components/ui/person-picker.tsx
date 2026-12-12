@@ -163,7 +163,7 @@ export function PersonPicker({
         disabled={disabled}
         onClick={() => (open ? close(false) : openWith(''))}
         onKeyDown={onButtonKey}
-        className="flex h-10 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 py-2 text-left text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex h-10 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 py-2 text-start text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
       >
         <span className={cn('line-clamp-1', !selected && 'text-muted-foreground')}>{selected ? selected.label : placeholder}</span>
         <ChevronDown className="h-4 w-4 shrink-0 opacity-50" aria-hidden />
@@ -171,7 +171,7 @@ export function PersonPicker({
       {name !== undefined && <input type="hidden" name={name} value={value ?? ''} />}
       {field.node}
       {open && (
-        <div className="absolute left-0 top-full z-50 mt-1 w-full min-w-[16rem] rounded-md border bg-card text-card-foreground shadow-md">
+        <div className="absolute start-0 top-full z-50 mt-1 w-full min-w-[16rem] rounded-md border bg-card text-card-foreground shadow-md">
           <div className="border-b p-1.5">
             <input
               ref={search}
@@ -206,12 +206,12 @@ export function PersonPicker({
                 onMouseMove={() => setActive(i)}
                 onClick={() => choose(o)}
                 className={cn(
-                  'relative flex cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none',
+                  'relative flex cursor-default select-none items-center rounded-sm py-1.5 ps-8 pe-2 text-sm outline-none',
                   i === active && 'bg-muted',
                 )}
               >
                 {o.value === value && (
-                  <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
+                  <span className="absolute start-2 flex h-3.5 w-3.5 items-center justify-center">
                     <Check className="h-4 w-4" aria-hidden />
                   </span>
                 )}

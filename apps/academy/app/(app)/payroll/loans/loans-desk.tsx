@@ -192,7 +192,7 @@ export function LoansDesk({ initialLoans, staffList, canDecide }: Props) {
                 <TableHead>Repaid</TableHead>
                 <TableHead>Outstanding</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead className="text-right">Action</TableHead>
+                <TableHead className="text-end">Action</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody className="text-sm">
@@ -258,7 +258,7 @@ export function LoansDesk({ initialLoans, staffList, canDecide }: Props) {
                         <Badge variant="default">{l.status}</Badge>
                       )}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">
                       {l.status === 'pending' && canDecide && rejectingId !== l.id && (
                         <span className="inline-flex gap-2">
                           <Button size="sm" className="h-8 text-xs" disabled={isPending} onClick={() => decide(l, true)} data-testid={`loan-approve-${l.id}`}>

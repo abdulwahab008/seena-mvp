@@ -178,7 +178,7 @@ export function ResultBoard({ examTermId, termName, sections }: Props) {
                           <TableCell className="font-medium">
                             {row.subject_name}
                             {row.is_stale && (
-                              <span className="ml-2 text-xs text-destructive" data-testid={`result-stale-${c.gr_number}-${row.subject_name}`}>
+                              <span className="ms-2 text-xs text-destructive" data-testid={`result-stale-${c.gr_number}-${row.subject_name}`}>
                                 stale
                               </span>
                             )}

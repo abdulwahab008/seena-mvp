@@ -282,7 +282,7 @@ export function ActionButton<A extends unknown[] = []>({
       </Button>
       {confirm && asking && (
         // The app's own dialog, not the browser's confirm box.
-        <span className="whitespace-normal text-left">
+        <span className="whitespace-normal text-start">
           <ConfirmDialog
             open
             onClose={() => setAsking(false)}

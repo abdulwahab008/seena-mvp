@@ -70,8 +70,8 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
                   <TableHeader>
                     <TableRow>
                       <TableHead>Staff</TableHead>
-                      <TableHead className="text-right">Hours</TableHead>
-                      <TableHead className="text-right">Sessions</TableHead>
+                      <TableHead className="text-end">Hours</TableHead>
+                      <TableHead className="text-end">Sessions</TableHead>
                       <TableHead>Required training</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -79,8 +79,8 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
                     {(cpd ?? []).map((c) => (
                       <TableRow key={c.staff_id} data-testid="cpd-row">
                         <TableCell>{c.full_name}</TableCell>
-                        <TableCell className="text-right">{Number(c.hours)}</TableCell>
-                        <TableCell className="text-right">{c.programs}</TableCell>
+                        <TableCell className="text-end">{Number(c.hours)}</TableCell>
+                        <TableCell className="text-end">{c.programs}</TableCell>
                         <TableCell>{c.mandatory_missed > 0 ? <Badge variant="warning">Missed {c.mandatory_missed}</Badge> : <Badge variant="success">Up to date</Badge>}</TableCell>
                       </TableRow>
                     ))}
@@ -102,8 +102,8 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
                     <TableRow>
                       <TableHead>Session</TableHead>
                       <TableHead>Date</TableHead>
-                      <TableHead className="text-right">Hours</TableHead>
-                      <TableHead className="text-right">Attended</TableHead>
+                      <TableHead className="text-end">Hours</TableHead>
+                      <TableHead className="text-end">Attended</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -114,8 +114,8 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
                           {p.provider && <span className="block text-xs text-muted-foreground">{p.provider}</span>}
                         </TableCell>
                         <TableCell className="text-muted-foreground">{formatDatePk(p.held_on)}</TableCell>
-                        <TableCell className="text-right tabular-nums">{Number(p.hours)}</TableCell>
-                        <TableCell className="text-right tabular-nums">{(p.training_attendance ?? []).length}</TableCell>
+                        <TableCell className="text-end tabular-nums">{Number(p.hours)}</TableCell>
+                        <TableCell className="text-end tabular-nums">{(p.training_attendance ?? []).length}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

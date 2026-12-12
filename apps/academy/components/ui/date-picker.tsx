@@ -197,7 +197,7 @@ export function DatePicker({
         className={cn(
           'relative flex items-center w-full',
           // Drawn by the style sheet, not as page text, so it is never mistaken for a second copy of the value.
-          readable && 'after:pointer-events-none after:absolute after:left-3 after:text-sm after:content-[attr(data-readable)]',
+          readable && 'after:pointer-events-none after:absolute after:start-3 after:text-sm after:content-[attr(data-readable)]',
           readable && disabled && 'after:opacity-50',
         )}
         data-readable={readable || undefined}
@@ -252,7 +252,7 @@ export function DatePicker({
           aria-invalid={ariaInvalid || field.invalid}
           aria-describedby={field.describedBy(ariaDescribedBy)}
           className={cn(
-            'flex h-10 w-full rounded-md border border-input bg-background pl-3 pr-16 py-2 text-sm ring-offset-background transition-colors',
+            'flex h-10 w-full rounded-md border border-input bg-background ps-3 pe-16 py-2 text-sm ring-offset-background transition-colors',
             'file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
             disabled && 'cursor-not-allowed opacity-50',
@@ -262,7 +262,7 @@ export function DatePicker({
         />
 
         {/* Clear & Calendar action buttons */}
-        <div className="absolute right-2 flex items-center gap-1 text-muted-foreground">
+        <div className="absolute end-2 flex items-center gap-1 text-muted-foreground">
           {currentValue && !disabled && (
             <button
               type="button"
@@ -289,7 +289,7 @@ export function DatePicker({
       {/* Popover Calendar */}
       {open && (
         <div
-          className="absolute left-0 z-50 mt-1 w-72 rounded-lg border bg-popover p-3 text-popover-foreground shadow-2xl animate-in fade-in-0 zoom-in-95"
+          className="absolute start-0 z-50 mt-1 w-72 rounded-lg border bg-popover p-3 text-popover-foreground shadow-2xl animate-in fade-in-0 zoom-in-95"
           data-testid={`${testId ?? 'date-picker'}-popover`}
         >
           {/* Header Controls: Month & Year Jump */}
@@ -660,7 +660,7 @@ export function DateTimePicker({
           aria-invalid={field.invalid}
           aria-describedby={field.describedBy()}
           className={cn(
-            'flex h-9 w-full rounded-md border border-input bg-background pl-3 pr-16 py-1.5 text-xs ring-offset-background transition-colors',
+            'flex h-9 w-full rounded-md border border-input bg-background ps-3 pe-16 py-1.5 text-xs ring-offset-background transition-colors',
             'file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
             disabled && 'cursor-not-allowed opacity-50',
@@ -668,7 +668,7 @@ export function DateTimePicker({
           )}
         />
 
-        <div className="absolute right-2 flex items-center gap-1 text-muted-foreground">
+        <div className="absolute end-2 flex items-center gap-1 text-muted-foreground">
           {currentValue && !disabled && (
             <button
               type="button"
@@ -703,7 +703,7 @@ export function DateTimePicker({
       {/* Calendar & Time Popover */}
       {open && (
         <div
-          className="absolute left-0 z-50 mt-1 w-[320px] rounded-xl border border-border bg-card p-3.5 text-card-foreground shadow-2xl"
+          className="absolute start-0 z-50 mt-1 w-[320px] rounded-xl border border-border bg-card p-3.5 text-card-foreground shadow-2xl"
           data-testid={`${testId ?? 'datetime-picker'}-popover`}
         >
           {/* Header Controls: Month & Year */}

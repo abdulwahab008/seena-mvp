@@ -115,9 +115,45 @@ const lang = await getLang();              // lib/i18n/server.ts, asked once per
   English instead of a blank.
 - A shared piece used by staff too (`SectionWeek`, `SubjectTrendChart`) takes its words as an
   optional `words` value and is English without it.
+- The browser-tab title too: `export const generateMetadata = portalTitle('nav.fees');`
+  (`lib/portal/page-title.ts`), on every portal and student page.
 
 The tests fail if a key has no Urdu, if the two languages use different `{placeholders}`, or
 if a portal page never asks for the language.
+
+### What the server sends back is in the reader's language too
+
+A portal or student server action asks for the language itself and words its answer from the
+table, so a refusal (a challan already paid, details that match no child, a meeting slot just
+taken, a closed quiz, a file of the wrong type) reaches an Urdu reader in Urdu:
+
+```ts
+const lang = await getLang();
+if (error.message.includes('REQUEST_PENDING')) return { error: t(lang, 'transport.request.errPending') };
+```
+
+An action may instead answer with a message key the page words (leave does). A check shared
+with the office and worded in English there (the hostel's dates) is reworded by the portal's
+action. The ticket actions, shared with the staff ticket desk, map the database's refusal to a
+sentence instead of showing its own wording; staff get the English one. `lib/portal/pages.test.ts`
+fails if an action under `app/portal` or `app/student` never asks for the language or types an
+English sentence into an answer.
+
+### The student pages too
+
+The student pages (`app/student`) work the same way. The student's choice is kept on their
+portal account (`student_portal_account.preferred_language`, through the same
+`get_preferred_language` / `set_preferred_language` calls), the frame sets `dir` and `lang` and
+has the same language switch, and the menu, headings, tables, empty screens, the quiz, the live
+class button and the first-sign-in password screen all come from the message table (`student.*`
+keys, plus the shared `nav.*`, `att.*`, `timetable.*` and `hw.*` ones). The messages the
+student's own server actions return (a quiz that is closed, a class that has not opened, a
+password that is too short) are in the student's language too. The submit-homework screen is
+the parent portal's, handed the student's language.
+
+The tests fail if a student page never asks for the language, if the frame loses its direction
+or switch, or if an English sentence is written straight into a student page
+(`lib/portal/pages.test.ts`); `e2e/student-urdu.spec.ts` switches a student to Urdu and back.
 
 ### Figures stay as they are printed
 
@@ -145,9 +181,14 @@ way it was written.
 
 ### Sides, not left and right
 
-Portal pages use `ms-`, `me-`, `ps-`, `pe-`, `text-start` and `text-end`, never `ml-`, `mr-`,
-`pl-`, `pr-`, `text-left` or `text-right`, so spacing lands on the correct side in both
-directions (tested). An arrow that means "back" or "next" turns with `rtl:rotate-180`.
+Every screen, staff ones included, uses `ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`,
+`text-start`, `text-end`, `border-s`, `border-e`, `rounded-s` and `rounded-e`, never `ml-`, `mr-`,
+`pl-`, `pr-`, `left-`, `right-`, `text-left`, `text-right`, `border-l` or `border-r`, so spacing
+lands on the correct side in both directions (tested in `lib/design-rules.test.ts` for all of
+`app/` and `components/`). In a left-to-right page the two read the same, so the staff screens
+look as they did. Two places stay physical on purpose: the search box centred with `left-1/2`
+and `-translate-x-1/2`, and the phone menu drawer, whose slide-in animation is physical too. An
+arrow that means "back" or "next" turns with `rtl:rotate-180`.
 
 ### The typeface
 
@@ -162,13 +203,12 @@ height, because Nastaliq hangs well below the line.
 
 ## What is still English
 
-- The staff app and the student pages: no translation and no right-to-left layout.
-- Messages that come back from the server when something is refused (for example a wrong CNIC
-  on "Add child").
+- The staff app: no translation and no right-to-left layout. Its spacing is already by start and
+  end (see "Sides, not left and right"), so a translated staff screen would mirror correctly;
+  what is missing is the words and a language setting for staff.
 - Text written by the school or stored in English: subject names, class names, circular and
   remark text (shown as written, Urdu first where the school wrote both), the reason a result
   is withheld.
-- The titles on the browser tab.
 - The "page not found" and "something went wrong" screens show both languages together.
 
 ## Claiming a child: the limits, and what to do when a family is locked out

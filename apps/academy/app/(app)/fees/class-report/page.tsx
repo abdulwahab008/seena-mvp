@@ -95,12 +95,12 @@ export default async function FeeClassReportPage({ searchParams }: { searchParam
               <TableHeader>
                 <TableRow>
                   <TableHead>Class</TableHead>
-                  <TableHead className="text-right">Students</TableHead>
-                  <TableHead className="text-right">Billed</TableHead>
-                  <TableHead className="text-right">Concession</TableHead>
-                  <TableHead className="text-right">Collected</TableHead>
-                  <TableHead className="text-right">Written off</TableHead>
-                  <TableHead className="text-right">Balance</TableHead>
+                  <TableHead className="text-end">Students</TableHead>
+                  <TableHead className="text-end">Billed</TableHead>
+                  <TableHead className="text-end">Concession</TableHead>
+                  <TableHead className="text-end">Collected</TableHead>
+                  <TableHead className="text-end">Written off</TableHead>
+                  <TableHead className="text-end">Balance</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -111,15 +111,15 @@ export default async function FeeClassReportPage({ searchParams }: { searchParam
                       {/* Opens the challan generator on this class (hidden on paper). */}
                       <Link
                         href={`/fees/challans?class=${r.class_level_id}`}
-                        className="ml-2 text-xs font-normal text-primary underline print:hidden"
+                        className="ms-2 text-xs font-normal text-primary underline print:hidden"
                         data-testid={`class-challans-link-${r.class_level_id}`}
                       >
                         challans
                       </Link>
                     </TableCell>
-                    <TableCell className="tabular text-right">{r.students}</TableCell>
+                    <TableCell className="tabular text-end">{r.students}</TableCell>
                     {money.map((k) => (
-                      <TableCell key={k} className="tabular text-right">
+                      <TableCell key={k} className="tabular text-end">
                         {pkr(r[k])}
                       </TableCell>
                     ))}
@@ -129,9 +129,9 @@ export default async function FeeClassReportPage({ searchParams }: { searchParam
               <TableFooter>
                 <TableRow>
                   <TableCell>Total</TableCell>
-                  <TableCell className="tabular text-right">{total('students')}</TableCell>
+                  <TableCell className="tabular text-end">{total('students')}</TableCell>
                   {money.map((k) => (
-                    <TableCell key={k} className="tabular text-right">
+                    <TableCell key={k} className="tabular text-end">
                       {pkr(total(k))}
                     </TableCell>
                   ))}
@@ -146,10 +146,10 @@ export default async function FeeClassReportPage({ searchParams }: { searchParam
               <TableHeader>
                 <TableRow>
                   <TableHead>Class</TableHead>
-                  <TableHead className="text-right">0–30 days</TableHead>
-                  <TableHead className="text-right">31–60 days</TableHead>
-                  <TableHead className="text-right">61–90 days</TableHead>
-                  <TableHead className="text-right">Over 90 days</TableHead>
+                  <TableHead className="text-end">0–30 days</TableHead>
+                  <TableHead className="text-end">31–60 days</TableHead>
+                  <TableHead className="text-end">61–90 days</TableHead>
+                  <TableHead className="text-end">Over 90 days</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -160,14 +160,14 @@ export default async function FeeClassReportPage({ searchParams }: { searchParam
                       {/* Opens the defaulter list on this class (hidden on paper). */}
                       <Link
                         href={`/fees/defaulters?class=${r.class_level_id}`}
-                        className="ml-2 text-xs font-normal text-primary underline print:hidden"
+                        className="ms-2 text-xs font-normal text-primary underline print:hidden"
                         data-testid={`class-defaulters-link-${r.class_level_id}`}
                       >
                         who owes
                       </Link>
                     </TableCell>
                     {aging.map((k) => (
-                      <TableCell key={k} className={`tabular text-right ${k === 'due_90_plus_paisa' && r[k] > 0 ? 'font-medium text-destructive' : ''}`}>
+                      <TableCell key={k} className={`tabular text-end ${k === 'due_90_plus_paisa' && r[k] > 0 ? 'font-medium text-destructive' : ''}`}>
                         {pkr(r[k])}
                       </TableCell>
                     ))}
@@ -178,7 +178,7 @@ export default async function FeeClassReportPage({ searchParams }: { searchParam
                 <TableRow>
                   <TableCell>Total</TableCell>
                   {aging.map((k) => (
-                    <TableCell key={k} className="tabular text-right">
+                    <TableCell key={k} className="tabular text-end">
                       {pkr(total(k))}
                     </TableCell>
                   ))}

@@ -276,7 +276,7 @@ export function CounterView({ initialChallanNo = '' }: { initialChallanNo?: stri
             onFindReceipt();
           }}
         >
-          <div className="ml-auto space-y-1">
+          <div className="ms-auto space-y-1">
             <Label htmlFor="counter-reprint-no">Reprint a receipt</Label>
             <Input
               id="counter-reprint-no"

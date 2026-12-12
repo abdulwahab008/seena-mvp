@@ -247,7 +247,7 @@ export function PromotionBoard({ sessionId, campusId, classes }: Props) {
                           </span>
                         )}
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="text-end">
                         {sheet.can_override && d.decision !== 'pending' && (
                           <Button
                             size="sm"

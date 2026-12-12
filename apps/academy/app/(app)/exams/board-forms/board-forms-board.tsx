@@ -451,7 +451,7 @@ export function BoardFormsBoard({ campusId, sessionId, schedule, registrations, 
                 {sortErrors(readiness.errors).map((e, i) => (
                   <li key={`${e.registration_id}-${e.rule_code}-${i}`} className={e.severity === 'blocking' ? 'text-destructive' : 'text-muted-foreground'} data-testid={`error-${e.gr_number}-${e.rule_code}`}>
                     {e.student_name} ({e.gr_number}) — {e.message}
-                    {e.subject_code && <strong className="ml-1">{e.subject_code}</strong>}
+                    {e.subject_code && <strong className="ms-1">{e.subject_code}</strong>}
                   </li>
                 ))}
               </ul>

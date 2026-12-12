@@ -197,7 +197,7 @@ export default async function DashboardPage() {
             </div>
             <Button asChild>
               <Link href="/onboarding">
-                Continue setup <ArrowRight className="ml-1 h-4 w-4" aria-hidden />
+                Continue setup <ArrowRight className="ms-1 h-4 w-4" aria-hidden />
               </Link>
             </Button>
           </CardContent>
@@ -287,7 +287,7 @@ export default async function DashboardPage() {
                 <Button asChild variant="ghost" size="sm">
                   <Link href="/fees/commitments">
                     View all
-                    <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                    <ArrowRight className="ms-1.5 h-3.5 w-3.5" />
                   </Link>
                 </Button>
               </CardHeader>
@@ -335,7 +335,7 @@ export default async function DashboardPage() {
                       {sum!.receivable_by_month.map((r) => (
                         <TableRow key={r.month} className="last:border-0">
                           <TableCell>{r.month < yearStart ? 'Previous balance' : MONTH.format(new Date(r.month))}</TableCell>
-                          <TableCell className="tabular text-right font-medium">{formatPkrCompact(r.paisa)}</TableCell>
+                          <TableCell className="tabular text-end font-medium">{formatPkrCompact(r.paisa)}</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -403,7 +403,7 @@ export default async function DashboardPage() {
           <Button asChild variant="ghost" size="sm">
             <Link href="/students">
               All students
-              <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+              <ArrowRight className="ms-1.5 h-3.5 w-3.5" />
             </Link>
           </Button>
         </CardHeader>

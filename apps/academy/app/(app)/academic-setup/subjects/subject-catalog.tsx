@@ -86,12 +86,12 @@ export function SubjectCatalog({
       {/* Search & Filter Bar */}
       <div className="flex flex-col sm:flex-row items-center gap-3">
         <div className="relative w-full sm:w-72">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <Search className="w-4 h-4 absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input aria-label="Search subjects"
             placeholder="Search subjects"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9"
+            className="ps-9"
           />
         </div>
 
@@ -127,7 +127,7 @@ export function SubjectCatalog({
               <TableHead>Code</TableHead>
               <TableHead>Type</TableHead>
               <TableHead>In exams</TableHead>
-              {canManage && <TableHead className="text-right">Actions</TableHead>}
+              {canManage && <TableHead className="text-end">Actions</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -135,7 +135,7 @@ export function SubjectCatalog({
               <TableRow key={s.id} data-testid={`subject-row-${s.code}`}>
                 <TableCell className="font-medium text-foreground">
                   {s.name_en}
-                  {!s.is_active && <span className="ml-2 text-xs font-normal text-muted-foreground">(not in use)</span>}
+                  {!s.is_active && <span className="ms-2 text-xs font-normal text-muted-foreground">(not in use)</span>}
                 </TableCell>
                 <TableCell className="font-mono text-xs text-muted-foreground">{s.code}</TableCell>
 
@@ -147,7 +147,7 @@ export function SubjectCatalog({
 
                 {/* Actions */}
                 {canManage && (
-                  <TableCell className="text-right">
+                  <TableCell className="text-end">
                     <div className="flex items-center justify-end gap-1.5">
                       <Button
                         type="button"

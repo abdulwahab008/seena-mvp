@@ -106,18 +106,18 @@ export default async function AssetLedgerPage({ params, searchParams }: { params
             <TableHeader>
               <TableRow>
                 <TableHead>Period</TableHead>
-                <TableHead className="text-right">Opening</TableHead>
-                <TableHead className="text-right">Depreciation</TableHead>
-                <TableHead className="text-right">Closing</TableHead>
+                <TableHead className="text-end">Opening</TableHead>
+                <TableHead className="text-end">Depreciation</TableHead>
+                <TableHead className="text-end">Closing</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {entries.map((e) => (
                 <TableRow key={e.period} data-testid="dep-row">
                   <TableCell>{e.period.slice(0, 7)}</TableCell>
-                  <TableCell className="text-right">{pkr(e.opening_wdv)}</TableCell>
-                  <TableCell className="text-right">{pkr(e.amount)}</TableCell>
-                  <TableCell className="text-right">{pkr(e.closing_wdv)}</TableCell>
+                  <TableCell className="text-end">{pkr(e.opening_wdv)}</TableCell>
+                  <TableCell className="text-end">{pkr(e.amount)}</TableCell>
+                  <TableCell className="text-end">{pkr(e.closing_wdv)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

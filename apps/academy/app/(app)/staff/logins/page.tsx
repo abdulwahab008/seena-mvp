@@ -47,9 +47,9 @@ export default async function StaffLoginsPage() {
                   </Link>{' '}
                   <span className="text-xs text-muted-foreground">{s.employee_code}</span>
                   {s.login_role ? (
-                    <span className="ml-2 text-xs text-muted-foreground">{roleLabel(s.login_role)}</span>
+                    <span className="ms-2 text-xs text-muted-foreground">{roleLabel(s.login_role)}</span>
                   ) : (
-                    <span className="ml-2 rounded bg-warning-muted px-1.5 py-0.5 text-xs text-warning">Role not set</span>
+                    <span className="ms-2 rounded bg-warning-muted px-1.5 py-0.5 text-xs text-warning">Role not set</span>
                   )}
                 </p>
                 <GiveLoginForm

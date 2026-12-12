@@ -217,7 +217,7 @@ export function WithholdBoard({ examTermId, termName, campusId, classes }: Props
                       <TableCell className="font-medium">
                         {c.roll_no !== null ? `${c.roll_no}. ` : ''}
                         {c.student_name}
-                        <span className="ml-2 text-xs text-muted-foreground">{c.gr_number}</span>
+                        <span className="ms-2 text-xs text-muted-foreground">{c.gr_number}</span>
                       </TableCell>
                       <TableCell>{c.section_name}</TableCell>
                       <TableCell data-testid={`withhold-balance-${c.gr_number}`}>
@@ -252,7 +252,7 @@ export function WithholdBoard({ examTermId, termName, campusId, classes }: Props
                           </p>
                         )}
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="text-end">
                         {c.is_withheld && c.withhold_id && sheet.can_release && (
                           <Button
                             size="sm"

@@ -134,7 +134,7 @@ export function ResitBoard({ examTermId, campusId }: Props) {
                     '—'
                   )}
                 </TableCell>
-                <TableCell className="text-right">
+                <TableCell className="text-end">
                   {r.eligible ? (
                     <Button
                       size="sm"

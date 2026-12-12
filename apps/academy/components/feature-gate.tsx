@@ -29,6 +29,7 @@ export async function FeatureGate({ area, portal, children }: { area: keyof type
       <ModuleOff
         module={entry.name}
         message="Your school is not using this part of the portal at the moment. If you were expecting to find something here, ask your class teacher."
+        secondary="آپ کا اسکول فی الحال پورٹل کا یہ حصہ استعمال نہیں کر رہا۔ اگر آپ کو یہاں کچھ ملنے کی توقع تھی تو اپنے کلاس ٹیچر سے پوچھیں۔"
         homeHref="/student"
         homeLabel="Back to my timetable"
       />

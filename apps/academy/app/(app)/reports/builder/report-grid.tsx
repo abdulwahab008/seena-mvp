@@ -37,7 +37,7 @@ export function ReportGrid({ columns, rows }: { columns: GridColumn[]; rows: Gri
           {rows.map((r, i) => (
             <TableRow key={i} data-testid="report-row">
               {columns.map((c) => (
-                <TableCell key={c.key} className={`${c.type === 'money' || c.type === 'int' || c.type === 'numeric' ? 'text-right tabular-nums' : ''}`}>
+                <TableCell key={c.key} className={`${c.type === 'money' || c.type === 'int' || c.type === 'numeric' ? 'text-end tabular-nums' : ''}`}>
                   {cell(c.type, r[c.key] ?? null)}
                 </TableCell>
               ))}

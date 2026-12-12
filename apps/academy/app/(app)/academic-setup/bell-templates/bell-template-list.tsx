@@ -84,7 +84,7 @@ function UseOnDays({ t, campusId, canEdit, days, dayRules }: { t: BellTemplateRo
     });
   return (
     <div className="flex flex-wrap items-center gap-1 text-xs" data-testid={`used-on-${t.code}`}>
-      <span className="mr-1 text-muted-foreground">Use on:</span>
+      <span className="me-1 text-muted-foreground">Use on:</span>
       {days.map((d) => {
         const on = dayRules.some((r) => r.bell_template_id === t.id && r.weekday === d);
         return (

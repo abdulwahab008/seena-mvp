@@ -304,13 +304,13 @@ export function OutboxDesk({
         </div>
 
         <div className="relative w-full sm:w-64">
-          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Search className="absolute start-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <input aria-label="Search phone, text, or key"
             type="text"
             placeholder="Search phone, text, or key..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full rounded-md border border-input bg-background pl-8 pr-3 py-1.5 text-sm ring-offset-background"
+            className="w-full rounded-md border border-input bg-background ps-8 pe-3 py-1.5 text-sm ring-offset-background"
           />
         </div>
       </div>
@@ -327,7 +327,7 @@ export function OutboxDesk({
                 <TableHead>Message Body</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Attempts</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead className="text-end">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -387,7 +387,7 @@ export function OutboxDesk({
                     <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
                       {m.attempts?.length || 0} attempt(s)
                     </TableCell>
-                    <TableCell className="whitespace-nowrap text-right">
+                    <TableCell className="whitespace-nowrap text-end">
                       <Button
                         variant="ghost"
                         size="sm"

@@ -171,8 +171,8 @@ export function StaffDirectorySearch({
     <div className="space-y-3">
       <form onSubmit={onSearch} className="flex flex-wrap items-center gap-2" noValidate>
         <div className="relative min-w-[240px] flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input id="q" aria-label="Search staff" className="pl-9" data-testid="staff-directory-query" placeholder="Search by name or employee code" {...register('q')} />
+          <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input id="q" aria-label="Search staff" className="ps-9" data-testid="staff-directory-query" placeholder="Search by name or employee code" {...register('q')} />
         </div>
         {departments.length > 0 && (
           <select
@@ -228,7 +228,7 @@ export function StaffDirectorySearch({
           <Button type="button" size="sm" variant="secondary" disabled={pending || !bulkRole} onClick={assignRole} data-testid="bulk-role-assign">
             Apply
           </Button>
-          <button type="button" onClick={() => setSelected(new Set())} className="ml-auto rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Clear selection">
+          <button type="button" onClick={() => setSelected(new Set())} className="ms-auto rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Clear selection">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -268,18 +268,18 @@ export function StaffDirectorySearch({
                     {r.full_name}
                   </Link>
                   {r.is_former && (
-                    <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground" data-testid={`staff-directory-former-${r.full_name}`}>
+                    <span className="ms-2 rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground" data-testid={`staff-directory-former-${r.full_name}`}>
                       former
                     </span>
                   )}
                   {!r.is_former && r.employment_status !== 'active' && (
-                    <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">{r.employment_status.replace('_', ' ')}</span>
+                    <span className="ms-2 rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">{r.employment_status.replace('_', ' ')}</span>
                   )}
                   <div className="font-mono text-xs text-muted-foreground">{r.employee_code}</div>
                 </TableCell>
                 <TableCell data-testid={`staff-designation-${r.full_name}`}>
                   {r.designation ?? (r.role ? roleLabel(r.role) : <span className="rounded bg-warning-muted px-1.5 py-0.5 text-xs text-foreground">Role not set</span>)}
-                  {r.alsoTeaches && <span className="ml-1.5 text-xs text-muted-foreground">· also teaches</span>}
+                  {r.alsoTeaches && <span className="ms-1.5 text-xs text-muted-foreground">· also teaches</span>}
                 </TableCell>
                 <TableCell data-testid={`staff-dept-${r.full_name}`}>
                   {r.department ?? <span className="text-muted-foreground">—</span>}
@@ -290,7 +290,7 @@ export function StaffDirectorySearch({
                 <TableCell className="whitespace-nowrap font-mono text-xs text-muted-foreground" data-testid={`staff-directory-idnum-${r.full_name}`}>
                   {r.identity_document_number ?? '—'}
                 </TableCell>
-                <TableCell className="text-right">
+                <TableCell className="text-end">
                   <StaffActionsMenu
                     staff={{ id: r.staff_id, name: r.full_name, role: r.role, login: r.login }}
                     actorRole={actorRole}

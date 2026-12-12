@@ -35,7 +35,7 @@ export default function StudentReportsPage() {
             <TableRow>
               <TableHead className="w-12">#</TableHead>
               <TableHead>{s.title}</TableHead>
-              <TableHead className="w-24 text-right" />
+              <TableHead className="w-24 text-end" />
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -43,7 +43,7 @@ export default function StudentReportsPage() {
               <TableRow key={r.href} data-testid="report-row">
                 <TableCell className="tabular text-muted-foreground">{i + 1}</TableCell>
                 <TableCell>{r.label}</TableCell>
-                <TableCell className="text-right">
+                <TableCell className="text-end">
                   <Link href={r.href} className="text-sm font-medium text-primary hover:underline">
                     View
                   </Link>

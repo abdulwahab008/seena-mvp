@@ -156,7 +156,7 @@ export function UnlockBoard({ currentUserId, canDecide, canDecideOwn, pending, o
           <h2 className="text-lg font-semibold">Windows open now</h2>
           <Button
             variant="outline"
-            className="ml-auto"
+            className="ms-auto"
             disabled={busy === 'sweep' || pendingTransition}
             data-testid="unlock-run-sweep"
             onClick={() => void onSweep()}
@@ -176,7 +176,7 @@ export function UnlockBoard({ currentUserId, canDecide, canDecideOwn, pending, o
               <span className="text-xs" data-testid={`unlock-expiry-${r.id}`}>
                 closes in {unlockMinutesLeft(r.expires_at) ?? 0} min
               </span>
-              <span className="ml-auto text-xs text-muted-foreground">
+              <span className="ms-auto text-xs text-muted-foreground">
                 {r.edit_count} mark{r.edit_count === 1 ? '' : 's'} changed so far
               </span>
             </div>
@@ -216,7 +216,7 @@ export function UnlockBoard({ currentUserId, canDecide, canDecideOwn, pending, o
                 {e.windows_with_edits} changed a mark &middot; sections {e.sections.join(', ')}
               </span>
             </div>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm" data-testid={`unlock-reasons-${e.subject_name}`}>
+            <ul className="mt-2 list-disc space-y-1 ps-5 text-sm" data-testid={`unlock-reasons-${e.subject_name}`}>
               {e.reasons.map((reason, i) => (
                 <li key={`${e.exam_subject_id}-${i}`}>{reason}</li>
               ))}

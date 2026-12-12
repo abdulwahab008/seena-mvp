@@ -87,10 +87,10 @@ export function StaffActionsMenu({
     setOpen(false);
     setDialog(d);
   };
-  const item = 'block w-full rounded px-3 py-1.5 text-left text-sm hover:bg-muted';
+  const item = 'block w-full rounded px-3 py-1.5 text-start text-sm hover:bg-muted';
 
   return (
-    <div className="relative inline-block text-left" ref={ref}>
+    <div className="relative inline-block text-start" ref={ref}>
       {label ? (
         <Button type="button" variant="outline" size="sm" onClick={(e) => toggleMenu(e.currentTarget)} aria-haspopup="menu" aria-expanded={open} data-testid="staff-manage-button">
           {label}

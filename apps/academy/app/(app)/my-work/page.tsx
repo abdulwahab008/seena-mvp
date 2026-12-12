@@ -96,7 +96,7 @@ export default async function MyWorkPage() {
                   <TableHead>Date</TableHead>
                   <TableHead>Arrived</TableHead>
                   <TableHead>Left</TableHead>
-                  <TableHead className="text-right">Marked as</TableHead>
+                  <TableHead className="text-end">Marked as</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -105,7 +105,7 @@ export default async function MyWorkPage() {
                     <TableCell>{formatDatePk(a.att_date)}</TableCell>
                     <TableCell className="tabular-nums">{a.first_punch_at ? formatTimePk(a.first_punch_at) : '—'}</TableCell>
                     <TableCell className="tabular-nums">{a.last_punch_at && a.last_punch_at !== a.first_punch_at ? formatTimePk(a.last_punch_at) : '—'}</TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">
                       <Badge variant={STATUS[a.status]?.variant ?? 'outline'}>{STATUS[a.status]?.label ?? a.status}</Badge>
                     </TableCell>
                   </TableRow>

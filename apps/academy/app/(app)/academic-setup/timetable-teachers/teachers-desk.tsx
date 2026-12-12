@@ -236,7 +236,7 @@ export function TeacherDays({ userId, name, schoolDays, days }: { userId: string
           setPicked(days ?? schoolDays);
           setOpen(true);
         }}
-        className="ml-1 text-xs text-muted-foreground underline hover:text-foreground"
+        className="ms-1 text-xs text-muted-foreground underline hover:text-foreground"
         data-testid={`teacher-days-${name.replace(/\s+/g, '-')}`}
       >
         {partTime ? days!.map((d) => dayName(d).slice(0, 3)).join(', ') : 'every day'}

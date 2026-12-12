@@ -51,10 +51,10 @@ export default async function ClassReportsPage() {
               <TableRow>
                 <TableHead>Class</TableHead>
                 <TableHead>Section</TableHead>
-                <TableHead className="text-right">Capacity</TableHead>
-                <TableHead className="text-right">Filled</TableHead>
-                <TableHead className="text-right">Vacant</TableHead>
-                <TableHead className="text-right print:hidden">Class list</TableHead>
+                <TableHead className="text-end">Capacity</TableHead>
+                <TableHead className="text-end">Filled</TableHead>
+                <TableHead className="text-end">Vacant</TableHead>
+                <TableHead className="text-end print:hidden">Class list</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -62,10 +62,10 @@ export default async function ClassReportsPage() {
                 <TableRow key={r.id} data-testid="capacity-row">
                   <TableCell className="font-medium">{r.cls}</TableCell>
                   <TableCell>{r.section}</TableCell>
-                  <TableCell className="tabular text-right">{r.capacity}</TableCell>
-                  <TableCell className="tabular text-right">{r.filled}</TableCell>
-                  <TableCell className={`tabular text-right ${r.filled > r.capacity ? 'font-medium text-destructive' : ''}`}>{r.capacity - r.filled}</TableCell>
-                  <TableCell className="text-right print:hidden">
+                  <TableCell className="tabular text-end">{r.capacity}</TableCell>
+                  <TableCell className="tabular text-end">{r.filled}</TableCell>
+                  <TableCell className={`tabular text-end ${r.filled > r.capacity ? 'font-medium text-destructive' : ''}`}>{r.capacity - r.filled}</TableCell>
+                  <TableCell className="text-end print:hidden">
                     <Link href={`/academic-setup/class-reports/class-list?section=${r.id}`} className="text-sm font-medium text-primary hover:underline">
                       View
                     </Link>
@@ -76,9 +76,9 @@ export default async function ClassReportsPage() {
             <TableFooter>
               <TableRow>
                 <TableCell colSpan={2}>Total</TableCell>
-                <TableCell className="tabular text-right">{totals.capacity}</TableCell>
-                <TableCell className="tabular text-right">{totals.filled}</TableCell>
-                <TableCell className="tabular text-right">{totals.capacity - totals.filled}</TableCell>
+                <TableCell className="tabular text-end">{totals.capacity}</TableCell>
+                <TableCell className="tabular text-end">{totals.filled}</TableCell>
+                <TableCell className="tabular text-end">{totals.capacity - totals.filled}</TableCell>
                 <TableCell className="print:hidden" />
               </TableRow>
             </TableFooter>

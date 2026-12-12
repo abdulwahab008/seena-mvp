@@ -119,7 +119,7 @@ export default async function LibraryReportsPage({ searchParams }: { searchParam
                   <TableHead>Due</TableHead>
                   <TableHead>Returned</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Fine</TableHead>
+                  <TableHead className="text-end">Fine</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -139,7 +139,7 @@ export default async function LibraryReportsPage({ searchParams }: { searchParam
                           {l.returned_at ? (late ? 'Returned late' : 'Returned') : late ? 'Overdue' : 'Out'}
                         </Badge>
                       </TableCell>
-                      <TableCell className="tabular text-right">{l.fine_amount ? pkr(l.fine_amount) : ''}</TableCell>
+                      <TableCell className="tabular text-end">{l.fine_amount ? pkr(l.fine_amount) : ''}</TableCell>
                     </TableRow>
                   );
                 })}
@@ -160,8 +160,8 @@ export default async function LibraryReportsPage({ searchParams }: { searchParam
                 <TableHead>Accession</TableHead>
                 <TableHead>Borrower</TableHead>
                 <TableHead>Due</TableHead>
-                <TableHead className="text-right">Days overdue</TableHead>
-                <TableHead className="text-right">Fine owed</TableHead>
+                <TableHead className="text-end">Days overdue</TableHead>
+                <TableHead className="text-end">Fine owed</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -173,8 +173,8 @@ export default async function LibraryReportsPage({ searchParams }: { searchParam
                     <TableCell className="tabular font-mono">{t.accession}</TableCell>
                     <TableCell>{names.get(l.borrower_id) ?? ''}</TableCell>
                     <TableCell className="whitespace-nowrap">{formatDatePk(l.due_on)}</TableCell>
-                    <TableCell className="tabular text-right text-destructive">{daysBetween(l.due_on, today)}</TableCell>
-                    <TableCell className="tabular text-right">{pkr(fineByLoan.get(l.id) ?? 0)}</TableCell>
+                    <TableCell className="tabular text-end text-destructive">{daysBetween(l.due_on, today)}</TableCell>
+                    <TableCell className="tabular text-end">{pkr(fineByLoan.get(l.id) ?? 0)}</TableCell>
                   </TableRow>
                 );
               })}
@@ -196,18 +196,18 @@ export default async function LibraryReportsPage({ searchParams }: { searchParam
               <TableHeader>
                 <TableRow>
                   <TableHead>Borrower</TableHead>
-                  <TableHead className="text-right">Outstanding</TableHead>
-                  <TableHead className="text-right">Collected</TableHead>
-                  <TableHead className="text-right">Waived</TableHead>
+                  <TableHead className="text-end">Outstanding</TableHead>
+                  <TableHead className="text-end">Collected</TableHead>
+                  <TableHead className="text-end">Waived</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {fineRows.map((r) => (
                   <TableRow key={r.id} data-testid="fine-row">
                     <TableCell className="font-medium">{r.name}</TableCell>
-                    <TableCell className="tabular text-right">{pkr(r.outstanding)}</TableCell>
-                    <TableCell className="tabular text-right">{pkr(r.settled)}</TableCell>
-                    <TableCell className="tabular text-right">{pkr(r.waived)}</TableCell>
+                    <TableCell className="tabular text-end">{pkr(r.outstanding)}</TableCell>
+                    <TableCell className="tabular text-end">{pkr(r.settled)}</TableCell>
+                    <TableCell className="tabular text-end">{pkr(r.waived)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

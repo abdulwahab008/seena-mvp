@@ -56,7 +56,7 @@ export default async function RequisitionPage({ params }: { params: Promise<{ id
           {chain.length === 0 ? (
             <p className="text-muted-foreground">The route is fixed when the requisition is submitted.</p>
           ) : (
-            <ol className="list-decimal space-y-1 pl-5" data-testid="approval-chain">
+            <ol className="list-decimal space-y-1 ps-5" data-testid="approval-chain">
               {chain.map((c) => {
                 const done = (approvals.data ?? []).find((a) => a.level === c.level && !a.voided_at && a.decision === 'approve');
                 return (

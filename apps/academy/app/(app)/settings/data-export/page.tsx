@@ -55,7 +55,7 @@ export default async function DataExportPage() {
               <p className="text-muted-foreground">The archive is private and its download link works for 72 hours; after that you can simply request a new one.</p>
               <div className="space-y-1 text-muted-foreground" data-testid="export-contents">
                 <p className="font-medium text-foreground">What is in the file</p>
-                <ul className="list-disc space-y-1 pl-5">
+                <ul className="list-disc space-y-1 ps-5">
                   <li>
                     <span className="text-foreground">readable</span>: files to open in Excel, with names in place of codes. Students with class, section and guardian; daily attendance; challans, payments and the
                     fee ledger; marks and results; staff, staff attendance, payroll and leave.

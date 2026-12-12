@@ -118,7 +118,7 @@ export default async function RoomsPage({
         {/* Campus switcher if multiple campuses */}
         {campuses && campuses.length > 1 && (
           <div className="flex items-center gap-2 rounded-lg border border-border bg-card p-1 text-xs">
-            <MapPin className="h-3.5 w-3.5 text-muted-foreground ml-2" />
+            <MapPin className="h-3.5 w-3.5 text-muted-foreground ms-2" />
             <span className="text-muted-foreground font-medium">Branch:</span>
             <div className="flex items-center gap-1">
               {campuses.map((c) => (

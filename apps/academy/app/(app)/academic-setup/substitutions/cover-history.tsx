@@ -44,7 +44,7 @@ export function CoverHistory({ campusId }: { campusId: string }) {
     <Card data-testid="cover-history">
       <CardContent className="space-y-4 pt-6">
         <div className="flex flex-wrap items-end gap-3 print:hidden">
-          <h2 className="mr-auto text-lg font-semibold">Cover history</h2>
+          <h2 className="me-auto text-lg font-semibold">Cover history</h2>
           <div className="space-y-1">
             <Label htmlFor="history-from">From</Label>
             <DatePicker id="history-from" value={from} onChange={setFrom} data-testid="history-from" />

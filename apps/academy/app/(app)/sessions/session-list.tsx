@@ -85,7 +85,7 @@ export function SessionList({ sessions }: { sessions: SessionRow[] }) {
             {confirmFor?.id === s.id && (
               <div className="space-y-2 rounded-lg border border-warning/30 bg-warning-muted p-3 text-sm text-foreground" data-testid="session-switch-warning">
                 <p className="font-medium">Before {s.name} becomes the current school year</p>
-                <ul className="list-disc space-y-1 pl-5">
+                <ul className="list-disc space-y-1 ps-5">
                   {confirmFor.check.studentsNotMoved > 0 && (
                     <li data-testid="session-switch-not-moved">
                       {confirmFor.check.studentsNotMoved} active student{confirmFor.check.studentsNotMoved === 1 ? ' is' : 's are'} still in{' '}

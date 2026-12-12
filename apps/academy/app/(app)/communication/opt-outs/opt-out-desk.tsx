@@ -273,7 +273,7 @@ export function OptOutDesk({
                 <TableHead>Reason</TableHead>
                 <TableHead>Source</TableHead>
                 <TableHead>Opted-Out At</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead className="text-end">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -297,7 +297,7 @@ export function OptOutDesk({
                     <TableCell className="text-muted-foreground whitespace-nowrap">
                       {formatDateTimePk(item.opted_out_at)}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">
                       <button
                         onClick={() => handleResubscribe(item.recipient_phone, item.channel)}
                         className="rounded border border-primary/30 hover:bg-primary hover:text-primary-foreground text-primary text-[11px] font-medium px-2.5 py-1 transition-colors"

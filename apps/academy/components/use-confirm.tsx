@@ -18,7 +18,7 @@ export function useConfirm(): [(q: Ask) => Promise<boolean>, ReactNode] {
   };
   const dialog = open ? (
     // Some callers sit in right-aligned table cells; the dialog must not inherit that.
-    <span className="whitespace-normal text-left">
+    <span className="whitespace-normal text-start">
       <ConfirmDialog
         open
         onClose={() => close(false)}

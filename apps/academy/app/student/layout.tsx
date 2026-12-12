@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from '@/components/app-link';
 import { requireSession } from '@/lib/auth/require-session';
 import { supabaseServer } from '@/lib/supabase/server';
@@ -5,21 +6,29 @@ import { schoolBrand } from '@/lib/school-brand';
 import { isFeatureEnabled } from '@/lib/features';
 import { schoolFeatureState } from '@/lib/features-server';
 import { switchFor } from '@/lib/module-switches';
+import { getLang } from '@/lib/i18n/server';
+import { dirFor, t, type MessageKey } from '@/lib/i18n/messages';
+import { LanguageToggle } from '@/components/language-toggle';
 import { ForcePasswordChange } from './force-password-change';
 import { Button } from '@/components/ui/button';
 import { MAIN_CONTENT_ID, SkipLink } from '@/components/skip-link';
 import { Calendar, BookOpen, Clock, Award, LogOut, GraduationCap, ListChecks, Video } from 'lucide-react';
 
-const STUDENT_NAV_LINKS = [
-  { href: '/student/timetable', label: 'Timetable', icon: Clock },
-  { href: '/student/homework', label: 'Homework', icon: BookOpen },
-  { href: '/student/attendance', label: 'Attendance', icon: Calendar },
-  { href: '/student/results', label: 'Results', icon: Award },
-  { href: '/student/quizzes', label: 'Quizzes', icon: ListChecks },
-  { href: '/student/live-classes', label: 'Live classes', icon: Video },
+const STUDENT_NAV_LINKS: { href: string; label: MessageKey; icon: typeof Clock }[] = [
+  { href: '/student/timetable', label: 'nav.timetable', icon: Clock },
+  { href: '/student/homework', label: 'nav.homework', icon: BookOpen },
+  { href: '/student/attendance', label: 'nav.attendance', icon: Calendar },
+  { href: '/student/results', label: 'nav.results', icon: Award },
+  { href: '/student/quizzes', label: 'nav.quizzes', icon: ListChecks },
+  { href: '/student/live-classes', label: 'nav.liveClasses', icon: Video },
 ];
 
-export const metadata = { title: { default: 'Student Portal', template: '%s · Student Portal' } };
+// A student reads these pages in the language they choose (English or Urdu, right to left), like a
+// parent in the parent portal; tab titles follow it too (lib/portal/page-title.ts).
+export async function generateMetadata(): Promise<Metadata> {
+  const name = t(await getLang(), 'student.title');
+  return { title: { default: name, template: `%s · ${name}` } };
+}
 
 export default async function StudentPortalLayout({
   children,
@@ -28,6 +37,7 @@ export default async function StudentPortalLayout({
 }) {
   const sessionUser = await requireSession();
   const supabase = await supabaseServer();
+  const lang = await getLang();
 
   // Query student portal account linked to current user
   const { data: portalAccount } = await supabase
@@ -38,13 +48,11 @@ export default async function StudentPortalLayout({
 
   if (!portalAccount || portalAccount.status !== 'active') {
     return (
-      <div className="flex min-h-[80vh] items-center justify-center p-6">
+      <div className="flex min-h-[80vh] items-center justify-center p-6" dir={dirFor(lang)} lang={lang}>
         <div className="max-w-md text-center">
           <GraduationCap className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-          <h1 className="text-xl font-bold">Portal Access Unavailable</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Your student portal account is inactive or has been deprovisioned. Please contact your school administrator or campus office.
-          </p>
+          <h1 className="text-xl font-bold">{t(lang, 'student.unavailable.title')}</h1>
+          <p className="mt-2 text-sm text-muted-foreground">{t(lang, 'student.unavailable.body')}</p>
         </div>
       </div>
     );
@@ -56,7 +64,11 @@ export default async function StudentPortalLayout({
 
   // AC 4: First login forces password change before any screen renders
   if (portalAccount.must_change_password) {
-    return <ForcePasswordChange studentName={student?.name_en} />;
+    return (
+      <div dir={dirFor(lang)} lang={lang}>
+        <ForcePasswordChange studentName={student?.name_en} lang={lang} />
+      </div>
+    );
   }
 
   const brand = await schoolBrand();
@@ -65,8 +77,8 @@ export default async function StudentPortalLayout({
   const links = switches.known ? STUDENT_NAV_LINKS.filter((link) => isFeatureEnabled(switches.features, switchFor(link.href))) : STUDENT_NAV_LINKS;
 
   return (
-    <div className="min-h-screen bg-background">
-      <SkipLink />
+    <div className="min-h-screen bg-background" dir={dirFor(lang)} lang={lang}>
+      <SkipLink label={t(lang, 'portal.skip')} />
       <header className="border-b bg-card">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-4 sm:px-6">
           <div className="flex items-center gap-3">
@@ -78,20 +90,27 @@ export default async function StudentPortalLayout({
               </div>
             )}
             <div>
-              {brand && <p className="mb-1 text-xs font-medium text-muted-foreground" data-testid="student-portal-school">{brand.name}</p>}
-              <h1 className="text-base font-semibold leading-none">Student Portal</h1>
+              {brand && (
+                <p className="mb-1 text-xs font-medium text-muted-foreground" data-testid="student-portal-school">
+                  {lang === 'ur' && brand.nameUr ? brand.nameUr : brand.name}
+                </p>
+              )}
+              <h1 className="text-base font-semibold leading-none">{t(lang, 'student.title')}</h1>
               <p className="mt-1 text-xs text-muted-foreground">
-                <span>{student?.name_en}</span> · <span className="whitespace-nowrap">GR {student?.gr_number}</span>
+                <span>{student?.name_en}</span> · <span className="whitespace-nowrap">{t(lang, 'student.gr', { gr: student?.gr_number ?? '' })}</span>
               </p>
             </div>
           </div>
 
-          <form action="/api/auth/sign-out" method="POST">
-            <Button variant="ghost" size="sm" type="submit" className="gap-2 text-muted-foreground hover:text-foreground">
-              <LogOut className="h-4 w-4" />
-              <span className="sr-only sm:not-sr-only">Sign out</span>
-            </Button>
-          </form>
+          <div className="flex items-center gap-2">
+            <LanguageToggle lang={lang} />
+            <form action="/api/auth/sign-out" method="POST">
+              <Button variant="ghost" size="sm" type="submit" className="gap-2 text-muted-foreground hover:text-foreground">
+                <LogOut className="h-4 w-4" />
+                <span className="sr-only sm:not-sr-only">{t(lang, 'portal.signOut')}</span>
+              </Button>
+            </form>
+          </div>
         </div>
 
         <div className="mx-auto max-w-5xl px-4 sm:px-6">
@@ -105,7 +124,7 @@ export default async function StudentPortalLayout({
                   className="flex items-center gap-2 border-b-2 border-transparent py-3 font-medium text-muted-foreground transition-colors hover:border-primary hover:text-foreground"
                 >
                   <Icon className="h-4 w-4" />
-                  {link.label}
+                  {t(lang, link.label)}
                 </Link>
               );
             })}

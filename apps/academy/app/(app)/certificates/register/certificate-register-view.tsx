@@ -245,7 +245,7 @@ export function CertificateRegisterView({
                         ? `Replaces ${row.replaces_serial_no}`
                         : ''}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-end">
                     {row.status === 'issued' && (
                       <Button
                         type="button"

@@ -344,7 +344,7 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
               <TableHead>Campus Scope</TableHead>
               <TableHead>Date & Time</TableHead>
               <TableHead>Status & Overrides</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead className="text-end">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -432,7 +432,7 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
                         )}
                       </div>
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">
                       <div className="flex items-center justify-end gap-1.5">
                         <Button
                           variant="outline"

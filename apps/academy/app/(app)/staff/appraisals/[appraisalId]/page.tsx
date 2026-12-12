@@ -113,16 +113,16 @@ export default async function AppraisalPage({ params }: { params: Promise<{ appr
               <TableHeader>
                 <TableRow>
                   <TableHead>Competency</TableHead>
-                  <TableHead className="text-right">Weight</TableHead>
-                  <TableHead className="text-right">Rating (of 5)</TableHead>
+                  <TableHead className="text-end">Weight</TableHead>
+                  <TableHead className="text-end">Rating (of 5)</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {snapshot.map((c) => (
                   <TableRow key={c.id}>
                     <TableCell>{c.name}</TableCell>
-                    <TableCell className="text-right tabular-nums">{Number(c.weight_pct)}%</TableCell>
-                    <TableCell className="text-right tabular-nums">{ratings[c.id] ?? '—'}</TableCell>
+                    <TableCell className="text-end tabular-nums">{Number(c.weight_pct)}%</TableCell>
+                    <TableCell className="text-end tabular-nums">{ratings[c.id] ?? '—'}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

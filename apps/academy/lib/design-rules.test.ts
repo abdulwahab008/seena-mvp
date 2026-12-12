@@ -58,15 +58,14 @@ const PLAIN_STATE_EXEMPT: [string, string][] = [
   ['app/(app)/inventory/sales/sale-form.tsx', 'a basket of quantities checked as one list, so no message is about one box'],
   ['app/(app)/leave/leave-dashboard.tsx', 'a search bar that only changes what is listed, and row buttons with no fields'],
   ['app/(app)/payroll/runs/runs-desk.tsx', 'starts a run for a campus and month (both filled in) and marks one paid; nothing is checked per field'],
-  ['app/portal/tickets/new-ticket-dialog.tsx', 'the portal translates its messages; the action\'s English text is not shown there'],
+  ['app/portal/tickets/new-ticket-dialog.tsx', 'its action checks the form as a whole and answers with one line in the parent\'s language'],
 ];
 
 /** Server checks whose message is not about one field of a form. */
 const SERVER_EXEMPT = [
   // a single date in the address, not a form field
   'app/(app)/fees/opening-balances/actions.ts',
-  // the parent and student portal translates its messages: the schema's English text is never shown there
-  'app/portal/certificates/actions.ts',
+  // the parent portal translates its messages: the schema's English text is never shown there
   'app/portal/leave/actions.ts',
 ];
 
@@ -182,6 +181,22 @@ describe('screens follow the house rules', () => {
     const tokensOnly = (_line: string, file: string) => !file.endsWith('.test.ts') && !file.endsWith('.test.tsx');
     const RAW = /(?<![\w-])(?:[a-z-]+:)*(?:text|bg|border(?:-[trblxy])?|ring|divide|from|via|to|fill|stroke)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}\b/;
     expect(hits(RAW, tokensOnly)).toEqual([]);
+  });
+
+  it('spaces and aligns by start and end, not left and right (audit UX-06)', () => {
+    // ms-/me-, ps-/pe-, start-/end-, text-start/text-end, border-s/border-e and rounded-s/rounded-e
+    // follow the reading direction, so a screen shown right-to-left (the parent and student pages
+    // in Urdu) mirrors itself. ml-, pr-, left-, text-right... stay put and land on the wrong side.
+    // Left physical on purpose: a panel centred with left-1/2 and -translate-x-1/2, and the menu
+    // drawer that slides in from the left (the animation is physical too).
+    const B = `(?<=[\\s"'\`:(!])`;
+    const DIRECTION = new RegExp(
+      `${B}-?(?:m[lr]|p[lr]|left|right|scroll-[mp][lr])-(?:\\d|px\\b|auto\\b|full\\b|\\[)` +
+        `|${B}(?:text|float)-(?:left|right)(?![\\w-])` +
+        `|${B}(?:border|rounded)-[tb]?[lr](?![\\w])`,
+    );
+    const notPhysical = (line: string) => !/translate-x|slide-in/.test(line);
+    expect(hits(DIRECTION, notPhysical)).toEqual([]);
   });
 
   it('builds a list with the shared Table', () => {

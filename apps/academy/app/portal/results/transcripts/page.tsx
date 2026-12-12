@@ -2,8 +2,9 @@ import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { getLang } from '@/lib/i18n/server';
 import { t } from '@/lib/i18n/messages';
+import { portalTitle } from '@/lib/portal/page-title';
 
-export const metadata = { title: 'Transcripts' };
+export const generateMetadata = portalTitle('transcripts.title');
 
 /**
  * FR-J13 for parents: the cumulative transcripts the school has issued for

@@ -103,11 +103,11 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
                         {i.name} {!i.active && <Badge variant="outline">Inactive</Badge>}
                       </TableCell>
                       <TableCell>{i.size ?? '—'}</TableCell>
-                      <TableCell className="text-right" data-testid={`on-hand-${i.item_code}`}>
+                      <TableCell className="text-end" data-testid={`on-hand-${i.item_code}`}>
                         {qty}
                       </TableCell>
-                      <TableCell className="text-right">{Number(i.reorder_level)}</TableCell>
-                      <TableCell className="text-right">{pkr(i.sale_price)}</TableCell>
+                      <TableCell className="text-end">{Number(i.reorder_level)}</TableCell>
+                      <TableCell className="text-end">{pkr(i.sale_price)}</TableCell>
                       <TableCell>{alerted.has(`${s.id}:${i.id}`) && <Badge variant="outline">Reorder</Badge>}</TableCell>
                     </TableRow>
                   );

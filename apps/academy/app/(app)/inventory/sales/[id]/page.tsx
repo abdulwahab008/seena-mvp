@@ -64,15 +64,15 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
                     {l.size ? ` (${l.size})` : ''}
                     {l.from_package ? ' · from admission package' : ''}
                   </TableCell>
-                  <TableCell className="whitespace-nowrap text-right text-muted-foreground">
+                  <TableCell className="whitespace-nowrap text-end text-muted-foreground">
                     {Number(l.qty)} × {pkr(l.unit_price_paisa)}
                   </TableCell>
-                  <TableCell className="whitespace-nowrap text-right">{pkr(l.amount_paisa)}</TableCell>
+                  <TableCell className="whitespace-nowrap text-end">{pkr(l.amount_paisa)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
-          <p className="text-right text-base font-semibold" data-testid="receipt-total">
+          <p className="text-end text-base font-semibold" data-testid="receipt-total">
             Total {pkr(r.total_paisa)}
           </p>
         </CardContent>

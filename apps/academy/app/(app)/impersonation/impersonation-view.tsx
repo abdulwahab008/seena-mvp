@@ -266,7 +266,7 @@ export function ImpersonationView({
                       </Badge>
                     </TableCell>
                     {isOwner ? (
-                      <TableCell className="text-right">
+                      <TableCell className="text-end">
                         {c.live ? (
                           <Button
                             variant="outline"
@@ -341,7 +341,7 @@ export function ImpersonationView({
                     <TableCell numeric data-testid={`session-blocked-${s.id}`}>
                       {s.blockedWriteCount}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">
                       {!s.endedAt && (isOwner || s.isMine) ? (
                         <Button
                           variant="outline"

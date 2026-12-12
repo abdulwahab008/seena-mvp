@@ -45,7 +45,7 @@ export function PlanForm({ sectionId, subjectId, weekStart, groups, plan }: { se
           <div key={g.unitId} className="space-y-1">
             <p className="text-sm text-muted-foreground">{g.unitTitle}</p>
             {g.topics.map((t) => (
-              <label key={t.id} className="flex items-center gap-2 pl-3 text-sm">
+              <label key={t.id} className="flex items-center gap-2 ps-3 text-sm">
                 <input type="checkbox" value={t.id} {...form.register('topicIds')} />
                 {t.title}
               </label>

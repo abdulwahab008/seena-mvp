@@ -139,7 +139,7 @@ export function MonthlySummaryView({
                     <TableCell data-testid={`summary-marked-${r.enrolmentId}`}>
                       {r.markedDays}
                       {r.markedDays < r.workingDays && (
-                        <span className="ml-1 text-xs text-warning" title="The register was not taken on every school day">
+                        <span className="ms-1 text-xs text-warning" title="The register was not taken on every school day">
                           ({r.workingDays - r.markedDays} missing)
                         </span>
                       )}

@@ -300,7 +300,7 @@ export function ConsentManager({
                       </TableCell>
                       <TableCell className="text-xs">
                         {p.has_conflict && (
-                          <span className="mr-2 text-destructive" data-testid={`consent-flag-conflict-${p.purpose_code}`}>
+                          <span className="me-2 text-destructive" data-testid={`consent-flag-conflict-${p.purpose_code}`}>
                             Conflict
                           </span>
                         )}

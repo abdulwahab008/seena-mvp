@@ -152,7 +152,7 @@ export default async function MasteryPage({ searchParams }: { searchParams: Prom
                       <TableCell className="text-xs">
                         {r.reteach && <span className="text-destructive" data-testid={`reteach-${r.topic_tag}`}>Re-teach</span>}
                         {r.low_confidence && (
-                          <span className="ml-2 text-muted-foreground" data-testid={`lowconf-${r.topic_tag}`}>
+                          <span className="ms-2 text-muted-foreground" data-testid={`lowconf-${r.topic_tag}`}>
                             low confidence — fewer than 3 questions
                           </span>
                         )}
@@ -179,7 +179,7 @@ export default async function MasteryPage({ searchParams }: { searchParams: Prom
               {sheet.topics.map((t) => (
                 <li key={`${t.subject_name}-${t.topic_tag}`} data-testid={`student-chapter-${t.topic_tag}`}>
                   {t.subject_name} · {t.topic_tag} · {t.pct === null ? '—' : `${Math.round(Number(t.pct))}%`} ({Number(t.obtained)} of {Number(t.max_marks)})
-                  {t.low_confidence && <span className="ml-2 text-xs text-muted-foreground">low confidence</span>}
+                  {t.low_confidence && <span className="ms-2 text-xs text-muted-foreground">low confidence</span>}
                 </li>
               ))}
             </ul>

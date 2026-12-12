@@ -110,7 +110,7 @@ export function SectionActions({
       </Button>
 
       {/* The buttons sit in a right-aligned table cell; the dialogs must not inherit that. */}
-      <div className="whitespace-normal text-left">
+      <div className="whitespace-normal text-start">
         {renaming && (
           <Modal
             open

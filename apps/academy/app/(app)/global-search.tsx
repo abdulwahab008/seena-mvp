@@ -164,7 +164,7 @@ export function GlobalSearch({ pages = [] }: { pages?: PageLink[] }) {
       >
         <Search className="h-4 w-4 shrink-0" aria-hidden />
         <span className="hidden sm:inline">Search…</span>
-        <kbd className="ml-auto hidden rounded border bg-muted px-1.5 font-sans text-[10px] sm:inline">
+        <kbd className="ms-auto hidden rounded border bg-muted px-1.5 font-sans text-[10px] sm:inline">
           {isMac ? '⌘K' : 'Ctrl K'}
         </kbd>
       </button>
@@ -211,7 +211,7 @@ export function GlobalSearch({ pages = [] }: { pages?: PageLink[] }) {
                         }}
                         onMouseEnter={() => setActive(i)}
                         aria-current={i === active ? 'true' : undefined}
-                        className={cn('flex w-full items-center gap-3 px-4 py-2 text-left text-sm hover:bg-muted', i === active && 'bg-muted')}
+                        className={cn('flex w-full items-center gap-3 px-4 py-2 text-start text-sm hover:bg-muted', i === active && 'bg-muted')}
                         data-testid={`global-search-page-${p.href}`}
                       >
                         <span className="w-16 shrink-0 text-xs text-muted-foreground">Page</span>
@@ -258,7 +258,7 @@ export function GlobalSearch({ pages = [] }: { pages?: PageLink[] }) {
                         disabled={!hit.href}
                         data-testid={`global-search-result-${hit.display_label}`}
                         className={cn(
-                          'flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm',
+                          'flex w-full items-center gap-3 px-4 py-2.5 text-start text-sm',
                           pageHits.length + i === active && 'bg-muted',
                           !hit.href && 'cursor-default opacity-70',
                         )}

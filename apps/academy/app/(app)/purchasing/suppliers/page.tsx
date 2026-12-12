@@ -78,14 +78,14 @@ export default async function SupplierReportPage({ searchParams }: { searchParam
               <TableRow key={r.id} data-testid="supplier-row">
                 <TableCell className="font-medium">
                   {r.name}
-                  {!r.active && <span className="ml-2 text-xs text-muted-foreground">inactive</span>}
+                  {!r.active && <span className="ms-2 text-xs text-muted-foreground">inactive</span>}
                 </TableCell>
                 <TableCell className="tabular">{r.phone ?? ''}</TableCell>
-                <TableCell className="tabular text-right">{r.orders}</TableCell>
-                <TableCell className="tabular text-right">{r.open}</TableCell>
-                <TableCell className="tabular text-right">{pkr(r.ordered)}</TableCell>
-                <TableCell className="tabular text-right">{pkr(r.received)}</TableCell>
-                <TableCell className="tabular text-right">{pkr(r.ordered - r.received)}</TableCell>
+                <TableCell className="tabular text-end">{r.orders}</TableCell>
+                <TableCell className="tabular text-end">{r.open}</TableCell>
+                <TableCell className="tabular text-end">{pkr(r.ordered)}</TableCell>
+                <TableCell className="tabular text-end">{pkr(r.received)}</TableCell>
+                <TableCell className="tabular text-end">{pkr(r.ordered - r.received)}</TableCell>
                 <TableCell className="whitespace-nowrap">{r.last ? formatDatePk(r.last.slice(0, 10)) : ''}</TableCell>
               </TableRow>
             ))}
@@ -93,11 +93,11 @@ export default async function SupplierReportPage({ searchParams }: { searchParam
           <TableFooter>
             <TableRow>
               <TableCell colSpan={2}>Total</TableCell>
-              <TableCell className="tabular text-right">{total('orders')}</TableCell>
+              <TableCell className="tabular text-end">{total('orders')}</TableCell>
               <TableCell />
-              <TableCell className="tabular text-right">{pkr(total('ordered'))}</TableCell>
-              <TableCell className="tabular text-right">{pkr(total('received'))}</TableCell>
-              <TableCell className="tabular text-right">{pkr(total('ordered') - total('received'))}</TableCell>
+              <TableCell className="tabular text-end">{pkr(total('ordered'))}</TableCell>
+              <TableCell className="tabular text-end">{pkr(total('received'))}</TableCell>
+              <TableCell className="tabular text-end">{pkr(total('ordered') - total('received'))}</TableCell>
               <TableCell />
             </TableRow>
           </TableFooter>

@@ -107,7 +107,7 @@ export function DeleteHouseButton({ houseId }: { houseId: string }) {
       <Button size="sm" variant="outline" disabled={pending} onClick={() => run(() => deleteHouse(houseId), 'House deleted.')}>
         Delete
       </Button>
-      {error && <span role="alert" className="ml-2 text-xs text-destructive">{error}</span>}
+      {error && <span role="alert" className="ms-2 text-xs text-destructive">{error}</span>}
     </span>
   );
 }

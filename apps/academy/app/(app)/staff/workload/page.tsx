@@ -95,12 +95,12 @@ export default async function TeacherWorkloadPage({ searchParams }: { searchPara
               <TableHeader>
                 <TableRow>
                   <TableHead>Teacher</TableHead>
-                  <TableHead className="text-right">In contract</TableHead>
-                  <TableHead className="text-right">On timetable</TableHead>
-                  <TableHead className="text-right">Difference</TableHead>
-                  <TableHead className="text-right">Taught</TableHead>
-                  <TableHead className="text-right">Missed</TableHead>
-                  <TableHead className="text-right">Covered for others</TableHead>
+                  <TableHead className="text-end">In contract</TableHead>
+                  <TableHead className="text-end">On timetable</TableHead>
+                  <TableHead className="text-end">Difference</TableHead>
+                  <TableHead className="text-end">Taught</TableHead>
+                  <TableHead className="text-end">Missed</TableHead>
+                  <TableHead className="text-end">Covered for others</TableHead>
                   <TableHead />
                 </TableRow>
               </TableHeader>
@@ -113,16 +113,16 @@ export default async function TeacherWorkloadPage({ searchParams }: { searchPara
                     <TableCell>
                       <span className="font-medium">{r.staff_name}</span> <span className="text-xs text-muted-foreground">{r.employee_code}</span>
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">{r.contracted_periods ?? <span className="text-muted-foreground">Not set</span>}</TableCell>
-                    <TableCell className="text-right tabular-nums">{r.timetabled_periods}</TableCell>
+                    <TableCell className="text-end tabular-nums">{r.contracted_periods ?? <span className="text-muted-foreground">Not set</span>}</TableCell>
+                    <TableCell className="text-end tabular-nums">{r.timetabled_periods}</TableCell>
                     <TableCell
-                      className={cn('text-right font-medium tabular-nums', (r.variance ?? 0) > 0 ? 'text-warning' : (r.variance ?? 0) < 0 ? 'text-info' : '')}
+                      className={cn('text-end font-medium tabular-nums', (r.variance ?? 0) > 0 ? 'text-warning' : (r.variance ?? 0) < 0 ? 'text-info' : '')}
                       data-testid="variance">
                       {formatVariance(r.variance)}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">{r.delivered_periods}</TableCell>
-                    <TableCell className="text-right tabular-nums">{r.not_delivered_periods}</TableCell>
-                    <TableCell className="text-right tabular-nums" data-testid="substituted">
+                    <TableCell className="text-end tabular-nums">{r.delivered_periods}</TableCell>
+                    <TableCell className="text-end tabular-nums">{r.not_delivered_periods}</TableCell>
+                    <TableCell className="text-end tabular-nums" data-testid="substituted">
                       {r.substituted_periods}
                     </TableCell>
                     <TableCell>{workloadFlag(r) && <Badge variant={r.all_not_delivered ? 'destructive' : 'warning'}>{workloadFlag(r)}</Badge>}</TableCell>
@@ -133,11 +133,11 @@ export default async function TeacherWorkloadPage({ searchParams }: { searchPara
                 <TableRow>
                   <TableCell>Total ({rows.length} teachers)</TableCell>
                   <TableCell />
-                  <TableCell className="text-right tabular-nums">{total('timetabled_periods')}</TableCell>
+                  <TableCell className="text-end tabular-nums">{total('timetabled_periods')}</TableCell>
                   <TableCell />
-                  <TableCell className="text-right tabular-nums">{total('delivered_periods')}</TableCell>
-                  <TableCell className="text-right tabular-nums">{total('not_delivered_periods')}</TableCell>
-                  <TableCell className="text-right tabular-nums">{total('substituted_periods')}</TableCell>
+                  <TableCell className="text-end tabular-nums">{total('delivered_periods')}</TableCell>
+                  <TableCell className="text-end tabular-nums">{total('not_delivered_periods')}</TableCell>
+                  <TableCell className="text-end tabular-nums">{total('substituted_periods')}</TableCell>
                   <TableCell />
                 </TableRow>
               </TableFooter>

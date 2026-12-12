@@ -58,7 +58,7 @@ export default async function LiveClassesPage({ searchParams }: { searchParams: 
                 <TableHead>Class</TableHead>
                 <TableHead>Section</TableHead>
                 <TableHead>Starts</TableHead>
-                <TableHead className="text-right">Joined</TableHead>
+                <TableHead className="text-end">Joined</TableHead>
                 <TableHead />
               </TableRow>
             </TableHeader>
@@ -77,8 +77,8 @@ export default async function LiveClassesPage({ searchParams }: { searchParams: 
                     <TableCell>
                       {formatDateTimePk(c.starts_at)} · {c.duration_min} min
                     </TableCell>
-                    <TableCell className="text-right">{(c.live_class_attendance ?? []).length}</TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">{(c.live_class_attendance ?? []).length}</TableCell>
+                    <TableCell className="text-end">
                       {c.cancelled_at ? <Badge variant="outline">Cancelled</Badge> : <CancelLiveClass id={c.id} />}
                     </TableCell>
                   </TableRow>

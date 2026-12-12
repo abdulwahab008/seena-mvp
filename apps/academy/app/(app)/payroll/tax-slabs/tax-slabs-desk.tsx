@@ -116,7 +116,7 @@ export function TaxSlabsDesk({ initialSlabs }: Props) {
               Monthly Taxable Salary (PKR)
             </Label>
             <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground font-medium text-sm">
+              <span className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground font-medium text-sm">
                 PKR
               </span>
               <Input
@@ -126,7 +126,7 @@ export function TaxSlabsDesk({ initialSlabs }: Props) {
                 step="1000"
                 value={simSalary}
                 onChange={(e) => setSimSalary(parseFloat(e.target.value) || 0)}
-                className="pl-14 text-lg font-bold bg-card"
+                className="ps-14 text-lg font-bold bg-card"
               />
             </div>
             <div className="flex flex-wrap gap-1.5 pt-1">
@@ -214,7 +214,7 @@ export function TaxSlabsDesk({ initialSlabs }: Props) {
                       key={s.id}
                       className={`transition-colors ${
                         isActive
-                          ? 'bg-info-muted/70 border-l-4 border-l-info font-medium'
+                          ? 'bg-info-muted/70 border-s-4 border-s-info font-medium'
                           : 'hover:bg-muted/50'
                       }`}>
                       <TableCell className="font-mono text-xs font-semibold text-muted-foreground">
@@ -226,7 +226,7 @@ export function TaxSlabsDesk({ initialSlabs }: Props) {
                           <span className="text-muted-foreground">&rarr;</span>
                           <span>{s.upper_bound_paisa ? formatPkr(s.upper_bound_paisa) : 'Above'}</span>
                           {isActive && (
-                            <Badge className="ml-2 bg-primary text-primary-foreground text-[10px] px-1.5 py-0">
+                            <Badge className="ms-2 bg-primary text-primary-foreground text-[10px] px-1.5 py-0">
                               Active Bracket
                             </Badge>
                           )}

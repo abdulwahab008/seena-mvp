@@ -61,7 +61,7 @@ export function MarksGrid({ testId, total, rows, resultsSent }: { testId: string
             <TableHead>Student</TableHead>
             <TableHead>Marks (out of {total})</TableHead>
             <TableHead>Absent</TableHead>
-            <TableHead className="text-right">%</TableHead>
+            <TableHead className="text-end">%</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -84,12 +84,12 @@ export function MarksGrid({ testId, total, rows, resultsSent }: { testId: string
                     className="h-8 w-24 rounded-md border bg-background px-2 disabled:opacity-50"
                     {...register(`rows.${i}.marks`)}
                   />
-                  {errors.rows?.[i]?.marks && <span className="ml-2 text-xs text-destructive">{errors.rows[i]?.marks?.message}</span>}
+                  {errors.rows?.[i]?.marks && <span className="ms-2 text-xs text-destructive">{errors.rows[i]?.marks?.message}</span>}
                 </TableCell>
                 <TableCell>
                   <input type="checkbox" aria-label={`${r.name} absent`} {...register(`rows.${i}.absent`)} />
                 </TableCell>
-                <TableCell className="tabular text-right">{pct === null ? '' : `${pct}%`}</TableCell>
+                <TableCell className="tabular text-end">{pct === null ? '' : `${pct}%`}</TableCell>
               </TableRow>
             );
           })}

@@ -83,9 +83,9 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
                   </TableCell>
                   <TableCell>{a.name}</TableCell>
                   <TableCell>{a.method === 'SL' ? 'Straight line' : 'Reducing balance'}</TableCell>
-                  <TableCell className="text-right">{pkr(a.capitalised_cost)}</TableCell>
-                  <TableCell className="text-right">{pkr(a.accumulated_depreciation)}</TableCell>
-                  <TableCell className="text-right" data-testid={`nbv-${a.tag_no}`}>
+                  <TableCell className="text-end">{pkr(a.capitalised_cost)}</TableCell>
+                  <TableCell className="text-end">{pkr(a.accumulated_depreciation)}</TableCell>
+                  <TableCell className="text-end" data-testid={`nbv-${a.tag_no}`}>
                     {pkr(a.net_book_value)}
                   </TableCell>
                   <TableCell>

@@ -248,7 +248,7 @@ function WriteSlotForm({
     <form ref={formRef} onSubmit={onSubmit} className="grid grid-cols-2 gap-3 rounded-lg border bg-card p-4 md:grid-cols-5" data-testid="write-slot-form" noValidate>
       <p className="col-span-full text-sm font-medium">
         {dayName(Number(weekday))}, period {periodNo}
-        <span className="ml-2 font-normal text-muted-foreground">Click any period in the grid above to change it here.</span>
+        <span className="ms-2 font-normal text-muted-foreground">Click any period in the grid above to change it here.</span>
       </p>
       <div className="space-y-1">
         <Label htmlFor="slot-weekday">Day</Label>
@@ -676,9 +676,9 @@ export function TimetableGrid({
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b bg-muted/50">
-                <th scope="col" className="p-2 text-left font-medium">Period</th>
+                <th scope="col" className="p-2 text-start font-medium">Period</th>
                 {weekdays.map((w) => (
-                  <th scope="col" key={w.value} className="p-2 text-left font-medium">
+                  <th scope="col" key={w.value} className="p-2 text-start font-medium">
                     {w.label}
                   </th>
                 ))}
@@ -738,8 +738,8 @@ export function TimetableGrid({
                                 <div key={slot.id} className="space-y-0.5" data-testid={`grid-slot-${slot.id}`}>
                                   <p className="font-medium" title={slot.subject?.code}>
                                     {slot.subject?.name_en ?? '—'}
-                                    {slot.elective_bucket !== null && <span className="ml-1 text-xs text-info">(group {slot.elective_bucket})</span>}
-                                    {slot.elective_bucket === null && slot.parallel_group_id && <span className="ml-1 text-xs text-info">(alternate)</span>}
+                                    {slot.elective_bucket !== null && <span className="ms-1 text-xs text-info">(group {slot.elective_bucket})</span>}
+                                    {slot.elective_bucket === null && slot.parallel_group_id && <span className="ms-1 text-xs text-info">(alternate)</span>}
                                   </p>
                                   {teacherName(slot.staff_id) && <p className="text-xs text-muted-foreground">{teacherName(slot.staff_id)}</p>}
                                   {slot.room && <p className="text-xs text-muted-foreground">Room {slot.room.code}</p>}
