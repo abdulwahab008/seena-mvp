@@ -74,33 +74,48 @@ quotes, so nothing typed can change what the filter says.
 
 ### One pager
 
-```tsx
-const pager = pageWindow(count ?? 0, PAGE_SIZE, requestedPage);
-<Pager window={pager} hrefFor={(p) => listHref('/students', sp, { page: String(p) })} what="students" />
-```
-
-It writes "Showing 51–100 of 640 students · page 2 of 13" and shows Previous and Next only when
-there is somewhere to go. A page number past the end is held at the last page.
-
-### A list that is cut short says so
-
-A list read with a fixed limit and no pager carries `<LatestOnlyNote>` under it:
+A list is read a page at a time with `readPage()` (`lib/supabase/read-page.ts`) and shown with
+`<Pager>`:
 
 ```tsx
-<LatestOnlyNote shown={rows.length} limit={300} what="incidents" />          // newest first
-<LatestOnlyNote shown={rows.length} limit={300} what="former students by name" first />  // any other order
+const { rows, window } = await readPage(
+  (from, to) => supabase.from('staff_exit').select('id, ...', { count: 'exact' }).order('initiated_at', { ascending: false }).order('id').range(from, to),
+  sp.page,
+);
+<Pager window={window} what="exits" hrefFor={(p) => listHref('/staff/exits', sp, { page: p > 1 ? String(p) : undefined })} />
 ```
 
-It draws nothing until the list is as long as it is allowed to be. The second sentence ("Older
-ones are kept but not listed here", or "Search or filter to find the others" with `first`) can
-be replaced with `hint="…"` where it does not fit: a queue that empties as it is worked ("The
-rest appear here as these are done."), a list with a date filter ("Choose a shorter span of
-dates to see the others."), a picker with another way in.
+It writes "Showing 51–100 of 640 exits · page 2 of 13" and shows Previous and Next only when
+there is somewhere to go. Fifty rows to a page; a printed report can ask for more (the library
+reports take 200). A page number past the end, from a link kept after rows were removed, shows
+the last page rather than an empty one. End the order on a unique column (`.order('id')`) so a
+row cannot appear on two pages.
 
-Every page that reads 100 rows or more with a fixed limit carries the note (42 pages), and
-`lib/design-rules.test.ts` fails, naming the page, when one does not. Where the rows are worked
-on after they are read (counted, filtered, turned into a roster), the note says what was worked
-out from them.
+- Keep the other filters in the page links: `listHref(path, sp, { page })` carries every other
+  setting in the address, and a filter bar's own form leaves `page` out, so changing a filter
+  starts again at page 1.
+- Two lists on one screen each get their own setting (`?tpage=` and `?cpage=` on Tasks and
+  contacts, `?ppage=` and `?dpage=` on Fee commitments).
+- A queue someone works through is read in full and shown first, and only the rest is paged:
+  claims waiting for the office, transfers waiting for a decision, notes waiting for approval,
+  write-offs waiting for the owner. So is anything a box or a picker is built from (your own
+  appraisals, the ones you rate, open exits for the department queue, students a certificate can
+  be issued to).
+- Counts and totals are asked of the database (`{ count: 'exact', head: true }`, or a light
+  `allRows()` read of the amounts), never added up from the rows on the page: the tiles on Fee
+  commitments, the tabs on Complaints, the trigger log's counts, verification scans by result.
+- A list whose rows are chosen after reading (an entry replaced by a later one drops out) is
+  read in full and cut with `pageOf()`: open disciplinary matters.
+- Filtering a list in the browser over the rows on the page is not filtering the list: the
+  staff leave roster's status and search moved into the address (`?tab=roster&rstatus=&rq=`).
+
+### No list is cut at a fixed number
+
+At the audit 42 pages read "the latest 200" (or 100, 300, 500) and said so in a note under the
+list; some of them also counted or filtered those rows, so a count or a queue was short without
+saying. Every one of them now pages, or reads in full where the list must be complete, and the
+note is gone. `lib/design-rules.test.ts` fails, naming the file and line, on a `.limit(n)` of 100
+or more anywhere in the app's code; a short "latest few" card (`.limit(20)`) is fine.
 
 A list that must be complete is not cut at all. What is owed and who is to be paid are read to
 the end with `allRows()` ([long-lists.md](long-lists.md), which also covers the database's own
@@ -108,8 +123,7 @@ the end with `allRows()` ([long-lists.md](long-lists.md), which also covers the 
 ones among them, so the oldest debt was the first to drop out of sight. It now reads them all.
 So is a report that adds its rows up: the stock movement report's In and Out totals were sums
 over the newest 500 movements, and it now reads the whole period it shows. A long list someone
-browses (challans, the report audit trail, alumni, open library loans) is paged with `<Pager>` instead, and no longer needs
-the note.
+browses (challans, the report audit trail, alumni, open library loans) is paged with `<Pager>`.
 
 ## Forms
 
@@ -336,7 +350,7 @@ screenshots before and after, and for tables that scroll sideways at laptop and 
 - money built by hand (`PKR {(x / 100).toLocaleString(…)}`);
 - a solid `bg-indigo-600` / `bg-blue-600` surface with white text;
 - a `<form method="get">` without `<AutoSubmit />` that is not on the short list of exceptions;
-- a page that reads 100 rows or more with `.limit(n)` and has no `<LatestOnlyNote>`;
+- a `.limit(n)` of 100 or more anywhere under `app/`, `components/` or `lib/` (page it instead);
 - a GR number box on a staff screen that is a plain `<Input>` or a `SpecForm` field without
   `type: 'student'`;
 - a raw palette colour (`text-emerald-700`, `bg-rose-50`...) anywhere in the app;

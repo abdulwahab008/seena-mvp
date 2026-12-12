@@ -1,7 +1,9 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ExternalResultForm } from './external-result-form';
-import { LatestOnlyNote } from '@/components/ui/latest-only-note';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref } from '@/lib/list-controls';
+import { readPage } from '@/lib/supabase/read-page';
 
 export const metadata = { title: 'Board results' };
 
@@ -9,14 +11,20 @@ export const dynamic = 'force-dynamic';
 
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 
-export default async function ExternalResultsPage() {
+export default async function ExternalResultsPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const sp = await searchParams;
   const supabase = await supabaseServer();
-  const { data: rows } = await supabase
-    .from('external_result')
-    .select('id, board, exam, exam_year, roll_no, obtained, total, grade, student(name_en, gr_number)')
-    .order('exam_year', { ascending: false })
-    .order('obtained', { ascending: false })
-    .limit(500);
+  const { rows, window } = await readPage(
+    (from, to) =>
+      supabase
+        .from('external_result')
+        .select('id, board, exam, exam_year, roll_no, obtained, total, grade, student(name_en, gr_number)', { count: 'exact' })
+        .order('exam_year', { ascending: false })
+        .order('obtained', { ascending: false })
+        .order('id')
+        .range(from, to),
+    sp.page,
+  );
   return (
     <div className="space-y-6">
       <div>
@@ -26,7 +34,7 @@ export default async function ExternalResultsPage() {
         </p>
       </div>
       <ExternalResultForm defaultYear={new Date().getFullYear()} />
-      {(rows ?? []).length === 0 ? (
+      {rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">No board results entered yet.</p>
       ) : (
         <Table>
@@ -43,7 +51,7 @@ export default async function ExternalResultsPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {(rows ?? []).map((r) => {
+            {rows.map((r) => {
               const s = one(r.student);
               return (
                 <TableRow key={r.id} data-testid="external-result-row">
@@ -65,7 +73,7 @@ export default async function ExternalResultsPage() {
           </TableBody>
         </Table>
       )}
-      <LatestOnlyNote shown={(rows ?? []).length} limit={500} what="results, newest exam year first" />
+      <Pager window={window} what="results" hrefFor={(p) => listHref('/exams/external-results', sp, { page: p > 1 ? String(p) : undefined })} />
     </div>
   );
 }

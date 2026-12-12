@@ -7,7 +7,10 @@ import { Badge } from '@/components/ui/badge';
 import { PageHeader } from '@/components/ui/page-header';
 import { NewDisciplinaryButton } from '../[staffId]/discipline-forms';
 import { frameActor } from '@/lib/frame';
-import { LatestOnlyNote } from '@/components/ui/latest-only-note';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref } from '@/lib/list-controls';
+import { pageOf } from '@/lib/supabase/read-page';
+import { allRows } from '@/lib/supabase/all-rows';
 
 export const metadata = { title: 'Disciplinary' };
 
@@ -22,7 +25,8 @@ const TYPE: Record<string, string> = {
   reinstatement: 'Reinstated',
 };
 
-export default async function DisciplineWorklistPage() {
+export default async function DisciplineWorklistPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const sp = await searchParams;
   const actor = await frameActor();
   const isHr = actor?.role === 'hr_manager' || actor?.role === 'owner';
   const isPrincipal = actor?.role === 'principal';
@@ -37,13 +41,17 @@ export default async function DisciplineWorklistPage() {
   const supabase = await supabaseServer();
   const [{ data: staff }, { data: records }, overdueRes, { data: suspensions }] = await Promise.all([
     supabase.from('staff').select('id, full_name, employee_code').eq('employment_status', 'active').order('full_name'),
-    // HR and the owner read every entry; a principal reads the ones they issued.
-    supabase.from('staff_disciplinary').select('id, staff_id, action_type, issued_on, response_due_on, outcome, supersedes_id, staff:staff_id(full_name)').order('issued_on', { ascending: false }).limit(100),
+    // HR and the owner read every entry; a principal reads the ones they issued. In full: an entry
+    // drops out of the open list once a later one replaces it, so the list is chosen after reading.
+    allRows((from, to) => supabase.from('staff_disciplinary').select('id, staff_id, action_type, issued_on, response_due_on, outcome, supersedes_id, staff:staff_id(full_name)').order('issued_on', { ascending: false }).order('id').range(from, to)),
     isHr ? supabase.rpc('list_overdue_showcause') : Promise.resolve({ data: [] }),
-    isHr ? supabase.from('staff_suspension').select('id, staff_id, from_date, to_date, disciplinary_id, staff:staff_id(full_name)').order('from_date', { ascending: false }).limit(50) : Promise.resolve({ data: [] }),
+    isHr ? allRows((from, to) => supabase.from('staff_suspension').select('id, staff_id, from_date, to_date, disciplinary_id, staff:staff_id(full_name)').order('from_date', { ascending: false }).order('id').range(from, to)) : Promise.resolve({ data: [] }),
   ]);
-  const superseded = new Set((records ?? []).map((r) => r.supersedes_id).filter(Boolean));
-  const open = (records ?? []).filter((r) => !superseded.has(r.id) && r.action_type !== 'reinstatement');
+  const superseded = new Set(records.map((r) => r.supersedes_id).filter(Boolean));
+  const { rows: open, window } = pageOf(
+    records.filter((r) => !superseded.has(r.id) && r.action_type !== 'reinstatement'),
+    sp.page,
+  );
   const overdue = overdueRes.data ?? [];
   const inForce = (suspensions ?? []).filter((s) => !superseded.has(s.disciplinary_id));
 
@@ -142,7 +150,7 @@ export default async function DisciplineWorklistPage() {
           )}
         </section>
       </div>
-      <LatestOnlyNote shown={(records ?? []).length} limit={100} what="disciplinary entries" />
+      <Pager window={window} what="matters" hrefFor={(p) => listHref('/staff/discipline', sp, { page: p > 1 ? String(p) : undefined })} />
     </>
   );
 }

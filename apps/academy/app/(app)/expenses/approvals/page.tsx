@@ -1,6 +1,8 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { readVouchers } from '@/lib/expenses/voucher-query';
 import { ApprovalQueue } from './approval-queue';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref } from '@/lib/list-controls';
 import { frameCampuses, frameRole } from '@/lib/frame';
 
 export const metadata = { title: 'Vouchers awaiting approval' };
@@ -19,7 +21,7 @@ const APPROVER_ROLES = ['super_admin', 'owner', 'principal', 'vice_principal'];
 export default async function ExpenseApprovalsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ campus?: string }>;
+  searchParams: Promise<{ campus?: string; page?: string }>;
 }) {
   const params = await searchParams;
   const supabase = await supabaseServer();
@@ -45,7 +47,7 @@ export default async function ExpenseApprovalsPage({
     status: 'pending_approval' as const,
   };
 
-  const { rows, approvals } = await readVouchers(supabase, filters);
+  const { rows, approvals, window } = await readVouchers(supabase, filters, params.page);
 
   return (
     <div className="space-y-6">
@@ -59,6 +61,7 @@ export default async function ExpenseApprovalsPage({
       </div>
 
       <ApprovalQueue role={role} campuses={campuses} filters={filters} rows={rows} approvals={approvals} />
+      <Pager window={window} what="vouchers awaiting approval" hrefFor={(p) => listHref('/expenses/approvals', params, { page: p > 1 ? String(p) : undefined })} />
     </div>
   );
 }

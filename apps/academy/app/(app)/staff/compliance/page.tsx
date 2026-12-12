@@ -8,7 +8,7 @@ import { AddDocumentForm, RenewForm, RunCheckButton } from './compliance-forms';
 import { ActionForm } from '@/components/action-form';
 import { saveDocumentPolicy } from './actions';
 import { frameActor } from '@/lib/frame';
-import { LatestOnlyNote } from '@/components/ui/latest-only-note';
+import { allRows, allRowsFor } from '@/lib/supabase/all-rows';
 
 export const metadata = { title: 'Compliance' };
 
@@ -27,21 +27,27 @@ export default async function StaffCompliancePage() {
   const today = todayKarachi();
   const canWrite = isHrWriter(actor?.role);
 
-  const [{ data: compliance }, { data: documents }, { data: policies }, { data: staff }, { data: reminders }] = await Promise.all([
+  const in60Days = new Date(Date.parse(`${today}T00:00:00Z`) + 60 * 86_400_000).toISOString().slice(0, 10);
+  const [{ data: compliance }, { data: documents }, { data: policies }, { data: staff }] = await Promise.all([
     supabase.from('v_staff_compliance').select('staff_id, employee_code, full_name, compliance_status, expired_types, missing_types').order('full_name'),
-    supabase.from('staff_document').select('id, staff_record_id, label, document_type, expires_on').not('expires_on', 'is', null).order('expires_on'),
+    // Papers expired or expiring within 60 days, in full.
+    allRows((from, to) => supabase.from('staff_document').select('id, staff_record_id, label, document_type, expires_on').lte('expires_on', in60Days).order('expires_on').order('id').range(from, to)),
     supabase.from('document_type_policy').select('document_type, label, is_mandatory, applies_to_contract_types').order('label'),
     supabase.from('staff').select('id, full_name, employee_code').neq('employment_status', 'exited').order('full_name'),
-    supabase.from('staff_document_reminder').select('document_id, threshold_days, generated_at').order('generated_at', { ascending: false }).limit(200),
   ]);
+  // The last reminder sent for each of those papers, however long ago.
+  const { data: reminders } = await allRowsFor(
+    documents.map((d) => d.id),
+    (ids, from, to) => supabase.from('staff_document_reminder').select('document_id, threshold_days, generated_at').in('document_id', ids).order('generated_at', { ascending: false }).order('id').range(from, to),
+  );
 
   const rows = compliance ?? [];
   const nonCompliant = rows.filter((r) => r.compliance_status === 'non_compliant');
   const incomplete = rows.filter((r) => r.compliance_status === 'incomplete');
   const nameById = new Map((staff ?? []).map((s) => [s.id, s.full_name]));
   const lastReminder = new Map<string, number>();
-  for (const r of reminders ?? []) if (!lastReminder.has(r.document_id)) lastReminder.set(r.document_id, r.threshold_days);
-  const expiring = (documents ?? []).filter((d) => d.expires_on && daysUntil(d.expires_on, today) <= 60);
+  for (const r of reminders) if (!lastReminder.has(r.document_id)) lastReminder.set(r.document_id, r.threshold_days);
+  const expiring = documents.filter((d) => d.expires_on && daysUntil(d.expires_on, today) <= 60);
   const typeLabel = new Map((policies ?? []).map((p) => [p.document_type, p.label]));
   const papers = (types: string[] | null) => (types ?? []).map((t) => typeLabel.get(t) ?? t.replace(/_/g, ' ')).join(', ');
 
@@ -166,7 +172,6 @@ export default async function StaffCompliancePage() {
           )}
         </div>
       </details>
-      <LatestOnlyNote shown={(reminders ?? []).length} limit={200} what="reminders sent; a document reminded before these shows no last reminder" />
     </div>
   );
 }

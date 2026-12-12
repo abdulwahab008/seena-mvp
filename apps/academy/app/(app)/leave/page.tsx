@@ -1,12 +1,12 @@
 import { supabaseServer } from '@/lib/supabase/server';
-import { LeaveDashboard, type LeaveRosterRow, type LeavePolicy } from './leave-dashboard';
+import { LeaveDashboard, type LeavePolicy, type RosterPage } from './leave-dashboard';
 import { type LeaveType, type StaffOption } from './apply-leave-form';
 import { type ApplicationRow } from './application-list';
 import { type PendingRow } from './approval-queue';
 import { todayPk } from '@/lib/dates';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
-import { LatestOnlyNote } from '@/components/ui/latest-only-note';
+import { readPage } from '@/lib/supabase/read-page';
 
 export const metadata = { title: 'Leave' };
 
@@ -17,11 +17,17 @@ function one<T>(v: T | T[] | null): T | null {
 }
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const ROSTER_STATUSES = ['pending', 'approved', 'rejected', 'cancelled'] as const;
 
 // Audit UX-03. ?staff=<staff id>&from=YYYY-MM-DD&to=YYYY-MM-DD opens the application form on that
 // person and those days (the "Record leave" link on a staff page). Naming somebody else is for
 // the roles who may apply on a colleague's behalf; for anyone else only the dates are used.
-export default async function LeavePage({ searchParams }: { searchParams: Promise<{ staff?: string; from?: string; to?: string }> }) {
+// ?tab=roster&rstatus=&rq=&page= is the roster, filtered and paged (audit UX-07).
+export default async function LeavePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ staff?: string; from?: string; to?: string; tab?: string; rstatus?: string; rq?: string; page?: string }>;
+}) {
   const link = await searchParams;
   const supabase = await supabaseServer();
   const {
@@ -122,21 +128,34 @@ export default async function LeavePage({ searchParams }: { searchParams: Promis
     }));
   }
 
-  // Fetch all applications for Roster
-  let allApplications: LeaveRosterRow[] = [];
+  // The roster: one page of every application, filtered in the address by status and by the staff
+  // member's name or code. Who is on leave today is counted over all of them.
+  const todayStr = todayPk();
+  let roster: RosterPage | undefined;
+  let onLeaveToday = 0;
   if (isApprover) {
-    const { data } = await supabase
-      .from('leave_application')
-      .select(
-        'id, from_date, to_date, is_half_day, working_days, reason, status, submitted_at, leave_type(code, name_en, is_paid), staff(id, full_name, employee_code)'
-      )
-      .order('submitted_at', { ascending: false })
-      .limit(100);
-    allApplications = (data ?? []).map((r) => ({
-      ...r,
-      leave_type: one(r.leave_type),
-      staff: one(r.staff),
-    }));
+    const status = ROSTER_STATUSES.find((s) => s === link.rstatus) ?? 'all';
+    // Only letters, digits, spaces and . ' - reach the filter, inside quotes, so nothing typed can
+    // change what the filter says.
+    const words = (link.rq ?? '').replace(/[^\p{L}\p{N} .'-]/gu, ' ').replace(/\s+/g, ' ').trim();
+    const [page, today] = await Promise.all([
+      readPage((from, to) => {
+        let query = supabase
+          .from('leave_application')
+          .select('id, from_date, to_date, is_half_day, working_days, reason, status, submitted_at, leave_type(code, name_en, is_paid), staff!inner(id, full_name, employee_code)', { count: 'exact' });
+        if (status !== 'all') query = query.eq('status', status);
+        if (words) query = query.or(`full_name.ilike."*${words}*",employee_code.ilike."*${words}*"`, { referencedTable: 'staff' });
+        return query.order('submitted_at', { ascending: false }).order('id').range(from, to);
+      }, link.page),
+      supabase.from('leave_application').select('id', { count: 'exact', head: true }).eq('status', 'approved').lte('from_date', todayStr).gte('to_date', todayStr),
+    ]);
+    roster = {
+      rows: page.rows.map((r) => ({ ...r, leave_type: one(r.leave_type), staff: one(r.staff) })),
+      window: page.window,
+      status,
+      q: words,
+    };
+    onLeaveToday = today.count ?? 0;
   }
 
   // Fetch all system leave policies
@@ -155,11 +174,6 @@ export default async function LeavePage({ searchParams }: { searchParams: Promis
   }));
 
   // KPI Calculations
-  const todayStr = todayPk();
-  const onLeaveToday = allApplications.filter(
-    (app) => app.status === 'approved' && app.from_date <= todayStr && app.to_date >= todayStr
-  ).length;
-
   const totalPaidQuota = policies
     .filter((p) => p.is_paid && p.is_active)
     .reduce((sum, p) => sum + p.entitlement_days, 0);
@@ -181,7 +195,8 @@ export default async function LeavePage({ searchParams }: { searchParams: Promis
         balances={balances}
         myApplications={myApplications}
         pendingApplications={pendingApplications}
-        allApplications={allApplications}
+        roster={roster}
+        initialTab={link.tab === 'roster' && isApprover ? 'roster' : undefined}
         policies={policies}
         metrics={{
           onLeaveToday,
@@ -189,11 +204,6 @@ export default async function LeavePage({ searchParams }: { searchParams: Promis
           totalActiveStaff: staffList.length,
           totalPaidQuota,
         }}
-      />
-      <LatestOnlyNote
-        shown={allApplications.length}
-        limit={100}
-        what="leave applications; the roster and the count of people on leave today are worked out from these"
       />
     </>
   );

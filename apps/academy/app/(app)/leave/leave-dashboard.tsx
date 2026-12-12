@@ -40,6 +40,10 @@ import { cancelLeave, initializeStandardLeavePolicies, toggleLeavePolicyActive }
 import { LeavePolicyModal } from './leave-policy-modal';
 import { useConfirm } from '@/components/use-confirm';
 import { todayPk } from '@/lib/dates';
+import Link from '@/components/app-link';
+import { Pager } from '@/components/ui/list-controls';
+import { AutoSubmit } from '@/components/ui/auto-submit';
+import { listHref, type PageWindow } from '@/lib/list-controls';
 
 export type LeaveRosterRow = {
   id: string;
@@ -53,6 +57,9 @@ export type LeaveRosterRow = {
   leave_type: { code: string; name_en: string; is_paid: boolean } | null;
   staff: { id: string; full_name: string; employee_code: string } | null;
 };
+
+/** One page of the roster, with the filters it was read with: a status, or 'all', and words to find in a name or code. */
+export type RosterPage = { rows: LeaveRosterRow[]; window: PageWindow; status: string; q: string };
 
 export type LeavePolicy = {
   id: string;
@@ -79,7 +86,10 @@ export type LeaveDashboardProps = {
   balances: Record<string, number>;
   myApplications: ApplicationRow[];
   pendingApplications: PendingRow[];
-  allApplications: LeaveRosterRow[];
+  /** For approvers. */
+  roster?: RosterPage;
+  /** From a link: the tab to open on. */
+  initialTab?: string;
   policies: LeavePolicy[];
   metrics: {
     onLeaveToday: number;
@@ -128,19 +138,24 @@ export function LeaveDashboard({
   balances,
   myApplications,
   pendingApplications,
-  allApplications,
+  roster,
+  initialTab,
   policies,
   metrics,
 }: LeaveDashboardProps) {
   // If the user is an approver and has pending items, default to 'approvals'
   // Otherwise, default to 'apply' for teachers and self-service.
   const [activeTab, setActiveTab] = useState<string>(
-    isApprover && pendingApplications.length > 0 && !initialApply ? 'approvals' : 'apply'
+    initialTab ?? (isApprover && pendingApplications.length > 0 && !initialApply ? 'approvals' : 'apply')
   );
 
-  // Search & Filter state for Roster
-  const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string>('all');
+  // The roster's filters and page live in the address, so a link or a reload keeps them.
+  const rosterHref = (changes: Record<string, string | undefined>) =>
+    listHref(
+      '/leave',
+      { tab: 'roster', rstatus: roster?.status === 'all' ? undefined : roster?.status, rq: roster?.q || undefined, page: roster && roster.window.page > 1 ? String(roster.window.page) : undefined },
+      changes,
+    );
 
   // Policy Modal state
   const [policyModalOpen, setPolicyModalOpen] = useState(false);
@@ -223,22 +238,6 @@ export function LeaveDashboard({
     });
   };
 
-  // Filtered Roster
-  const filteredRoster = useMemo(() => {
-    return allApplications.filter((row) => {
-      const matchesStatus = statusFilter === 'all' || row.status === statusFilter;
-      const searchLower = searchTerm.toLowerCase();
-      const matchesSearch =
-        !searchTerm ||
-        row.staff?.full_name?.toLowerCase().includes(searchLower) ||
-        row.staff?.employee_code?.toLowerCase().includes(searchLower) ||
-        row.leave_type?.name_en?.toLowerCase().includes(searchLower) ||
-        row.leave_type?.code?.toLowerCase().includes(searchLower) ||
-        row.reason?.toLowerCase().includes(searchLower);
-      return matchesStatus && matchesSearch;
-    });
-  }, [allApplications, statusFilter, searchTerm]);
-
   const tabs = [
     ...(isApprover
       ? [
@@ -262,7 +261,7 @@ export function LeaveDashboard({
             id: 'roster',
             label: 'Staff Leave Roster',
             icon: Users,
-            badge: allApplications.length > 0 ? allApplications.length : null,
+            badge: roster && roster.window.total > 0 ? roster.window.total : null,
             badgeVariant: 'default' as const,
           },
         ]
@@ -384,7 +383,7 @@ export function LeaveDashboard({
       )}
 
       {/* Tab 3: Staff Leave Roster */}
-      {activeTab === 'roster' && isApprover && (
+      {activeTab === 'roster' && isApprover && roster && (
         <div className="space-y-4 animate-in fade-in-50 duration-200">
           <Card>
             <CardHeader className="p-4 pb-3">
@@ -395,41 +394,47 @@ export function LeaveDashboard({
                     Comprehensive log of all submitted, approved, rejected, and cancelled applications.
                   </CardDescription>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
+                <form method="get" action="/leave" className="flex flex-wrap items-center gap-2" data-testid="roster-search">
+                  <input type="hidden" name="tab" value="roster" />
+                  {roster.status !== 'all' && <input type="hidden" name="rstatus" value={roster.status} />}
                   <div className="relative w-full sm:w-64">
                     <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
-                    <Input aria-label="Search staff, leave type"
-                      placeholder="Search staff, leave type…"
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
+                    <Input aria-label="Search staff name or code"
+                      name="rq"
+                      placeholder="Search staff name or code…"
+                      defaultValue={roster.q}
                       className="pl-8 h-8 text-xs bg-background"
                     />
                   </div>
-                </div>
+                  <Button type="submit" size="sm" variant="outline" className="h-8 text-xs">
+                    Search
+                  </Button>
+                  <AutoSubmit />
+                </form>
               </div>
 
               {/* Status Filter Buttons */}
               <div className="flex flex-wrap items-center gap-1.5 pt-3">
                 {['all', 'pending', 'approved', 'rejected', 'cancelled'].map((st) => (
-                  <button
+                  <Link
                     key={st}
-                    type="button"
-                    onClick={() => setStatusFilter(st)}
+                    href={rosterHref({ rstatus: st === 'all' ? undefined : st, page: undefined })}
+                    aria-current={roster.status === st ? 'page' : undefined}
                     className={cn(
                       'px-2.5 py-1 text-xs rounded-full font-medium transition-colors capitalize',
-                      statusFilter === st
+                      roster.status === st
                         ? 'bg-primary text-primary-foreground'
                         : 'bg-muted text-muted-foreground hover:bg-muted/80'
                     )}
                   >
                     {st}
-                  </button>
+                  </Link>
                 ))}
               </div>
             </CardHeader>
 
             <CardContent className="p-0">
-              {filteredRoster.length === 0 ? (
+              {roster.rows.length === 0 ? (
                 <div className="p-8 text-center text-muted-foreground text-sm">
                   No leave records matching your search or filters.
                 </div>
@@ -447,7 +452,7 @@ export function LeaveDashboard({
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {filteredRoster.map((row) => (
+                    {roster.rows.map((row) => (
                       <TableRow key={row.id}>
                         <TableCell>
                           <div className="font-medium text-foreground text-xs">
@@ -506,6 +511,11 @@ export function LeaveDashboard({
                     ))}
                   </TableBody>
                 </Table>
+              )}
+              {roster.window.total > 0 && (
+                <div className="border-t p-4">
+                  <Pager window={roster.window} what="applications" hrefFor={(p) => rosterHref({ page: p > 1 ? String(p) : undefined })} />
+                </div>
               )}
             </CardContent>
           </Card>

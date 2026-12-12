@@ -53,11 +53,13 @@ const { data: files } = await allRowsFor(submissionIds, (ids, from, to) =>
 Rows come back in the order of the query inside a batch. Sort the result yourself if you need one
 order across the whole list.
 
-## 4. A history shows its newest entries, and says so
+## 4. A long history is paged
 
-A log that only grows (reminders sent, fines by loan) is not read in full. It is read newest first
-with a stated limit, and `LatestOnlyNote` (`components/ui/latest-only-note.tsx`) tells the reader
-when the list is full, so "the latest 500" is not taken for "everything".
+A log that only grows (emails sent, trigger fires, fines by loan, verification scans) is not read
+in full and not cut at a fixed number either. It is read a page at a time with `readPage()`
+(`lib/supabase/read-page.ts`), newest first, with `{ count: 'exact' }` so the pager can say how
+many there are in all; any count or total shown beside it is asked of the database. See
+[lists-forms-and-design.md](lists-forms-and-design.md#one-pager).
 
 ## What still watches for this
 

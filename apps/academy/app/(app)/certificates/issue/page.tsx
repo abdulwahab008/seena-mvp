@@ -2,7 +2,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { certificateDownloadPath } from '@/lib/certificates/issue';
 import { IssueTransferCertificate, type CandidateRow, type IssuedRow, type TemplateOption } from './issue-transfer-certificate';
 import { frameRole } from '@/lib/frame';
-import { LatestOnlyNote } from '@/components/ui/latest-only-note';
+import { allRows } from '@/lib/supabase/all-rows';
 
 export const metadata = { title: 'Issue a Transfer Certificate' };
 
@@ -30,33 +30,19 @@ export default async function IssueCertificatePage({ searchParams }: { searchPar
   let issued: IssuedRow[] = [];
   let templates: TemplateOption[] = [];
   let initialEnrolmentId = '';
-  let enrolledListed = 0;
-  let withdrawnListed = 0;
 
   if (canIssue) {
     const linked = /^[0-9a-f-]{36}$/i.test(linkedStudentId ?? '') ? linkedStudentId! : null;
     const [{ data: enrolmentRows }, { data: withdrawnRows }, { data: linkedRows }, { data: issueRows }, { data: templateRows }] = await Promise.all([
-      supabase
-        .from('enrolment')
-        .select(CANDIDATE_COLUMNS)
-        .eq('status', 'active')
-        .is('deleted_at', null)
-        .eq('is_current', true)
-        .order('id')
-        .limit(500),
+      // Both lists in full, so the picker offers every enrolled student and every withdrawn one
+      // still without a certificate.
+      allRows((from, to) => supabase.from('enrolment').select(CANDIDATE_COLUMNS).eq('status', 'active').is('deleted_at', null).eq('is_current', true).order('id').range(from, to)),
       // Students who were withdrawn first and have no certificate yet: the class each one left
       // from (app.fn_withdrawn_enrolment_id), most recent leavers first.
-      supabase
-        .from('enrolment')
-        .select(CANDIDATE_COLUMNS)
-        .eq('status', 'left')
-        .is('deleted_at', null)
-        .is('tc_issued_at', null)
-        .eq('is_withdrawn_from', true)
-        .order('left_on', { ascending: false })
-        .order('id')
-        .limit(200),
-      // The student a link names, read on their own: they may be past either list's limit.
+      allRows((from, to) =>
+        supabase.from('enrolment').select(CANDIDATE_COLUMNS).eq('status', 'left').is('deleted_at', null).is('tc_issued_at', null).eq('is_withdrawn_from', true).order('left_on', { ascending: false }).order('id').range(from, to),
+      ),
+      // The student a link names, read on their own so the form opens on them.
       linked
         ? supabase
             .from('enrolment')
@@ -85,8 +71,6 @@ export default async function IssueCertificatePage({ searchParams }: { searchPar
     const listed = [...((enrolmentRows ?? []) as unknown as CandidateRow[]), ...((withdrawnRows ?? []) as unknown as CandidateRow[])];
     candidates = linkedRow && !listed.some((c) => c.id === linkedRow.id) ? [linkedRow, ...listed] : listed;
     initialEnrolmentId = linkedRow?.id ?? '';
-    enrolledListed = (enrolmentRows ?? []).length;
-    withdrawnListed = (withdrawnRows ?? []).length;
     templates = (templateRows ?? []) as TemplateOption[];
 
     const rows = (issueRows ?? []) as unknown as Omit<IssuedRow, 'downloadUrl'>[];
@@ -115,19 +99,6 @@ export default async function IssueCertificatePage({ searchParams }: { searchPar
       ) : (
         <IssueTransferCertificate candidates={candidates} issued={issued} templates={templates} initialEnrolmentId={initialEnrolmentId} />
       )}
-      <LatestOnlyNote
-        shown={enrolledListed}
-        limit={500}
-        what="enrolled students in the list of students"
-        first
-        hint="For any other student, open the student's own page and choose Transfer Certificate there."
-      />
-      <LatestOnlyNote
-        shown={withdrawnListed}
-        limit={200}
-        what="withdrawn students without a certificate"
-        hint="For an earlier leaver, open the student's own page and choose Transfer Certificate there."
-      />
     </div>
   );
 }

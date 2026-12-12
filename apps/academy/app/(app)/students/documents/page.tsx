@@ -5,7 +5,9 @@ import { formatDatePk } from '@/lib/dates';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AutoSubmit } from '@/components/ui/auto-submit';
-import { LatestOnlyNote } from '@/components/ui/latest-only-note';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref } from '@/lib/list-controls';
+import { readPage } from '@/lib/supabase/read-page';
 
 export const metadata = { title: 'Student documents' };
 
@@ -26,16 +28,19 @@ const DOCUMENTS = [
 const TYPE_LABEL = { transfer: 'Transfer', character: 'Character', leaving: 'Leaving', bonafide: 'Bonafide' } as const;
 const one = <T,>(v: T | T[] | null | undefined) => (Array.isArray(v) ? v[0] : v) ?? null;
 
-export default async function StudentDocumentsPage({ searchParams }: { searchParams: Promise<{ type?: string }> }) {
-  const { type } = await searchParams;
+export default async function StudentDocumentsPage({ searchParams }: { searchParams: Promise<{ type?: string; page?: string }> }) {
+  const sp = await searchParams;
+  const { type } = sp;
   const supabase = await supabaseServer();
-  let query = supabase
-    .from('certificate_issue')
-    .select('id, serial_no, certificate_type, status, issued_at, student:student_id(id, name_en, gr_number)')
-    .order('issued_at', { ascending: false })
-    .limit(100);
-  if (type && type in TYPE_LABEL) query = query.eq('certificate_type', type as keyof typeof TYPE_LABEL);
-  const { data: issued } = await query;
+  const { rows: issued, window } = await readPage((from, to) => {
+    let query = supabase
+      .from('certificate_issue')
+      .select('id, serial_no, certificate_type, status, issued_at, student:student_id(id, name_en, gr_number)', { count: 'exact' })
+      .order('issued_at', { ascending: false })
+      .order('id');
+    if (type && type in TYPE_LABEL) query = query.eq('certificate_type', type as keyof typeof TYPE_LABEL);
+    return query.range(from, to);
+  }, sp.page);
 
   return (
     <div className="space-y-6">
@@ -85,7 +90,7 @@ export default async function StudentDocumentsPage({ searchParams }: { searchPar
             <AutoSubmit />
           </form>
         </div>
-        {(issued ?? []).length === 0 ? (
+        {issued.length === 0 ? (
           <p className="text-sm text-muted-foreground">No documents issued yet.</p>
         ) : (
           <Table>
@@ -100,7 +105,7 @@ export default async function StudentDocumentsPage({ searchParams }: { searchPar
               </TableRow>
             </TableHeader>
             <TableBody>
-              {(issued ?? []).map((r) => {
+              {issued.map((r) => {
                 const s = one(r.student);
                 return (
                   <TableRow key={r.id} data-testid="issued-row">
@@ -130,7 +135,7 @@ export default async function StudentDocumentsPage({ searchParams }: { searchPar
             </TableBody>
           </Table>
         )}
-        <LatestOnlyNote shown={(issued ?? []).length} limit={100} what="certificates" />
+        <Pager window={window} what="documents" hrefFor={(p) => listHref('/students/documents', sp, { page: p > 1 ? String(p) : undefined })} />
       </section>
     </div>
   );

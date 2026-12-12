@@ -6,23 +6,31 @@ import { Button } from '@/components/ui/button';
 import { IssueCertificateForm, TemplateForm } from './certificate-forms';
 import { formatDatePk } from '@/lib/dates';
 import { frameActor } from '@/lib/frame';
-import { LatestOnlyNote } from '@/components/ui/latest-only-note';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref } from '@/lib/list-controls';
+import { readPage } from '@/lib/supabase/read-page';
 
 export const metadata = { title: 'Certificates' };
 
 export const dynamic = 'force-dynamic';
 
-export default async function StaffCertificatesPage() {
+export default async function StaffCertificatesPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const sp = await searchParams;
   const actor = await frameActor();
   const supabase = await supabaseServer();
   const canIssue = isHrWriter(actor?.role);
 
-  const [{ data: certs }, { data: staff }, { data: templates }, { data: marks }] = await Promise.all([
-    supabase
-      .from('staff_certificate')
-      .select('id, certificate_no, cert_type, issued_at, override_id, staff:staff_id(full_name, employee_code)')
-      .order('issued_at', { ascending: false })
-      .limit(200),
+  const [{ rows: certs, window }, { data: staff }, { data: templates }, { data: marks }] = await Promise.all([
+    readPage(
+      (from, to) =>
+        supabase
+          .from('staff_certificate')
+          .select('id, certificate_no, cert_type, issued_at, override_id, staff:staff_id(full_name, employee_code)', { count: 'exact' })
+          .order('issued_at', { ascending: false })
+          .order('id')
+          .range(from, to),
+      sp.page,
+    ),
     canIssue ? supabase.from('staff').select('id, full_name, employee_code').order('full_name') : Promise.resolve({ data: [] as { id: string; full_name: string; employee_code: string }[] }),
     canIssue ? supabase.from('staff_certificate_template').select('cert_type, title, body_html, number_format').order('cert_type') : Promise.resolve({ data: [] as { cert_type: string; title: string; body_html: string; number_format: string }[] }),
     supabase.from('branding_asset').select('asset_type').is('campus_id', null).eq('is_current', true).in('asset_type', ['signature', 'stamp']),
@@ -61,7 +69,7 @@ export default async function StaffCertificatesPage() {
 
       <section className="rounded-lg border bg-card">
         <h2 className="border-b px-5 py-3 font-semibold">{seesAll ? 'Issued certificates' : 'My certificates'}</h2>
-        {(certs ?? []).length === 0 ? (
+        {certs.length === 0 ? (
           <p className="px-5 py-6 text-center text-sm text-muted-foreground" data-testid="certificate-list">
             No certificates have been issued.
           </p>
@@ -77,7 +85,7 @@ export default async function StaffCertificatesPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {(certs ?? []).map((c) => (
+              {certs.map((c) => (
                 <TableRow key={c.id} data-testid="certificate-row">
                   <TableCell className="font-medium tabular-nums">{c.certificate_no}</TableCell>
                   <TableCell>{one(c.staff)?.full_name}</TableCell>
@@ -108,7 +116,7 @@ export default async function StaffCertificatesPage() {
           </div>
         </details>
       )}
-      <LatestOnlyNote shown={(certs ?? []).length} limit={200} what="certificates" />
+      <Pager window={window} what="certificates" hrefFor={(p) => listHref('/staff/certificates', sp, { page: p > 1 ? String(p) : undefined })} />
     </div>
   );
 }

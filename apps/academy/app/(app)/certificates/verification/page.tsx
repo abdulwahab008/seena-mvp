@@ -2,24 +2,38 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { supabaseServer } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
-import { LatestOnlyNote } from '@/components/ui/latest-only-note';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref } from '@/lib/list-controls';
+import { readPage } from '@/lib/supabase/read-page';
 
 export const metadata = { title: 'Certificate verification activity' };
 
 const LABEL: Record<string, string> = { transfer: 'Transfer', character: 'Character', bonafide: 'Bonafide', leaving: 'Leaving' };
 
-export default async function VerificationActivityPage() {
+const RESULTS = ['valid', 'cancelled', 'not_found', 'rate_limited'] as const;
+
+export default async function VerificationActivityPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const sp = await searchParams;
   const supabase = await supabaseServer();
-  const [{ data: activity }, { data: recent }] = await Promise.all([
-    supabase
-      .from('v_certificate_verify_activity')
-      .select('campus_id, day, certificate_type, serial_bucket_start, valid_scans, cancelled_scans, distinct_addresses, total_scans')
-      .order('day', { ascending: false })
-      .order('total_scans', { ascending: false })
-      .limit(60),
-    supabase.from('certificate_verify_log').select('id, verified_at, result').order('verified_at', { ascending: false }).limit(200),
+  // Scans of the last 30 days, counted by result in the database.
+  const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
+  const [{ rows: activity, window }, ...resultCounts] = await Promise.all([
+    readPage(
+      (from, to) =>
+        supabase
+          .from('v_certificate_verify_activity')
+          .select('campus_id, day, certificate_type, serial_bucket_start, valid_scans, cancelled_scans, distinct_addresses, total_scans', { count: 'exact' })
+          .order('day', { ascending: false })
+          .order('total_scans', { ascending: false })
+          .order('campus_id')
+          .order('certificate_type')
+          .order('serial_bucket_start')
+          .range(from, to),
+      sp.page,
+    ),
+    ...RESULTS.map((r) => supabase.from('certificate_verify_log').select('id', { count: 'exact', head: true }).eq('result', r).gte('verified_at', since)),
   ]);
-  const counts = (recent ?? []).reduce<Record<string, number>>((acc, r) => ({ ...acc, [r.result]: (acc[r.result] ?? 0) + 1 }), {});
+  const counts: Record<string, number> = Object.fromEntries(RESULTS.map((r, i) => [r, resultCounts[i]?.count ?? 0]));
 
   return (
     <div className="space-y-6">
@@ -29,10 +43,10 @@ export default async function VerificationActivityPage() {
       />
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Last 200 scans</CardTitle>
+          <CardTitle className="text-base">Scans in the last 30 days</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-3 text-sm sm:grid-cols-4" data-testid="verify-counts">
-          {(['valid', 'cancelled', 'not_found', 'rate_limited'] as const).map((k) => (
+          {RESULTS.map((k) => (
             <div key={k}>
               <p className="text-muted-foreground">{k.replace('_', ' ')}</p>
               <p className="text-lg font-semibold" data-testid={`verify-count-${k}`}>
@@ -60,7 +74,7 @@ export default async function VerificationActivityPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {(activity ?? []).map((a, i) => (
+              {activity.map((a, i) => (
                 <TableRow key={i}>
                   <TableCell>{a.day}</TableCell>
                   <TableCell>{LABEL[a.certificate_type ?? ''] ?? a.certificate_type}</TableCell>
@@ -75,10 +89,12 @@ export default async function VerificationActivityPage() {
               ))}
             </TableBody>
           </Table>
-          {(activity ?? []).length === 0 && <p className="text-muted-foreground">No certificate has been verified yet.</p>}
+          {activity.length === 0 && <p className="text-muted-foreground">No certificate has been verified yet.</p>}
+          <div className="mt-3">
+            <Pager window={window} what="day and serial ranges" hrefFor={(p) => listHref('/certificates/verification', sp, { page: p > 1 ? String(p) : undefined })} />
+          </div>
         </CardContent>
       </Card>
-      <LatestOnlyNote shown={(recent ?? []).length} limit={200} what="scans; the counts by result above are of these" />
     </div>
   );
 }

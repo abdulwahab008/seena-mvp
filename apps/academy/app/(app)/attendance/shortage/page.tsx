@@ -5,28 +5,30 @@ import { CloseForm, RunButton } from './controls';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { formatDatePk } from '@/lib/dates';
 import { frameCampuses } from '@/lib/frame';
-import { LatestOnlyNote } from '@/components/ui/latest-only-note';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref } from '@/lib/list-controls';
+import { readPage } from '@/lib/supabase/read-page';
 
 export const metadata = { title: 'Attendance shortage warnings' };
 
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 
-export default async function ShortagePage({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
+export default async function ShortagePage({ searchParams }: { searchParams: Promise<{ days?: string; page?: string }> }) {
+  const sp = await searchParams;
   const supabase = await supabaseServer();
-  const minDays = Math.min(Math.max(Number((await searchParams).days) || 3, 2), 30);
+  const minDays = Math.min(Math.max(Number(sp.days) || 3, 2), 30);
   const { data: campuses } = await frameCampuses();
   const campus = await pickActiveCampus(campuses);
   const { data: absentees } = campus ? await supabase.rpc('consecutive_absentees', { p_campus_id: campus.id, p_min_days: minDays }) : { data: [] };
-  const { data: warnings } = await supabase
-    .from('attendance_shortage_warning')
-    .select('id, level, pct_at_warning, raised_at, last_escalated_at, status, closed_reason, enrolment:enrolment_id(student:student_id(name_en, gr_number), class_section:section_id(name, class_level(name_en)))')
-    .order('status')
-    .order('level', { ascending: false })
-    .limit(100);
-  const open = (warnings ?? []).filter((w) => w.status === 'open');
-  const closed = (warnings ?? []).filter((w) => w.status !== 'open').slice(0, 20);
+  // Open warnings are paged, highest level first; the closed card shows the twenty most recent.
+  const columns = 'id, level, pct_at_warning, raised_at, last_escalated_at, status, closed_reason, enrolment:enrolment_id(student:student_id(name_en, gr_number), class_section:section_id(name, class_level(name_en)))';
+  const [{ rows: open, window }, { data: closedRows }] = await Promise.all([
+    readPage((from, to) => supabase.from('attendance_shortage_warning').select(columns, { count: 'exact' }).eq('status', 'open').order('level', { ascending: false }).order('raised_at').order('id').range(from, to), sp.page),
+    supabase.from('attendance_shortage_warning').select(columns).neq('status', 'open').order('closed_at', { ascending: false }).order('id').limit(20),
+  ]);
+  const closed = closedRows ?? [];
 
-  const row = (w: NonNullable<typeof warnings>[number]) => {
+  const row = (w: (typeof open)[number]) => {
     const e = one(w.enrolment);
     const student = e ? one(e.student) : null;
     const section = e ? one(e.class_section) : null;
@@ -48,7 +50,7 @@ export default async function ShortagePage({ searchParams }: { searchParams: Pro
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Open warnings ({open.length})</CardTitle>
+          <CardTitle className="text-base">Open warnings ({window.total})</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3 text-sm" data-testid="shortage-open">
           {open.length === 0 && <p className="text-muted-foreground">No student is below the threshold.</p>}
@@ -69,6 +71,7 @@ export default async function ShortagePage({ searchParams }: { searchParams: Pro
               </div>
             );
           })}
+          <Pager window={window} what="open warnings" hrefFor={(p) => listHref('/attendance/shortage', sp, { page: p > 1 ? String(p) : undefined })} />
         </CardContent>
       </Card>
 
@@ -123,7 +126,6 @@ export default async function ShortagePage({ searchParams }: { searchParams: Pro
           </CardContent>
         </Card>
       )}
-      <LatestOnlyNote shown={(warnings ?? []).length} limit={100} what="warnings, open ones first" first hint="The others are kept but not listed here." />
     </div>
   );
 }

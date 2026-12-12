@@ -8,7 +8,8 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 import { Pager, SortableHead } from '@/components/ui/list-controls';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { listHref, pageWindow, parseSort, sortParam, type Sort } from '@/lib/list-controls';
+import { listHref, parseSort, sortParam, type Sort } from '@/lib/list-controls';
+import { readPage } from '@/lib/supabase/read-page';
 
 export const metadata = { title: 'Report and export audit' };
 
@@ -34,24 +35,24 @@ export default async function ReportAuditPage({ searchParams }: { searchParams: 
     to: sp.to && DATE.test(sp.to) ? sp.to : '',
   };
   const sort = parseSort(sp.sort, Object.keys(SORTS) as SortKey[], DEFAULT_SORT);
-  const requestedPage = Number(sp.page) || 1;
-  const from = (Math.max(1, requestedPage) - 1) * PAGE_SIZE;
 
-  let q = supabase.from('report_audit').select('id, user_id, report_key, dataset_key, row_count, contains_pii, reason, destination, executed_at', { count: 'exact' });
-  if (filters.user) q = q.eq('user_id', filters.user);
-  if (filters.from) q = q.gte('executed_at', `${filters.from}T00:00:00+05:00`);
-  if (filters.to) q = q.lte('executed_at', `${filters.to}T23:59:59.999+05:00`);
-  let ordered = q.order(SORTS[sort.key], { ascending: sort.dir === 'asc' });
-  // The newest first among equals, then the id, so a row keeps its place from one page to the next.
-  if (sort.key !== 'when') ordered = ordered.order('executed_at', { ascending: false });
-  const [{ data: rows, count, error }, { data: alerts }, { data: staff }] = await Promise.all([
-    ordered.order('id').range(from, from + PAGE_SIZE - 1),
+  const readAudit = (from: number, to: number) => {
+    let q = supabase.from('report_audit').select('id, user_id, report_key, dataset_key, row_count, contains_pii, reason, destination, executed_at', { count: 'exact' });
+    if (filters.user) q = q.eq('user_id', filters.user);
+    if (filters.from) q = q.gte('executed_at', `${filters.from}T00:00:00+05:00`);
+    if (filters.to) q = q.lte('executed_at', `${filters.to}T23:59:59.999+05:00`);
+    let ordered = q.order(SORTS[sort.key], { ascending: sort.dir === 'asc' });
+    // The newest first among equals, then the id, so a row keeps its place from one page to the next.
+    if (sort.key !== 'when') ordered = ordered.order('executed_at', { ascending: false });
+    return ordered.order('id').range(from, to);
+  };
+  const [{ rows, window: pager, error }, { data: alerts }, { data: staff }] = await Promise.all([
+    readPage(readAudit, sp.page, PAGE_SIZE),
     supabase.from('report_audit_alert').select('id, user_id, report_keys, pii_report_count, created_at').order('created_at', { ascending: false }).limit(20),
     // The people to filter by, by name (the box used to ask for a user id). Staff only: parents
     // and students do not run reports, and a school has thousands of them.
     supabase.from('app_user').select('user_id, full_name').not('app_role', 'in', '(parent,student)').order('full_name'),
   ]);
-  const pager = pageWindow(count ?? 0, PAGE_SIZE, requestedPage);
 
   const ids = [...new Set([...(rows ?? []), ...(alerts ?? [])].map((r) => r.user_id))];
   const { data: people } = ids.length ? await supabase.from('app_user').select('user_id, full_name').in('user_id', ids) : { data: [] };

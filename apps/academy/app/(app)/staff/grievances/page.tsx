@@ -4,7 +4,10 @@ import { PageHeader } from '@/components/ui/page-header';
 import { GrievanceList, RaiseForm } from './grievance-forms';
 import { roleLabel } from '@/lib/staff-roles';
 import { frameActor } from '@/lib/frame';
-import { LatestOnlyNote } from '@/components/ui/latest-only-note';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref } from '@/lib/list-controls';
+import { readPage } from '@/lib/supabase/read-page';
+import { allRows } from '@/lib/supabase/all-rows';
 
 export const metadata = { title: 'Grievances' };
 
@@ -12,23 +15,29 @@ export const dynamic = 'force-dynamic';
 
 const HANDLERS = ['super_admin', 'owner', 'hr_manager'];
 
-export default async function GrievancesPage() {
+export default async function GrievancesPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const sp = await searchParams;
   const actor = await frameActor();
   if (!actor || ['parent', 'student'].includes(actor.role)) notFound();
   const handler = HANDLERS.includes(actor.role);
 
   const supabase = await supabaseServer();
-  const { data: grievances } = await supabase
-    .from('staff_grievance')
-    .select('id, category, subject, description, status, resolution, created_at, raised_by')
-    .order('created_at', { ascending: false })
-    .limit(200);
+  // Audit UX-07: a person's own grievances are all listed; the ones raised by others, which only HR
+  // and the owner see, a page at a time.
+  const columns = 'id, category, subject, description, status, resolution, created_at, raised_by';
+  const [{ data: mine }, { rows: others, window }] = await Promise.all([
+    allRows((from, to) => supabase.from('staff_grievance').select(columns).eq('raised_by', actor.userId).order('created_at', { ascending: false }).order('id').range(from, to)),
+    handler
+      ? readPage(
+          (from, to) =>
+            supabase.from('staff_grievance').select(columns, { count: 'exact' }).neq('raised_by', actor.userId).order('created_at', { ascending: false }).order('id').range(from, to),
+          sp.page,
+        )
+      : Promise.resolve({ rows: [], window: null }),
+  ]);
 
   const { data: handlerRows } = await supabase.rpc('staff_grievance_handlers');
   const handlers = (handlerRows ?? []).map((h) => ({ userId: h.user_id, name: h.full_name, role: roleLabel(h.app_role) }));
-
-  const mine = (grievances ?? []).filter((g) => g.raised_by === actor.userId);
-  const others = (grievances ?? []).filter((g) => g.raised_by !== actor.userId);
 
   return (
     <>
@@ -43,7 +52,7 @@ export default async function GrievancesPage() {
         </div>
         <RaiseForm handlers={handlers} />
       </div>
-      <LatestOnlyNote shown={(grievances ?? []).length} limit={200} what="grievances" />
+      {window && <Pager window={window} what="grievances raised by staff" hrefFor={(p) => listHref('/staff/grievances', sp, { page: p > 1 ? String(p) : undefined })} />}
     </>
   );
 }

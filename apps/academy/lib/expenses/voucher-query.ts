@@ -1,5 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '../database.types';
+import type { PageWindow } from '../list-controls';
+import { readPage } from '../supabase/read-page';
 
 /**
  * FR-L11's one read of the voucher desk and the approval queue.
@@ -54,22 +56,21 @@ export function requiredApproverLabel(requiredRole: string | null): string {
 
 export type VoucherFilters = { campusId: string; status: VoucherStatus | '' };
 
+/** One page of the vouchers (`page` is the `?page=` value), newest first, and the decisions on them. */
 export async function readVouchers(
   supabase: Db,
   filters: VoucherFilters,
-): Promise<{ rows: VoucherRow[]; approvals: ApprovalRow[] }> {
-  let query = supabase
-    .from('v_expense_voucher')
-    .select('*')
-    .order('voucher_date', { ascending: false })
-    .order('created_at', { ascending: false })
-    .limit(200);
-  if (filters.campusId) query = query.eq('campus_id', filters.campusId);
-  if (filters.status) query = query.eq('status', filters.status);
+  page?: unknown,
+): Promise<{ rows: VoucherRow[]; approvals: ApprovalRow[]; window: PageWindow }> {
+  const { rows, window } = await readPage((from, to) => {
+    let query = supabase.from('v_expense_voucher').select('*', { count: 'exact' }).order('voucher_date', { ascending: false }).order('created_at', { ascending: false }).order('id');
+    if (filters.campusId) query = query.eq('campus_id', filters.campusId);
+    if (filters.status) query = query.eq('status', filters.status);
+    return query.range(from, to);
+  }, page);
 
-  const { data: rows } = await query;
-  const voucherIds = (rows ?? []).map((r) => r.id).filter((id): id is string => id !== null);
-  if (voucherIds.length === 0) return { rows: rows ?? [], approvals: [] };
+  const voucherIds = rows.map((r) => r.id).filter((id): id is string => id !== null);
+  if (voucherIds.length === 0) return { rows, approvals: [], window };
 
   const { data: approvals } = await supabase
     .from('v_expense_voucher_approval')
@@ -77,5 +78,5 @@ export async function readVouchers(
     .in('voucher_id', voucherIds)
     .order('decided_at', { ascending: true });
 
-  return { rows: rows ?? [], approvals: approvals ?? [] };
+  return { rows, approvals: approvals ?? [], window };
 }

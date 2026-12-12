@@ -7,12 +7,15 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
 import { pkr } from '@/lib/rpc-action';
-import { LatestOnlyNote } from '@/components/ui/latest-only-note';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref } from '@/lib/list-controls';
+import { readPage } from '@/lib/supabase/read-page';
 
 export const metadata = { title: 'Asset' };
 
-export default async function AssetLedgerPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function AssetLedgerPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ page?: string }> }) {
   const { id } = await params;
+  const sp = await searchParams;
   const supabase = await supabaseServer();
   const { data: asset } = await supabase
     .from('v_asset_register')
@@ -22,7 +25,12 @@ export default async function AssetLedgerPage({ params }: { params: Promise<{ id
   if (!asset) notFound();
   const { data: ledger } = await supabase.from('v_asset_ledger').select('lifetime_maintenance, capital_improvements, next_service_due').eq('asset_id', id).maybeSingle();
   const { data: repairs } = await supabase.from('asset_maintenance').select('id, reported_on, fault, cost, is_capitalised').eq('asset_id', id).order('reported_on', { ascending: false }).limit(20);
-  const { data: entries } = await supabase.from('asset_depreciation_entry').select('period, amount, opening_wdv, closing_wdv').eq('asset_id', id).order('period', { ascending: false }).limit(120);
+  // One entry a month, and a period is posted once per asset, so it orders the pages on its own.
+  const { rows: entries, window } = await readPage(
+    (from, to) => supabase.from('asset_depreciation_entry').select('period, amount, opening_wdv, closing_wdv', { count: 'exact' }).eq('asset_id', id).order('period', { ascending: false }).range(from, to),
+    sp.page,
+    60,
+  );
 
   return (
     <div className="space-y-6">
@@ -103,7 +111,7 @@ export default async function AssetLedgerPage({ params }: { params: Promise<{ id
               </TableRow>
             </TableHeader>
             <TableBody>
-              {(entries ?? []).map((e) => (
+              {entries.map((e) => (
                 <TableRow key={e.period} data-testid="dep-row">
                   <TableCell>{e.period.slice(0, 7)}</TableCell>
                   <TableCell className="text-right">{pkr(e.opening_wdv)}</TableCell>
@@ -113,10 +121,10 @@ export default async function AssetLedgerPage({ params }: { params: Promise<{ id
               ))}
             </TableBody>
           </Table>
-          {(entries ?? []).length === 0 && <p className="text-muted-foreground">No depreciation has been posted yet.</p>}
+          {entries.length === 0 && <p className="text-muted-foreground">No depreciation has been posted yet.</p>}
         </CardContent>
       </Card>
-      <LatestOnlyNote shown={(entries ?? []).length} limit={120} what="months of depreciation" />
+      <Pager window={window} what="months of depreciation" hrefFor={(p) => listHref(`/assets/${id}`, sp, { page: p > 1 ? String(p) : undefined })} />
     </div>
   );
 }

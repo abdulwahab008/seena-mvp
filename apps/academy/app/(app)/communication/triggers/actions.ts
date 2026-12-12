@@ -3,6 +3,8 @@
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { todayPk } from '@/lib/dates';
+import type { PageWindow } from '@/lib/list-controls';
+import { readPage } from '@/lib/supabase/read-page';
 
 export type TriggerEventType =
   | 'attendance_absent'
@@ -55,7 +57,9 @@ export type TriggerRulesStats = {
 
 export type TriggerRulesData = {
   rules: TriggerRuleRow[];
+  /** One page of the trigger log, newest first; `firesWindow` says which. */
   fires: TriggerFireRow[];
+  firesWindow: PageWindow | null;
   stats: TriggerRulesStats;
   tenantId: string | null;
   campusId: string | null;
@@ -94,13 +98,15 @@ async function resolveTenantAndCampus() {
   return { client, tenantId, campusId };
 }
 
-export async function getTriggerRulesData(): Promise<TriggerRulesData> {
+/** `page` is the trigger log's `?page=`; the actions below refresh to its first page. */
+export async function getTriggerRulesData(page?: unknown): Promise<TriggerRulesData> {
   const { client, tenantId, campusId } = await resolveTenantAndCampus();
 
   if (!tenantId) {
     return {
       rules: [],
       fires: [],
+      firesWindow: null,
       stats: {
         totalRules: 0,
         enabledRules: 0,
@@ -131,19 +137,24 @@ export async function getTriggerRulesData(): Promise<TriggerRulesData> {
     condition: typeof r.condition === 'string' ? JSON.parse(r.condition) : r.condition || {},
   }));
 
-  // 2. Fetch trigger fires
-  const { data: firesRaw } = await client
-    .from('comm_trigger_fire')
-    .select(`
-      *,
-      comm_trigger_rule (
-        name,
-        event_type
-      )
-    `)
-    .eq('tenant_id', tenantId)
-    .order('fired_at', { ascending: false })
-    .limit(100);
+  // 2. One page of the trigger fires, and how many there are of each status in all.
+  const fireCount = (status: string) => client.from('comm_trigger_fire').select('id', { count: 'exact', head: true }).eq('tenant_id', tenantId).eq('status', status);
+  const [{ rows: firesRaw, window: firesWindow }, pending, enqueued, cancelled] = await Promise.all([
+    readPage(
+      (from, to) =>
+        client
+          .from('comm_trigger_fire')
+          .select('*, comm_trigger_rule(name, event_type)', { count: 'exact' })
+          .eq('tenant_id', tenantId)
+          .order('fired_at', { ascending: false })
+          .order('id')
+          .range(from, to),
+      page,
+    ),
+    fireCount('pending'),
+    fireCount('enqueued'),
+    fireCount('cancelled'),
+  ]);
 
   const fires: TriggerFireRow[] = (firesRaw || []).map((f: any) => ({
     ...f,
@@ -155,13 +166,14 @@ export async function getTriggerRulesData(): Promise<TriggerRulesData> {
   // 3. Compute stats
   const totalRules = rules.length;
   const enabledRules = rules.filter((r) => r.is_enabled).length;
-  const pendingFires = fires.filter((f) => f.status === 'pending').length;
-  const enqueuedFires = fires.filter((f) => f.status === 'enqueued').length;
-  const cancelledFires = fires.filter((f) => f.status === 'cancelled').length;
+  const pendingFires = pending.count ?? 0;
+  const enqueuedFires = enqueued.count ?? 0;
+  const cancelledFires = cancelled.count ?? 0;
 
   return {
     rules,
     fires,
+    firesWindow,
     stats: {
       totalRules,
       enabledRules,

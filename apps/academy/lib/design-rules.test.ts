@@ -86,16 +86,31 @@ describe('screens follow the house rules', () => {
     expect(missing).toEqual([]);
   });
 
-  it('says so when a page reads a list with a fixed limit', () => {
-    // A page that reads 100 rows or more with .limit(n) and no pager carries <LatestOnlyNote>,
-    // so "the latest 200" is never taken for "everything there is". A list that must be complete
-    // (money owed, people to be paid) is read to the end with allRows() instead.
-    const missing = files
-      .filter(({ name }) => name.endsWith('page.tsx'))
-      .filter(({ text }) => [...text.matchAll(/\.limit\((\d+)\)/g)].some((m) => Number(m[1]) >= 100))
-      .filter(({ text }) => !text.includes('<LatestOnlyNote'))
-      .map(({ name }) => name);
-    expect(missing).toEqual([]);
+  it('pages a list instead of cutting it at a fixed number', () => {
+    // A list read with .limit(200) shows the latest 200 and hides the rest, and its counts and
+    // totals cover only those. A list is paged with readPage() and <Pager> (lib/supabase/read-page.ts),
+    // or read to the end with allRows() when it must be complete; a count is asked of the database.
+    // A short "latest few" card (.limit(20)) is fine.
+    const code: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (/\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name)) code.push(full);
+      }
+    };
+    for (const dir of ['app', 'components', 'lib']) walk(path.join(ROOT, dir));
+    const cut: string[] = [];
+    for (const file of code) {
+      readFileSync(file, 'utf8')
+        .split('\n')
+        .forEach((line, i) => {
+          const trimmed = line.trim();
+          if (trimmed.startsWith('//') || trimmed.startsWith('*')) return;
+          if ([...line.matchAll(/\.limit\((\d+)\)/g)].some((m) => Number(m[1]) >= 100)) cut.push(`${path.relative(ROOT, file)}:${i + 1}`);
+        });
+    }
+    expect(cut).toEqual([]);
   });
 
   it('colours every screen with the tokens, not raw palette classes', () => {

@@ -1,7 +1,7 @@
 'use client';
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { checkExport, findStudents, generateExport, saveFeeSchedule, saveRegistration, type StudentMatch } from './actions';
@@ -20,12 +20,13 @@ import { DatePicker } from '@/components/ui/date-picker';
 
 type ScheduleRow = { id: string; label: string; perCandidate: string; perPaper: string; window: string };
 type RegistrationRow = { id: string; name: string; gr: string; board: string; year: number; category: string; roll: string | null; computed: string; collected: string; status: string };
-type Props = { campusId: string; sessionId: string; schedule: ScheduleRow[]; registrations: RegistrationRow[] };
+/** `registrations` is one page of them; `pager` moves between pages. */
+type Props = { campusId: string; sessionId: string; schedule: ScheduleRow[]; registrations: RegistrationRow[]; pager?: ReactNode };
 
 const input = 'h-9 rounded-md border bg-background px-2 text-sm';
 const thisYear = new Date().getFullYear();
 
-export function BoardFormsBoard({ campusId, sessionId, schedule, registrations }: Props) {
+export function BoardFormsBoard({ campusId, sessionId, schedule, registrations, pager }: Props) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
 
@@ -316,6 +317,7 @@ export function BoardFormsBoard({ campusId, sessionId, schedule, registrations }
             </TableBody>
           </Table>
         )}
+        {pager}
       </section>
 
       <section className="space-y-4" data-testid="export-section">

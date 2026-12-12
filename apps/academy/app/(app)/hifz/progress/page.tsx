@@ -9,7 +9,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { DatePicker } from '@/components/ui/date-picker';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 import { frameActor } from '@/lib/frame';
-import { LatestOnlyNote } from '@/components/ui/latest-only-note';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref } from '@/lib/list-controls';
+import { readPage } from '@/lib/supabase/read-page';
 
 export const metadata = { title: 'Hifz progress register' };
 
@@ -18,7 +20,7 @@ export const dynamic = 'force-dynamic';
 const TYPES = { sabaq: 'Sabaq', sabqi: 'Sabqi', manzil: 'Manzil' } as const;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-export default async function HifzProgressPage({ searchParams }: { searchParams: Promise<{ halqa?: string; type?: string; from?: string; to?: string; q?: string }> }) {
+export default async function HifzProgressPage({ searchParams }: { searchParams: Promise<{ halqa?: string; type?: string; from?: string; to?: string; q?: string; page?: string }> }) {
   const actor = await frameActor();
   if (!actor || ['parent', 'student'].includes(actor.role)) notFound();
   const f = await searchParams;
@@ -26,17 +28,20 @@ export default async function HifzProgressPage({ searchParams }: { searchParams:
   const from = f.from && DATE.test(f.from) ? f.from : new Date(Date.parse(to) - 6 * 86_400_000).toISOString().slice(0, 10);
 
   const supabase = await supabaseServer();
-  let query = supabase
-    .from('hifz_lesson')
-    .select('id, lesson_date, lesson_type, para_from, para_to, portion, lines, mistakes, tajweed_mistakes, grade, halqa:halqa_id(name), student:student_id!inner(id, name_en, gr_number)')
-    .gte('lesson_date', from)
-    .lte('lesson_date', to)
-    .order('lesson_date', { ascending: false })
-    .limit(500);
-  if (f.halqa) query = query.eq('halqa_id', f.halqa);
-  if (f.type && f.type in TYPES) query = query.eq('lesson_type', f.type);
-  if (f.q?.trim()) query = query.ilike('student.name_en', `%${f.q.trim().replace(/[\\%_]/g, (c) => `\\${c}`)}%`);
-  const [{ data: lessons, error }, { data: halqas }] = await Promise.all([query, supabase.from('halqa').select('id, name').eq('is_active', true).order('name')]);
+  const readRows = (start: number, end: number) => {
+    let query = supabase
+      .from('hifz_lesson')
+      .select('id, lesson_date, lesson_type, para_from, para_to, portion, lines, mistakes, tajweed_mistakes, grade, halqa:halqa_id(name), student:student_id!inner(id, name_en, gr_number)', { count: 'exact' })
+      .gte('lesson_date', from)
+      .lte('lesson_date', to)
+      .order('lesson_date', { ascending: false })
+      .order('id');
+    if (f.halqa) query = query.eq('halqa_id', f.halqa);
+    if (f.type && f.type in TYPES) query = query.eq('lesson_type', f.type);
+    if (f.q?.trim()) query = query.ilike('student.name_en', `%${f.q.trim().replace(/[\\%_]/g, (c) => `\\${c}`)}%`);
+    return query.range(start, end);
+  };
+  const [{ rows: lessons, window, error }, { data: halqas }] = await Promise.all([readPage(readRows, f.page), supabase.from('halqa').select('id, name').eq('is_active', true).order('name')]);
   const select = 'h-9 rounded-md border bg-background px-2';
 
   return (
@@ -82,7 +87,7 @@ export default async function HifzProgressPage({ searchParams }: { searchParams:
       </form>
       {error ? (
         <p className="text-sm text-destructive">Could not load lessons. Try again.</p>
-      ) : (lessons ?? []).length === 0 ? (
+      ) : lessons.length === 0 ? (
         <p className="text-sm text-muted-foreground">No lessons recorded for these filters.</p>
       ) : (
         <Table>
@@ -101,12 +106,12 @@ export default async function HifzProgressPage({ searchParams }: { searchParams:
             </TableRow>
           </TableHeader>
           <TableBody>
-            {(lessons ?? []).map((l, i) => {
+            {lessons.map((l, i) => {
               const s = one(l.student);
               const paras = l.para_from ? (l.para_to && l.para_to !== l.para_from ? `Para ${l.para_from}–${l.para_to}` : `Para ${l.para_from}`) : '';
               return (
                 <TableRow key={l.id} data-testid="hifz-lesson-row">
-                  <TableCell className="tabular text-muted-foreground">{i + 1}</TableCell>
+                  <TableCell className="tabular text-muted-foreground">{window.first + i}</TableCell>
                   <TableCell className="whitespace-nowrap">{formatDatePk(l.lesson_date)}</TableCell>
                   <TableCell>
                     {s && (
@@ -128,7 +133,7 @@ export default async function HifzProgressPage({ searchParams }: { searchParams:
           </TableBody>
         </Table>
       )}
-      <LatestOnlyNote shown={(lessons ?? []).length} limit={500} what="lessons in these dates" hint="Choose a shorter span of dates to see the others." />
+      <Pager window={window} what="lessons" hrefFor={(p) => listHref('/hifz/progress', f, { page: p > 1 ? String(p) : undefined })} />
     </div>
   );
 }

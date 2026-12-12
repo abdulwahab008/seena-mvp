@@ -2,7 +2,9 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { activeCampusFirst } from '@/lib/campus-context';
 import { SigningIdentityManager, type CampusOption, type IdentityRow } from './signing-identity-manager';
 import { frameCampuses, frameRole } from '@/lib/frame';
-import { LatestOnlyNote } from '@/components/ui/latest-only-note';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref, type PageWindow } from '@/lib/list-controls';
+import { readPage } from '@/lib/supabase/read-page';
 
 export const metadata = { title: 'Certificate signing identity' };
 
@@ -13,25 +15,31 @@ export const metadata = { title: 'Certificate signing identity' };
 // whether to draw the form.
 const SIGNING_ROLES = ['super_admin', 'owner'];
 
-export default async function SigningIdentityPage() {
+export default async function SigningIdentityPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const sp = await searchParams;
   const supabase = await supabaseServer();
   const { data: appUser } = await frameRole();
   const canManage = SIGNING_ROLES.includes(appUser?.app_role ?? 'none');
 
   let campuses: CampusOption[] = [];
   let identities: IdentityRow[] = [];
+  let window: PageWindow | null = null;
 
   if (canManage) {
-    const [{ data: campusRows }, { data: identityRows }] = await Promise.all([
+    const [{ data: campusRows }, { rows: identityRows, window: identityWindow }] = await Promise.all([
       frameCampuses(),
-      supabase
-        .from('signing_identity')
-        .select(
-          'id, campus_id, holder_name, designation, valid_from, valid_to, signature:signature_asset_id(width_px), stamp:stamp_asset_id(width_px), certificate_issue(count)',
-        )
-        .order('valid_from', { ascending: false })
-        .limit(100),
+      readPage(
+        (from, to) =>
+          supabase
+            .from('signing_identity')
+            .select('id, campus_id, holder_name, designation, valid_from, valid_to, signature:signature_asset_id(width_px), stamp:stamp_asset_id(width_px), certificate_issue(count)', { count: 'exact' })
+            .order('valid_from', { ascending: false })
+            .order('id')
+            .range(from, to),
+        sp.page,
+      ),
     ]);
+    window = identityWindow;
 
     campuses = (campusRows ?? []) as CampusOption[];
     type IdentityQueryRow = {
@@ -77,7 +85,7 @@ export default async function SigningIdentityPage() {
       ) : (
         <SigningIdentityManager campuses={await activeCampusFirst(campuses)} identities={identities} />
       )}
-      <LatestOnlyNote shown={identities.length} limit={100} what="signing identities" />
+      {window && <Pager window={window} what="signing identities" hrefFor={(p) => listHref('/certificates/signing', sp, { page: p > 1 ? String(p) : undefined })} />}
     </div>
   );
 }

@@ -7,7 +7,9 @@ import { DryRunButton, PolicyRow } from './policy-forms';
 import { HoldForm, PrepareListButton, PurgeSwitch, ReleaseHoldButton } from './purge-controls';
 import { RUN_STATE, fmtDate } from './run-labels';
 import { frameRole } from '@/lib/frame';
-import { LatestOnlyNote } from '@/components/ui/latest-only-note';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref } from '@/lib/list-controls';
+import { readPage } from '@/lib/supabase/read-page';
 
 export const metadata = { title: 'Data retention' };
 
@@ -19,9 +21,10 @@ const LABEL: Record<string, { name: string; what: string }> = {
 };
 const ORDER = ['student_identity', 'student_name_gr', 'guardian_contact', 'fee_ledger'] as const;
 
-export default async function RetentionPage() {
+export default async function RetentionPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const sp = await searchParams;
   const supabase = await supabaseServer();
-  const [{ data: policies }, { data: runs }, { data: setting }, { data: holds }] = await Promise.all([
+  const [{ data: policies }, { data: runs }, { data: setting }, { rows: holds, window }] = await Promise.all([
     supabase.from('retention_policy').select('tenant_id, data_category, retention_years'),
     supabase
       .from('retention_purge_run')
@@ -29,7 +32,7 @@ export default async function RetentionPage() {
       .order('started_at', { ascending: false })
       .limit(15),
     supabase.from('retention_setting').select('purge_enabled, changed_at').maybeSingle(),
-    supabase.from('retention_hold').select('id, reason, placed_at, student:student_id(name_en, gr_number)').is('released_at', null).order('placed_at', { ascending: false }).limit(200),
+    readPage((from, to) => supabase.from('retention_hold').select('id, reason, placed_at, student:student_id(name_en, gr_number)', { count: 'exact' }).is('released_at', null).order('placed_at', { ascending: false }).order('id').range(from, to), sp.page),
   ]);
   const { data: profile } = await frameRole();
   const canEdit = profile?.app_role === 'super_admin';
@@ -109,8 +112,8 @@ export default async function RetentionPage() {
             A hold keeps one student&apos;s identifiers, name, fee history and their guardians&apos; contact details out of every purge, whatever the periods say, until it is released. Use it for a
             dispute, a court order or an inspection.
           </p>
-          {(holds ?? []).length === 0 && <p className="text-muted-foreground">No student is on hold.</p>}
-          {(holds ?? []).map((h) => {
+          {holds.length === 0 && <p className="text-muted-foreground">No student is on hold.</p>}
+          {holds.map((h) => {
             const s = Array.isArray(h.student) ? h.student[0] : h.student;
             const name = s?.name_en ?? 'Student';
             return (
@@ -164,7 +167,7 @@ export default async function RetentionPage() {
           })}
         </CardContent>
       </Card>
-      <LatestOnlyNote shown={(holds ?? []).length} limit={200} what="holds" />
+      <Pager window={window} what="students on hold" hrefFor={(p) => listHref('/settings/retention', sp, { page: p > 1 ? String(p) : undefined })} />
     </div>
   );
 }

@@ -5,23 +5,31 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ReverseButton, WriteOffForm } from './write-off-forms';
-import { LatestOnlyNote } from '@/components/ui/latest-only-note';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref } from '@/lib/list-controls';
+import { readPage } from '@/lib/supabase/read-page';
 
 export const metadata = { title: 'Lost copies and write-offs' };
 
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 const BASIS: Record<string, string> = { purchase_cost: 'Purchase cost', market: 'Market value', multiple: 'Cost x multiplier' };
 
-export default async function LibraryWriteOffsPage() {
+export default async function LibraryWriteOffsPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const sp = await searchParams;
   const { supabase, role } = await libraryViewer();
   const canWrite = role !== null && ['librarian', 'principal', 'owner', 'super_admin'].includes(role);
 
-  const { data: rows } = await supabase
-    .from('library_write_off')
-    .select('id, borrower_id, declared_at, basis, multiplier, base_amount, fine_component, charge_amount, reversal_of, reversed_at, reason, recovery_note, copy:copy_id(accession_no, title:title_id(title))')
-    .order('declared_at', { ascending: false })
-    .limit(200);
-  const ids = [...new Set((rows ?? []).map((r) => r.borrower_id).filter((x): x is string => !!x))];
+  const { rows, window } = await readPage(
+    (from, to) =>
+      supabase
+        .from('library_write_off')
+        .select('id, borrower_id, declared_at, basis, multiplier, base_amount, fine_component, charge_amount, reversal_of, reversed_at, reason, recovery_note, copy:copy_id(accession_no, title:title_id(title))', { count: 'exact' })
+        .order('declared_at', { ascending: false })
+        .order('id')
+        .range(from, to),
+    sp.page,
+  );
+  const ids = [...new Set(rows.map((r) => r.borrower_id).filter((x): x is string => !!x))];
   const [{ data: students }, { data: staff }] = await Promise.all([
     ids.length ? supabase.from('student').select('id, name_en').in('id', ids) : Promise.resolve({ data: [] as { id: string; name_en: string }[] }),
     ids.length ? supabase.from('app_user').select('user_id, full_name').in('user_id', ids) : Promise.resolve({ data: [] as { user_id: string; full_name: string }[] }),
@@ -64,7 +72,7 @@ export default async function LibraryWriteOffsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {(rows ?? []).map((r) => {
+              {rows.map((r) => {
                 const copy = one(r.copy);
                 const isReversal = !!r.reversal_of;
                 return (
@@ -84,7 +92,7 @@ export default async function LibraryWriteOffsPage() {
                   </TableRow>
                 );
               })}
-              {(rows ?? []).length === 0 && (
+              {rows.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={9} className="py-3 text-muted-foreground">
                     Nothing has been written off.
@@ -95,7 +103,7 @@ export default async function LibraryWriteOffsPage() {
           </Table>
         </CardContent>
       </Card>
-      <LatestOnlyNote shown={(rows ?? []).length} limit={200} what="write-offs" />
+      <Pager window={window} what="write-offs" hrefFor={(p) => listHref('/library/write-offs', sp, { page: p > 1 ? String(p) : undefined })} />
     </div>
   );
 }

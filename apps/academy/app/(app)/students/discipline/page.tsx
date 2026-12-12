@@ -6,7 +6,9 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AutoSubmit } from '@/components/ui/auto-submit';
-import { LatestOnlyNote } from '@/components/ui/latest-only-note';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref } from '@/lib/list-controls';
+import { readPage } from '@/lib/supabase/read-page';
 
 export const metadata = { title: 'Discipline register' };
 
@@ -16,18 +18,24 @@ const CATEGORIES = { behaviour: 'Behaviour', bullying: 'Bullying', attendance: '
 const SEVERITY = { minor: 'success', moderate: 'warning', serious: 'destructive' } as const;
 const one = <T,>(v: T | T[] | null | undefined) => (Array.isArray(v) ? v[0] : v) ?? null;
 
-export default async function DisciplineRegisterPage({ searchParams }: { searchParams: Promise<{ severity?: string; category?: string; q?: string }> }) {
+export default async function DisciplineRegisterPage({ searchParams }: { searchParams: Promise<{ severity?: string; category?: string; q?: string; page?: string }> }) {
   const f = await searchParams;
   const supabase = await supabaseServer();
-  let query = supabase
-    .from('student_incident')
-    .select('id, occurred_on, category, severity, description, action_taken, parent_informed, student:student_id!inner(id, name_en, gr_number)')
-    .order('occurred_on', { ascending: false })
-    .limit(300);
-  if (f.severity && f.severity in SEVERITY) query = query.eq('severity', f.severity);
-  if (f.category && f.category in CATEGORIES) query = query.eq('category', f.category);
-  if (f.q?.trim()) query = query.ilike('student.name_en', `%${f.q.trim().replace(/[\\%_]/g, (c) => `\\${c}`)}%`);
-  const { data: incidents, error } = await query;
+  const {
+    rows: incidents,
+    window,
+    error,
+  } = await readPage((from, to) => {
+    let query = supabase
+      .from('student_incident')
+      .select('id, occurred_on, category, severity, description, action_taken, parent_informed, student:student_id!inner(id, name_en, gr_number)', { count: 'exact' })
+      .order('occurred_on', { ascending: false })
+      .order('id');
+    if (f.severity && f.severity in SEVERITY) query = query.eq('severity', f.severity);
+    if (f.category && f.category in CATEGORIES) query = query.eq('category', f.category);
+    if (f.q?.trim()) query = query.ilike('student.name_en', `%${f.q.trim().replace(/[\\%_]/g, (c) => `\\${c}`)}%`);
+    return query.range(from, to);
+  }, f.page);
   const select = 'h-9 rounded-md border bg-background px-2';
 
   return (
@@ -68,13 +76,13 @@ export default async function DisciplineRegisterPage({ searchParams }: { searchP
           </Link>
         )}
         <p className="w-full text-muted-foreground">
-          There are <span className="tabular font-medium text-foreground">{incidents?.length ?? 0}</span> incidents.
+          There are <span className="tabular font-medium text-foreground">{window.total.toLocaleString('en-PK')}</span> incidents.
         </p>
         <AutoSubmit />
       </form>
       {error ? (
         <p className="text-sm text-destructive">Could not load incidents. Try again.</p>
-      ) : (incidents ?? []).length === 0 ? (
+      ) : incidents.length === 0 ? (
         <p className="text-sm text-muted-foreground">No disciplinary incidents recorded.</p>
       ) : (
         <Table>
@@ -91,11 +99,11 @@ export default async function DisciplineRegisterPage({ searchParams }: { searchP
             </TableRow>
           </TableHeader>
           <TableBody>
-            {(incidents ?? []).map((r, i) => {
+            {incidents.map((r, i) => {
               const s = one(r.student);
               return (
                 <TableRow key={r.id} data-testid="incident-row">
-                  <TableCell className="tabular text-muted-foreground">{i + 1}</TableCell>
+                  <TableCell className="tabular text-muted-foreground">{window.first + i}</TableCell>
                   <TableCell className="whitespace-nowrap">{formatDatePk(r.occurred_on)}</TableCell>
                   <TableCell>
                     {s && (
@@ -117,7 +125,7 @@ export default async function DisciplineRegisterPage({ searchParams }: { searchP
           </TableBody>
         </Table>
       )}
-      <LatestOnlyNote shown={(incidents ?? []).length} limit={300} what="incidents" />
+      <Pager window={window} what="incidents" hrefFor={(p) => listHref('/students/discipline', f, { page: p > 1 ? String(p) : undefined })} />
     </div>
   );
 }

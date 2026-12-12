@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState, useTransition, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -46,9 +46,24 @@ const noteSchema = z.object({
 });
 type NoteValues = z.infer<typeof noteSchema>;
 
-export function RemarksDesk({ students, notes, settings, canApprove }: { students: StudentOption[]; notes: Note[]; settings: Setting[]; canApprove: boolean }) {
-  const toCheck = notes.filter((n) => n.status === 'pending');
-  const mine = notes.filter((n) => n.mine);
+/** `notes` is one page of every note; `toCheck` and `mine` are complete. */
+export function RemarksDesk({
+  students,
+  notes,
+  toCheck,
+  mine,
+  settings,
+  canApprove,
+  pager,
+}: {
+  students: StudentOption[];
+  notes: Note[];
+  toCheck: Note[];
+  mine: Note[];
+  settings: Setting[];
+  canApprove: boolean;
+  pager?: ReactNode;
+}) {
   const tabs = canApprove
     ? ([['check', `To check (${toCheck.length})`], ['all', 'All notes'], ['write', 'Write a note'], ['settings', 'Settings']] as const)
     : ([['write', 'Write a note'], ['mine', `My notes (${mine.length})`]] as const);
@@ -74,7 +89,12 @@ export function RemarksDesk({ students, notes, settings, canApprove }: { student
       {tab === 'write' && <WriteNote students={students} approvalOn={approvalOn} onDone={() => setTab(canApprove ? 'all' : 'mine')} />}
       {tab === 'mine' && <NoteList notes={mine} empty="You have not written any notes yet." showAuthor={false} />}
       {tab === 'check' && <CheckQueue notes={toCheck} />}
-      {tab === 'all' && <NoteList notes={notes} empty="No notes have been written yet." showAuthor />}
+      {tab === 'all' && (
+        <>
+          <NoteList notes={notes} empty="No notes have been written yet." showAuthor />
+          {pager}
+        </>
+      )}
       {tab === 'settings' && <Settings settings={settings} />}
     </div>
   );

@@ -6,19 +6,20 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { FineActions } from './fine-actions';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref } from '@/lib/list-controls';
+import { readPage } from '@/lib/supabase/read-page';
 
 export const metadata = { title: 'Library fines' };
 
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 
-/** How many of the newest fine rows are looked at to decide which loans the register lists. */
-const RECENT_FINE_ROWS = 1000;
-
-export default async function LibraryFinesPage() {
+export default async function LibraryFinesPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const sp = await searchParams;
   const { supabase, role } = await libraryViewer();
   const canSettle = role !== null && ['accountant', 'principal', 'owner', 'super_admin'].includes(role);
 
-  const [{ data: outstanding }, { data: latest }] = await Promise.all([
+  const [{ data: outstanding }, { rows: loans, window }] = await Promise.all([
     // Everyone who owes, in full: this is the list fines are collected from.
     allRows((from, to) =>
       supabase
@@ -29,21 +30,19 @@ export default async function LibraryFinesPage() {
         .order('borrower_id')
         .range(from, to),
     ),
-    supabase.from('library_fine').select('loan_id').order('accrual_date', { ascending: false }).order('id').limit(RECENT_FINE_ROWS),
+    // The register by loan: one page of the loans that were ever fined, latest due date first, each
+    // with every one of its fine rows (one per late day, capped per loan).
+    readPage(
+      (from, to) =>
+        supabase
+          .from('library_loan')
+          .select('id, due_on, copy:copy_id(title:title_id(title)), fines:library_fine!inner(amount, status)', { count: 'exact' })
+          .order('due_on', { ascending: false })
+          .order('id')
+          .range(from, to),
+      sp.page,
+    ),
   ]);
-  // The register by loan lists the loans fined most recently, each with every one of its fine rows.
-  // It used to add up the latest 1,000 fine rows whatever loan they belonged to, and a fine is one
-  // row per late day, so a loan could show fewer days and a smaller total than it really had.
-  const recentLoanIds = [...new Set((latest ?? []).map((f) => f.loan_id))];
-  const { data: fines } = await allRowsFor(recentLoanIds, (ids, from, to) =>
-    supabase
-      .from('library_fine')
-      .select('loan_id, amount, status, accrual_date, loan:loan_id(due_on, returned_at, copy:copy_id(title:title_id(title)))')
-      .in('loan_id', ids)
-      .order('accrual_date', { ascending: false })
-      .order('id')
-      .range(from, to),
-  );
 
   const ids = (outstanding ?? []).map((o) => o.borrower_id!);
   const [{ data: students }, { data: staff }] = await Promise.all([
@@ -53,14 +52,15 @@ export default async function LibraryFinesPage() {
   const names = new Map<string, string>([...(students ?? []).map((s) => [s.id, `${s.name_en} (GR ${s.gr_number})`] as const), ...(staff ?? []).map((s) => [s.user_id, s.full_name] as const)]);
 
   const perLoan = new Map<string, { title: string; dueOn: string; total: number; outstanding: number; days: number }>();
-  for (const f of fines ?? []) {
-    const loan = one(f.loan);
-    const title = loan ? one(one(loan.copy)?.title ?? null)?.title : '';
-    const cur = perLoan.get(f.loan_id) ?? { title: title ?? '', dueOn: loan?.due_on ?? '', total: 0, outstanding: 0, days: 0 };
-    cur.total += f.amount;
-    cur.days += 1;
-    if (f.status === 'outstanding') cur.outstanding += f.amount;
-    perLoan.set(f.loan_id, cur);
+  for (const loan of loans) {
+    const fines = loan.fines ?? [];
+    perLoan.set(loan.id, {
+      title: one(one(loan.copy)?.title ?? null)?.title ?? '',
+      dueOn: loan.due_on,
+      total: fines.reduce((t, f) => t + f.amount, 0),
+      outstanding: fines.reduce((t, f) => t + (f.status === 'outstanding' ? f.amount : 0), 0),
+      days: fines.length,
+    });
   }
 
   return (
@@ -138,11 +138,9 @@ export default async function LibraryFinesPage() {
               ))}
             </TableBody>
           </Table>
-          {(latest ?? []).length >= RECENT_FINE_ROWS && (
-            <p className="mt-2 text-sm text-muted-foreground" data-testid="latest-only-note">
-              Showing the loans fined most recently. Older loans are kept but not listed here.
-            </p>
-          )}
+          <div className="mt-3">
+            <Pager window={window} what="fined loans, latest due date first" hrefFor={(p) => listHref('/library/fines', sp, { page: p > 1 ? String(p) : undefined })} />
+          </div>
         </CardContent>
       </Card>
     </div>

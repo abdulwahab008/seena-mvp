@@ -102,6 +102,11 @@ test.describe('UX-07: the challan list', () => {
     await expect(allRows).toHaveCount(3);
     await expect(page).toHaveURL(/page=2/);
 
+    // A page number past the end, from an old link, shows the last page rather than an empty one.
+    await page.goto('/fees/challans?page=7');
+    await expect(range).toHaveText('Showing 51–53 of 53 challans · page 2 of 2');
+    await expect(allRows).toHaveCount(3);
+
     // Sorting by amount starts again from page one, largest first; a second click turns it round.
     await page.getByTestId('sort-net').click();
     await expect(page).toHaveURL(/sort=-net/);

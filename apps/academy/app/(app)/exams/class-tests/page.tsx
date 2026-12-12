@@ -10,25 +10,31 @@ import { NewTestForm } from './new-test-form';
 import { CLASS_TEST_ROLES } from './schemas';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 import { frameActor } from '@/lib/frame';
-import { LatestOnlyNote } from '@/components/ui/latest-only-note';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref } from '@/lib/list-controls';
+import { readPage } from '@/lib/supabase/read-page';
 
 export const metadata = { title: 'Class tests' };
 
 export const dynamic = 'force-dynamic';
 
-export default async function ClassTestsPage({ searchParams }: { searchParams: Promise<{ section?: string }> }) {
+export default async function ClassTestsPage({ searchParams }: { searchParams: Promise<{ section?: string; page?: string }> }) {
   const actor = await frameActor();
   if (!actor || !CLASS_TEST_ROLES.includes(actor.role)) notFound();
-  const { section } = await searchParams;
+  const sp = await searchParams;
+  const { section } = sp;
   const supabase = await supabaseServer();
-  let query = supabase
-    .from('class_test')
-    .select('id, title, test_date, total_marks, results_sent_at, subject:subject_id(name_en), section:section_id(name, class_level:class_level_id(name_en)), class_test_mark(marks, absent)')
-    .order('test_date', { ascending: false })
-    .limit(200);
-  if (section) query = query.eq('section_id', section);
-  const [{ data: tests, error }, { data: sectionRows }, { data: subjects }] = await Promise.all([
-    query,
+  const readRows = (start: number, end: number) => {
+    let query = supabase
+      .from('class_test')
+      .select('id, title, test_date, total_marks, results_sent_at, subject:subject_id(name_en), section:section_id(name, class_level:class_level_id(name_en)), class_test_mark(marks, absent)', { count: 'exact' })
+      .order('test_date', { ascending: false })
+      .order('id');
+    if (section) query = query.eq('section_id', section);
+    return query.range(start, end);
+  };
+  const [{ rows: tests, window, error }, { data: sectionRows }, { data: subjects }] = await Promise.all([
+    readPage(readRows, sp.page),
     supabase.from('class_section').select('id, name, class_level:class_level_id(name_en, ordinal)').eq('is_active', true),
     supabase.from('subject').select('id, name_en').order('name_en'),
   ]);
@@ -66,7 +72,7 @@ export default async function ClassTestsPage({ searchParams }: { searchParams: P
       </form>
       {error ? (
         <p className="text-sm text-destructive">Could not load tests. Try again.</p>
-      ) : (tests ?? []).length === 0 ? (
+      ) : tests.length === 0 ? (
         <p className="text-sm text-muted-foreground">No class tests yet.</p>
       ) : (
         <Table>
@@ -84,13 +90,13 @@ export default async function ClassTestsPage({ searchParams }: { searchParams: P
             </TableRow>
           </TableHeader>
           <TableBody>
-            {(tests ?? []).map((t, i) => {
+            {tests.map((t, i) => {
               const sec = one(t.section);
               const marked = (t.class_test_mark ?? []).filter((m) => !m.absent && m.marks !== null);
               const avg = marked.length ? marked.reduce((s, m) => s + Number(m.marks), 0) / marked.length : null;
               return (
                 <TableRow key={t.id} data-testid="class-test-row">
-                  <TableCell className="tabular text-muted-foreground">{i + 1}</TableCell>
+                  <TableCell className="tabular text-muted-foreground">{window.first + i}</TableCell>
                   <TableCell>{`${one(sec?.class_level)?.name_en ?? ''} ${sec?.name ?? ''}`.trim()}</TableCell>
                   <TableCell>{one(t.subject)?.name_en ?? ''}</TableCell>
                   <TableCell>
@@ -109,7 +115,7 @@ export default async function ClassTestsPage({ searchParams }: { searchParams: P
           </TableBody>
         </Table>
       )}
-      <LatestOnlyNote shown={(tests ?? []).length} limit={200} what="class tests" />
+      <Pager window={window} what="class tests" hrefFor={(p) => listHref('/exams/class-tests', sp, { page: p > 1 ? String(p) : undefined })} />
     </div>
   );
 }

@@ -12,7 +12,9 @@ import { Stat } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DatePicker } from '@/components/ui/date-picker';
 import { AutoSubmit } from '@/components/ui/auto-submit';
-import { LatestOnlyNote } from '@/components/ui/latest-only-note';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref } from '@/lib/list-controls';
+import { readPage } from '@/lib/supabase/read-page';
 
 export const metadata = { title: 'Library reports' };
 
@@ -23,7 +25,7 @@ const REPORTS = { circulation: 'Circulation register', overdue: 'Overdue report'
 type Report = keyof typeof REPORTS;
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 
-export default async function LibraryReportsPage({ searchParams }: { searchParams: Promise<{ report?: string; from?: string; to?: string }> }) {
+export default async function LibraryReportsPage({ searchParams }: { searchParams: Promise<{ report?: string; from?: string; to?: string; page?: string }> }) {
   const f = await searchParams;
   const report: Report = f.report && f.report in REPORTS ? (f.report as Report) : 'circulation';
   const today = todayPk();
@@ -32,18 +34,20 @@ export default async function LibraryReportsPage({ searchParams }: { searchParam
   const supabase = await supabaseServer();
 
   const loanSelect = 'id, borrower_id, borrower_role, issued_at, due_on, returned_at, fine_amount, copy:copy_id(accession_no, title:title_id(title))';
-  const [{ data: loans }, { data: fines }] = await Promise.all([
+  // The loan reports are paged, 200 rows to a page since they are printed.
+  const readLoans = (start: number, end: number) =>
     report === 'circulation'
-      ? supabase.from('library_loan').select(loanSelect).gte('issued_at', `${from}T00:00:00+05:00`).lte('issued_at', `${to}T23:59:59+05:00`).order('issued_at', { ascending: false }).limit(500)
-      : report === 'overdue'
-        ? supabase.from('library_loan').select(loanSelect).is('returned_at', null).lt('due_on', today).order('due_on').limit(500)
-        : Promise.resolve({ data: [] }),
+      ? supabase.from('library_loan').select(loanSelect, { count: 'exact' }).gte('issued_at', `${from}T00:00:00+05:00`).lte('issued_at', `${to}T23:59:59+05:00`).order('issued_at', { ascending: false }).order('id').range(start, end)
+      : supabase.from('library_loan').select(loanSelect, { count: 'exact' }).is('returned_at', null).lt('due_on', today).order('due_on').order('id').range(start, end);
+  const [loanPage, { data: fines }] = await Promise.all([
+    report === 'fines' ? null : readPage(readLoans, f.page, 200),
     // Every fine, a page at a time: the totals per borrower below are added up from these rows.
     report === 'fines'
       ? allRows((first, last) => supabase.from('library_fine').select('borrower_id, amount, status').order('id').range(first, last))
       : Promise.resolve({ data: [] }),
   ]);
-  const ids = [...new Set([...(loans ?? []).map((l) => l.borrower_id), ...(fines ?? []).map((x) => x.borrower_id)])];
+  const loans = loanPage?.rows ?? [];
+  const ids = [...new Set([...loans.map((l) => l.borrower_id), ...(fines ?? []).map((x) => x.borrower_id)])];
   const [{ data: students }, { data: staff }, { data: owed }] = await Promise.all([
     allRowsFor(ids, (batch, first, last) => supabase.from('student').select('id, name_en').in('id', batch).order('id').range(first, last)),
     allRowsFor(ids, (batch, first, last) => supabase.from('app_user').select('user_id, full_name').in('user_id', batch).order('user_id').range(first, last)),
@@ -102,7 +106,7 @@ export default async function LibraryReportsPage({ searchParams }: { searchParam
             </Button>
             <AutoSubmit />
           </form>
-          {(loans ?? []).length === 0 ? (
+          {loans.length === 0 ? (
             <p className="text-sm text-muted-foreground">No books were issued in this period.</p>
           ) : (
             <Table>
@@ -119,7 +123,7 @@ export default async function LibraryReportsPage({ searchParams }: { searchParam
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {(loans ?? []).map((l) => {
+                {loans.map((l) => {
                   const t = title(l);
                   const late = l.returned_at ? l.returned_at.slice(0, 10) > l.due_on : l.due_on < today;
                   return (
@@ -146,7 +150,7 @@ export default async function LibraryReportsPage({ searchParams }: { searchParam
       )}
 
       {report === 'overdue' &&
-        ((loans ?? []).length === 0 ? (
+        (loans.length === 0 ? (
           <p className="text-sm text-muted-foreground">No book is overdue.</p>
         ) : (
           <Table>
@@ -161,7 +165,7 @@ export default async function LibraryReportsPage({ searchParams }: { searchParam
               </TableRow>
             </TableHeader>
             <TableBody>
-              {(loans ?? []).map((l) => {
+              {loans.map((l) => {
                 const t = title(l);
                 return (
                   <TableRow key={l.id} data-testid="overdue-row">
@@ -211,7 +215,11 @@ export default async function LibraryReportsPage({ searchParams }: { searchParam
           )}
         </>
       )}
-      <LatestOnlyNote shown={(loans ?? []).length} limit={500} what={report === 'overdue' ? 'overdue loans, longest overdue first' : 'loans in these dates'} first={report === 'overdue'} hint={report === 'overdue' ? 'The others are kept but not listed here.' : 'Choose a shorter span of dates to see the others.'} />
+      {loanPage && (
+        <div className="print:hidden">
+          <Pager window={loanPage.window} what={report === 'overdue' ? 'overdue loans, longest overdue first' : 'loans'} hrefFor={(p) => listHref('/library/reports', f, { page: p > 1 ? String(p) : undefined })} />
+        </div>
+      )}
     </div>
   );
 }

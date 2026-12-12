@@ -10,7 +10,8 @@ import { PromiseButton, WriteOffButton } from '../commitments/commitment-forms';
 import { formatDateTimePk } from '@/lib/dates';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 import { Pager, SortLink } from '@/components/ui/list-controls';
-import { ariaSort, listHref, pageWindow, parseSort, sortParam } from '@/lib/list-controls';
+import { ariaSort, listHref, parseSort, sortParam } from '@/lib/list-controls';
+import { readPage } from '@/lib/supabase/read-page';
 
 export const metadata = { title: 'Fee defaulters' };
 
@@ -31,21 +32,26 @@ export default async function DefaultersPage({ searchParams }: { searchParams: P
   const sort = parseSort(sp.sort, ['days', 'outstanding', 'student', 'gr', 'due'], DEFAULT_SORT);
   const supabase = await supabaseServer();
 
-  let q = supabase
-    .from('v_fee_defaulter')
-    .select('enrolment_id, gr_number, student_name, guardian_phone, outstanding_paisa, oldest_due_date, days_overdue, bucket, has_active_concession, refreshed_at, class_id', { count: 'exact' })
-    .order(SORT_COLUMNS[sort.key], { ascending: sort.dir === 'asc' })
-    // The enrolment breaks ties, so rows keep their places from one page to the next.
-    .order('enrolment_id')
-    .range(offset, offset + PAGE - 1);
-  if (bucket) q = q.eq('bucket', bucket);
-  if (sp.class) q = q.eq('class_id', sp.class);
-  if (!includeHardship) q = q.eq('has_active_concession', false);
+  const readDefaulters = (from: number, to: number) => {
+    let q = supabase
+      .from('v_fee_defaulter')
+      .select('enrolment_id, gr_number, student_name, guardian_phone, outstanding_paisa, oldest_due_date, days_overdue, bucket, has_active_concession, refreshed_at, class_id', { count: 'exact' });
+    if (bucket) q = q.eq('bucket', bucket);
+    if (sp.class) q = q.eq('class_id', sp.class);
+    if (!includeHardship) q = q.eq('has_active_concession', false);
+    return (
+      q
+        .order(SORT_COLUMNS[sort.key], { ascending: sort.dir === 'asc' })
+        // The enrolment breaks ties, so rows keep their places from one page to the next.
+        .order('enrolment_id')
+        .range(from, to)
+    );
+  };
 
   const { data: verified } = await supabase.auth.getClaims();
   const canWriteOff = ['super_admin', 'owner', 'principal'].includes(String(verified?.claims.app_role));
-  const [{ data: rows, count }, { data: totals }, { data: classes }] = await Promise.all([
-    q,
+  const [{ rows, window: pager }, { data: totals }, { data: classes }] = await Promise.all([
+    readPage(readDefaulters, Math.floor(offset / PAGE) + 1, PAGE),
     supabase.rpc('fn_defaulter_bucket_totals', { p_include_hardship: includeHardship }),
     supabase.from('class_level').select('id, name_en').order('ordinal'),
   ]);
@@ -54,7 +60,6 @@ export default async function DefaultersPage({ searchParams }: { searchParams: P
   const refreshed = rows?.[0]?.refreshed_at ?? null;
   const current = { bucket, class: sp.class, hardship: includeHardship ? 'show' : undefined, sort: sp.sort ? sortParam(sort) : undefined };
   const qs = (extra: Record<string, string | undefined>) => listHref('', current, extra).replace(/^\?/, '');
-  const pager = pageWindow(count ?? 0, PAGE, Math.floor(offset / PAGE) + 1);
   const pageHref = (p: number) => listHref('/fees/defaulters', current, { offset: p > 1 ? String((p - 1) * PAGE) : undefined });
   // A new order starts again from the first page.
   const sortHref = (order: string) => listHref('/fees/defaulters', current, { sort: order === sortParam(DEFAULT_SORT) ? undefined : order, offset: undefined });
@@ -173,7 +178,7 @@ export default async function DefaultersPage({ searchParams }: { searchParams: P
         </div>
       )}
 
-      <Pager window={pager} hrefFor={pageHref} what={count === 1 ? 'student' : 'students'} />
+      <Pager window={pager} hrefFor={pageHref} what={pager.total === 1 ? 'student' : 'students'} />
 
       <ExportDefaultersButton classId={sp.class || undefined} bucket={bucket} hideHardship={!includeHardship} />
     </div>

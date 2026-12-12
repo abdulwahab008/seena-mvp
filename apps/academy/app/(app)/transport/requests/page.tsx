@@ -9,7 +9,9 @@ import { DecideButtons } from '@/components/decide-buttons';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { decideTransportRequest } from './actions';
 import { frameActor } from '@/lib/frame';
-import { LatestOnlyNote } from '@/components/ui/latest-only-note';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref } from '@/lib/list-controls';
+import { readPage } from '@/lib/supabase/read-page';
 
 export const metadata = { title: 'Transport requests' };
 
@@ -19,18 +21,29 @@ const ROLES = ['owner', 'super_admin', 'principal', 'vice_principal', 'transport
 const KIND = { start: 'Start bus', stop: 'Stop bus', change_route: 'Change route', change_stop: 'Change stop' } as const;
 const STATUS_TONE = { pending: 'warning', approved: 'success', rejected: 'destructive' } as const;
 
-export default async function TransportRequestsPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+export default async function TransportRequestsPage({ searchParams }: { searchParams: Promise<{ status?: string; page?: string }> }) {
   const actor = await frameActor();
   if (!actor || !ROLES.includes(actor.role)) notFound();
-  const { status: raw } = await searchParams;
+  const sp = await searchParams;
+  const raw = sp.status;
   const status = raw && raw in STATUS_TONE ? (raw as keyof typeof STATUS_TONE) : 'pending';
   const supabase = await supabaseServer();
-  const { data: requests, error } = await supabase
-    .from('transport_request')
-    .select('id, kind, note, status, decision_note, created_at, route:route_id(code, name), student:student_id(id, name_en, gr_number)')
-    .eq('status', status)
-    .order('created_at', { ascending: status === 'pending' })
-    .limit(200);
+  // Waiting requests oldest first, so the longest-waiting is decided first; the rest newest first.
+  const {
+    rows: requests,
+    window,
+    error,
+  } = await readPage(
+    (from, to) =>
+      supabase
+        .from('transport_request')
+        .select('id, kind, note, status, decision_note, created_at, route:route_id(code, name), student:student_id(id, name_en, gr_number)', { count: 'exact' })
+        .eq('status', status)
+        .order('created_at', { ascending: status === 'pending' })
+        .order('id')
+        .range(from, to),
+    sp.page,
+  );
 
   return (
     <div className="space-y-6">
@@ -54,7 +67,7 @@ export default async function TransportRequestsPage({ searchParams }: { searchPa
       </nav>
       {error ? (
         <p className="text-sm text-destructive">Could not load requests. Try again.</p>
-      ) : (requests ?? []).length === 0 ? (
+      ) : requests.length === 0 ? (
         <p className="text-sm text-muted-foreground">No {status} requests.</p>
       ) : (
         <Table>
@@ -70,12 +83,12 @@ export default async function TransportRequestsPage({ searchParams }: { searchPa
             </TableRow>
           </TableHeader>
           <TableBody>
-            {(requests ?? []).map((r, i) => {
+            {requests.map((r, i) => {
               const s = one(r.student);
               const route = one(r.route);
               return (
                 <TableRow key={r.id} data-testid="transport-request-row">
-                  <TableCell className="tabular text-muted-foreground">{i + 1}</TableCell>
+                  <TableCell className="tabular text-muted-foreground">{window.first + i}</TableCell>
                   <TableCell>
                     {s && (
                       <Link href={`/students/${s.id}`} className="font-medium hover:underline">
@@ -102,7 +115,7 @@ export default async function TransportRequestsPage({ searchParams }: { searchPa
           </TableBody>
         </Table>
       )}
-      <LatestOnlyNote shown={(requests ?? []).length} limit={200} what={`${status} requests`} first={status === 'pending'} hint={status === 'pending' ? 'The rest appear here as these are decided.' : undefined} />
+      <Pager window={window} what={`${status} requests`} hrefFor={(p) => listHref('/transport/requests', sp, { page: p > 1 ? String(p) : undefined })} />
     </div>
   );
 }

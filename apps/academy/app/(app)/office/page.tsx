@@ -10,23 +10,30 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 import { frameActor } from '@/lib/frame';
-import { LatestOnlyNote } from '@/components/ui/latest-only-note';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref } from '@/lib/list-controls';
+import { readPage } from '@/lib/supabase/read-page';
 
 export const metadata = { title: 'Tasks and contacts' };
 
 export const dynamic = 'force-dynamic';
 
-export default async function OfficePage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+// Two lists, each with its own page in the address: ?tpage= for tasks, ?cpage= for contacts.
+export default async function OfficePage({ searchParams }: { searchParams: Promise<{ q?: string; tpage?: string; cpage?: string }> }) {
   const actor = await frameActor();
   if (!actor || ['parent', 'student'].includes(actor.role)) notFound();
-  const q = ((await searchParams).q ?? '').trim();
+  const sp = await searchParams;
+  const q = (sp.q ?? '').trim();
   const supabase = await supabaseServer();
-  let contacts = supabase.from('office_contact').select('id, name, organisation, category, phone, email').order('name').limit(200);
-  if (q) contacts = contacts.or(`name.ilike.%${q.replace(/[%,()]/g, '')}%,organisation.ilike.%${q.replace(/[%,()]/g, '')}%`);
-  const [{ data: tasks }, { data: staff }, { data: contactRows }] = await Promise.all([
-    supabase.from('team_task').select('id, title, due_on, assigned_to, created_by').is('done_at', null).order('due_on', { ascending: true, nullsFirst: false }).limit(200),
+  const readContacts = (from: number, to: number) => {
+    let contacts = supabase.from('office_contact').select('id, name, organisation, category, phone, email', { count: 'exact' }).order('name').order('id');
+    if (q) contacts = contacts.or(`name.ilike.%${q.replace(/[%,()]/g, '')}%,organisation.ilike.%${q.replace(/[%,()]/g, '')}%`);
+    return contacts.range(from, to);
+  };
+  const [{ rows: tasks, window: taskWindow }, { data: staff }, { rows: contactRows, window: contactWindow }] = await Promise.all([
+    readPage((from, to) => supabase.from('team_task').select('id, title, due_on, assigned_to, created_by', { count: 'exact' }).is('done_at', null).order('due_on', { ascending: true, nullsFirst: false }).order('id').range(from, to), sp.tpage),
     supabase.from('app_user').select('user_id, full_name').not('app_role', 'in', '(parent,student)').order('full_name'),
-    contacts,
+    readPage(readContacts, sp.cpage),
   ]);
   const names = new Map((staff ?? []).map((s) => [s.user_id, s.full_name]));
   const today = todayPk();
@@ -41,11 +48,11 @@ export default async function OfficePage({ searchParams }: { searchParams: Promi
           </CardHeader>
           <CardContent className="space-y-4">
             <TaskForm staff={(staff ?? []).map((s) => ({ id: s.user_id, name: s.full_name }))} />
-            {(tasks ?? []).length === 0 ? (
+            {tasks.length === 0 ? (
               <p className="border-t pt-4 text-sm text-muted-foreground">Nothing to do.</p>
             ) : (
               <ul className="space-y-2 border-t pt-4">
-                {(tasks ?? []).map((t) => (
+                {tasks.map((t) => (
                   <li key={t.id} className="flex items-center justify-between gap-2 rounded-md border p-2 text-sm" data-testid="team-task">
                     <span>
                       {t.title}
@@ -59,6 +66,7 @@ export default async function OfficePage({ searchParams }: { searchParams: Promi
                 ))}
               </ul>
             )}
+            <Pager window={taskWindow} what="open tasks, soonest due first" hrefFor={(p) => listHref('/office', sp, { tpage: p > 1 ? String(p) : undefined })} />
           </CardContent>
         </Card>
         <Card>
@@ -68,17 +76,18 @@ export default async function OfficePage({ searchParams }: { searchParams: Promi
           <CardContent className="space-y-4">
             <ContactForm />
             <form method="get" className="flex gap-2 border-t pt-4">
+              {sp.tpage && <input type="hidden" name="tpage" value={sp.tpage} />}
               <Input name="q" defaultValue={q} placeholder="Search name or organisation" aria-label="Search contacts" className="flex-1" />
               <Button type="submit" variant="outline">
                 Search
               </Button>
               <AutoSubmit />
             </form>
-            {(contactRows ?? []).length === 0 ? (
+            {contactRows.length === 0 ? (
               <p className="text-sm text-muted-foreground">{q ? 'No contact matches.' : 'No contacts yet.'}</p>
             ) : (
               <ul className="divide-y text-sm">
-                {(contactRows ?? []).map((c) => (
+                {contactRows.map((c) => (
                   <li key={c.id} className="py-2" data-testid="office-contact">
                     <span className="font-medium">{c.name}</span>
                     {c.organisation ? ` · ${c.organisation}` : ''}
@@ -91,11 +100,10 @@ export default async function OfficePage({ searchParams }: { searchParams: Promi
                 ))}
               </ul>
             )}
+            <Pager window={contactWindow} what="contacts" hrefFor={(p) => listHref('/office', sp, { cpage: p > 1 ? String(p) : undefined })} />
           </CardContent>
         </Card>
       </div>
-      <LatestOnlyNote shown={(tasks ?? []).length} limit={200} what="open tasks, soonest due first" first hint="The rest appear here as these are done." />
-      <LatestOnlyNote shown={(contactRows ?? []).length} limit={200} what="contacts by name" first />
     </>
   );
 }

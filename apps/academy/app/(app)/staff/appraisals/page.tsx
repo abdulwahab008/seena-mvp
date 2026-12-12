@@ -8,7 +8,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { formatDatePk } from '@/lib/dates';
 import { CreateCycleForm } from './appraisal-forms';
 import { frameActor } from '@/lib/frame';
-import { LatestOnlyNote } from '@/components/ui/latest-only-note';
+import { allRows } from '@/lib/supabase/all-rows';
 
 export const metadata = { title: 'Staff appraisals' };
 
@@ -28,14 +28,19 @@ export default async function AppraisalsPage() {
   const canManage = isHrWriter(actor?.role);
   const canSeeCycles = canManage || actor?.role === 'principal';
 
-  const [{ data: cycles }, { data: sessions }, { data: rows }] = await Promise.all([
+  // Each box is read in full: your own appraisals, the ones you rate, and every appraisal's cycle and
+  // status for the per-cycle counts.
+  const uid = actor?.userId ?? '';
+  const columns = 'id, status, total_score, rater_id, cycle_id, staff:staff_id!inner(full_name, user_id)';
+  const [{ data: cycles }, { data: sessions }, { data: mine }, { data: rated }, { data: rows }] = await Promise.all([
     canSeeCycles ? supabase.from('appraisal_cycle').select('id, name, opens_on, closes_on, status, min_service_days').order('closes_on', { ascending: false }) : Promise.resolve({ data: [] as { id: string; name: string; opens_on: string; closes_on: string; status: string; min_service_days: number }[] }),
     canManage ? supabase.from('academic_session').select('id, name, campus:campus_id(name)').order('name', { ascending: false }) : Promise.resolve({ data: [] as { id: string; name: string }[] }),
-    supabase.from('appraisal').select('id, status, total_score, rater_id, cycle_id, staff:staff_id(full_name, user_id)').order('created_at', { ascending: false }).limit(300),
+    allRows((from, to) => supabase.from('appraisal').select(columns).eq('staff.user_id', uid).order('created_at', { ascending: false }).order('id').range(from, to)),
+    allRows((from, to) => supabase.from('appraisal').select(columns).eq('rater_id', uid).order('created_at', { ascending: false }).order('id').range(from, to)),
+    canSeeCycles ? allRows((from, to) => supabase.from('appraisal').select('id, cycle_id, status').order('id').range(from, to)) : Promise.resolve({ data: [] as { id: string; cycle_id: string; status: string }[] }),
   ]);
 
-  const mine = (rows ?? []).filter((r) => one(r.staff)?.user_id === actor?.userId);
-  const toRate = (rows ?? []).filter((r) => r.rater_id === actor?.userId && one(r.staff)?.user_id !== actor?.userId);
+  const toRate = rated.filter((r) => one(r.staff)?.user_id !== uid);
   const cycleName = new Map((cycles ?? []).map((c) => [c.id, c.name]));
 
   const list = (r: { id: string; status: string }, label: string, href: string, testId?: string, linkTestId?: string) => (
@@ -96,7 +101,7 @@ export default async function AppraisalsPage() {
                 </TableHeader>
                 <TableBody>
                   {(cycles ?? []).map((c) => {
-                    const inCycle = (rows ?? []).filter((r) => r.cycle_id === c.id);
+                    const inCycle = rows.filter((r) => r.cycle_id === c.id);
                     const done = inCycle.filter((r) => r.status === 'final').length;
                     return (
                       <TableRow key={c.id} data-testid="cycle-row">
@@ -132,7 +137,6 @@ export default async function AppraisalsPage() {
           </section>
         )}
       </div>
-      <LatestOnlyNote shown={(rows ?? []).length} limit={300} what="appraisals" />
     </>
   );
 }

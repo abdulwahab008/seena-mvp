@@ -7,7 +7,8 @@ import { activeCampusFirst } from '@/lib/campus-context';
 import { canReadGuardianIdentity } from '@/lib/students/guardian-identity';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 import { Pager } from '@/components/ui/list-controls';
-import { listHref, pageWindow, parseSort, sortParam } from '@/lib/list-controls';
+import { listHref, parseSort, sortParam } from '@/lib/list-controls';
+import { readPage } from '@/lib/supabase/read-page';
 import { frameActor, frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Students' };
@@ -32,7 +33,6 @@ const likeEscape = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 export default async function StudentsPage({ searchParams }: { searchParams: Promise<Filters> }) {
   const f = await searchParams;
   const status = f.status ?? 'active';
-  const requestedPage = Math.max(1, Number(f.page) || 1);
   const sort = parseSort(f.sort, ['gr', 'name', 'father'], DEFAULT_SORT);
   const supabase = await supabaseServer();
   const actor = await frameActor();
@@ -42,49 +42,53 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
   const requestedBy: SearchBy = f.by && f.by in SEARCH_BY ? (f.by as SearchBy) : 'name';
   const by: SearchBy = requestedBy === 'cnic' && !canSearchCnic ? 'name' : requestedBy;
 
-  // FR-A15 AC1: an explicit deleted_at filter, not just RLS — an Owner/Super Admin
-  // also matches student_recycle_bin_read (the two SELECT policies are OR'd), so an
-  // unfiltered query would silently readmit soft-deleted students into this roster.
-  let query = supabase
-    .from('student')
-    .select(
-      'id, name_en, father_name_en, gr_number, status, category:student_lookup!student_category_id_fkey(name), enrolment(status, class_level_id, section_id, section:section_id(name), class_level:class_level_id(name_en)), student_guardian(is_primary, guardian_id, guardian(phone_e164, phone_last10))',
-      { count: 'exact' },
-    )
-    .is('deleted_at', null)
-    .eq('enrolment.status', 'active')
-    // After promotion a student has two active enrolments; show and filter by the current one only.
-    .eq('enrolment.is_current', true);
-
-  if (status !== 'all') query = query.eq('status', status as 'active');
-  if (f.gender) query = query.eq('gender', f.gender as 'male');
-  if (f.category) query = query.eq('category_id', f.category);
-  if (f.cls?.startsWith('c:')) query = query.eq('enrolment.class_level_id', f.cls.slice(2)).not('enrolment', 'is', null);
-  if (f.cls?.startsWith('s:')) query = query.eq('enrolment.section_id', f.cls.slice(2)).not('enrolment', 'is', null);
-
   const q = f.q?.trim();
-  if (q) {
-    const digits = q.replace(/\D/g, '');
-    if (by === 'name') query = query.ilike('name_en', `%${likeEscape(q)}%`);
-    if (by === 'father') query = query.ilike('father_name_en', `%${likeEscape(q)}%`);
-    if (by === 'gr') query = query.ilike('gr_number', `%${likeEscape(q)}%`);
-    if (by === 'phone') query = query.eq('student_guardian.guardian.phone_last10', digits.slice(-10)).not('student_guardian.guardian', 'is', null).not('student_guardian', 'is', null);
-    if (by === 'cnic') {
-      // The CNIC column is not readable from here. The database returns the ids of the guardians
-      // with exactly this number, and the list is narrowed to their children.
-      const { data: guardianIds } = await supabase.rpc('guardian_ids_by_cnic', { p_cnic: digits });
-      const ids = guardianIds?.length ? guardianIds : ['00000000-0000-0000-0000-000000000000'];
-      query = query.in('student_guardian.guardian_id', ids).not('student_guardian', 'is', null);
-    }
+  const digits = (q ?? '').replace(/\D/g, '');
+  // The CNIC column is not readable from here. The database returns the ids of the guardians with
+  // exactly this number, and the list is narrowed to their children.
+  let cnicGuardians: string[] = [];
+  if (q && by === 'cnic') {
+    const { data: guardianIds } = await supabase.rpc('guardian_ids_by_cnic', { p_cnic: digits });
+    cnicGuardians = guardianIds?.length ? guardianIds : ['00000000-0000-0000-0000-000000000000'];
   }
 
-  const from = (requestedPage - 1) * PAGE_SIZE;
-  // The GR number breaks ties, so two students with the same name keep their places from one page to the next.
-  let ordered = query.order(SORT_COLUMNS[sort.key], { ascending: sort.dir === 'asc', nullsFirst: false });
-  if (sort.key !== 'gr') ordered = ordered.order('gr_number');
-  const [{ data: campuses }, { data, count }, { data: sections }, { data: categories }] = await Promise.all([
+  const readStudents = (from: number, to: number) => {
+    // FR-A15 AC1: an explicit deleted_at filter, not just RLS — an Owner/Super Admin
+    // also matches student_recycle_bin_read (the two SELECT policies are OR'd), so an
+    // unfiltered query would silently readmit soft-deleted students into this roster.
+    let query = supabase
+      .from('student')
+      .select(
+        'id, name_en, father_name_en, gr_number, status, category:student_lookup!student_category_id_fkey(name), enrolment(status, class_level_id, section_id, section:section_id(name), class_level:class_level_id(name_en)), student_guardian(is_primary, guardian_id, guardian(phone_e164, phone_last10))',
+        { count: 'exact' },
+      )
+      .is('deleted_at', null)
+      .eq('enrolment.status', 'active')
+      // After promotion a student has two active enrolments; show and filter by the current one only.
+      .eq('enrolment.is_current', true);
+
+    if (status !== 'all') query = query.eq('status', status as 'active');
+    if (f.gender) query = query.eq('gender', f.gender as 'male');
+    if (f.category) query = query.eq('category_id', f.category);
+    if (f.cls?.startsWith('c:')) query = query.eq('enrolment.class_level_id', f.cls.slice(2)).not('enrolment', 'is', null);
+    if (f.cls?.startsWith('s:')) query = query.eq('enrolment.section_id', f.cls.slice(2)).not('enrolment', 'is', null);
+
+    if (q) {
+      if (by === 'name') query = query.ilike('name_en', `%${likeEscape(q)}%`);
+      if (by === 'father') query = query.ilike('father_name_en', `%${likeEscape(q)}%`);
+      if (by === 'gr') query = query.ilike('gr_number', `%${likeEscape(q)}%`);
+      if (by === 'phone') query = query.eq('student_guardian.guardian.phone_last10', digits.slice(-10)).not('student_guardian.guardian', 'is', null).not('student_guardian', 'is', null);
+      if (by === 'cnic') query = query.in('student_guardian.guardian_id', cnicGuardians).not('student_guardian', 'is', null);
+    }
+
+    // The GR number breaks ties, so two students with the same name keep their places from one page to the next.
+    let ordered = query.order(SORT_COLUMNS[sort.key], { ascending: sort.dir === 'asc', nullsFirst: false });
+    if (sort.key !== 'gr') ordered = ordered.order('gr_number');
+    return ordered.range(from, to);
+  };
+  const [{ data: campuses }, { rows: data, window: pager }, { data: sections }, { data: categories }] = await Promise.all([
     frameCampuses(),
-    ordered.range(from, from + PAGE_SIZE - 1),
+    readPage(readStudents, f.page, PAGE_SIZE),
     supabase.from('class_section').select('id, name, campus_id, campus:campus_id(code), class_level:class_level_id(id, name_en, ordinal)').eq('is_active', true).eq('is_current', true),
     supabase.from('student_lookup').select('id, name').eq('kind', 'category').eq('is_active', true).order('name'),
   ]);
@@ -123,8 +127,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
     .sort((a, b) => a.ordinal - b.ordinal || a.label.localeCompare(b.label));
   const classOptions = [...classes.entries()].sort((a, b) => a[1].ordinal - b[1].ordinal);
 
-  const total = count ?? 0;
-  const pager = pageWindow(total, PAGE_SIZE, requestedPage);
+  const total = pager.total;
   const hrefFor = (p: number) => listHref('/students', f, { page: p > 1 ? String(p) : undefined });
   // A new order starts again from the first page.
   const sortHref = (order: string) => listHref('/students', f, { sort: order === sortParam(DEFAULT_SORT) ? undefined : order, page: undefined });
@@ -203,7 +206,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
         </p>
       </form>
 
-      <StudentList students={students} offset={from} filtered={isFiltered} sort={sort} sortHref={sortHref} />
+      <StudentList students={students} offset={pager.from} filtered={isFiltered} sort={sort} sortHref={sortHref} />
 
       <Pager window={pager} hrefFor={hrefFor} what={total === 1 ? 'student' : 'students'} />
     </div>

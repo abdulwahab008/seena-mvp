@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 import { Pager } from '@/components/ui/list-controls';
 import { listHref, pageWindow, parseSort, sortParam, type PageWindow } from '@/lib/list-controls';
+import { readPage } from '@/lib/supabase/read-page';
 import { frameCampuses, frameRole } from '@/lib/frame';
 
 export const metadata = { title: 'Monthly challans' };
@@ -48,7 +49,6 @@ export default async function ChallansPage({ searchParams }: { searchParams: Pro
   const listParams = { month, status, q, sort: sp.sort };
   const sortHref = (order: string) => listHref('/fees/challans', listParams, { sort: order === sortParam(DEFAULT_CHALLAN_SORT) ? undefined : order, page: undefined });
   const pageHref = (p: number) => listHref('/fees/challans', listParams, { page: p > 1 ? String(p) : undefined });
-  const requestedPage = Number(sp.page) || 1;
   let pager: PageWindow = pageWindow(0, PAGE_SIZE, 1);
 
   const [{ data: campuses }, { data: sessions }] = await Promise.all([
@@ -138,31 +138,35 @@ export default async function ChallansPage({ searchParams }: { searchParams: Pro
     }
     const byStudent = Boolean(q) && !byNumber;
     const columns: string = `id, challan_no, billing_period, gross_paisa, concession_paisa, arrears_paisa, arrears_source, net_paisa, status, due_date, student:student_id${byStudent ? '!inner' : ''}(name_en, gr_number), enrolment:enrolment_id(class_section:section_id(name, class_level:class_level_id(name_en)))`;
-    let list = supabase.from('fee_challan').select(columns, { count: 'exact' }).eq('campus_id', campus.id).eq('session_id', session.id);
-    if (month) {
-      // A month runs from its first day to the first day of the next (a challan's period is
-      // normally the 1st, but nothing in the table requires it).
-      const y = Number(month.slice(0, 4));
-      const m = Number(month.slice(5, 7));
-      const next = m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, '0')}-01`;
-      list = list.gte('billing_period', `${month}-01`).lt('billing_period', next);
-    }
-    if (status) list = list.eq('status', status);
-    if (byNumber) list = list.ilike('challan_no', `${q}%`);
-    if (byStudent) {
-      // Only letters, digits, spaces and . ' - reach the filter, inside quotes, so nothing typed
-      // can change what the filter says.
-      const words = q.replace(/[^\p{L}\p{N} .'-]/gu, ' ').replace(/\s+/g, ' ').trim();
-      list = words
-        ? list.or(`name_en.ilike."*${words}*",gr_number.ilike."${words}*"`, { referencedTable: 'student' })
-        : list.eq('id', '00000000-0000-0000-0000-000000000000');
-    }
-    const from = (Math.max(1, requestedPage) - 1) * PAGE_SIZE;
-    // The challan number breaks ties, so a row keeps its place from one page to the next.
-    let ordered = list.order(CHALLAN_SORTS[sort.key], { ascending: sort.dir === 'asc' });
-    if (sort.key !== 'no') ordered = ordered.order('challan_no');
-    const { data: challanRawRows, count } = await ordered.range(from, from + PAGE_SIZE - 1);
-    pager = pageWindow(count ?? 0, PAGE_SIZE, requestedPage);
+    // Built afresh for each read: a page past the end is read again as page 1 and then the last.
+    const readChallans = (from: number, to: number) => {
+      let list = supabase.from('fee_challan').select(columns, { count: 'exact' }).eq('campus_id', campus.id).eq('session_id', session.id);
+      if (month) {
+        // A month runs from its first day to the first day of the next (a challan's period is
+        // normally the 1st, but nothing in the table requires it).
+        const y = Number(month.slice(0, 4));
+        const m = Number(month.slice(5, 7));
+        const next = m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, '0')}-01`;
+        list = list.gte('billing_period', `${month}-01`).lt('billing_period', next);
+      }
+      if (status) list = list.eq('status', status);
+      if (byNumber) list = list.ilike('challan_no', `${q}%`);
+      if (byStudent) {
+        // Only letters, digits, spaces and . ' - reach the filter, inside quotes, so nothing typed
+        // can change what the filter says.
+        const words = q.replace(/[^\p{L}\p{N} .'-]/gu, ' ').replace(/\s+/g, ' ').trim();
+        list = words
+          ? list.or(`name_en.ilike."*${words}*",gr_number.ilike."${words}*"`, { referencedTable: 'student' })
+          : list.eq('id', '00000000-0000-0000-0000-000000000000');
+      }
+      // The challan number breaks ties, so a row keeps its place from one page to the next.
+      let ordered = list.order(CHALLAN_SORTS[sort.key], { ascending: sort.dir === 'asc' });
+      if (sort.key !== 'no') ordered = ordered.order('challan_no');
+      return ordered.range(from, to);
+    };
+    const read = await readPage(readChallans, sp.page, PAGE_SIZE);
+    pager = read.window;
+    const challanRawRows = read.rows;
 
     const challanRows = (challanRawRows ?? []) as unknown as ChallanQueryRow[];
 

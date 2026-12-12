@@ -9,7 +9,7 @@ import { RenewButton } from '../reservations/reservation-forms';
 import { RemindOverdueButton } from './remind-overdue-button';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { Pager } from '@/components/ui/list-controls';
-import { pageWindow } from '@/lib/list-controls';
+import { readPage } from '@/lib/supabase/read-page';
 import { frameCampuses } from '@/lib/frame';
 
 export const metadata = { title: 'Circulation desk' };
@@ -32,19 +32,21 @@ export default async function LibraryCirculationPage({ searchParams }: { searchP
   // Audit UX-07: every open loan, soonest due first, a page at a time; the heading counts all of
   // them and the overdue reminder looks at all of them, not at the first 200.
   const today = todayIso();
-  const requestedPage = Number(sp.page) || 1;
-  const from = (Math.max(1, requestedPage) - 1) * PAGE_SIZE;
-  const [{ data: loans, count }, { count: overdue }] = await Promise.all([
-    supabase
-      .from('library_loan')
-      .select('id, borrower_id, borrower_role, issued_at, due_on, copy:copy_id(accession_no, title:title_id(title))', { count: 'exact' })
-      .is('returned_at', null)
-      .order('due_on')
-      .order('id')
-      .range(from, from + PAGE_SIZE - 1),
+  const [{ rows: loans, window: pager }, { count: overdue }] = await Promise.all([
+    readPage(
+      (from, to) =>
+        supabase
+          .from('library_loan')
+          .select('id, borrower_id, borrower_role, issued_at, due_on, copy:copy_id(accession_no, title:title_id(title))', { count: 'exact' })
+          .is('returned_at', null)
+          .order('due_on')
+          .order('id')
+          .range(from, to),
+      sp.page,
+      PAGE_SIZE,
+    ),
     supabase.from('library_loan').select('id', { count: 'exact', head: true }).is('returned_at', null).eq('borrower_role', 'student').lt('due_on', today),
   ]);
-  const pager = pageWindow(count ?? 0, PAGE_SIZE, requestedPage);
   const ids = [...new Set((loans ?? []).map((l) => l.borrower_id))];
   const [{ data: students }, { data: staff }] = await Promise.all([
     ids.length ? supabase.from('student').select('id, name_en').in('id', ids) : Promise.resolve({ data: [] as { id: string; name_en: string }[] }),
@@ -76,7 +78,7 @@ export default async function LibraryCirculationPage({ searchParams }: { searchP
       <Card>
         <CardHeader>
           <CardTitle className="flex flex-wrap items-center justify-between gap-2 text-base">
-            <span data-testid="open-loans-title">Open loans ({(count ?? 0).toLocaleString('en-PK')})</span>
+            <span data-testid="open-loans-title">Open loans ({pager.total.toLocaleString('en-PK')})</span>
             {campus && (overdue ?? 0) > 0 && <RemindOverdueButton campusId={campus.id} />}
           </CardTitle>
         </CardHeader>

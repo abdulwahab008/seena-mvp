@@ -9,13 +9,16 @@ import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { CancelLiveClass, LiveClassForm } from './live-class-forms';
 import { frameActor, frameCampuses } from '@/lib/frame';
-import { LatestOnlyNote } from '@/components/ui/latest-only-note';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref } from '@/lib/list-controls';
+import { readPage } from '@/lib/supabase/read-page';
 
 export const metadata = { title: 'Live classes' };
 
 export const dynamic = 'force-dynamic';
 
-export default async function LiveClassesPage() {
+export default async function LiveClassesPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const sp = await searchParams;
   const actor = await frameActor();
   if (!actor || ['parent', 'student'].includes(actor.role)) notFound();
   const supabase = await supabaseServer();
@@ -23,13 +26,18 @@ export default async function LiveClassesPage() {
   const campus = await pickActiveCampus(campuses);
   if (!campus) return <EmptyState title="No campus selected" description="Choose a campus from the switcher at the top." />;
 
-  const [{ data: classes }, { data: sections }, { data: subjects }] = await Promise.all([
-    supabase
-      .from('live_class')
-      .select('id, title, starts_at, duration_min, meeting_url, cancelled_at, section:section_id(name, class_level:class_level_id(name_en)), subject:subject_id(name_en), live_class_attendance(student_id)')
-      .eq('campus_id', campus.id)
-      .order('starts_at', { ascending: false })
-      .limit(100),
+  const [{ rows: classes, window }, { data: sections }, { data: subjects }] = await Promise.all([
+    readPage(
+      (from, to) =>
+        supabase
+          .from('live_class')
+          .select('id, title, starts_at, duration_min, meeting_url, cancelled_at, section:section_id(name, class_level:class_level_id(name_en)), subject:subject_id(name_en), live_class_attendance(student_id)', { count: 'exact' })
+          .eq('campus_id', campus.id)
+          .order('starts_at', { ascending: false })
+          .order('id')
+          .range(from, to),
+      sp.page,
+    ),
     supabase.from('class_section').select('id, name, class_level:class_level_id(name_en, ordinal)').eq('campus_id', campus.id).eq('is_active', true),
     supabase.from('subject').select('id, name_en').order('name_en'),
   ]);
@@ -41,7 +49,7 @@ export default async function LiveClassesPage() {
     <>
       <PageHeader title="Live classes" description="Schedule an online class with a Zoom, Meet or Teams link. Students join from their portal, which marks them present." />
       <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
-        {(classes ?? []).length === 0 ? (
+        {classes.length === 0 ? (
           <p className="text-sm text-muted-foreground">No live classes yet.</p>
         ) : (
           <Table>
@@ -55,7 +63,7 @@ export default async function LiveClassesPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {(classes ?? []).map((c) => {
+              {classes.map((c) => {
                 const section = one(c.section);
                 return (
                   <TableRow key={c.id} data-testid="live-class-row">
@@ -81,7 +89,7 @@ export default async function LiveClassesPage() {
         )}
         <LiveClassForm sections={sectionOptions} subjects={(subjects ?? []).map((s) => ({ id: s.id, label: s.name_en }))} />
       </div>
-      <LatestOnlyNote shown={(classes ?? []).length} limit={100} what="live classes" />
+      <Pager window={window} what="live classes" hrefFor={(p) => listHref('/live-classes', sp, { page: p > 1 ? String(p) : undefined })} />
     </>
   );
 }

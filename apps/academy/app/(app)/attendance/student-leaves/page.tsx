@@ -5,7 +5,9 @@ import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DecideButtons } from '@/components/decide-buttons';
 import { decideStudentLeave } from './actions';
-import { LatestOnlyNote } from '@/components/ui/latest-only-note';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref } from '@/lib/list-controls';
+import { readPage } from '@/lib/supabase/read-page';
 
 export const metadata = { title: 'Student leave requests' };
 
@@ -14,16 +16,27 @@ export const dynamic = 'force-dynamic';
 const one = <T,>(v: T | T[] | null | undefined) => (Array.isArray(v) ? v[0] : v) ?? null;
 const STATUS_TONE = { pending: 'warning', approved: 'success', rejected: 'destructive', cancelled: 'outline' } as const;
 
-export default async function StudentLeavesPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
-  const { status: raw } = await searchParams;
+export default async function StudentLeavesPage({ searchParams }: { searchParams: Promise<{ status?: string; page?: string }> }) {
+  const sp = await searchParams;
+  const raw = sp.status;
   const status = raw && raw in STATUS_TONE ? (raw as keyof typeof STATUS_TONE) : 'pending';
   const supabase = await supabaseServer();
-  const { data: leaves, error } = await supabase
-    .from('student_leave_application')
-    .select('id, from_date, to_date, reason_category, remarks, status, applied_via, decision_note, created_at, enrolment:enrolment_id(student:student_id(id, name_en, gr_number), class_level:class_level_id(name_en), section:section_id(name))')
-    .eq('status', status)
-    .order('from_date', { ascending: status === 'pending' })
-    .limit(200);
+  // Waiting requests earliest leave first, so the nearest is decided first; the rest latest first.
+  const {
+    rows: leaves,
+    window,
+    error,
+  } = await readPage(
+    (from, to) =>
+      supabase
+        .from('student_leave_application')
+        .select('id, from_date, to_date, reason_category, remarks, status, applied_via, decision_note, created_at, enrolment:enrolment_id(student:student_id(id, name_en, gr_number), class_level:class_level_id(name_en), section:section_id(name))', { count: 'exact' })
+        .eq('status', status)
+        .order('from_date', { ascending: status === 'pending' })
+        .order('id')
+        .range(from, to),
+    sp.page,
+  );
 
   return (
     <div className="space-y-6">
@@ -45,7 +58,7 @@ export default async function StudentLeavesPage({ searchParams }: { searchParams
       </nav>
       {error ? (
         <p className="text-sm text-destructive">Could not load leave requests. Try again.</p>
-      ) : (leaves ?? []).length === 0 ? (
+      ) : leaves.length === 0 ? (
         <p className="text-sm text-muted-foreground">No {status} leave requests.</p>
       ) : (
         <Table>
@@ -61,7 +74,7 @@ export default async function StudentLeavesPage({ searchParams }: { searchParams
             </TableRow>
           </TableHeader>
           <TableBody>
-            {(leaves ?? []).map((l) => {
+            {leaves.map((l) => {
               const e = one(l.enrolment);
               const s = one(e?.student);
               return (
@@ -90,7 +103,7 @@ export default async function StudentLeavesPage({ searchParams }: { searchParams
           </TableBody>
         </Table>
       )}
-      <LatestOnlyNote shown={(leaves ?? []).length} limit={200} what="leave requests" first={status === 'pending'} />
+      <Pager window={window} what={`${status} leave requests`} hrefFor={(p) => listHref('/attendance/student-leaves', sp, { page: p > 1 ? String(p) : undefined })} />
     </div>
   );
 }

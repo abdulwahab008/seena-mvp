@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 import { Pager, SortableHead } from '@/components/ui/list-controls';
-import { listHref, pageWindow, parseSort, sortParam, type Sort } from '@/lib/list-controls';
+import { listHref, parseSort, sortParam, type Sort } from '@/lib/list-controls';
+import { readPage } from '@/lib/supabase/read-page';
 
 export const metadata = { title: 'Alumni' };
 
@@ -26,24 +27,24 @@ export default async function AlumniPage({ searchParams }: { searchParams: Promi
   const status = sp.status === 'left' || sp.status === 'all' ? sp.status : 'graduated';
   const q = (sp.q ?? '').trim().slice(0, 60);
   const sort = parseSort(sp.sort, Object.keys(SORTS) as SortKey[], DEFAULT_SORT);
-  const requestedPage = Number(sp.page) || 1;
-  const from = (Math.max(1, requestedPage) - 1) * PAGE_SIZE;
   const supabase = await supabaseServer();
 
-  let query = supabase
-    .from('student')
-    .select('id, name_en, gr_number, father_name_en, status, enrolment(created_at, class_level:class_level_id(name_en), session:session_id(name))', { count: 'exact' })
-    .is('deleted_at', null);
-  query = status === 'all' ? query.in('status', ['graduated', 'left']) : query.eq('status', status);
   // Only letters, digits, spaces and . ' - reach the filter, inside quotes, so nothing typed can
   // change what the filter says.
   const words = q.replace(/[^\p{L}\p{N} .'-]/gu, ' ').replace(/\s+/g, ' ').trim();
-  if (words) query = query.or(`name_en.ilike."*${words}*",gr_number.ilike."*${words}*"`);
-  const { data: students, count } = await query
-    .order(SORTS[sort.key], { ascending: sort.dir === 'asc' })
-    .order('id')
-    .range(from, from + PAGE_SIZE - 1);
-  const pager = pageWindow(count ?? 0, PAGE_SIZE, requestedPage);
+  const { rows: students, window: pager } = await readPage(
+    (from, to) => {
+      let query = supabase
+        .from('student')
+        .select('id, name_en, gr_number, father_name_en, status, enrolment(created_at, class_level:class_level_id(name_en), session:session_id(name))', { count: 'exact' })
+        .is('deleted_at', null);
+      query = status === 'all' ? query.in('status', ['graduated', 'left']) : query.eq('status', status);
+      if (words) query = query.or(`name_en.ilike."*${words}*",gr_number.ilike."*${words}*"`);
+      return query.order(SORTS[sort.key], { ascending: sort.dir === 'asc' }).order('id').range(from, to);
+    },
+    sp.page,
+    PAGE_SIZE,
+  );
   const listParams = { q, status: status === 'graduated' ? undefined : status, sort: sp.sort };
   const sortHref = (order: string) => listHref('/students/alumni', listParams, { sort: order === sortParam(DEFAULT_SORT) ? undefined : order, page: undefined });
   const pageHref = (p: number) => listHref('/students/alumni', listParams, { page: p > 1 ? String(p) : undefined });

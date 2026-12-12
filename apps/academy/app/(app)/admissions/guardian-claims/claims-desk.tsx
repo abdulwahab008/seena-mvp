@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState, useTransition, type ReactNode } from 'react';
 import Link from '@/components/app-link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -113,7 +113,8 @@ function ClaimCard({ claim }: { claim: ClaimRow }) {
   );
 }
 
-export function ClaimsDesk({ claims, attempts, paused = [] }: { claims: ClaimRow[]; attempts: AttemptRow[]; paused?: PausedRow[] }) {
+/** Every claim waiting for the office, then one page of the others; `pager` moves between those pages. */
+export function ClaimsDesk({ claims, attempts, paused = [], pager }: { claims: ClaimRow[]; attempts: AttemptRow[]; paused?: PausedRow[]; pager?: ReactNode }) {
   const queue = claims.filter((c) => c.status === 'manual_review');
   const rest = claims.filter((c) => c.status !== 'manual_review');
   return (
@@ -159,6 +160,7 @@ export function ClaimsDesk({ claims, attempts, paused = [] }: { claims: ClaimRow
           {rest.map((c) => (
             <ClaimCard key={c.id} claim={c} />
           ))}
+          {pager}
         </section>
       )}
       <section className="space-y-2">

@@ -1,5 +1,7 @@
 import { supabaseServer } from '@/lib/supabase/server';
-import { LatestOnlyNote } from '@/components/ui/latest-only-note';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref } from '@/lib/list-controls';
+import { readPage } from '@/lib/supabase/read-page';
 import { ReminderList, type ReminderRow } from './reminder-list';
 
 export const metadata = { title: 'Reminders' };
@@ -8,21 +10,26 @@ function one<T>(v: T | T[] | null): T | null {
   return Array.isArray(v) ? (v[0] ?? null) : v;
 }
 
-const SHOWN = 500;
+type Search = { page?: string };
 
-export default async function RemindersPage() {
+export default async function RemindersPage({ searchParams }: { searchParams: Promise<Search> }) {
+  const sp = await searchParams;
   const supabase = await supabaseServer();
 
-  // A history, newest first. It grows every morning, so the page shows the latest ones and says so
-  // (it used to ask for all of them and silently got the first 1,000).
-  const { data: rows } = await supabase
-    .from('outbound_message')
-    .select('id, reminder_kind, channel, locale, to_phone, template_id, status, failure_code, created_at, admission_enquiry(child_name)')
-    .order('created_at', { ascending: false })
-    .order('id')
-    .limit(SHOWN);
+  // A history, newest first, a page at a time (audit UX-07). It grows every morning; it used to ask
+  // for all of it and silently get the first 1,000, then showed the latest 500.
+  const { rows, window } = await readPage(
+    (from, to) =>
+      supabase
+        .from('outbound_message')
+        .select('id, reminder_kind, channel, locale, to_phone, template_id, status, failure_code, created_at, admission_enquiry(child_name)', { count: 'exact' })
+        .order('created_at', { ascending: false })
+        .order('id')
+        .range(from, to),
+    sp.page,
+  );
 
-  const reminders: ReminderRow[] = (rows ?? []).map((r) => ({
+  const reminders: ReminderRow[] = rows.map((r) => ({
     id: r.id,
     childName: one(r.admission_enquiry)?.child_name ?? 'Unknown',
     reminderKind: r.reminder_kind,
@@ -45,7 +52,7 @@ export default async function RemindersPage() {
         </p>
       </div>
       <ReminderList reminders={reminders} />
-      <LatestOnlyNote shown={reminders.length} limit={SHOWN} what="reminders" />
+      <Pager window={window} what="reminders" hrefFor={(p) => listHref('/admissions/reminders', sp, { page: p > 1 ? String(p) : undefined })} />
     </div>
   );
 }

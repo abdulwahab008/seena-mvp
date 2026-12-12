@@ -31,6 +31,7 @@ import {
 import { todayPk, formatTimePk } from '@/lib/dates';
 import { useConfirm } from '@/components/use-confirm';
 import { DatePicker } from '@/components/ui/date-picker';
+import { Pager } from '@/components/ui/list-controls';
 
 interface Props {
   initialData: TriggerRulesData;
@@ -325,7 +326,7 @@ export function TriggerRulesDesk({ initialData }: Props) {
                 : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
           >
-            Trigger log ({data.fires.length})
+            Trigger log ({data.firesWindow?.total ?? data.fires.length})
           </button>
           <button
             type="button"
@@ -452,7 +453,7 @@ export function TriggerRulesDesk({ initialData }: Props) {
               </p>
             </div>
             <span className="rounded bg-primary/10 border border-primary/30 px-2.5 py-1 text-xs font-medium text-primary">
-              {data.fires.length} Recorded Fire(s)
+              {data.firesWindow?.total ?? data.fires.length} Recorded Fire(s)
             </span>
           </div>
 
@@ -525,6 +526,7 @@ export function TriggerRulesDesk({ initialData }: Props) {
               </TableBody>
             </Table>
           </div>
+          {data.firesWindow && <Pager window={data.firesWindow} what="trigger fires" hrefFor={(p) => (p > 1 ? `/communication/triggers?page=${p}` : '/communication/triggers')} />}
         </div>
       )}
 

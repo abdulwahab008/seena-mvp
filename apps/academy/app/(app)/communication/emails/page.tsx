@@ -12,7 +12,9 @@ import type { Database } from '@/lib/database.types';
 import { DatePicker } from '@/components/ui/date-picker';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 import { frameActor } from '@/lib/frame';
-import { LatestOnlyNote } from '@/components/ui/latest-only-note';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref } from '@/lib/list-controls';
+import { readPage } from '@/lib/supabase/read-page';
 
 export const metadata = { title: 'Email log' };
 
@@ -33,7 +35,7 @@ const groupOf = (s: Status) => (Object.keys(GROUPS) as Group[]).find((g) => (GRO
 
 const SELECT = 'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm';
 
-export default async function EmailLogPage({ searchParams }: { searchParams: Promise<{ status?: string; from?: string; to?: string }> }) {
+export default async function EmailLogPage({ searchParams }: { searchParams: Promise<{ status?: string; from?: string; to?: string; page?: string }> }) {
   const actor = await frameActor();
   if (!actor || !ROLES.includes(actor.role)) notFound();
   const params = await searchParams;
@@ -42,16 +44,19 @@ export default async function EmailLogPage({ searchParams }: { searchParams: Pro
   const to = params.to && DATE.test(params.to) ? params.to : '';
 
   const supabase = await supabaseServer();
-  let query = supabase
-    .from('message')
-    .select('id, recipient_email, subject, status, created_at, updated_at, attempts:message_attempt(attempt_number, error_message)')
-    .eq('channel', 'email')
-    .order('created_at', { ascending: false })
-    .limit(200);
-  if (status) query = query.in('status', [...GROUPS[status].statuses]);
-  if (from) query = query.gte('created_at', `${from}T00:00:00+05:00`);
-  if (to) query = query.lte('created_at', `${to}T23:59:59.999+05:00`);
-  const { data: rows, error } = await query;
+  const readRows = (start: number, end: number) => {
+    let query = supabase
+      .from('message')
+      .select('id, recipient_email, subject, status, created_at, updated_at, attempts:message_attempt(attempt_number, error_message)', { count: 'exact' })
+      .eq('channel', 'email')
+      .order('created_at', { ascending: false })
+      .order('id');
+    if (status) query = query.in('status', [...GROUPS[status].statuses]);
+    if (from) query = query.gte('created_at', `${from}T00:00:00+05:00`);
+    if (to) query = query.lte('created_at', `${to}T23:59:59.999+05:00`);
+    return query.range(start, end);
+  };
+  const { rows, window, error } = await readPage(readRows, params.page);
 
   const lastError = (attempts: { attempt_number: number; error_message: string | null }[]) =>
     [...attempts].sort((a, b) => b.attempt_number - a.attempt_number).find((a) => a.error_message)?.error_message ?? null;
@@ -86,7 +91,7 @@ export default async function EmailLogPage({ searchParams }: { searchParams: Pro
       </form>
       {error ? (
         <EmptyState title="Could not load the email log" description="Refresh the page to try again." />
-      ) : (rows ?? []).length === 0 ? (
+      ) : rows.length === 0 ? (
         <EmptyState title="No emails" description={status || from || to ? 'Nothing matches these filters.' : 'No email has been queued yet.'} />
       ) : (
         <Table>
@@ -100,7 +105,7 @@ export default async function EmailLogPage({ searchParams }: { searchParams: Pro
             </TableRow>
           </TableHeader>
           <TableBody>
-            {(rows ?? []).map((m) => {
+            {rows.map((m) => {
               const g = groupOf(m.status);
               const err = g === 'failed' ? lastError(m.attempts) : null;
               return (
@@ -121,7 +126,7 @@ export default async function EmailLogPage({ searchParams }: { searchParams: Pro
           </TableBody>
         </Table>
       )}
-      <LatestOnlyNote shown={(rows ?? []).length} limit={200} what="emails for these filters" />
+      <Pager window={window} what="emails" hrefFor={(p) => listHref('/communication/emails', params, { page: p > 1 ? String(p) : undefined })} />
     </>
   );
 }

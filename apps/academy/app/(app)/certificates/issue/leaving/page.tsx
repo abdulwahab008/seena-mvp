@@ -2,7 +2,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { certificateDownloadPath } from '@/lib/certificates/issue';
 import { IssueLeavingCertificate, type LeaverOption, type LeavingIssued, type LeavingTemplate } from './leaving-form';
 import { frameRole } from '@/lib/frame';
-import { LatestOnlyNote } from '@/components/ui/latest-only-note';
+import { allRows } from '@/lib/supabase/all-rows';
 
 export const metadata = { title: 'Issue a School Leaving Certificate' };
 
@@ -26,14 +26,18 @@ export default async function IssueLeavingCertificatePage() {
   if (canIssue) {
     const [{ data: enrolments }, { data: templateRows }, { data: issueRows }] = await Promise.all([
       // Only Grade 10 and 12 enrolments of students who finished or were struck off: the database decides who is eligible.
-      supabase
-        .from('enrolment')
-        .select('id, student:student_id(name_en, gr_number, status), class_level!inner(code, name_en)')
-        .in('class_level.code', ['10', '12'])
-        .in('status', ['graduated', 'left', 'active'])
-        .is('deleted_at', null)
-        .order('joined_on', { ascending: false })
-        .limit(300),
+      // In full, so the picker offers every one of them.
+      allRows((from, to) =>
+        supabase
+          .from('enrolment')
+          .select('id, student:student_id(name_en, gr_number, status), class_level!inner(code, name_en)')
+          .in('class_level.code', ['10', '12'])
+          .in('status', ['graduated', 'left', 'active'])
+          .is('deleted_at', null)
+          .order('joined_on', { ascending: false })
+          .order('id')
+          .range(from, to),
+      ),
       supabase.from('certificate_template').select('id, board_code, language, version, title').eq('certificate_type', 'leaving').eq('status', 'active').order('board_code'),
       supabase
         .from('certificate_issue')
@@ -43,7 +47,7 @@ export default async function IssueLeavingCertificatePage() {
         .limit(50),
     ]);
 
-    leavers = (enrolments ?? []).map((e) => {
+    leavers = enrolments.map((e) => {
       const s = one(e.student);
       const c = one(e.class_level);
       return { id: e.id, label: `${s?.name_en ?? ''} (${s?.gr_number ?? ''}) · ${c?.name_en ?? ''} · ${(s?.status ?? '').replace('_', ' ')}` };
@@ -74,7 +78,6 @@ export default async function IssueLeavingCertificatePage() {
       ) : (
         <IssueLeavingCertificate leavers={leavers} templates={templates} issued={issued} />
       )}
-      <LatestOnlyNote shown={leavers.length} limit={300} what="eligible students by date of admission" />
     </div>
   );
 }
