@@ -35,7 +35,7 @@ type Scope = {
 const FieldErrorsContext = React.createContext<Scope | null>(null);
 
 /** What an action answers: its error, and a message for each field it refused. */
-export type FieldAnswer = { error?: string | null; fieldErrors?: FieldErrors } | null | undefined;
+export type FieldAnswer = { error?: string | null; fieldErrors?: { [name: string]: string | undefined } } | null | undefined;
 
 export type FieldErrorsState = {
   errors: FieldErrors;
@@ -78,11 +78,9 @@ export function useFieldErrors(): FieldErrorsState {
   }, []);
   const take = React.useCallback(
     (answer: FieldAnswer) => {
-      const { fields, form } = placeErrors(
-        [...shown.current.keys()],
-        answer?.error ?? null,
-        answer?.fieldErrors,
-      );
+      const given: FieldErrors = {};
+      for (const [name, message] of Object.entries(answer?.fieldErrors ?? {})) if (message) given[name] = message;
+      const { fields, form } = placeErrors([...shown.current.keys()], answer?.error ?? null, given);
       show(fields);
       return form;
     },

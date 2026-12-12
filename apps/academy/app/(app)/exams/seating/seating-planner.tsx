@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { generatePlan, setDeskAvailable, setPaperSets } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { FieldErrorsScope, useFieldErrors } from '@/components/ui/field-errors';
 
 export function SlotPlanner({ slotId, examSubjectId, hallId, setCount }: { slotId: string; examSubjectId: string; hallId: string | null; setCount: number }) {
   const router = useRouter();
@@ -15,6 +16,8 @@ export function SlotPlanner({ slotId, examSubjectId, hallId, setCount }: { slotI
   const [strategy, setStrategy] = useState<'interleave' | 'sequential'>('interleave');
   const [sets, setSets] = useState(setCount);
   const [desk, setDesk] = useState({ row: '', seat: '' });
+  // The desk's row and seat each carry their own message (audit UX-08); everything else stays under the buttons.
+  const fields = useFieldErrors();
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-end gap-3 text-sm">
@@ -76,29 +79,35 @@ export function SlotPlanner({ slotId, examSubjectId, hallId, setCount }: { slotI
       {message && <p className="text-sm" data-testid="plan-message">{message}</p>}
       {error && <p role="alert" className="text-sm text-destructive" data-testid="plan-error">{error}</p>}
       {hallId && (
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-muted-foreground">Desk out of use:</span>
-          <Input aria-label="Desk row" className="h-8 w-20" placeholder="Row" value={desk.row} onChange={(e) => setDesk({ ...desk, row: e.target.value })} />
-          <Input aria-label="Desk seat" className="h-8 w-20" placeholder="Seat" value={desk.seat} onChange={(e) => setDesk({ ...desk, seat: e.target.value })} />
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={pending || !desk.row || !desk.seat}
-            onClick={() =>
-              startTransition(async () => {
-                const r = await setDeskAvailable(hallId, Number(desk.row), Number(desk.seat), false);
-                setError(r.error);
-                if (!r.error) {
-                  toast.success('Desk marked out of use; regenerate the plan.');
-                  setDesk({ row: '', seat: '' });
-                  router.refresh();
-                }
-              })
-            }
-          >
-            Mark unusable
-          </Button>
-        </div>
+        <FieldErrorsScope fields={fields}>
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-muted-foreground">Desk out of use:</span>
+            <div className="space-y-1">
+              <Input aria-label="Desk row" name="rowNo" className="h-8 w-20" placeholder="Row" value={desk.row} onChange={(e) => setDesk({ ...desk, row: e.target.value })} />
+            </div>
+            <div className="space-y-1">
+              <Input aria-label="Desk seat" name="seatNo" className="h-8 w-20" placeholder="Seat" value={desk.seat} onChange={(e) => setDesk({ ...desk, seat: e.target.value })} />
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={pending || !desk.row || !desk.seat}
+              onClick={() =>
+                startTransition(async () => {
+                  const r = await setDeskAvailable(hallId, Number(desk.row), Number(desk.seat), false);
+                  setError(fields.take(r));
+                  if (!r.error) {
+                    toast.success('Desk marked out of use; regenerate the plan.');
+                    setDesk({ row: '', seat: '' });
+                    router.refresh();
+                  }
+                })
+              }
+            >
+              Mark unusable
+            </Button>
+          </div>
+        </FieldErrorsScope>
       )}
     </div>
   );

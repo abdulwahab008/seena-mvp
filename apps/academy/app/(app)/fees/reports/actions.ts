@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { collectionReportSchema, finaliseCashBookDaySchema } from '@/lib/validation/fees';
 import { supabaseServer } from '@/lib/supabase/server';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type ReportDay = { value_date: string; by_mode: Record<string, { count: number; amount_paisa: number }>; day_total_paisa: number };
 export type ReportResult = { error: string | null; grandTotalPaisa?: number; byDay?: ReportDay[] };
@@ -17,7 +18,7 @@ export async function buildCollectionReport(_prev: ReportResult, formData: FormD
     from: formData.get('from'),
     to: formData.get('to'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   // FR-A12 AC2: '' is the "All campuses" filter option — omitting
@@ -61,7 +62,7 @@ export async function finaliseCashBookDay(_prev: FinaliseResult, formData: FormD
     campusId: formData.get('campusId'),
     bookDate: formData.get('bookDate'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('finalise_cash_book_day', {

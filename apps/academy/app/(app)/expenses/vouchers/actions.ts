@@ -21,6 +21,7 @@ import {
 } from '@/lib/validation/expenses';
 import { contentMatchesType } from '@/lib/uploads/sniff';
 import { discardUnusedUpload } from '@/lib/uploads/discard';
+import { withFieldErrors } from '@/lib/field-errors';
 
 /**
  * FR-L11. Nothing here writes to expense_voucher directly:
@@ -61,7 +62,7 @@ export async function submitExpenseVoucher(
     voucherDate: formData.get('voucherDate'),
     narrative: formData.get('narrative') ?? '',
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   let attachmentPath: string | null = null;
@@ -142,7 +143,7 @@ export async function markExpenseVoucherPaid(formData: FormData): Promise<PayVou
     voucherId: formData.get('voucherId'),
     paidReference: formData.get('paidReference') ?? '',
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('mark_expense_voucher_paid', {

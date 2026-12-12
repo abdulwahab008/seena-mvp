@@ -4,11 +4,12 @@ import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { campusAddressSchema, type CampusAddressInput } from '@/lib/validation/school';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 // FR-S09: the campus address printed under the school name on report letterhead.
 export async function saveCampusAddress(input: CampusAddressInput): Promise<{ error: string | null }> {
   const p = campusAddressSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_campus_address', { p_campus_id: p.data.campusId, p_address_en: p.data.addressEn ?? '', p_address_ur: p.data.addressUr ?? '' });
   if (error) {

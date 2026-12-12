@@ -29,6 +29,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { FieldErrorsForm, useFieldErrors } from '@/components/ui/field-errors';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -263,16 +264,19 @@ function CreateHeadModal({
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [state, action, submitting] = useActionState(createExpenseHead, INITIAL);
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay in the toast.
+  const fields = useFieldErrors();
+  const takeFieldErrors = fields.take;
 
   useEffect(() => {
-    if (state.error) { toast.error(state.error); return; }
+    if (state.error) { const rest = takeFieldErrors(state); if (rest) toast.error(rest); return; }
     if (state.success) {
       toast.success('Expense head created.');
       formRef.current?.reset();
       router.refresh();
       onClose();
     }
-  }, [state, router, onClose]);
+  }, [state, router, onClose, takeFieldErrors]);
 
   const roots = allHeads.filter((h) => h.level < 5 && !h.is_leaf === false || h.level < 5);
 
@@ -280,7 +284,7 @@ function CreateHeadModal({
     <div className="app-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/40">
       <div className="bg-background rounded-lg shadow-xl p-6 w-full max-w-md space-y-4">
         <h2 className="text-lg font-semibold">New Expense Head</h2>
-        <form ref={formRef} action={action} className="space-y-4">
+        <FieldErrorsForm fields={fields} ref={formRef} action={action} className="space-y-4">
           <div>
             <Label htmlFor="create-code">Code</Label>
             <Input
@@ -347,7 +351,7 @@ function CreateHeadModal({
               {submitting ? 'Creating…' : 'Create Head'}
             </Button>
           </div>
-        </form>
+        </FieldErrorsForm>
       </div>
     </div>
   );
@@ -366,21 +370,24 @@ function EditHeadModal({
 }) {
   const router = useRouter();
   const [state, action, submitting] = useActionState(updateExpenseHead, INITIAL);
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay in the toast.
+  const fields = useFieldErrors();
+  const takeFieldErrors = fields.take;
 
   useEffect(() => {
-    if (state.error) { toast.error(state.error); return; }
+    if (state.error) { const rest = takeFieldErrors(state); if (rest) toast.error(rest); return; }
     if (state.success) {
       toast.success('Head updated.');
       router.refresh();
       onClose();
     }
-  }, [state, router, onClose]);
+  }, [state, router, onClose, takeFieldErrors]);
 
   return (
     <div className="app-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/40">
       <div className="bg-background rounded-lg shadow-xl p-6 w-full max-w-md space-y-4">
         <h2 className="text-lg font-semibold">Edit: {head.code}</h2>
-        <form action={action} className="space-y-4">
+        <FieldErrorsForm fields={fields} action={action} className="space-y-4">
           <input type="hidden" name="id" value={head.id} />
           <div>
             <Label htmlFor="edit-name-en">English Name</Label>
@@ -431,7 +438,7 @@ function EditHeadModal({
               {submitting ? 'Saving…' : 'Save Changes'}
             </Button>
           </div>
-        </form>
+        </FieldErrorsForm>
       </div>
     </div>
   );

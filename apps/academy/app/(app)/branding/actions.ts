@@ -8,6 +8,7 @@ import {
 } from '@/lib/validation/school';
 import { MAX_BRANDING_FILE_SIZE, ALLOWED_BRANDING_MIME_TYPES } from '@/lib/validation/common';
 import { supabaseServer } from '@/lib/supabase/server';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type UploadBrandingAssetState = { error: string | null };
 
@@ -26,7 +27,7 @@ export async function uploadBrandingAsset(_prev: UploadBrandingAssetState, formD
     widthPx: formData.get('widthPx'),
     heightPx: formData.get('heightPx'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   if (file.size > MAX_BRANDING_FILE_SIZE) return { error: 'Maximum file size 3 MB.' };
   if (!ALLOWED_BRANDING_MIME_TYPES.includes(file.type as (typeof ALLOWED_BRANDING_MIME_TYPES)[number])) {
@@ -76,7 +77,7 @@ export async function setTenantTheme(_prev: SetTenantThemeState, formData: FormD
     primaryHex: formData.get('primaryHex') || '',
     secondaryHex: formData.get('secondaryHex') || '',
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_tenant_theme', {

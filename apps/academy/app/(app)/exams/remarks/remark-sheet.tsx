@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { REMARK_MAX_LENGTH } from '@/lib/validation/exams';
 import { addLibraryEntry, applyRemark, clearRemark, saveRemark, seedLibrary, setRemarksRequired } from './actions';
 import { Button } from '@/components/ui/button';
+import { Field, FieldErrorsScope, useFieldErrors } from '@/components/ui/field-errors';
 
 export type SheetRow = { enrolmentId: string; grNumber: string; name: string; nameUr: string | null; rollNo: number | null; text: string; libraryId: string | null };
 export type LibraryOption = { id: string; category: string; textEn: string; textUr: string | null };
@@ -270,10 +271,12 @@ export function LibraryEntryForm({ campusId }: { campusId: string }) {
   const [textUr, setTextUr] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay under the form.
+  const fields = useFieldErrors();
   const add = () =>
     startTransition(async () => {
       const r = await addLibraryEntry(campusId, { category: category as 'general', textEn, textUr });
-      setError(r.error);
+      setError(fields.take(r));
       if (!r.error) {
         setTextEn('');
         setTextUr('');
@@ -281,20 +284,35 @@ export function LibraryEntryForm({ campusId }: { campusId: string }) {
       }
     });
   return (
-    <div className="grid gap-2 text-sm sm:grid-cols-4">
-      <select value={category} onChange={(e) => setCategory(e.target.value)} className="h-9 rounded-md border bg-background px-2" aria-label="Library category">
-        {['praise', 'improvement', 'behaviour', 'attendance', 'general'].map((c) => (
-          <option key={c} value={c}>
-            {c}
-          </option>
-        ))}
-      </select>
-      <input aria-label="Library text in English" placeholder="English text" maxLength={REMARK_MAX_LENGTH} value={textEn} onChange={(e) => setTextEn(e.target.value)} className="h-9 rounded-md border bg-background px-2" />
-      <input aria-label="Library text in Urdu" dir="rtl" placeholder="اردو متن" maxLength={REMARK_MAX_LENGTH} value={textUr} onChange={(e) => setTextUr(e.target.value)} className="h-9 rounded-md border bg-background px-2" />
-      <Button size="sm" disabled={pending || textEn.trim() === ''} onClick={add} data-testid="add-library">
-        Add to library
-      </Button>
-      {error && <p role="alert" className="text-xs text-destructive sm:col-span-4">{error}</p>}
-    </div>
+    <FieldErrorsScope fields={fields}>
+      <div className="grid gap-2 text-sm sm:grid-cols-4">
+        {/* Each field in its own cell, so its message sits under it rather than taking the next cell. */}
+        <div className="space-y-1">
+          <Field>
+            <select name="category" value={category} onChange={(e) => setCategory(e.target.value)} className="h-9 w-full rounded-md border bg-background px-2" aria-label="Library category">
+              {['praise', 'improvement', 'behaviour', 'attendance', 'general'].map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </Field>
+        </div>
+        <div className="space-y-1">
+          <Field>
+            <input name="textEn" aria-label="Library text in English" placeholder="English text" maxLength={REMARK_MAX_LENGTH} value={textEn} onChange={(e) => setTextEn(e.target.value)} className="h-9 w-full rounded-md border bg-background px-2" />
+          </Field>
+        </div>
+        <div className="space-y-1">
+          <Field>
+            <input name="textUr" aria-label="Library text in Urdu" dir="rtl" placeholder="اردو متن" maxLength={REMARK_MAX_LENGTH} value={textUr} onChange={(e) => setTextUr(e.target.value)} className="h-9 w-full rounded-md border bg-background px-2" />
+          </Field>
+        </div>
+        <Button size="sm" disabled={pending || textEn.trim() === ''} onClick={add} data-testid="add-library">
+          Add to library
+        </Button>
+        {error && <p role="alert" className="text-xs text-destructive sm:col-span-4">{error}</p>}
+      </div>
+    </FieldErrorsScope>
   );
 }

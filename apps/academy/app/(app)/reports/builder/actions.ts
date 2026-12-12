@@ -15,6 +15,7 @@ import {
   type SaveReportInput,
 } from '@/lib/validation/reports';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type PreviewResult = {
   error: string | null;
@@ -52,7 +53,7 @@ function toServerDefinition(d: z.output<typeof reportDefinitionSchema>) {
 
 export async function previewReport(datasetKey: string, definition: ReportDefinitionInput, page = 1): Promise<PreviewResult> {
   const d = reportDefinitionSchema.safeParse(definition);
-  if (!d.success) return { error: d.error.issues[0]?.message ?? 'Invalid report.' };
+  if (!d.success) return { error: d.error.issues[0]?.message ?? 'Invalid report.', ...withFieldErrors(d.error) };
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('fn_preview_report', { p_dataset_key: datasetKey, p_definition: toServerDefinition(d.data), page, page_size: 100 });
   if (error) return { error: mapError(error.message) };
@@ -72,7 +73,7 @@ export async function previewReport(datasetKey: string, definition: ReportDefini
 
 export async function saveReport(input: SaveReportInput): Promise<{ error: string | null; id?: string }> {
   const p = saveReportSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid report.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid report.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('save_report', {
     p_name: p.data.name,

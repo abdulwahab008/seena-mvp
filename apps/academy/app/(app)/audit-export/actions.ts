@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { requestAuditExportSchema } from '@/lib/validation/reports';
 import { supabaseServer } from '@/lib/supabase/server';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type TriggerAuditExportState = {
   error: string | null;
@@ -41,7 +42,7 @@ export async function triggerAuditExport(_prev: TriggerAuditExportState, formDat
     tableNames: formData.getAll('tableNames'),
     campusId: formData.get('campusId') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data: jobId, error: requestError } = await supabase.rpc('request_audit_export', {

@@ -10,6 +10,7 @@ import { buildGalleryExportSchema } from '@/lib/validation/students';
 import { supabaseServer } from '@/lib/supabase/server';
 import { contentMatchesType } from '@/lib/uploads/sniff';
 import { discardUnusedUpload } from '@/lib/uploads/discard';
+import { withFieldErrors } from '@/lib/field-errors';
 
 const PATH = '/consent';
 
@@ -42,7 +43,7 @@ export async function recordConsent(_prev: RecordConsentState, formData: FormDat
     decision: formData.get('decision'),
     channel: formData.get('channel'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const file = formData.get('evidence');
   const hasFile = file instanceof File && file.size > 0;
@@ -111,7 +112,7 @@ export async function buildGalleryExport(_prev: GalleryExportState, formData: Fo
     campusId: formData.get('campusId'),
     sectionId: formData.get('sectionId') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('build_marketing_gallery_export', {

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { FieldErrorsForm, useFieldErrors } from '@/components/ui/field-errors';
 
 export type CampusRow = {
   id: string;
@@ -19,15 +20,18 @@ export type CampusRow = {
 function EditCampusForm({ campus, onDone }: { campus: CampusRow; onDone: () => void }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay under the form.
+  const fields = useFieldErrors();
   return (
-    <form
+    <FieldErrorsForm
+      fields={fields}
       className="grid w-full grid-cols-1 items-end gap-2 sm:grid-cols-[8rem_1fr_1fr_auto_auto]"
       onSubmit={(e) => {
         e.preventDefault();
         const fd = new FormData(e.currentTarget);
         startTransition(async () => {
           const r = await updateCampus(campus.id, { error: null }, fd);
-          if (r.error) setError(r.error);
+          if (r.error) setError(fields.take(r));
           else {
             toast.success(`${String(fd.get('name'))} saved.`);
             onDone();
@@ -58,7 +62,7 @@ function EditCampusForm({ campus, onDone }: { campus: CampusRow; onDone: () => v
           {error}
         </p>
       )}
-    </form>
+    </FieldErrorsForm>
   );
 }
 

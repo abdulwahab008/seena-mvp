@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { createTestSittingSchema, allocateTestSeatSchema, setTestScoreSchema, setTestAttendanceSchema } from '@/lib/validation/admissions';
 import { supabaseServer } from '@/lib/supabase/server';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type ActionState = { error: string | null };
 
@@ -17,7 +18,7 @@ export async function createTestSitting(campusId: string, sessionId: string, _pr
     capacity: formData.get('capacity'),
     venue: formData.get('venue') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('create_test_sitting', {
@@ -48,7 +49,7 @@ export async function allocateTestSeat(_prev: AllocateState, formData: FormData)
     sittingId: formData.get('sittingId'),
     applicationId: formData.get('applicationId'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', seatNo: null };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error), seatNo: null };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('fn_allocate_test_seat', {
@@ -85,7 +86,7 @@ export async function setTestScore(_prev: ActionState, formData: FormData): Prom
     obtained: formData.get('obtained'),
     total: formData.get('total'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_test_score', {
@@ -107,7 +108,7 @@ export async function setTestScore(_prev: ActionState, formData: FormData): Prom
 
 export async function setTestAttendance(candidateId: string, attendance: string): Promise<ActionState> {
   const parsed = setTestAttendanceSchema.safeParse({ candidateId, attendance });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_test_attendance', {

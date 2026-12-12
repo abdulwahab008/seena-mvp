@@ -3,6 +3,7 @@
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
+import { withFieldErrors } from '@/lib/field-errors';
 
 const CreateSectionSchema = z.object({
   campusId: z.string().uuid(),
@@ -33,7 +34,7 @@ export async function createClassLevel(formData: FormData): Promise<{ error: str
     code: formData.get('code'),
     position: formData.get('position'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   if (await classNameTaken(supabase, parsed.data.name)) return { error: `A class named "${parsed.data.name}" already exists.` };
@@ -63,7 +64,7 @@ export async function createClassLevel(formData: FormData): Promise<{ error: str
 
 export async function renameClassLevel(id: string, name: string): Promise<{ error: string | null }> {
   const parsed = z.object({ id: z.string().uuid(), name: z.string().trim().min(1, 'Class name is required').max(60) }).safeParse({ id, name });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   if (await classNameTaken(supabase, parsed.data.name, parsed.data.id)) return { error: `A class named "${parsed.data.name}" already exists.` };
@@ -86,7 +87,7 @@ const campusClassSchema = z.object({
 
 async function saveCampusClass(input: z.input<typeof campusClassSchema>): Promise<{ error: string | null }> {
   const parsed = campusClassSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input', ...withFieldErrors(parsed.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_campus_class_level', {
     p_campus_id: parsed.data.campusId,
@@ -134,7 +135,7 @@ export async function createSection(formData: FormData): Promise<{ error: string
   });
 
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? 'Invalid input' };
+    return { error: parsed.error.issues[0]?.message ?? 'Invalid input', ...withFieldErrors(parsed.error) };
   }
 
   const supabase = await supabaseServer();
@@ -182,7 +183,7 @@ export async function createSameSections(
   input: z.input<typeof sameSectionsSchema>,
 ): Promise<{ error: string | null; created?: number; skipped?: number }> {
   const parsed = sameSectionsSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the form.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the form.', ...withFieldErrors(parsed.error) };
   const { campusId, sessionId, classLevelIds, capacity, shift } = parsed.data;
   const names = Array.from(new Set(parsed.data.names));
 
@@ -217,7 +218,7 @@ export async function setSectionCapacity(sectionId: string, capacity: string): P
   const parsed = z
     .object({ sectionId: z.string().uuid(), capacity: z.coerce.number().int('Enter a whole number').min(1, 'Seat capacity must be between 1 and 200.').max(200, 'Seat capacity must be between 1 and 200.') })
     .safeParse({ sectionId, capacity });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_section_capacity', { p_section_id: parsed.data.sectionId, p_capacity: parsed.data.capacity });
@@ -241,7 +242,7 @@ export async function assignClassTeacher(formData: FormData): Promise<{ error: s
   });
 
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? 'Invalid input' };
+    return { error: parsed.error.issues[0]?.message ?? 'Invalid input', ...withFieldErrors(parsed.error) };
   }
 
   const supabase = await supabaseServer();
@@ -268,7 +269,7 @@ export async function assignClassTeacher(formData: FormData): Promise<{ error: s
 
 export async function autoPlaceStudents(classLevelId: string, sessionId: string, studentIds: string[]): Promise<{ error: string | null; message?: string }> {
   const p = z.object({ classLevelId: z.string().uuid('Choose a class'), sessionId: z.string().uuid(), studentIds: z.array(z.string().uuid()).min(1, 'Tick at least one student').max(200) }).safeParse({ classLevelId, sessionId, studentIds });
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('fn_auto_balance_sections', { p_class_level_id: p.data.classLevelId, p_session_id: p.data.sessionId, p_student_ids: p.data.studentIds });
   if (error) {
@@ -284,7 +285,7 @@ export async function autoPlaceStudents(classLevelId: string, sessionId: string,
 
 export async function renameSection(sectionId: string, name: string): Promise<{ error: string | null }> {
   const parsed = z.object({ sectionId: z.string().uuid(), name: z.string().trim().min(1, 'Type a section name.').max(10, 'A section name can be at most 10 characters.') }).safeParse({ sectionId, name });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the name.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the name.', ...withFieldErrors(parsed.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('rename_section', { p_section_id: parsed.data.sectionId, p_name: parsed.data.name });
   if (error) {

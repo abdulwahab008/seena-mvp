@@ -7,6 +7,7 @@ import { approveList, cancelList, placeHold, prepareList, releaseHold, setPurgin
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { FieldErrorsForm, useFieldErrors } from '@/components/ui/field-errors';
 import { ConfirmDialog } from '@/components/ui/modal';
 import { useConfirm } from '@/components/use-confirm';
 
@@ -171,15 +172,18 @@ export function HoldForm() {
   const [reason, setReason] = useState('');
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay under the form.
+  const fields = useFieldErrors();
   return (
-    <form
+    <FieldErrorsForm
+      fields={fields}
       className="flex flex-wrap items-end gap-2"
       data-testid="hold-form"
       onSubmit={(e) => {
         e.preventDefault();
         startTransition(async () => {
           const r = await placeHold({ grNumber, reason });
-          setError(r.error);
+          setError(fields.take(r));
           if (!r.error) {
             toast.success('Hold placed. Nothing of this student will be purged.');
             setGrNumber('');
@@ -191,17 +195,17 @@ export function HoldForm() {
     >
       <span className="w-40 space-y-1">
         <Label htmlFor="hold-gr">GR number</Label>
-        <Input id="hold-gr" value={grNumber} onChange={(e) => setGrNumber(e.target.value)} maxLength={40} required data-testid="hold-gr" />
+        <Input id="hold-gr" name="grNumber" value={grNumber} onChange={(e) => setGrNumber(e.target.value)} maxLength={40} required data-testid="hold-gr" />
       </span>
       <span className="min-w-56 flex-1 space-y-1">
         <Label htmlFor="hold-reason">Why must the records be kept?</Label>
-        <Input id="hold-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} required placeholder="For example: fee dispute, court order" data-testid="hold-reason" />
+        <Input id="hold-reason" name="reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} required placeholder="For example: fee dispute, court order" data-testid="hold-reason" />
       </span>
       <Button type="submit" disabled={pending} data-testid="hold-submit">
         {pending ? 'Saving…' : 'Place hold'}
       </Button>
       {error && <p role="alert" className="w-full text-sm text-destructive">{error}</p>}
-    </form>
+    </FieldErrorsForm>
   );
 }
 

@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { parseOptionalRupees } from '@/lib/money';
+import type { FieldErrors } from '@/lib/field-errors';
 
 const PATH = '/expenses/chart';
 
@@ -25,7 +26,7 @@ export type ExpenseHeadRow = {
   is_overspent: boolean | null;
 };
 
-export type ActionState = { error: string | null; success?: boolean };
+export type ActionState = { error: string | null; success?: boolean; fieldErrors?: FieldErrors };
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -81,9 +82,13 @@ export async function createExpenseHead(
   const nameUr = (formData.get('name_ur') as string | null)?.trim() ?? '';
   const requiresApproval = formData.get('requires_approval') === 'true';
 
-  if (!code) return { error: 'Code is required.' };
-  if (!nameEn) return { error: 'English name is required.' };
-  if (!nameUr) return { error: 'Urdu name is required.' };
+  // Every empty field at once, each under its own box (audit UX-08).
+  const problems: FieldErrors = {};
+  if (!code) problems.code = 'Code is required.';
+  if (!nameEn) problems.name_en = 'English name is required.';
+  if (!nameUr) problems.name_ur = 'Urdu name is required.';
+  const firstProblem = Object.values(problems)[0];
+  if (firstProblem) return { error: firstProblem, fieldErrors: problems };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('create_expense_head', {

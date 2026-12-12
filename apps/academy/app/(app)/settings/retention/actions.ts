@@ -13,6 +13,7 @@ import {
   type RetentionReleaseInput,
 } from '@/lib/validation/school';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 type Result = { error: string | null };
 
@@ -42,7 +43,7 @@ function refresh(runId?: string) {
 
 export async function savePolicy(input: RetentionPolicyInput): Promise<Result> {
   const p = retentionPolicySchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_retention_policy', { p_category: p.data.category, p_years: p.data.years });
   if (error) return { error: mapError(error.message) };
@@ -88,7 +89,7 @@ export async function approveList(runId: string): Promise<Result> {
 
 export async function cancelList(input: RetentionCancelInput): Promise<Result> {
   const p = retentionCancelSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('cancel_retention_run', { p_run_id: p.data.runId, p_reason: p.data.reason });
   if (error) return { error: mapError(error.message) };
@@ -98,7 +99,7 @@ export async function cancelList(input: RetentionCancelInput): Promise<Result> {
 
 export async function placeHold(input: RetentionHoldInput): Promise<Result> {
   const p = retentionHoldSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   // A GR number is unique within a school, and row security shows this school's students only.
   const { data: student, error: findError } = await supabase.from('student').select('id').eq('gr_number', p.data.grNumber).maybeSingle();
@@ -112,7 +113,7 @@ export async function placeHold(input: RetentionHoldInput): Promise<Result> {
 
 export async function releaseHold(input: RetentionReleaseInput): Promise<Result> {
   const p = retentionReleaseSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('release_retention_hold', { p_hold_id: p.data.holdId, p_note: p.data.note });
   if (error) return { error: mapError(error.message) };

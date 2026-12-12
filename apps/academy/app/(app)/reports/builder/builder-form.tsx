@@ -9,6 +9,7 @@ import { ReportGrid } from './report-grid';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Field, FieldErrorsScope, useFieldErrors } from '@/components/ui/field-errors';
 
 export type DatasetOption = { key: string; label: string; columns: { key: string; label: string; type: string }[] };
 
@@ -29,6 +30,8 @@ export function BuilderForm({ datasets }: { datasets: DatasetOption[] }) {
   const [isShared, setIsShared] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState<PreviewResult | null>(null);
+  // The report's name and dataset carry their own message (audit UX-08); a problem with the columns or filters stays under the form.
+  const fields = useFieldErrors();
 
   const dataset = datasets.find((d) => d.key === datasetKey);
   const pick = (list: string[], set: (v: string[]) => void, key: string) => set(list.includes(key) ? list.filter((k) => k !== key) : [...list, key]);
@@ -47,13 +50,13 @@ export function BuilderForm({ datasets }: { datasets: DatasetOption[] }) {
       setError(null);
       const r = await previewReport(datasetKey, definition());
       setPreview(r);
-      if (r.error) setError(r.error);
+      if (r.error) setError(fields.take(r));
     });
   const save = () =>
     startTransition(async () => {
       setError(null);
       const r = await saveReport({ name, datasetKey, definition: definition(), isShared });
-      if (r.error) setError(r.error);
+      if (r.error) setError(fields.take(r));
       else {
         toast.success('Report saved.');
         router.push(`/reports/builder/${r.id}`);
@@ -80,7 +83,7 @@ export function BuilderForm({ datasets }: { datasets: DatasetOption[] }) {
       setError(null);
       const r = await previewReport(balances.key, { columns: wanted, groupBy: [], filters: wantedFilters });
       setPreview(r);
-      if (r.error) setError(r.error);
+      if (r.error) setError(fields.take(r));
     });
   };
 
@@ -96,22 +99,26 @@ export function BuilderForm({ datasets }: { datasets: DatasetOption[] }) {
           <span className="text-xs text-muted-foreground">Enrolled students with a balance due: GR number, name, class, section, balance and the oldest unpaid due date.</span>
         </div>
       )}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-1">
-          <Label htmlFor="dataset">Dataset</Label>
-          <select id="dataset" className={`${select} w-full`} value={datasetKey} onChange={(e) => onDatasetChange(e.target.value)}>
-            {datasets.map((d) => (
-              <option key={d.key} value={d.key}>
-                {d.label} ({d.columns.length} columns)
-              </option>
-            ))}
-          </select>
+      <FieldErrorsScope fields={fields}>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-1">
+            <Label htmlFor="dataset">Dataset</Label>
+            <Field>
+              <select id="dataset" name="datasetKey" className={`${select} w-full`} value={datasetKey} onChange={(e) => onDatasetChange(e.target.value)}>
+                {datasets.map((d) => (
+                  <option key={d.key} value={d.key}>
+                    {d.label} ({d.columns.length} columns)
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="reportName">Report name</Label>
+            <Input id="reportName" name="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} />
+          </div>
         </div>
-        <div className="space-y-1">
-          <Label htmlFor="reportName">Report name</Label>
-          <Input id="reportName" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} />
-        </div>
-      </div>
+      </FieldErrorsScope>
 
       <fieldset className="space-y-2" data-testid="column-picker">
         <legend className="text-sm font-medium">Columns</legend>

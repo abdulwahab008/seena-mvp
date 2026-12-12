@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 /**
  * FR-I09. exam_seat_allocation has a SELECT policy and no write policy: a plan
@@ -46,8 +47,10 @@ export async function setPaperSets(examSubjectId: string, setCount: number): Pro
 }
 
 export async function setDeskAvailable(hallId: string, rowNo: number, seatNo: number, available: boolean): Promise<Result> {
-  const p = z.object({ hallId: z.string().uuid(), rowNo: z.number().int().min(1), seatNo: z.number().int().min(1) }).safeParse({ hallId, rowNo, seatNo });
-  if (!p.success) return { error: 'Enter a valid row and seat.' };
+  const row = 'Enter a valid row.';
+  const seat = 'Enter a valid seat.';
+  const p = z.object({ hallId: z.string().uuid(), rowNo: z.number({ message: row }).int(row).min(1, row), seatNo: z.number({ message: seat }).int(seat).min(1, seat) }).safeParse({ hallId, rowNo, seatNo });
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Enter a valid row and seat.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_hall_seat_available', { p_hall_id: hallId, p_row_no: rowNo, p_seat_no: seatNo, p_available: available });
   if (error) return { error: seatingError(error.message) };

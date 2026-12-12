@@ -27,6 +27,7 @@ import { todayPk } from '@/lib/dates';
 import { roleLabel } from '@/lib/staff-roles';
 import { useRouter } from 'next/navigation';
 import { PersonPicker } from '@/components/ui/person-picker';
+import { Field, FieldErrorsForm, useFieldErrors } from '@/components/ui/field-errors';
 
 export interface ClassesSectionsViewProps {
   campus: { id: string; name: string; code: string } | null;
@@ -108,6 +109,11 @@ export function ClassesSectionsView({
   const [effectiveDate, setEffectiveDate] = React.useState(todayPk());
   const [isAssigning, startAssignTransition] = React.useTransition();
 
+  // Each form's problems go under their own fields (audit UX-08); the database's refusals stay in the toast.
+  const sectionFields = useFieldErrors();
+  const classFields = useFieldErrors();
+  const teacherFields = useFieldErrors();
+
   // Filter classes
   const filteredClasses = classLevels.filter((cl) =>
     cl.name_en.toLowerCase().includes(search.toLowerCase()) ||
@@ -137,13 +143,16 @@ export function ClassesSectionsView({
     if (classId) setTargetClassId(classId);
     setNewSectionName(suggestedName);
     setNewCapacity('40');
+    sectionFields.reset();
     setAddModalOpen(true);
   };
 
   const handleCreateSection = (e: React.FormEvent) => {
     e.preventDefault();
     if (!campus || !currentSession || !targetClassId || !newSectionName.trim()) {
-      toast.error(!currentSession ? 'First mark a school year as current, on the School Years page.' : 'Type a section name.');
+      const message = !currentSession ? 'First mark a school year as current, on the School Years page.' : 'Type a section name.';
+      const rest = sectionFields.take({ error: message, fieldErrors: currentSession ? { name: message } : {} });
+      if (rest) toast.error(rest);
       return;
     }
 
@@ -159,7 +168,8 @@ export function ClassesSectionsView({
     startCreateTransition(async () => {
       const result = await createSection(fd);
       if (result.error) {
-        toast.error(result.error);
+        const rest = sectionFields.take(result);
+        if (rest) toast.error(rest);
       } else {
         toast.success(`Section ${newSectionName.trim().toUpperCase()} added.`);
         setAddModalOpen(false);
@@ -177,12 +187,14 @@ export function ClassesSectionsView({
     startCreateClassTransition(async () => {
       const result = await createClassLevel(fd);
       if (result.error) {
-        toast.error(result.error);
+        const rest = classFields.take(result);
+        if (rest) toast.error(rest);
       } else {
         toast.success(`Class ${newClassName.trim()} added.`);
         setClassModalOpen(false);
         setNewClassName('');
         setNewClassCode('');
+        classFields.reset();
         router.refresh();
       }
     });
@@ -239,13 +251,15 @@ export function ClassesSectionsView({
     setTargetSection({ id: sec.id, name: sec.name, className });
     setSelectedStaffId(teacherAssignmentMap[sec.id] ?? '');
     setEffectiveDate(todayPk());
+    teacherFields.reset();
     setAssignModalOpen(true);
   };
 
   const handleAssignTeacher = (e: React.FormEvent) => {
     e.preventDefault();
     if (!targetSection || !selectedStaffId) {
-      toast.error('Choose a teacher first.');
+      const rest = teacherFields.take({ error: 'Choose a teacher first.', fieldErrors: { staffId: 'Choose a teacher first.' } });
+      if (rest) toast.error(rest);
       return;
     }
 
@@ -257,7 +271,8 @@ export function ClassesSectionsView({
     startAssignTransition(async () => {
       const result = await assignClassTeacher(fd);
       if (result.error) {
-        toast.error(result.error);
+        const rest = teacherFields.take(result);
+        if (rest) toast.error(rest);
       } else {
         if (result.warning === 'DUAL_CLASS_TEACHER') {
           toast.warning('Class teacher saved. This teacher already has another section.');
@@ -510,10 +525,10 @@ export function ClassesSectionsView({
         title="Add section"
         description="Choose the class, then name the section and set its seats."
       >
-        <form onSubmit={handleCreateSection} className="space-y-4">
+        <FieldErrorsForm fields={sectionFields} onSubmit={handleCreateSection} className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="target-class">Class</Label>
-            <Select value={targetClassId} onValueChange={setTargetClassId}>
+            <Select name="classLevelId" value={targetClassId} onValueChange={setTargetClassId}>
               <SelectTrigger id="target-class">
                 <SelectValue placeholder="Choose class" />
               </SelectTrigger>
@@ -532,6 +547,7 @@ export function ClassesSectionsView({
               <Label htmlFor="sec-name">Section name</Label>
               <Input
                 id="sec-name"
+                name="name"
                 placeholder="e.g. B, C, Green"
                 value={newSectionName}
                 onChange={(e) => setNewSectionName(e.target.value)}
@@ -545,6 +561,7 @@ export function ClassesSectionsView({
               <Label htmlFor="sec-cap">Seats</Label>
               <Input
                 id="sec-cap"
+                name="capacity"
                 type="number"
                 min={1}
                 max={200}
@@ -559,7 +576,7 @@ export function ClassesSectionsView({
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label htmlFor="sec-medium">Medium</Label>
-              <Select value={newMedium} onValueChange={setNewMedium}>
+              <Select name="medium" value={newMedium} onValueChange={setNewMedium}>
                 <SelectTrigger id="sec-medium">
                   <SelectValue />
                 </SelectTrigger>
@@ -572,7 +589,7 @@ export function ClassesSectionsView({
 
             <div className="space-y-1.5">
               <Label htmlFor="sec-shift">Shift</Label>
-              <Select value={newShift} onValueChange={setNewShift}>
+              <Select name="shift" value={newShift} onValueChange={setNewShift}>
                 <SelectTrigger id="sec-shift">
                   <SelectValue />
                 </SelectTrigger>
@@ -597,7 +614,7 @@ export function ClassesSectionsView({
               {isCreating ? 'Adding…' : 'Add section'}
             </Button>
           </div>
-        </form>
+        </FieldErrorsForm>
       </Modal>
 
       <Modal
@@ -606,29 +623,32 @@ export function ClassesSectionsView({
         title="Add class"
         description="Add a class your school teaches, such as Playgroup or Hifz."
       >
-        <form onSubmit={handleCreateClass} className="space-y-4">
+        <FieldErrorsForm fields={classFields} onSubmit={handleCreateClass} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label htmlFor="class-name">Class name</Label>
-              <Input id="class-name" placeholder="e.g. Playgroup" value={newClassName} onChange={(e) => setNewClassName(e.target.value)} required maxLength={60} />
+              <Input id="class-name" name="name" placeholder="e.g. Playgroup" value={newClassName} onChange={(e) => setNewClassName(e.target.value)} required maxLength={60} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="class-code">Code</Label>
-              <Input id="class-code" placeholder="e.g. PG" value={newClassCode} onChange={(e) => setNewClassCode(e.target.value.toUpperCase())} required maxLength={10} />
+              <Input id="class-code" name="code" placeholder="e.g. PG" value={newClassCode} onChange={(e) => setNewClassCode(e.target.value.toUpperCase())} required maxLength={10} />
             </div>
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="class-position">Place it</Label>
             {/* Native select: the Radix one portals beneath this <dialog> when the page loaded with it closed. */}
-            <select
-              id="class-position"
-              value={newClassPosition}
-              onChange={(e) => setNewClassPosition(e.target.value as 'start' | 'end')}
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-            >
-              <option value="start">Before {classLevels[0]?.name_en ?? 'the first class'}</option>
-              <option value="end">After {classLevels[classLevels.length - 1]?.name_en ?? 'the last class'}</option>
-            </select>
+            <Field>
+              <select
+                id="class-position"
+                name="position"
+                value={newClassPosition}
+                onChange={(e) => setNewClassPosition(e.target.value as 'start' | 'end')}
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+              >
+                <option value="start">Before {classLevels[0]?.name_en ?? 'the first class'}</option>
+                <option value="end">After {classLevels[classLevels.length - 1]?.name_en ?? 'the last class'}</option>
+              </select>
+            </Field>
             <p className="text-xs text-muted-foreground">Students are promoted in this order at year end.</p>
           </div>
           <div className="flex justify-end gap-2 pt-2 border-t">
@@ -639,7 +659,7 @@ export function ClassesSectionsView({
               {isCreatingClass ? 'Adding…' : 'Add class'}
             </Button>
           </div>
-        </form>
+        </FieldErrorsForm>
       </Modal>
 
       {campus && currentSession && sameSectionsOpen && (
@@ -755,11 +775,12 @@ export function ClassesSectionsView({
       >
         {/* Unmounted on close: the slips' one-time passwords must not come back on the next open. */}
         {assignModalOpen && <CreateTeacherLogins count={teachersWithoutLogin} />}
-        <form onSubmit={handleAssignTeacher} className="mt-4 space-y-4">
+        <FieldErrorsForm fields={teacherFields} onSubmit={handleAssignTeacher} className="mt-4 space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="teacher-select">Teacher</Label>
             <PersonPicker
               id="teacher-select"
+              name="staffId"
               data-testid="select-teacher-trigger"
               value={selectedStaffId}
               onValueChange={setSelectedStaffId}
@@ -772,6 +793,7 @@ export function ClassesSectionsView({
             <Label htmlFor="effective-date">Starting from</Label>
             <DatePicker
               id="effective-date"
+              name="effectiveFrom"
               value={effectiveDate}
               onChange={setEffectiveDate}
               required
@@ -792,7 +814,7 @@ export function ClassesSectionsView({
               {isAssigning ? 'Saving…' : 'Save'}
             </Button>
           </div>
-        </form>
+        </FieldErrorsForm>
       </Modal>
     </div>
   );

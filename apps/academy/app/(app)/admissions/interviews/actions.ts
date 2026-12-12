@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { bookInterviewSchema, submitScorecardSchema } from '@/lib/validation/admissions';
 import { supabaseServer } from '@/lib/supabase/server';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type BookState = { error: string | null; needsConfirmation: boolean };
 
@@ -19,7 +20,7 @@ export async function bookInterview(_prev: BookState, formData: FormData): Promi
     endsAt: formData.get('endsAt'),
     venue: formData.get('venue') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', needsConfirmation: false };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error), needsConfirmation: false };
 
   const confirmDespiteLeave = formData.get('confirmDespiteLeave') === 'true';
 
@@ -98,7 +99,7 @@ export async function submitScorecard(_prev: { error: string | null }, formData:
     recommendation: formData.get('recommendation'),
     justification: formData.get('justification') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('submit_interview_scorecard', {

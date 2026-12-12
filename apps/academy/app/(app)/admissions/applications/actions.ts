@@ -22,6 +22,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { toPkMobile } from '@/lib/student-import';
 import { parseOptionalRupees } from '@/lib/money';
 import { contentMatchesType } from '@/lib/uploads/sniff';
+import { withFieldErrors, type FieldErrors } from '@/lib/field-errors';
 
 export type IssueOfferState = { error: string | null };
 
@@ -33,7 +34,7 @@ export async function issueOffer(applicationId: string, _prev: IssueOfferState, 
     applicationId,
     feeAmount: formData.get('feeAmount'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('fn_issue_offer', {
@@ -63,7 +64,7 @@ export async function respondToOffer(_prev: RespondToOfferState, formData: FormD
     response: formData.get('response'),
     declineReason: formData.get('declineReason') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('fn_respond_to_offer', {
@@ -145,7 +146,7 @@ export async function setDocumentSubmission(_prev: SetDocumentSubmissionState, f
     uploadedCount: formData.get('uploadedCount') || undefined,
     promisedDeadline: formData.get('promisedDeadline') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_document_submission', {
@@ -182,7 +183,7 @@ export async function uploadAdmissionDocument(_prev: UploadDocumentState, formDa
     docType: formData.get('docType'),
     bFormNo: formData.get('bFormNo') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   // AC: rejected both client-side (the form checks this too) and
   // server-side — no object is stored either way.
@@ -242,7 +243,7 @@ export async function rejectDocument(_prev: RejectDocumentState, formData: FormD
     documentId: formData.get('documentId'),
     reason: formData.get('reason'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('reject_admission_document', {
@@ -299,7 +300,7 @@ export async function recordAdmissionFeePayment(
     mode: formData.get('mode'),
     referenceNo: formData.get('referenceNo') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('record_admission_fee_payment', {
@@ -338,7 +339,7 @@ export async function waiveAdmissionFee(_prev: WaiveAdmissionFeeState, formData:
     offerId: formData.get('offerId'),
     reason: formData.get('reason'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('waive_admission_fee', {
@@ -370,7 +371,7 @@ export async function enrolFromOffer(_prev: EnrolFromOfferState, formData: FormD
     guardianRelationship: formData.get('guardianRelationship') || undefined,
     fatherNameEn: formData.get('fatherNameEn')?.toString().trim() || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', grNumber: null };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error), grNumber: null };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('fn_enrol_from_offer', {
@@ -408,6 +409,8 @@ export async function enrolFromOffer(_prev: EnrolFromOfferState, formData: FormD
 
 export type QuickAdmissionState = {
   error: string | null;
+  /** A message for each field that is wrong, all at once (audit UX-08). */
+  fieldErrors?: FieldErrors;
   grNumber: string | null;
   studentId: string | null;
   applicationNo: string | null;
@@ -449,19 +452,20 @@ export async function quickAdmission(
   const rawDue = formData.get('documentsDue')?.toString() || '';
   const documentsDue = /^\d{4}-\d{2}-\d{2}$/.test(rawDue) ? rawDue : undefined;
 
-  if (admissionFeePaisa === null) {
-    return { error: 'Enter the admission fee as a plain number, for example 5000.', grNumber: null, studentId: null, applicationNo: null, receiptNo: null };
-  }
-  if (!childName.trim()) return { error: "Child's name is required.", grNumber: null, studentId: null, applicationNo: null, receiptNo: null };
-  if (!dob) return { error: 'Date of birth is required.', grNumber: null, studentId: null, applicationNo: null, receiptNo: null };
-  if (!classLevelId) return { error: 'Please choose a class.', grNumber: null, studentId: null, applicationNo: null, receiptNo: null };
-  if (!sectionId) return { error: 'Please choose a section.', grNumber: null, studentId: null, applicationNo: null, receiptNo: null };
-  if (!parentName.trim()) return { error: 'Parent name is required.', grNumber: null, studentId: null, applicationNo: null, receiptNo: null };
-  if (guardianRelationship && guardianRelationship !== 'father' && !fatherNameEn)
-    return { error: "Enter the father's name.", grNumber: null, studentId: null, applicationNo: null, receiptNo: null };
-  if (!phone.trim()) return { error: 'Phone number is required.', grNumber: null, studentId: null, applicationNo: null, receiptNo: null };
+  // Every problem at once, each under its own field (audit UX-08); the first is also the form's message.
+  const problems: FieldErrors = {};
+  if (admissionFeePaisa === null) problems.admissionFee = 'Enter the admission fee as a plain number, for example 5000.';
+  if (!childName.trim()) problems.childName = "Child's name is required.";
+  if (!dob) problems.dob = 'Date of birth is required.';
+  if (!classLevelId) problems.classLevelId = 'Please choose a class.';
+  if (!sectionId) problems.sectionId = 'Please choose a section.';
+  if (!parentName.trim()) problems.parentName = 'Parent name is required.';
+  if (guardianRelationship && guardianRelationship !== 'father' && !fatherNameEn) problems.fatherNameEn = "Enter the father's name.";
+  if (!phone.trim()) problems.phone = 'Phone number is required.';
   // An unreadable number used to admit the child with no guardian at all, and the fee still taken.
-  if (!toPkMobile(phone)) return { error: 'Enter a Pakistani mobile number, e.g. 0300 1234567.', grNumber: null, studentId: null, applicationNo: null, receiptNo: null };
+  else if (!toPkMobile(phone)) problems.phone = 'Enter a Pakistani mobile number, e.g. 0300 1234567.';
+  const firstProblem = Object.values(problems)[0];
+  if (firstProblem || admissionFeePaisa === null) return { error: firstProblem ?? 'Enter the admission fee as a plain number, for example 5000.', grNumber: null, studentId: null, applicationNo: null, receiptNo: null, fieldErrors: problems };
 
   const supabase = await supabaseServer();
   // A double-submitted form admitted the same child twice and took the admission fee twice.
@@ -535,10 +539,14 @@ export async function quickAdmission(
   };
 }
 
-export async function extendOffer(offerId: string, newExpiry: string, reason: string): Promise<{ error: string | null }> {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(newExpiry)) return { error: 'Choose the new expiry date.' };
-  if (reason.trim().length < 3) return { error: 'Give a reason for the extension.' };
-  if (newExpiry < new Date().toISOString().slice(0, 10)) return { error: 'The new expiry date must be in the future.' };
+export async function extendOffer(offerId: string, newExpiry: string, reason: string): Promise<{ error: string | null; fieldErrors?: FieldErrors }> {
+  // Both problems at once, each under its own field (audit UX-08).
+  const problems: FieldErrors = {};
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(newExpiry)) problems.newExpiry = 'Choose the new expiry date.';
+  else if (newExpiry < new Date().toISOString().slice(0, 10)) problems.newExpiry = 'The new expiry date must be in the future.';
+  if (reason.trim().length < 3) problems.reason = 'Give a reason for the extension.';
+  const firstProblem = Object.values(problems)[0];
+  if (firstProblem) return { error: firstProblem, fieldErrors: problems };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('fn_extend_offer', {
     p_offer_id: offerId,
@@ -575,7 +583,7 @@ export type CloseApplicationState = { error: string | null; feeReceivedRupees: n
 // waitlist place, the interview and test seat still to come) is decided in the database.
 async function closeApplication(kind: 'reject' | 'withdraw', applicationId: string, reason: string): Promise<CloseApplicationState> {
   const parsed = closeApplicationSchema.safeParse({ applicationId, reason });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', feeReceivedRupees: 0 };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error), feeReceivedRupees: 0 };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc(kind === 'reject' ? 'reject_application' : 'withdraw_application', {

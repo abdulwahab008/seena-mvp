@@ -8,6 +8,7 @@ import {
   retireSigningIdentitySchema,
 } from '@/lib/validation/certificates';
 import { supabaseServer } from '@/lib/supabase/server';
+import { withFieldErrors } from '@/lib/field-errors';
 
 /**
  * FR-T09: who signs a certificate, and with which image.
@@ -96,7 +97,7 @@ export async function createSigningIdentity(_prev: SigningIdentityState, formDat
     stampWidthPx: formData.get('stampWidthPx') || undefined,
     stampHeightPx: formData.get('stampHeightPx') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
   const input = parsed.data;
 
   if (input.signatureWidthPx < SIGNING_IDENTITY_MIN_WIDTH_PX.signature) {
@@ -159,7 +160,7 @@ export async function retireSigningIdentity(_prev: SigningIdentityState, formDat
     identityId: formData.get('identityId'),
     validTo: formData.get('validTo') ?? '',
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('retire_signing_identity', {

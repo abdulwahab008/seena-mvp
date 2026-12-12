@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { createCampusSchema } from '@/lib/validation/academic-setup';
 import { supabaseServer } from '@/lib/supabase/server';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type CreateCampusState = { error: string | null };
 
@@ -19,7 +20,7 @@ export async function createCampus(
     city: formData.get('city') || undefined,
   });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+    return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
   }
 
   const supabase = await supabaseServer();
@@ -79,7 +80,7 @@ export async function updateCampus(campusId: string, _prev: CreateCampusState, f
     name: formData.get('name'),
     city: formData.get('city') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('update_campus', {

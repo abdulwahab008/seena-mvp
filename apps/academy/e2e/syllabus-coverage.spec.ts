@@ -49,7 +49,10 @@ test('a teacher records syllabus coverage and sees the period-weighted percentag
   await second.getByLabel(/^Started on/).fill('2026-10-10');
   await second.getByLabel(/^Completed on/).fill('2026-10-05');
   await second.getByTestId('save-coverage').click();
-  await expect(second.getByTestId('coverage-error')).toContainText('Completion date cannot precede start date');
+  // The message goes under the field it is about (audit UX-08), and nothing is left for the line under the row.
+  await expect(second.getByLabel(/^Completed on/)).toHaveAttribute('aria-invalid', 'true');
+  await expect(second.getByTestId(/^coverage-completed-.*-error$/)).toContainText('Completion date cannot precede start date');
+  await expect(second.getByTestId('coverage-error')).toHaveCount(0);
 
   // Moving back to in progress clears the completion and is recorded in the history.
   await page.getByTestId('coverage-row').first().getByLabel(/^Status of/).selectOption('in_progress');

@@ -6,6 +6,7 @@ import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import { generateCensusSchema, type GenerateCensusInput } from '@/lib/validation/reports';
 import { buildCensusFile, fillXlsxTemplate, templateValues, type CensusCell, type FrameworkSpec } from '@/lib/census/output';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type GenerateCensusResult = { error: string | null; runId?: string; incomplete?: boolean };
 
@@ -34,7 +35,7 @@ const specSchema = z.object({
 // byte for byte.
 export async function generateCensusReturn(input: GenerateCensusInput): Promise<GenerateCensusResult> {
   const p = generateCensusSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { data: runId, error } = await supabase.rpc('generate_census_return', { p_campus: p.data.campusId, p_framework: p.data.framework, p_census_date: p.data.censusDate });
   if (error) return { error: mapError(error.message) };

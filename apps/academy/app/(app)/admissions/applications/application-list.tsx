@@ -35,6 +35,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/date-picker';
 import { ConfirmDialog } from '@/components/ui/modal';
+import { Field, FieldErrorsForm, FieldErrorsScope, useFieldErrors } from '@/components/ui/field-errors';
 import { formatDatePk } from '@/lib/dates';
 import { formatPkr } from '@/lib/format-money';
 
@@ -84,6 +85,8 @@ function ChecklistPanel({ applicationId, docTypes, savedStatuses }: { applicatio
   const [status, setStatus] = useState(savedStatuses[docTypes[0] ?? ''] ?? 'uploaded');
   const [count, setCount] = useState('');
   const [deadline, setDeadline] = useState('');
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay in the toast.
+  const fields = useFieldErrors();
 
   const onCheck = () => {
     startTransition(async () => {
@@ -102,8 +105,10 @@ function ChecklistPanel({ applicationId, docTypes, savedStatuses }: { applicatio
     if (deadline) fd.set('promisedDeadline', deadline);
     startTransition(async () => {
       const r = await setDocumentSubmission({ error: null }, fd);
-      if (r.error) toast.error(r.error);
-      else {
+      if (r.error) {
+        const rest = fields.take(r);
+        if (rest) toast.error(rest);
+      } else {
         toast.success('Document status saved.');
         onCheck();
       }
@@ -126,41 +131,43 @@ function ChecklistPanel({ applicationId, docTypes, savedStatuses }: { applicatio
           </span>
         )}
       </div>
-      <div className="flex flex-wrap items-end gap-2">
-        <Select value={docType} onValueChange={(v) => { setDocType(v); setStatus(savedStatuses[v] ?? 'uploaded'); }}>
-          <SelectTrigger aria-label="Document type" className="h-8 w-40" data-testid={`checklist-doctype-trigger-${applicationId}`}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {docTypes.map((d) => (
-              <SelectItem key={d} value={d}>
-                {d.replace(/_/g, ' ')}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select value={status} onValueChange={setStatus}>
-          <SelectTrigger aria-label="Document status" className="h-8 w-32" data-testid={`checklist-status-trigger-${applicationId}`}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {DOC_STATUSES.map((s) => (
-              <SelectItem key={s} value={s}>
-                {s}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {status === 'uploaded' && (
-          <Input aria-label="Count" placeholder="Count" type="number" className="h-8 w-20" value={count} onChange={(e) => setCount(e.target.value)} />
-        )}
-        {status === 'promised' && (
-          <DatePicker aria-label="Deadline" className="w-40" value={deadline} onChange={setDeadline} placeholder="Deadline" />
-        )}
-        <Button type="button" size="sm" disabled={pending} onClick={onSave}>
-          Save
-        </Button>
-      </div>
+      <FieldErrorsScope fields={fields}>
+        <div className="flex flex-wrap items-end gap-2">
+          <Select name="docType" value={docType} onValueChange={(v) => { setDocType(v); setStatus(savedStatuses[v] ?? 'uploaded'); }}>
+            <SelectTrigger aria-label="Document type" className="h-8 w-40" data-testid={`checklist-doctype-trigger-${applicationId}`}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {docTypes.map((d) => (
+                <SelectItem key={d} value={d}>
+                  {d.replace(/_/g, ' ')}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select name="status" value={status} onValueChange={setStatus}>
+            <SelectTrigger aria-label="Document status" className="h-8 w-32" data-testid={`checklist-status-trigger-${applicationId}`}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {DOC_STATUSES.map((s) => (
+                <SelectItem key={s} value={s}>
+                  {s}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {status === 'uploaded' && (
+            <Input aria-label="Count" name="uploadedCount" placeholder="Count" type="number" className="h-8 w-20" value={count} onChange={(e) => setCount(e.target.value)} />
+          )}
+          {status === 'promised' && (
+            <DatePicker aria-label="Deadline" name="promisedDeadline" className="w-40" value={deadline} onChange={setDeadline} placeholder="Deadline" />
+          )}
+          <Button type="button" size="sm" disabled={pending} onClick={onSave}>
+            Save
+          </Button>
+        </div>
+      </FieldErrorsScope>
     </div>
   );
 }
@@ -171,11 +178,13 @@ function DocumentUploadForm({ applicationId }: { applicationId: string }) {
   const [bFormNo, setBFormNo] = useState('');
   const [fileError, setFileError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay in the toast.
+  const fields = useFieldErrors();
 
   const onSubmit = (formData: FormData) => {
     const file = formData.get('file') as File | null;
     if (file && file.size > 5 * 1024 * 1024) {
-      setFileError('Maximum file size 5 MB');
+      setFileError(fields.take({ error: 'Maximum file size 5 MB', fieldErrors: { file: 'Maximum file size 5 MB' } }));
       return;
     }
     setFileError(null);
@@ -185,9 +194,12 @@ function DocumentUploadForm({ applicationId }: { applicationId: string }) {
 
     startTransition(async () => {
       const result = await uploadAdmissionDocument({ error: null }, formData);
-      if (result.error) toast.error(result.error);
-      else {
+      if (result.error) {
+        const rest = fields.take(result);
+        if (rest) toast.error(rest);
+      } else {
         toast.success('Document uploaded.');
+        fields.reset();
         setBFormNo('');
         if (inputRef.current) inputRef.current.value = '';
       }
@@ -195,8 +207,8 @@ function DocumentUploadForm({ applicationId }: { applicationId: string }) {
   };
 
   return (
-    <form action={onSubmit} className="flex flex-wrap items-end gap-2" data-testid={`document-upload-form-${applicationId}`}>
-      <Select value={docType} onValueChange={setDocType}>
+    <FieldErrorsForm fields={fields} action={onSubmit} className="flex flex-wrap items-end gap-2" data-testid={`document-upload-form-${applicationId}`}>
+      <Select name="docType" value={docType} onValueChange={setDocType}>
         <SelectTrigger aria-label="Document type" className="h-8 w-40" data-testid={`document-doctype-trigger-${applicationId}`}>
           <SelectValue />
         </SelectTrigger>
@@ -210,6 +222,7 @@ function DocumentUploadForm({ applicationId }: { applicationId: string }) {
       </Select>
       {docType === 'b_form' && (
         <Input aria-label="B-Form number"
+          name="bFormNo"
           placeholder="42101-1234567-8"
           className="h-8 w-40"
           value={bFormNo}
@@ -217,19 +230,21 @@ function DocumentUploadForm({ applicationId }: { applicationId: string }) {
           data-testid={`document-bform-no-${applicationId}`}
         />
       )}
-      <input aria-label="Document file"
-        ref={inputRef}
-        name="file"
-        type="file"
-        accept="image/jpeg,image/png,application/pdf"
-        className="h-8 text-xs"
-        data-testid={`document-file-input-${applicationId}`}
-      />
+      <Field>
+        <input aria-label="Document file"
+          ref={inputRef}
+          name="file"
+          type="file"
+          accept="image/jpeg,image/png,application/pdf"
+          className="h-8 text-xs"
+          data-testid={`document-file-input-${applicationId}`}
+        />
+      </Field>
       <Button type="submit" size="sm" disabled={pending} data-testid={`document-upload-submit-${applicationId}`}>
         {pending ? 'Uploading…' : 'Upload'}
       </Button>
       {fileError && <p className="w-full text-xs text-destructive">{fileError}</p>}
-    </form>
+    </FieldErrorsForm>
   );
 }
 
@@ -539,6 +554,8 @@ function RecordPaymentForm({ offerId }: { offerId: string }) {
   const [amount, setAmount] = useState('');
   const [mode, setMode] = useState<(typeof COUNTER_PAYMENT_MODES)[number]>('cash');
   const [referenceNo, setReferenceNo] = useState('');
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay in the toast.
+  const fields = useFieldErrors();
 
   const onSubmit = () => {
     const fd = new FormData();
@@ -548,9 +565,12 @@ function RecordPaymentForm({ offerId }: { offerId: string }) {
     if (referenceNo) fd.set('referenceNo', referenceNo);
     startTransition(async () => {
       const result = await recordAdmissionFeePayment({ error: null }, fd);
-      if (result.error) toast.error(result.error);
-      else {
+      if (result.error) {
+        const rest = fields.take(result);
+        if (rest) toast.error(rest);
+      } else {
         toast.success('Payment recorded.');
+        fields.reset();
         setAmount('');
         setReferenceNo('');
       }
@@ -558,41 +578,45 @@ function RecordPaymentForm({ offerId }: { offerId: string }) {
   };
 
   return (
-    <div className="flex flex-wrap items-end gap-2" data-testid={`record-payment-form-${offerId}`}>
-      <div className="space-y-1">
-        <Label htmlFor={`payment-amount-${offerId}`}>Amount (PKR)</Label>
-        <Input
-          id={`payment-amount-${offerId}`}
-          type="number"
-          step="0.01"
-          className="h-8 w-28"
-          value={amount}
-          onChange={(e) => setAmount(e.target.value)}
-          data-testid={`payment-amount-${offerId}`}
+    <FieldErrorsScope fields={fields}>
+      <div className="flex flex-wrap items-end gap-2" data-testid={`record-payment-form-${offerId}`}>
+        <div className="space-y-1">
+          <Label htmlFor={`payment-amount-${offerId}`}>Amount (PKR)</Label>
+          <Input
+            id={`payment-amount-${offerId}`}
+            name="amountRupees"
+            type="number"
+            step="0.01"
+            className="h-8 w-28"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            data-testid={`payment-amount-${offerId}`}
+          />
+        </div>
+        <Select name="mode" value={mode} onValueChange={(v) => setMode(v as (typeof COUNTER_PAYMENT_MODES)[number])}>
+          <SelectTrigger aria-label="Payment mode" className="h-8 w-32" data-testid={`payment-mode-trigger-${offerId}`}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {COUNTER_PAYMENT_MODES.map((m) => (
+              <SelectItem key={m} value={m}>
+                {m.replace(/_/g, ' ')}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Input aria-label="Reference no."
+          name="referenceNo"
+          placeholder="Reference no."
+          className="h-8 w-32"
+          value={referenceNo}
+          onChange={(e) => setReferenceNo(e.target.value)}
         />
+        <Button type="button" size="sm" disabled={pending} onClick={onSubmit} data-testid={`record-payment-submit-${offerId}`}>
+          Record payment
+        </Button>
       </div>
-      <Select value={mode} onValueChange={(v) => setMode(v as (typeof COUNTER_PAYMENT_MODES)[number])}>
-        <SelectTrigger aria-label="Payment mode" className="h-8 w-32" data-testid={`payment-mode-trigger-${offerId}`}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {COUNTER_PAYMENT_MODES.map((m) => (
-            <SelectItem key={m} value={m}>
-              {m.replace(/_/g, ' ')}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <Input aria-label="Reference no."
-        placeholder="Reference no."
-        className="h-8 w-32"
-        value={referenceNo}
-        onChange={(e) => setReferenceNo(e.target.value)}
-      />
-      <Button type="button" size="sm" disabled={pending} onClick={onSubmit} data-testid={`record-payment-submit-${offerId}`}>
-        Record payment
-      </Button>
-    </div>
+    </FieldErrorsScope>
   );
 }
 
@@ -679,6 +703,8 @@ function EnrolForm({
   const [relationship, setRelationship] = useState<(typeof GUARDIAN_RELATIONSHIPS)[number]>('father');
   const [fatherName, setFatherName] = useState('');
   const [funding, setFunding] = useState(fundingOptions[0]?.value ?? '');
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay in the toast.
+  const fields = useFieldErrors();
 
   useEffect(() => {
     if (!funding && fundingOptions.length > 0) {
@@ -689,15 +715,18 @@ function EnrolForm({
   const onSubmit = () => {
     const selectedFunding = funding || fundingOptions[0]?.value;
     if (!selectedFunding) {
-      toast.error('Record a payment or waive the fee before enrolling.');
+      const rest = fields.take({ error: 'Record a payment or waive the fee before enrolling.', fieldErrors: { paymentId: 'Record a payment or waive the fee before enrolling.' } });
+      if (rest) toast.error(rest);
       return;
     }
     if (!gender) {
-      toast.error("Choose the student's gender.");
+      const rest = fields.take({ error: "Choose the student's gender.", fieldErrors: { gender: "Choose the student's gender." } });
+      if (rest) toast.error(rest);
       return;
     }
     if (relationship !== 'father' && !fatherName.trim()) {
-      toast.error("Enter the father's name.");
+      const rest = fields.take({ error: "Enter the father's name.", fieldErrors: { fatherNameEn: "Enter the father's name." } });
+      if (rest) toast.error(rest);
       return;
     }
     const [kind, ...idParts] = selectedFunding.split(':');
@@ -712,83 +741,89 @@ function EnrolForm({
     else fd.set('waiverId', id);
     startTransition(async () => {
       const result = await enrolFromOffer({ error: null, grNumber: null }, fd);
-      if (result.error) toast.error(result.error);
-      else toast.success(`Enrolled — GR ${result.grNumber}.`);
+      if (result.error) {
+        const rest = fields.take(result);
+        if (rest) toast.error(rest);
+      } else toast.success(`Enrolled — GR ${result.grNumber}.`);
     });
   };
 
   return (
-    <div className="flex flex-wrap items-end gap-2 border-t pt-2" data-testid={`enrol-form-${offerId}`}>
-      <Select value={sectionId} onValueChange={setSectionId}>
-        <SelectTrigger aria-label="Section" className="h-8 w-32" data-testid={`enrol-section-trigger-${offerId}`}>
-          <SelectValue placeholder="Section" />
-        </SelectTrigger>
-        <SelectContent>
-          {sections.map((s) => (
-            <SelectItem key={s.id} value={s.id}>
-              Section {s.name}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <Select value={gender || undefined} onValueChange={(v) => setGender(v as 'male' | 'female' | 'other')}>
-        <SelectTrigger className="h-8 w-24" aria-label="Gender" data-testid={`enrol-gender-trigger-${offerId}`}>
-          <SelectValue placeholder="Gender" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="male">Male</SelectItem>
-          <SelectItem value="female">Female</SelectItem>
-          <SelectItem value="other">Other</SelectItem>
-        </SelectContent>
-      </Select>
-      <div className="flex items-center gap-1 text-xs text-muted-foreground">
-        <span>{parentName ? `${parentName} is the child's` : "The parent is the child's"}</span>
-        <Select value={relationship} onValueChange={(v) => setRelationship(v as (typeof GUARDIAN_RELATIONSHIPS)[number])}>
-          <SelectTrigger className="h-8 w-36" aria-label="Relationship to the child" data-testid={`enrol-relationship-trigger-${offerId}`}>
-            <SelectValue />
+    <FieldErrorsScope fields={fields}>
+      <div className="flex flex-wrap items-end gap-2 border-t pt-2" data-testid={`enrol-form-${offerId}`}>
+        <Select name="sectionId" value={sectionId} onValueChange={setSectionId}>
+          <SelectTrigger aria-label="Section" className="h-8 w-32" data-testid={`enrol-section-trigger-${offerId}`}>
+            <SelectValue placeholder="Section" />
           </SelectTrigger>
           <SelectContent>
-            {GUARDIAN_RELATIONSHIPS.map((r) => (
-              <SelectItem key={r} value={r}>
-                {GUARDIAN_RELATIONSHIP_LABELS[r] ?? r}
+            {sections.map((s) => (
+              <SelectItem key={s.id} value={s.id}>
+                Section {s.name}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
+        <Select name="gender" value={gender || undefined} onValueChange={(v) => setGender(v as 'male' | 'female' | 'other')}>
+          <SelectTrigger className="h-8 w-24" aria-label="Gender" data-testid={`enrol-gender-trigger-${offerId}`}>
+            <SelectValue placeholder="Gender" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="male">Male</SelectItem>
+            <SelectItem value="female">Female</SelectItem>
+            <SelectItem value="other">Other</SelectItem>
+          </SelectContent>
+        </Select>
+        <div className="flex items-center gap-1 text-xs text-muted-foreground">
+          <span>{parentName ? `${parentName} is the child's` : "The parent is the child's"}</span>
+          <Select name="guardianRelationship" value={relationship} onValueChange={(v) => setRelationship(v as (typeof GUARDIAN_RELATIONSHIPS)[number])}>
+            <SelectTrigger className="h-8 w-36" aria-label="Relationship to the child" data-testid={`enrol-relationship-trigger-${offerId}`}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {GUARDIAN_RELATIONSHIPS.map((r) => (
+                <SelectItem key={r} value={r}>
+                  {GUARDIAN_RELATIONSHIP_LABELS[r] ?? r}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        {relationship !== 'father' && (
+          <Input
+            name="fatherNameEn"
+            placeholder="Father's name"
+            aria-label="Father's name"
+            className="h-8 w-44"
+            value={fatherName}
+            onChange={(e) => setFatherName(e.target.value)}
+            data-testid={`enrol-father-name-${offerId}`}
+          />
+        )}
+        {/* The payment or waiver it is paid with: its message comes back under paymentId. */}
+        <Select name="paymentId" value={funding || fundingOptions[0]?.value || ''} onValueChange={setFunding}>
+          <SelectTrigger aria-label="Fee funding" className="h-8 w-56" data-testid={`enrol-funding-trigger-${offerId}`}>
+            <SelectValue placeholder="Fund with…" />
+          </SelectTrigger>
+          <SelectContent>
+            {fundingOptions.map((f) => (
+              <SelectItem key={f.value} value={f.value}>
+                {f.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Button
+          type="button"
+          size="sm"
+          disabled={pending || !sectionId || (!funding && fundingOptions.length === 0)}
+          onClick={onSubmit}
+          className={cn(isFullyCovered && 'bg-success hover:bg-success/90 text-success-foreground shadow-sm')}
+          data-testid={`enrol-submit-${offerId}`}
+        >
+          {pending ? 'Enrolling…' : 'Enrol'}
+        </Button>
       </div>
-      {relationship !== 'father' && (
-        <Input
-          placeholder="Father's name"
-          aria-label="Father's name"
-          className="h-8 w-44"
-          value={fatherName}
-          onChange={(e) => setFatherName(e.target.value)}
-          data-testid={`enrol-father-name-${offerId}`}
-        />
-      )}
-      <Select value={funding || fundingOptions[0]?.value || ''} onValueChange={setFunding}>
-        <SelectTrigger aria-label="Fee funding" className="h-8 w-56" data-testid={`enrol-funding-trigger-${offerId}`}>
-          <SelectValue placeholder="Fund with…" />
-        </SelectTrigger>
-        <SelectContent>
-          {fundingOptions.map((f) => (
-            <SelectItem key={f.value} value={f.value}>
-              {f.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <Button
-        type="button"
-        size="sm"
-        disabled={pending || !sectionId || (!funding && fundingOptions.length === 0)}
-        onClick={onSubmit}
-        className={cn(isFullyCovered && 'bg-success hover:bg-success/90 text-success-foreground shadow-sm')}
-        data-testid={`enrol-submit-${offerId}`}
-      >
-        {pending ? 'Enrolling…' : 'Enrol'}
-      </Button>
-    </div>
+    </FieldErrorsScope>
   );
 }
 
@@ -881,6 +916,8 @@ function ExtendOfferControl({ offerId }: { offerId: string }) {
   const [date, setDate] = useState('');
   const [reason, setReason] = useState('');
   const [pending, startTransition] = useTransition();
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay in the toast.
+  const fields = useFieldErrors();
   if (!open) {
     return (
       <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(true)} data-testid={`extend-offer-${offerId}`}>
@@ -889,27 +926,33 @@ function ExtendOfferControl({ offerId }: { offerId: string }) {
     );
   }
   return (
-    <div className="flex flex-wrap items-center gap-1">
-      <DatePicker value={date} onChange={setDate} aria-label="New expiry date" className="w-44" />
-      <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason" aria-label="Reason for extension" maxLength={200} className="h-9 w-40 rounded-md border bg-background px-2 text-sm" />
-      <Button
-        type="button"
-        size="sm"
-        disabled={pending}
-        onClick={() =>
-          startTransition(async () => {
-            const r = await extendOffer(offerId, date, reason);
-            if (r.error) toast.error(r.error);
-            else {
-              toast.success('Offer extended.');
-              setOpen(false);
-            }
-          })
-        }
-      >
-        {pending ? 'Saving…' : 'Save'}
-      </Button>
-    </div>
+    <FieldErrorsScope fields={fields}>
+      <div className="flex flex-wrap items-center gap-1">
+        <DatePicker name="newExpiry" value={date} onChange={setDate} aria-label="New expiry date" className="w-44" />
+        <Field>
+          <input name="reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason" aria-label="Reason for extension" maxLength={200} className="h-9 w-40 rounded-md border bg-background px-2 text-sm" />
+        </Field>
+        <Button
+          type="button"
+          size="sm"
+          disabled={pending}
+          onClick={() =>
+            startTransition(async () => {
+              const r = await extendOffer(offerId, date, reason);
+              if (r.error) {
+                const rest = fields.take(r);
+                if (rest) toast.error(rest);
+              } else {
+                toast.success('Offer extended.');
+                setOpen(false);
+              }
+            })
+          }
+        >
+          {pending ? 'Saving…' : 'Save'}
+        </Button>
+      </div>
+    </FieldErrorsScope>
   );
 }
 

@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
+import { Field, FieldErrorsForm, useFieldErrors } from '@/components/ui/field-errors';
 import {
   MessageSegmentRow,
   AudienceSnapshotRow,
@@ -108,6 +109,8 @@ export function DynamicSegmentDesk({
   const [enforceCutoff, setEnforceCutoff] = useState<boolean>(true);
   const [isSavingSegment, setIsSavingSegment] = useState(false);
   const [saveSegmentError, setSaveSegmentError] = useState<string | null>(null);
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay under the form.
+  const segmentFields = useFieldErrors();
 
   // Filtered Segments
   const filteredSegments = segments.filter((s) => {
@@ -180,6 +183,7 @@ export function DynamicSegmentDesk({
     setExcludeHardship(true);
     setEnforceCutoff(true);
     setSaveSegmentError(null);
+    segmentFields.reset();
     setIsCreateModalOpen(true);
   };
 
@@ -187,7 +191,7 @@ export function DynamicSegmentDesk({
   const handleSaveSegment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!segmentName.trim()) {
-      setSaveSegmentError('Segment name is required');
+      setSaveSegmentError(segmentFields.take({ error: 'Segment name is required', fieldErrors: { name: 'Segment name is required' } }));
       return;
     }
 
@@ -211,7 +215,7 @@ export function DynamicSegmentDesk({
           definition,
         });
         if (!res.success) {
-          setSaveSegmentError(res.error || 'Failed to update segment');
+          setSaveSegmentError(segmentFields.take({ error: res.error || 'Failed to update segment' }));
           setIsSavingSegment(false);
           return;
         }
@@ -230,7 +234,7 @@ export function DynamicSegmentDesk({
           definition,
         });
         if (!res.success || !res.segment) {
-          setSaveSegmentError(res.error || 'Failed to create segment');
+          setSaveSegmentError(segmentFields.take({ error: res.error || 'Failed to create segment' }));
           setIsSavingSegment(false);
           return;
         }
@@ -864,48 +868,57 @@ export function DynamicSegmentDesk({
         onClose={() => setIsCreateModalOpen(false)}
         title={editingSegmentId ? 'Edit Audience Segment' : 'Create Dynamic Segment'}
       >
-        <form onSubmit={handleSaveSegment} className="space-y-4">
+        <FieldErrorsForm fields={segmentFields} onSubmit={handleSaveSegment} className="space-y-4">
           <div>
             <label className="block text-xs font-semibold uppercase text-muted-foreground mb-1">
               Segment Name *
             </label>
-            <input aria-label="Segment Name"
-              type="text"
-              value={segmentName}
-              onChange={(e) => setSegmentName(e.target.value)}
-              placeholder="e.g. Fee Defaulters (> PKR 5,000)"
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-              required
-            />
+            <Field>
+              <input aria-label="Segment Name"
+                name="name"
+                type="text"
+                value={segmentName}
+                onChange={(e) => setSegmentName(e.target.value)}
+                placeholder="e.g. Fee Defaulters (> PKR 5,000)"
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                required
+              />
+            </Field>
           </div>
 
           <div>
             <label className="block text-xs font-semibold uppercase text-muted-foreground mb-1">
               Description
             </label>
-            <textarea aria-label="Description"
-              value={segmentDescription}
-              onChange={(e) => setSegmentDescription(e.target.value)}
-              placeholder="Explain the audience criteria and communication purpose..."
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-              rows={2}
-            />
+            <Field>
+              <textarea aria-label="Description"
+                name="description"
+                value={segmentDescription}
+                onChange={(e) => setSegmentDescription(e.target.value)}
+                placeholder="Explain the audience criteria and communication purpose..."
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                rows={2}
+              />
+            </Field>
           </div>
 
           <div>
             <label className="block text-xs font-semibold uppercase text-muted-foreground mb-1">
               Segment Type *
             </label>
-            <select aria-label="Segment Type"
-              value={segmentType}
-              onChange={(e) => setSegmentType(e.target.value as SegmentType)}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-              disabled={!!editingSegmentId}
-            >
-              <option value="defaulters">Fee Defaulters (with Hardship Waiver Exclusion)</option>
-              <option value="absent_today">Unexcused Absentees Today (with Cutoff Guard)</option>
-              <option value="class_level">Every enrolled student&apos;s parents</option>
-            </select>
+            <Field>
+              <select aria-label="Segment Type"
+                name="segmentType"
+                value={segmentType}
+                onChange={(e) => setSegmentType(e.target.value as SegmentType)}
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                disabled={!!editingSegmentId}
+              >
+                <option value="defaulters">Fee Defaulters (with Hardship Waiver Exclusion)</option>
+                <option value="absent_today">Unexcused Absentees Today (with Cutoff Guard)</option>
+                <option value="class_level">Every enrolled student&apos;s parents</option>
+              </select>
+            </Field>
           </div>
 
           {/* Defaulter specific criteria */}
@@ -989,7 +1002,7 @@ export function DynamicSegmentDesk({
               {isSavingSegment ? 'Saving...' : editingSegmentId ? 'Update Segment' : 'Create Segment'}
             </Button>
           </div>
-        </form>
+        </FieldErrorsForm>
       </Modal>
     </div>
   );

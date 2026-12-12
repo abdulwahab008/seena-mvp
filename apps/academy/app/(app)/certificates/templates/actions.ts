@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { createCertificateTemplateSchema, saveCertificateTemplateSchema } from '@/lib/validation/certificates';
 import { supabaseServer } from '@/lib/supabase/server';
+import { withFieldErrors } from '@/lib/field-errors';
 
 const PATH = '/certificates/templates';
 
@@ -31,7 +32,7 @@ export async function createCertificateTemplate(formData: FormData): Promise<Tem
     pageSize: formData.get('pageSize'),
     campusId: formData.get('campusId') ?? '',
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('create_certificate_template', {
@@ -63,7 +64,7 @@ export async function saveCertificateTemplate(formData: FormData): Promise<Templ
     bodyHtml: formData.get('bodyHtml'),
     pageSize: formData.get('pageSize'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('save_certificate_template', {

@@ -12,6 +12,7 @@ import {
   type Reconciliation,
 } from '@/lib/board-exam-form';
 import { boardExamExportSchema, boardFeeScheduleSchema, examRegistrationSchema } from '@/lib/validation/exams';
+import { withFieldErrors } from '@/lib/field-errors';
 
 /**
  * FR-T12. Fee schedule, registrations, the readiness-and-reconciliation check,
@@ -26,7 +27,7 @@ export type GenerateState = CheckState & { downloadUrl?: string; rowCount?: numb
 
 export async function saveFeeSchedule(input: unknown): Promise<ActionState> {
   const parsed = boardFeeScheduleSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
   const v = parsed.data;
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('save_board_fee_schedule', {
@@ -45,7 +46,7 @@ export async function saveFeeSchedule(input: unknown): Promise<ActionState> {
 
 export async function saveRegistration(input: unknown): Promise<ActionState> {
   const parsed = examRegistrationSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
   const v = parsed.data;
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('save_exam_registration', {
@@ -82,7 +83,7 @@ async function load(supabase: Awaited<ReturnType<typeof supabaseServer>>, export
 
 export async function checkExport(input: unknown): Promise<CheckState> {
   const parsed = boardExamExportSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
   const v = parsed.data;
   const supabase = await supabaseServer();
   const { data: exportId, error: beginError } = await supabase.rpc('begin_board_exam_form_export', {

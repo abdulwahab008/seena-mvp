@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { createStaffLoginFor, type LoginSlip } from '@/lib/staff-login';
 import { TEACHING_ROLES } from '@/lib/teaching-staff';
+import { withFieldErrors } from '@/lib/field-errors';
 
 const schema = z.object({
   sectionIds: z.array(z.string().uuid()).min(1, 'Choose a section.'),
@@ -17,7 +18,7 @@ const schema = z.object({
  */
 export async function saveSectionTeachers(input: unknown): Promise<{ error: string | null; changed?: number }> {
   const p = schema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   let changed = 0;
   for (const sectionId of p.data.sectionIds) {

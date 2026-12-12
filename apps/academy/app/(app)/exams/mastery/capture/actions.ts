@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { masteryError } from '@/lib/exams/mastery';
 import { saveExamQuestionsSchema, saveQuestionMarksSchema } from '@/lib/validation/exams';
+import { withFieldErrors } from '@/lib/field-errors';
 
 /**
  * FR-J07. Capturing a paper's per-question marks: the scheme (questions and the
@@ -28,7 +29,7 @@ export async function readQuestionSheet(examSubjectId: string, sectionId: string
 
 export async function saveQuestions(input: unknown): Promise<SaveState> {
   const parsed = saveExamQuestionsSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('save_exam_questions', {
     p_exam_subject_id: parsed.data.examSubjectId,
@@ -40,7 +41,7 @@ export async function saveQuestions(input: unknown): Promise<SaveState> {
 
 export async function saveQuestionMarks(input: unknown): Promise<SaveState> {
   const parsed = saveQuestionMarksSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('save_question_marks', {
     p_exam_subject_id: parsed.data.examSubjectId,

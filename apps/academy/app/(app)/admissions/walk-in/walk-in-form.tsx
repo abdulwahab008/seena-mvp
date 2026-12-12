@@ -24,6 +24,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Checkbox } from '@/components/ui/checkbox';
+import { FieldError, FieldErrorsForm, useFieldErrors } from '@/components/ui/field-errors';
 import { quickAdmission } from '@/app/(app)/admissions/applications/actions';
 import { loadWalkInChecklist, type WalkInChecklistItem } from './actions';
 import { GUARDIAN_RELATIONSHIPS } from '@/lib/validation/common';
@@ -123,6 +124,8 @@ export function WalkInForm({
 
   // Printable receipt modal state
   const [receiptModalOpen, setReceiptModalOpen] = React.useState(false);
+  // Each problem goes under its own field (audit UX-08); the rest stays in the toast.
+  const fields = useFieldErrors();
 
   // Available sections filtered by campus, session, and class
   const availableSections = React.useMemo(() => {
@@ -178,15 +181,18 @@ export function WalkInForm({
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!gender) {
-      toast.error("Choose the child's gender.");
+      const rest = fields.take({ error: "Choose the child's gender.", fieldErrors: { gender: "Choose the child's gender." } });
+      if (rest) toast.error(rest);
       return;
     }
     if (needsFatherName && !fatherName.trim()) {
-      toast.error("Enter the father's name.");
+      const rest = fields.take({ error: "Enter the father's name.", fieldErrors: { fatherNameEn: "Enter the father's name." } });
+      if (rest) toast.error(rest);
       return;
     }
     if (outstandingDocs.length > 0 && !docsDue) {
-      toast.error('Choose the date the remaining documents are due.');
+      const rest = fields.take({ error: 'Choose the date the remaining documents are due.', fieldErrors: { documentsDue: 'Choose the date the remaining documents are due.' } });
+      if (rest) toast.error(rest);
       return;
     }
     const fd = new FormData();
@@ -214,7 +220,8 @@ export function WalkInForm({
         fd
       );
       if (res.error) {
-        toast.error(res.error);
+        const rest = fields.take(res);
+        if (rest) toast.error(rest);
       } else {
         toast.success(`Enrolled! GR: ${res.grNumber} · Receipt: ${res.receiptNo}`);
         setAdmittedRecord({
@@ -237,6 +244,7 @@ export function WalkInForm({
 
   const handleResetForNext = () => {
     setAdmittedRecord(null);
+    fields.reset();
     setChildName('');
     setDob('');
     setGender('');
@@ -388,7 +396,7 @@ export function WalkInForm({
             </CardHeader>
 
             <CardContent className="pt-5">
-              <form onSubmit={handleSubmit} className="space-y-5">
+              <FieldErrorsForm fields={fields} onSubmit={handleSubmit} className="space-y-5">
                 {/* 1. Student Particulars */}
                 <div className="space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -398,6 +406,7 @@ export function WalkInForm({
                       </Label>
                       <Input
                         id="walkin-childName"
+                        name="childName"
                         value={childName}
                         onChange={(e) => setChildName(e.target.value)}
                         required
@@ -411,6 +420,7 @@ export function WalkInForm({
                         Date of Birth <span className="text-destructive">*</span>
                       </Label>
                       <DatePicker aria-label="Date of Birth"
+                        name="dob"
                         value={dob}
                         onChange={setDob}
                         placeholder="Select DOB"
@@ -423,14 +433,17 @@ export function WalkInForm({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1">
                       <Label className="text-xs font-medium">Gender</Label>
-                      <div className="flex items-center gap-1">
+                      <div id="walkin-gender" role="group" aria-label="Gender" className="flex items-center gap-1" {...fields.aria('gender', 'walkin-gender')}>
                         {(['male', 'female', 'other'] as const).map((g) => (
                           <Button
                             key={g}
                             type="button"
                             size="sm"
                             variant={gender === g ? 'default' : 'outline'}
-                            onClick={() => setGender(g)}
+                            onClick={() => {
+                              setGender(g);
+                              fields.clear('gender');
+                            }}
                             aria-pressed={gender === g}
                             data-testid={`walkin-gender-${g}`}
                             className={`flex-1 h-8 text-xs capitalize ${
@@ -441,6 +454,7 @@ export function WalkInForm({
                           </Button>
                         ))}
                       </div>
+                      <FieldError name="gender" forId="walkin-gender" />
                     </div>
 
                     <div className="space-y-1">
@@ -449,6 +463,7 @@ export function WalkInForm({
                       </Label>
                       <Input
                         id="walkin-bFormNo"
+                        name="bFormNo"
                         value={bFormNo}
                         onChange={(e) => setBFormNo(e.target.value)}
                         placeholder="37405-1234567-1"
@@ -465,7 +480,7 @@ export function WalkInForm({
                       <Label className="text-xs font-medium">
                         Class Level <span className="text-destructive">*</span>
                       </Label>
-                      <Select value={classLevelId} onValueChange={setClassLevelId}>
+                      <Select name="classLevelId" value={classLevelId} onValueChange={setClassLevelId}>
                         <SelectTrigger aria-label="Class Level" className="h-9">
                           <SelectValue placeholder="Choose class" />
                         </SelectTrigger>
@@ -485,7 +500,7 @@ export function WalkInForm({
                       </Label>
 
                       {availableSections.length > 0 ? (
-                        <Select value={sectionId} onValueChange={setSectionId}>
+                        <Select name="sectionId" value={sectionId} onValueChange={setSectionId}>
                           <SelectTrigger aria-label="Assigned Section" className="h-9" data-testid="walkin-section-select">
                             <SelectValue placeholder="Choose section" />
                           </SelectTrigger>
@@ -515,6 +530,7 @@ export function WalkInForm({
                       </Label>
                       <Input
                         id="walkin-parentName"
+                        name="parentName"
                         value={parentName}
                         onChange={(e) => setParentName(e.target.value)}
                         required
@@ -529,6 +545,7 @@ export function WalkInForm({
                       </Label>
                       <Input
                         id="walkin-phone"
+                        name="phone"
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                         required
@@ -543,7 +560,7 @@ export function WalkInForm({
                       <Label className="text-xs font-medium">
                         This person is the child&apos;s <span className="text-destructive">*</span>
                       </Label>
-                      <Select value={relationship} onValueChange={(v) => setRelationship(v as (typeof GUARDIAN_RELATIONSHIPS)[number])}>
+                      <Select name="guardianRelationship" value={relationship} onValueChange={(v) => setRelationship(v as (typeof GUARDIAN_RELATIONSHIPS)[number])}>
                         <SelectTrigger aria-label="This person is the child's" className="h-9" data-testid="walkin-relationship">
                           <SelectValue />
                         </SelectTrigger>
@@ -564,6 +581,7 @@ export function WalkInForm({
                         </Label>
                         <Input
                           id="walkin-fatherName"
+                          name="fatherNameEn"
                           value={fatherName}
                           onChange={(e) => setFatherName(e.target.value)}
                           required
@@ -585,6 +603,7 @@ export function WalkInForm({
                       </Label>
                       <Input
                         id="walkin-admissionFee"
+                        name="admissionFee"
                         type="number"
                         value={admissionFee}
                         onChange={(e) => setAdmissionFee(e.target.value)}
@@ -597,7 +616,7 @@ export function WalkInForm({
 
                     <div className="space-y-1">
                       <Label className="text-xs font-medium">Payment Mode</Label>
-                      <Select value={paymentMode} onValueChange={setPaymentMode}>
+                      <Select name="paymentMode" value={paymentMode} onValueChange={setPaymentMode}>
                         <SelectTrigger aria-label="Payment Mode" className="h-9">
                           <SelectValue />
                         </SelectTrigger>
@@ -622,6 +641,7 @@ export function WalkInForm({
                         </Label>
                         <Input
                           id="walkin-paymentReference"
+                          name="paymentReference"
                           value={paymentReference}
                           onChange={(e) => setPaymentReference(e.target.value)}
                           required
@@ -665,6 +685,7 @@ export function WalkInForm({
                         <span data-testid="walkin-docs-outstanding">Still to bring: {outstandingDocs.map(documentTypeLabel).join(', ')}.</span>
                         <span>Due by</span>
                         <DatePicker aria-label="Documents due by"
+                          name="documentsDue"
                           value={docsDue}
                           onChange={setDocsDue}
                           min={todayPk()}
@@ -695,7 +716,7 @@ export function WalkInForm({
                     )}
                   </Button>
                 </div>
-              </form>
+              </FieldErrorsForm>
             </CardContent>
           </Card>
         </div>

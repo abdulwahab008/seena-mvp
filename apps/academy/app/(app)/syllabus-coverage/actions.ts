@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { coverageSchema, type CoverageInput } from '@/lib/validation/teaching';
 import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 type Result = { error: string | null };
 
@@ -16,7 +17,7 @@ function mapError(message: string): string {
 
 export async function saveCoverage(input: CoverageInput): Promise<Result> {
   const p = coverageSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_syllabus_coverage', {
     p_section_id: p.data.sectionId,

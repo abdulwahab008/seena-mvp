@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { FieldError, FieldErrorsScope, useFieldErrors } from '@/components/ui/field-errors';
 import { formatDateTimePk } from '@/lib/dates';
 
 export type InterviewRow = {
@@ -79,6 +80,8 @@ function ScorecardForm({ interviewId }: { interviewId: string }) {
   const [recommendation, setRecommendation] = useState('');
   const [justification, setJustification] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay in the toast.
+  const fields = useFieldErrors();
 
   const onSubmit = () => {
     const fd = new FormData();
@@ -88,8 +91,10 @@ function ScorecardForm({ interviewId }: { interviewId: string }) {
     if (justification) fd.set('justification', justification);
     startTransition(async () => {
       const result = await submitScorecard({ error: null }, fd);
-      if (result.error) toast.error(result.error);
-      else {
+      if (result.error) {
+        const rest = fields.take(result);
+        if (rest) toast.error(rest);
+      } else {
         toast.success('Scorecard submitted.');
         setSubmitted(true);
       }
@@ -104,49 +109,57 @@ function ScorecardForm({ interviewId }: { interviewId: string }) {
     );
   }
 
+  const scoresId = `scorecard-scores-${interviewId}`;
   return (
-    <div className="mt-2 space-y-2 border-t pt-2">
-      <div className="flex flex-wrap gap-2">
-        {INTERVIEW_CRITERIA.map((c) => (
-          <div key={c} className="w-32">
-            <label className="text-xs text-muted-foreground">{c.replace(/_/g, ' ')} (1–5)</label>
-            <Input aria-label={`${c.replace(/_/g, ' ')} (1 to 5)`}
-              type="number"
-              min={1}
-              max={5}
-              className="h-8"
-              value={scores[c] ?? ''}
-              onChange={(e) => setScores((s) => ({ ...s, [c]: e.target.value }))}
-              data-testid={`scorecard-${c}-${interviewId}`}
-            />
-          </div>
-        ))}
+    <FieldErrorsScope fields={fields}>
+      <div className="mt-2 space-y-2 border-t pt-2">
+        <div id={scoresId} className="flex flex-wrap gap-2" {...fields.aria('scores', scoresId)}>
+          {INTERVIEW_CRITERIA.map((c) => (
+            <div key={c} className="w-32">
+              <label className="text-xs text-muted-foreground">{c.replace(/_/g, ' ')} (1–5)</label>
+              <Input aria-label={`${c.replace(/_/g, ' ')} (1 to 5)`}
+                type="number"
+                min={1}
+                max={5}
+                className="h-8"
+                value={scores[c] ?? ''}
+                onChange={(e) => {
+                  fields.clear('scores');
+                  setScores((s) => ({ ...s, [c]: e.target.value }));
+                }}
+                data-testid={`scorecard-${c}-${interviewId}`}
+              />
+            </div>
+          ))}
+        </div>
+        <FieldError name="scores" forId={scoresId} />
+        <div className="flex flex-wrap items-end gap-2">
+          <Select name="recommendation" value={recommendation} onValueChange={setRecommendation}>
+            <SelectTrigger className="h-8 w-44" aria-label="Recommendation" data-testid={`scorecard-recommendation-${interviewId}`}>
+              <SelectValue placeholder="Choose recommendation" />
+            </SelectTrigger>
+            <SelectContent>
+              {INTERVIEW_RECOMMENDATIONS.map((r) => (
+                <SelectItem key={r} value={r}>
+                  {r}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Input aria-label="Justification (needed for merit overrides)"
+            name="justification"
+            placeholder="Justification (needed for merit overrides)"
+            className="h-8 w-72"
+            value={justification}
+            onChange={(e) => setJustification(e.target.value)}
+            data-testid={`scorecard-justification-${interviewId}`}
+          />
+          <Button type="button" size="sm" disabled={pending || !recommendation} onClick={onSubmit} data-testid={`scorecard-submit-${interviewId}`}>
+            Submit scorecard
+          </Button>
+        </div>
       </div>
-      <div className="flex flex-wrap items-end gap-2">
-        <Select value={recommendation} onValueChange={setRecommendation}>
-          <SelectTrigger className="h-8 w-44" aria-label="Recommendation" data-testid={`scorecard-recommendation-${interviewId}`}>
-            <SelectValue placeholder="Choose recommendation" />
-          </SelectTrigger>
-          <SelectContent>
-            {INTERVIEW_RECOMMENDATIONS.map((r) => (
-              <SelectItem key={r} value={r}>
-                {r}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Input aria-label="Justification (needed for merit overrides)"
-          placeholder="Justification (needed for merit overrides)"
-          className="h-8 w-72"
-          value={justification}
-          onChange={(e) => setJustification(e.target.value)}
-          data-testid={`scorecard-justification-${interviewId}`}
-        />
-        <Button type="button" size="sm" disabled={pending || !recommendation} onClick={onSubmit} data-testid={`scorecard-submit-${interviewId}`}>
-          Submit scorecard
-        </Button>
-      </div>
-    </div>
+    </FieldErrorsScope>
   );
 }
 

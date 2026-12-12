@@ -26,6 +26,7 @@ import {
 import { todayPk } from '@/lib/dates';
 import { DatePicker } from '@/components/ui/date-picker';
 import { SelectFinder } from '@/components/ui/select-finder';
+import { Field, FieldErrorsForm, useFieldErrors } from '@/components/ui/field-errors';
 
 interface Props {
   initialStructures: EmployeeSalaryStructureRow[];
@@ -39,6 +40,8 @@ export function StructuresDesk({ initialStructures, staffList, payScales }: Prop
   const [search, setSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
+  // A message the action gives for one field goes under it (audit UX-08); the rest stays in the toast.
+  const fields = useFieldErrors();
 
   const filtered = structures.filter(
     (s) =>
@@ -53,7 +56,8 @@ export function StructuresDesk({ initialStructures, staffList, payScales }: Prop
     startTransition(async () => {
       const res: ActionState = await saveEmployeeSalaryStructure({ error: null }, formData);
       if (res.error) {
-        toast.error(res.error);
+        const rest = fields.take(res);
+        if (rest) toast.error(rest);
       } else {
         toast.success('Salary structure revision saved.');
         setModalOpen(false);
@@ -191,22 +195,24 @@ export function StructuresDesk({ initialStructures, staffList, payScales }: Prop
         title="Assign or Revise Salary Structure"
         description="Creates an effective-dated compensation record. GiST constraints will ensure non-overlapping historical validity."
       >
-        <form onSubmit={handleSubmit} className="space-y-4 pt-2">
+        <FieldErrorsForm fields={fields} onSubmit={handleSubmit} className="space-y-4 pt-2">
           <div className="space-y-1.5">
             <Label htmlFor="staff_id">Select Employee *</Label>
-            <select
-              id="staff_id"
-              name="staff_id"
-              required
-              className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm"
-            >
-              <option value="">-- Choose a staff member --</option>
-              {staffList.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name} ({s.code})
-                </option>
-              ))}
-            </select>
+            <Field>
+              <select
+                id="staff_id"
+                name="staff_id"
+                required
+                className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm"
+              >
+                <option value="">-- Choose a staff member --</option>
+                {staffList.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} ({s.code})
+                  </option>
+                ))}
+              </select>
+            </Field>
             <SelectFinder />
           </div>
 
@@ -229,18 +235,20 @@ export function StructuresDesk({ initialStructures, staffList, payScales }: Prop
           {payScales.length > 0 && (
             <div className="space-y-1.5">
               <Label htmlFor="pay_scale_id">Pay Scale</Label>
-              <select
-                id="pay_scale_id"
-                name="pay_scale_id"
-                className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm"
-              >
-                <option value="">None</option>
-                {payScales.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.code} · {p.name}
-                  </option>
-                ))}
-              </select>
+              <Field>
+                <select
+                  id="pay_scale_id"
+                  name="pay_scale_id"
+                  className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm"
+                >
+                  <option value="">None</option>
+                  {payScales.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.code} · {p.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
             </div>
           )}
 
@@ -269,7 +277,7 @@ export function StructuresDesk({ initialStructures, staffList, payScales }: Prop
               {isPending ? 'Saving...' : 'Save Structure Revision'}
             </Button>
           </div>
-        </form>
+        </FieldErrorsForm>
       </Modal>
     </div>
   );
