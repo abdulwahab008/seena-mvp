@@ -3,6 +3,7 @@ import { AuthShell } from '@/components/auth-shell';
 import { Card, CardContent, CardHeader, CardDescription } from '@/components/ui/card';
 import { supabaseServer } from '@/lib/supabase/server';
 import { ActivateForm } from './activate-form';
+import { captchaSettings } from '@/lib/auth/captcha';
 
 export const metadata = { title: 'Activate your parent account' };
 
@@ -53,7 +54,7 @@ export default async function GuardianActivatePage({ params }: { params: Promise
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <ActivateForm token={token} phoneHint={data.phone_masked ?? 'the phone number the school has for you'} isClaim={Boolean(data.is_claim)} />
+          <ActivateForm token={token} phoneHint={data.phone_masked ?? 'the phone number the school has for you'} isClaim={Boolean(data.is_claim)} captchaSettings={captchaSettings()} />
         </CardContent>
       </Card>
     </main>

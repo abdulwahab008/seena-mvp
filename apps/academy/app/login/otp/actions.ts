@@ -2,6 +2,7 @@
 
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import { otpPhoneSchema, otpCodeSchema } from '@/lib/validation/accounts';
+import { CAPTCHA_MESSAGE, captchaTokenFrom, isCaptchaRefusal } from '@/lib/auth/captcha';
 
 // normalize_pk_phone() (and this app's own otp_attempt rate-limit/lockout
 // tracking) uses +92-prefixed E.164, per FR-A08's acceptance criteria.
@@ -39,8 +40,9 @@ export async function requestOtp(_prev: RequestOtpState, formData: FormData): Pr
     // all (see config.toml) — this is the actual "existing users only" gate
     // FR-A08 wants: a phone with no matching auth.users row is rejected
     // rather than silently creating a fresh, tenant-less account.
-    options: { shouldCreateUser: false },
+    options: { shouldCreateUser: false, captchaToken: captchaTokenFrom(formData) },
   });
+  if (isCaptchaRefusal(sendError)) return { error: CAPTCHA_MESSAGE, phone: null };
   // A number with no account gets the same answer as one with an account: the next screen, and no
   // code. Saying "no account" here would let anyone test which phone numbers belong to parents.
   if (sendError && !isNoAccount(sendError)) return { error: 'Could not send the code. Try again shortly.', phone: null };

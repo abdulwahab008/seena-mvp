@@ -30,10 +30,51 @@ written the same attempt, so a wrong password counts once, not twice.
   "MFA verification attempt" and point each at the function above. **Supabase offers these two
   hooks on its Team and Enterprise plans only.** On Free or Pro they cannot be switched on. The
   app's own form still locks accounts there; guesses sent straight to the sign-in service are then
-  slowed only by Supabase's own rate limits. The option on those plans is Supabase's CAPTCHA
-  protection (Dashboard → Authentication → Attack Protection), which makes every sign-in request
-  carry a token from a challenge widget. It is not built into the sign-in forms yet: it needs an
-  account with a CAPTCHA provider and a small change to each form.
+  slowed only by Supabase's own rate limits. The option on those plans is the check against
+  sign-in scripts below.
+
+**A check against sign-in scripts (CAPTCHA), for plans without the hooks**
+
+Once the sign-in service's CAPTCHA protection is on, it refuses a password sign-in, a one-time
+code request and a sign-up that does not carry a token from the CAPTCHA provider. A script that
+calls the service directly has no token, so its guesses stop there. The sign-in forms show the
+provider's check and send its token:
+
+| Screen | Sign-in call that carries the token |
+|---|---|
+| Sign in (`/login`) | password sign-in |
+| Sign in with a code (`/login/otp`) | the request for the code |
+| Accepting a staff invitation | the first sign-in of the new account |
+| A parent's activation link | the request for the code |
+
+It is off until both halves are switched on, in this order:
+
+1. Make an account with Cloudflare Turnstile (free) or hCaptcha and register the site's address.
+   It gives a site key (public) and a secret key.
+2. On the server that runs the app, set `CAPTCHA_PROVIDER` (`turnstile` or `hcaptcha`) and
+   `CAPTCHA_SITE_KEY`. They are read when a page is drawn, so a restart is enough. The forms then
+   show the check, and the content security policy of those four screens lets that provider's
+   script and frame in (`lib/security-headers.ts`, `isCaptchaPage` in `lib/auth/captcha.ts`);
+   every other page still allows no frame at all.
+3. Dashboard → Authentication → Attack Protection → enable CAPTCHA protection, choose the same
+   provider and paste the secret key. Locally the same is `[auth.captcha]` in
+   `supabase/config.toml`, followed by `supabase stop` and `supabase start`.
+
+Step 3 without step 2 stops every sign-in, because the forms send no token. Step 2 without step 3
+shows a check nobody verifies, which does no harm. A refused check is not counted as a wrong
+password (the password was never looked at); the person is asked to complete the check again,
+and each try gets a fresh token. Scripts and tests that sign in through the service directly
+(the browser tests' seeding, for one) need the protection left off, which is why the local stack
+keeps it off.
+
+Covered by `lib/auth/captcha.test.ts` (settings, token, refusal, policy) and
+`components/auth/captcha-check.test.tsx` (the check is drawn, holds the form until it passes,
+sends its token and is reset after each try), with a stand-in for the provider's script. It was
+also tried switched on in a browser, against the built app with a stand-in for Turnstile's script:
+the check is drawn with the site key, the form is held until it passes, the token goes with the
+sign-in, a wrong password still gets its usual answer, the check is reset, the sign-in-with-a-code
+screen shows it too, other pages keep frames shut, and the browser reported no policy violation.
+It has not been tried against a real provider from here: the test machine cannot reach one.
 
 The lockout is checked by `e2e/login-lockout.spec.ts` (through the form) and
 `e2e/sign-in-lockout-direct.spec.ts` (straight to the sign-in service).

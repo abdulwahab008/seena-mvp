@@ -2,6 +2,7 @@
 
 import { z } from 'zod';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
+import { CAPTCHA_MESSAGE, captchaTokenFrom, isCaptchaRefusal } from '@/lib/auth/captcha';
 import { unexpected } from '@/lib/observability/unexpected';
 import { withFieldErrors } from '@/lib/field-errors';
 
@@ -65,7 +66,9 @@ export async function acceptInvite(_email: string, _prev: AcceptState, formData:
   }
 
   const supabase = await supabaseServer();
-  const { error: signInError } = await supabase.auth.signInWithPassword({ email: state.email, password });
+  const { error: signInError } = await supabase.auth.signInWithPassword({ email: state.email, password, options: { captchaToken: captchaTokenFrom(formData) } });
+  // The account is made; the next try (with a fresh check) signs it in.
+  if (isCaptchaRefusal(signInError)) return { error: CAPTCHA_MESSAGE, ok: false };
   if (signInError) {
     // A confirmed account already exists: only its own password may link it.
     return {

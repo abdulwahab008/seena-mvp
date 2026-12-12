@@ -2,6 +2,7 @@
 
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import { unexpected } from '@/lib/observability/unexpected';
+import { CAPTCHA_MESSAGE, captchaTokenFrom, isCaptchaRefusal } from '@/lib/auth/captcha';
 
 function toGoTruePhone(phoneE164: string): string {
   return phoneE164.replace(/^\+/, '');
@@ -30,7 +31,7 @@ async function invitePhone(token: string): Promise<string | null> {
   return typeof data === 'string' && data ? data : null;
 }
 
-export async function requestActivationCode(token: string, _prev: RequestActivationCodeState, _formData: FormData): Promise<RequestActivationCodeState> {
+export async function requestActivationCode(token: string, _prev: RequestActivationCodeState, formData: FormData): Promise<RequestActivationCodeState> {
   const supabase = await supabaseServer();
   const { data: preview } = await supabase.rpc('get_guardian_invite_preview', { p_token: token }).maybeSingle();
   if (!preview || !preview.valid) return { error: 'This invite link is not valid.', phone: null };
@@ -58,8 +59,9 @@ export async function requestActivationCode(token: string, _prev: RequestActivat
 
   const { error } = await supabase.auth.signInWithOtp({
     phone,
-    options: { shouldCreateUser: false },
+    options: { shouldCreateUser: false, captchaToken: captchaTokenFrom(formData) },
   });
+  if (isCaptchaRefusal(error)) return { error: CAPTCHA_MESSAGE, phone: null };
   if (error) return { error: 'Could not send the code. Try again shortly.', phone: null };
 
   // Whoever holds the link sees where the code went with the middle of the number hidden.

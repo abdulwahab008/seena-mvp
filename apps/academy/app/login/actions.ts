@@ -3,6 +3,7 @@
 import { z } from 'zod';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import { expandUsernameLogin } from '@/lib/auth/login-id';
+import { CAPTCHA_MESSAGE, captchaTokenFrom, isCaptchaRefusal } from '@/lib/auth/captcha';
 
 const SignInSchema = z.object({
   email: z.string().min(1, 'Enter email or GR number'),
@@ -68,7 +69,11 @@ export async function signIn(_prev: SignInState, formData: FormData): Promise<Si
   const { error } = await supabase.auth.signInWithPassword({
     email: targetEmail,
     password: parsed.data.password,
+    // Sent when the sign-in check is switched on (lib/auth/captcha.ts); the auth service checks it.
+    options: { captchaToken: captchaTokenFrom(formData) },
   });
+  // The password was never looked at, so this is not a wrong guess and is not counted as one.
+  if (isCaptchaRefusal(error)) return { error: CAPTCHA_MESSAGE, ok: false };
   // Written via the service-role client, not the anon-key client above: the
   // outcome must be ground truth from this action's own signInWithPassword
   // call, not something a direct RPC caller could assert for themselves.

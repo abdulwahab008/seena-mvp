@@ -3,6 +3,7 @@ import { AuthShell } from '@/components/auth-shell';
 import { Card, CardContent, CardHeader, CardDescription } from '@/components/ui/card';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import { AcceptForm } from './accept-form';
+import { captchaSettings } from '@/lib/auth/captcha';
 import { roleLabel } from '@/lib/staff-roles';
 
 export const metadata = { title: 'Accept your invitation' };
@@ -43,7 +44,7 @@ export default async function AcceptInvitePage({ params }: { params: Promise<{ t
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <AcceptForm token={token} email={data.email} schoolCode={state?.school_code ?? null} fullName={staffName ?? ''} />
+          <AcceptForm token={token} email={data.email} schoolCode={state?.school_code ?? null} fullName={staffName ?? ''} captchaSettings={captchaSettings()} />
         </CardContent>
       </Card>
     </main>

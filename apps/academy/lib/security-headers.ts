@@ -1,3 +1,5 @@
+import { CAPTCHA_ORIGINS, type CaptchaProvider } from '@/lib/auth/captcha';
+
 /**
  * The response headers that tell a browser what a page of this app may do.
  *
@@ -39,21 +41,25 @@ function origins(supabaseUrl: string | undefined): { http: string; ws: string } 
  *   book cover may live elsewhere), plus the in-memory previews of a file being uploaded.
  * - Connections: the app and the database service (including its live-update socket).
  * - No plugins, no frames in either direction, forms post only to the app.
+ * - With the sign-in check switched on (lib/auth/captcha.ts), on the sign-in screens only: its
+ *   provider's script, its frame and its calls, and nothing else of theirs. Every other page keeps
+ *   frames shut, and no page of this app may be framed.
  */
-export function contentSecurityPolicy(nonce: string, opts: { supabaseUrl?: string; development?: boolean } = {}): string {
+export function contentSecurityPolicy(nonce: string, opts: { supabaseUrl?: string; development?: boolean; captcha?: CaptchaProvider | null } = {}): string {
   const db = origins(opts.supabaseUrl);
+  const captcha = opts.captcha ? CAPTCHA_ORIGINS[opts.captcha] : [];
   const directives: [string, string[]][] = [
     ['default-src', ["'self'"]],
-    ['script-src', ["'self'", `'nonce-${nonce}'`, "'strict-dynamic'", ...(opts.development ? ["'unsafe-eval'"] : [])]],
-    ['style-src', ["'self'", "'unsafe-inline'"]],
+    ['script-src', ["'self'", `'nonce-${nonce}'`, "'strict-dynamic'", ...captcha, ...(opts.development ? ["'unsafe-eval'"] : [])]],
+    ['style-src', ["'self'", "'unsafe-inline'", ...(opts.captcha === 'hcaptcha' ? captcha : [])]],
     ['img-src', ["'self'", 'data:', 'blob:', 'https:', ...(db ? [db.http] : [])]],
     ['font-src', ["'self'", 'data:']],
-    ['connect-src', ["'self'", ...(db ? [db.http, db.ws] : [])]],
+    ['connect-src', ["'self'", ...(db ? [db.http, db.ws] : []), ...captcha]],
     ['media-src', ["'self'", 'blob:', ...(db ? [db.http] : [])]],
     ['worker-src', ["'self'", 'blob:']],
     ['manifest-src', ["'self'"]],
     ['object-src', ["'none'"]],
-    ['frame-src', ["'none'"]],
+    ['frame-src', captcha.length ? captcha : ["'none'"]],
     ['frame-ancestors', ["'none'"]],
     ['base-uri', ["'self'"]],
     ['form-action', ["'self'"]],

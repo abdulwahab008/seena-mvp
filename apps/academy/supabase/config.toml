@@ -199,6 +199,8 @@ token_verifications = 30
 web3 = 30
 
 # Configure one of the supported captcha providers: `hcaptcha`, `turnstile`.
+# Off here on purpose: the browser tests sign in straight through the auth service. To try it, set
+# CAPTCHA_PROVIDER and CAPTCHA_SITE_KEY for the app first (docs/sign-in-security.md, audit SEC-11).
 # [auth.captcha]
 # enabled = true
 # provider = "hcaptcha"

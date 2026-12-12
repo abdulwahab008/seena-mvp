@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { AuthShell } from '@/components/auth-shell';
 import { ForgetPortalCopy } from '@/components/portal/offline-copy';
 import { OtpForm } from './otp-form';
+import { captchaSettings } from '@/lib/auth/captcha';
 
 export const metadata = { title: 'Sign in with your mobile number' };
 
@@ -16,7 +17,7 @@ export default function OtpLoginPage() {
       }
     >
       <ForgetPortalCopy />
-      <OtpForm />
+      <OtpForm captchaSettings={captchaSettings()} />
     </AuthShell>
   );
 }

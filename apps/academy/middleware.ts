@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { loginUrlFor, PATHNAME_HEADER, safeRedirectTo } from '@/lib/auth/redirect';
 import { TWO_STEP_PATH, TWO_STEP_SETUP_PATH, pendingStep, stepPath, tokenClaims } from '@/lib/auth/two-step';
 import { NONCE_HEADER, contentSecurityPolicy, newNonce } from '@/lib/security-headers';
+import { captchaSettings, isCaptchaPage } from '@/lib/auth/captcha';
 
 /**
  * Refreshes the Supabase auth session cookie on every request (per
@@ -99,6 +100,8 @@ export async function middleware(request: NextRequest) {
     ? contentSecurityPolicy(nonce, {
         supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
         development: process.env.NODE_ENV !== 'production',
+        // Only the sign-in screens let the provider in; every other page allows no frame at all.
+        captcha: isCaptchaPage(pathname) ? captchaSettings()?.provider : null,
       })
     : null;
   // Never trust a value the browser sent under this name.

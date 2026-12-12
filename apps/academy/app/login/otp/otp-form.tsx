@@ -9,9 +9,12 @@ import { otpPhoneSchema, otpCodeSchema, type OtpPhoneInput, type OtpCodeInput } 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useCaptcha } from '@/components/auth/captcha-check';
+import type { CaptchaSettings } from '@/lib/auth/captcha';
 
-export function OtpForm() {
+export function OtpForm({ captchaSettings }: { captchaSettings?: CaptchaSettings | null }) {
   const router = useRouter();
+  const captcha = useCaptcha(captchaSettings);
   const [phone, setPhone] = useState<string | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -21,10 +24,13 @@ export function OtpForm() {
 
   const onRequestOtp = phoneForm.handleSubmit((values) => {
     setServerError(null);
+    if (!captcha.ready) return setServerError(captcha.message);
     const fd = new FormData();
     fd.set('phone', values.phone);
+    captcha.addTo(fd);
     startTransition(async () => {
       const result = await requestOtp({ error: null, phone: null }, fd);
+      captcha.reset();
       if (result.error || !result.phone) {
         setServerError(result.error ?? 'Could not send the code.');
         return;
@@ -60,6 +66,7 @@ export function OtpForm() {
             <p className="text-sm text-destructive">{phoneForm.formState.errors.phone.message}</p>
           )}
         </div>
+        {captcha.widget}
         {serverError && (
           <p role="alert" className="text-sm text-destructive">
             {serverError}

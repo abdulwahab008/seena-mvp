@@ -6,6 +6,7 @@ import { Alert } from '@/components/ui/alert';
 import { safeRedirectTo } from '@/lib/auth/redirect';
 import { schoolBrandBySlug } from '@/lib/school-brand';
 import { LoginForm } from './login-form';
+import { captchaSettings } from '@/lib/auth/captcha';
 
 export const metadata = { title: 'Sign in' };
 
@@ -88,7 +89,7 @@ export default async function LoginPage({
         </Alert>
       ) : null}
 
-      <LoginForm redirectTo={redirectTo} schoolCode={schoolName ? schoolCode : null} />
+      <LoginForm redirectTo={redirectTo} schoolCode={schoolName ? schoolCode : null} captchaSettings={captchaSettings()} />
 
       <div className="relative py-1 text-center text-xs uppercase text-muted-foreground">
         <span className="relative z-10 bg-card px-2">or</span>
