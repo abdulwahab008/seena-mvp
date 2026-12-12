@@ -36,6 +36,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Modal } from '@/components/ui/modal';
+import { FieldErrorsScope, useFieldErrors } from '@/components/ui/field-errors';
 import { formatTimePk, formatDateTimePk } from '@/lib/dates';
 
 export type CandidateRow = {
@@ -314,6 +315,8 @@ function ScoreEntryForm({ candidateId }: { candidateId: string }) {
   const [subjectCode, setSubjectCode] = useState('');
   const [obtained, setObtained] = useState('');
   const [total, setTotal] = useState('');
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay in the toast.
+  const fields = useFieldErrors();
 
   const onSave = () => {
     const fd = new FormData();
@@ -323,9 +326,12 @@ function ScoreEntryForm({ candidateId }: { candidateId: string }) {
     fd.set('total', total);
     startTransition(async () => {
       const result = await setTestScore({ error: null }, fd);
-      if (result.error) toast.error(result.error);
-      else {
+      if (result.error) {
+        const rest = fields.take(result);
+        if (rest) toast.error(rest);
+      } else {
         toast.success('Score saved.');
+        fields.reset();
         setSubjectCode('');
         setObtained('');
         setTotal('');
@@ -334,59 +340,64 @@ function ScoreEntryForm({ candidateId }: { candidateId: string }) {
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      {/* Quick Subject Suggestions */}
-      <div className="hidden sm:flex items-center gap-1">
-        {['math', 'english', 'science'].map((sub) => (
-          <button
-            key={sub}
-            type="button"
-            onClick={() => {
-              setSubjectCode(sub);
-              setTotal('50');
-            }}
-            className="rounded bg-muted/60 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground hover:bg-muted"
-          >
-            {sub}
-          </button>
-        ))}
-      </div>
+    <FieldErrorsScope fields={fields}>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {/* Quick Subject Suggestions */}
+        <div className="hidden sm:flex items-center gap-1">
+          {['math', 'english', 'science'].map((sub) => (
+            <button
+              key={sub}
+              type="button"
+              onClick={() => {
+                setSubjectCode(sub);
+                setTotal('50');
+              }}
+              className="rounded bg-muted/60 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground hover:bg-muted"
+            >
+              {sub}
+            </button>
+          ))}
+        </div>
 
-      <Input aria-label="Subject"
-        placeholder="Subject"
-        className="h-7 w-22 text-xs font-medium"
-        value={subjectCode}
-        onChange={(e) => setSubjectCode(e.target.value)}
-        data-testid={`score-subject-${candidateId}`}
-      />
-      <Input aria-label="Marks obtained"
-        placeholder="Obt."
-        type="number"
-        className="h-7 w-15 text-xs font-semibold"
-        value={obtained}
-        onChange={(e) => setObtained(e.target.value)}
-        data-testid={`score-obtained-${candidateId}`}
-      />
-      <Input aria-label="Total marks"
-        placeholder="Total"
-        type="number"
-        className="h-7 w-15 text-xs font-semibold"
-        value={total}
-        onChange={(e) => setTotal(e.target.value)}
-        data-testid={`score-total-${candidateId}`}
-      />
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        disabled={pending}
-        onClick={onSave}
-        className="h-7 px-2.5 text-xs font-medium"
-        data-testid={`score-save-${candidateId}`}
-      >
-        {pending ? 'Saving…' : 'Save'}
-      </Button>
-    </div>
+        <Input aria-label="Subject"
+          name="subjectCode"
+          placeholder="Subject"
+          className="h-7 w-22 text-xs font-medium"
+          value={subjectCode}
+          onChange={(e) => setSubjectCode(e.target.value)}
+          data-testid={`score-subject-${candidateId}`}
+        />
+        <Input aria-label="Marks obtained"
+          name="obtained"
+          placeholder="Obt."
+          type="number"
+          className="h-7 w-15 text-xs font-semibold"
+          value={obtained}
+          onChange={(e) => setObtained(e.target.value)}
+          data-testid={`score-obtained-${candidateId}`}
+        />
+        <Input aria-label="Total marks"
+          name="total"
+          placeholder="Total"
+          type="number"
+          className="h-7 w-15 text-xs font-semibold"
+          value={total}
+          onChange={(e) => setTotal(e.target.value)}
+          data-testid={`score-total-${candidateId}`}
+        />
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={pending}
+          onClick={onSave}
+          className="h-7 px-2.5 text-xs font-medium"
+          data-testid={`score-save-${candidateId}`}
+        >
+          {pending ? 'Saving…' : 'Save'}
+        </Button>
+      </div>
+    </FieldErrorsScope>
   );
 }
 

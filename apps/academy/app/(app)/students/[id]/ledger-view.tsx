@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { FieldErrorsScope, useFieldErrors } from '@/components/ui/field-errors';
 import { formatPkr } from '@/lib/format-money';
 
 export type LedgerEntryRow = {
@@ -28,17 +29,21 @@ function PostEntryForm({ studentId, enrolmentId, canPostCredit }: { studentId: s
   const [direction, setDirection] = useState<string>('debit');
   const [amount, setAmount] = useState('');
   const [reason, setReason] = useState('');
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay in the toast.
+  const fields = useFieldErrors();
   const entryTypes = canPostCredit ? LEDGER_ENTRY_TYPES : LEDGER_DESK_DEBIT_TYPES;
   const directions = canPostCredit ? LEDGER_DIRECTIONS : (['debit'] as const);
   const needsReason = ledgerEntryNeedsOwner(entryType, direction);
 
   const onSubmit = () => {
     if (!amount) {
-      toast.error('Enter an amount.');
+      const rest = fields.take({ error: 'Enter an amount.', fieldErrors: { amountRupees: 'Enter an amount.' } });
+      if (rest) toast.error(rest);
       return;
     }
     if (needsReason && reason.trim().length < 15) {
-      toast.error('Write the reason for this entry (at least 15 characters).');
+      const rest = fields.take({ error: 'Write the reason for this entry (at least 15 characters).', fieldErrors: { reason: 'Write the reason for this entry (at least 15 characters).' } });
+      if (rest) toast.error(rest);
       return;
     }
     const fd = new FormData();
@@ -48,9 +53,12 @@ function PostEntryForm({ studentId, enrolmentId, canPostCredit }: { studentId: s
     if (reason.trim()) fd.set('reason', reason.trim());
     startTransition(async () => {
       const result = await postLedgerEntry(studentId, enrolmentId, { error: null }, fd);
-      if (result.error) toast.error(result.error);
-      else {
+      if (result.error) {
+        const rest = fields.take(result);
+        if (rest) toast.error(rest);
+      } else {
         toast.success('Entry posted.');
+        fields.reset();
         setAmount('');
         setReason('');
       }
@@ -58,58 +66,61 @@ function PostEntryForm({ studentId, enrolmentId, canPostCredit }: { studentId: s
   };
 
   return (
-    <div className="flex flex-wrap items-end gap-2 rounded-lg bg-muted/50 p-4">
-      <div className="space-y-1">
-        <Label htmlFor="ledger-entry-type">Entry type</Label>
-        <Select value={entryType} onValueChange={setEntryType}>
-          <SelectTrigger id="ledger-entry-type" data-testid="ledger-entry-type-trigger" className="w-36">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {entryTypes.map((t) => (
-              <SelectItem key={t} value={t}>
-                {t.replace(/_/g, ' ')}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-      <div className="space-y-1">
-        <Label>Direction</Label>
-        <Select value={direction} onValueChange={setDirection}>
-          <SelectTrigger aria-label="Direction" data-testid="ledger-direction-trigger" className="w-28">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {directions.map((d) => (
-              <SelectItem key={d} value={d}>
-                {d}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-      <div className="space-y-1">
-        <Label htmlFor="ledger-amount">Amount (PKR)</Label>
-        <Input id="ledger-amount" type="number" className="w-28" value={amount} onChange={(e) => setAmount(e.target.value)} />
-      </div>
-      {needsReason && (
+    <FieldErrorsScope fields={fields}>
+      <div className="flex flex-wrap items-end gap-2 rounded-lg bg-muted/50 p-4">
         <div className="space-y-1">
-          <Label htmlFor="ledger-reason">Reason</Label>
-          <Input
-            id="ledger-reason"
-            className="w-64"
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            placeholder="Why this entry (15+ chars)"
-            data-testid="ledger-reason-input"
-          />
+          <Label htmlFor="ledger-entry-type">Entry type</Label>
+          <Select name="entryType" value={entryType} onValueChange={setEntryType}>
+            <SelectTrigger id="ledger-entry-type" data-testid="ledger-entry-type-trigger" className="w-36">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {entryTypes.map((t) => (
+                <SelectItem key={t} value={t}>
+                  {t.replace(/_/g, ' ')}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
-      )}
-      <Button type="button" disabled={pending} onClick={onSubmit}>
-        {pending ? 'Posting…' : 'Post entry'}
-      </Button>
-    </div>
+        <div className="space-y-1">
+          <Label>Direction</Label>
+          <Select name="direction" value={direction} onValueChange={setDirection}>
+            <SelectTrigger aria-label="Direction" data-testid="ledger-direction-trigger" className="w-28">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {directions.map((d) => (
+                <SelectItem key={d} value={d}>
+                  {d}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="ledger-amount">Amount (PKR)</Label>
+          <Input id="ledger-amount" name="amountRupees" type="number" className="w-28" value={amount} onChange={(e) => setAmount(e.target.value)} />
+        </div>
+        {needsReason && (
+          <div className="space-y-1">
+            <Label htmlFor="ledger-reason">Reason</Label>
+            <Input
+              id="ledger-reason"
+              name="reason"
+              className="w-64"
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              placeholder="Why this entry (15+ chars)"
+              data-testid="ledger-reason-input"
+            />
+          </div>
+        )}
+        <Button type="button" disabled={pending} onClick={onSubmit}>
+          {pending ? 'Posting…' : 'Post entry'}
+        </Button>
+      </div>
+    </FieldErrorsScope>
   );
 }
 

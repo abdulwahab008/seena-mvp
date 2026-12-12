@@ -4,6 +4,7 @@ import { backfillRegisterSchema, bulkMarkAttendanceSchema, requestAttendanceCorr
 import { supabaseServer } from '@/lib/supabase/server';
 import type { SyncOutcome } from '@/lib/offline-queue';
 import { todayPk } from '@/lib/dates';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type RosterStudent = { enrolmentId: string; name: string; grNumber: string; currentStatus: string | null; onLeave: boolean };
 /** Why no register can be taken for the chosen day, when that is so. */
@@ -142,7 +143,7 @@ export async function bulkMarkAttendance(_prev: SaveRegisterState, formData: For
     attendanceDate: formData.get('attendanceDate'),
     exceptions,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', saved: null };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error), saved: null };
   if (parsed.data.attendanceDate > todayPk()) return { error: 'Attendance can only be marked for today or earlier.', saved: null };
 
   const supabase = await supabaseServer();
@@ -175,7 +176,7 @@ export async function backfillRegister(_prev: SaveRegisterState, formData: FormD
     exceptions,
     reason: formData.get('reason'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', saved: null };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error), saved: null };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('backfill_attendance_register', {
@@ -204,7 +205,7 @@ export async function backfillRegister(_prev: SaveRegisterState, formData: FormD
 export async function syncQueuedRegister(input: unknown): Promise<SyncOutcome> {
   const parsed = syncQueuedRegisterSchema.safeParse(input);
   if (!parsed.success) {
-    return { kind: 'failed', retryable: false, error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+    return { kind: 'failed', retryable: false, error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
   }
 
   const supabase = await supabaseServer();
@@ -243,7 +244,7 @@ export async function requestAttendanceCorrection(_prev: RequestCorrectionState,
     newStatus: formData.get('newStatus'),
     reason: formData.get('reason'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('request_attendance_correction', {

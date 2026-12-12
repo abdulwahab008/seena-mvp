@@ -18,6 +18,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Field, FieldErrorsScope, useFieldErrors } from '@/components/ui/field-errors';
 
 export type TemplateRow = {
   id: string;
@@ -97,6 +98,10 @@ export function TemplateDesigner({
   const [draftBody, setDraftBody] = useState(templates[0]?.body_html ?? '');
   const [draftPageSize, setDraftPageSize] = useState<CertificatePageSize>(templates[0]?.page_size ?? 'A4');
   const [activateError, setActivateError] = useState<string | null>(null);
+  // Each problem goes under its own field (audit UX-08), one scope per form since both have a title and wording;
+  // the database's refusals stay in the toast.
+  const newFields = useFieldErrors();
+  const editFields = useFieldErrors();
 
   const selected = templates.find((t) => t.id === selectedId) ?? null;
   const editorCatalog = catalog.filter((f) => f.certificate_type === (selected?.certificate_type ?? newType));
@@ -108,6 +113,7 @@ export function TemplateDesigner({
     setDraftBody(t.body_html);
     setDraftPageSize(t.page_size);
     setActivateError(null);
+    editFields.reset();
   };
 
   const onCreate = () => {
@@ -123,10 +129,12 @@ export function TemplateDesigner({
     startTransition(async () => {
       const result = await createCertificateTemplate(fd);
       if (result.error) {
-        toast.error(result.error);
+        const rest = newFields.take(result);
+        if (rest) toast.error(rest);
         return;
       }
       toast.success('Layout saved as a draft.');
+      newFields.reset();
       setSelectedId(result.templateId!);
       setDraftTitle(newTitle);
       setDraftBody(newBody);
@@ -174,7 +182,8 @@ export function TemplateDesigner({
     startTransition(async () => {
       const result = await saveCertificateTemplate(fd);
       if (result.error) {
-        toast.error(result.error);
+        const rest = editFields.take(result);
+        if (rest) toast.error(rest);
         return;
       }
       // AC2: an edit to an activated version lands on a NEW draft row; the
@@ -183,6 +192,7 @@ export function TemplateDesigner({
       const forked = result.templateId !== selectedId;
       setSelectedId(result.templateId!);
       setActivateError(null);
+      editFields.reset();
       toast.success(forked ? 'Saved as a new draft. The active version is unchanged.' : 'Draft saved.');
       router.refresh();
     });
@@ -207,134 +217,142 @@ export function TemplateDesigner({
 
   return (
     <div className="space-y-8">
-      <section className="space-y-4 rounded-lg border p-4">
-        <h2 className="text-lg font-medium">New layout</h2>
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="space-y-1">
-            <Label htmlFor="new-type">Certificate type</Label>
-            <Select
-              value={newType}
-              onValueChange={(v) => {
-                const type = v as CertificateType;
-                // Only replace text the user has not edited.
-                if (newTitle === DEFAULT_TITLE[newType]) setNewTitle(DEFAULT_TITLE[type]);
-                if (newBody === starterBody(newType, catalog)) setNewBody(starterBody(type, catalog));
-                setNewType(type);
-              }}
-            >
-              <SelectTrigger id="new-type" className="min-w-56" data-testid="cert-new-type-trigger">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {CERTIFICATE_TYPES.map((t) => (
-                  <SelectItem key={t} value={t} data-testid={`cert-new-type-${t}`}>
-                    {TYPE_LABEL[t]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+      <FieldErrorsScope fields={newFields}>
+        <section className="space-y-4 rounded-lg border p-4">
+          <h2 className="text-lg font-medium">New layout</h2>
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="space-y-1">
+              <Label htmlFor="new-type">Certificate type</Label>
+              <Select
+                name="certificateType"
+                value={newType}
+                onValueChange={(v) => {
+                  const type = v as CertificateType;
+                  // Only replace text the user has not edited.
+                  if (newTitle === DEFAULT_TITLE[newType]) setNewTitle(DEFAULT_TITLE[type]);
+                  if (newBody === starterBody(newType, catalog)) setNewBody(starterBody(type, catalog));
+                  setNewType(type);
+                }}
+              >
+                <SelectTrigger id="new-type" className="min-w-56" data-testid="cert-new-type-trigger">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {CERTIFICATE_TYPES.map((t) => (
+                    <SelectItem key={t} value={t} data-testid={`cert-new-type-${t}`}>
+                      {TYPE_LABEL[t]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1">
+              <Label htmlFor="new-scope">Used for</Label>
+              <Select name="campusId" value={newScope} onValueChange={setNewScope}>
+                <SelectTrigger id="new-scope" className="min-w-48" data-testid="cert-new-scope-trigger">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {canAuthorTenantDefault && (
+                    <SelectItem value={TENANT_DEFAULT} data-testid="cert-new-scope-tenant">
+                      All campuses (default)
+                    </SelectItem>
+                  )}
+                  {campuses.map((c) => (
+                    <SelectItem key={c.id} value={c.id} data-testid={`cert-new-scope-${c.code}`}>
+                      {c.code} — {c.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1">
+              <Label htmlFor="new-board">Board code</Label>
+              <Input
+                id="new-board"
+                name="boardCode"
+                value={newBoard}
+                onChange={(e) => setNewBoard(e.target.value)}
+                placeholder={ANY_BOARD}
+                className="w-40 uppercase"
+                data-testid="cert-new-board"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <Label htmlFor="new-language">Language</Label>
+              <Select name="language" value={newLanguage} onValueChange={(v) => setNewLanguage(v as CertificateLanguageCode)}>
+                <SelectTrigger id="new-language" className="min-w-36" data-testid="cert-new-language-trigger">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {CERTIFICATE_LANGUAGES.map((l) => (
+                    <SelectItem key={l} value={l} data-testid={`cert-new-language-${l}`}>
+                      {LANGUAGE_LABEL[l]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1">
+              <Label htmlFor="new-page-size">Page size</Label>
+              <Select name="pageSize" value={newPageSize} onValueChange={(v) => setNewPageSize(v as CertificatePageSize)}>
+                <SelectTrigger id="new-page-size" className="min-w-28" data-testid="cert-new-page-size-trigger">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {CERTIFICATE_PAGE_SIZES.map((p) => (
+                    <SelectItem key={p} value={p} data-testid={`cert-new-page-size-${p}`}>
+                      {p}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
           <div className="space-y-1">
-            <Label htmlFor="new-scope">Used for</Label>
-            <Select value={newScope} onValueChange={setNewScope}>
-              <SelectTrigger id="new-scope" className="min-w-48" data-testid="cert-new-scope-trigger">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {canAuthorTenantDefault && (
-                  <SelectItem value={TENANT_DEFAULT} data-testid="cert-new-scope-tenant">
-                    All campuses (default)
-                  </SelectItem>
-                )}
-                {campuses.map((c) => (
-                  <SelectItem key={c.id} value={c.id} data-testid={`cert-new-scope-${c.code}`}>
-                    {c.code} — {c.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-1">
-            <Label htmlFor="new-board">Board code</Label>
+            <Label htmlFor="new-title">Title as printed</Label>
             <Input
-              id="new-board"
-              value={newBoard}
-              onChange={(e) => setNewBoard(e.target.value)}
-              placeholder={ANY_BOARD}
-              className="w-40 uppercase"
-              data-testid="cert-new-board"
+              id="new-title"
+              name="title"
+              value={newTitle}
+              onChange={(e) => setNewTitle(e.target.value)}
+              placeholder="Title printed on the certificate"
+              data-testid="cert-new-title"
             />
           </div>
 
           <div className="space-y-1">
-            <Label htmlFor="new-language">Language</Label>
-            <Select value={newLanguage} onValueChange={(v) => setNewLanguage(v as CertificateLanguageCode)}>
-              <SelectTrigger id="new-language" className="min-w-36" data-testid="cert-new-language-trigger">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {CERTIFICATE_LANGUAGES.map((l) => (
-                  <SelectItem key={l} value={l} data-testid={`cert-new-language-${l}`}>
-                    {LANGUAGE_LABEL[l]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Label htmlFor="new-body">Wording (HTML)</Label>
+            <Field>
+              <textarea
+                id="new-body"
+                name="bodyHtml"
+                value={newBody}
+                onChange={(e) => setNewBody(e.target.value)}
+                rows={6}
+                className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 font-mono text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                data-testid="cert-new-body"
+              />
+            </Field>
           </div>
 
-          <div className="space-y-1">
-            <Label htmlFor="new-page-size">Page size</Label>
-            <Select value={newPageSize} onValueChange={(v) => setNewPageSize(v as CertificatePageSize)}>
-              <SelectTrigger id="new-page-size" className="min-w-28" data-testid="cert-new-page-size-trigger">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {CERTIFICATE_PAGE_SIZES.map((p) => (
-                  <SelectItem key={p} value={p} data-testid={`cert-new-page-size-${p}`}>
-                    {p}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-
-        <div className="space-y-1">
-          <Label htmlFor="new-title">Title as printed</Label>
-          <Input
-            id="new-title"
-            value={newTitle}
-            onChange={(e) => setNewTitle(e.target.value)}
-            placeholder="Title printed on the certificate"
-            data-testid="cert-new-title"
-          />
-        </div>
-
-        <div className="space-y-1">
-          <Label htmlFor="new-body">Wording (HTML)</Label>
-          <textarea
-            id="new-body"
-            value={newBody}
-            onChange={(e) => setNewBody(e.target.value)}
-            rows={6}
-            className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 font-mono text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-            data-testid="cert-new-body"
-          />
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" disabled={pending} onClick={onCreate} data-testid="cert-new-submit">
-            Create draft
-          </Button>
-          {templates.length === 0 && (
-            <Button type="button" variant="outline" disabled={pending} onClick={onCreateStandard} data-testid="cert-create-standard">
-              Use standard wording for all three
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" disabled={pending} onClick={onCreate} data-testid="cert-new-submit">
+              Create draft
             </Button>
-          )}
-        </div>
-      </section>
+            {templates.length === 0 && (
+              <Button type="button" variant="outline" disabled={pending} onClick={onCreateStandard} data-testid="cert-create-standard">
+                Use standard wording for all three
+              </Button>
+            )}
+          </div>
+        </section>
+      </FieldErrorsScope>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
         <section className="space-y-2">
@@ -381,115 +399,120 @@ export function TemplateDesigner({
           {!selected ? (
             <p className="text-sm text-muted-foreground">Click Open on a layout to edit its wording.</p>
           ) : (
-            <div className="space-y-4" data-testid="cert-editor">
-              <p className="text-sm text-muted-foreground" data-testid="cert-editor-heading">
-                {TYPE_LABEL[selected.certificate_type]} · {selected.board_code ?? ANY_BOARD} ·{' '}
-                {LANGUAGE_LABEL[selected.language]} · {scopeLabel(selected)} · v{selected.version} ·{' '}
-                <span data-testid="cert-editor-status">{selected.status}</span>
-              </p>
-
-              <div className="space-y-1">
-                <Label htmlFor="edit-title">Title as printed</Label>
-                <Input id="edit-title" value={draftTitle} onChange={(e) => setDraftTitle(e.target.value)} data-testid="cert-edit-title" />
-              </div>
-
-              <div className="space-y-1">
-                <Label htmlFor="edit-body">Wording (HTML)</Label>
-                <textarea
-                  id="edit-body"
-                  value={draftBody}
-                  onChange={(e) => setDraftBody(e.target.value)}
-                  rows={12}
-                  className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 font-mono text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                  data-testid="cert-edit-body"
-                />
-              </div>
-
-              <div className="flex flex-wrap items-end gap-3">
-                <div className="space-y-1">
-                  <Label htmlFor="edit-page-size">Page size</Label>
-                  <Select value={draftPageSize} onValueChange={(v) => setDraftPageSize(v as CertificatePageSize)}>
-                    <SelectTrigger id="edit-page-size" className="min-w-28" data-testid="cert-edit-page-size-trigger">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {CERTIFICATE_PAGE_SIZES.map((p) => (
-                        <SelectItem key={p} value={p} data-testid={`cert-edit-page-size-${p}`}>
-                          {p}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <Button type="button" disabled={pending} onClick={onSave} data-testid="cert-edit-save">
-                  Save
-                </Button>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  disabled={pending || selected.status !== 'draft'}
-                  onClick={onActivate}
-                  data-testid="cert-edit-activate"
-                >
-                  Activate
-                </Button>
-                <a
-                  className="text-sm underline"
-                  href={`/api/certificate-template/${selected.id}/preview`}
-                  target="_blank"
-                  rel="noreferrer"
-                  data-testid="cert-edit-preview-link"
-                >
-                  Preview PDF
-                </a>
-              </div>
-
-              {activateError && (
-                <p className="rounded-md border border-destructive/50 p-3 text-sm text-destructive" data-testid="cert-activate-error">
-                  {activateError}
+            <FieldErrorsScope fields={editFields}>
+              <div className="space-y-4" data-testid="cert-editor">
+                <p className="text-sm text-muted-foreground" data-testid="cert-editor-heading">
+                  {TYPE_LABEL[selected.certificate_type]} · {selected.board_code ?? ANY_BOARD} ·{' '}
+                  {LANGUAGE_LABEL[selected.language]} · {scopeLabel(selected)} · v{selected.version} ·{' '}
+                  <span data-testid="cert-editor-status">{selected.status}</span>
                 </p>
-              )}
 
-              <div className="space-y-3 rounded-lg border p-3 text-sm">
-                <div>
-                  <p className="font-medium">Fields in use</p>
-                  <p className="text-xs text-muted-foreground" data-testid="cert-used-fields">
-                    {report.used.length === 0 ? 'None' : report.used.join(', ')}
-                  </p>
+                <div className="space-y-1">
+                  <Label htmlFor="edit-title">Title as printed</Label>
+                  <Input id="edit-title" name="title" value={draftTitle} onChange={(e) => setDraftTitle(e.target.value)} data-testid="cert-edit-title" />
                 </div>
-                {report.unknown.length > 0 && (
-                  <p className="text-xs text-destructive" data-testid="cert-unknown-fields">
-                    Not allowed: {report.unknown.join(', ')}
-                  </p>
-                )}
-                {report.missingRequired.length > 0 && (
-                  <p className="text-xs text-destructive" data-testid="cert-missing-required">
-                    Required but missing: {report.missingRequired.join(', ')}
-                  </p>
-                )}
-                <div>
-                  <p className="font-medium">Fields you can use for {TYPE_LABEL[selected.certificate_type]}</p>
-                  <div className="mt-1 flex flex-wrap gap-1" data-testid="cert-whitelist">
-                    {editorCatalog.map((f) => (
-                      <button
-                        key={f.field_path}
-                        type="button"
-                        onClick={() => insertField(f.field_path)}
-                        title={f.label_en}
-                        className={`rounded border px-1.5 py-0.5 font-mono text-xs ${
-                          f.required ? 'border-foreground font-semibold' : 'text-muted-foreground'
-                        }`}
-                        data-testid={`cert-whitelist-${f.field_path}`}
-                      >
-                        {f.field_path}
-                        {f.required ? ' *' : ''}
-                      </button>
-                    ))}
+
+                <div className="space-y-1">
+                  <Label htmlFor="edit-body">Wording (HTML)</Label>
+                  <Field>
+                    <textarea
+                      id="edit-body"
+                      name="bodyHtml"
+                      value={draftBody}
+                      onChange={(e) => setDraftBody(e.target.value)}
+                      rows={12}
+                      className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 font-mono text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                      data-testid="cert-edit-body"
+                    />
+                  </Field>
+                </div>
+
+                <div className="flex flex-wrap items-end gap-3">
+                  <div className="space-y-1">
+                    <Label htmlFor="edit-page-size">Page size</Label>
+                    <Select name="pageSize" value={draftPageSize} onValueChange={(v) => setDraftPageSize(v as CertificatePageSize)}>
+                      <SelectTrigger id="edit-page-size" className="min-w-28" data-testid="cert-edit-page-size-trigger">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {CERTIFICATE_PAGE_SIZES.map((p) => (
+                          <SelectItem key={p} value={p} data-testid={`cert-edit-page-size-${p}`}>
+                            {p}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
-                  <p className="mt-1 text-xs text-muted-foreground">* required for this certificate type.</p>
+                  <Button type="button" disabled={pending} onClick={onSave} data-testid="cert-edit-save">
+                    Save
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    disabled={pending || selected.status !== 'draft'}
+                    onClick={onActivate}
+                    data-testid="cert-edit-activate"
+                  >
+                    Activate
+                  </Button>
+                  <a
+                    className="text-sm underline"
+                    href={`/api/certificate-template/${selected.id}/preview`}
+                    target="_blank"
+                    rel="noreferrer"
+                    data-testid="cert-edit-preview-link"
+                  >
+                    Preview PDF
+                  </a>
+                </div>
+
+                {activateError && (
+                  <p className="rounded-md border border-destructive/50 p-3 text-sm text-destructive" data-testid="cert-activate-error">
+                    {activateError}
+                  </p>
+                )}
+
+                <div className="space-y-3 rounded-lg border p-3 text-sm">
+                  <div>
+                    <p className="font-medium">Fields in use</p>
+                    <p className="text-xs text-muted-foreground" data-testid="cert-used-fields">
+                      {report.used.length === 0 ? 'None' : report.used.join(', ')}
+                    </p>
+                  </div>
+                  {report.unknown.length > 0 && (
+                    <p className="text-xs text-destructive" data-testid="cert-unknown-fields">
+                      Not allowed: {report.unknown.join(', ')}
+                    </p>
+                  )}
+                  {report.missingRequired.length > 0 && (
+                    <p className="text-xs text-destructive" data-testid="cert-missing-required">
+                      Required but missing: {report.missingRequired.join(', ')}
+                    </p>
+                  )}
+                  <div>
+                    <p className="font-medium">Fields you can use for {TYPE_LABEL[selected.certificate_type]}</p>
+                    <div className="mt-1 flex flex-wrap gap-1" data-testid="cert-whitelist">
+                      {editorCatalog.map((f) => (
+                        <button
+                          key={f.field_path}
+                          type="button"
+                          onClick={() => insertField(f.field_path)}
+                          title={f.label_en}
+                          className={`rounded border px-1.5 py-0.5 font-mono text-xs ${
+                            f.required ? 'border-foreground font-semibold' : 'text-muted-foreground'
+                          }`}
+                          data-testid={`cert-whitelist-${f.field_path}`}
+                        >
+                          {f.field_path}
+                          {f.required ? ' *' : ''}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="mt-1 text-xs text-muted-foreground">* required for this certificate type.</p>
+                  </div>
                 </div>
               </div>
-            </div>
+            </FieldErrorsScope>
           )}
         </section>
       </div>

@@ -18,6 +18,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/date-picker';
+import { FieldErrorsScope, useFieldErrors } from '@/components/ui/field-errors';
 import { todayPk } from '@/lib/dates';
 
 // FR-G04: present -> absent -> late -> excused -> present, one tap, no
@@ -67,6 +68,8 @@ function CorrectionRequestControl({ enrolmentId, attendanceDate }: { enrolmentId
   const [open, setOpen] = useState(false);
   const [newStatus, setNewStatus] = useState<(typeof CYCLE)[number]>('present');
   const [reason, setReason] = useState('');
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay in the toast.
+  const fields = useFieldErrors();
 
   const onSubmit = () => {
     const fd = new FormData();
@@ -76,9 +79,12 @@ function CorrectionRequestControl({ enrolmentId, attendanceDate }: { enrolmentId
     fd.set('reason', reason);
     startTransition(async () => {
       const result = await requestAttendanceCorrection({ error: null }, fd);
-      if (result.error) toast.error(result.error);
-      else {
+      if (result.error) {
+        const rest = fields.take(result);
+        if (rest) toast.error(rest);
+      } else {
         toast.success('Correction requested.');
+        fields.reset();
         setOpen(false);
         setReason('');
       }
@@ -94,30 +100,33 @@ function CorrectionRequestControl({ enrolmentId, attendanceDate }: { enrolmentId
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-1">
-      <Select value={newStatus} onValueChange={(v) => setNewStatus(v as (typeof CYCLE)[number])}>
-        <SelectTrigger aria-label="Corrected status" className="h-8 w-28" data-testid={`correction-status-trigger-${enrolmentId}`}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {CYCLE.map((s) => (
-            <SelectItem key={s} value={s}>
-              {s.replace(/_/g, ' ')}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <Input aria-label="Reason (min 15 chars)"
-        placeholder="Reason (min 15 chars)"
-        className="h-8 w-56"
-        value={reason}
-        onChange={(e) => setReason(e.target.value)}
-        data-testid={`correction-reason-${enrolmentId}`}
-      />
-      <Button type="button" size="sm" disabled={pending} onClick={onSubmit} data-testid={`correction-submit-${enrolmentId}`}>
-        Submit
-      </Button>
-    </div>
+    <FieldErrorsScope fields={fields}>
+      <div className="flex flex-wrap items-center gap-1">
+        <Select name="newStatus" value={newStatus} onValueChange={(v) => setNewStatus(v as (typeof CYCLE)[number])}>
+          <SelectTrigger aria-label="Corrected status" className="h-8 w-28" data-testid={`correction-status-trigger-${enrolmentId}`}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {CYCLE.map((s) => (
+              <SelectItem key={s} value={s}>
+                {s.replace(/_/g, ' ')}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Input aria-label="Reason (min 15 chars)"
+          name="reason"
+          placeholder="Reason (min 15 chars)"
+          className="h-8 w-56"
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          data-testid={`correction-reason-${enrolmentId}`}
+        />
+        <Button type="button" size="sm" disabled={pending} onClick={onSubmit} data-testid={`correction-submit-${enrolmentId}`}>
+          Submit
+        </Button>
+      </div>
+    </FieldErrorsScope>
   );
 }
 

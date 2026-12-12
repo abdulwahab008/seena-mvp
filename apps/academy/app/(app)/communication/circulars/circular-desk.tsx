@@ -14,6 +14,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Field, FieldErrorsScope, useFieldErrors } from '@/components/ui/field-errors';
 import { formatDatePk, formatTimePk } from '@/lib/dates';
 import { toast } from 'sonner';
 import { discardUnusedUpload } from '@/lib/uploads/discard';
@@ -74,6 +75,8 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay at the top of the form.
+  const fields = useFieldErrors();
 
   // Form State
   const [title, setTitle] = useState('');
@@ -200,19 +203,19 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
     setAttachmentError(null);
 
     if (!title.trim()) {
-      setErrorMessage('Please enter a circular title.');
+      setErrorMessage(fields.take({ error: 'Please enter a circular title.', fieldErrors: { title: 'Please enter a circular title.' } }));
       return;
     }
 
     if (!bodyEn.trim() && !bodyUr.trim()) {
-      setErrorMessage('Please enter circular body content in English or Urdu.');
+      setErrorMessage(fields.take({ error: 'Please enter circular body content in English or Urdu.', fieldErrors: { body_en: 'Please enter circular body content in English or Urdu.' } }));
       return;
     }
 
     let publishAt = new Date().toISOString();
     if (publishAtOption === 'schedule') {
       if (!scheduleDateTime) {
-        setErrorMessage('Please select a scheduled publish date and time.');
+        setErrorMessage(fields.take({ error: 'Please select a scheduled publish date and time.', fieldErrors: { publish_at: 'Please select a scheduled publish date and time.' } }));
         return;
       }
       publishAt = new Date(scheduleDateTime).toISOString();
@@ -238,11 +241,12 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
       });
 
       if (!res.success) {
-        setErrorMessage(res.error || 'Failed to save circular.');
+        setErrorMessage(fields.take({ ...res, error: res.error || 'Failed to save circular.' }));
       } else {
         setSuccessMessage(`Circular "${title}" successfully ${status === 'published' ? 'published' : 'saved as draft'}.`);
         setIsComposeOpen(false);
         // Reset form
+        fields.reset();
         setTitle('');
         setBodyEn('');
         setBodyUr('');
@@ -479,169 +483,186 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
               </div>
             )}
 
-            <div className="space-y-4">
-              <div>
-                <Label htmlFor="circular-title">Title *</Label>
-                <Input
-                  id="circular-title"
-                  placeholder="e.g. Science Fair 2026 Guidelines"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  className="mt-1"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <FieldErrorsScope fields={fields}>
+              <div className="space-y-4">
                 <div>
-                  <Label htmlFor="circular-campus">Campus (Optional)</Label>
-                  <select
-                    id="circular-campus"
-                    value={campusId}
-                    onChange={(e) => setCampusId(e.target.value)}
-                    className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
-                  >
-                    <option value="">All Campuses (Tenant-wide)</option>
-                    {campuses.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <Label htmlFor="circular-segments">Target Audience Segments</Label>
-                  <select
-                    id="circular-segments"
-                    multiple
-                    value={selectedSegmentIds}
-                    onChange={(e) => {
-                      const options = Array.from(e.target.selectedOptions, (option) => option.value);
-                      setSelectedSegmentIds(options);
-                    }}
-                    className="w-full mt-1 rounded-md border border-input bg-background px-3 py-1.5 text-sm h-24"
-                  >
-                    {segments.map((seg) => (
-                      <option key={seg.id} value={seg.id}>
-                        {seg.name} ({seg.segment_type})
-                      </option>
-                    ))}
-                  </select>
-                  <span className="text-xs text-muted-foreground">Hold Ctrl/Cmd to select multiple segments.</span>
-                </div>
-              </div>
-
-              <div>
-                <Label htmlFor="body-en">English Body Content</Label>
-                <textarea
-                  id="body-en"
-                  rows={3}
-                  placeholder="Dear Parents, please be informed that..."
-                  value={bodyEn}
-                  onChange={(e) => setBodyEn(e.target.value)}
-                  className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="body-ur">Urdu Body Content (اردو مواد)</Label>
-                <textarea
-                  id="body-ur"
-                  rows={3}
-                  dir="rtl"
-                  placeholder="محترم والدین، مطلع کیا جاتا ہے کہ..."
-                  value={bodyUr}
-                  onChange={(e) => setBodyUr(e.target.value)}
-                  className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm font-arabic"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <Label>Publish Schedule</Label>
-                  <div className="mt-1 flex gap-4">
-                    <label className="flex items-center gap-1.5 text-sm">
-                      <input
-                        type="radio"
-                        name="publishOption"
-                        checked={publishAtOption === 'now'}
-                        onChange={() => setPublishAtOption('now')}
-                      />
-                      Immediately
-                    </label>
-                    <label className="flex items-center gap-1.5 text-sm">
-                      <input
-                        type="radio"
-                        name="publishOption"
-                        checked={publishAtOption === 'schedule'}
-                        onChange={() => setPublishAtOption('schedule')}
-                      />
-                      Schedule for Future
-                    </label>
-                  </div>
-                  {publishAtOption === 'schedule' && (
-                    <Input aria-label="Publish date and time"
-                      type="datetime-local"
-                      value={scheduleDateTime}
-                      onChange={(e) => setScheduleDateTime(e.target.value)}
-                      className="mt-2 text-sm"
-                    />
-                  )}
-                </div>
-
-                <div>
-                  <Label htmlFor="expires-at">Expiry Date & Time (Optional)</Label>
+                  <Label htmlFor="circular-title">Title *</Label>
                   <Input
-                    id="expires-at"
-                    type="datetime-local"
-                    value={expiresDateTime}
-                    onChange={(e) => setExpiresDateTime(e.target.value)}
-                    className="mt-1 text-sm"
+                    id="circular-title"
+                    name="title"
+                    placeholder="e.g. Science Fair 2026 Guidelines"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    className="mt-1"
                   />
                 </div>
-              </div>
 
-              {/* Attachments Section */}
-              <div className="border-t pt-4">
-                <Label>Attachments (Max 5 files, 10MB per file)</Label>
-                <Input aria-label="Attachments (Max 5 files, 10MB per file)"
-                  id="circular-attachment-input"
-                  type="file"
-                  multiple
-                  onChange={handleFileUpload}
-                  disabled={attachments.length >= MAX_ATTACHMENTS}
-                  className="mt-1 text-sm"
-                />
-
-                {attachmentError && (
-                  <p id="attachment-size-error" className="mt-1 text-xs text-destructive font-medium">
-                    {attachmentError}
-                  </p>
-                )}
-
-                {attachments.length > 0 && (
-                  <div className="mt-3 space-y-1.5">
-                    {attachments.map((att, idx) => (
-                      <div
-                        key={idx}
-                        className="flex items-center justify-between p-2 rounded bg-muted/40 border text-xs"
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="circular-campus">Campus (Optional)</Label>
+                    <Field>
+                      <select
+                        id="circular-campus"
+                        name="campus_id"
+                        value={campusId}
+                        onChange={(e) => setCampusId(e.target.value)}
+                        className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
                       >
-                        <span className="font-medium truncate max-w-md">
-                          📎 {att.file_name} ({(att.size_bytes / 1024 / 1024).toFixed(2)} MB)
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => removeAttachment(idx)}
-                          className="text-destructive hover:underline text-xs"
-                        >
-                          Remove
-                        </button>
-                      </div>
-                    ))}
+                        <option value="">All Campuses (Tenant-wide)</option>
+                        {campuses.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
                   </div>
-                )}
+
+                  <div>
+                    <Label htmlFor="circular-segments">Target Audience Segments</Label>
+                    <Field>
+                      <select
+                        id="circular-segments"
+                        name="segment_ids"
+                        multiple
+                        value={selectedSegmentIds}
+                        onChange={(e) => {
+                          const options = Array.from(e.target.selectedOptions, (option) => option.value);
+                          setSelectedSegmentIds(options);
+                        }}
+                        className="w-full mt-1 rounded-md border border-input bg-background px-3 py-1.5 text-sm h-24"
+                      >
+                        {segments.map((seg) => (
+                          <option key={seg.id} value={seg.id}>
+                            {seg.name} ({seg.segment_type})
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                    <span className="text-xs text-muted-foreground">Hold Ctrl/Cmd to select multiple segments.</span>
+                  </div>
+                </div>
+
+                <div>
+                  <Label htmlFor="body-en">English Body Content</Label>
+                  <Field>
+                    <textarea
+                      id="body-en"
+                      name="body_en"
+                      rows={3}
+                      placeholder="Dear Parents, please be informed that..."
+                      value={bodyEn}
+                      onChange={(e) => setBodyEn(e.target.value)}
+                      className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
+                    />
+                  </Field>
+                </div>
+
+                <div>
+                  <Label htmlFor="body-ur">Urdu Body Content (اردو مواد)</Label>
+                  <Field>
+                    <textarea
+                      id="body-ur"
+                      name="body_ur"
+                      rows={3}
+                      dir="rtl"
+                      placeholder="محترم والدین، مطلع کیا جاتا ہے کہ..."
+                      value={bodyUr}
+                      onChange={(e) => setBodyUr(e.target.value)}
+                      className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm font-arabic"
+                    />
+                  </Field>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <Label>Publish Schedule</Label>
+                    <div className="mt-1 flex gap-4">
+                      <label className="flex items-center gap-1.5 text-sm">
+                        <input
+                          type="radio"
+                          name="publishOption"
+                          checked={publishAtOption === 'now'}
+                          onChange={() => setPublishAtOption('now')}
+                        />
+                        Immediately
+                      </label>
+                      <label className="flex items-center gap-1.5 text-sm">
+                        <input
+                          type="radio"
+                          name="publishOption"
+                          checked={publishAtOption === 'schedule'}
+                          onChange={() => setPublishAtOption('schedule')}
+                        />
+                        Schedule for Future
+                      </label>
+                    </div>
+                    {publishAtOption === 'schedule' && (
+                      <Input aria-label="Publish date and time"
+                        name="publish_at"
+                        type="datetime-local"
+                        value={scheduleDateTime}
+                        onChange={(e) => setScheduleDateTime(e.target.value)}
+                        className="mt-2 text-sm"
+                      />
+                    )}
+                  </div>
+
+                  <div>
+                    <Label htmlFor="expires-at">Expiry Date & Time (Optional)</Label>
+                    <Input
+                      id="expires-at"
+                      name="expires_at"
+                      type="datetime-local"
+                      value={expiresDateTime}
+                      onChange={(e) => setExpiresDateTime(e.target.value)}
+                      className="mt-1 text-sm"
+                    />
+                  </div>
+                </div>
+
+                {/* Attachments Section */}
+                <div className="border-t pt-4">
+                  <Label>Attachments (Max 5 files, 10MB per file)</Label>
+                  <Input aria-label="Attachments (Max 5 files, 10MB per file)"
+                    id="circular-attachment-input"
+                    type="file"
+                    multiple
+                    onChange={handleFileUpload}
+                    disabled={attachments.length >= MAX_ATTACHMENTS}
+                    className="mt-1 text-sm"
+                  />
+
+                  {attachmentError && (
+                    <p id="attachment-size-error" className="mt-1 text-xs text-destructive font-medium">
+                      {attachmentError}
+                    </p>
+                  )}
+
+                  {attachments.length > 0 && (
+                    <div className="mt-3 space-y-1.5">
+                      {attachments.map((att, idx) => (
+                        <div
+                          key={idx}
+                          className="flex items-center justify-between p-2 rounded bg-muted/40 border text-xs"
+                        >
+                          <span className="font-medium truncate max-w-md">
+                            📎 {att.file_name} ({(att.size_bytes / 1024 / 1024).toFixed(2)} MB)
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => removeAttachment(idx)}
+                            className="text-destructive hover:underline text-xs"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
+            </FieldErrorsScope>
 
             <div className="mt-6 flex justify-end gap-3 border-t pt-4">
               <Button

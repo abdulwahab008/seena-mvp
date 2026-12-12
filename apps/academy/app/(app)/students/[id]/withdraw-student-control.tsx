@@ -11,10 +11,13 @@ import { Label } from '@/components/ui/label';
 import { Modal } from '@/components/ui/modal';
 import { Textarea } from '@/components/ui/textarea';
 import { DatePicker } from '@/components/ui/date-picker';
+import { Field, FieldErrorsForm, useFieldErrors } from '@/components/ui/field-errors';
 
 export function WithdrawStudentControl({ studentId, studentName }: { studentId: string; studentName: string }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay under the form.
+  const fields = useFieldErrors();
   const [pending, startTransition] = useTransition();
   const today = todayPk();
 
@@ -30,16 +33,18 @@ export function WithdrawStudentControl({ studentId, studentName }: { studentId: 
           title={`Withdraw ${studentName}`}
           description="The student leaves their class from this date and moves to the withdrawal register. Their fee record stays as it is."
         >
-          <form
+          <FieldErrorsForm
+            fields={fields}
             className="space-y-3"
             onSubmit={(e) => {
               e.preventDefault();
               const fd = new FormData(e.currentTarget);
               startTransition(async () => {
                 const r = await withdrawStudent(studentId, fd);
-                if (r.error) setError(r.error);
+                if (r.error) setError(fields.take(r));
                 else {
                   toast.success(`${studentName} has been withdrawn.`);
+                  fields.reset();
                   setOpen(false);
                 }
               });
@@ -52,16 +57,18 @@ export function WithdrawStudentControl({ studentId, studentName }: { studentId: 
               </div>
               <div className="space-y-1">
                 <Label htmlFor="withdraw-reason">Reason</Label>
-                <select id="withdraw-reason" name="reason" required defaultValue="" className="h-10 w-full rounded-md border bg-background px-3 text-sm">
-                  <option value="" disabled>
-                    Choose a reason
-                  </option>
-                  {WITHDRAWAL_REASON_CODES.map((code) => (
-                    <option key={code} value={code}>
-                      {WITHDRAWAL_REASON_LABEL[code]}
+                <Field>
+                  <select id="withdraw-reason" name="reason" required defaultValue="" className="h-10 w-full rounded-md border bg-background px-3 text-sm">
+                    <option value="" disabled>
+                      Choose a reason
                     </option>
-                  ))}
-                </select>
+                    {WITHDRAWAL_REASON_CODES.map((code) => (
+                      <option key={code} value={code}>
+                        {WITHDRAWAL_REASON_LABEL[code]}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
               </div>
             </div>
             <div className="space-y-1">
@@ -81,7 +88,7 @@ export function WithdrawStudentControl({ studentId, studentName }: { studentId: 
                 {pending ? 'Withdrawing…' : 'Withdraw student'}
               </Button>
             </div>
-          </form>
+          </FieldErrorsForm>
         </Modal>
       )}
     </>
