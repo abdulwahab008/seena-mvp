@@ -1,7 +1,10 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { StructureView, type StructureRow, type StructureLineRow, type StructureHistoryRow } from './structure-view';
 import { pickActiveCampus, pickSessionForCampus } from '@/lib/campus-context';
+import { frameCampuses } from '@/lib/frame';
+
+export const metadata = { title: 'Fees for each class' };
 
 function one<T>(v: T | T[] | null): T | null {
   return Array.isArray(v) ? (v[0] ?? null) : v;
@@ -36,7 +39,7 @@ export default async function FeeStructurePage() {
   }
 
   const [{ data: campuses }, { data: sessions }, { data: classLevels }, { data: feeHeads }] = await Promise.all([
-    supabase.from('campus').select('id').eq('status', 'active').order('code'),
+    frameCampuses(),
     supabase.from('academic_session').select('id, is_current, campus_id').eq('is_current', true).order('starts_on', { ascending: false }),
     supabase.from('class_level').select('id, name_en').eq('is_active', true).order('ordinal'),
     supabase.from('fee_head').select('id, code, name_en, is_mandatory').eq('is_active', true).order('code'),

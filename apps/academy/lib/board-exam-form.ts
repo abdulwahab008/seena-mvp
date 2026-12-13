@@ -8,6 +8,7 @@
 
 import { csvCell } from '@/lib/student-import';
 import { formatPkr } from '@/lib/challan/html';
+import { unexpected } from '@/lib/observability/unexpected';
 
 const BOM = '﻿';
 
@@ -104,5 +105,5 @@ export function boardExamError(message: string): string {
   if (message.includes('SESSION_NOT_FOUND')) return 'Academic session not found.';
   if (message.includes('CAMPUS_NOT_FOUND')) return 'Campus not found.';
   if (message.includes('FORBIDDEN')) return 'You do not have permission to do that.';
-  return 'Could not complete the board examination form action.';
+  return unexpected(message, 'board-exam-form/boardExamError', 'Could not complete the board examination form action.');
 }

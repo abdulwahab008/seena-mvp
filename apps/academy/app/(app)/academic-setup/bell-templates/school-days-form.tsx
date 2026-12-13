@@ -5,7 +5,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { setWorkingDays } from './actions';
-import { setWorkingDaysSchema, type SetWorkingDaysInput } from '@/lib/validation';
+import { setWorkingDaysSchema, type SetWorkingDaysInput } from '@/lib/validation/academic-setup';
 import { ALL_DAYS, dayName } from '@/lib/school-days';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';

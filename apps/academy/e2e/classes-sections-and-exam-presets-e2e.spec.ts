@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedSchoolOwner } from './support/school-owner-seed';
 
 test.describe('Classes & Sections Management and Teacher Exam Presets E2E', () => {
@@ -24,7 +25,7 @@ test.describe('Classes & Sections Management and Teacher Exam Presets E2E', () =
     });
     if (termError) throw termError;
     await page.goto('/login');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await page.getByLabel('Email').fill(owner.email);
     await page.getByLabel('Password').fill(owner.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
@@ -32,7 +33,7 @@ test.describe('Classes & Sections Management and Teacher Exam Presets E2E', () =
 
     // 2. Navigate to Academics -> Classes & Sections
     await page.goto('/academic-setup/classes-sections');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await expect(page.locator('h1')).toContainText('Classes & Sections');
 
     // 3. Verify the one-line summary
@@ -48,7 +49,7 @@ test.describe('Classes & Sections Management and Teacher Exam Presets E2E', () =
 
     // 5. Navigate to Exams -> Subjects & Components
     await page.goto('/exams/subjects');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await expect(page.locator('h1')).toContainText('Exam subjects');
 
     // 6. Verify Assessment Presets are visible

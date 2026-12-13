@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-I08: a published paper is sealed until its release window. A request before it is refused and recorded; inside
@@ -6,7 +7,6 @@ import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 // every attempt in time order; and nobody can delete an access record.
 
 test('sealed until the window, every attempt audited, records cannot be deleted', async ({ page }) => {
-  test.setTimeout(150000);
   const { db, owner$, email, tenant, campusId } = await seedFeesTenant(0, 'sealed-e2e');
   const { data: session } = await db.from('academic_session').select('id').eq('tenant_id', tenant).single();
   const { data: level } = await db.from('class_level').select('id').eq('tenant_id', tenant).eq('code', '1').single();
@@ -31,7 +31,7 @@ test('sealed until the window, every attempt audited, records cannot be deleted'
   expect((await owner$.rpc('save_datesheet_slot', { p_datesheet_id: ds as string, p_exam_subject_id: es as string, p_exam_date: '2031-01-15', p_start_time: '09:00', p_end_time: '11:00' })).error).toBeNull();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

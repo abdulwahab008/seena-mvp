@@ -1,11 +1,13 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { checkBoardExport, generateBoardExport, normaliseBoardExport, type GenerateState } from './actions';
 import { boardExportFieldLabel, type BoardExportRowError } from '@/lib/board-export';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { LatestOnly } from '@/components/ui/list-controls';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatDateTimePk } from '@/lib/dates';
@@ -208,28 +210,28 @@ export function BoardExportView({
 
           {errors.length > 0 ? (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm" data-testid="board-export-error-table">
-                <thead>
-                  <tr className="border-b text-left">
-                    <th className="p-2">Candidate</th>
-                    <th className="p-2">Field</th>
-                    <th className="p-2">Current value</th>
-                    <th className="p-2">Expected</th>
-                    <th className="p-2">Severity</th>
-                  </tr>
-                </thead>
-                <tbody>
+              <Table data-testid="board-export-error-table">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Candidate</TableHead>
+                    <TableHead>Field</TableHead>
+                    <TableHead>Current value</TableHead>
+                    <TableHead>Expected</TableHead>
+                    <TableHead>Severity</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {errors.map((e, i) => (
-                    <tr key={`${e.student_id}-${e.rule_code}-${i}`} className="border-b" data-testid={`board-export-error-${e.rule_code}`}>
-                      <td className="p-2">{nameOf(e.student_id)}</td>
-                      <td className="p-2">{boardExportFieldLabel(e.field_path)}</td>
-                      <td className="p-2 font-mono text-xs">{e.current_value ?? '—'}</td>
-                      <td className="p-2">{e.expected ?? '—'}</td>
-                      <td className="p-2">{e.severity}</td>
-                    </tr>
+                    <TableRow key={`${e.student_id}-${e.rule_code}-${i}`} data-testid={`board-export-error-${e.rule_code}`}>
+                      <TableCell>{nameOf(e.student_id)}</TableCell>
+                      <TableCell>{boardExportFieldLabel(e.field_path)}</TableCell>
+                      <TableCell className="font-mono text-xs">{e.current_value ?? '—'}</TableCell>
+                      <TableCell>{e.expected ?? '—'}</TableCell>
+                      <TableCell>{e.severity}</TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           ) : (
             <p className="text-sm text-muted-foreground" data-testid="board-export-all-clear">
@@ -270,6 +272,7 @@ export function BoardExportView({
             </Card>
           ))
         )}
+        <LatestOnly shown={runs.length} limit={20} what="board files" />
       </div>
     </div>
   );

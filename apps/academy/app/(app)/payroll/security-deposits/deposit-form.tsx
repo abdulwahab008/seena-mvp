@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { createSecurityDeposit } from './actions';
 import { depositSchema } from './schema';
+import { SelectFinder } from '@/components/ui/select-finder';
 
 const SELECT = 'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm';
 type Values = z.input<typeof depositSchema>;
@@ -42,6 +43,7 @@ export function DepositForm({ staff, thisMonth }: { staff: { id: string; name: s
             </option>
           ))}
         </select>
+        <SelectFinder />
         {err(errors.staffId?.message)}
       </div>
       <div className="space-y-1">

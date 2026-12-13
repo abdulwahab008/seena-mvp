@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import {
@@ -23,10 +23,22 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { DatePicker } from '@/components/ui/date-picker';
+import { Checkbox } from '@/components/ui/checkbox';
+import { FieldError, FieldErrorsForm, useFieldErrors } from '@/components/ui/field-errors';
 import { quickAdmission } from '@/app/(app)/admissions/applications/actions';
+import { loadWalkInChecklist, type WalkInChecklistItem } from './actions';
+import { GUARDIAN_RELATIONSHIPS } from '@/lib/validation/common';
+import {
+  DOCUMENTS_DUE_DEFAULT_DAYS,
+  DOCUMENTS_DUE_MAX_DAYS,
+  GUARDIAN_RELATIONSHIP_LABELS,
+  documentTypeLabel,
+  pkDateInDays,
+} from '@/lib/admissions/labels';
 import { PrintableReceiptModal } from '@/components/admissions/printable-receipt-modal';
-import { formatDatePk, formatDateTimePk } from '@/lib/dates';
+import { formatDatePk, formatDateTimePk, todayPk } from '@/lib/dates';
 import { admissionFeeKey } from '@/lib/admissions/admission-fee-defaults';
+import { LatestOnly } from '@/components/ui/list-controls';
 
 export interface WalkInFormProps {
   campuses: { id: string; name: string; code: string }[];
@@ -34,6 +46,8 @@ export interface WalkInFormProps {
   classLevels: { id: string; name_en: string; code: string }[];
   sections: { id: string; class_level_id: string; campus_id: string; session_id: string; name: string }[];
   admissionFeeDefaults: Record<string, number>;
+  /** How many students were admitted today in all; `recentAdmissions` holds the latest seven. */
+  admittedToday?: number;
   recentAdmissions: {
     id: string;
     gr_number: string;
@@ -49,6 +63,7 @@ export function WalkInForm({
   sections: initialSections,
   admissionFeeDefaults,
   recentAdmissions,
+  admittedToday = recentAdmissions.length,
 }: WalkInFormProps) {
   const router = useRouter();
   const [pending, startTransition] = React.useTransition();
@@ -77,7 +92,16 @@ export function WalkInForm({
   const [dob, setDob] = React.useState('');
   const [gender, setGender] = React.useState<'male' | 'female' | 'other' | ''>('');
   const [parentName, setParentName] = React.useState('');
+  // Who the adult at the desk is to the child. When it is the father, his name is the father's name
+  // on the student's record; anyone else is asked for it, so it is not typed again on a later screen.
+  const [relationship, setRelationship] = React.useState<(typeof GUARDIAN_RELATIONSHIPS)[number]>('father');
+  const [fatherName, setFatherName] = React.useState('');
   const [phone, setPhone] = React.useState('');
+  // The documents this class asks for, and the ones the officer actually saw today. Nothing is ticked
+  // to begin with: the record says "verified" only for a document someone looked at.
+  const [checklist, setChecklist] = React.useState<WalkInChecklistItem[]>([]);
+  const [docsSeen, setDocsSeen] = React.useState<string[]>([]);
+  const [docsDue, setDocsDue] = React.useState(() => pkDateInDays(DOCUMENTS_DUE_DEFAULT_DAYS));
   const [bFormNo, setBFormNo] = React.useState('');
   const [admissionFee, setAdmissionFee] = React.useState('');
   const [paymentMode, setPaymentMode] = React.useState('cash');
@@ -94,10 +118,14 @@ export function WalkInForm({
     sectionName: string;
     fee: number;
     mode: string;
+    outstandingDocs: string[];
+    docsDue: string;
   } | null>(null);
 
   // Printable receipt modal state
   const [receiptModalOpen, setReceiptModalOpen] = React.useState(false);
+  // Each problem goes under its own field (audit UX-08); the rest stays in the toast.
+  const fields = useFieldErrors();
 
   // Available sections filtered by campus, session, and class
   const availableSections = React.useMemo(() => {
@@ -126,6 +154,25 @@ export function WalkInForm({
     setAdmissionFee(fee !== undefined ? String(fee) : '');
   }, [admissionFeeDefaults, campusId, sessionId, classLevelId]);
 
+  // The checklist depends on the campus and the class; a new one starts with nothing ticked.
+  React.useEffect(() => {
+    let stale = false;
+    setChecklist([]);
+    setDocsSeen([]);
+    if (!campusId || !classLevelId) return;
+    loadWalkInChecklist(campusId, classLevelId).then((res) => {
+      if (stale) return;
+      if (res.error) toast.error(res.error);
+      setChecklist(res.items);
+    });
+    return () => {
+      stale = true;
+    };
+  }, [campusId, classLevelId]);
+
+  const outstandingDocs = checklist.filter((d) => d.isMandatory && !docsSeen.includes(d.docType)).map((d) => d.docType);
+  const needsFatherName = relationship !== 'father';
+
   const selectedClass = classLevels.find((c) => c.id === classLevelId);
   const selectedSection = availableSections.find((s) => s.id === sectionId);
   const selectedCampus = campuses.find((c) => c.id === campusId);
@@ -134,7 +181,18 @@ export function WalkInForm({
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!gender) {
-      toast.error("Choose the child's gender.");
+      const rest = fields.take({ error: "Choose the child's gender.", fieldErrors: { gender: "Choose the child's gender." } });
+      if (rest) toast.error(rest);
+      return;
+    }
+    if (needsFatherName && !fatherName.trim()) {
+      const rest = fields.take({ error: "Enter the father's name.", fieldErrors: { fatherNameEn: "Enter the father's name." } });
+      if (rest) toast.error(rest);
+      return;
+    }
+    if (outstandingDocs.length > 0 && !docsDue) {
+      const rest = fields.take({ error: 'Choose the date the remaining documents are due.', fieldErrors: { documentsDue: 'Choose the date the remaining documents are due.' } });
+      if (rest) toast.error(rest);
       return;
     }
     const fd = new FormData();
@@ -146,8 +204,12 @@ export function WalkInForm({
     fd.set('dob', dob);
     fd.set('gender', gender);
     fd.set('parentName', parentName);
+    fd.set('guardianRelationship', relationship);
+    if (needsFatherName) fd.set('fatherNameEn', fatherName);
     fd.set('phone', phone);
     fd.set('bFormNo', bFormNo);
+    for (const d of docsSeen) fd.append('documentsSeen', d);
+    if (outstandingDocs.length > 0) fd.set('documentsDue', docsDue);
     fd.set('admissionFee', admissionFee);
     fd.set('paymentMode', paymentMode);
     if (paymentMode !== 'cash') fd.set('paymentReference', paymentReference);
@@ -158,7 +220,8 @@ export function WalkInForm({
         fd
       );
       if (res.error) {
-        toast.error(res.error);
+        const rest = fields.take(res);
+        if (rest) toast.error(rest);
       } else {
         toast.success(`Enrolled! GR: ${res.grNumber} · Receipt: ${res.receiptNo}`);
         setAdmittedRecord({
@@ -171,6 +234,8 @@ export function WalkInForm({
           sectionName: selectedSection?.name ?? '',
           fee: Number(admissionFee) || 0,
           mode: paymentMode,
+          outstandingDocs,
+          docsDue,
         });
         router.refresh();
       }
@@ -179,13 +244,18 @@ export function WalkInForm({
 
   const handleResetForNext = () => {
     setAdmittedRecord(null);
+    fields.reset();
     setChildName('');
     setDob('');
     setGender('');
     setParentName('');
+    setRelationship('father');
+    setFatherName('');
     setPhone('');
     setBFormNo('');
     setPaymentReference('');
+    setDocsSeen([]);
+    setDocsDue(pkDateInDays(DOCUMENTS_DUE_DEFAULT_DAYS));
   };
 
 
@@ -195,13 +265,13 @@ export function WalkInForm({
       {/* Top Breadcrumb & Minimal Context */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b pb-3">
         <div className="flex items-center gap-3">
-          <div className="h-9 w-9 rounded-lg bg-indigo-600 flex items-center justify-center text-white shadow-sm shrink-0">
+          <div className="h-9 w-9 rounded-lg bg-primary flex items-center justify-center text-primary-foreground shadow-sm shrink-0">
             <Zap className="h-5 w-5 fill-white" />
           </div>
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-xl font-bold tracking-tight">Walk-in Admission Desk</h1>
-              <Badge variant="outline" className="text-[11px] font-normal border-indigo-200 text-indigo-700 dark:text-indigo-300">
+              <Badge variant="outline" className="text-[11px] font-normal border-primary/30 text-primary ">
                 Counter POS
               </Badge>
             </div>
@@ -214,7 +284,7 @@ export function WalkInForm({
         {/* Compact Campus & Session Selector */}
         <div className="flex items-center gap-2">
           <Select value={campusId} onValueChange={changeCampus}>
-            <SelectTrigger className="h-8 text-xs w-[180px] bg-background">
+            <SelectTrigger aria-label="Campus" className="h-8 text-xs w-[180px] bg-background">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -227,7 +297,7 @@ export function WalkInForm({
           </Select>
 
           <Select value={sessionId} onValueChange={setSessionId}>
-            <SelectTrigger className="h-8 text-xs w-[140px] bg-background">
+            <SelectTrigger aria-label="Session" className="h-8 text-xs w-[140px] bg-background">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -251,26 +321,32 @@ export function WalkInForm({
 
       {/* Success banner if just admitted */}
       {admittedRecord && (
-        <Card className="border-green-300 dark:border-green-800 bg-green-50/70 dark:bg-green-950/30 shadow-sm animate-in fade-in-50 zoom-in-95">
+        <Card className="border-success/30 bg-success-muted/70 shadow-sm animate-in fade-in-50 zoom-in-95">
           <CardContent className="p-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-full bg-green-100 dark:bg-green-900/60 flex items-center justify-center shrink-0 text-green-600 dark:text-green-400">
+                <div className="h-10 w-10 rounded-full bg-success-muted flex items-center justify-center shrink-0 text-success">
                   <CheckCircle2 className="h-6 w-6" />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h3 className="font-semibold text-green-950 dark:text-green-100 text-base">
+                    <h3 className="font-semibold text-success text-base">
                       {admittedRecord.name} Admitted Successfully!
                     </h3>
-                    <Badge className="bg-green-700 text-white hover:bg-green-800 font-mono text-xs">
+                    <Badge className="bg-success text-success-foreground hover:bg-success/90 font-mono text-xs">
                       GR: {admittedRecord.grNumber}
                     </Badge>
                   </div>
-                  <p className="text-xs text-green-800 dark:text-green-300 mt-0.5">
+                  <p className="text-xs text-success mt-0.5">
                     Placed in <strong>{admittedRecord.className} · Section {admittedRecord.sectionName}</strong> · Receipt: <span className="font-mono">{admittedRecord.receiptNo}</span>
                     {admittedRecord.mode === 'cash' ? ' (cash received)' : ' (pending bank clearance)'}
                   </p>
+                  {admittedRecord.outstandingDocs.length > 0 && (
+                    <p className="text-xs text-foreground mt-0.5" data-testid="walkin-outstanding-docs">
+                      Still to bring by {formatDatePk(admittedRecord.docsDue)}: {admittedRecord.outstandingDocs.map(documentTypeLabel).join(', ')}. A
+                      follow-up call is in the diary for that day.
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -279,7 +355,7 @@ export function WalkInForm({
                   size="sm"
                   variant="outline"
                   onClick={() => setReceiptModalOpen(true)}
-                  className="gap-1.5 border-green-400 text-green-900 dark:text-green-100 hover:bg-green-100 dark:hover:bg-green-900/50"
+                  className="gap-1.5 border-success text-success hover:bg-success-muted"
                   data-testid="print-receipt-btn"
                 >
                   <Printer className="h-4 w-4" />
@@ -287,7 +363,7 @@ export function WalkInForm({
                 </Button>
 
                 {admittedRecord.studentId && (
-                  <Button size="sm" asChild variant="outline" className="gap-1 border-green-300 hover:bg-green-100 dark:hover:bg-green-900/50">
+                  <Button size="sm" asChild variant="outline" className="gap-1 border-success/30 hover:bg-success-muted ">
                     <Link href={`/students/${admittedRecord.studentId}`}>
                       <UserCheck className="h-4 w-4" />
                       View Profile
@@ -295,7 +371,7 @@ export function WalkInForm({
                   </Button>
                 )}
 
-                <Button size="sm" onClick={handleResetForNext} className="gap-1 bg-green-700 hover:bg-green-800 text-white">
+                <Button size="sm" onClick={handleResetForNext} className="gap-1 bg-success hover:bg-success/90 text-success-foreground">
                   <RotateCcw className="h-3.5 w-3.5" />
                   Next Student
                 </Button>
@@ -320,7 +396,7 @@ export function WalkInForm({
             </CardHeader>
 
             <CardContent className="pt-5">
-              <form onSubmit={handleSubmit} className="space-y-5">
+              <FieldErrorsForm fields={fields} onSubmit={handleSubmit} className="space-y-5">
                 {/* 1. Student Particulars */}
                 <div className="space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -330,6 +406,7 @@ export function WalkInForm({
                       </Label>
                       <Input
                         id="walkin-childName"
+                        name="childName"
                         value={childName}
                         onChange={(e) => setChildName(e.target.value)}
                         required
@@ -342,7 +419,8 @@ export function WalkInForm({
                       <Label className="text-xs font-medium">
                         Date of Birth <span className="text-destructive">*</span>
                       </Label>
-                      <DatePicker
+                      <DatePicker aria-label="Date of Birth"
+                        name="dob"
                         value={dob}
                         onChange={setDob}
                         placeholder="Select DOB"
@@ -355,24 +433,28 @@ export function WalkInForm({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1">
                       <Label className="text-xs font-medium">Gender</Label>
-                      <div className="flex items-center gap-1">
+                      <div id="walkin-gender" role="group" aria-label="Gender" className="flex items-center gap-1" {...fields.aria('gender', 'walkin-gender')}>
                         {(['male', 'female', 'other'] as const).map((g) => (
                           <Button
                             key={g}
                             type="button"
                             size="sm"
                             variant={gender === g ? 'default' : 'outline'}
-                            onClick={() => setGender(g)}
+                            onClick={() => {
+                              setGender(g);
+                              fields.clear('gender');
+                            }}
                             aria-pressed={gender === g}
                             data-testid={`walkin-gender-${g}`}
                             className={`flex-1 h-8 text-xs capitalize ${
-                              gender === g ? 'bg-indigo-600 text-white' : ''
+                              gender === g ? 'bg-primary text-primary-foreground' : ''
                             }`}
                           >
                             {g}
                           </Button>
                         ))}
                       </div>
+                      <FieldError name="gender" forId="walkin-gender" />
                     </div>
 
                     <div className="space-y-1">
@@ -381,6 +463,7 @@ export function WalkInForm({
                       </Label>
                       <Input
                         id="walkin-bFormNo"
+                        name="bFormNo"
                         value={bFormNo}
                         onChange={(e) => setBFormNo(e.target.value)}
                         placeholder="37405-1234567-1"
@@ -397,8 +480,8 @@ export function WalkInForm({
                       <Label className="text-xs font-medium">
                         Class Level <span className="text-destructive">*</span>
                       </Label>
-                      <Select value={classLevelId} onValueChange={setClassLevelId}>
-                        <SelectTrigger className="h-9">
+                      <Select name="classLevelId" value={classLevelId} onValueChange={setClassLevelId}>
+                        <SelectTrigger aria-label="Class Level" className="h-9">
                           <SelectValue placeholder="Choose class" />
                         </SelectTrigger>
                         <SelectContent>
@@ -417,8 +500,8 @@ export function WalkInForm({
                       </Label>
 
                       {availableSections.length > 0 ? (
-                        <Select value={sectionId} onValueChange={setSectionId}>
-                          <SelectTrigger className="h-9" data-testid="walkin-section-select">
+                        <Select name="sectionId" value={sectionId} onValueChange={setSectionId}>
+                          <SelectTrigger aria-label="Assigned Section" className="h-9" data-testid="walkin-section-select">
                             <SelectValue placeholder="Choose section" />
                           </SelectTrigger>
                           <SelectContent>
@@ -430,7 +513,7 @@ export function WalkInForm({
                           </SelectContent>
                         </Select>
                       ) : (
-                        <p className="text-xs text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-md p-2">
+                        <p className="text-xs text-warning bg-warning-muted border border-warning/30 rounded-md p-2">
                           No sections configured for this class. Contact the academic coordinator or principal.
                         </p>
                       )}
@@ -447,6 +530,7 @@ export function WalkInForm({
                       </Label>
                       <Input
                         id="walkin-parentName"
+                        name="parentName"
                         value={parentName}
                         onChange={(e) => setParentName(e.target.value)}
                         required
@@ -461,6 +545,7 @@ export function WalkInForm({
                       </Label>
                       <Input
                         id="walkin-phone"
+                        name="phone"
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                         required
@@ -470,6 +555,47 @@ export function WalkInForm({
                     </div>
                   </div>
 
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <Label className="text-xs font-medium">
+                        This person is the child&apos;s <span className="text-destructive">*</span>
+                      </Label>
+                      <Select name="guardianRelationship" value={relationship} onValueChange={(v) => setRelationship(v as (typeof GUARDIAN_RELATIONSHIPS)[number])}>
+                        <SelectTrigger aria-label="This person is the child's" className="h-9" data-testid="walkin-relationship">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {GUARDIAN_RELATIONSHIPS.map((r) => (
+                            <SelectItem key={r} value={r}>
+                              {GUARDIAN_RELATIONSHIP_LABELS[r] ?? r}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    {needsFatherName ? (
+                      <div className="space-y-1">
+                        <Label htmlFor="walkin-fatherName" className="text-xs font-medium">
+                          Father&apos;s Name <span className="text-destructive">*</span>
+                        </Label>
+                        <Input
+                          id="walkin-fatherName"
+                          name="fatherNameEn"
+                          value={fatherName}
+                          onChange={(e) => setFatherName(e.target.value)}
+                          required
+                          placeholder="As on the B-Form"
+                          className="h-9"
+                        />
+                      </div>
+                    ) : (
+                      <p className="text-xs text-muted-foreground sm:pt-6" data-testid="walkin-father-note">
+                        {parentName.trim() ? `${parentName.trim()} is recorded as the father's name.` : "This name is recorded as the father's name."}
+                      </p>
+                    )}
+                  </div>
+
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end pt-1">
                     <div className="space-y-1">
                       <Label htmlFor="walkin-admissionFee" className="text-xs font-medium">
@@ -477,6 +603,7 @@ export function WalkInForm({
                       </Label>
                       <Input
                         id="walkin-admissionFee"
+                        name="admissionFee"
                         type="number"
                         value={admissionFee}
                         onChange={(e) => setAdmissionFee(e.target.value)}
@@ -489,8 +616,8 @@ export function WalkInForm({
 
                     <div className="space-y-1">
                       <Label className="text-xs font-medium">Payment Mode</Label>
-                      <Select value={paymentMode} onValueChange={setPaymentMode}>
-                        <SelectTrigger className="h-9">
+                      <Select name="paymentMode" value={paymentMode} onValueChange={setPaymentMode}>
+                        <SelectTrigger aria-label="Payment Mode" className="h-9">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -504,7 +631,7 @@ export function WalkInForm({
 
                     {paymentMode === 'cash' ? (
                       <div className="text-xs text-muted-foreground pb-2 flex items-center gap-1">
-                        <Receipt className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
+                        <Receipt className="h-3.5 w-3.5 text-primary shrink-0" />
                         <span>Receipt # auto-generated</span>
                       </div>
                     ) : (
@@ -514,6 +641,7 @@ export function WalkInForm({
                         </Label>
                         <Input
                           id="walkin-paymentReference"
+                          name="paymentReference"
                           value={paymentReference}
                           onChange={(e) => setPaymentReference(e.target.value)}
                           required
@@ -524,25 +652,71 @@ export function WalkInForm({
                   </div>
                 </div>
 
+                {/* 4. Documents seen at the desk */}
+                {checklist.length > 0 && (
+                  <div className="border-t pt-4 space-y-2" data-testid="walkin-documents">
+                    <div>
+                      <p className="text-xs font-medium">Documents seen at the desk</p>
+                      <p className="text-xs text-muted-foreground">
+                        Tick only what you have looked at. A required document left unticked is recorded as still to bring.
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {checklist.map((d) => {
+                        const seen = docsSeen.includes(d.docType);
+                        return (
+                          <div key={d.docType} className="flex items-center gap-2 text-xs">
+                            <Checkbox
+                              checked={seen}
+                              onCheckedChange={(v) => setDocsSeen((cur) => (v ? [...cur, d.docType] : cur.filter((x) => x !== d.docType)))}
+                              aria-label={`${documentTypeLabel(d.docType)} seen`}
+                              data-testid={`walkin-doc-${d.docType}`}
+                            />
+                            <span>
+                              {documentTypeLabel(d.docType)}
+                              <span className="text-muted-foreground"> · {d.isMandatory ? 'required' : 'optional'}</span>
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    {outstandingDocs.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-2 rounded-md border border-warning/30 bg-warning-muted p-2 text-xs text-foreground">
+                        <span data-testid="walkin-docs-outstanding">Still to bring: {outstandingDocs.map(documentTypeLabel).join(', ')}.</span>
+                        <span>Due by</span>
+                        <DatePicker aria-label="Documents due by"
+                          name="documentsDue"
+                          value={docsDue}
+                          onChange={setDocsDue}
+                          min={todayPk()}
+                          max={pkDateInDays(DOCUMENTS_DUE_MAX_DAYS)}
+                          className="h-8 w-40"
+                          data-testid="walkin-docs-due"
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {/* Submit Action */}
                 <div className="flex items-center justify-end gap-3 pt-3 border-t">
                   <Button
                     type="submit"
-                    disabled={pending || !sectionId || !dob || !childName || !parentName || !phone || admissionFee === '' || (paymentMode !== 'cash' && !paymentReference.trim())}
-                    className="bg-indigo-600 hover:bg-indigo-700 text-white min-w-[220px]"
+                    disabled={pending || !sectionId || !dob || !childName || !parentName || !phone || admissionFee === '' || (paymentMode !== 'cash' && !paymentReference.trim()) || (needsFatherName && !fatherName.trim())}
+                    className="bg-primary hover:bg-primary/90 text-primary-foreground min-w-[220px]"
                     data-testid="walkin-submit-btn"
                   >
                     {pending ? (
                       'Enrolling & Issuing GR…'
                     ) : (
                       <>
-                        <Zap className="h-4 w-4 mr-1.5" />
+                        <Zap className="h-4 w-4 me-1.5" />
                         Complete Spot Admission
                       </>
                     )}
                   </Button>
                 </div>
-              </form>
+              </FieldErrorsForm>
             </CardContent>
           </Card>
         </div>
@@ -554,7 +728,7 @@ export function WalkInForm({
               <CardTitle className="text-sm font-semibold flex items-center justify-between">
                 <span>Admitted today</span>
                 <Badge variant="outline" className="text-[10px]">
-                  {recentAdmissions.length}
+                  {admittedToday}
                 </Badge>
               </CardTitle>
             </CardHeader>
@@ -565,7 +739,7 @@ export function WalkInForm({
                 </p>
               ) : (
                 <div className="divide-y text-xs">
-                  {recentAdmissions.slice(0, 7).map((adm) => (
+                  {recentAdmissions.map((adm) => (
                     <div key={adm.id} className="py-2.5 flex items-center justify-between">
                       <div className="space-y-0.5">
                         <p className="font-medium text-foreground truncate max-w-[140px]">{adm.name_en}</p>
@@ -580,6 +754,7 @@ export function WalkInForm({
                   ))}
                 </div>
               )}
+              <LatestOnly shown={recentAdmissions.length} limit={7} what="admissions" className="pt-2" />
             </CardContent>
           </Card>
         </div>

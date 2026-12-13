@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -230,7 +231,7 @@ async function seed() {
 
 async function signIn(page: import('@playwright/test').Page, email: string) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -239,7 +240,7 @@ async function signIn(page: import('@playwright/test').Page, email: string) {
 
 async function openQueue(page: import('@playwright/test').Page) {
   await page.goto('/exams/approvals');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('approval-section-select').selectOption({ label: 'Class 9 — A' });
   await page.getByTestId('open-approval-queue').click();
   await expect(page.getByTestId('approval-queue')).toBeVisible();
@@ -354,7 +355,7 @@ test('an incomplete paper cannot be approved, a complete one locks against every
   await page.context().clearCookies();
   await signIn(page, teacherEmail);
   await page.goto('/exams/marks');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('mark-section-select').selectOption({ label: 'Class 9 — A' });
   await page.getByTestId('mark-subject-select').selectOption({ label: 'Physics' });
   await page.getByTestId('open-mark-entry').click();
@@ -368,6 +369,6 @@ test('a subject teacher cannot open the approval board', async ({ page }) => {
 
   await signIn(page, teacherEmail);
   await page.goto('/exams/approvals');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByTestId('mark-approvals-forbidden')).toBeVisible();
 });

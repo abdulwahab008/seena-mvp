@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseServer } from '@/lib/supabase/server';
+import { failed } from '@/lib/observability/api';
 
 export async function GET(
   request: NextRequest,
@@ -13,7 +14,7 @@ export async function GET(
 
     const supabase = await supabaseServer();
 
-    const client = supabase as any;
+    const client = supabase;
 
     // Query circular - RLS automatically enforces:
     // 1. Staff permissions
@@ -47,6 +48,6 @@ export async function GET(
 
     return NextResponse.json({ circular }, { status: 200 });
   } catch (err: any) {
-    return NextResponse.json({ error: err.message || 'Internal server error' }, { status: 500 });
+    return failed('api/circulars/[id]', err, { error: err.message || 'Internal server error' }, 500);
   }
 }

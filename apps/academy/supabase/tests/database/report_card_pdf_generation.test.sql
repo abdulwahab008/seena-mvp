@@ -232,6 +232,8 @@ insert into public.attendance_month_summary (
 ) values
   (:'tenant_id', :'campus_a', :'session_a', :'enr_ayesha', 2026, 4, 90, 84, 6, 0, 0, 0, 93.33, now()),
   (:'tenant_id', :'campus_a', :'session_a', :'enr_ayesha', 2026, 5, 90, 84, 6, 0, 0, 0, 93.33, now());
+-- the register was taken on every one of those days
+update public.attendance_month_summary set marked_days = working_days where tenant_id = :'tenant_id';
 set local role authenticated;
 select set_config(
   'request.jwt.claims',
@@ -336,6 +338,14 @@ insert into public.branding_asset (tenant_id, campus_id, asset_type, storage_pat
                                   width_px, height_px, bytes, version, is_current, uploaded_by)
 values (:'tenant_id', :'campus_a', 'logo', 'logo/crest.png', 600, 600, 40000, 1, true, :'owner_uid'),
        (:'tenant_id', :'campus_a', 'signature', 'sig/principal.png', 900, 300, 30000, 1, true, :'owner_uid');
+reset role;
+-- Audit ACAD-04: families see a term's results only once the school has released them, so the
+-- fixture releases every section of every term before anyone signs in as a parent or student.
+insert into public.exam_result_release (tenant_id, campus_id, exam_term_id, section_id)
+select t.tenant_id, t.campus_id, t.id, cs.id
+  from public.exam_term t
+  join public.class_section cs on cs.campus_id = t.campus_id and cs.session_id = t.session_id
+on conflict do nothing;
 set local role authenticated;
 select set_config(
   'request.jwt.claims',

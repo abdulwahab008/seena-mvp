@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { libraryViewer } from '@/lib/library-session';
 import { activeCampusFirst } from '@/lib/campus-context';
 import { formatPkrCompact } from '@/lib/format-money';
@@ -5,6 +6,10 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CopyStatusButtons, ImportCopiesForm, RegisterCopyForm } from './copy-forms';
+import { AutoSubmit } from '@/components/ui/auto-submit';
+import { frameCampuses } from '@/lib/frame';
+
+export const metadata = { title: 'Copies and accession register' };
 
 type SearchParams = { q?: string; title?: string };
 
@@ -17,7 +22,7 @@ export default async function LibraryCopiesPage({ searchParams }: { searchParams
 
   const [{ data: found }, { data: campusRows }] = await Promise.all([
     q ? supabase.rpc('search_library_titles', { p_query: q, p_limit: 10 }) : Promise.resolve({ data: [] as { id: string; title: string; title_ur: string | null }[] }),
-    supabase.from('campus').select('id, name').eq('status', 'active').order('code'),
+    frameCampuses(),
   ]);
   const campuses = (campusRows ?? []).map((c) => ({ id: c.id, name: c.name }));
 
@@ -50,6 +55,7 @@ export default async function LibraryCopiesPage({ searchParams }: { searchParams
         <button type="submit" className="h-9 rounded-md border px-3">
           Search
         </button>
+        <AutoSubmit />
       </form>
       {q && (
         <ul className="space-y-1 text-sm" data-testid="copy-title-results">
@@ -58,7 +64,7 @@ export default async function LibraryCopiesPage({ searchParams }: { searchParams
               <a className="underline" href={`/library/copies?title=${t.id}`}>
                 {t.title}
               </a>
-              {t.title_ur && <span dir="rtl" className="ml-2 text-muted-foreground">{t.title_ur}</span>}
+              {t.title_ur && <span dir="rtl" className="ms-2 text-muted-foreground">{t.title_ur}</span>}
             </li>
           ))}
           {(found ?? []).length === 0 && <li className="text-muted-foreground">No titles found.</li>}
@@ -83,38 +89,38 @@ export default async function LibraryCopiesPage({ searchParams }: { searchParams
                 ))}
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm" data-testid="copy-table">
-                  <thead className="text-muted-foreground">
-                    <tr>
-                      <th className="py-1 pr-3">Accession</th>
-                      <th className="pr-3">Barcode</th>
-                      <th className="pr-3">Campus</th>
-                      <th className="pr-3">Shelf</th>
-                      <th className="pr-3">Cost</th>
-                      <th className="pr-3">Status</th>
-                      {isStaff && <th />}
-                    </tr>
-                  </thead>
-                  <tbody>
+                <Table data-testid="copy-table">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Accession</TableHead>
+                      <TableHead>Barcode</TableHead>
+                      <TableHead>Campus</TableHead>
+                      <TableHead>Shelf</TableHead>
+                      <TableHead>Cost</TableHead>
+                      <TableHead>Status</TableHead>
+                      {isStaff && <TableHead />}
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {copies.map((c) => (
-                      <tr key={c.id} className="border-t" data-testid="copy-row">
-                        <td className="py-1 pr-3 font-mono">{c.accession_no}</td>
-                        <td className="pr-3 font-mono">{c.barcode}</td>
-                        <td className="pr-3">{c.campus}</td>
-                        <td className="pr-3">{c.shelf ?? ''}</td>
-                        <td className="pr-3">{c.purchase_cost != null ? formatPkrCompact(c.purchase_cost) : ''}</td>
-                        <td className="pr-3">
+                      <TableRow key={c.id} data-testid="copy-row">
+                        <TableCell className="font-mono">{c.accession_no}</TableCell>
+                        <TableCell className="font-mono">{c.barcode}</TableCell>
+                        <TableCell>{c.campus}</TableCell>
+                        <TableCell>{c.shelf ?? ''}</TableCell>
+                        <TableCell>{c.purchase_cost != null ? formatPkrCompact(c.purchase_cost) : ''}</TableCell>
+                        <TableCell>
                           <Badge variant={c.status === 'available' ? 'success' : 'outline'}>{STATUS_LABEL[c.status] ?? c.status}</Badge>
-                        </td>
+                        </TableCell>
                         {isStaff && (
-                          <td>
+                          <TableCell>
                             <CopyStatusButtons copyId={c.id} status={c.status} />
-                          </td>
+                          </TableCell>
                         )}
-                      </tr>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
             </CardContent>
           </Card>

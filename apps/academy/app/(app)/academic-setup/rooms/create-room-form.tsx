@@ -5,7 +5,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { createRoom, batchCreateClassrooms, seedStandardFacilities, classroomsForAllSections } from './actions';
-import { createRoomSchema, ROOM_TYPES, type CreateRoomInput } from '@/lib/validation';
+import { createRoomSchema, ROOM_TYPES, type CreateRoomInput } from '@/lib/validation/academic-setup';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -219,7 +219,7 @@ export function CreateRoomForm({
             onClick={() => setMode('preset')}
             className={`flex items-center gap-1 rounded-md px-3 py-1 font-medium transition-all ${
               mode === 'preset'
-                ? 'bg-emerald-600 text-white shadow-xs font-semibold'
+                ? 'bg-success text-success-foreground shadow-xs font-semibold'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -482,7 +482,7 @@ export function CreateRoomForm({
                         Code: {code} · {batchCapacity} seats
                       </p>
                     </div>
-                    <CheckCircle2 className="h-4 w-4 text-primary shrink-0 ml-2" />
+                    <CheckCircle2 className="h-4 w-4 text-primary shrink-0 ms-2" />
                   </div>
                 );
               })}
@@ -526,7 +526,7 @@ export function CreateRoomForm({
                     {fac.code} · {fac.capacity} seats · {fac.block}
                   </p>
                 </div>
-                <Sparkles className="h-4 w-4 text-emerald-500 shrink-0 ml-2" />
+                <Sparkles className="h-4 w-4 text-success shrink-0 ms-2" />
               </div>
             ))}
           </div>
@@ -539,7 +539,7 @@ export function CreateRoomForm({
               type="button"
               onClick={handleSeedFacilities}
               disabled={pending}
-              className="gap-2 px-6 bg-emerald-600 hover:bg-emerald-700 text-white"
+              className="gap-2 px-6 bg-success hover:bg-success/90 text-success-foreground"
             >
               <Sparkles className="h-4 w-4" />
               {pending ? 'Adding…' : 'Add these 7 rooms'}

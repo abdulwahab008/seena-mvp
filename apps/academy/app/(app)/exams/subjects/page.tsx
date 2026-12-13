@@ -1,8 +1,11 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { readExamSubjectSetup } from '@/lib/exams/subject-query';
 import { SubjectSetup } from './subject-setup';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { frameCampuses, frameRole } from '@/lib/frame';
+
+export const metadata = { title: 'Exam subjects' };
 
 /**
  * FR-I02. Max and pass marks per component for each class-subject in a term.
@@ -29,11 +32,11 @@ export default async function ExamSubjectsPage({ searchParams }: { searchParams:
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const { data: appUser } = await supabase.from('app_user').select('app_role').eq('user_id', user!.id).single();
+  const { data: appUser } = await frameRole();
   const role = appUser?.app_role ?? 'none';
 
   // Same campus/session derivation as every other campus-scoped page here.
-  const { data: campuses } = await supabase.from('campus').select('id, name').eq('status', 'active').order('code');
+  const { data: campuses } = await frameCampuses();
   const campus = (await pickActiveCampus(campuses));
   const { data: sessions } = campus
     ? await supabase

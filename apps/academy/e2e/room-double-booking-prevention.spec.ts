@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -131,7 +132,7 @@ test('a different subject clashes with an occupied room, but the same subject co
   const { ownerEmail, password, versionId, sectionAId, sectionBId } = await seedTenant();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(ownerEmail);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -139,7 +140,7 @@ test('a different subject clashes with an occupied room, but the same subject co
 
   // Section A books Islamiyat in the Hall.
   await page.goto(`/academic-setup/timetable?version=${versionId}&section=${sectionAId}`);
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   await selectOption(page, 'slot-subject-trigger', 'Islamiyat');
   await selectOption(page, 'slot-room-trigger', 'The Hall (HALL)');
@@ -152,7 +153,7 @@ test('a different subject clashes with an occupied room, but the same subject co
   // AC1: section B tries a DIFFERENT subject in the same room at the same
   // time — rejected, naming section A and the clash time.
   await page.goto(`/academic-setup/timetable?version=${versionId}&section=${sectionBId}`);
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   await selectOption(page, 'slot-subject-trigger', 'Physics');
   await selectOption(page, 'slot-room-trigger', 'The Hall (HALL)');
@@ -180,6 +181,6 @@ test('a different subject clashes with an occupied room, but the same subject co
   await expect(warning).toContainText('80/50');
 
   await page.goto(`/academic-setup/timetable?version=${versionId}&section=${sectionAId}`);
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByTestId('room-capacity-warning-1-1')).toContainText('80/50');
 });

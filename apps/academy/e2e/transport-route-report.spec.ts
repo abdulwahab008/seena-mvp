@@ -3,7 +3,6 @@ import { seedFeesTenant } from './support/fees-seed';
 import { signInAs } from './support/hr-seed';
 
 test('the transport report shows riders, seat occupancy and monthly fares per route', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, owner$, email, tenant, campusId } = await seedFeesTenant(1, 'route-report-e2e');
   const rpc = async <T,>(p: PromiseLike<{ data: T; error: { message: string } | null }>) => {
     const r = await p;

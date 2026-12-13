@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-C06: a Principal creates houses, auto-assigns students (siblings together), moves one mid-year and the points stay put.
 
 test('a Principal creates houses, auto-assigns with sibling affinity and a move keeps old points on the old house', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, owner$, tenant, campusId, email } = await seedFeesTenant(4, 'house-e2e');
   const { data: students } = await db.from('student').select('id, gr_number').eq('tenant_id', tenant).order('gr_number');
   expect(students).toHaveLength(4);
@@ -13,7 +13,7 @@ test('a Principal creates houses, auto-assigns with sibling affinity and a move 
   await db.from('student').update({ family_group_id: family!.id }).in('id', [students![0]!.id, students![1]!.id]);
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

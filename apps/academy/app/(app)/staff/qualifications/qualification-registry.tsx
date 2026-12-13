@@ -1,16 +1,18 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { addStaffQualification, verifyStaffQualification, getStaffDocumentSignedUrl } from './actions';
-import { addStaffQualificationSchema, QUALIFICATION_LEVELS, type AddStaffQualificationInput } from '@/lib/validation';
+import { addStaffQualificationSchema, QUALIFICATION_LEVELS, type AddStaffQualificationInput } from '@/lib/validation/staff';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { PersonPicker } from '@/components/ui/person-picker';
 
 export type StaffOption = { id: string; name: string };
 export type QualificationRow = {
@@ -36,7 +38,7 @@ const LEVEL_LABEL: Record<(typeof QUALIFICATION_LEVELS)[number], string> = {
 };
 const STATUS: Record<QualificationRow['verification_status'], { label: string; className: string }> = {
   pending: { label: 'Not checked yet', className: 'text-muted-foreground' },
-  verified: { label: 'Verified', className: 'text-emerald-700' },
+  verified: { label: 'Verified', className: 'text-success' },
   rejected: { label: 'Rejected', className: 'text-destructive' },
 };
 
@@ -109,18 +111,14 @@ export function QualificationRegistry({ staff, qualifications, canVerify }: { st
                   control={control}
                   name="staffId"
                   render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger data-testid="qualification-staff-trigger">
-                        <SelectValue placeholder="Choose staff member" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {staff.map((s) => (
-                          <SelectItem key={s.id} value={s.id}>
-                            {s.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <PersonPicker
+                      aria-label="Staff member"
+                      data-testid="qualification-staff-trigger"
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      placeholder="Choose staff member"
+                      options={staff.map((s) => ({ value: s.id, label: s.name }))}
+                    />
                   )}
                 />
                 {errors.staffId && <p className="text-xs text-destructive">Choose a staff member.</p>}
@@ -132,7 +130,7 @@ export function QualificationRegistry({ staff, qualifications, canVerify }: { st
                   name="level"
                   render={({ field }) => (
                     <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger data-testid="qualification-level-trigger">
+                      <SelectTrigger aria-label="Qualification" data-testid="qualification-level-trigger">
                         <SelectValue placeholder="Choose level" />
                       </SelectTrigger>
                       <SelectContent>
@@ -191,30 +189,30 @@ export function QualificationRegistry({ staff, qualifications, canVerify }: { st
         {qualifications.length === 0 ? (
           <p className="px-5 py-8 text-center text-sm text-muted-foreground">No qualifications recorded yet.</p>
         ) : (
-          <table className="w-full text-sm">
-            <thead className="text-left text-xs text-muted-foreground">
-              <tr className="border-b">
-                <th className="px-5 py-2 font-medium">Staff</th>
-                <th className="px-3 py-2 font-medium">Qualification</th>
-                <th className="px-3 py-2 font-medium">From</th>
-                <th className="px-3 py-2 font-medium">Status</th>
-                <th className="px-5 py-2" />
-              </tr>
-            </thead>
-            <tbody className="divide-y">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Staff</TableHead>
+                <TableHead>Qualification</TableHead>
+                <TableHead>From</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {qualifications.map((q) => (
-                <tr key={q.id} data-testid={`qualification-row-${q.id}`}>
-                  <td className="px-5 py-3 font-medium">{q.staffName}</td>
-                  <td className="px-3 py-3">
+                <TableRow key={q.id} data-testid={`qualification-row-${q.id}`}>
+                  <TableCell className="font-medium">{q.staffName}</TableCell>
+                  <TableCell>
                     {LEVEL_LABEL[q.level]}, {q.discipline}
-                  </td>
-                  <td className="px-3 py-3 text-muted-foreground">
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">
                     {q.institution}, {q.year_completed}
-                  </td>
-                  <td className={`px-3 py-3 ${STATUS[q.verification_status].className}`} data-testid={`qualification-status-${q.id}`}>
+                  </TableCell>
+                  <TableCell className={STATUS[q.verification_status].className} data-testid={`qualification-status-${q.id}`}>
                     {STATUS[q.verification_status].label}
-                  </td>
-                  <td className="whitespace-nowrap px-5 py-3 text-right">
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-end">
                     {q.document_id && (
                       <Button type="button" size="sm" variant="ghost" disabled={pending} onClick={() => openFile(q.document_id!)} data-testid={`qualification-view-doc-${q.id}`}>
                         View copy
@@ -230,11 +228,11 @@ export function QualificationRegistry({ staff, qualifications, canVerify }: { st
                         </Button>
                       </>
                     )}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         )}
       </div>
     </div>

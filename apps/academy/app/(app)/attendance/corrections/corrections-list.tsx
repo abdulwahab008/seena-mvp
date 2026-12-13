@@ -42,7 +42,7 @@ function DecisionControls({ correctionId }: { correctionId: string }) {
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Input
+      <Input aria-label="Decision note (min 10 chars)"
         placeholder="Decision note (min 10 chars)"
         className="h-8 w-64"
         value={note}

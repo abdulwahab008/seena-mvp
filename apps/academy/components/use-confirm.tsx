@@ -3,7 +3,7 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import { ConfirmDialog } from '@/components/ui/modal';
 
-type Ask = { title: string; description?: string; confirmLabel?: string; destructive?: boolean };
+type Ask = { title: string; description?: string; confirmLabel?: string; cancelLabel?: string; destructive?: boolean };
 
 /**
  * The app's own confirmation in place of window.confirm: `if (!(await ask({ title }))) return;`
@@ -18,7 +18,7 @@ export function useConfirm(): [(q: Ask) => Promise<boolean>, ReactNode] {
   };
   const dialog = open ? (
     // Some callers sit in right-aligned table cells; the dialog must not inherit that.
-    <span className="whitespace-normal text-left">
+    <span className="whitespace-normal text-start">
       <ConfirmDialog
         open
         onClose={() => close(false)}
@@ -26,6 +26,7 @@ export function useConfirm(): [(q: Ask) => Promise<boolean>, ReactNode] {
         title={open.title}
         description={open.description}
         confirmLabel={open.confirmLabel ?? 'Confirm'}
+        cancelLabel={open.cancelLabel}
         destructive={open.destructive}
       />
     </span>

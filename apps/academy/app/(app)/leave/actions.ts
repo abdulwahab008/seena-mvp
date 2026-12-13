@@ -1,8 +1,11 @@
 'use server';
 
+import { count, jsonFields, text } from '@/lib/json-result';
 import { revalidatePath } from 'next/cache';
-import { applyLeaveSchema, decideLeaveSchema } from '@/lib/validation';
+import { applyLeaveSchema, decideLeaveSchema } from '@/lib/validation/staff';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type ApplyLeaveState = { error: string | null };
 
@@ -17,7 +20,7 @@ export async function applyLeave(staffId: string, _prev: ApplyLeaveState, formDa
     isHalfDay: formData.get('isHalfDay') === 'on',
     reason: formData.get('reason') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('apply_for_leave', {
@@ -50,6 +53,10 @@ export async function cancelLeave(applicationId: string): Promise<CancelLeaveSta
   const { error } = await supabase.rpc('cancel_leave_application', { p_application_id: applicationId });
   if (error) {
     if (error.message.includes('APPLICATION_NOT_APPROVED')) return { error: 'Only an approved application can be cancelled.' };
+    // Audit HR-04
+    if (error.message.includes('LEAVE_ALREADY_STARTED')) {
+      return { error: 'This leave has already started. Ask HR, the principal or the owner to cancel it.' };
+    }
     if (error.message.includes('FORBIDDEN')) return { error: 'You do not have permission to cancel this application.' };
     return { error: 'Could not cancel this application.' };
   }
@@ -66,7 +73,7 @@ function mapDecideError(message: string): string {
   if (message.includes('STEP_ESCALATED')) return 'This request has escalated to Owner — you can no longer decide it.';
   if (message.includes('APPLICATION_NOT_PENDING')) return 'This application was already decided.';
   if (message.includes('CANNOT_DECIDE_OWN_APPLICATION')) return 'You cannot decide your own leave. Someone else must approve it.';
-  return 'Could not record the decision.';
+  return unexpected(message, 'leave', 'Could not record the decision.');
 }
 
 // FR-D12: decide a pending application. Whether the application is on a
@@ -80,7 +87,7 @@ export async function decideLeave(_prev: DecideLeaveState, formData: FormData): 
     decision: formData.get('decision'),
     comment: formData.get('comment') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error: chainError } = await supabase.rpc('advance_leave_approval', {
@@ -106,13 +113,13 @@ export async function decideLeave(_prev: DecideLeaveState, formData: FormData): 
 
 export async function initializeStandardLeavePolicies(): Promise<{ error: string | null; count?: number }> {
   const supabase = await supabaseServer();
-  const { data, error } = await (supabase.rpc as any)('initialize_school_leave_policies');
+  const { data, error } = await supabase.rpc('initialize_school_leave_policies');
   if (error) {
     if (error.message.includes('FORBIDDEN')) return { error: 'Only owners, principals, or HR managers can initialize leave policies.' };
     return { error: error.message || 'Could not initialize leave policies.' };
   }
   revalidatePath('/leave');
-  return { error: null, count: (data as any)?.leave_types_created ?? 0 };
+  return { error: null, count: count(jsonFields(data).leave_types_created) ?? 0 };
 }
 
 export async function getStaffLeaveBalances(staffId: string): Promise<{
@@ -143,6 +150,8 @@ export type SaveLeavePolicyInput = {
   doc_required_after_days?: number | null;
   is_active?: boolean;
   sync_active_staff?: boolean;
+  /** Most unused days a person keeps when the year ends. Empty or 0: none carry over. */
+  carry_forward_cap_days?: number | null;
 };
 
 export async function saveSchoolLeavePolicy(input: SaveLeavePolicyInput): Promise<{ error: string | null; id?: string }> {
@@ -150,7 +159,7 @@ export async function saveSchoolLeavePolicy(input: SaveLeavePolicyInput): Promis
 
   if (input.id) {
     // Update existing policy
-    const { data, error } = await (supabase.rpc as any)('update_school_leave_policy', {
+    const { data, error } = await supabase.rpc('update_school_leave_policy', {
       p_id: input.id,
       p_name_en: input.name_en,
       p_entitlement_days: input.entitlement_days,
@@ -158,39 +167,45 @@ export async function saveSchoolLeavePolicy(input: SaveLeavePolicyInput): Promis
       p_doc_required_after_days: input.doc_required_after_days ?? null,
       p_is_active: input.is_active ?? true,
       p_sync_active_staff: input.sync_active_staff ?? true,
+      p_carry_forward_cap_days: input.carry_forward_cap_days ?? null,
     });
     if (error) {
       if (error.message.includes('FORBIDDEN')) return { error: 'You do not have permission to update leave policies.' };
+      if (error.message.includes('DAYS_INVALID')) return { error: 'Days per year cannot be below zero.' };
+      if (error.message.includes('CARRY_INVALID')) return { error: 'The carry-over limit cannot be below zero.' };
       return { error: error.message || 'Could not update leave policy.' };
     }
     revalidatePath('/leave');
-    return { error: null, id: (data as any)?.id };
+    return { error: null, id: text(jsonFields(data).id) };
   } else {
     // Create new custom policy
     if (!input.code || !input.code.trim()) {
       return { error: 'Policy code is required (e.g. STUDY, BEREAVEMENT).' };
     }
-    const { data, error } = await (supabase.rpc as any)('create_custom_leave_policy', {
+    const { data, error } = await supabase.rpc('create_custom_leave_policy', {
       p_code: input.code,
       p_name_en: input.name_en,
       p_entitlement_days: input.entitlement_days,
       p_is_paid: input.is_paid,
       p_doc_required_after_days: input.doc_required_after_days ?? null,
       p_grant_active_staff: input.sync_active_staff ?? true,
+      p_carry_forward_cap_days: input.carry_forward_cap_days ?? null,
     });
     if (error) {
       if (error.message.includes('LEAVE_CODE_ALREADY_EXISTS')) return { error: `Policy code "${input.code}" already exists in this school.` };
       if (error.message.includes('FORBIDDEN')) return { error: 'You do not have permission to create leave policies.' };
+      if (error.message.includes('DAYS_INVALID')) return { error: 'Days per year cannot be below zero.' };
+      if (error.message.includes('CARRY_INVALID')) return { error: 'The carry-over limit cannot be below zero.' };
       return { error: error.message || 'Could not create leave policy.' };
     }
     revalidatePath('/leave');
-    return { error: null, id: (data as any)?.id };
+    return { error: null, id: text(jsonFields(data).id) };
   }
 }
 
 export async function toggleLeavePolicyActive(id: string, isActive: boolean): Promise<{ error: string | null }> {
   const supabase = await supabaseServer();
-  const { error } = await (supabase.rpc as any)('toggle_leave_policy_status', {
+  const { error } = await supabase.rpc('toggle_leave_policy_status', {
     p_id: id,
     p_is_active: isActive,
   });

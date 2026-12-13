@@ -1,9 +1,12 @@
 import { supabaseServer } from '@/lib/supabase/server';
+import { allRows, allRowsFor } from '@/lib/supabase/all-rows';
 import { formatPkr } from '@/lib/challan/html';
 import { formatDatePk, todayPk } from '@/lib/dates';
 import { cn } from '@/lib/utils';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { InstallmentForm } from './installment-form';
+
+export const metadata = { title: 'Installments' };
 
 export const dynamic = 'force-dynamic';
 
@@ -11,12 +14,13 @@ const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? nu
 
 export default async function InstallmentsPage() {
   const supabase = await supabaseServer();
-  const { data: rows } = await supabase.rpc('installment_status', { p_as_of: todayPk() });
-  const open = (rows ?? []).filter((r) => r.unpaid_paisa > 0);
+  // Every installment of every plan, a page at a time: the unpaid ones are picked out of this list.
+  const { data: rows } = await allRows((from, to) => supabase.rpc('installment_status', { p_as_of: todayPk() }).order('installment_id').range(from, to));
+  const open = rows.filter((r) => r.unpaid_paisa > 0);
   const enrolmentIds = [...new Set(open.map((r) => r.enrolment_id))];
-  const { data: enrolments } = enrolmentIds.length
-    ? await supabase.from('enrolment').select('id, student(name_en, gr_number)').in('id', enrolmentIds)
-    : { data: [] };
+  const { data: enrolments } = await allRowsFor(enrolmentIds, (ids, from, to) =>
+    supabase.from('enrolment').select('id, student(name_en, gr_number)').in('id', ids).order('id').range(from, to),
+  );
   const student = new Map((enrolments ?? []).map((e) => [e.id, one(e.student)]));
 
   return (
@@ -38,8 +42,8 @@ export default async function InstallmentsPage() {
               <TableHead>Student</TableHead>
               <TableHead>Challan</TableHead>
               <TableHead>Part</TableHead>
-              <TableHead className="text-right">Amount</TableHead>
-              <TableHead className="text-right">Unpaid</TableHead>
+              <TableHead className="text-end">Amount</TableHead>
+              <TableHead className="text-end">Unpaid</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -58,8 +62,8 @@ export default async function InstallmentsPage() {
                     </TableCell>
                     <TableCell className="font-mono">{r.challan_no}</TableCell>
                     <TableCell>{r.seq}</TableCell>
-                    <TableCell className="text-right">{formatPkr(r.amount_paisa)}</TableCell>
-                    <TableCell className="text-right">{formatPkr(r.unpaid_paisa)}</TableCell>
+                    <TableCell className="text-end">{formatPkr(r.amount_paisa)}</TableCell>
+                    <TableCell className="text-end">{formatPkr(r.unpaid_paisa)}</TableCell>
                   </TableRow>
                 );
               })}

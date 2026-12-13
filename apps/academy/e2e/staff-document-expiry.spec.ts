@@ -7,7 +7,6 @@ import { seedHrTenant, signInAs } from './support/hr-seed';
 const iso = (offsetDays: number) => new Date(Date.now() + offsetDays * 86_400_000).toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
 
 test('expiry reminders are armed once and the compliance tile follows the documents', async ({ page, browser, baseURL }) => {
-  test.setTimeout(120000);
   const { db, tenantId, mkUser, owner } = await seedHrTenant('docexp-e2e');
   const teacher = await mkUser('teacher', 'subject_teacher', { staff: { mobile: '+923001112233' } });
   const principal = await mkUser('principal', 'principal');

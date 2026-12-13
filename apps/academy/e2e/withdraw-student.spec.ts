@@ -3,7 +3,6 @@ import { seedFeesTenant } from './support/fees-seed';
 import { signInAs } from './support/hr-seed';
 
 test('an owner withdraws a student, who appears in the withdrawal register, then readmits them', async ({ page }) => {
-  test.setTimeout(120000);
   const seed = await seedFeesTenant(1, 'withdraw-e2e');
   const { data: student } = await seed.db.from('student').select('id, name_en').eq('tenant_id', seed.tenant).single();
   await signInAs(page, seed.email);

@@ -1,4 +1,6 @@
 /** FR-I10. Named errors from the invigilation RPCs, as sentences. */
+import { unexpected } from '@/lib/observability/unexpected';
+
 const BLOCKED_REASON: Record<string, string> = {
   own_subject: 'teaches this subject to that class',
   on_leave: 'is on approved leave that day',
@@ -25,5 +27,5 @@ export function invigilationError(message: string): string {
   if (message.includes('REASON_REQUIRED')) return 'Enter a reason.';
   if (message.includes('INVIGILATORS_INVALID')) return 'Invigilators per paper must be between 1 and 50.';
   if (message.includes('FORBIDDEN')) return 'You do not have permission to do that.';
-  return 'Could not complete that action.';
+  return unexpected(message, 'exams/invigilationError', 'Could not complete that action.');
 }

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFreshOwner } from './fixtures/fresh-owner';
 
 test.describe('FR-M12: Circular Publishing with Attachments', () => {
@@ -8,7 +9,7 @@ test.describe('FR-M12: Circular Publishing with Attachments', () => {
     // 1. Sign in as Owner / Principal
     const owner = await seedFreshOwner('circular-e2e');
     await page.goto('/login');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await page.getByLabel('Email').fill(owner.email);
     await page.getByLabel('Password').fill(owner.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
@@ -16,7 +17,7 @@ test.describe('FR-M12: Circular Publishing with Attachments', () => {
 
     // 2. Navigate to Circular Publishing Desk
     await page.goto('/communication/circulars');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
 
     // 3. Verify Page Title and Compose Button
     await expect(page.locator('h1')).toContainText('Circular Publishing Desk');

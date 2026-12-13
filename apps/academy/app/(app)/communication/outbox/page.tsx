@@ -1,11 +1,11 @@
 import { Metadata } from 'next';
 import { activeCampusFirst } from '@/lib/campus-context';
-import { supabaseServer } from '@/lib/supabase/server';
+import { frameCampuses } from '@/lib/frame';
 import { getOutboxMessages, getOutboxStats } from '../actions';
 import { OutboxDesk } from './outbox-desk';
 
 export const metadata: Metadata = {
-  title: 'Outbound Message Outbox | Communication | Classora',
+  title: 'Outbound Message Outbox',
 };
 
 type SearchParams = { campus?: string; status?: string; channel?: string };
@@ -18,13 +18,7 @@ export default async function CommunicationOutboxPage({
   const params = await searchParams;
   const campusId = params.campus || null;
 
-  const supabase = await supabaseServer();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data: campuses } = await (supabase as any)
-    .from('campus')
-    .select('id, code, name')
-    .eq('status', 'active')
-    .order('name');
+  const { data: campuses } = await frameCampuses('name');
 
   const [messages, stats] = await Promise.all([
     getOutboxMessages({ campusId, status: params.status, channel: params.channel }),

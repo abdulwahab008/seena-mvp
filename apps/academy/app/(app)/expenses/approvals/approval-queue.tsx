@@ -12,7 +12,7 @@ import {
   type VoucherFilters,
   type VoucherRow,
 } from '@/lib/expenses/voucher-query';
-import { formatPaisa } from '@/lib/validation';
+import { formatPaisa } from '@/lib/validation/expenses';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -55,7 +55,6 @@ export function ApprovalQueue({
       }
       toast.success(decision === 'approved' ? 'Approved — it can now be paid.' : 'Rejected and locked.');
       setReasons((prev) => ({ ...prev, [voucherId]: '' }));
-      router.refresh();
     });
   };
 
@@ -67,7 +66,7 @@ export function ApprovalQueue({
           value={filters.campusId || UI_ALL}
           onValueChange={(v) => router.push(v === UI_ALL ? '/expenses/approvals' : `/expenses/approvals?campus=${v}`)}
         >
-          <SelectTrigger className="w-56" data-testid="approvals-campus-trigger">
+          <SelectTrigger aria-label="Campus" className="w-56" data-testid="approvals-campus-trigger">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

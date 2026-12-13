@@ -1,9 +1,16 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Award, CheckCircle2, XCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { getLang } from '@/lib/i18n/server';
+import { t } from '@/lib/i18n/messages';
+import { portalTitle } from '@/lib/portal/page-title';
+
+export const generateMetadata = portalTitle('nav.results');
 
 export default async function StudentResultsPage() {
+  const lang = await getLang();
   const supabase = await supabaseServer();
 
   // Query own subject results (RLS enforces student self scope and checks fn_result_withheld)
@@ -45,23 +52,21 @@ export default async function StudentResultsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold tracking-tight">Academic Results</h2>
-        <p className="text-sm text-muted-foreground">
-          Subject-wise marks and evaluation reports for your examinations.
-        </p>
+        <h2 className="text-xl font-bold tracking-tight">{t(lang, 'student.results.title')}</h2>
+        <p className="text-sm text-muted-foreground">{t(lang, 'student.results.intro')}</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {results.length > 0 && (
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-xs font-medium text-muted-foreground">Overall Score</CardTitle>
+              <CardTitle className="text-xs font-medium text-muted-foreground">{t(lang, 'student.results.overall')}</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">
                 {totalObtained} <span className="text-sm font-normal text-muted-foreground">/ {totalMax}</span>
               </div>
-              <p className="text-xs text-muted-foreground mt-1">Aggregate: {overallPercentage}%</p>
+              <p className="text-xs text-muted-foreground mt-1">{t(lang, 'student.results.aggregate', { pct: String(overallPercentage) })}</p>
             </CardContent>
           </Card>
         )}
@@ -70,7 +75,7 @@ export default async function StudentResultsPage() {
         {latestPosition && latestPosition.is_ranked && latestPosition.rank_in_section && (
           <Card className="border-primary/20 bg-primary/5">
             <CardHeader className="pb-2">
-              <CardTitle className="text-xs font-medium text-primary">Class Rank</CardTitle>
+              <CardTitle className="text-xs font-medium text-primary">{t(lang, 'student.results.rank')}</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-primary">
@@ -80,7 +85,9 @@ export default async function StudentResultsPage() {
                 ) : null}
               </div>
               <p className="text-xs text-muted-foreground mt-1">
-                Section Rank · Term: {Array.isArray(latestPosition.exam_term) ? latestPosition.exam_term[0]?.name : (latestPosition.exam_term as any)?.name ?? 'Current'}
+                {t(lang, 'student.results.rankTerm', {
+                  term: (Array.isArray(latestPosition.exam_term) ? latestPosition.exam_term[0] : latestPosition.exam_term)?.name ?? t(lang, 'student.results.currentTerm'),
+                })}
               </p>
             </CardContent>
           </Card>
@@ -90,50 +97,50 @@ export default async function StudentResultsPage() {
       {results.length === 0 ? (
         <div className="rounded-lg border bg-card p-12 text-center text-muted-foreground">
           <Award className="mx-auto h-10 w-10 mb-3 opacity-40" />
-          <p className="font-medium">No results published yet.</p>
-          <p className="text-xs mt-1">Term marks will be displayed here once officially declared.</p>
+          <p className="font-medium">{t(lang, 'student.results.none')}</p>
+          <p className="text-xs mt-1">{t(lang, 'student.results.noneHint')}</p>
         </div>
       ) : (
         <div className="overflow-hidden rounded-lg border bg-card shadow-sm">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b bg-muted/50 text-left">
-                <th className="p-3 font-semibold text-muted-foreground">Term</th>
-                <th className="p-3 font-semibold text-muted-foreground">Subject</th>
-                <th className="p-3 font-semibold text-muted-foreground text-center">Marks Obtained</th>
-                <th className="p-3 font-semibold text-muted-foreground text-center">Max Marks</th>
-                <th className="p-3 font-semibold text-muted-foreground text-center">Percentage</th>
-                <th className="p-3 font-semibold text-muted-foreground text-center">Status</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t(lang, 'student.results.col.term')}</TableHead>
+                <TableHead>{t(lang, 'results.col.subject')}</TableHead>
+                <TableHead className="text-center">{t(lang, 'student.results.col.obtained')}</TableHead>
+                <TableHead className="text-center">{t(lang, 'student.results.col.max')}</TableHead>
+                <TableHead className="text-center">{t(lang, 'student.results.col.pct')}</TableHead>
+                <TableHead className="text-center">{t(lang, 'student.results.col.status')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {results.map((r) => {
                 const term = Array.isArray(r.exam_term) ? r.exam_term[0] : r.exam_term;
                 const subject = Array.isArray(r.subject) ? r.subject[0] : r.subject;
                 const pct = r.max_marks && r.max_marks > 0 ? Math.round(((r.obtained ?? 0) / r.max_marks) * 100) : 0;
                 return (
-                  <tr key={r.id} className="border-b last:border-b-0 hover:bg-muted/20">
-                    <td className="p-3 font-medium text-muted-foreground">{term?.name ?? '—'}</td>
-                    <td className="p-3 font-semibold text-foreground">{subject?.name_en ?? '—'}</td>
-                    <td className="p-3 text-center font-bold">{r.obtained}</td>
-                    <td className="p-3 text-center text-muted-foreground">{r.max_marks}</td>
-                    <td className="p-3 text-center font-medium">{pct}%</td>
-                    <td className="p-3 text-center">
+                  <TableRow key={r.id} className="last:border-b-0">
+                    <TableCell className="font-medium text-muted-foreground">{term?.name ?? '—'}</TableCell>
+                    <TableCell className="font-semibold text-foreground">{subject?.name_en ?? '—'}</TableCell>
+                    <TableCell className="text-center font-bold">{r.obtained}</TableCell>
+                    <TableCell className="text-center text-muted-foreground">{r.max_marks}</TableCell>
+                    <TableCell className="text-center font-medium">{pct}%</TableCell>
+                    <TableCell className="text-center">
                       {r.is_pass ? (
-                        <Badge variant="outline" className="border-emerald-300 text-emerald-700 bg-emerald-50 dark:bg-emerald-950/30">
-                          <CheckCircle2 className="mr-1 h-3 w-3" /> Pass
+                        <Badge variant="outline" className="border-success/30 text-success bg-success-muted ">
+                          <CheckCircle2 className="me-1 h-3 w-3" /> {t(lang, 'student.results.pass')}
                         </Badge>
                       ) : (
                         <Badge variant="destructive">
-                          <XCircle className="mr-1 h-3 w-3" /> Fail
+                          <XCircle className="me-1 h-3 w-3" /> {t(lang, 'student.results.fail')}
                         </Badge>
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
     </div>

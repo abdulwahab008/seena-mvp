@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useState, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { guardianClaimSchema, type GuardianClaimInput } from '@/lib/validation';
+import { guardianClaimSchema, type GuardianClaimInput } from '@/lib/validation/accounts';
 import { startGuardianClaim } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -33,7 +33,7 @@ export function ClaimForm() {
       <div className="space-y-2">
         <Label htmlFor="schoolCode">School code</Label>
         <Input id="schoolCode" autoCapitalize="none" autoComplete="off" aria-describedby="schoolCode-hint" {...form.register('schoolCode')} />
-        <p id="schoolCode-hint" className="text-xs text-muted-foreground">A short code for your school, such as seena001. Ask the school office if you do not have it.</p>
+        <p id="schoolCode-hint" className="text-xs text-muted-foreground">A short code for your school, such as alnoor01. Ask the school office if you do not have it.</p>
         {form.formState.errors.schoolCode && <p className="text-sm text-destructive">{form.formState.errors.schoolCode.message}</p>}
       </div>
       <div className="space-y-2">

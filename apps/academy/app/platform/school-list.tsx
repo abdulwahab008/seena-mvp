@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
+import Link from '@/components/app-link';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -97,6 +98,13 @@ export function SchoolList({ schools }: { schools: School[] }) {
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
+              {s.status !== 'closed' && (
+                <Button asChild variant="outline" size="sm">
+                  <Link href={`/platform/schools/${s.id}/modules`} data-testid="school-modules-link">
+                    Plan and modules
+                  </Link>
+                </Button>
+              )}
               {s.owner_invite_id && s.status === 'active' && (
                 <Button variant="outline" size="sm" disabled={pending} onClick={() => resend(s)}>
                   Resend owner invite

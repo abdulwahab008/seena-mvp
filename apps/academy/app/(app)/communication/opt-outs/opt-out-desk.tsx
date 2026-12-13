@@ -1,9 +1,11 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { manualOptOutAction, resubscribeAction, simulateInboundStopAction } from './actions';
 import { formatDateTimePk, formatTimePk } from '@/lib/dates';
+import { DEFAULT_SENDER_MASK } from '@/lib/brand';
+import { LatestOnly } from '@/components/ui/list-controls';
 
 interface OptOutItem {
   id: string;
@@ -36,6 +38,9 @@ interface OptOutDeskProps {
   optOuts: OptOutItem[];
   inbounds: InboundSmsItem[];
   audits: AuditItem[];
+  /** How many inbound messages and audit events there are in all; the lists hold the latest 50. */
+  inboundTotal?: number;
+  auditTotal?: number;
   role: string;
 }
 
@@ -43,13 +48,17 @@ export function OptOutDesk({
   optOuts: initialOptOuts,
   inbounds: initialInbounds,
   audits: initialAudits,
+  inboundTotal,
+  auditTotal,
   role,
   testTools = false,
 }: OptOutDeskProps & { testTools?: boolean }) {
-  const router = useRouter();
   const [optOutList, setOptOutList] = useState(initialOptOuts);
   const [inboundList, setInboundList] = useState(initialInbounds);
   const [auditList, setAuditList] = useState(initialAudits);
+  // The totals, plus what was added on this screen since it was opened.
+  const inboundCount = (inboundTotal ?? initialInbounds.length) + inboundList.length - initialInbounds.length;
+  const auditCount = (auditTotal ?? initialAudits.length) + auditList.length - initialAudits.length;
 
   const [activeTab, setActiveTab] = useState<'suppressions' | 'inbound' | 'audits'>('suppressions');
   const [simPhone, setSimPhone] = useState('+923001234567');
@@ -71,7 +80,7 @@ export function OptOutDesk({
           type: 'success',
         });
         // Optimistic append
-        setInboundList((prev) => [res.record, ...prev]);
+        setInboundList((prev) => (res.record ? [res.record as InboundSmsItem, ...prev] : prev));
         setOptOutList((prev) => [
           {
             id: 'temp-' + Date.now(),
@@ -83,7 +92,6 @@ export function OptOutDesk({
           },
           ...prev.filter((x) => x.recipient_phone !== simPhone.trim()),
         ]);
-        router.refresh();
       } else {
         setNotice({ text: res.error || 'Failed to simulate inbound message', type: 'error' });
       }
@@ -116,7 +124,6 @@ export function OptOutDesk({
           },
           ...prev,
         ]);
-        router.refresh();
       } else {
         setNotice({ text: res.error || 'Failed to resubscribe', type: 'error' });
       }
@@ -143,8 +150,8 @@ export function OptOutDesk({
         <div
           className={`p-3 rounded-md text-sm ${
             notice.type === 'success'
-              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-              : 'bg-rose-50 text-rose-800 border border-rose-200'
+              ? 'bg-success-muted text-success border border-success/30'
+              : 'bg-destructive-muted text-destructive border border-destructive/30'
           }`}
         >
           {notice.text}
@@ -155,22 +162,22 @@ export function OptOutDesk({
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <div className="p-4 rounded-lg border bg-card text-card-foreground shadow-sm">
           <div className="text-xs font-medium text-muted-foreground">Active Suppressed Numbers</div>
-          <div className="text-2xl font-bold text-rose-600 mt-1">{optOutList.length}</div>
+          <div className="text-2xl font-bold text-destructive mt-1">{optOutList.length}</div>
           <div className="text-xs text-muted-foreground mt-0.5">Marketing campaigns skip</div>
         </div>
         <div className="p-4 rounded-lg border bg-card text-card-foreground shadow-sm">
           <div className="text-xs font-medium text-muted-foreground">Inbound Ingested Messages</div>
-          <div className="text-2xl font-bold text-foreground mt-1">{inboundList.length}</div>
+          <div className="text-2xl font-bold text-foreground mt-1">{inboundCount}</div>
           <div className="text-xs text-muted-foreground mt-0.5">PTA keyword stream</div>
         </div>
         <div className="p-4 rounded-lg border bg-card text-card-foreground shadow-sm">
           <div className="text-xs font-medium text-muted-foreground">Audit Actions Recorded</div>
-          <div className="text-2xl font-bold text-foreground mt-1">{auditList.length}</div>
+          <div className="text-2xl font-bold text-foreground mt-1">{auditCount}</div>
           <div className="text-xs text-muted-foreground mt-0.5">Opt-outs & Re-subs</div>
         </div>
         <div className="p-4 rounded-lg border bg-card text-card-foreground shadow-sm">
           <div className="text-xs font-medium text-muted-foreground">Transactional Shield</div>
-          <div className="text-2xl font-bold text-emerald-600 mt-1">100% Active</div>
+          <div className="text-2xl font-bold text-success mt-1">100% Active</div>
           <div className="text-xs text-muted-foreground mt-0.5">Fee & Attendance exempt</div>
         </div>
       </div>
@@ -185,7 +192,7 @@ export function OptOutDesk({
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
           <div>
             <label className="text-xs text-muted-foreground">Parent Phone Number</label>
-            <input
+            <input aria-label="Parent Phone Number"
               type="text"
               value={simPhone}
               onChange={(e) => setSimPhone(e.target.value)}
@@ -195,7 +202,7 @@ export function OptOutDesk({
           </div>
           <div>
             <label className="text-xs text-muted-foreground">Inbound Keyword</label>
-            <select
+            <select aria-label="Inbound Keyword"
               value={simKeyword}
               onChange={(e) => setSimKeyword(e.target.value)}
               className="mt-1 w-full rounded border px-3 py-1.5 text-xs bg-background"
@@ -211,7 +218,7 @@ export function OptOutDesk({
             <button
               type="submit"
               disabled={isSimulating}
-              className="w-full rounded bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium py-2 transition-colors disabled:opacity-50"
+              className="w-full rounded bg-destructive hover:bg-destructive/90 text-destructive-foreground text-xs font-medium py-2 transition-colors disabled:opacity-50"
             >
               {isSimulating ? 'Processing...' : 'Simulate Inbound SMS'}
             </button>
@@ -241,7 +248,7 @@ export function OptOutDesk({
               : 'border-transparent text-muted-foreground hover:text-foreground'
           }`}
         >
-          Inbound Messages ({inboundList.length})
+          Inbound Messages ({inboundCount})
         </button>
         <button
           onClick={() => setActiveTab('audits')}
@@ -251,144 +258,146 @@ export function OptOutDesk({
               : 'border-transparent text-muted-foreground hover:text-foreground'
           }`}
         >
-          Suppression Audit Trail ({auditList.length})
+          Suppression Audit Trail ({auditCount})
         </button>
       </div>
 
       {/* Tab 1: Suppressions */}
       {activeTab === 'suppressions' && (
         <div className="border rounded-lg overflow-hidden bg-card">
-          <table className="w-full text-xs text-left">
-            <thead className="bg-muted/50 border-b font-medium text-muted-foreground">
-              <tr>
-                <th className="p-3">Recipient Phone</th>
-                <th className="p-3">Channel</th>
-                <th className="p-3">Reason</th>
-                <th className="p-3">Source</th>
-                <th className="p-3">Opted-Out At</th>
-                <th className="p-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+          <Table className="text-xs">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Recipient Phone</TableHead>
+                <TableHead>Channel</TableHead>
+                <TableHead>Reason</TableHead>
+                <TableHead>Source</TableHead>
+                <TableHead>Opted-Out At</TableHead>
+                <TableHead className="text-end">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {optOutList.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="p-4 text-center text-muted-foreground">
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center text-muted-foreground">
                     No recipients currently suppressed. All parents can receive general announcements.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 optOutList.map((item) => (
-                  <tr key={item.id} className="hover:bg-muted/20">
-                    <td className="p-3 font-mono font-medium text-foreground">{item.recipient_phone}</td>
-                    <td className="p-3 font-semibold uppercase">{item.channel}</td>
-                    <td className="p-3 text-rose-700 font-medium">{item.reason}</td>
-                    <td className="p-3">
+                  <TableRow key={item.id}>
+                    <TableCell className="font-mono font-medium text-foreground">{item.recipient_phone}</TableCell>
+                    <TableCell className="font-semibold uppercase">{item.channel}</TableCell>
+                    <TableCell className="text-destructive font-medium">{item.reason}</TableCell>
+                    <TableCell>
                       <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-muted text-muted-foreground">
                         {item.source}
                       </span>
-                    </td>
-                    <td className="p-3 text-muted-foreground whitespace-nowrap">
+                    </TableCell>
+                    <TableCell className="text-muted-foreground whitespace-nowrap">
                       {formatDateTimePk(item.opted_out_at)}
-                    </td>
-                    <td className="p-3 text-right">
+                    </TableCell>
+                    <TableCell className="text-end">
                       <button
                         onClick={() => handleResubscribe(item.recipient_phone, item.channel)}
                         className="rounded border border-primary/30 hover:bg-primary hover:text-primary-foreground text-primary text-[11px] font-medium px-2.5 py-1 transition-colors"
                       >
                         Re-subscribe (AC 3)
                       </button>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 
       {/* Tab 2: Inbound */}
       {activeTab === 'inbound' && (
         <div className="border rounded-lg overflow-hidden bg-card">
-          <table className="w-full text-xs text-left">
-            <thead className="bg-muted/50 border-b font-medium text-muted-foreground">
-              <tr>
-                <th className="p-3">Received Time</th>
-                <th className="p-3">From Phone</th>
-                <th className="p-3">Mask</th>
-                <th className="p-3">Message Body</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+          <Table className="text-xs">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Received Time</TableHead>
+                <TableHead>From Phone</TableHead>
+                <TableHead>Mask</TableHead>
+                <TableHead>Message Body</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {inboundList.length === 0 ? (
-                <tr>
-                  <td colSpan={4} className="p-4 text-center text-muted-foreground">
+                <TableRow>
+                  <TableCell colSpan={4} className="text-center text-muted-foreground">
                     No inbound SMS received yet.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 inboundList.map((inb) => (
-                  <tr key={inb.id} className="hover:bg-muted/20">
-                    <td className="p-3 text-muted-foreground whitespace-nowrap">
+                  <TableRow key={inb.id}>
+                    <TableCell className="text-muted-foreground whitespace-nowrap">
                       {formatTimePk(inb.received_at, true)}
-                    </td>
-                    <td className="p-3 font-mono font-medium">{inb.from_phone}</td>
-                    <td className="p-3 font-semibold text-muted-foreground">{inb.to_mask || 'SEENA'}</td>
-                    <td className="p-3 font-mono text-foreground font-semibold">{inb.body}</td>
-                  </tr>
+                    </TableCell>
+                    <TableCell className="font-mono font-medium">{inb.from_phone}</TableCell>
+                    <TableCell className="font-semibold text-muted-foreground">{inb.to_mask || DEFAULT_SENDER_MASK}</TableCell>
+                    <TableCell className="font-mono text-foreground font-semibold">{inb.body}</TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
+          <LatestOnly shown={inboundList.length} limit={50} what="inbound messages" className="mt-2" />
         </div>
       )}
 
       {/* Tab 3: Audits */}
       {activeTab === 'audits' && (
         <div className="border rounded-lg overflow-hidden bg-card">
-          <table className="w-full text-xs text-left">
-            <thead className="bg-muted/50 border-b font-medium text-muted-foreground">
-              <tr>
-                <th className="p-3">Date & Time</th>
-                <th className="p-3">Recipient Phone</th>
-                <th className="p-3">Channel</th>
-                <th className="p-3">Action</th>
-                <th className="p-3">Actor</th>
-                <th className="p-3">Reason</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+          <Table className="text-xs">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Date & Time</TableHead>
+                <TableHead>Recipient Phone</TableHead>
+                <TableHead>Channel</TableHead>
+                <TableHead>Action</TableHead>
+                <TableHead>Actor</TableHead>
+                <TableHead>Reason</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {auditList.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="p-4 text-center text-muted-foreground">
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center text-muted-foreground">
                     No audit events recorded yet.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 auditList.map((a) => (
-                  <tr key={a.id} className="hover:bg-muted/20">
-                    <td className="p-3 text-muted-foreground whitespace-nowrap">
+                  <TableRow key={a.id}>
+                    <TableCell className="text-muted-foreground whitespace-nowrap">
                       {formatDateTimePk(a.created_at)}
-                    </td>
-                    <td className="p-3 font-mono">{a.recipient_phone}</td>
-                    <td className="p-3 uppercase font-medium">{a.channel}</td>
-                    <td className="p-3">
+                    </TableCell>
+                    <TableCell className="font-mono">{a.recipient_phone}</TableCell>
+                    <TableCell className="uppercase font-medium">{a.channel}</TableCell>
+                    <TableCell>
                       <span
                         className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase ${
                           a.action === 'resubscribe'
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : 'bg-rose-100 text-rose-800'
+                            ? 'bg-success-muted text-success'
+                            : 'bg-destructive-muted text-destructive'
                         }`}
                       >
                         {a.action}
                       </span>
-                    </td>
-                    <td className="p-3 font-mono text-muted-foreground">{a.actor_id ? a.actor_id.slice(0, 8) + '...' : 'System'}</td>
-                    <td className="p-3 text-muted-foreground">{a.reason || '—'}</td>
-                  </tr>
+                    </TableCell>
+                    <TableCell className="font-mono text-muted-foreground">{a.actor_id ? a.actor_id.slice(0, 8) + '...' : 'System'}</TableCell>
+                    <TableCell className="text-muted-foreground">{a.reason || '—'}</TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
+          <LatestOnly shown={auditList.length} limit={50} what="audit events" className="mt-2" />
         </div>
       )}
     </div>

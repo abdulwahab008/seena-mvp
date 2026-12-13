@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -56,14 +57,14 @@ test('an owner drafts a fee structure line and publishing is blocked by mandator
   const { email, password } = await seedOwnerWithFeeHeads();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/fees/structure');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByRole('button', { name: 'Start setting fees' }).click();
   await expect(page.getByText('Draft fees created.')).toBeVisible();
   await expect(page.getByTestId('structure-status')).toHaveText('draft');
@@ -92,14 +93,14 @@ test('an owner sets a fee for a class range, then edits and deletes a draft line
   const { email, password } = await seedOwnerWithFeeHeads();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/fees/structure');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByRole('button', { name: 'Start setting fees' }).click();
   await expect(page.getByText('Draft fees created.')).toBeVisible();
 

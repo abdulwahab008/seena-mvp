@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { supabaseServer } from '@/lib/supabase/server';
 import { todayPk } from '@/lib/dates';
@@ -6,6 +6,9 @@ import { PrintButton } from '@/components/print-button';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { allRows } from '@/lib/supabase/all-rows';
+
+export const metadata = { title: 'Leave taken' };
 
 export const dynamic = 'force-dynamic';
 
@@ -17,12 +20,17 @@ export default async function LeaveTakenReportPage({ searchParams }: { searchPar
   const supabase = await supabaseServer();
   const [{ data: staff }, { data: leave }, { data: types }] = await Promise.all([
     supabase.from('staff').select('id, full_name, employee_code').eq('employment_status', 'active').order('full_name'),
-    supabase
-      .from('leave_application')
-      .select('staff_id, working_days, leave_type_id')
-      .eq('status', 'approved')
-      .gte('from_date', `${year}-01-01`)
-      .lte('from_date', `${year}-12-31`),
+    // In full: the days per person are added up from these rows.
+    allRows((from, to) =>
+      supabase
+        .from('leave_application')
+        .select('staff_id, working_days, leave_type_id')
+        .eq('status', 'approved')
+        .gte('from_date', `${year}-01-01`)
+        .lte('from_date', `${year}-12-31`)
+        .order('id')
+        .range(from, to),
+    ),
     supabase.from('leave_type').select('id, name_en').order('name_en'),
   ]);
 
@@ -63,11 +71,11 @@ export default async function LeaveTakenReportPage({ searchParams }: { searchPar
             <TableRow>
               <TableHead>Name</TableHead>
               {columns.map((t) => (
-                <TableHead key={t.id} className="text-right">
+                <TableHead key={t.id} className="text-end">
                   {t.name_en}
                 </TableHead>
               ))}
-              <TableHead className="text-right">Total days</TableHead>
+              <TableHead className="text-end">Total days</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -77,11 +85,11 @@ export default async function LeaveTakenReportPage({ searchParams }: { searchPar
                   <span className="font-medium">{s.full_name}</span> <span className="text-xs text-muted-foreground">{s.employee_code}</span>
                 </TableCell>
                 {columns.map((t) => (
-                  <TableCell key={t.id} className="tabular text-right">
+                  <TableCell key={t.id} className="tabular text-end">
                     {fmt(days.get(`${s.id}|${t.id}`) ?? 0)}
                   </TableCell>
                 ))}
-                <TableCell className="tabular text-right font-medium">{fmt(personTotal(s.id))}</TableCell>
+                <TableCell className="tabular text-end font-medium">{fmt(personTotal(s.id))}</TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -89,11 +97,11 @@ export default async function LeaveTakenReportPage({ searchParams }: { searchPar
             <TableRow>
               <TableCell>Total</TableCell>
               {columns.map((t) => (
-                <TableCell key={t.id} className="tabular text-right">
+                <TableCell key={t.id} className="tabular text-end">
                   {fmt(typeTotal(t.id))}
                 </TableCell>
               ))}
-              <TableCell className="tabular text-right">{fmt(columns.reduce((n, t) => n + typeTotal(t.id), 0))}</TableCell>
+              <TableCell className="tabular text-end">{fmt(columns.reduce((n, t) => n + typeTotal(t.id), 0))}</TableCell>
             </TableRow>
           </TableFooter>
         </Table>

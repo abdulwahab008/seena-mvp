@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -52,14 +53,14 @@ test('an owner declares a teacher competency, verifies it, and finds it via the 
   const { ownerEmail, password, teacherName } = await seedOwnerWithTeacherAndSubject();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(ownerEmail);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/academic-setup/competency');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   await page.getByTestId('competency-staff-trigger').click();
   await page.getByRole('option', { name: teacherName, exact: true }).click();
@@ -97,8 +98,20 @@ test('an owner declares a teacher competency, verifies it, and finds it via the 
   await expect(candidate).not.toContainText('out of class range');
 
   // A second declaration right after the first, re-picking the class still shown, saves too.
-  await page.getByTestId('competency-staff-trigger').click();
-  await page.getByRole('option', { name: teacherName, exact: true }).click();
+  // This time the teacher is found by typing (audit UX-08): a letter on the closed dropdown opens
+  // it with the search box started, the list narrows as the name is typed, and Enter takes it.
+  const staffTrigger = page.getByTestId('competency-staff-trigger');
+  await staffTrigger.focus();
+  await page.keyboard.press('a');
+  const search = page.getByTestId('competency-staff-trigger-search');
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue('a');
+  await search.pressSequentially('yesha mal');
+  await expect(page.getByRole('option')).toHaveText([teacherName]);
+  await search.press('Enter');
+  await expect(search).toHaveCount(0);
+  await expect(staffTrigger).toHaveText(teacherName);
+  await expect(staffTrigger).toBeFocused();
   await page.getByTestId('competency-subject-trigger').click();
   await page.getByRole('option', { name: 'Chemistry', exact: true }).click();
   await page.getByTestId('competency-min-class-trigger').click();

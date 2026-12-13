@@ -7,7 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { upsertTimetableSlot, clearTimetableSlot, getSlotPrefill, publishTimetable, cloneTimetableVersion, createParallelGroup, moveTimetableLesson, deleteTimetableDraft } from './actions';
 import { Modal } from '@/components/ui/modal';
-import { upsertTimetableSlotSchema, publishTimetableSchema, type UpsertTimetableSlotInput, type PublishTimetableInput } from '@/lib/validation';
+import { upsertTimetableSlotSchema, publishTimetableSchema, type UpsertTimetableSlotInput, type PublishTimetableInput } from '@/lib/validation/academic-setup';
 import { TimetableRealtimeRefresher } from './timetable-realtime-refresher';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,6 +17,7 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { cn } from '@/lib/utils';
 import { todayPk } from '@/lib/dates';
 import { dayName, lessonDays } from '@/lib/school-days';
+import { PersonPicker } from '@/components/ui/person-picker';
 
 type Weekday = { value: number; label: string };
 
@@ -247,7 +248,7 @@ function WriteSlotForm({
     <form ref={formRef} onSubmit={onSubmit} className="grid grid-cols-2 gap-3 rounded-lg border bg-card p-4 md:grid-cols-5" data-testid="write-slot-form" noValidate>
       <p className="col-span-full text-sm font-medium">
         {dayName(Number(weekday))}, period {periodNo}
-        <span className="ml-2 font-normal text-muted-foreground">Click any period in the grid above to change it here.</span>
+        <span className="ms-2 font-normal text-muted-foreground">Click any period in the grid above to change it here.</span>
       </p>
       <div className="space-y-1">
         <Label htmlFor="slot-weekday">Day</Label>
@@ -256,7 +257,7 @@ function WriteSlotForm({
           name="weekday"
           render={({ field }) => (
             <Select value={String(field.value)} onValueChange={(v) => field.onChange(Number(v))}>
-              <SelectTrigger data-testid="slot-weekday-trigger">
+              <SelectTrigger id="slot-weekday" data-testid="slot-weekday-trigger">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -281,7 +282,7 @@ function WriteSlotForm({
           name="subjectId"
           render={({ field }) => (
             <Select value={field.value || NONE} onValueChange={(v) => onSubjectChange(v === NONE ? '' : v)}>
-              <SelectTrigger data-testid="slot-subject-trigger">
+              <SelectTrigger id="slot-subject" data-testid="slot-subject-trigger">
                 <SelectValue placeholder="Choose subject" />
               </SelectTrigger>
               <SelectContent>
@@ -302,7 +303,9 @@ function WriteSlotForm({
           control={control}
           name="staffId"
           render={({ field }) => (
-            <Select
+            <PersonPicker
+              id="slot-staff"
+              data-testid="slot-staff-trigger"
               value={field.value || NONE}
               onValueChange={(v) => {
                 staffTouchedRef.current = true;
@@ -310,23 +313,19 @@ function WriteSlotForm({
                 setOverrideReason('');
                 field.onChange(v === NONE ? undefined : v);
               }}
-            >
-              <SelectTrigger data-testid="slot-staff-trigger">
-                <SelectValue placeholder="None" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NONE}>None</SelectItem>
-                {staff.map((s) => {
+              placeholder="None"
+              options={[
+                { value: NONE, label: 'None' },
+                ...staff.map((s) => {
                   const elsewhere = busy.find((b) => b.staff_id === s.user_id && b.weekday === Number(weekday) && b.period_no === Number(periodNo));
-                  return (
-                    <SelectItem key={s.user_id} value={s.user_id}>
-                      {s.full_name}
-                      {elsewhere && <span className="text-muted-foreground"> (busy: {elsewhere.label})</span>}
-                    </SelectItem>
-                  );
-                })}
-              </SelectContent>
-            </Select>
+                  return {
+                    value: s.user_id,
+                    label: s.full_name,
+                    hint: elsewhere ? <span className="text-muted-foreground"> (busy: {elsewhere.label})</span> : undefined,
+                  };
+                }),
+              ]}
+            />
           )}
         />
       </div>
@@ -343,7 +342,7 @@ function WriteSlotForm({
                 field.onChange(v === NONE ? undefined : v);
               }}
             >
-              <SelectTrigger data-testid="slot-room-trigger">
+              <SelectTrigger id="slot-room" data-testid="slot-room-trigger">
                 <SelectValue placeholder="None" />
               </SelectTrigger>
               <SelectContent>
@@ -386,8 +385,8 @@ function WriteSlotForm({
         )}
       </div>
       {needsOverride && (
-        <div className="col-span-full space-y-1 rounded-md border border-amber-400 bg-amber-50 p-3">
-          <Label htmlFor="slot-override-reason" className="text-amber-900">
+        <div className="col-span-full space-y-1 rounded-md border border-warning bg-warning-muted p-3">
+          <Label htmlFor="slot-override-reason" className="text-foreground">
             This teacher is not set to teach this subject in this class. Give a reason, or change the teacher above.
           </Label>
           <Input
@@ -439,10 +438,10 @@ function PublishVersionForm({ versionId }: { versionId: string }) {
   });
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-3 rounded-lg border border-blue-300 bg-blue-50 p-4" data-testid="publish-version-form">
+    <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-3 rounded-lg border border-info/30 bg-info-muted p-4" data-testid="publish-version-form">
       <div className="w-full">
-        <p className="font-medium text-blue-950">Ready? Publish this timetable</p>
-        <p className="text-sm text-blue-900">Teachers, students and parents see it from the date you choose. You can still make changes later.</p>
+        <p className="font-medium text-info">Ready? Publish this timetable</p>
+        <p className="text-sm text-info">Teachers, students and parents see it from the date you choose. You can still make changes later.</p>
       </div>
       <div className="space-y-1">
         <Label htmlFor="publish-effective-from">Starts from</Label>
@@ -464,11 +463,11 @@ function PublishVersionForm({ versionId }: { versionId: string }) {
         {errors.effectiveFrom && <p className="text-xs text-destructive">{errors.effectiveFrom.message}</p>}
       </div>
       {needsOverride && (
-        <div className="w-full space-y-1 rounded-md border border-amber-400 bg-amber-50 p-3">
-          <p className="text-sm text-amber-900" data-testid="quota-shortfall-message">
+        <div className="w-full space-y-1 rounded-md border border-warning bg-warning-muted p-3">
+          <p className="text-sm text-foreground" data-testid="quota-shortfall-message">
             Some subjects have fewer periods than planned. They are listed under “Periods still to place” above.
           </p>
-          <Label htmlFor="publish-override-reason" className="text-amber-900">
+          <Label htmlFor="publish-override-reason" className="text-foreground">
             Publish anyway — give a reason (at least 10 characters)
           </Label>
           <Input
@@ -677,9 +676,9 @@ export function TimetableGrid({
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b bg-muted/50">
-                <th className="p-2 text-left font-medium">Period</th>
+                <th scope="col" className="p-2 text-start font-medium">Period</th>
                 {weekdays.map((w) => (
-                  <th key={w.value} className="p-2 text-left font-medium">
+                  <th scope="col" key={w.value} className="p-2 text-start font-medium">
                     {w.label}
                   </th>
                 ))}
@@ -739,13 +738,13 @@ export function TimetableGrid({
                                 <div key={slot.id} className="space-y-0.5" data-testid={`grid-slot-${slot.id}`}>
                                   <p className="font-medium" title={slot.subject?.code}>
                                     {slot.subject?.name_en ?? '—'}
-                                    {slot.elective_bucket !== null && <span className="ml-1 text-xs text-blue-600">(group {slot.elective_bucket})</span>}
-                                    {slot.elective_bucket === null && slot.parallel_group_id && <span className="ml-1 text-xs text-blue-600">(alternate)</span>}
+                                    {slot.elective_bucket !== null && <span className="ms-1 text-xs text-info">(group {slot.elective_bucket})</span>}
+                                    {slot.elective_bucket === null && slot.parallel_group_id && <span className="ms-1 text-xs text-info">(alternate)</span>}
                                   </p>
                                   {teacherName(slot.staff_id) && <p className="text-xs text-muted-foreground">{teacherName(slot.staff_id)}</p>}
                                   {slot.room && <p className="text-xs text-muted-foreground">Room {slot.room.code}</p>}
                                   {warning && (
-                                    <p className="text-xs font-medium text-amber-700" data-testid={`room-capacity-warning-${w.value}-${periodNo}`}>
+                                    <p className="text-xs font-medium text-warning" data-testid={`room-capacity-warning-${w.value}-${periodNo}`}>
                                       ⚠ room too small ({warning.total_students}/{warning.room_capacity})
                                     </p>
                                   )}

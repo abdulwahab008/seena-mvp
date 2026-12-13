@@ -1,8 +1,15 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { readMarkEntryOptions } from '@/lib/exams/mark-query';
 import { PacketBoard } from './packet-board';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { frameCampuses } from '@/lib/frame';
+
+export const metadata = { title: 'Report card packets' };
+
+// Whole batches of PDFs are printed from here, by a browser the server starts: allow it the
+// longest time limit (pdf-routes.mjs).
+export const maxDuration = 300;
 
 /**
  * FR-J11. The report card handed over with next term's fee challan.
@@ -17,12 +24,7 @@ export default async function PacketsPage({ searchParams }: { searchParams: Prom
   const params = await searchParams;
   const supabase = await supabaseServer();
 
-  const { data: campuses } = await supabase
-    .from('campus')
-    .select('id, name')
-    .eq('status', 'active')
-    .order('code')
-    ;
+  const { data: campuses } = await frameCampuses();
   const campus = (await pickActiveCampus(campuses));
   const { data: sessions } = campus
     ? await supabase

@@ -33,11 +33,17 @@ import {
   Pencil,
   Power,
 } from 'lucide-react';
-import { ApplyLeaveForm, type LeaveType, type StaffOption } from './apply-leave-form';
+import { ApplyLeaveForm, type InitialLeave, type LeaveType, type StaffOption } from './apply-leave-form';
 import { ApplicationList, type ApplicationRow } from './application-list';
 import { ApprovalQueue, type PendingRow } from './approval-queue';
 import { cancelLeave, initializeStandardLeavePolicies, toggleLeavePolicyActive } from './actions';
 import { LeavePolicyModal } from './leave-policy-modal';
+import { useConfirm } from '@/components/use-confirm';
+import { todayPk } from '@/lib/dates';
+import Link from '@/components/app-link';
+import { Pager } from '@/components/ui/list-controls';
+import { AutoSubmit } from '@/components/ui/auto-submit';
+import { listHref, type PageWindow } from '@/lib/list-controls';
 
 export type LeaveRosterRow = {
   id: string;
@@ -52,6 +58,9 @@ export type LeaveRosterRow = {
   staff: { id: string; full_name: string; employee_code: string } | null;
 };
 
+/** One page of the roster, with the filters it was read with: a status, or 'all', and words to find in a name or code. */
+export type RosterPage = { rows: LeaveRosterRow[]; window: PageWindow; status: string; q: string };
+
 export type LeavePolicy = {
   id: string;
   code: string;
@@ -60,6 +69,7 @@ export type LeavePolicy = {
   accrual_method: string;
   is_paid: boolean;
   doc_required_after_days: number | null;
+  carry_forward_cap_days: number | null;
   eligible_genders: string[];
   eligible_contract_types: string[];
   is_active: boolean;
@@ -70,11 +80,16 @@ export type LeaveDashboardProps = {
   userRole: string;
   staffId?: string | null;
   staffList: StaffOption[];
+  /** From a link: the form opens on this person and these days, on the Apply tab. */
+  initialApply?: InitialLeave;
   leaveTypes: LeaveType[];
   balances: Record<string, number>;
   myApplications: ApplicationRow[];
   pendingApplications: PendingRow[];
-  allApplications: LeaveRosterRow[];
+  /** For approvers. */
+  roster?: RosterPage;
+  /** From a link: the tab to open on. */
+  initialTab?: string;
   policies: LeavePolicy[];
   metrics: {
     onLeaveToday: number;
@@ -97,28 +112,50 @@ function statusBadgeVariant(status: string): 'warning' | 'success' | 'destructiv
   }
 }
 
+
+/** How the days of a leave type reach a person, in one line. */
+function grantRule(p: LeavePolicy): string {
+  if (p.accrual_method === 'monthly_accrual') return 'A twelfth of the yearly days is added each month.';
+  if (p.accrual_method === 'none') return 'Given by HR when it is needed, not every year.';
+  return 'Given to working staff each 1 January, and to new staff the night after they are added.';
+}
+
+/** What happens to unused days when the year ends, in one line. */
+function carryRule(p: LeavePolicy): string {
+  if (p.accrual_method === 'none') return 'Does not lapse at year end.';
+  const cap = p.carry_forward_cap_days ?? 0;
+  if (cap <= 0) return 'Unused days lapse on 31 December.';
+  return `Up to ${cap} unused ${cap === 1 ? 'day carries' : 'days carry'} into the next year; the rest lapse.`;
+}
+
 export function LeaveDashboard({
   isApprover,
   userRole,
   staffId,
   staffList,
+  initialApply,
   leaveTypes,
   balances,
   myApplications,
   pendingApplications,
-  allApplications,
+  roster,
+  initialTab,
   policies,
   metrics,
 }: LeaveDashboardProps) {
   // If the user is an approver and has pending items, default to 'approvals'
   // Otherwise, default to 'apply' for teachers and self-service.
   const [activeTab, setActiveTab] = useState<string>(
-    isApprover && pendingApplications.length > 0 ? 'approvals' : 'apply'
+    initialTab ?? (isApprover && pendingApplications.length > 0 && !initialApply ? 'approvals' : 'apply')
   );
 
-  // Search & Filter state for Roster
-  const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string>('all');
+  // The roster's filters and page live in the address, so a link or a reload keeps them.
+  const rosterHref = (changes: Record<string, string | undefined>) =>
+    listHref(
+      '/leave',
+      { tab: 'roster', rstatus: roster?.status === 'all' ? undefined : roster?.status, rq: roster?.q || undefined, page: roster && roster.window.page > 1 ? String(roster.window.page) : undefined },
+      changes,
+    );
 
   // Policy Modal state
   const [policyModalOpen, setPolicyModalOpen] = useState(false);
@@ -174,7 +211,21 @@ export function LeaveDashboard({
     });
   };
 
-  const handleCancelApplication = (applicationId: string) => {
+  const [ask, confirmDialog] = useConfirm();
+  const handleCancelApplication = async (row: LeaveRosterRow) => {
+    const applicationId = row.id;
+    // Audit HR-04: say what cancelling does before it happens.
+    const started = row.from_date <= todayPk();
+    const ok = await ask({
+      title: `Cancel the leave${row.staff?.full_name ? ` for ${row.staff.full_name}` : ''}, ${row.from_date} to ${row.to_date}?`,
+      description: started
+        ? 'This leave has already started. Cancel it only if it was not taken. The days go back to the balance and the "on leave" marks on the staff register for these dates are removed.'
+        : 'The days go back to the leave balance.',
+      confirmLabel: 'Cancel the leave',
+      cancelLabel: 'Keep the leave',
+      destructive: true,
+    });
+    if (!ok) return;
     setCancellingId(applicationId);
     startCancelTransition(async () => {
       const res = await cancelLeave(applicationId);
@@ -186,22 +237,6 @@ export function LeaveDashboard({
       }
     });
   };
-
-  // Filtered Roster
-  const filteredRoster = useMemo(() => {
-    return allApplications.filter((row) => {
-      const matchesStatus = statusFilter === 'all' || row.status === statusFilter;
-      const searchLower = searchTerm.toLowerCase();
-      const matchesSearch =
-        !searchTerm ||
-        row.staff?.full_name?.toLowerCase().includes(searchLower) ||
-        row.staff?.employee_code?.toLowerCase().includes(searchLower) ||
-        row.leave_type?.name_en?.toLowerCase().includes(searchLower) ||
-        row.leave_type?.code?.toLowerCase().includes(searchLower) ||
-        row.reason?.toLowerCase().includes(searchLower);
-      return matchesStatus && matchesSearch;
-    });
-  }, [allApplications, statusFilter, searchTerm]);
 
   const tabs = [
     ...(isApprover
@@ -226,7 +261,7 @@ export function LeaveDashboard({
             id: 'roster',
             label: 'Staff Leave Roster',
             icon: Users,
-            badge: allApplications.length > 0 ? allApplications.length : null,
+            badge: roster && roster.window.total > 0 ? roster.window.total : null,
             badgeVariant: 'default' as const,
           },
         ]
@@ -240,6 +275,7 @@ export function LeaveDashboard({
 
   return (
     <div className="space-y-6">
+      {confirmDialog}
       {/* Page Header */}
       <PageHeader
         title="Leave"
@@ -313,7 +349,7 @@ export function LeaveDashboard({
               <Icon className={cn('h-4 w-4', isActive ? 'text-primary' : 'text-muted-foreground')} />
               <span>{t.label}</span>
               {t.badge !== null && t.badge !== undefined && (
-                <Badge variant={t.badgeVariant ?? 'default'} className="ml-1 text-[11px] py-0 px-1.5">
+                <Badge variant={t.badgeVariant ?? 'default'} className="ms-1 text-[11px] py-0 px-1.5">
                   {t.badge}
                 </Badge>
               )}
@@ -338,6 +374,7 @@ export function LeaveDashboard({
             balances={balances}
             staffList={staffList}
             isApprover={isApprover}
+            initial={initialApply}
           />
           {(staffId || myApplications.length > 0) && (
             <ApplicationList applications={myApplications} />
@@ -346,7 +383,7 @@ export function LeaveDashboard({
       )}
 
       {/* Tab 3: Staff Leave Roster */}
-      {activeTab === 'roster' && isApprover && (
+      {activeTab === 'roster' && isApprover && roster && (
         <div className="space-y-4 animate-in fade-in-50 duration-200">
           <Card>
             <CardHeader className="p-4 pb-3">
@@ -357,41 +394,47 @@ export function LeaveDashboard({
                     Comprehensive log of all submitted, approved, rejected, and cancelled applications.
                   </CardDescription>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
+                <form method="get" action="/leave" className="flex flex-wrap items-center gap-2" data-testid="roster-search">
+                  <input type="hidden" name="tab" value="roster" />
+                  {roster.status !== 'all' && <input type="hidden" name="rstatus" value={roster.status} />}
                   <div className="relative w-full sm:w-64">
-                    <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
-                    <Input
-                      placeholder="Search staff, leave type…"
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                      className="pl-8 h-8 text-xs bg-background"
+                    <Search className="absolute start-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+                    <Input aria-label="Search staff name or code"
+                      name="rq"
+                      placeholder="Search staff name or code…"
+                      defaultValue={roster.q}
+                      className="ps-8 h-8 text-xs bg-background"
                     />
                   </div>
-                </div>
+                  <Button type="submit" size="sm" variant="outline" className="h-8 text-xs">
+                    Search
+                  </Button>
+                  <AutoSubmit />
+                </form>
               </div>
 
               {/* Status Filter Buttons */}
               <div className="flex flex-wrap items-center gap-1.5 pt-3">
                 {['all', 'pending', 'approved', 'rejected', 'cancelled'].map((st) => (
-                  <button
+                  <Link
                     key={st}
-                    type="button"
-                    onClick={() => setStatusFilter(st)}
+                    href={rosterHref({ rstatus: st === 'all' ? undefined : st, page: undefined })}
+                    aria-current={roster.status === st ? 'page' : undefined}
                     className={cn(
                       'px-2.5 py-1 text-xs rounded-full font-medium transition-colors capitalize',
-                      statusFilter === st
+                      roster.status === st
                         ? 'bg-primary text-primary-foreground'
                         : 'bg-muted text-muted-foreground hover:bg-muted/80'
                     )}
                   >
                     {st}
-                  </button>
+                  </Link>
                 ))}
               </div>
             </CardHeader>
 
             <CardContent className="p-0">
-              {filteredRoster.length === 0 ? (
+              {roster.rows.length === 0 ? (
                 <div className="p-8 text-center text-muted-foreground text-sm">
                   No leave records matching your search or filters.
                 </div>
@@ -405,11 +448,11 @@ export function LeaveDashboard({
                       <TableHead>Pay Type</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead>Reason</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
+                      <TableHead className="text-end">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {filteredRoster.map((row) => (
+                    {roster.rows.map((row) => (
                       <TableRow key={row.id}>
                         <TableCell>
                           <div className="font-medium text-foreground text-xs">
@@ -449,15 +492,16 @@ export function LeaveDashboard({
                         <TableCell className="text-xs text-muted-foreground max-w-xs truncate">
                           {row.reason || '—'}
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-end">
                           {row.status === 'approved' && (
                             <Button
                               type="button"
                               variant="outline"
                               size="sm"
-                              onClick={() => handleCancelApplication(row.id)}
+                              onClick={() => handleCancelApplication(row)}
                               disabled={cancellingId === row.id}
                               className="text-xs h-7 text-destructive hover:bg-destructive/10"
+                              data-testid={`roster-cancel-${row.id}`}
                             >
                               {cancellingId === row.id ? 'Cancelling…' : 'Cancel'}
                             </Button>
@@ -468,6 +512,11 @@ export function LeaveDashboard({
                   </TableBody>
                 </Table>
               )}
+              {roster.window.total > 0 && (
+                <div className="border-t p-4">
+                  <Pager window={roster.window} what="applications" hrefFor={(p) => rosterHref({ page: p > 1 ? String(p) : undefined })} />
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>
@@ -477,19 +526,24 @@ export function LeaveDashboard({
       {activeTab === 'policies' && (
         <div className="space-y-6 animate-in fade-in-50 duration-200">
           {/* Policy Summary Callout */}
-          <div className="rounded-xl border border-emerald-500/30 bg-emerald-50/50 dark:bg-emerald-950/20 p-5 shadow-xs">
+          <div className="rounded-xl border border-success/30 bg-success-muted/50 p-5 shadow-xs">
             <div className="flex items-start gap-3">
-              <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+              <div className="p-2 rounded-lg bg-success/10 text-success">
                 <ShieldCheck className="h-6 w-6" />
               </div>
               <div className="space-y-1">
-                <h3 className="text-base font-semibold text-emerald-950 dark:text-emerald-200">
+                <h3 className="text-base font-semibold text-success">
                   School Annual Paid Leave Quota: {dynamicPaidQuota} Days per Year
                 </h3>
-                <p className="text-xs text-emerald-800 dark:text-emerald-300 leading-relaxed max-w-3xl">
+                <p className="text-xs text-success leading-relaxed max-w-3xl">
                   According to this school&apos;s current active policies, staff members receive{' '}
                   <strong>{dynamicPaidQuota} paid leave days</strong> per calendar year ({dynamicPaidHint}). Any
                   leave beyond {dynamicPaidQuota} days or under unpaid categories is treated as Loss of Pay.
+                </p>
+                <p className="text-xs text-success leading-relaxed max-w-3xl" data-testid="leave-year-rule">
+                  The leave year runs from 1 January to 31 December. Each night the system gives new and
+                  eligible staff their days for the year. On 1 January unused days lapse, except the days a
+                  leave type lets a person carry over. Entries are never edited: a change is a new entry.
                 </p>
               </div>
             </div>
@@ -498,7 +552,7 @@ export function LeaveDashboard({
           {/* Grid of Policy Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {policies.slice(0, 3).map((p) => (
-              <Card key={p.id} className={p.is_paid ? 'border-emerald-500/30' : 'border-muted'}>
+              <Card key={p.id} className={p.is_paid ? 'border-success/30' : 'border-muted'}>
                 <CardHeader className="p-4 pb-2">
                   <div className="flex items-center justify-between">
                     <Badge variant={p.is_paid ? 'success' : 'outline'} className="text-xs font-semibold">
@@ -516,7 +570,8 @@ export function LeaveDashboard({
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="p-4 pt-0 text-xs text-muted-foreground space-y-1">
-                  <p>• Annual quota granted to active staff members.</p>
+                  <p>• {grantRule(p)}</p>
+                  <p data-testid={`carry-rule-${p.code}`}>• {carryRule(p)}</p>
                   <p>• Status: {p.is_active ? 'Active policy' : 'Inactive'}</p>
                 </CardContent>
               </Card>
@@ -570,7 +625,7 @@ export function LeaveDashboard({
                     <TableHead>Remuneration</TableHead>
                     <TableHead>Doc Rule</TableHead>
                     <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableHead className="text-end">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -584,6 +639,7 @@ export function LeaveDashboard({
                       </TableCell>
                       <TableCell className="text-xs font-semibold">
                         {p.entitlement_days} days
+                        <span className="block text-[11px] font-normal text-muted-foreground">{carryRule(p)}</span>
                       </TableCell>
                       <TableCell>
                         {p.is_paid ? (
@@ -609,7 +665,7 @@ export function LeaveDashboard({
                           {p.is_active ? 'Active' : 'Disabled'}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="text-end">
                         {isApprover && (
                           <div className="flex items-center justify-end gap-1.5">
                             <Button

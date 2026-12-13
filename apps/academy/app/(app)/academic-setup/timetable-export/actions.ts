@@ -1,12 +1,13 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { requestTimetableExportSchema } from '@/lib/validation';
+import { requestTimetableExportSchema } from '@/lib/validation/academic-setup';
 import { supabaseServer } from '@/lib/supabase/server';
 import { checkGlyphCoverage, parseCmapRanges, resolveNastaliqFont, NASTALIQ_FONT_FAMILY } from '@/lib/pdf/font';
 import { buildExportHtml } from '@/lib/timetable-export/html';
 import { collectUrduStrings, type ExportPayload } from '@/lib/timetable-export/layout';
-import { RendererUnavailableError, pdfPageCount, renderPdf } from '@/lib/pdf/render';
+import { BATCH_RENDER_TIMEOUT_MS, RendererUnavailableError, pdfPageCount, renderPdf } from '@/lib/pdf/render';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type TimetableExportState = {
   error: string | null;
@@ -45,7 +46,7 @@ export async function triggerTimetableExport(_prev: TimetableExportState, formDa
     layout: formData.get('layout'),
     staffId: formData.get('staffId') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data: jobId, error: requestError } = await supabase.rpc('request_timetable_export', {
@@ -82,7 +83,7 @@ export async function triggerTimetableExport(_prev: TimetableExportState, formDa
 
   let pdf: Buffer;
   try {
-    pdf = await renderPdf(doc);
+    pdf = await renderPdf(doc, { timeoutMs: BATCH_RENDER_TIMEOUT_MS });
   } catch (cause) {
     if (cause instanceof RendererUnavailableError) {
       return fail('RENDERER_UNAVAILABLE', 'No PDF renderer is available on this server.');

@@ -7,6 +7,7 @@ import { mapDeviceCode, registerDevice, saveAttendanceRule, setClockOffset, type
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { SelectFinder } from '@/components/ui/select-finder';
 
 const initial: BiometricState = { error: null };
 
@@ -85,6 +86,7 @@ export function MapCodeForm({ devices, staff, defaultDeviceId, defaultCode }: { 
             </option>
           ))}
         </select>
+        <SelectFinder />
       </div>
       <Button type="submit" disabled={pending} data-testid="map-code">
         Match

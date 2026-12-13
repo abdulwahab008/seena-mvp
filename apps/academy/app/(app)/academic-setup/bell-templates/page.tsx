@@ -8,18 +8,18 @@ import { pickActiveCampus } from '@/lib/campus-context';
 import { lessonDays, schoolDays } from '@/lib/school-days';
 import { SchoolDaysForm } from './school-days-form';
 import { SetupChecklist } from '../timetable/setup-checklist';
+import { frameRole } from '@/lib/frame';
+
+export const metadata = { title: 'School timings' };
 
 const SHIFTS = ['MORNING', 'AFTERNOON'] as const;
 
 export default async function BellTemplatesPage() {
   const supabase = await supabaseServer();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
   const [{ data: campuses }, { data: appUser }] = await Promise.all([
     supabase.from('campus').select('id, working_days').eq('status', 'active').order('code'),
-    supabase.from('app_user').select('app_role').eq('user_id', user!.id).single(),
+    frameRole(),
   ]);
   // Mirrors replace_bell_template()'s roles.
   const canEdit = ['super_admin', 'owner', 'principal'].includes(appUser?.app_role ?? '');
@@ -91,7 +91,7 @@ export default async function BellTemplatesPage() {
       ) : (
         <>
           {shiftsWithoutDefault.length > 0 && (
-            <p data-testid="no-default-banner" className="rounded-md border border-amber-400 bg-amber-50 p-3 text-sm text-amber-900">
+            <p data-testid="no-default-banner" className="rounded-md border border-warning bg-warning-muted p-3 text-sm text-foreground">
               Choose a main timing for the {shiftsWithoutDefault.map((s) => SHIFT_LABELS[s]).join(' and ')} shift: click
               &ldquo;Make main timing&rdquo; on one below. The timetable needs it.
             </p>

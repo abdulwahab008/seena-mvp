@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import React, { useState } from 'react';
 import {
   Route,
@@ -32,6 +33,10 @@ import {
   simulateReceiptWebhook,
 } from './actions';
 import { formatDatePk, formatTimePk } from '@/lib/dates';
+import { LatestOnly } from '@/components/ui/list-controls';
+
+/** How many escalated messages getRecentEscalations() reads (its `.limit(30)`). */
+const ESCALATIONS_READ = 30;
 
 interface Props {
   initialChains: CommChannelChainRow[];
@@ -191,15 +196,15 @@ export function FallbackChainsDesk({
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border pb-5">
         <div>
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+            <div className="p-2 rounded-lg bg-primary/10 text-primary">
               <Route className="w-5 h-5" />
             </div>
             <h1 className="text-xl font-bold tracking-tight text-foreground">
-              Channel Fallback Chains
+              Backup channels
             </h1>
           </div>
           <p className="text-xs text-muted-foreground mt-1 max-w-2xl">
-            Automated per-recipient multi-channel fallback (WhatsApp ➔ SMS ➔ Push), delivery receipt timeouts, opt-out suppression, and honest multi-hop cost ledgering.
+            When a message does not arrive on the first channel, it is sent again on the next one (WhatsApp ➔ SMS ➔ app notification). Set the order, how long to wait for a delivery receipt, and see what each attempt cost.
           </p>
         </div>
 
@@ -211,7 +216,7 @@ export function FallbackChainsDesk({
             disabled={isScanning}
             className="text-xs"
           >
-            <Clock className="w-3.5 h-3.5 mr-1 text-amber-600" />
+            <Clock className="w-3.5 h-3.5 me-1 text-warning" />
             {isScanning ? 'Scanning...' : 'Scan Timeouts'}
           </Button>
 
@@ -221,7 +226,7 @@ export function FallbackChainsDesk({
             onClick={() => setIsOptOutModalOpen(true)}
             className="text-xs"
           >
-            <ShieldAlert className="w-3.5 h-3.5 mr-1 text-rose-600" />
+            <ShieldAlert className="w-3.5 h-3.5 me-1 text-destructive" />
             Capture Opt-Out
           </Button>
 
@@ -235,14 +240,14 @@ export function FallbackChainsDesk({
             }}
             className="text-xs"
           >
-            <Plus className="w-3.5 h-3.5 mr-1" />
+            <Plus className="w-3.5 h-3.5 me-1" />
             Configure Chain
           </Button>
         </div>
       </div>
 
       {scanMessage && (
-        <div className="p-3 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900 rounded-md text-xs text-blue-900 dark:text-blue-200 flex items-center justify-between">
+        <div className="p-3 bg-info-muted border border-info/30 rounded-md text-xs text-info flex items-center justify-between">
           <span>{scanMessage}</span>
           <button onClick={() => setScanMessage(null)} className="text-xs font-bold">✕</button>
         </div>
@@ -258,7 +263,7 @@ export function FallbackChainsDesk({
               : 'border-transparent text-muted-foreground hover:text-foreground'
           }`}
         >
-          <Sliders className="w-3.5 h-3.5" /> Fallback Rules ({chains.length})
+          <Sliders className="w-3.5 h-3.5" /> Backup rules ({chains.length})
         </button>
         <button
           onClick={() => setActiveTab('escalations')}
@@ -268,7 +273,7 @@ export function FallbackChainsDesk({
               : 'border-transparent text-muted-foreground hover:text-foreground'
           }`}
         >
-          <RotateCcw className="w-3.5 h-3.5" /> Escalations & Cost Ledger ({escalations.length})
+          <RotateCcw className="w-3.5 h-3.5" /> Escalations & Cost Ledger ({escalations.length >= ESCALATIONS_READ ? `latest ${ESCALATIONS_READ}` : escalations.length})
         </button>
         <button
           onClick={() => setActiveTab('optouts')}
@@ -309,11 +314,11 @@ export function FallbackChainsDesk({
                       {chain.message_class}
                     </span>
                     {chain.is_active ? (
-                      <span className="text-[10px] bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 px-2 py-0.5 rounded-full font-semibold flex items-center gap-1">
+                      <span className="text-[10px] bg-success-muted text-success px-2 py-0.5 rounded-full font-semibold flex items-center gap-1">
                         <CheckCircle2 className="w-2.5 h-2.5" /> Active
                       </span>
                     ) : (
-                      <span className="text-[10px] bg-zinc-200 text-zinc-700 px-2 py-0.5 rounded-full">
+                      <span className="text-[10px] bg-muted text-foreground px-2 py-0.5 rounded-full">
                         Inactive
                       </span>
                     )}
@@ -383,65 +388,65 @@ export function FallbackChainsDesk({
           <div className="p-3 bg-muted/40 border-b border-border flex items-center justify-between">
             <div>
               <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
-                Fallback Routing Log & Multi-Hop Audit
+                Backup delivery log
               </h3>
               <p className="text-[11px] text-muted-foreground">
-                Inspect messages that traversed the fallback chain, late delivery handling, and honest dual cost tracking.
+                Messages that needed a backup channel: which channels were tried, late deliveries, and the cost of each attempt.
               </p>
             </div>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left">
-              <thead className="bg-muted/30 text-muted-foreground font-semibold border-b border-border">
-                <tr>
-                  <th className="p-3">Recipient</th>
-                  <th className="p-3">Class</th>
-                  <th className="p-3">Attempt Progression (Hops)</th>
-                  <th className="p-3">Final Status</th>
-                  <th className="p-3">Cost Ledger (Paisa)</th>
-                  <th className="p-3">Dispatched</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
+            <Table className="text-xs">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Recipient</TableHead>
+                  <TableHead>Class</TableHead>
+                  <TableHead>Attempt Progression (Hops)</TableHead>
+                  <TableHead>Final Status</TableHead>
+                  <TableHead>Cost Ledger (Paisa)</TableHead>
+                  <TableHead>Dispatched</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {escalations.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="p-6 text-center text-muted-foreground">
+                  <TableRow>
+                    <TableCell colSpan={6} className="text-center text-muted-foreground">
                       No fallback routing messages recorded yet.
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ) : (
                   escalations.map((msg) => {
                     const totalCost = msg.costs.reduce((sum, c) => sum + c.cost_paisa, 0);
 
                     return (
-                      <tr key={msg.id} className="hover:bg-muted/20">
-                        <td className="p-3 font-mono font-medium">
+                      <TableRow key={msg.id}>
+                        <TableCell className="font-mono font-medium">
                           {msg.recipient_phone || 'N/A'}
                           <div className="text-[10px] text-muted-foreground capitalize">
                             {msg.recipient_type}
                           </div>
-                        </td>
-                        <td className="p-3">
+                        </TableCell>
+                        <TableCell>
                           <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-muted uppercase">
                             {msg.message_class}
                           </span>
-                        </td>
-                        <td className="p-3">
+                        </TableCell>
+                        <TableCell>
                           <div className="flex items-center gap-1.5 flex-wrap">
                             {msg.attempts.map((att, aIdx) => (
                               <React.Fragment key={att.id}>
                                 <div
                                   className={`px-2 py-0.5 rounded text-[10px] border font-mono flex items-center gap-1 ${
                                     att.status === 'delivered'
-                                      ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 text-emerald-800 dark:text-emerald-300'
+                                      ? 'bg-success-muted border-success/30 text-success'
                                       : att.status === 'undelivered' || att.status === 'failed'
-                                      ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 text-rose-800 dark:text-rose-300'
+                                      ? 'bg-destructive-muted border-destructive/30 text-destructive'
                                       : att.status === 'timeout'
-                                      ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 text-amber-800 dark:text-amber-300'
+                                      ? 'bg-warning-muted border-warning/30 text-foreground'
                                       : att.status === 'skipped'
-                                      ? 'bg-zinc-100 dark:bg-zinc-800 border-zinc-300 text-zinc-600 line-through'
-                                      : 'bg-blue-50 dark:bg-blue-950/40 border-blue-300 text-blue-800'
+                                      ? 'bg-muted border-border text-muted-foreground line-through'
+                                      : 'bg-info-muted border-info/30 text-info'
                                   }`}
                                 >
                                   <span>#{att.attempt_number} {att.channel}: {att.status}</span>
@@ -455,40 +460,41 @@ export function FallbackChainsDesk({
                               </React.Fragment>
                             ))}
                           </div>
-                        </td>
-                        <td className="p-3">
+                        </TableCell>
+                        <TableCell>
                           <span
                             className={`px-2 py-0.5 rounded-full font-semibold text-[10px] ${
                               msg.final_status === 'delivered'
-                                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                                ? 'bg-success-muted text-success'
                                 : msg.final_status === 'exhausted'
-                                ? 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300'
+                                ? 'bg-primary-muted text-primary'
                                 : msg.final_status === 'failed'
-                                ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
-                                : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                                ? 'bg-destructive-muted text-destructive'
+                                : 'bg-warning-muted text-foreground'
                             }`}
                           >
                             {msg.final_status || msg.status}
                           </span>
-                        </td>
-                        <td className="p-3">
+                        </TableCell>
+                        <TableCell>
                           <div className="font-mono font-semibold flex items-center gap-1">
-                            <Coins className="w-3 h-3 text-amber-600" />
+                            <Coins className="w-3 h-3 text-warning" />
                             {totalCost} paisa ({(totalCost / 100).toFixed(2)} PKR)
                           </div>
                           <div className="text-[10px] text-muted-foreground">
                             {msg.costs.length} billable attempts
                           </div>
-                        </td>
-                        <td className="p-3 text-[11px] text-muted-foreground">
+                        </TableCell>
+                        <TableCell className="text-[11px] text-muted-foreground">
                           {formatTimePk(msg.created_at)}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     );
                   })
                 )}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
+            <LatestOnly shown={escalations.length} limit={ESCALATIONS_READ} what="escalated messages" className="mt-2" />
           </div>
         </div>
       )}
@@ -511,60 +517,60 @@ export function FallbackChainsDesk({
               onClick={() => setIsOptOutModalOpen(true)}
               className="text-xs"
             >
-              <Plus className="w-3 h-3 mr-1" /> Add Suppression
+              <Plus className="w-3 h-3 me-1" /> Add Suppression
             </Button>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left">
-              <thead className="bg-muted/30 text-muted-foreground font-semibold border-b border-border">
-                <tr>
-                  <th className="p-3">Recipient Identifier</th>
-                  <th className="p-3">Suppressed Channel</th>
-                  <th className="p-3">Reason / Source</th>
-                  <th className="p-3">Opted-Out Date</th>
-                  <th className="p-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
+            <Table className="text-xs">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Recipient Identifier</TableHead>
+                  <TableHead>Suppressed Channel</TableHead>
+                  <TableHead>Reason / Source</TableHead>
+                  <TableHead>Opted-Out Date</TableHead>
+                  <TableHead className="text-end">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {optOuts.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="p-6 text-center text-muted-foreground">
+                  <TableRow>
+                    <TableCell colSpan={5} className="text-center text-muted-foreground">
                       No active opt-out records found. All recipients receive notifications on all configured channels.
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ) : (
                   optOuts.map((o) => (
-                    <tr key={o.id} className="hover:bg-muted/20">
-                      <td className="p-3 font-mono font-medium">
+                    <TableRow key={o.id}>
+                      <TableCell className="font-mono font-medium">
                         {o.recipient_phone || o.recipient_email || 'N/A'}
-                      </td>
-                      <td className="p-3">
-                        <span className="px-2 py-0.5 rounded font-mono uppercase text-[10px] bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 font-bold">
+                      </TableCell>
+                      <TableCell>
+                        <span className="px-2 py-0.5 rounded font-mono uppercase text-[10px] bg-destructive-muted text-destructive font-bold">
                           {o.channel}
                         </span>
-                      </td>
-                      <td className="p-3 text-muted-foreground">
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
                         {o.reason || 'Requested by parent'}
-                      </td>
-                      <td className="p-3 text-muted-foreground font-mono">
+                      </TableCell>
+                      <TableCell className="text-muted-foreground font-mono">
                         {formatDatePk(o.opted_out_at)}
-                      </td>
-                      <td className="p-3 text-right">
+                      </TableCell>
+                      <TableCell className="text-end">
                         <Button
                           size="sm"
                           variant="ghost"
                           onClick={() => handleRemoveOptOut(o.id)}
-                          className="text-rose-600 hover:text-rose-700 h-6 px-2 text-xs"
+                          className="text-destructive hover:text-destructive h-6 px-2 text-xs"
                         >
-                          <Trash2 className="w-3 h-3 mr-1" /> Unblock
+                          <Trash2 className="w-3 h-3 me-1" /> Unblock
                         </Button>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))
                 )}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </div>
       )}
@@ -581,7 +587,7 @@ export function FallbackChainsDesk({
           </p>
 
           {simResult && (
-            <div className="mb-4 p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 rounded text-xs text-emerald-900 dark:text-emerald-200">
+            <div className="mb-4 p-3 bg-success-muted border border-success/30 rounded text-xs text-success">
               {simResult}
             </div>
           )}
@@ -589,7 +595,7 @@ export function FallbackChainsDesk({
           <form onSubmit={handleSimulateWebhook} className="space-y-4">
             <div>
               <label className="text-xs font-semibold block mb-1">Target Attempt ID *</label>
-              <input
+              <input aria-label="Target Attempt ID"
                 type="text"
                 required
                 placeholder="e.g. paste a message_attempt UUID"
@@ -602,12 +608,12 @@ export function FallbackChainsDesk({
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="text-xs font-semibold block mb-1">Receipt Status</label>
-                <select
+                <select aria-label="Receipt Status"
                   value={simStatus}
-                  onChange={(e) => setSimStatus(e.target.value as any)}
+                  onChange={(e) => setSimStatus(e.target.value as typeof simStatus)}
                   className="w-full text-xs border border-input rounded-md px-2.5 py-2 bg-background"
                 >
-                  <option value="undelivered">undelivered (Trigger Fallback)</option>
+                  <option value="undelivered">undelivered (tries the next channel)</option>
                   <option value="delivered">delivered (Mark Successful)</option>
                   <option value="failed">failed (Aggregator Error)</option>
                 </select>
@@ -615,7 +621,7 @@ export function FallbackChainsDesk({
 
               <div>
                 <label className="text-xs font-semibold block mb-1">Error Code</label>
-                <input
+                <input aria-label="Error Code"
                   type="text"
                   value={simErrorCode}
                   onChange={(e) => setSimErrorCode(e.target.value)}
@@ -625,7 +631,7 @@ export function FallbackChainsDesk({
             </div>
 
             <Button type="submit" disabled={isSimulating} className="w-full text-xs">
-              <Send className="w-3.5 h-3.5 mr-1" />
+              <Send className="w-3.5 h-3.5 me-1" />
               {isSimulating ? 'Applying Webhook...' : 'Dispatch Simulated Webhook Receipt'}
             </Button>
           </form>
@@ -636,19 +642,19 @@ export function FallbackChainsDesk({
       <Modal
         open={isChainModalOpen}
         onClose={() => setIsChainModalOpen(false)}
-        title="Configure Channel Fallback Chain"
+        title="Set the backup channels"
         description="Define the sequential retry path and delivery timeout windows for this message category."
       >
         <form onSubmit={handleSaveChain} className="space-y-4 pt-2">
           {chainError && (
-            <div className="p-2.5 rounded bg-rose-50 dark:bg-rose-950/40 border border-rose-200 text-xs text-rose-700">
+            <div className="p-2.5 rounded bg-destructive-muted border border-destructive/30 text-xs text-destructive">
               {chainError}
             </div>
           )}
 
           <div>
             <label className="text-xs font-semibold block mb-1">Message Class *</label>
-            <input
+            <input aria-label="Message Class"
               type="text"
               required
               placeholder="e.g. emergency, fee, attendance, general"
@@ -660,7 +666,7 @@ export function FallbackChainsDesk({
 
           <div>
             <label className="text-xs font-semibold block mb-1">
-              Select & Order Fallback Channels (Left to Right):
+              Choose the backup channels, in the order to try them (left to right):
             </label>
             <div className="flex gap-2 flex-wrap mb-2">
               {(['whatsapp', 'sms', 'email', 'push'] as CommChannel[]).map((ch) => {
@@ -695,7 +701,7 @@ export function FallbackChainsDesk({
               {chainChannels.map((ch) => (
                 <div key={ch} className="flex items-center gap-2 border border-border p-2 rounded bg-muted/20">
                   <span className="text-xs font-mono uppercase w-16">{ch}:</span>
-                  <input
+                  <input aria-label="Delivery Timeout Windows (Seconds)"
                     type="number"
                     min="1"
                     value={chainWaitSec[ch] || 600}
@@ -715,7 +721,7 @@ export function FallbackChainsDesk({
 
           <div>
             <label className="text-xs font-semibold block mb-1">Description / Notes</label>
-            <input
+            <input aria-label="Description / Notes"
               type="text"
               placeholder="e.g. Critical notification with fast SMS fallback"
               value={chainDesc}
@@ -729,7 +735,7 @@ export function FallbackChainsDesk({
               Cancel
             </Button>
             <Button type="submit" disabled={isSavingChain}>
-              {isSavingChain ? 'Saving...' : 'Save Fallback Chain'}
+              {isSavingChain ? 'Saving...' : 'Save backup channels'}
             </Button>
           </div>
         </form>
@@ -744,14 +750,14 @@ export function FallbackChainsDesk({
       >
         <form onSubmit={handleSaveOptOut} className="space-y-4 pt-2">
           {optOutError && (
-            <div className="p-2.5 rounded bg-rose-50 dark:bg-rose-950/40 border border-rose-200 text-xs text-rose-700">
+            <div className="p-2.5 rounded bg-destructive-muted border border-destructive/30 text-xs text-destructive">
               {optOutError}
             </div>
           )}
 
           <div>
             <label className="text-xs font-semibold block mb-1">Recipient Mobile Number *</label>
-            <input
+            <input aria-label="Recipient Mobile Number"
               type="text"
               required
               placeholder="+923001234567"
@@ -763,7 +769,7 @@ export function FallbackChainsDesk({
 
           <div>
             <label className="text-xs font-semibold block mb-1">Channel to Suppress *</label>
-            <select
+            <select aria-label="Channel to Suppress"
               value={optOutChannel}
               onChange={(e) => setOptOutChannel(e.target.value as CommChannel)}
               className="w-full text-xs border border-input rounded-md px-2.5 py-2 bg-background"
@@ -777,7 +783,7 @@ export function FallbackChainsDesk({
 
           <div>
             <label className="text-xs font-semibold block mb-1">Reason / Source</label>
-            <input
+            <input aria-label="Reason / Source"
               type="text"
               value={optOutReason}
               onChange={(e) => setOptOutReason(e.target.value)}

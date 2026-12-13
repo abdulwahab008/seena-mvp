@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition, type ReactNode } from 'react';
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { useRouter } from 'next/navigation';
 import { useFieldArray, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -19,7 +19,7 @@ import {
   stageSubjectsSchema,
   type StageNameInput,
   type StageSubjectsInput,
-} from '@/lib/validation';
+} from '@/lib/validation/academic-setup';
 import { useConfirm } from '@/components/use-confirm';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -128,7 +128,7 @@ function StageSubjectsForm({ stage, subjects }: { stage: Stage; subjects: Subjec
           {fields.map((f, i) => (
             <li
               key={f.id}
-              className="flex items-center gap-1 rounded-md border bg-background py-1 pl-2 pr-1 text-sm"
+              className="flex items-center gap-1 rounded-md border bg-background py-1 ps-2 pe-1 text-sm"
             >
               <span>{nameOf(f.subjectId)}</span>
               <Input
@@ -347,7 +347,7 @@ export function StagesPanel({
     >
       <summary className="cursor-pointer select-none px-4 py-3">
         <span className="font-medium">Quick fill: same subjects for several classes</span>
-        <span className="ml-2 text-sm text-muted-foreground">
+        <span className="ms-2 text-sm text-muted-foreground">
           {stages.length ? `${stages.length} ${stages.length === 1 ? 'stage' : 'stages'}` : 'Optional'}
         </span>
       </summary>

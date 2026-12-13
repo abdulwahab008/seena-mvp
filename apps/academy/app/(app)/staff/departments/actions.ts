@@ -1,8 +1,10 @@
 'use server';
 
+import { jsonFields, text } from '@/lib/json-result';
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
+import { withFieldErrors } from '@/lib/field-errors';
 
 const DepartmentSchema = z.object({
   id: z.string().uuid().optional().or(z.literal('')),
@@ -33,11 +35,11 @@ export async function upsertDepartmentAction(formData: FormData): Promise<{
   });
 
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? 'Invalid department input.' };
+    return { error: parsed.error.issues[0]?.message ?? 'Invalid department input.', ...withFieldErrors(parsed.error) };
   }
 
   const supabase = await supabaseServer();
-  const { data, error } = await (supabase.rpc as any)('upsert_department', {
+  const { data, error } = await supabase.rpc('upsert_department', {
     p_code: parsed.data.code.toUpperCase(),
     p_name_en: parsed.data.nameEn.trim(),
     p_name_ur: parsed.data.nameUr?.trim() || null,
@@ -56,14 +58,17 @@ export async function upsertDepartmentAction(formData: FormData): Promise<{
   revalidatePath('/staff/departments');
   revalidatePath('/staff');
   revalidatePath('/staff/directory');
-  return { error: null, data: data as any };
+  // upsert_department answers { id, code, name_en, name_ur }.
+  const saved = jsonFields(data);
+  const id = text(saved.id);
+  return { error: null, data: id ? { id, code: text(saved.code) ?? parsed.data.code, name_en: text(saved.name_en) ?? '', name_ur: text(saved.name_ur) ?? null } : undefined };
 }
 
 export async function deleteDepartmentAction(departmentId: string): Promise<{ error: string | null }> {
   if (!departmentId) return { error: 'Department ID is required.' };
 
   const supabase = await supabaseServer();
-  const { error } = await (supabase.rpc as any)('delete_department', {
+  const { error } = await supabase.rpc('delete_department', {
     p_id: departmentId,
   });
 
@@ -90,7 +95,7 @@ export async function assignStaffDepartmentAction(
   if (!staffId) return { error: 'Staff ID is required.' };
 
   const supabase = await supabaseServer();
-  const { error } = await (supabase.rpc as any)('assign_staff_department', {
+  const { error } = await supabase.rpc('assign_staff_department', {
     p_staff_id: staffId,
     p_department_id: departmentId || null,
   });

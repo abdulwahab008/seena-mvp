@@ -1,13 +1,13 @@
 'use client';
 
 import { useRef, useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { uploadBrandingAsset, setTenantTheme } from './actions';
-import { BRANDING_ASSET_TYPES, BRANDING_MIN_WIDTH_PX } from '@/lib/validation';
+import { BRANDING_ASSET_TYPES, BRANDING_MIN_WIDTH_PX } from '@/lib/validation/school';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { FieldErrorsScope, useFieldErrors } from '@/components/ui/field-errors';
 
 type AssetType = (typeof BRANDING_ASSET_TYPES)[number];
 export type AssetRow = { id: string; assetType: string; campusId: string | null; version: number; widthPx: number; heightPx: number; url: string | null };
@@ -37,7 +37,6 @@ function measureImage(file: File): Promise<{ width: number; height: number }> {
 }
 
 function Slot({ type, asset, campusId }: { type: AssetType; asset: AssetRow | undefined; campusId: string | null }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -59,7 +58,6 @@ function Slot({ type, asset, campusId }: { type: AssetType; asset: AssetRow | un
       if (inputRef.current) inputRef.current.value = '';
       if (r.error) return void toast.error(r.error);
       toast.success('Picture uploaded.');
-      router.refresh();
     });
 
   return (
@@ -81,7 +79,7 @@ function Slot({ type, asset, campusId }: { type: AssetType; asset: AssetRow | un
           {asset.widthPx}×{asset.heightPx}px · version {asset.version}
         </p>
       )}
-      <input
+      <input aria-label="Image file"
         ref={inputRef}
         type="file"
         accept="image/jpeg,image/png"
@@ -132,6 +130,8 @@ export function ThemeForm({ primaryHex, secondaryHex }: { primaryHex: string | n
   const [pending, startTransition] = useTransition();
   const [primary, setPrimary] = useState(primaryHex ?? '');
   const [secondary, setSecondary] = useState(secondaryHex ?? '');
+  // Each colour's problem goes under it (audit UX-08); the database's refusals stay in the toast.
+  const fields = useFieldErrors();
 
   const onSubmit = () => {
     const fd = new FormData();
@@ -139,24 +139,28 @@ export function ThemeForm({ primaryHex, secondaryHex }: { primaryHex: string | n
     fd.set('secondaryHex', secondary);
     startTransition(async () => {
       const result = await setTenantTheme({ error: null }, fd);
-      if (result.error) toast.error(result.error);
-      else toast.success('Colours saved.');
+      if (result.error) {
+        const rest = fields.take(result);
+        if (rest) toast.error(rest);
+      } else toast.success('Colours saved.');
     });
   };
 
   return (
-    <div className="flex flex-wrap items-end gap-2" data-testid="tenant-theme-form">
-      <div className="space-y-1">
-        <Label htmlFor="theme-primary">Main colour</Label>
-        <Input id="theme-primary" placeholder="#112233" className="h-9 w-28" value={primary} onChange={(e) => setPrimary(e.target.value)} />
+    <FieldErrorsScope fields={fields}>
+      <div className="flex flex-wrap items-end gap-2" data-testid="tenant-theme-form">
+        <div className="space-y-1">
+          <Label htmlFor="theme-primary">Main colour</Label>
+          <Input id="theme-primary" name="primaryHex" placeholder="#112233" className="h-9 w-28" value={primary} onChange={(e) => setPrimary(e.target.value)} />
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="theme-secondary">Second colour</Label>
+          <Input id="theme-secondary" name="secondaryHex" placeholder="#445566" className="h-9 w-28" value={secondary} onChange={(e) => setSecondary(e.target.value)} />
+        </div>
+        <Button type="button" size="sm" disabled={pending} onClick={onSubmit} data-testid="theme-save">
+          Save colours
+        </Button>
       </div>
-      <div className="space-y-1">
-        <Label htmlFor="theme-secondary">Second colour</Label>
-        <Input id="theme-secondary" placeholder="#445566" className="h-9 w-28" value={secondary} onChange={(e) => setSecondary(e.target.value)} />
-      </div>
-      <Button type="button" size="sm" disabled={pending} onClick={onSubmit} data-testid="theme-save">
-        Save colours
-      </Button>
-    </div>
+    </FieldErrorsScope>
   );
 }

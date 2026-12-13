@@ -3,7 +3,8 @@
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { examSubjectError } from '@/lib/exams/errors';
-import { examSubjectIdSchema, upsertExamSubjectSchema } from '@/lib/validation';
+import { examSubjectIdSchema, upsertExamSubjectSchema } from '@/lib/validation/exams';
+import { withFieldErrors } from '@/lib/field-errors';
 
 /**
  * FR-I02. exam_subject and exam_subject_component have SELECT policies and
@@ -29,7 +30,7 @@ export async function upsertExamSubject(_prev: ExamSubjectState, formData: FormD
     classSubjectId: formData.get('classSubjectId'),
     components,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('upsert_exam_subject', {
@@ -41,7 +42,7 @@ export async function upsertExamSubject(_prev: ExamSubjectState, formData: FormD
       pass_marks: c.passMarks,
     })),
   });
-  if (error) return { error: examSubjectError(error.message) };
+  if (error) return { error: examSubjectError(error.message, error.details) };
 
   revalidatePath(PATH);
   return { error: null };
@@ -53,7 +54,7 @@ export async function deleteExamSubject(formData: FormData): Promise<ExamSubject
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('delete_exam_subject', { p_exam_subject_id: parsed.data.examSubjectId });
-  if (error) return { error: examSubjectError(error.message) };
+  if (error) return { error: examSubjectError(error.message, error.details) };
 
   revalidatePath(PATH);
   return { error: null };

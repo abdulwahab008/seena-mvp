@@ -1,11 +1,12 @@
 'use server';
 
-import { searchStaffSchema } from '@/lib/validation';
+import { searchStaffSchema } from '@/lib/validation/staff';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { withLoginRoles } from '@/lib/staff-directory';
-import { STAFF_ROLES } from '@/lib/staff-roles';
+import { ROLE_REFUSED, STAFF_ROLES, isRoleRefusal } from '@/lib/staff-roles';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type StaffDirectoryRow = {
   staff_id: string;
@@ -35,7 +36,7 @@ export async function searchStaffDirectory(_prev: SearchStaffState, formData: Fo
     q: formData.get('q') || undefined,
     includeFormer: formData.get('includeFormer') === 'on',
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', results: null };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error), results: null };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('search_staff', {
@@ -55,7 +56,7 @@ const bulkSchema = z.object({ staffIds: z.array(z.string().uuid()).min(1, 'Selec
 /** Puts every selected staff member in one department (or none), each through assign_staff_department(). */
 export async function assignDepartmentToStaff(input: unknown): Promise<{ error: string | null; done?: number }> {
   const p = bulkSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the selection.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the selection.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   let done = 0;
   for (const staffId of p.data.staffIds) {
@@ -79,7 +80,7 @@ const roleSchema = z.object({ staffIds: z.array(z.string().uuid()).min(1, 'Selec
  */
 export async function setRoleForStaff(input: unknown): Promise<{ error: string | null; done?: number; skipped?: number }> {
   const p = roleSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the selection.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the selection.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   let done = 0;
   let skipped = 0;
@@ -89,7 +90,7 @@ export async function setRoleForStaff(input: unknown): Promise<{ error: string |
     else if (error.message.includes('STAFF_NOT_FOUND')) skipped++;
     else {
       revalidatePath('/staff/directory');
-      return { error: error.message.includes('FORBIDDEN') ? 'Only HR, the principal or the owner can set roles.' : `Saved ${done}; the rest could not be changed. Try again.`, done, skipped };
+      return { error: isRoleRefusal(error) ? ROLE_REFUSED : error.message.includes('FORBIDDEN') ? 'Only HR, the principal or the owner can set roles.' : `Saved ${done}; the rest could not be changed. Try again.`, done, skipped };
     }
   }
   revalidatePath('/staff/directory');

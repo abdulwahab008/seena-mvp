@@ -1,41 +1,66 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { allRows, allRowsFor } from '@/lib/supabase/all-rows';
 import { libraryViewer } from '@/lib/library-session';
 import { formatPkrCompact } from '@/lib/format-money';
 import { PageHeader } from '@/components/ui/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { FineActions } from './fine-actions';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref } from '@/lib/list-controls';
+import { readPage } from '@/lib/supabase/read-page';
+
+export const metadata = { title: 'Library fines' };
 
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 
-export default async function LibraryFinesPage() {
+export default async function LibraryFinesPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const sp = await searchParams;
   const { supabase, role } = await libraryViewer();
   const canSettle = role !== null && ['accountant', 'principal', 'owner', 'super_admin'].includes(role);
 
-  const [{ data: outstanding }, { data: fines }] = await Promise.all([
-    supabase.from('v_borrower_outstanding_fine').select('borrower_id, outstanding_paisa, loans_with_fines, block_threshold, is_blocked').order('outstanding_paisa', { ascending: false }),
-    supabase
-      .from('library_fine')
-      .select('loan_id, amount, status, accrual_date, loan:loan_id(due_on, returned_at, copy:copy_id(title:title_id(title)))')
-      .order('accrual_date', { ascending: false })
-      .limit(1000),
+  const [{ data: outstanding }, { rows: loans, window }] = await Promise.all([
+    // Everyone who owes, in full: this is the list fines are collected from.
+    allRows((from, to) =>
+      supabase
+        .from('v_borrower_outstanding_fine')
+        .select('borrower_id, outstanding_paisa, loans_with_fines, block_threshold, is_blocked')
+        .order('outstanding_paisa', { ascending: false })
+        .order('campus_id')
+        .order('borrower_id')
+        .range(from, to),
+    ),
+    // The register by loan: one page of the loans that were ever fined, latest due date first, each
+    // with every one of its fine rows (one per late day, capped per loan).
+    readPage(
+      (from, to) =>
+        supabase
+          .from('library_loan')
+          .select('id, due_on, copy:copy_id(title:title_id(title)), fines:library_fine!inner(amount, status)', { count: 'exact' })
+          .order('due_on', { ascending: false })
+          .order('id')
+          .range(from, to),
+      sp.page,
+    ),
   ]);
 
   const ids = (outstanding ?? []).map((o) => o.borrower_id!);
   const [{ data: students }, { data: staff }] = await Promise.all([
-    ids.length ? supabase.from('student').select('id, name_en, gr_number').in('id', ids) : Promise.resolve({ data: [] as { id: string; name_en: string; gr_number: string }[] }),
-    ids.length ? supabase.from('app_user').select('user_id, full_name').in('user_id', ids) : Promise.resolve({ data: [] as { user_id: string; full_name: string }[] }),
+    allRowsFor(ids, (batch, from, to) => supabase.from('student').select('id, name_en, gr_number').in('id', batch).order('id').range(from, to)),
+    allRowsFor(ids, (batch, from, to) => supabase.from('app_user').select('user_id, full_name').in('user_id', batch).order('user_id').range(from, to)),
   ]);
   const names = new Map<string, string>([...(students ?? []).map((s) => [s.id, `${s.name_en} (GR ${s.gr_number})`] as const), ...(staff ?? []).map((s) => [s.user_id, s.full_name] as const)]);
 
   const perLoan = new Map<string, { title: string; dueOn: string; total: number; outstanding: number; days: number }>();
-  for (const f of fines ?? []) {
-    const loan = one(f.loan);
-    const title = loan ? one(one(loan.copy)?.title ?? null)?.title : '';
-    const cur = perLoan.get(f.loan_id) ?? { title: title ?? '', dueOn: loan?.due_on ?? '', total: 0, outstanding: 0, days: 0 };
-    cur.total += f.amount;
-    cur.days += 1;
-    if (f.status === 'outstanding') cur.outstanding += f.amount;
-    perLoan.set(f.loan_id, cur);
+  for (const loan of loans) {
+    const fines = loan.fines ?? [];
+    perLoan.set(loan.id, {
+      title: one(one(loan.copy)?.title ?? null)?.title ?? '',
+      dueOn: loan.due_on,
+      total: fines.reduce((t, f) => t + f.amount, 0),
+      outstanding: fines.reduce((t, f) => t + (f.status === 'outstanding' ? f.amount : 0), 0),
+      days: fines.length,
+    });
   }
 
   return (
@@ -49,41 +74,41 @@ export default async function LibraryFinesPage() {
           <CardTitle className="text-base">Unpaid fines by borrower</CardTitle>
         </CardHeader>
         <CardContent className="overflow-x-auto">
-          <table className="w-full text-left text-sm" data-testid="fine-table">
-            <thead className="text-muted-foreground">
-              <tr>
-                <th className="py-1 pr-3">Borrower</th>
-                <th className="pr-3">Outstanding</th>
-                <th className="pr-3">Loans</th>
-                <th className="pr-3">Block at</th>
-                <th className="pr-3">Status</th>
-                {canSettle && <th />}
-              </tr>
-            </thead>
-            <tbody>
+          <Table data-testid="fine-table">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Borrower</TableHead>
+                <TableHead>Outstanding</TableHead>
+                <TableHead>Loans</TableHead>
+                <TableHead>Block at</TableHead>
+                <TableHead>Status</TableHead>
+                {canSettle && <TableHead />}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {(outstanding ?? []).map((o) => (
-                <tr key={o.borrower_id!} className="border-t" data-testid="fine-row">
-                  <td className="py-1 pr-3">{names.get(o.borrower_id!) ?? 'You / your child'}</td>
-                  <td className="pr-3 font-medium">{formatPkrCompact(o.outstanding_paisa ?? 0)}</td>
-                  <td className="pr-3">{o.loans_with_fines}</td>
-                  <td className="pr-3">{o.block_threshold != null ? formatPkrCompact(o.block_threshold) : 'Never'}</td>
-                  <td className="pr-3">{o.is_blocked ? <Badge variant="destructive">Blocked</Badge> : <Badge variant="outline">Can borrow</Badge>}</td>
+                <TableRow key={o.borrower_id!} data-testid="fine-row">
+                  <TableCell>{names.get(o.borrower_id!) ?? 'You / your child'}</TableCell>
+                  <TableCell className="font-medium">{formatPkrCompact(o.outstanding_paisa ?? 0)}</TableCell>
+                  <TableCell>{o.loans_with_fines}</TableCell>
+                  <TableCell>{o.block_threshold != null ? formatPkrCompact(o.block_threshold) : 'Never'}</TableCell>
+                  <TableCell>{o.is_blocked ? <Badge variant="destructive">Blocked</Badge> : <Badge variant="outline">Can borrow</Badge>}</TableCell>
                   {canSettle && (
-                    <td>
+                    <TableCell>
                       <FineActions borrowerId={o.borrower_id!} name={names.get(o.borrower_id!) ?? 'borrower'} />
-                    </td>
+                    </TableCell>
                   )}
-                </tr>
+                </TableRow>
               ))}
               {(outstanding ?? []).length === 0 && (
-                <tr>
-                  <td colSpan={6} className="py-3 text-muted-foreground">
+                <TableRow>
+                  <TableCell colSpan={6} className="py-3 text-muted-foreground">
                     No unpaid library fines.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
       <Card>
@@ -91,28 +116,31 @@ export default async function LibraryFinesPage() {
           <CardTitle className="text-base">Fine register by loan</CardTitle>
         </CardHeader>
         <CardContent className="overflow-x-auto">
-          <table className="w-full text-left text-sm" data-testid="loan-fine-table">
-            <thead className="text-muted-foreground">
-              <tr>
-                <th className="py-1 pr-3">Title</th>
-                <th className="pr-3">Due</th>
-                <th className="pr-3">Days fined</th>
-                <th className="pr-3">Total fine</th>
-                <th className="pr-3">Still unpaid</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table data-testid="loan-fine-table">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Title</TableHead>
+                <TableHead>Due</TableHead>
+                <TableHead>Days fined</TableHead>
+                <TableHead>Total fine</TableHead>
+                <TableHead>Still unpaid</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {[...perLoan.entries()].map(([loanId, l]) => (
-                <tr key={loanId} className="border-t">
-                  <td className="py-1 pr-3">{l.title}</td>
-                  <td className="pr-3">{l.dueOn}</td>
-                  <td className="pr-3">{l.days}</td>
-                  <td className="pr-3">{formatPkrCompact(l.total)}</td>
-                  <td className="pr-3">{formatPkrCompact(l.outstanding)}</td>
-                </tr>
+                <TableRow key={loanId}>
+                  <TableCell>{l.title}</TableCell>
+                  <TableCell>{l.dueOn}</TableCell>
+                  <TableCell>{l.days}</TableCell>
+                  <TableCell>{formatPkrCompact(l.total)}</TableCell>
+                  <TableCell>{formatPkrCompact(l.outstanding)}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
+          <div className="mt-3">
+            <Pager window={window} what="fined loans, latest due date first" hrefFor={(p) => listHref('/library/fines', sp, { page: p > 1 ? String(p) : undefined })} />
+          </div>
         </CardContent>
       </Card>
     </div>

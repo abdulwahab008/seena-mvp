@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-J13: a cumulative transcript across sessions and campuses.
@@ -8,7 +9,6 @@ import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 //   AC4  issuing prints the serial, officer and date, and a register row exists.
 
 test('a Principal reviews the history across campuses and issues a transcript', async ({ page }) => {
-  test.setTimeout(150000);
   const { db, email, tenant, campusId, challans } = await seedFeesTenant(1, 'trans-e2e');
   const { data: enrolment } = await db.from('enrolment').select('id, student_id, class_level_id').eq('id', challans[0]!.enrolment_id).single();
   const { data: student } = await db.from('student').select('name_en, gr_number').eq('id', enrolment!.student_id).single();
@@ -39,7 +39,7 @@ test('a Principal reviews the history across campuses and issues a transcript', 
   void campusId;
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -59,7 +59,7 @@ test('a Principal reviews the history across campuses and issues a transcript', 
 
   await page.getByTestId('transcript-purpose').selectOption('College admission');
   await page.getByTestId('issue-transcript').click();
-  await expect(page.getByTestId('issued-notice')).toBeVisible({ timeout: 60000 });
+  await expect(page.getByTestId('issued-notice')).toBeVisible({ timeout: 30_000 });
   const serial = (await page.getByTestId('issued-serial').textContent())!;
   expect(serial).toMatch(/^TRN-\d{4}-000001$/);
 

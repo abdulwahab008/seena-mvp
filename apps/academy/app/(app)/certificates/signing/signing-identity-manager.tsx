@@ -3,13 +3,14 @@
 import { useRef, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { createSigningIdentity, retireSigningIdentity } from './actions';
-import { SEAL_REQUIRED_DPI, SIGNING_IDENTITY_MIN_WIDTH_PX } from '@/lib/validation';
+import { SEAL_REQUIRED_DPI, SIGNING_IDENTITY_MIN_WIDTH_PX } from '@/lib/validation/certificates';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/date-picker';
+import { Field, FieldErrorsForm, useFieldErrors } from '@/components/ui/field-errors';
 
 export type CampusOption = { id: string; name: string; code: string };
 
@@ -51,11 +52,14 @@ function IdentityForm({ campuses }: { campuses: CampusOption[] }) {
   const [pending, startTransition] = useTransition();
   const [campusId, setCampusId] = useState<string>(campuses[0]?.id ?? '');
   const formRef = useRef<HTMLFormElement | null>(null);
+  // Each problem goes under its own field (audit UX-08); the size checks and the database's refusals stay in the toast.
+  const fields = useFieldErrors();
 
   const onSubmit = (formData: FormData) => {
     const signature = formData.get('signature');
     if (!(signature instanceof File) || signature.size === 0) {
-      toast.error('Choose a signature image.');
+      const rest = fields.take({ error: 'Choose a signature image.', fieldErrors: { signature: 'Choose a signature image.' } });
+      if (rest) toast.error(rest);
       return;
     }
     const stampEntry = formData.get('stamp');
@@ -78,21 +82,24 @@ function IdentityForm({ campuses }: { campuses: CampusOption[] }) {
 
       formData.set('campusId', campusId);
       const result = await createSigningIdentity({ error: null }, formData);
-      if (result.error) toast.error(result.error);
-      else {
+      if (result.error) {
+        const rest = fields.take(result);
+        if (rest) toast.error(rest);
+      } else {
         toast.success(`${result.holderName} now signs certificates at this campus.`);
         formRef.current?.reset();
+        fields.reset();
       }
     });
   };
 
   return (
-    <form ref={formRef} action={onSubmit} className="space-y-3" data-testid="signing-identity-form">
+    <FieldErrorsForm fields={fields} ref={formRef} action={onSubmit} className="space-y-3" data-testid="signing-identity-form">
       <div className="flex flex-wrap items-end gap-2">
         <div className="space-y-1">
           <Label>Campus</Label>
-          <Select value={campusId} onValueChange={setCampusId}>
-            <SelectTrigger className="h-9 w-48" data-testid="signing-campus-trigger">
+          <Select name="campusId" value={campusId} onValueChange={setCampusId}>
+            <SelectTrigger aria-label="Campus" className="h-9 w-48" data-testid="signing-campus-trigger">
               <SelectValue placeholder="Choose a campus" />
             </SelectTrigger>
             <SelectContent>
@@ -121,25 +128,29 @@ function IdentityForm({ campuses }: { campuses: CampusOption[] }) {
       <div className="flex flex-wrap items-end gap-4">
         <div className="flex flex-col gap-1">
           <Label htmlFor="signing-signature-file">Signature image</Label>
-          <input
-            id="signing-signature-file"
-            name="signature"
-            type="file"
-            accept="image/jpeg,image/png"
-            className="text-xs"
-            data-testid="signing-signature-input"
-          />
+          <Field>
+            <input
+              id="signing-signature-file"
+              name="signature"
+              type="file"
+              accept="image/jpeg,image/png"
+              className="text-xs"
+              data-testid="signing-signature-input"
+            />
+          </Field>
         </div>
         <div className="flex flex-col gap-1">
           <Label htmlFor="signing-stamp-file">School stamp (optional)</Label>
-          <input
-            id="signing-stamp-file"
-            name="stamp"
-            type="file"
-            accept="image/jpeg,image/png"
-            className="text-xs"
-            data-testid="signing-stamp-input"
-          />
+          <Field>
+            <input
+              id="signing-stamp-file"
+              name="stamp"
+              type="file"
+              accept="image/jpeg,image/png"
+              className="text-xs"
+              data-testid="signing-stamp-input"
+            />
+          </Field>
         </div>
         <Button type="submit" size="sm" disabled={pending || !campusId} data-testid="signing-submit">
           {pending ? 'Saving…' : 'Set signing identity'}
@@ -151,7 +162,7 @@ function IdentityForm({ campuses }: { campuses: CampusOption[] }) {
         {SIGNING_IDENTITY_MIN_WIDTH_PX.stamp}px. Setting a new signatory closes the previous one — certificates already issued keep
         the signature they were issued with.
       </p>
-    </form>
+    </FieldErrorsForm>
   );
 }
 
@@ -200,11 +211,11 @@ export function SigningIdentityManager({ campuses, identities }: { campuses: Cam
                   <p className="font-medium">
                     {i.holderName} · {i.designation}
                     {i.validTo ? (
-                      <span className="ml-2 text-xs text-muted-foreground" data-testid={`signing-identity-closed-${i.id}`}>
+                      <span className="ms-2 text-xs text-muted-foreground" data-testid={`signing-identity-closed-${i.id}`}>
                         closed {i.validTo}
                       </span>
                     ) : (
-                      <span className="ml-2 text-xs text-green-700" data-testid={`signing-identity-current-${i.id}`}>
+                      <span className="ms-2 text-xs text-success" data-testid={`signing-identity-current-${i.id}`}>
                         current
                       </span>
                     )}

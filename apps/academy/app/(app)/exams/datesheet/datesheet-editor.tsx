@@ -14,7 +14,7 @@ import {
   type DatesheetSlotInput,
   type ExamHallInput,
   type ExamSettingsInput,
-} from '@/lib/validation';
+} from '@/lib/validation/exams';
 import { createDatesheet, deleteSlot, publishDatesheet, reopenDatesheet, saveExamSettings, saveHall, saveSlot, type SlotWarning } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -29,7 +29,7 @@ export function WarningList({ warnings }: { warnings: SlotWarning[] }) {
   return (
     <ul className="space-y-1" data-testid="slot-warnings">
       {warnings.map((w, i) => (
-        <li key={`${w.code}-${i}`} className={w.severity === 'warning' ? 'text-xs text-amber-700 dark:text-amber-400' : 'text-xs text-muted-foreground'} data-warning-code={w.code}>
+        <li key={`${w.code}-${i}`} className={w.severity === 'warning' ? 'text-xs text-warning ' : 'text-xs text-muted-foreground'} data-warning-code={w.code}>
           {w.severity === 'warning' ? 'Warning: ' : 'Note: '}
           {w.message}
         </li>

@@ -48,7 +48,8 @@ select gen_random_uuid() as stu_e \gset
 insert into auth.users (id, phone, phone_confirmed_at, encrypted_password, aud, role) values (:'par_a', '923006660001', now(), 'x', 'authenticated', 'authenticated');
 insert into auth.users (id, email, aud, role, encrypted_password) values (:'stu_e', 'e@libres.test', 'authenticated', 'authenticated', 'x');
 update public.guardian set auth_user_id = :'par_a' where id = :'ga'::uuid;
-insert into public.student_portal_account (tenant_id, campus_id, student_id, user_id) values (:'tenant_id', :'campus_id', :'ke', :'stu_e');
+-- must_change_password false: a student still on the first password reads nothing (audit step 2.23)
+insert into public.student_portal_account (tenant_id, campus_id, student_id, user_id, must_change_password) values (:'tenant_id', :'campus_id', :'ke', :'stu_e', false);
 insert into public.library_title (tenant_id, title) values (:'tenant_id', 'Physics X') returning id as tx \gset
 insert into public.library_title (tenant_id, title) values (:'tenant_id', 'Maths Z') returning id as tz \gset
 insert into public.library_title (tenant_id, title) values (:'tenant_id', 'Spare Y') returning id as ty \gset
@@ -85,9 +86,11 @@ select is(:'ret'::jsonb ->> 'copy_status', 'reserved_hold', 'a returned copy wit
 select is((select status::text from public.library_reservation where id = (:'resa'::jsonb ->> 'reservation_id')::uuid), 'held', 'A''s reservation is held');
 select ok((select hold_expires_at between now() + interval '47 hours 55 minutes' and now() + interval '48 hours 5 minutes' from public.library_reservation where id = (:'resa'::jsonb ->> 'reservation_id')::uuid), 'the hold expires 48 hours later');
 select is((select status::text from public.library_reservation where id = (:'resb'::jsonb ->> 'reservation_id')::uuid), 'waiting', 'B keeps waiting');
+-- The outbox is read by the people who run communication, not by the librarian (audit fix COMM-02),
+-- so the queued message is checked from outside the librarian's session.
+reset role;
 select is((select count(*) from public.message where idempotency_key = 'library_hold:' || (:'resa'::jsonb ->> 'reservation_id')), 1::bigint, 'A is notified through the SMS outbox');
 select is((select recipient_phone from public.message where idempotency_key = 'library_hold:' || (:'resa'::jsonb ->> 'reservation_id')), '+923006660001', 'to the guardian''s phone');
-reset role;
 select is((select count(*) from public.user_notification where user_id = :'par_a'::uuid and kind = 'library_hold'), 1::bigint, 'and in the parent''s portal');
 set local role authenticated;
 select set_config('request.jwt.claims', json_build_object('sub', :'lib_uid', 'tenant_id', :'tenant_id', 'app_role', 'librarian', 'campus_ids', json_build_array(:'campus_id'))::text, true);

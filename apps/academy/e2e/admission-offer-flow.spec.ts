@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -55,7 +56,7 @@ test('an owner takes an enquiry through application, offer, and acceptance', asy
   const { email, password } = await seedOwnerWithSeatedClass();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -64,7 +65,7 @@ test('an owner takes an enquiry through application, offer, and acceptance', asy
   // Capture the enquiry (FR-B01). Campus/session/source all default to the
   // tenant's only campus/session and 'walk_in' — only class is required.
   await page.goto('/admissions/enquiries');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('enquiry-class-trigger').click();
   await page.getByRole('option', { name: 'Class 1', exact: true }).click();
   await page.getByLabel("Child's name").fill('Offer Flow Child');
@@ -83,7 +84,7 @@ test('an owner takes an enquiry through application, offer, and acceptance', asy
 
   // Issue an offer against the live (offer-aware, FR-B06) seat count (FR-B15).
   await page.goto('/admissions/applications');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   const appCard = page.locator('[data-testid^="application-row-"]').filter({ hasText: 'Offer Flow Child' });
   await expect(appCard).toBeVisible();
   await expect(appCard).toContainText('1 seat(s) left');
@@ -94,7 +95,10 @@ test('an owner takes an enquiry through application, offer, and acceptance', asy
 
   // The parents ask for a few more days: the principal extends the offer.
   await appCard.getByRole('button', { name: 'Extend' }).click();
-  await appCard.getByLabel('New expiry date').fill('2099-01-15');
+  // An offer can be moved at most 180 days ahead, so the new date is the 15th of next month.
+  const now = new Date();
+  const next15 = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 15)).toISOString().slice(0, 10);
+  await appCard.getByLabel('New expiry date').fill(next15);
   await appCard.getByLabel('Reason for extension').fill('Father abroad until next week');
   await appCard.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Offer extended.')).toBeVisible();

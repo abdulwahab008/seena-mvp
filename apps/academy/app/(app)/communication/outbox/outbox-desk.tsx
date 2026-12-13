@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -19,10 +20,13 @@ import {
   OutboxMessageRow,
   OutboxStats,
   createOutboundMessage,
-  processOutboxBatch,
+  sendQueuedMessagesNow,
   resolveUnknownOutboxAttempt,
 } from '../actions';
 import { formatDatePk, formatTimePk } from '@/lib/dates';
+import { outboxNote } from '@/lib/comm/outbox-note';
+import { toast } from 'sonner';
+import { DEFAULT_SENDER_MASK } from '@/lib/brand';
 
 type Campus = { id: string; code: string; name: string };
 
@@ -60,6 +64,7 @@ export function OutboxDesk({
 
   // Batch Processing
   const [isDispatching, setIsDispatching] = React.useState<boolean>(false);
+  const [dispatchNote, setDispatchNote] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     setMessages(initialMessages);
@@ -116,7 +121,7 @@ export function OutboxDesk({
             recipient_phone: composePhone,
             recipient_email: null,
             channel: composeChannel,
-            sender_id: 'SEENA',
+            sender_id: DEFAULT_SENDER_MASK,
             subject: null,
             body: composeBody,
             status: 'queued',
@@ -135,19 +140,28 @@ export function OutboxDesk({
       setComposeBody('');
       router.refresh();
     } else {
-      alert(`Error creating message: ${res.error}`);
+      toast.error(`The message was not created: ${res.error}`);
     }
   };
 
   const handleDispatchBatch = async () => {
     setIsDispatching(true);
-    const workerId = crypto.randomUUID();
-    const res = await processOutboxBatch(workerId, 25);
+    setDispatchNote(null);
+    const res = await sendQueuedMessagesNow();
     setIsDispatching(false);
-    if (res.success) {
+    if (res.success && res.summary) {
+      const s = res.summary;
+      const parts = [`${s.sent} sent`];
+      if (s.retrying) parts.push(`${s.retrying} will be retried`);
+      if (s.fellBack) parts.push(`${s.fellBack} moved to a backup channel`);
+      if (s.failed) parts.push(`${s.failed} failed`);
+      if (s.noProvider) parts.push(`${s.noProvider} had no gateway set up for the first channel`);
+      setDispatchNote(
+        s.claimed === 0 ? 'Nothing was waiting to be sent.' : `${parts.join(', ')}.${s.drained ? '' : ' More are waiting and go out within a minute.'}`,
+      );
       router.refresh();
     } else {
-      alert(`Dispatch error: ${res.error}`);
+      setDispatchNote(`Could not send: ${res.error}`);
     }
   };
 
@@ -162,7 +176,7 @@ export function OutboxDesk({
       setSelectedMessage(null);
       router.refresh();
     } else {
-      alert(`Resolution error: ${res.error}`);
+      toast.error(`The attempt was not resolved: ${res.error}`);
     }
   };
 
@@ -179,7 +193,7 @@ export function OutboxDesk({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <select
+          <select aria-label="Campus"
             value={selectedCampusId || ''}
             onChange={(e) => handleCampusChange(e.target.value)}
             className="rounded-md border border-input bg-background px-3 py-1.5 text-sm ring-offset-background"
@@ -200,7 +214,7 @@ export function OutboxDesk({
             className="gap-1.5"
           >
             <RefreshCw className={`h-4 w-4 ${isDispatching ? 'animate-spin' : ''}`} />
-            Claim &amp; Dispatch Batch
+            {isDispatching ? 'Sending…' : 'Send queued messages now'}
           </Button>
 
           <Button
@@ -214,12 +228,18 @@ export function OutboxDesk({
         </div>
       </div>
 
+      {dispatchNote && (
+        <p role="status" data-testid="outbox-dispatch-note" className="rounded-md border bg-muted/40 px-3 py-2 text-sm text-foreground">
+          {dispatchNote}
+        </p>
+      )}
+
       {/* Metrics Row */}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
         <div className="rounded-lg border bg-card p-4 shadow-sm">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium uppercase">Queued</span>
-            <Clock className="h-4 w-4 text-blue-500" />
+            <Clock className="h-4 w-4 text-info" />
           </div>
           <p className="mt-2 text-2xl font-bold text-foreground">{stats.queued}</p>
         </div>
@@ -227,7 +247,7 @@ export function OutboxDesk({
         <div className="rounded-lg border bg-card p-4 shadow-sm">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium uppercase">Claimed</span>
-            <Radio className="h-4 w-4 text-amber-500" />
+            <Radio className="h-4 w-4 text-warning" />
           </div>
           <p className="mt-2 text-2xl font-bold text-foreground">{stats.claimed}</p>
         </div>
@@ -235,7 +255,7 @@ export function OutboxDesk({
         <div className="rounded-lg border bg-card p-4 shadow-sm">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium uppercase">Sending</span>
-            <Send className="h-4 w-4 text-indigo-500" />
+            <Send className="h-4 w-4 text-primary" />
           </div>
           <p className="mt-2 text-2xl font-bold text-foreground">{stats.sending}</p>
         </div>
@@ -243,7 +263,7 @@ export function OutboxDesk({
         <div className="rounded-lg border bg-card p-4 shadow-sm">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium uppercase">Delivered</span>
-            <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+            <CheckCircle2 className="h-4 w-4 text-success" />
           </div>
           <p className="mt-2 text-2xl font-bold text-foreground">{stats.delivered}</p>
         </div>
@@ -251,7 +271,7 @@ export function OutboxDesk({
         <div className="rounded-lg border bg-card p-4 shadow-sm">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium uppercase">Unknown (Timeout)</span>
-            <AlertTriangle className="h-4 w-4 text-amber-600" />
+            <AlertTriangle className="h-4 w-4 text-warning" />
           </div>
           <p className="mt-2 text-2xl font-bold text-foreground">{stats.unknown}</p>
         </div>
@@ -259,7 +279,7 @@ export function OutboxDesk({
         <div className="rounded-lg border bg-card p-4 shadow-sm">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium uppercase">Failed</span>
-            <AlertTriangle className="h-4 w-4 text-red-500" />
+            <AlertTriangle className="h-4 w-4 text-destructive" />
           </div>
           <p className="mt-2 text-2xl font-bold text-foreground">{stats.failed}</p>
         </div>
@@ -284,13 +304,13 @@ export function OutboxDesk({
         </div>
 
         <div className="relative w-full sm:w-64">
-          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-          <input
+          <Search className="absolute start-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+          <input aria-label="Search phone, text, or key"
             type="text"
             placeholder="Search phone, text, or key..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full rounded-md border border-input bg-background pl-8 pr-3 py-1.5 text-sm ring-offset-background"
+            className="w-full rounded-md border border-input bg-background ps-8 pe-3 py-1.5 text-sm ring-offset-background"
           />
         </div>
       </div>
@@ -298,71 +318,76 @@ export function OutboxDesk({
       {/* Table */}
       <div className="rounded-md border bg-card shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b bg-muted/30 text-xs font-semibold text-muted-foreground uppercase">
-              <tr>
-                <th className="px-4 py-3">Scheduled / Created</th>
-                <th className="px-4 py-3">Channel</th>
-                <th className="px-4 py-3">Recipient</th>
-                <th className="px-4 py-3">Message Body</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Attempts</th>
-                <th className="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Scheduled / Created</TableHead>
+                <TableHead>Channel</TableHead>
+                <TableHead>Recipient</TableHead>
+                <TableHead>Message Body</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Attempts</TableHead>
+                <TableHead className="text-end">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {filteredMessages.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">
+                <TableRow>
+                  <TableCell colSpan={7} className="py-8 text-center text-muted-foreground">
                     No messages found matching current filter.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 filteredMessages.map((m) => (
-                  <tr key={m.id} className="hover:bg-muted/20">
-                    <td className="px-4 py-3 whitespace-nowrap text-xs text-muted-foreground">
+                  <TableRow key={m.id}>
+                    <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
                       {formatTimePk(m.created_at, true)}
                       <div className="text-[10px] text-muted-foreground/70">
                         {formatDatePk(m.created_at)}
                       </div>
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold uppercase bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200">
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      <span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold uppercase bg-muted text-foreground">
                         {m.channel}
                       </span>
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap font-medium text-foreground">
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap font-medium text-foreground">
                       {m.recipient_phone || m.recipient_email || '—'}
                       <div className="text-xs text-muted-foreground capitalize">
                         {m.recipient_type}
                       </div>
-                    </td>
-                    <td className="px-4 py-3 max-w-xs truncate text-muted-foreground" title={m.body}>
+                    </TableCell>
+                    <TableCell className="max-w-xs truncate text-muted-foreground" title={m.body}>
                       {m.body}
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">
                       <span
                         className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${
                           m.status === 'delivered'
-                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-400'
+                            ? 'bg-success-muted text-success'
                             : m.status === 'queued'
-                            ? 'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-400'
+                            ? 'bg-info-muted text-info'
                             : m.status === 'claimed'
-                            ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-400'
+                            ? 'bg-warning-muted text-foreground'
                             : m.status === 'unknown'
-                            ? 'bg-orange-100 text-orange-800 dark:bg-orange-950/60 dark:text-orange-400'
+                            ? 'bg-warning-muted text-foreground'
                             : m.status === 'failed'
-                            ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-400'
-                            : 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-300'
+                            ? 'bg-destructive-muted text-destructive'
+                            : 'bg-muted text-foreground'
                         }`}
                       >
                         {m.status}
                       </span>
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap text-xs text-muted-foreground">
+                      {outboxNote(m) && (
+                        <div className="mt-1 text-[11px] text-muted-foreground" data-testid="outbox-note">
+                          {outboxNote(m)}
+                        </div>
+                      )}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
                       {m.attempts?.length || 0} attempt(s)
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap text-right">
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-end">
                       <Button
                         variant="ghost"
                         size="sm"
@@ -371,12 +396,12 @@ export function OutboxDesk({
                       >
                         Inspect
                       </Button>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </div>
 
@@ -395,7 +420,7 @@ export function OutboxDesk({
                 <p className="font-mono text-xs text-foreground">{selectedMessage.id}</p>
               </div>
               <div>
-                <span className="text-xs text-muted-foreground">Idempotency Key</span>
+                <span className="text-xs text-muted-foreground">Duplicate guard key</span>
                 <p className="font-mono text-xs text-foreground">{selectedMessage.idempotency_key || 'None'}</p>
               </div>
               <div>
@@ -440,7 +465,7 @@ export function OutboxDesk({
                         </div>
                       )}
                       {att.error_code && (
-                        <div className="mt-1 text-xs text-rose-600 dark:text-rose-400">
+                        <div className="mt-1 text-xs text-destructive">
                           {att.error_code}: {att.error_message}
                         </div>
                       )}
@@ -453,7 +478,7 @@ export function OutboxDesk({
                               setResolveAttemptId(att.id);
                               setResolveRef(att.provider_ref || 'JAZZ-DLR-AUTO-01');
                             }}
-                            className="h-7 text-xs text-amber-700 dark:text-amber-400 border-amber-300"
+                            className="h-7 text-xs text-warning border-warning/30"
                           >
                             Resolve Status via Aggregator Lookup
                           </Button>
@@ -478,7 +503,7 @@ export function OutboxDesk({
         <form onSubmit={handleCompose} className="space-y-4 text-sm">
           <div>
             <label className="block text-xs font-medium text-muted-foreground mb-1">Campus</label>
-            <select
+            <select aria-label="Campus"
               value={composeCampus}
               onChange={(e) => setComposeCampus(e.target.value)}
               className="w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm"
@@ -495,9 +520,9 @@ export function OutboxDesk({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium text-muted-foreground mb-1">Channel</label>
-              <select
+              <select aria-label="Channel"
                 value={composeChannel}
-                onChange={(e) => setComposeChannel(e.target.value as any)}
+                onChange={(e) => setComposeChannel(e.target.value as typeof composeChannel)}
                 className="w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm"
               >
                 <option value="sms">SMS</option>
@@ -508,7 +533,7 @@ export function OutboxDesk({
             </div>
             <div>
               <label className="block text-xs font-medium text-muted-foreground mb-1">Recipient Phone</label>
-              <input
+              <input aria-label="Recipient Phone"
                 type="text"
                 value={composePhone}
                 onChange={(e) => setComposePhone(e.target.value)}
@@ -521,7 +546,7 @@ export function OutboxDesk({
 
           <div>
             <label className="block text-xs font-medium text-muted-foreground mb-1">Body</label>
-            <textarea
+            <textarea aria-label="Body"
               rows={4}
               value={composeBody}
               onChange={(e) => setComposeBody(e.target.value)}
@@ -563,7 +588,7 @@ export function OutboxDesk({
 
             <div>
               <label className="block text-xs font-medium text-muted-foreground mb-1">Provider Message Ref</label>
-              <input
+              <input aria-label="Provider Message Ref"
                 type="text"
                 value={resolveRef}
                 onChange={(e) => setResolveRef(e.target.value)}
@@ -575,9 +600,9 @@ export function OutboxDesk({
 
             <div>
               <label className="block text-xs font-medium text-muted-foreground mb-1">Verified Status</label>
-              <select
+              <select aria-label="Verified Status"
                 value={resolveStatus}
-                onChange={(e) => setResolveStatus(e.target.value as any)}
+                onChange={(e) => setResolveStatus(e.target.value as typeof resolveStatus)}
                 className="w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm"
               >
                 <option value="delivered">Delivered</option>

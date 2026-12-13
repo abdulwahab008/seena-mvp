@@ -1,6 +1,7 @@
 import { cn } from '@/lib/utils';
+import { BRAND_NAME } from '@/lib/brand';
 
-export const BRAND_NAME = 'Classora';
+export { BRAND_NAME };
 
 /** The Classora mark: four class blocks, one in gold. Same artwork as app/icon.svg. */
 export function BrandMark({ className, plain = false }: { className?: string; plain?: boolean }) {

@@ -3,6 +3,8 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 function message(m: string) {
   if (m.includes('FORBIDDEN')) return 'You cannot change this quiz.';
@@ -10,7 +12,7 @@ function message(m: string) {
   if (m.includes('QUIZ_EMPTY')) return 'Add at least one question first.';
   if (m.includes('chk_quiz_window')) return 'The quiz must close after it opens.';
   if (m.includes('chk_quiz_question_correct')) return 'The correct option number is not one of the options.';
-  return 'Something went wrong. Try again.';
+  return unexpected(m, 'quizzes', 'Something went wrong. Try again.');
 }
 
 const quizSchema = z.object({
@@ -23,7 +25,7 @@ const quizSchema = z.object({
 
 export async function createQuiz(input: unknown): Promise<{ error: string | null; id?: string }> {
   const p = quizSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('create_quiz', {
     p_section_id: p.data.sectionId,
@@ -47,7 +49,7 @@ const questionSchema = z.object({
 
 export async function addQuestion(input: unknown): Promise<{ error: string | null }> {
   const p = questionSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.', ...withFieldErrors(p.error) };
   if (p.data.correct > p.data.options.length) return { error: 'The correct option number is not one of the options.' };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('add_quiz_question', {

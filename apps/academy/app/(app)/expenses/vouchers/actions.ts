@@ -13,11 +13,15 @@ import { expenseError } from '@/lib/expenses/errors';
 import {
   ALLOWED_DOCUMENT_MIME_TYPES,
   MAX_DOCUMENT_FILE_SIZE,
-  markExpenseVoucherPaidSchema,
   rupeesToPaisa,
+} from '@/lib/validation/common';
+import {
+  markExpenseVoucherPaidSchema,
   submitExpenseVoucherSchema,
-} from '@/lib/validation';
+} from '@/lib/validation/expenses';
 import { contentMatchesType } from '@/lib/uploads/sniff';
+import { discardUnusedUpload } from '@/lib/uploads/discard';
+import { withFieldErrors } from '@/lib/field-errors';
 
 /**
  * FR-L11. Nothing here writes to expense_voucher directly:
@@ -58,7 +62,7 @@ export async function submitExpenseVoucher(
     voucherDate: formData.get('voucherDate'),
     narrative: formData.get('narrative') ?? '',
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   let attachmentPath: string | null = null;
@@ -108,6 +112,8 @@ export async function submitExpenseVoucher(
   // FR-A16 AC3. app.tg_block_impersonated_write() raised and took the whole
   // transaction with it, so the durable record has to be written by a second
   // one — this error path is the only place that knows the attempt happened.
+  // The bill was uploaded for a voucher that was not saved: hand it back so it is deleted.
+  if (error || !data) await discardUnusedUpload('expense-attachments', attachmentPath);
   if (error && isImpersonationWriteBlocked(error.message)) {
     await recordBlockedWrite(supabase, 'expense_voucher', 'submit_expense_voucher');
     return { error: IMPERSONATION_WRITE_BLOCKED_MESSAGE };
@@ -137,7 +143,7 @@ export async function markExpenseVoucherPaid(formData: FormData): Promise<PayVou
     voucherId: formData.get('voucherId'),
     paidReference: formData.get('paidReference') ?? '',
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('mark_expense_voucher_paid', {

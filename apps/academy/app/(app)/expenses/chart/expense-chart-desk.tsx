@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { pkr } from '@/lib/rpc-action';
 import {
   useActionState,
@@ -28,6 +29,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { FieldErrorsForm, useFieldErrors } from '@/components/ui/field-errors';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -68,11 +70,11 @@ function spendPercent(actual: number | null, budget: number | null): number {
 
 function LevelBadge({ level }: { level: number }) {
   const colours = [
-    'bg-blue-100 text-blue-800',
-    'bg-purple-100 text-purple-800',
-    'bg-green-100 text-green-800',
-    'bg-yellow-100 text-yellow-800',
-    'bg-red-100 text-red-800',
+    'bg-info-muted text-info',
+    'bg-primary-muted text-primary',
+    'bg-success-muted text-success',
+    'bg-warning-muted text-foreground',
+    'bg-destructive-muted text-destructive',
   ];
   return (
     <span
@@ -98,11 +100,11 @@ function SpendBar({
     <div className="flex items-center gap-2 min-w-[120px]">
       <div className="h-2 w-24 rounded-full bg-muted overflow-hidden">
         <div
-          className={`h-full rounded-full transition-all ${isOverspent ? 'bg-red-500' : pct > 80 ? 'bg-yellow-500' : 'bg-green-500'}`}
+          className={`h-full rounded-full transition-all ${isOverspent ? 'bg-destructive' : pct > 80 ? 'bg-warning' : 'bg-success'}`}
           style={{ width: `${Math.min(pct, 100)}%` }}
         />
       </div>
-      <span className={`text-xs font-medium ${isOverspent ? 'text-red-600' : ''}`}>
+      <span className={`text-xs font-medium ${isOverspent ? 'text-destructive' : ''}`}>
         {pct}%
       </span>
     </div>
@@ -134,12 +136,11 @@ function HeadRow({
 
   return (
     <>
-      <tr
-        className={`border-b hover:bg-muted/40 transition-colors ${!node.is_active ? 'opacity-50' : ''}`}
-        data-testid={`head-row-${node.code}`}
-      >
+      <TableRow
+        className={node.is_active ? undefined : 'opacity-50'}
+        data-testid={`head-row-${node.code}`}>
         {/* Indent + expand toggle */}
-        <td className="py-2 px-3 text-sm font-mono">
+        <TableCell className="text-sm font-mono">
           <div className="flex items-center gap-1" style={{ paddingLeft: depth * 20 }}>
             {node.children.length > 0 ? (
               <button
@@ -154,64 +155,63 @@ function HeadRow({
             )}
             <span className="font-semibold">{node.code}</span>
           </div>
-        </td>
-        <td className="py-2 px-3 text-sm">
+        </TableCell>
+        <TableCell className="text-sm">
           <div>
             <span>{node.name_en}</span>
             {node.name_ur && (
-              <span className="ml-2 text-muted-foreground text-xs" dir="rtl">
+              <span className="ms-2 text-muted-foreground text-xs" dir="rtl">
                 {node.name_ur}
               </span>
             )}
           </div>
-        </td>
-        <td className="py-2 px-3">
+        </TableCell>
+        <TableCell>
           <LevelBadge level={node.level} />
-        </td>
-        <td className="py-2 px-3 text-sm">
+        </TableCell>
+        <TableCell className="text-sm">
           {node.is_leaf ? (
-            <span className="text-green-700 text-xs font-medium">Leaf</span>
+            <span className="text-success text-xs font-medium">Leaf</span>
           ) : (
             <span className="text-muted-foreground text-xs">Group</span>
           )}
-        </td>
-        <td className="py-2 px-3 text-sm">
+        </TableCell>
+        <TableCell className="text-sm">
           {node.requires_approval && (
-            <span className="rounded bg-amber-100 text-amber-800 px-1.5 py-0.5 text-xs">
+            <span className="rounded bg-warning-muted text-foreground px-1.5 py-0.5 text-xs">
               Needs approval
             </span>
           )}
-        </td>
+        </TableCell>
         {/* Budget column */}
-        <td className="py-2 px-3 text-sm text-right font-mono">
+        <TableCell className="text-sm text-end font-mono">
           {node.budget_paisa !== null ? formatPKR(node.budget_paisa) : '—'}
-        </td>
+        </TableCell>
         {/* Actual spend */}
-        <td className="py-2 px-3 text-sm text-right font-mono">
+        <TableCell className="text-sm text-end font-mono">
           {node.actual_paisa !== null ? formatPKR(node.actual_paisa) : '—'}
-        </td>
+        </TableCell>
         {/* Remaining */}
-        <td
-          className={`py-2 px-3 text-sm text-right font-mono ${node.is_overspent ? 'text-red-600 font-semibold' : ''}`}
-        >
+        <TableCell
+          className={`text-end font-mono ${node.is_overspent ? 'font-semibold text-destructive' : ''}`}>
           {node.remaining_paisa !== null ? formatPKR(node.remaining_paisa) : '—'}
           {node.is_overspent && (
-            <span className="ml-1 rounded bg-red-100 text-red-700 px-1 py-0.5 text-xs">
+            <span className="ms-1 rounded bg-destructive-muted text-destructive px-1 py-0.5 text-xs">
               Over!
             </span>
           )}
-        </td>
+        </TableCell>
         {/* Progress bar */}
-        <td className="py-2 px-3">
+        <TableCell>
           <SpendBar
             actual={node.actual_paisa}
             budget={node.budget_paisa}
             isOverspent={node.is_overspent}
           />
-        </td>
+        </TableCell>
         {/* Actions */}
         {canEdit && (
-          <td className="py-2 px-3 text-right">
+          <TableCell className="text-end">
             <div className="flex gap-1 justify-end">
               <Button
                 variant="outline"
@@ -230,9 +230,9 @@ function HeadRow({
                 Edit
               </Button>
             </div>
-          </td>
+          </TableCell>
         )}
-      </tr>
+      </TableRow>
       {open &&
         node.children.map((child) => (
           <HeadRow
@@ -264,16 +264,19 @@ function CreateHeadModal({
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [state, action, submitting] = useActionState(createExpenseHead, INITIAL);
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay in the toast.
+  const fields = useFieldErrors();
+  const takeFieldErrors = fields.take;
 
   useEffect(() => {
-    if (state.error) { toast.error(state.error); return; }
+    if (state.error) { const rest = takeFieldErrors(state); if (rest) toast.error(rest); return; }
     if (state.success) {
       toast.success('Expense head created.');
       formRef.current?.reset();
       router.refresh();
       onClose();
     }
-  }, [state, router, onClose]);
+  }, [state, router, onClose, takeFieldErrors]);
 
   const roots = allHeads.filter((h) => h.level < 5 && !h.is_leaf === false || h.level < 5);
 
@@ -281,7 +284,7 @@ function CreateHeadModal({
     <div className="app-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/40">
       <div className="bg-background rounded-lg shadow-xl p-6 w-full max-w-md space-y-4">
         <h2 className="text-lg font-semibold">New Expense Head</h2>
-        <form ref={formRef} action={action} className="space-y-4">
+        <FieldErrorsForm fields={fields} ref={formRef} action={action} className="space-y-4">
           <div>
             <Label htmlFor="create-code">Code</Label>
             <Input
@@ -348,7 +351,7 @@ function CreateHeadModal({
               {submitting ? 'Creating…' : 'Create Head'}
             </Button>
           </div>
-        </form>
+        </FieldErrorsForm>
       </div>
     </div>
   );
@@ -367,21 +370,24 @@ function EditHeadModal({
 }) {
   const router = useRouter();
   const [state, action, submitting] = useActionState(updateExpenseHead, INITIAL);
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay in the toast.
+  const fields = useFieldErrors();
+  const takeFieldErrors = fields.take;
 
   useEffect(() => {
-    if (state.error) { toast.error(state.error); return; }
+    if (state.error) { const rest = takeFieldErrors(state); if (rest) toast.error(rest); return; }
     if (state.success) {
       toast.success('Head updated.');
       router.refresh();
       onClose();
     }
-  }, [state, router, onClose]);
+  }, [state, router, onClose, takeFieldErrors]);
 
   return (
     <div className="app-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/40">
       <div className="bg-background rounded-lg shadow-xl p-6 w-full max-w-md space-y-4">
         <h2 className="text-lg font-semibold">Edit: {head.code}</h2>
-        <form action={action} className="space-y-4">
+        <FieldErrorsForm fields={fields} action={action} className="space-y-4">
           <input type="hidden" name="id" value={head.id} />
           <div>
             <Label htmlFor="edit-name-en">English Name</Label>
@@ -432,7 +438,7 @@ function EditHeadModal({
               {submitting ? 'Saving…' : 'Save Changes'}
             </Button>
           </div>
-        </form>
+        </FieldErrorsForm>
       </div>
     </div>
   );
@@ -580,7 +586,7 @@ export function ExpenseChartDesk({
                 applyFilters(v);
               }}
             >
-              <SelectTrigger className="w-44">
+              <SelectTrigger aria-label="Campus" className="w-44">
                 <SelectValue placeholder="All campuses" />
               </SelectTrigger>
               <SelectContent>
@@ -603,7 +609,7 @@ export function ExpenseChartDesk({
                 applyFilters(undefined, v);
               }}
             >
-              <SelectTrigger className="w-44">
+              <SelectTrigger aria-label="Session" className="w-44">
                 <SelectValue placeholder="Select session" />
               </SelectTrigger>
               <SelectContent>
@@ -618,7 +624,7 @@ export function ExpenseChartDesk({
         )}
         <div>
           <Label className="text-xs text-muted-foreground mb-1 block">Month</Label>
-          <Input
+          <Input aria-label="Month"
             type="month"
             value={month}
             onChange={(e) => {
@@ -628,7 +634,7 @@ export function ExpenseChartDesk({
             className="w-40"
           />
         </div>
-        <div className="ml-auto">
+        <div className="ms-auto">
           {canEdit && (
             <Button
               onClick={() => setShowCreate(true)}
@@ -650,9 +656,9 @@ export function ExpenseChartDesk({
           <p className="text-xs text-muted-foreground">Total Spent (Leaf Heads)</p>
           <p className="text-xl font-semibold font-mono">{formatPKR(totalActual)}</p>
         </div>
-        <div className={`rounded-lg border p-4 space-y-1 ${overspentCount > 0 ? 'border-red-400 bg-red-50' : ''}`}>
+        <div className={`rounded-lg border p-4 space-y-1 ${overspentCount > 0 ? 'border-destructive bg-destructive-muted' : ''}`}>
           <p className="text-xs text-muted-foreground">Overspent Heads</p>
-          <p className={`text-xl font-semibold ${overspentCount > 0 ? 'text-red-600' : ''}`}>
+          <p className={`text-xl font-semibold ${overspentCount > 0 ? 'text-destructive' : ''}`}>
             {overspentCount}
           </p>
         </div>
@@ -665,24 +671,24 @@ export function ExpenseChartDesk({
         </div>
       ) : (
         <div className="overflow-x-auto rounded-lg border">
-          <table className="w-full text-sm" data-testid="expense-chart-table">
-            <thead className="bg-muted/50">
-              <tr>
-                <th className="py-2 px-3 text-left font-medium text-muted-foreground">Code</th>
-                <th className="py-2 px-3 text-left font-medium text-muted-foreground">Name</th>
-                <th className="py-2 px-3 text-left font-medium text-muted-foreground">Level</th>
-                <th className="py-2 px-3 text-left font-medium text-muted-foreground">Type</th>
-                <th className="py-2 px-3 text-left font-medium text-muted-foreground">Flags</th>
-                <th className="py-2 px-3 text-right font-medium text-muted-foreground">Budget</th>
-                <th className="py-2 px-3 text-right font-medium text-muted-foreground">Actual</th>
-                <th className="py-2 px-3 text-right font-medium text-muted-foreground">Remaining</th>
-                <th className="py-2 px-3 text-left font-medium text-muted-foreground">Progress</th>
+          <Table compact data-testid="expense-chart-table">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Code</TableHead>
+                <TableHead>Name</TableHead>
+                <TableHead>Level</TableHead>
+                <TableHead>Type</TableHead>
+                <TableHead>Flags</TableHead>
+                <TableHead className="text-end">Budget</TableHead>
+                <TableHead className="text-end">Actual</TableHead>
+                <TableHead className="text-end">Remaining</TableHead>
+                <TableHead>Progress</TableHead>
                 {canEdit && (
-                  <th className="py-2 px-3 text-right font-medium text-muted-foreground">Actions</th>
+                  <TableHead className="text-end">Actions</TableHead>
                 )}
-              </tr>
-            </thead>
-            <tbody>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {tree.map((node) => (
                 <HeadRow
                   key={node.id}
@@ -697,8 +703,8 @@ export function ExpenseChartDesk({
                   onEdit={setEditHead}
                 />
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 

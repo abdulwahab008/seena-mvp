@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState, useTransition, type ReactNode } from 'react';
+import Link from '@/components/app-link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useForm } from 'react-hook-form';
@@ -13,6 +14,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Textarea } from '@/components/ui/textarea';
 import { resolveGuardianClaim } from './actions';
 import { formatDateTimePk, formatTimePk } from '@/lib/dates';
+import { LatestOnly } from '@/components/ui/list-controls';
 
 export type ClaimRow = {
   id: string;
@@ -26,6 +28,7 @@ export type ClaimRow = {
   hasPhone: boolean;
 };
 export type AttemptRow = { id: string; gr: string | null; outcome: string; at: string };
+export type PausedRow = { gr: string; studentId: string | null; studentName: string | null; tries: number; lastAt: string };
 
 const noteSchema = z.object({ note: z.string().trim().max(500).optional() });
 type NoteInput = z.infer<typeof noteSchema>;
@@ -64,8 +67,8 @@ function ClaimCard({ claim }: { claim: ClaimRow }) {
       </CardHeader>
       {claim.status === 'manual_review' && (
         <CardContent className="space-y-3 p-4 pt-0">
-          {!claim.hasPhone && <p className="text-sm text-amber-700">This guardian has no phone on record. Add one before approving.</p>}
-          <Textarea placeholder="How you verified this parent (optional)" {...form.register('note')} />
+          {!claim.hasPhone && <p className="text-sm text-warning">This guardian has no phone on record. Add one before approving.</p>}
+          <Textarea aria-label="How you verified this parent (optional)" placeholder="How you verified this parent (optional)" {...form.register('note')} />
           <div className="flex gap-2">
             <Button type="button" size="sm" disabled={pending || !claim.hasPhone} onClick={() => resolve(true)} data-testid="claim-approve">
               Approve and create invite
@@ -111,11 +114,52 @@ function ClaimCard({ claim }: { claim: ClaimRow }) {
   );
 }
 
-export function ClaimsDesk({ claims, attempts }: { claims: ClaimRow[]; attempts: AttemptRow[] }) {
+/** Every claim waiting for the office, then one page of the others; `pager` moves between those pages. */
+export function ClaimsDesk({
+  claims,
+  attempts,
+  attemptTotal = attempts.length,
+  paused = [],
+  pager,
+}: {
+  claims: ClaimRow[];
+  /** The latest failed attempts of the last 24 hours (50 at most); `attemptTotal` counts them all. */
+  attempts: AttemptRow[];
+  attemptTotal?: number;
+  paused?: PausedRow[];
+  pager?: ReactNode;
+}) {
   const queue = claims.filter((c) => c.status === 'manual_review');
   const rest = claims.filter((c) => c.status !== 'manual_review');
   return (
     <div className="space-y-6">
+      {paused.length > 0 && (
+        <section className="space-y-2 rounded-md border border-warning/30 bg-warning-muted p-4" data-testid="claims-paused">
+          <h2 className="text-lg font-medium">Sign-up paused right now ({paused.length})</h2>
+          <p className="text-sm text-muted-foreground">
+            Someone typed the wrong details for these children ten times in an hour, so the public sign-up page is paused for them. The family is
+            not stuck: open the child and send the parent an invitation link, which works straight away.
+          </p>
+          <ul className="divide-y rounded-md border bg-background text-sm">
+            {paused.map((p) => (
+              <li key={`${p.gr}-${p.studentId ?? 'none'}`} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                <span>
+                  GR {p.gr}
+                  {p.studentName ? ` · ${p.studentName}` : ' · no child with this number at your campus'}
+                </span>
+                <span className="flex items-center gap-3 text-muted-foreground">
+                  {p.tries} wrong tries · last {formatTimePk(p.lastAt, true)}
+                  {p.studentId && (
+                    <Link href={`/students/${p.studentId}`} className="font-medium text-foreground underline">
+                      Open child
+                    </Link>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section className="space-y-3">
         <h2 className="text-lg font-medium">Awaiting verification ({queue.length})</h2>
         {queue.length === 0 ? (
@@ -130,10 +174,11 @@ export function ClaimsDesk({ claims, attempts }: { claims: ClaimRow[]; attempts:
           {rest.map((c) => (
             <ClaimCard key={c.id} claim={c} />
           ))}
+          {pager}
         </section>
       )}
       <section className="space-y-2">
-        <h2 className="text-lg font-medium">Failed and locked attempts, last 24 hours ({attempts.length})</h2>
+        <h2 className="text-lg font-medium">Failed and locked attempts, last 24 hours ({attemptTotal})</h2>
         {attempts.length === 0 ? (
           <p className="text-sm text-muted-foreground">No failed claim attempts.</p>
         ) : (
@@ -148,6 +193,7 @@ export function ClaimsDesk({ claims, attempts }: { claims: ClaimRow[]; attempts:
             ))}
           </ul>
         )}
+        <LatestOnly shown={attempts.length} limit={50} what="attempts" />
       </section>
     </div>
   );

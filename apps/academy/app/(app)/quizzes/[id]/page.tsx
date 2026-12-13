@@ -8,6 +8,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PublishButton, QuestionForm } from '../quiz-forms';
 
+export const metadata = { title: 'Quiz' };
+
 export const dynamic = 'force-dynamic';
 
 export default async function QuizPage({ params }: { params: Promise<{ id: string }> }) {
@@ -40,7 +42,7 @@ export default async function QuizPage({ params }: { params: Promise<{ id: strin
                 <p className="font-medium">
                   {q.position}. {q.prompt} <span className="text-muted-foreground">({q.marks} {q.marks === 1 ? 'mark' : 'marks'})</span>
                 </p>
-                <ol className="ml-5 list-[lower-alpha]">
+                <ol className="ms-5 list-[lower-alpha]">
                   {q.options.map((o, i) => (
                     <li key={i} className={i === q.correct_index ? 'font-medium text-success' : ''}>
                       {o}
@@ -67,7 +69,7 @@ export default async function QuizPage({ params }: { params: Promise<{ id: strin
                     <TableRow>
                       <TableHead>Student</TableHead>
                       <TableHead>Submitted</TableHead>
-                      <TableHead className="text-right">Score</TableHead>
+                      <TableHead className="text-end">Score</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -77,7 +79,7 @@ export default async function QuizPage({ params }: { params: Promise<{ id: strin
                           {one(a.student)?.name_en} <span className="text-xs text-muted-foreground">{one(a.student)?.gr_number}</span>
                         </TableCell>
                         <TableCell>{a.submitted_at ? formatDateTimePk(a.submitted_at) : 'In progress'}</TableCell>
-                        <TableCell className="text-right">{a.submitted_at ? `${a.score} / ${a.max_score}` : '—'}</TableCell>
+                        <TableCell className="text-end">{a.submitted_at ? `${a.score} / ${a.max_score}` : '—'}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

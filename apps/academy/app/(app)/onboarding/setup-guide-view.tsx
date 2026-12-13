@@ -1,8 +1,7 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { ArrowRight, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -15,7 +14,6 @@ export type PresetOption = { code: string; label: string };
 type ClassContext = { tenantId: string; campusId: string; sessionId: string; presets: PresetOption[] } | null;
 
 function QuickClasses({ ctx }: { ctx: NonNullable<ClassContext> }) {
-  const router = useRouter();
   const [code, setCode] = useState(ctx.presets[0]?.code ?? '');
   const [pending, startTransition] = useTransition();
   const apply = () =>
@@ -23,13 +21,12 @@ function QuickClasses({ ctx }: { ctx: NonNullable<ClassContext> }) {
       const r = await applyClassPreset(ctx.tenantId, ctx.campusId, ctx.sessionId, code, { error: null }, new FormData());
       if (r.error) return void toast.error(r.error);
       toast.success('Classes added, each with section A.');
-      router.refresh();
     });
   return (
     <div className="flex flex-wrap items-center gap-2">
       <span className="text-sm text-muted-foreground">Quick start:</span>
       <Select value={code} onValueChange={setCode}>
-        <SelectTrigger className="w-64" data-testid="onboarding-preset-trigger">
+        <SelectTrigger aria-label="Quick start class set" className="w-64" data-testid="onboarding-preset-trigger">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -48,7 +45,6 @@ function QuickClasses({ ctx }: { ctx: NonNullable<ClassContext> }) {
 }
 
 function ConfirmButton({ step }: { step: SetupStep }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   return (
     <Button
@@ -60,11 +56,10 @@ function ConfirmButton({ step }: { step: SetupStep }) {
         startTransition(async () => {
           const r = await markOnboardingStep(step.confirmKey!, 'done', { error: null }, new FormData());
           if (r.error) return void toast.error(r.error);
-          router.refresh();
         })
       }
     >
-      <Check className="mr-1 h-4 w-4" aria-hidden />
+      <Check className="me-1 h-4 w-4" aria-hidden />
       It&apos;s correct
     </Button>
   );
@@ -100,7 +95,7 @@ export function SetupGuideView({ parts, classCtx }: { parts: SetupPart[]; classC
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <Button asChild data-testid="setup-next-go">
               <Link href={next.href}>
-                {next.confirmKey ? 'Open and check' : 'Start'} <ArrowRight className="ml-1 h-4 w-4" aria-hidden />
+                {next.confirmKey ? 'Open and check' : 'Start'} <ArrowRight className="ms-1 h-4 w-4" aria-hidden />
               </Link>
             </Button>
             {next.confirmKey && <ConfirmButton step={next} />}
@@ -114,7 +109,7 @@ export function SetupGuideView({ parts, classCtx }: { parts: SetupPart[]; classC
       )}
 
       {!next || doneCount === required.length ? (
-        <p className="rounded-lg border border-green-600/40 bg-green-50 p-4 text-sm text-green-900 dark:bg-green-950/30 dark:text-green-200" data-testid="setup-finished">
+        <p className="rounded-lg border border-success/40 bg-success-muted p-4 text-sm text-success" data-testid="setup-finished">
           Your school is set up. You can come back here any time.
         </p>
       ) : null}
@@ -124,7 +119,7 @@ export function SetupGuideView({ parts, classCtx }: { parts: SetupPart[]; classC
           <li key={part.title} className="space-y-2">
             <h3 className="text-sm font-semibold text-muted-foreground">
               {part.title}
-              <span className="ml-2 font-normal">
+              <span className="ms-2 font-normal">
                 {part.steps.filter((s) => s.done).length} / {part.steps.length}
               </span>
             </h3>
@@ -137,7 +132,7 @@ export function SetupGuideView({ parts, classCtx }: { parts: SetupPart[]; classC
                     <span
                       className={cn(
                         'flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
-                        s.done ? 'bg-green-600 text-white' : isNext ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground',
+                        s.done ? 'bg-success text-success-foreground' : isNext ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground',
                       )}
                       aria-hidden
                     >
@@ -146,7 +141,7 @@ export function SetupGuideView({ parts, classCtx }: { parts: SetupPart[]; classC
                     <div className="min-w-0 flex-1">
                       <p className={cn('text-sm font-medium', s.done && 'text-muted-foreground')}>
                         {s.title}
-                        {s.optional && <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-[11px] font-normal text-muted-foreground">Optional</span>}
+                        {s.optional && <span className="ms-2 rounded bg-muted px-1.5 py-0.5 text-[11px] font-normal text-muted-foreground">Optional</span>}
                       </p>
                       {!s.done && <p className="text-xs text-muted-foreground">{s.why}</p>}
                     </div>

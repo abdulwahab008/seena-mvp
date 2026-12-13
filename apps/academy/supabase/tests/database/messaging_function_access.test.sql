@@ -5,7 +5,13 @@
 -- touched: claim another school's queued messages, top up or drain its wallet, forge delivery
 -- receipts, publish its circulars.
 begin;
-select plan(36);
+select plan(37);
+
+-- The "simulate" tools on the messaging screens work on a test server only (audit step 2.23:
+-- app.assert_provider_or_test_tools, switched with public.set_test_tools). These tests are about
+-- which school a signed-in caller can reach, so they run with the switch on; the switch itself is
+-- tested in audit_security_guard.test.sql.
+select public.set_test_tools(true);
 
 select public.provision_tenant('test-msg-access-a', 'Messaging Access A', 'owner@msgaccess-a.test');
 select public.provision_tenant('test-msg-access-b', 'Messaging Access B', 'owner@msgaccess-b.test');
@@ -32,9 +38,9 @@ select is(
         'is_guardian_otp_locked', 'is_login_locked', 'is_otp_locked', 'issue_otp', 'register_guardian_otp_attempt', 'request_claim_manual_review',
         'submit_public_enquiry', 'submit_school_registration', 'verify_certificate',
         -- check auth.uid() or the role themselves, and are used by row-level security policies
-        'add_ticket_message', 'change_student_password', 'create_support_ticket', 'edit_student_remark',
-        'generate_guardian_ics_token', 'guardian_can_read_circular', 'mark_circular_read', 'moderate_student_remark',
-        'my_student_id', 'my_student_ids', 'publish_template_version', 'reopen_ticket', 'resolve_ticket',
+        'create_support_ticket', 'edit_student_remark',
+        'guardian_can_read_circular', 'moderate_student_remark',
+        'my_student_id', 'my_student_ids',
         'schedule_campaign', 'submit_student_remark'
       ])),
   null,
@@ -89,8 +95,13 @@ set local role authenticated;
 select set_config('request.jwt.claims', json_build_object('role', 'authenticated', 'tenant_id', :'tenant_a', 'app_role', 'principal',
   'campus_ids', json_build_array(:'campus_a'))::text, true);
 
-select lives_ok(format($$ select public.top_up_comm_wallet(%L, 5000) $$, :'tenant_a'), 'staff can top up their own school''s wallet');
+select throws_ok(format($$ select public.top_up_comm_wallet(%L, 5000) $$, :'tenant_a'), 'FORBIDDEN', 'staff other than the owner cannot add credit to the school''s wallet');
+select set_config('request.jwt.claims', json_build_object('role', 'authenticated', 'tenant_id', :'tenant_a', 'app_role', 'owner',
+  'campus_ids', json_build_array(:'campus_a'))::text, true);
+select lives_ok(format($$ select public.top_up_comm_wallet(%L, 5000) $$, :'tenant_a'), 'the owner can top up their own school''s wallet');
 select throws_ok(format($$ select public.top_up_comm_wallet(%L, 5000) $$, :'tenant_b'), 'FORBIDDEN', 'but not another school''s');
+select set_config('request.jwt.claims', json_build_object('role', 'authenticated', 'tenant_id', :'tenant_a', 'app_role', 'principal',
+  'campus_ids', json_build_array(:'campus_a'))::text, true);
 select throws_ok(format($$ select public.resubscribe_recipient(%L, '03001110002', 'sms') $$, :'tenant_b'), 'FORBIDDEN', 'nor re-subscribe another school''s opted-out numbers');
 select throws_ok(format($$ select public.process_wa_inbound_message(%L, '03001110002', 'hello') $$, :'tenant_b'), 'FORBIDDEN', 'nor inject an inbound WhatsApp message into it');
 select throws_ok(format($$ select public.seed_default_comm_policy(%L) $$, :'tenant_b'), 'FORBIDDEN', 'nor change its messaging policy');

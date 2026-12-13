@@ -6,6 +6,10 @@ import { z } from 'zod';
 // may be drawn from; the generator returns questions that each cite one of
 // them. Only DevPaperGenerator exists in this repository -- the real RAG worker
 // implements the same interface and is wired in getPaperGenerator().
+//
+// Until that worker exists, a real school gets no paper at all from this route. It used to get
+// the development generator's placeholders ("Explain the main ideas of ..."), marked "generated"
+// like a real paper. paperGeneratorAvailable() is the one place that decides.
 
 export const paperPayloadSchema = z.object({
   request_id: z.string().uuid(),
@@ -53,8 +57,26 @@ export class DevPaperGenerator implements PaperGenerator {
   }
 }
 
-export function getPaperGenerator(): PaperGenerator {
-  return new DevPaperGenerator();
+export const NO_PAPER_GENERATOR = 'No question writer is connected for papers by syllabus chapter.';
+
+/** What a real school gets until a question writer is connected: a clear failure, never placeholders. */
+export class UnconfiguredPaperGenerator implements PaperGenerator {
+  async generate(): Promise<GeneratedQuestion[]> {
+    throw new Error(NO_PAPER_GENERATOR);
+  }
+}
+
+/**
+ * True where the placeholder generator may answer: on a developer's machine, and on a test server
+ * (ACADEMY_TEST_TOOLS=1, which is how the end-to-end tests start the built app; see lib/test-tools.ts).
+ * A real school's server is neither, and there is no real generator to offer it yet.
+ */
+export function paperGeneratorAvailable(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.NODE_ENV !== 'production' || env.ACADEMY_TEST_TOOLS === '1';
+}
+
+export function getPaperGenerator(env: NodeJS.ProcessEnv = process.env): PaperGenerator {
+  return paperGeneratorAvailable(env) ? new DevPaperGenerator() : new UnconfiguredPaperGenerator();
 }
 
 /** Refuses a generator result that cites a unit outside the requested scope, before it reaches the database. */

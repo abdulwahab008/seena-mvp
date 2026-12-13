@@ -1,17 +1,20 @@
 'use client';
 
-import Link from 'next/link';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import Link from '@/components/app-link';
 import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { attendanceSpan, issueCharacterCertificate, type AttendanceSpan } from './actions';
-import { CHARACTER_CONDUCT_GRADES, type CertificateLanguageCode, type CharacterConductGrade } from '@/lib/validation';
+import { CHARACTER_CONDUCT_GRADES, type CertificateLanguageCode, type CharacterConductGrade } from '@/lib/validation/certificates';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/date-picker';
+import { PersonPicker } from '@/components/ui/person-picker';
+import { FieldErrorsScope, useFieldErrors } from '@/components/ui/field-errors';
 
 export type StudentRow = {
   id: string;
@@ -61,15 +64,21 @@ export function IssueCharacterCertificate({
   students,
   issued,
   templates,
+  initialStudentId,
+  pager,
 }: {
   students: StudentRow[];
   issued: IssuedRow[];
   templates: TemplateOption[];
+  /** The register's pager, drawn on the server (its links are built there). */
+  pager?: React.ReactNode;
+  /** From a link on the student's page: the form opens on that student. */
+  initialStudentId?: string;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
-  const [studentId, setStudentId] = useState<string>('');
+  const [studentId, setStudentId] = useState<string>(students.some((s) => s.id === initialStudentId) ? (initialStudentId ?? '') : '');
   const [conduct, setConduct] = useState<CharacterConductGrade>('Excellent');
   const [periodFrom, setPeriodFrom] = useState('');
   const [periodTo, setPeriodTo] = useState('');
@@ -77,6 +86,8 @@ export function IssueCharacterCertificate({
   const [template, setTemplate] = useState<string>(templates[0] ? templateValue(templates[0]) : '');
   const [span, setSpan] = useState<AttendanceSpan | null>(null);
   const [issueError, setIssueError] = useState<string | null>(null);
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay under the form.
+  const fields = useFieldErrors();
   const [lastIssued, setLastIssued] = useState<{ serialNo: string; downloadUrl?: string; from?: string; to?: string } | null>(null);
 
   // AC1. The period is the school's own record, so it is shown BEFORE anyone
@@ -110,10 +121,12 @@ export function IssueCharacterCertificate({
     startTransition(async () => {
       const result = await issueCharacterCertificate(fd);
       if (result.error) {
-        setIssueError(result.error);
-        toast.error(result.error);
+        const rest = fields.take(result);
+        setIssueError(rest);
+        if (rest) toast.error(rest);
         return;
       }
+      fields.reset();
       setLastIssued({
         serialNo: result.serialNo!,
         downloadUrl: result.downloadUrl,
@@ -142,21 +155,23 @@ export function IssueCharacterCertificate({
               No student to issue a Character Certificate for.
             </p>
           ) : (
-            <>
+            <FieldErrorsScope fields={fields}>
               <div className="space-y-2">
                 <Label htmlFor="cc-issue-student">Student</Label>
-                <Select value={studentId} onValueChange={setStudentId}>
-                  <SelectTrigger id="cc-issue-student" data-testid="cc-issue-student-trigger">
-                    <SelectValue placeholder="Choose a student" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {students.map((s) => (
-                      <SelectItem key={s.id} value={s.id} data-testid={`cc-issue-student-${s.gr_number}`}>
-                        {s.name_en} ({s.gr_number}) — {s.status.replace('_', ' ')}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <PersonPicker
+                  id="cc-issue-student"
+                  name="studentId"
+                  data-testid="cc-issue-student-trigger"
+                  value={studentId}
+                  onValueChange={setStudentId}
+                  placeholder="Choose a student"
+                  searchPlaceholder="Type a name or GR number…"
+                  options={students.map((s) => ({
+                    value: s.id,
+                    label: `${s.name_en} (${s.gr_number}) — ${s.status.replace('_', ' ')}`,
+                    testId: `cc-issue-student-${s.gr_number}`,
+                  }))}
+                />
                 {span &&
                   (span.periodFrom && span.periodTo ? (
                     <p className="text-xs text-muted-foreground" data-testid="cc-issue-derived-period">
@@ -188,7 +203,7 @@ export function IssueCharacterCertificate({
 
               <div className="space-y-2">
                 <Label htmlFor="cc-issue-conduct">Conduct</Label>
-                <Select value={conduct} onValueChange={(v) => setConduct(v as CharacterConductGrade)}>
+                <Select name="conduct" value={conduct} onValueChange={(v) => setConduct(v as CharacterConductGrade)}>
                   <SelectTrigger id="cc-issue-conduct" data-testid="cc-issue-conduct-trigger">
                     <SelectValue placeholder="Choose a conduct grade" />
                   </SelectTrigger>
@@ -207,6 +222,7 @@ export function IssueCharacterCertificate({
                   <Label htmlFor="cc-issue-period-from">Attended from (override)</Label>
                   <DatePicker
                     id="cc-issue-period-from"
+                    name="periodFrom"
                     value={periodFrom}
                     onChange={setPeriodFrom}
                     data-testid="cc-issue-period-from"
@@ -216,6 +232,7 @@ export function IssueCharacterCertificate({
                   <Label htmlFor="cc-issue-period-to">Attended to (override)</Label>
                   <DatePicker
                     id="cc-issue-period-to"
+                    name="periodTo"
                     value={periodTo}
                     onChange={setPeriodTo}
                     data-testid="cc-issue-period-to"
@@ -231,6 +248,7 @@ export function IssueCharacterCertificate({
                 <Label htmlFor="cc-issue-remarks">Remarks</Label>
                 <Input
                   id="cc-issue-remarks"
+                  name="remarks"
                   value={remarks}
                   onChange={(e) => setRemarks(e.target.value)}
                   placeholder="Bore an excellent character throughout"
@@ -265,7 +283,7 @@ export function IssueCharacterCertificate({
                   )}
                 </div>
               )}
-            </>
+            </FieldErrorsScope>
           )}
         </CardContent>
       </Card>
@@ -278,35 +296,35 @@ export function IssueCharacterCertificate({
           </p>
         ) : (
           <div className="overflow-x-auto rounded-lg border">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b bg-muted/50">
-                  <th className="p-2 text-left font-medium">Serial</th>
-                  <th className="p-2 text-left font-medium">Student</th>
-                  <th className="p-2 text-left font-medium">Period</th>
-                  <th className="p-2 text-left font-medium">Conduct</th>
-                  <th className="p-2 text-left font-medium">Status</th>
-                  <th className="p-2 text-left font-medium">Document</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Serial</TableHead>
+                  <TableHead>Student</TableHead>
+                  <TableHead>Period</TableHead>
+                  <TableHead>Conduct</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Document</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {issued.map((r) => (
-                  <tr key={r.id} className="border-b last:border-0" data-testid={`cc-issue-row-${r.serial_no}`}>
-                    <td className="p-2 font-mono">{r.serial_no}</td>
-                    <td className="p-2">
+                  <TableRow key={r.id} className="last:border-0" data-testid={`cc-issue-row-${r.serial_no}`}>
+                    <TableCell className="font-mono">{r.serial_no}</TableCell>
+                    <TableCell>
                       {r.student?.name_en}
-                      <span className="ml-2 text-xs text-muted-foreground">{r.student?.gr_number}</span>
-                    </td>
-                    <td className="p-2">
+                      <span className="ms-2 text-xs text-muted-foreground">{r.student?.gr_number}</span>
+                    </TableCell>
+                    <TableCell>
                       {r.payload_snapshot?.values?.['character.period_from']} –{' '}
                       {r.payload_snapshot?.values?.['character.period_to']}
-                    </td>
-                    <td className="p-2">{r.payload_snapshot?.values?.['character.conduct_grade']}</td>
-                    <td className="p-2" data-testid={`cc-issue-status-${r.serial_no}`}>
+                    </TableCell>
+                    <TableCell>{r.payload_snapshot?.values?.['character.conduct_grade']}</TableCell>
+                    <TableCell data-testid={`cc-issue-status-${r.serial_no}`}>
                       {r.status}
-                      {r.revoke_reason && <span className="ml-2 text-xs text-muted-foreground">{r.revoke_reason}</span>}
-                    </td>
-                    <td className="p-2">
+                      {r.revoke_reason && <span className="ms-2 text-xs text-muted-foreground">{r.revoke_reason}</span>}
+                    </TableCell>
+                    <TableCell>
                       {r.downloadUrl ? (
                         <a className="underline" href={r.downloadUrl} data-testid={`cc-issue-download-${r.serial_no}`}>
                           Download
@@ -314,13 +332,14 @@ export function IssueCharacterCertificate({
                       ) : (
                         '—'
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
+        {pager && <div className="mt-3">{pager}</div>}
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { randomUUID } from 'node:crypto';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 import { pkNow } from './support/pk-time';
@@ -8,7 +9,6 @@ import { pkNow } from './support/pk-time';
 // voucher reference with one.
 
 test('parent dues: PDF without a gateway, pay options with one, reconciliation guard, late fee line', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, owner$, tenant, campusId, challans } = await seedFeesTenant(1, 'dues-e2e');
   const challan = challans[0]!;
 
@@ -23,7 +23,7 @@ test('parent dues: PDF without a gateway, pay options with one, reconciliation g
   await db.from('student_guardian').insert({ tenant_id: tenant, student_id: enrolment!.student_id, guardian_id: guardian!.id, relationship: 'father', is_primary: true, receives_billing: true });
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -66,7 +66,8 @@ test('parent dues: PDF without a gateway, pay options with one, reconciliation g
 
   // 5. Reconciliation posts the payment: the challan reads Paid and the guard is gone.
   await db.from('bank_statement_line').update({ status: 'matched' }).eq('import_id', imp!.id);
-  const { error: payError } = await owner$.rpc('record_payment', { p_enrolment_id: challan.enrolment_id, p_amount_paisa: 850000, p_mode: 'bank_challan' });
+  // Audit FIN-08: the late fee shown above is charged, so the challan is paid once 8,500 + 100 is in.
+  const { error: payError } = await owner$.rpc('record_payment', { p_enrolment_id: challan.enrolment_id, p_amount_paisa: 860000, p_mode: 'bank_challan' });
   expect(payError).toBeNull();
   await page.goto('/portal/fees');
   await expect(page.getByTestId(`challan-status-${challan.challan_no}`)).toHaveText('Paid');

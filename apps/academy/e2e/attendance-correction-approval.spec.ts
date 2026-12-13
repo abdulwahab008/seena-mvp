@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -19,6 +20,8 @@ async function seedOwnerAndClassTeacherWithLockedDay() {
   });
   if (e1) throw e1;
   const { data: campus } = await admin.from('campus').select('id').eq('tenant_id', tenantId as string).single();
+  // The register is refused on a weekly off day, so this school works all seven: the test passes whatever day it runs.
+  await admin.from('campus').update({ working_days: [1, 2, 3, 4, 5, 6, 7] }).eq('id', campus!.id);
   const { data: session } = await admin.from('academic_session').select('id').eq('tenant_id', tenantId as string).single();
   const { data: classLevel } = await admin
     .from('class_level')
@@ -120,14 +123,14 @@ test('a class teacher requests a correction on a locked date; an owner approves 
   // create_student()/enrol_student() both need a real JWT, and GR
   // allocation only happens inside them.
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(ownerEmail);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/students');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Male', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('Correction Kid');
@@ -149,14 +152,14 @@ test('a class teacher requests a correction on a locked date; an owner approves 
   const teacherContext = await browser.newContext();
   const teacherPage = await teacherContext.newPage();
   await teacherPage.goto('/login');
-  await teacherPage.waitForLoadState('networkidle');
+  await pageReady(teacherPage);
   await teacherPage.getByLabel('Email').fill(teacherEmail);
   await teacherPage.getByLabel('Password').fill(password);
   await teacherPage.getByRole('button', { name: 'Sign in' }).click();
   await expect(teacherPage).toHaveURL(/\/dashboard$/);
 
   await teacherPage.goto('/attendance/register');
-  await teacherPage.waitForLoadState('networkidle');
+  await pageReady(teacherPage);
   await teacherPage.getByTestId('register-date').fill(oldDate);
   await teacherPage.getByTestId('register-load').click();
   await expect(teacherPage.getByTestId('register-locked-banner')).toBeVisible();
@@ -171,7 +174,7 @@ test('a class teacher requests a correction on a locked date; an owner approves 
 
   // The owner (already signed in) reviews and approves it.
   await page.goto('/attendance/corrections');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   const pendingRow = page.locator('[data-testid^="correction-row-"]').filter({ hasText: 'Correction Kid' });
   await expect(pendingRow).toBeVisible();
   await expect(pendingRow).toContainText('absent');
@@ -183,7 +186,7 @@ test('a class teacher requests a correction on a locked date; an owner approves 
 
   // Reloading shows it moved to Decided, marked approved.
   await page.goto('/attendance/corrections');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   const decidedRow = page.locator('[data-testid^="correction-row-"]').filter({ hasText: 'Correction Kid' });
   await expect(decidedRow.getByTestId(/correction-status-/)).toHaveText('approved');
 

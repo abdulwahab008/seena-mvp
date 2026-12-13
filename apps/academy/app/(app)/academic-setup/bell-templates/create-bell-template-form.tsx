@@ -6,7 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { createBellTemplate, replaceBellTemplate } from './actions';
 import { KIND_LABELS, SHIFT_LABELS } from './labels';
-import { createBellTemplateSchema, BELL_SEGMENT_KINDS, BELL_SHIFTS, type CreateBellTemplateInput } from '@/lib/validation';
+import { createBellTemplateSchema, BELL_SEGMENT_KINDS, BELL_SHIFTS, type CreateBellTemplateInput } from '@/lib/validation/academic-setup';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -15,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 type Segment = CreateBellTemplateInput['segments'][number];
 
 // The browser's own clock icon is loud and sits mid-field; keep it small and at the end.
-const TIME = 'tabular-nums [&::-webkit-calendar-picker-indicator]:ml-auto [&::-webkit-calendar-picker-indicator]:opacity-40 [&::-webkit-calendar-picker-indicator]:hover:opacity-80';
+const TIME = 'tabular-nums [&::-webkit-calendar-picker-indicator]:ms-auto [&::-webkit-calendar-picker-indicator]:opacity-40 [&::-webkit-calendar-picker-indicator]:hover:opacity-80';
 
 const day = (rows: [Segment['kind'], string, string][]): Segment[] => rows.map(([kind, startTime, endTime]) => ({ kind, startTime, endTime }));
 
@@ -274,7 +274,7 @@ export function CreateBellTemplateForm({ campusId, makeDefault, editing }: { cam
             name="shift"
             render={({ field }) => (
               <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger data-testid="bell-shift-trigger">
+                <SelectTrigger aria-label="Shift" data-testid="bell-shift-trigger">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

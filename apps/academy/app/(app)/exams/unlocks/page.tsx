@@ -1,7 +1,10 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import type { MarkUnlockException, MarkUnlockRequestRow } from '@/lib/exams/mark-query';
-import { MARK_UNLOCK_APPROVER_ROLES, MARK_UNLOCK_REQUESTER_ROLES } from '@/lib/validation';
+import { MARK_UNLOCK_APPROVER_ROLES, MARK_UNLOCK_REQUESTER_ROLES } from '@/lib/validation/exams';
 import { UnlockBoard } from './unlock-board';
+import { frameRole } from '@/lib/frame';
+
+export const metadata = { title: 'Emergency unlocks' };
 
 /**
  * FR-I17. Break-glass requests, the windows they open, and AC4's exceptions
@@ -20,13 +23,13 @@ export default async function MarkUnlocksPage() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const { data: appUser } = await supabase.from('app_user').select('app_role').eq('user_id', user!.id).single();
+  const { data: appUser } = await frameRole();
   const role = appUser?.app_role ?? 'none';
 
   if (!MARK_UNLOCK_REQUESTER_ROLES.includes(role as (typeof MARK_UNLOCK_REQUESTER_ROLES)[number])) {
     return (
       <div className="space-y-6">
-        <h1 className="text-2xl font-semibold">Break-glass unlocks</h1>
+        <h1 className="text-2xl font-semibold">Emergency unlocks</h1>
         <p className="text-sm text-muted-foreground" data-testid="unlocks-forbidden">
           Reopening a signed-off mark set is the exam office&rsquo;s. A Subject Teacher cannot raise or see a
           break-glass request.
@@ -64,9 +67,10 @@ export default async function MarkUnlocksPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Break-glass unlocks</h1>
+        <h1 className="text-2xl font-semibold">Emergency unlocks</h1>
         <p className="text-sm text-muted-foreground">
-          The only way past an approved mark lock. Two people, a written reason and a window that closes
+          An emergency (&ldquo;break-glass&rdquo;) unlock reopens marks that were approved and locked, for a short time and on the
+          record. It is the only way past an approved mark lock. Two people, a written reason and a window that closes
           on the clock rather than when the tab does. Every mark changed inside one is recorded against the request that
           allowed it.
         </p>

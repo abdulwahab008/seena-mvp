@@ -1,10 +1,13 @@
-import Link from 'next/link';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { formatPct, formatPkrCompact } from '@/lib/format-money';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { formatDateTimePk } from '@/lib/dates';
+
+export const metadata = { title: 'School KPIs' };
 
 export default async function OwnerDashboardPage() {
   const supabase = await supabaseServer();
@@ -25,7 +28,7 @@ export default async function OwnerDashboardPage() {
       </div>
 
       {fresh?.is_stale && rows.length > 0 && (
-        <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" data-testid="stale-banner">
+        <div role="alert" className="rounded-md border border-warning/30 bg-warning-muted p-3 text-sm text-foreground" data-testid="stale-banner">
           This data is more than 26 hours old — the last nightly refresh did not complete.
           {fresh.last_failure_at ? ` Last failure: ${formatDateTimePk(fresh.last_failure_at)}.` : ''}
         </div>
@@ -35,63 +38,63 @@ export default async function OwnerDashboardPage() {
         <EmptyState title="No campus data yet" description="These figures are worked out every night, so a new school sees them from tomorrow. Live numbers for today are on the Dashboard and Fee collection pages." />
       ) : (
         <div className="overflow-x-auto rounded-md border" data-testid="owner-kpi-table">
-          <table className="w-full min-w-[960px] text-sm">
-            <thead className="bg-muted/50 text-left">
-              <tr>
-                <th className="p-2">Campus</th>
-                <th className="p-2">Billed</th>
-                <th className="p-2">Collected</th>
-                <th className="p-2">Collection</th>
-                <th className="p-2">Outstanding</th>
-                <th className="p-2">0–30</th>
-                <th className="p-2">31–60</th>
-                <th className="p-2">60+</th>
-                <th className="p-2">Staff cost ratio</th>
-                <th className="p-2">Attendance</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table className="min-w-[960px]">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Campus</TableHead>
+                <TableHead>Billed</TableHead>
+                <TableHead>Collected</TableHead>
+                <TableHead>Collection</TableHead>
+                <TableHead>Outstanding</TableHead>
+                <TableHead>0–30</TableHead>
+                <TableHead>31–60</TableHead>
+                <TableHead>60+</TableHead>
+                <TableHead>Staff cost ratio</TableHead>
+                <TableHead>Attendance</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {rows.map((r) => (
-                <tr key={r.campus_id} className="border-t" data-testid="owner-kpi-row">
-                  <td className="p-2 font-medium">{r.campus_name}</td>
-                  <td className="p-2">{formatPkrCompact(Number(r.billed_paisa ?? 0))}</td>
-                  <td className="p-2">{formatPkrCompact(Number(r.collected_paisa ?? 0))}</td>
-                  <td className="p-2" data-testid="collection-pct">{formatPct(r.collection_pct === null ? null : Number(r.collection_pct))}</td>
-                  <td className="p-2">
+                <TableRow key={r.campus_id} data-testid="owner-kpi-row">
+                  <TableCell className="font-medium">{r.campus_name}</TableCell>
+                  <TableCell>{formatPkrCompact(Number(r.billed_paisa ?? 0))}</TableCell>
+                  <TableCell>{formatPkrCompact(Number(r.collected_paisa ?? 0))}</TableCell>
+                  <TableCell data-testid="collection-pct">{formatPct(r.collection_pct === null ? null : Number(r.collection_pct))}</TableCell>
+                  <TableCell>
                     <Link href={`/dashboard/drilldown/outstanding?campus=${r.campus_id}`} className="underline" data-testid="drill-outstanding">
                       {formatPkrCompact(Number(r.outstanding_paisa ?? 0))}
                     </Link>
-                  </td>
-                  <td className="p-2">
+                  </TableCell>
+                  <TableCell>
                     <Link href={`/dashboard/drilldown/outstanding?campus=${r.campus_id}&bucket=0_30`} className="underline">
                       {formatPkrCompact(Number(r.outstanding_0_30_paisa ?? 0))}
                     </Link>
-                  </td>
-                  <td className="p-2">
+                  </TableCell>
+                  <TableCell>
                     <Link href={`/dashboard/drilldown/outstanding?campus=${r.campus_id}&bucket=31_60`} className="underline">
                       {formatPkrCompact(Number(r.outstanding_31_60_paisa ?? 0))}
                     </Link>
-                  </td>
-                  <td className="p-2">
+                  </TableCell>
+                  <TableCell>
                     <Link href={`/dashboard/drilldown/outstanding?campus=${r.campus_id}&bucket=60_plus`} className="underline">
                       {formatPkrCompact(Number(r.outstanding_60plus_paisa ?? 0))}
                     </Link>
-                  </td>
-                  <td className="p-2">
+                  </TableCell>
+                  <TableCell>
                     <Link href={`/dashboard/drilldown/staff_cost?campus=${r.campus_id}`} className="underline">
                       {r.staff_cost_ratio === null ? '—' : `${(Number(r.staff_cost_ratio) * 100).toFixed(1)}%`}
                     </Link>{' '}
                     {!r.payroll_locked && r.payroll_status && r.payroll_status !== 'none' && <Badge variant="warning">payroll not locked</Badge>}
-                  </td>
-                  <td className="p-2">
+                  </TableCell>
+                  <TableCell>
                     <Link href={`/dashboard/drilldown/absentees?campus=${r.campus_id}`} className="underline">
                       {formatPct(r.attendance_pct === null ? null : Number(r.attendance_pct))}
                     </Link>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 

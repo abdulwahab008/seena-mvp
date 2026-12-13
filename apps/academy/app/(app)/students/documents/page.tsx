@@ -1,9 +1,19 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { certificateDownloadPath } from '@/lib/certificates/issue';
 import { formatDatePk } from '@/lib/dates';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { AutoSubmit } from '@/components/ui/auto-submit';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref } from '@/lib/list-controls';
+import { readPage } from '@/lib/supabase/read-page';
+
+export const metadata = { title: 'Student documents' };
+
+// A PDF is printed from here, by a browser the server starts: allow it more than the platform's
+// default time limit (pdf-routes.mjs).
+export const maxDuration = 60;
 
 export const dynamic = 'force-dynamic';
 
@@ -18,16 +28,19 @@ const DOCUMENTS = [
 const TYPE_LABEL = { transfer: 'Transfer', character: 'Character', leaving: 'Leaving', bonafide: 'Bonafide' } as const;
 const one = <T,>(v: T | T[] | null | undefined) => (Array.isArray(v) ? v[0] : v) ?? null;
 
-export default async function StudentDocumentsPage({ searchParams }: { searchParams: Promise<{ type?: string }> }) {
-  const { type } = await searchParams;
+export default async function StudentDocumentsPage({ searchParams }: { searchParams: Promise<{ type?: string; page?: string }> }) {
+  const sp = await searchParams;
+  const { type } = sp;
   const supabase = await supabaseServer();
-  let query = supabase
-    .from('certificate_issue')
-    .select('id, serial_no, certificate_type, status, issued_at, student:student_id(id, name_en, gr_number)')
-    .order('issued_at', { ascending: false })
-    .limit(100);
-  if (type && type in TYPE_LABEL) query = query.eq('certificate_type', type as keyof typeof TYPE_LABEL);
-  const { data: issued } = await query;
+  const { rows: issued, window } = await readPage((from, to) => {
+    let query = supabase
+      .from('certificate_issue')
+      .select('id, serial_no, certificate_type, status, issued_at, student:student_id(id, name_en, gr_number)', { count: 'exact' })
+      .order('issued_at', { ascending: false })
+      .order('id');
+    if (type && type in TYPE_LABEL) query = query.eq('certificate_type', type as keyof typeof TYPE_LABEL);
+    return query.range(from, to);
+  }, sp.page);
 
   return (
     <div className="space-y-6">
@@ -41,7 +54,7 @@ export default async function StudentDocumentsPage({ searchParams }: { searchPar
           <TableRow>
             <TableHead className="w-12">#</TableHead>
             <TableHead>Issue a document</TableHead>
-            <TableHead className="w-24 text-right" />
+            <TableHead className="w-24 text-end" />
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -49,7 +62,7 @@ export default async function StudentDocumentsPage({ searchParams }: { searchPar
             <TableRow key={d.href} data-testid="document-row">
               <TableCell className="tabular text-muted-foreground">{i + 1}</TableCell>
               <TableCell>{d.label}</TableCell>
-              <TableCell className="text-right">
+              <TableCell className="text-end">
                 <Link href={d.href} className="text-sm font-medium text-primary hover:underline">
                   Issue
                 </Link>
@@ -74,9 +87,10 @@ export default async function StudentDocumentsPage({ searchParams }: { searchPar
             <button type="submit" className="h-9 rounded-md border px-3">
               Show
             </button>
+            <AutoSubmit />
           </form>
         </div>
-        {(issued ?? []).length === 0 ? (
+        {issued.length === 0 ? (
           <p className="text-sm text-muted-foreground">No documents issued yet.</p>
         ) : (
           <Table>
@@ -87,11 +101,11 @@ export default async function StudentDocumentsPage({ searchParams }: { searchPar
                 <TableHead>Student</TableHead>
                 <TableHead>Issued</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead className="text-right" />
+                <TableHead className="text-end" />
               </TableRow>
             </TableHeader>
             <TableBody>
-              {(issued ?? []).map((r) => {
+              {issued.map((r) => {
                 const s = one(r.student);
                 return (
                   <TableRow key={r.id} data-testid="issued-row">
@@ -108,7 +122,7 @@ export default async function StudentDocumentsPage({ searchParams }: { searchPar
                     <TableCell>
                       <Badge variant={r.status === 'issued' ? 'success' : 'destructive'}>{r.status}</Badge>
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">
                       {r.status === 'issued' && (
                         <a href={certificateDownloadPath(r.id)} className="text-sm font-medium text-primary hover:underline">
                           Download
@@ -121,6 +135,7 @@ export default async function StudentDocumentsPage({ searchParams }: { searchPar
             </TableBody>
           </Table>
         )}
+        <Pager window={window} what="documents" hrefFor={(p) => listHref('/students/documents', sp, { page: p > 1 ? String(p) : undefined })} />
       </section>
     </div>
   );

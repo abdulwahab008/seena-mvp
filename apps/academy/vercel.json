@@ -7,6 +7,7 @@
     { "path": "/api/internal/exports/purge", "schedule": "0 21 * * *" },
     { "path": "/api/internal/storage/purge", "schedule": "30 21 * * *" },
     { "path": "/api/internal/retention/run", "schedule": "30 22 * * *" },
+    { "path": "/api/internal/audit/seal", "schedule": "50 21 * * *" },
     { "path": "/api/internal/exam-paper/dispatch", "schedule": "45 3 * * *" }
   ]
 }

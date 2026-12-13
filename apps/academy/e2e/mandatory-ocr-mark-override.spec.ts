@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -196,7 +197,7 @@ async function openBatch(
 async function signIn(page: import('@playwright/test').Page, email: string) {
   for (let attempt = 0; attempt < 2; attempt += 1) {
     await page.goto('/login');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await page.getByLabel('Email').fill(email);
     await page.getByLabel('Password').fill(PASSWORD);
     await page.getByRole('button', { name: 'Sign in' }).click();
@@ -211,7 +212,7 @@ async function signIn(page: import('@playwright/test').Page, email: string) {
 
 async function openGrid(page: import('@playwright/test').Page) {
   await page.goto('/exams/marks');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('mark-section-select').selectOption({ label: 'Class 9 — B' });
   await page.getByTestId('mark-subject-select').selectOption({ label: 'Maths' });
   await page.getByTestId('open-mark-entry').click();
@@ -246,7 +247,7 @@ test('a machine cannot mark a script: every suggestion needs a named teacher bef
   // AC1: "the guard must live in the database function that promotes marks,
   // never only in the UI" — so the exam office is refused too.
   await page.goto('/exams/approvals');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('approval-section-select').selectOption({ label: 'Class 9 — B' });
   await page.getByTestId('open-approval-queue').click();
   await expect(page.getByTestId('approval-queue')).toBeVisible();
@@ -352,7 +353,7 @@ test('a machine cannot mark a script: every suggestion needs a named teacher bef
 
   // And with a named human on every script, the set signs off.
   await page.goto('/exams/approvals');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('approval-section-select').selectOption({ label: 'Class 9 — B' });
   await page.getByTestId('open-approval-queue').click();
   await expect(page.getByTestId('approval-ocr-unreviewed-Maths')).toHaveCount(0);
@@ -383,7 +384,7 @@ test('a scan that came back unusable is abandoned on the record rather than maki
 
   await signIn(page, controllerEmail);
   await page.goto('/exams/approvals');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('approval-section-select').selectOption({ label: 'Class 9 — B' });
   await page.getByTestId('open-approval-queue').click();
   await expect(page.getByTestId('approval-not-started-Maths')).toHaveCount(0);
@@ -415,7 +416,7 @@ test('a scan that came back unusable is abandoned on the record rather than maki
   expect(marks!.every((m) => m.source === 'manual' && m.ocr_job_id === null)).toBe(true);
 
   await page.goto('/exams/approvals');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('approval-section-select').selectOption({ label: 'Class 9 — B' });
   await page.getByTestId('open-approval-queue').click();
   await expect(page.getByTestId('approval-ocr-unreviewed-Maths')).toHaveCount(0);

@@ -3,8 +3,9 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
-import { STAFF_ROLES } from '@/lib/staff-roles';
+import { ROLE_REFUSED, STAFF_ROLES, isRoleRefusal } from '@/lib/staff-roles';
 import { staffDetailsSchema, type StaffDetails } from '@/lib/staff-details';
+import { withFieldErrors } from '@/lib/field-errors';
 
 type Result = { error: string | null };
 
@@ -57,7 +58,7 @@ export async function getStaffDetails(id: string): Promise<{ error: string | nul
 
 export async function updateStaffDetails(id: string, input: unknown): Promise<Result> {
   const p = staffDetailsSchema.safeParse(input);
-  if (!staffId.safeParse(id).success || !p.success) return { error: p.success ? 'Staff member not found.' : (p.error.issues[0]?.message ?? 'Check the form.') };
+  if (!staffId.safeParse(id).success || !p.success) return { error: p.success ? 'Staff member not found.' : (p.error.issues[0]?.message ?? 'Check the form.'), ...(p.success ? {} : withFieldErrors(p.error)) };
   const v = p.data;
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('update_staff_details', {
@@ -86,7 +87,7 @@ export async function changeStaffRole(id: string, role: string): Promise<Result>
   if (!staffId.safeParse(id).success || !r.success) return { error: 'Choose a role.' };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_staff_role', { p_staff_id: id, p_role: r.data });
-  if (error) return { error: message(error.message, 'Could not change the role. Try again.') };
+  if (error) return { error: isRoleRefusal(error) ? ROLE_REFUSED : message(error.message, 'Could not change the role. Try again.') };
   refresh(id);
   return { error: null };
 }

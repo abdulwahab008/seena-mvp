@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-P03: licence class and expiry enforced at assignment, duplicate CNIC rejected, CNIC masked for a class teacher.
 
 test('crew register enforces licence rules and masks the CNIC from a class teacher', async ({ page, browser, baseURL }) => {
-  test.setTimeout(150000);
   const { db, owner$, email, tenant, campusId } = await seedFeesTenant(0, 'crew-e2e');
 
   const route = await owner$.rpc('save_transport_route', { p_campus_id: campusId, p_code: 'R-01', p_name: 'North', p_shift: 'morning' });
@@ -19,7 +19,7 @@ test('crew register enforces licence rules and masks the CNIC from a class teach
   expect(bus.error).toBeNull();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -61,7 +61,7 @@ test('crew register enforces licence rules and masks the CNIC from a class teach
   const ctx = await browser.newContext({ baseURL: baseURL ?? undefined });
   const tp = await ctx.newPage();
   await tp.goto('/login');
-  await tp.waitForLoadState('networkidle');
+  await pageReady(tp);
   await tp.getByLabel('Email').fill(teacherEmail);
   await tp.getByLabel('Password').fill(SEED_PASSWORD);
   await tp.getByRole('button', { name: 'Sign in' }).click();

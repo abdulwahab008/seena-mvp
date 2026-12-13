@@ -3,13 +3,14 @@
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
-import { STAFF_ROLES, roleLabel } from '@/lib/staff-roles';
+import { ROLE_REFUSED, STAFF_ROLES, isRoleRefusal, roleLabel } from '@/lib/staff-roles';
 import { deliverInvitation, type InviteDelivery } from '@/lib/staff-invite';
 import { siteUrl } from '@/lib/auth/recovery';
 import { todayPk } from '@/lib/dates';
 import { createStaffLoginFor, loginName, schoolSignIn, type LoginSlip } from '@/lib/staff-login';
 import { tempPassword } from '@/lib/auth/temp-password';
 import { resetAccountPassword } from '../users/actions';
+import { withFieldErrors } from '@/lib/field-errors';
 
 const CORE_STAFF_ROLES = STAFF_ROLES;
 
@@ -29,7 +30,7 @@ export async function inviteStaff(
     email: formData.get('email'),
     role: formData.get('role'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data: invitationId, error } = await supabase.rpc('invite_user', {
@@ -127,6 +128,8 @@ export async function registerStaffMember(formData: FormData): Promise<{
     invitation_id?: string | null;
   };
   delivery?: InviteDelivery | null;
+  /** An email was given, but the person registering may not hand out a login: the record is saved without one. */
+  loginSkipped?: boolean;
 }> {
   const emailVal = formData.get('email');
   const deptVal = formData.get('departmentId');
@@ -151,28 +154,28 @@ export async function registerStaffMember(formData: FormData): Promise<{
   });
 
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? 'Invalid input' };
+    return { error: parsed.error.issues[0]?.message ?? 'Invalid input', ...withFieldErrors(parsed.error) };
   }
 
   const supabase = await supabaseServer();
-  const { data, error } = await (supabase.rpc as any)('register_staff_member', {
+  const { data, error } = await supabase.rpc('register_staff_member', {
     p_campus_id: parsed.data.campusId,
     p_full_name: parsed.data.fullName.trim(),
     p_gender: parsed.data.gender,
     p_id_document_type: parsed.data.idDocumentType,
-    p_cnic: parsed.data.cnic?.trim() || null,
-    p_passport_no: parsed.data.passportNo?.trim() || null,
-    p_full_name_ur: parsed.data.fullNameUr?.trim() || null,
+    p_cnic: parsed.data.cnic?.trim() || undefined,
+    p_passport_no: parsed.data.passportNo?.trim() || undefined,
+    p_full_name_ur: parsed.data.fullNameUr?.trim() || undefined,
     p_contract_type: parsed.data.contractType,
     p_dob: parsed.data.dob,
     p_doj: parsed.data.doj,
-    p_mobile: parsed.data.mobile?.trim() || null,
-    p_alt_mobile: parsed.data.altMobile?.trim() || null,
-    p_address: parsed.data.address?.trim() || null,
-    p_emergency_contact: parsed.data.emergencyContact?.trim() || null,
+    p_mobile: parsed.data.mobile?.trim() || undefined,
+    p_alt_mobile: parsed.data.altMobile?.trim() || undefined,
+    p_address: parsed.data.address?.trim() || undefined,
+    p_emergency_contact: parsed.data.emergencyContact?.trim() || undefined,
     p_role: parsed.data.role,
-    p_email: parsed.data.email || null,
-    p_department_id: parsed.data.departmentId || null,
+    p_email: parsed.data.email || undefined,
+    p_department_id: parsed.data.departmentId || undefined,
   });
 
   if (error) {
@@ -184,6 +187,7 @@ export async function registerStaffMember(formData: FormData): Promise<{
     if (error.message.includes('CNIC_REQUIRED')) {
       return { error: 'National ID Card (CNIC) is required.' };
     }
+    if (isRoleRefusal(error)) return { error: ROLE_REFUSED };
     if (error.message.includes('FORBIDDEN')) {
       return { error: 'You do not have permission to register staff.' };
     }
@@ -198,9 +202,10 @@ export async function registerStaffMember(formData: FormData): Promise<{
     employee_code: string;
     full_name: string;
     invitation_id?: string | null;
+    login_skipped?: boolean;
   };
   const delivery = created.invitation_id ? await deliverInvitation(created.invitation_id) : null;
-  return { error: null, data: created, delivery };
+  return { error: null, data: created, delivery, loginSkipped: created.login_skipped === true };
 }
 
 const StaffLoginSchema = z.object({
@@ -212,7 +217,7 @@ const StaffLoginSchema = z.object({
 /** Invites a login for an existing staff record; accepting it links the login to the record. */
 export async function inviteStaffLogin(input: unknown): Promise<InviteState> {
   const parsed = StaffLoginSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the form.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the form.', ...withFieldErrors(parsed.error) };
   const supabase = await supabaseServer();
   const { data: invitationId, error } = await supabase.rpc('invite_staff_login', {
     p_staff_id: parsed.data.staffId,
@@ -240,10 +245,10 @@ const UsernameLoginSchema = z.object({
 /** Gives a staff record a username and temporary password, shown once on a slip. */
 export async function createStaffLogin(input: unknown): Promise<{ error: string | null; slip?: LoginSlip }> {
   const parsed = UsernameLoginSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the form.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the form.', ...withFieldErrors(parsed.error) };
   const supabase = await supabaseServer();
   const { error: roleError } = await supabase.rpc('set_staff_login_role', { p_staff_id: parsed.data.staffId, p_role: parsed.data.role });
-  if (roleError) return { error: roleError.message.includes('FORBIDDEN') ? 'Only the owner or principal can give logins.' : 'This person already has a login.' };
+  if (roleError) return { error: isRoleRefusal(roleError) ? ROLE_REFUSED : roleError.message.includes('FORBIDDEN') ? 'Only the owner or principal can give logins.' : 'This person already has a login.' };
   // No revalidatePath: it re-renders the open page, which drops this person and the one-time password slip.
   // The pages that show logins are dynamic, so they are fresh on the next visit anyway.
   return createStaffLoginFor(parsed.data.staffId, parsed.data.username);

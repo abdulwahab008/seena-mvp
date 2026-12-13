@@ -1,8 +1,12 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { readMarkEntryOptions } from '@/lib/exams/mark-query';
 import { MarkGrid } from './mark-grid';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { frameActor, frameCampuses } from '@/lib/frame';
+import { todayPk } from '@/lib/dates';
+
+export const metadata = { title: 'Mark entry' };
 
 /**
  * FR-I12. The teacher's mark entry grid — the real one. FR-I02 rendered a
@@ -12,18 +16,13 @@ import { pickActiveCampus } from '@/lib/campus-context';
  * by fn_mark_entry_sheet()'s can_enter and enforced by fn_upsert_marks(), so
  * this page needs no role gate of its own.
  */
-type SearchParams = { term?: string };
+type SearchParams = { term?: string; section?: string; subject?: string };
 
 export default async function MarkEntryPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
   const supabase = await supabaseServer();
 
-  const { data: campuses } = await supabase
-    .from('campus')
-    .select('id, name')
-    .eq('status', 'active')
-    .order('code')
-    ;
+  const { data: campuses } = await frameCampuses();
   const campus = (await pickActiveCampus(campuses));
   const { data: sessions } = campus
     ? await supabase
@@ -62,7 +61,23 @@ export default async function MarkEntryPage({ searchParams }: { searchParams: Pr
     );
   }
 
-  const { sections, subjects } = await readMarkEntryOptions(supabase, campus.id, session.id);
+  // Audit UX-03. The papers allocated to the person signed in are listed first and walked by
+  // "Next". This is a convenience only: who may type marks is decided by fn_mark_entry_sheet().
+  const actor = await frameActor();
+  const [{ sections, subjects }, { data: allocated }] = await Promise.all([
+    readMarkEntryOptions(supabase, campus.id, session.id),
+    actor
+      ? supabase
+          .from('section_subject_teacher')
+          .select('section_id, subject_id')
+          .eq('staff_id', actor.userId)
+          .eq('campus_id', campus.id)
+          .eq('session_id', session.id)
+          .lte('effective_from', todayPk())
+          .or(`effective_to.is.null,effective_to.gte.${todayPk()}`)
+      : Promise.resolve({ data: [] as { section_id: string; subject_id: string }[] }),
+  ]);
+  const ownPapers = (allocated ?? []).map((r) => ({ sectionId: r.section_id, subjectId: r.subject_id }));
 
   return (
     <div className="space-y-6">
@@ -95,7 +110,7 @@ export default async function MarkEntryPage({ searchParams }: { searchParams: Pr
         ))}
       </div>
 
-      <MarkGrid examTermId={term.id} sections={sections} subjects={subjects} />
+      <MarkGrid examTermId={term.id} sections={sections} subjects={subjects} initialSectionId={params.section} initialSubjectId={params.subject} ownPapers={ownPapers} />
     </div>
   );
 }

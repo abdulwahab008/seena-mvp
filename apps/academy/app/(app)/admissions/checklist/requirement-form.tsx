@@ -5,7 +5,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { setDocumentRequirement } from './actions';
-import { setDocumentRequirementSchema, DOCUMENT_TYPES, type SetDocumentRequirementInput } from '@/lib/validation';
+import { setDocumentRequirementSchema, DOCUMENT_TYPES, type SetDocumentRequirementInput } from '@/lib/validation/admissions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -52,7 +52,7 @@ export function RequirementForm({ campusId, classLevels }: { campusId: string; c
           name="docType"
           render={({ field }) => (
             <Select value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger data-testid="doc-type-trigger">
+              <SelectTrigger id="docType" data-testid="doc-type-trigger">
                 <SelectValue placeholder="Select a document" />
               </SelectTrigger>
               <SelectContent>
@@ -74,7 +74,7 @@ export function RequirementForm({ campusId, classLevels }: { campusId: string; c
           name="minClassOrdinal"
           render={({ field }) => (
             <Select value={field.value?.toString()} onValueChange={(v) => field.onChange(Number(v))}>
-              <SelectTrigger data-testid="doc-min-class-trigger">
+              <SelectTrigger id="minClassOrdinal" data-testid="doc-min-class-trigger">
                 <SelectValue placeholder="From" />
               </SelectTrigger>
               <SelectContent>
@@ -95,7 +95,7 @@ export function RequirementForm({ campusId, classLevels }: { campusId: string; c
           name="maxClassOrdinal"
           render={({ field }) => (
             <Select value={field.value?.toString()} onValueChange={(v) => field.onChange(Number(v))}>
-              <SelectTrigger data-testid="doc-max-class-trigger">
+              <SelectTrigger id="maxClassOrdinal" data-testid="doc-max-class-trigger">
                 <SelectValue placeholder="To" />
               </SelectTrigger>
               <SelectContent>

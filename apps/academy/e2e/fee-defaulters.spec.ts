@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-K25: the list, its ageing buckets, the hardship flag and the Excel export.
 
-test('defaulters are bucketed by their oldest unpaid challan and exportable', async ({ page }) => {
-  test.setTimeout(120000);
+test('defaulters are bucketed by their oldest unpaid challan and exportable', async ({ page, request }) => {
   const { db, email, tenant, challans } = await seedFeesTenant(2, 'defaulter-e2e');
   const [c1, c2] = challans;
   // Ageing is measured against the school's business date (app.fn_karachi_today(),
@@ -24,7 +24,7 @@ test('defaulters are bucketed by their oldest unpaid challan and exportable', as
   expect(error).toBeNull();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -46,4 +46,14 @@ test('defaulters are bucketed by their oldest unpaid challan and exportable', as
   await expect(page.getByText('Export queued')).toBeVisible();
   const { count } = await db.from('report_export_job').select('id', { count: 'exact', head: true }).eq('tenant_id', tenant).eq('dataset_key', 'fee_defaulters');
   expect(count).toBe(1);
+
+  // The worker really builds the file. This export used to be queued and then fail three
+  // times with DATASET_NOT_IMPLEMENTED, so "Export queued" alone proves nothing.
+  await expect
+    .poll(async () => {
+      await request.post('/api/internal/exports/run', { headers: { 'x-worker-secret': process.env.EXPORT_WORKER_SECRET! } });
+      const { data } = await db.from('report_export_job').select('status, row_count, error').eq('tenant_id', tenant).eq('dataset_key', 'fee_defaulters').single();
+      return `${data?.status}/${data?.row_count}/${data?.error ?? ''}`;
+    }, { timeout: 30_000 })
+    .toBe('done/1/');
 });

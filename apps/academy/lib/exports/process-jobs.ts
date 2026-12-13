@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { Database } from '@/lib/database.types';
 import { buildWorkbook, metadataSheet, type Cell, type Column } from '@/lib/xlsx/writer';
 import { checkGlyphCoverage, parseCmapRanges, resolveNastaliqFont } from '@/lib/pdf/font';
-import { pdfPageCount, renderPdf } from '@/lib/pdf/render';
+import { BATCH_RENDER_TIMEOUT_MS, pdfPageCount, renderPdf } from '@/lib/pdf/render';
 import { buildReportPdf } from '@/lib/reports/pdf-html';
 import { hasUrdu } from '@/lib/reports/pdf-layout';
 
@@ -82,7 +82,7 @@ export async function processExportJobs(db: Db, maxJobs = 3): Promise<{ processe
           const coverage = checkGlyphCoverage(built.strings, parseCmapRanges(font.bytes));
           if (coverage.missing.length > 0) throw new Error(`NASTALIQ_GLYPHS_MISSING: ${coverage.missing.join(' ')}`);
         }
-        bytes = new Uint8Array(await renderPdf(built.document));
+        bytes = new Uint8Array(await renderPdf(built.document, { timeoutMs: BATCH_RENDER_TIMEOUT_MS }));
         pageCount = pdfPageCount(bytes);
         orientation = built.orientation;
         path = `${job.tenant_id}/${job.requested_by}/${job.job_id}.pdf`;

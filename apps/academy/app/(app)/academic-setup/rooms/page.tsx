@@ -3,6 +3,9 @@ import { CreateRoomForm } from './create-room-form';
 import { RoomList, type RoomRow } from './room-list';
 import { Building, MapPin } from 'lucide-react';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { frameCampuses, frameRole } from '@/lib/frame';
+
+export const metadata = { title: 'Rooms' };
 
 export const dynamic = 'force-dynamic';
 
@@ -21,16 +24,12 @@ export default async function RoomsPage({
     data: { user },
   } = await supabase.auth.getUser();
   const { data: appUser } = user
-    ? await supabase.from('app_user').select('app_role').eq('user_id', user.id).single()
+    ? await frameRole()
     : { data: null };
   const canManage = MANAGE_ROLES.includes(appUser?.app_role ?? '');
 
   // Fetch active campuses
-  const { data: campuses } = await supabase
-    .from('campus')
-    .select('id, code, name')
-    .eq('status', 'active')
-    .order('code');
+  const { data: campuses } = await frameCampuses();
 
   const selectedCampusId = resolvedParams.campus_id || (await pickActiveCampus(campuses))?.id;
   const currentCampus = campuses?.find((c) => c.id === selectedCampusId) || (await pickActiveCampus(campuses));
@@ -119,7 +118,7 @@ export default async function RoomsPage({
         {/* Campus switcher if multiple campuses */}
         {campuses && campuses.length > 1 && (
           <div className="flex items-center gap-2 rounded-lg border border-border bg-card p-1 text-xs">
-            <MapPin className="h-3.5 w-3.5 text-muted-foreground ml-2" />
+            <MapPin className="h-3.5 w-3.5 text-muted-foreground ms-2" />
             <span className="text-muted-foreground font-medium">Branch:</span>
             <div className="flex items-center gap-1">
               {campuses.map((c) => (

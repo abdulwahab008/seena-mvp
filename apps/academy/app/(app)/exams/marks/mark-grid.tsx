@@ -1,10 +1,12 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { readMarkEntrySheet, saveMarks, setExamAttendance } from './actions';
 import { OcrReviewPanel } from './ocr-review-panel';
 import type { MarkEntrySheet, MarkSectionOption, MarkSubjectOption } from '@/lib/exams/mark-query';
+import { nextPaper, ownPapersInOrder, type MarkPaper } from '@/lib/exams/mark-papers';
 import {
   ABSENCE_REASONS_BY_STATUS,
   EXAM_ATTENDANCE_STATUSES,
@@ -15,10 +17,11 @@ import {
   type ExamAbsenceReason,
   type ExamAttendanceStatus,
   type MarkComponentCode,
-} from '@/lib/validation';
+} from '@/lib/validation/exams';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useConfirm } from '@/components/use-confirm';
 
 /**
  * FR-I12's grid.
@@ -64,7 +67,15 @@ type Props = {
   examTermId: string;
   sections: MarkSectionOption[];
   subjects: MarkSubjectOption[];
+  /** From a link (?section=…&subject=…): open straight on that sheet. */
+  initialSectionId?: string;
+  initialSubjectId?: string;
+  /** Audit UX-03. The papers allocated to the person signed in; listed first and walked by "Next". */
+  ownPapers?: MarkPaper[];
 };
+
+/** The section and subject a teacher last opened for a term, kept on this device so the next visit starts there. */
+const lastChoiceKey = (examTermId: string) => `seena.marks.last.${examTermId}`;
 
 type PendingCell = { enrolmentId: string; component: MarkComponentCode; marksObtained: number | null };
 
@@ -81,9 +92,15 @@ const rowStatus = (
   enrolmentId: string,
 ): ExamAttendanceStatus => attendance[enrolmentId]?.status ?? 'present';
 
-export function MarkGrid({ examTermId, sections, subjects }: Props) {
+export function MarkGrid({ examTermId, sections, subjects, initialSectionId, initialSubjectId, ownPapers = [] }: Props) {
   const [sectionId, setSectionId] = useState('');
   const [subjectId, setSubjectId] = useState('');
+  // Set when the section and subject were filled in for the teacher (from a link or from their last
+  // visit); the sheet then opens by itself instead of waiting for three more clicks.
+  const autoOpenRef = useRef(false);
+  // Only the newest "open" is shown: the sheet reopened on arrival must not land on top of one the
+  // teacher has since chosen by hand.
+  const openSeqRef = useRef(0);
   const [sheet, setSheet] = useState<MarkEntrySheet | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -96,8 +113,17 @@ export function MarkGrid({ examTermId, sections, subjects }: Props) {
   >({});
   const [status, setStatus] = useState('');
   const [queued, setQueued] = useState(0);
+  // Audit ACAD-05. Set once a save has failed and marks are still waiting: 'connection' while the
+  // page keeps trying by itself, or the server's own refusal. The warning stays up until they land.
+  const [saveProblem, setSaveProblem] = useState<string | null>(null);
+  const [ask, confirmDialog] = useConfirm();
 
   const pendingRef = useRef<Map<string, PendingCell>>(new Map());
+  // The batch on the wire, or one whose request never came back and is waiting to be sent again
+  // exactly as it was. Cells leave it only when the server has confirmed them.
+  const sendingRef = useRef<{ cells: PendingCell[]; batchId: string | undefined } | null>(null);
+  const busyRef = useRef(false);
+  const retryRef = useRef<{ timer: ReturnType<typeof setTimeout> | null; attempt: number }>({ timer: null, attempt: 0 });
   const batchIdRef = useRef<string | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inputsRef = useRef<Record<string, HTMLInputElement | null>>({});
@@ -108,39 +134,137 @@ export function MarkGrid({ examTermId, sections, subjects }: Props) {
     (s) => s.classLevelId === sections.find((sec) => sec.id === sectionId)?.classLevelId,
   );
 
-  const flush = useCallback(async () => {
+  // Audit UX-03. A subject teacher's own papers come first in both pickers, and "Next" walks them.
+  const own = ownPapersInOrder(sections, subjects, ownPapers);
+  const ownSectionIds = new Set(own.map((p) => p.sectionId));
+  const ownSubjectIds = new Set(own.filter((p) => p.sectionId === sectionId).map((p) => p.subjectId));
+  const ownSections = sections.filter((s) => ownSectionIds.has(s.id));
+  const otherSections = sections.filter((s) => !ownSectionIds.has(s.id));
+  const ownSubjects = sectionsSubjects.filter((s) => ownSubjectIds.has(s.subjectId));
+  const otherSubjects = sectionsSubjects.filter((s) => !ownSubjectIds.has(s.subjectId));
+  // Offered for the sheet on screen, not for a half-made choice in the pickers.
+  const upNext = sheet && !loading && sectionId && subjectId ? nextPaper(sections, subjects, own, { sectionId, subjectId }) : null;
+
+  /** Every cell typed and not yet confirmed by the server, counted once. */
+  const countWaiting = () => {
+    const keys = new Set(pendingRef.current.keys());
+    for (const c of sendingRef.current?.cells ?? []) keys.add(cellKey(c.enrolmentId, c.component));
+    return keys.size;
+  };
+
+  // Audit ACAD-05. One request at a time, and a cell is forgotten only when the server has
+  // answered for it. Before this, cells left the queue as the request was sent: a request that
+  // never came back (the connection dropped while the browser still thought it was online) lost
+  // them without a word, and nothing tried again.
+  const flush = useCallback(async (): Promise<void> => {
     const examSubjectId = sheetRef.current?.exam_subject_id;
-    if (!examSubjectId || pendingRef.current.size === 0) return;
+    if (!examSubjectId) return;
+    // The request on the wire calls flush again when it comes back.
+    if (busyRef.current) return;
+    if (!sendingRef.current && pendingRef.current.size === 0) return;
 
     // AC4. Offline is checked here rather than caught as a failure, because a
     // request that never leaves the device is not an error to report — it is
     // a queue to hold, under one batch id so the eventual flush is replayable.
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       batchIdRef.current ??= crypto.randomUUID();
-      setQueued(pendingRef.current.size);
+      setQueued(countWaiting());
       setStatus('Offline — held for sending');
       return;
     }
+    if (retryRef.current.timer) {
+      clearTimeout(retryRef.current.timer);
+      retryRef.current.timer = null;
+    }
 
-    const cells = [...pendingRef.current.values()];
-    pendingRef.current.clear();
-    const batchId = batchIdRef.current ?? undefined;
+    // A batch whose request never came back goes again as it was (the server may have saved it,
+    // and under its batch id a second copy is recognised). What was typed since is the next batch.
+    if (!sendingRef.current) {
+      sendingRef.current = { cells: [...pendingRef.current.values()], batchId: batchIdRef.current ?? undefined };
+      pendingRef.current.clear();
+      batchIdRef.current = null;
+    }
+    const batch = sendingRef.current;
+    busyRef.current = true;
     setStatus('Saving…');
 
-    const result = await saveMarks({ examSubjectId, cells, clientBatchId: batchId });
+    let result: Awaited<ReturnType<typeof saveMarks>>;
+    let dropped = false;
+    try {
+      result = await saveMarks({ examSubjectId, cells: batch.cells, clientBatchId: batch.batchId });
+    } catch {
+      // No answer at all: the connection dropped, or the server could not be reached.
+      dropped = true;
+      result = { error: 'The connection dropped before these marks were saved.' };
+    }
+    busyRef.current = false;
+
     if (result.error) {
-      // Put them back: a round trip that did not land must not lose work.
-      for (const c of cells) pendingRef.current.set(cellKey(c.enrolmentId, c.component), c);
-      setQueued(pendingRef.current.size);
-      setStatus('Not saved');
-      toast.error(result.error);
+      if (dropped) {
+        // Keep the batch and try again by itself, a little later each time (2s, 4s … 30s).
+        const attempt = ++retryRef.current.attempt;
+        retryRef.current.timer = setTimeout(() => void flush(), Math.min(30000, 1000 * 2 ** Math.min(attempt, 5)));
+        setSaveProblem('connection');
+        setStatus('Not saved — trying again');
+      } else {
+        // The server answered and refused, so sending the same thing again will not help. The
+        // cells go back to the queue, never over something typed since, and wait for the teacher.
+        for (const c of batch.cells) {
+          const key = cellKey(c.enrolmentId, c.component);
+          if (!pendingRef.current.has(key)) pendingRef.current.set(key, c);
+        }
+        sendingRef.current = null;
+        setSaveProblem(result.error);
+        setStatus('Not saved');
+        toast.error(result.error);
+      }
+      setQueued(countWaiting());
       return;
     }
 
-    batchIdRef.current = null;
-    setQueued(pendingRef.current.size);
+    sendingRef.current = null;
+    retryRef.current.attempt = 0;
+    setQueued(countWaiting());
     setStatus(result.replayed ? 'Already saved' : `Saved ${result.saved}`);
+    if (pendingRef.current.size > 0) void flush();
+    else setSaveProblem(null);
   }, []);
+
+  /** Send what is waiting and wait for the answer. Used before leaving the sheet. */
+  const settle = useCallback(async () => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    const until = Date.now() + 8000;
+    for (let round = 0; round < 3; round += 1) {
+      await flush();
+      while (busyRef.current && Date.now() < until) await new Promise((r) => setTimeout(r, 50));
+      // Done, or a batch is waiting for its retry and another round will not change that.
+      if (countWaiting() === 0 || sendingRef.current) break;
+    }
+  }, [flush]);
+
+  const unsavedMessage = () => {
+    const n = countWaiting();
+    return `${n} ${n === 1 ? 'mark on this sheet is' : 'marks on this sheet are'} not saved yet. Wait for "Saved", or discard ${n === 1 ? 'it' : 'them'} in the red box.`;
+  };
+
+  /** Leaving the sheet (another section or subject) waits for what was typed to be saved. */
+  const leaveSheet = (apply: () => void) => {
+    if (countWaiting() === 0) {
+      apply();
+      return;
+    }
+    void (async () => {
+      await settle();
+      if (countWaiting() > 0) {
+        toast.error(unsavedMessage());
+        return;
+      }
+      apply();
+    })();
+  };
 
   const schedule = useCallback(() => {
     if (timerRef.current) clearTimeout(timerRef.current);
@@ -153,21 +277,85 @@ export function MarkGrid({ examTermId, sections, subjects }: Props) {
       void flush();
     };
     const onOffline = () => setStatus('Offline — held for sending');
+    // Audit ACAD-05: closing or leaving the page with marks still waiting asks first, and a tab
+    // being put away sends what it has straight away instead of waiting for the timer.
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (pendingRef.current.size === 0 && !sendingRef.current) return;
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    const onHidden = () => {
+      if (document.visibilityState === 'hidden') void flush();
+    };
+    const retry = retryRef.current;
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
+    window.addEventListener('beforeunload', onBeforeUnload);
+    document.addEventListener('visibilitychange', onHidden);
     return () => {
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
+      window.removeEventListener('beforeunload', onBeforeUnload);
+      document.removeEventListener('visibilitychange', onHidden);
+      if (retry.timer) clearTimeout(retry.timer);
     };
   }, [flush]);
 
-  const open = async () => {
+  // Start where the teacher left off: a link's section and subject win, then the last sheet opened
+  // for this term on this device, then their first own paper. Anything no longer on offer (a
+  // section since closed) is ignored.
+  useEffect(() => {
+    let section = initialSectionId ?? '';
+    let subject = initialSubjectId ?? '';
+    if (!section) {
+      try {
+        const saved = JSON.parse(window.localStorage.getItem(lastChoiceKey(examTermId)) ?? 'null') as { sectionId?: string; subjectId?: string } | null;
+        section = saved?.sectionId ?? '';
+        subject = saved?.subjectId ?? '';
+      } catch {
+        // Unreadable or blocked storage: start empty, as before.
+      }
+    }
+    // Audit UX-03. A first visit with nothing remembered starts on the teacher's first own paper.
+    if (!sections.some((x) => x.id === section)) {
+      const first = ownPapersInOrder(sections, subjects, ownPapers)[0];
+      section = first?.sectionId ?? '';
+      subject = first?.subjectId ?? '';
+    }
+    const sec = sections.find((x) => x.id === section);
+    if (!sec) return;
+    const sub = subjects.find((x) => x.subjectId === subject && x.classLevelId === sec.classLevelId);
+    setSectionId(sec.id);
+    if (sub) {
+      setSubjectId(sub.subjectId);
+      autoOpenRef.current = true;
+    }
+    // Only on arrival: later changes are the teacher's own.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [examTermId]);
+
+  const open = async (opts?: { discard?: boolean }) => {
     if (!sectionId || !subjectId) {
       toast.error('Choose a section and a subject.');
       return;
     }
+    // Audit ACAD-05: opening a sheet replaces what is on screen, so what was typed is saved first.
+    if (!opts?.discard && sheetRef.current) {
+      await settle();
+      if (countWaiting() > 0) {
+        toast.error(unsavedMessage());
+        return;
+      }
+    }
+    try {
+      window.localStorage.setItem(lastChoiceKey(examTermId), JSON.stringify({ sectionId, subjectId }));
+    } catch {
+      // Remembering is a convenience; opening the sheet must not depend on it.
+    }
+    const seq = ++openSeqRef.current;
     setLoading(true);
     const result = await readMarkEntrySheet(examTermId, sectionId, subjectId);
+    if (seq !== openSeqRef.current) return;
     setLoading(false);
     if (result.error || !result.sheet) {
       toast.error(result.error ?? 'Could not open the mark sheet.');
@@ -183,14 +371,55 @@ export function MarkGrid({ examTermId, sections, subjects }: Props) {
       nextAttendance[s.enrolment_id] = { status: s.attendance_status, reason: s.absence_reason };
     }
     pendingRef.current.clear();
+    sendingRef.current = null;
     batchIdRef.current = null;
+    if (retryRef.current.timer) clearTimeout(retryRef.current.timer);
+    retryRef.current = { timer: null, attempt: 0 };
     setAttendance(nextAttendance);
     setValues(next);
     setErrors({});
     setQueued(0);
+    setSaveProblem(null);
     setStatus('');
     setSheet(result.sheet);
   };
+
+  /** A choice made by hand while a sheet is still on its way: that sheet is no longer wanted. */
+  const dropOpening = () => {
+    openSeqRef.current += 1;
+    autoOpenRef.current = false;
+    setLoading(false);
+  };
+
+  /** Audit UX-03. Save what was typed, then open the next paper without touching the pickers. */
+  const openNext = (next: MarkPaper) => {
+    leaveSheet(() => {
+      openSeqRef.current += 1;
+      autoOpenRef.current = true;
+      setSectionId(next.sectionId);
+      setSubjectId(next.subjectId);
+    });
+  };
+
+  const discardUnsaved = async () => {
+    const n = countWaiting();
+    const ok = await ask({
+      title: `Discard ${n} unsaved ${n === 1 ? 'mark' : 'marks'}?`,
+      description: 'The sheet goes back to what is saved. What you typed and could not be saved is lost.',
+      confirmLabel: 'Discard',
+      cancelLabel: 'Keep trying',
+      destructive: true,
+    });
+    if (ok) await open({ discard: true });
+  };
+
+  useEffect(() => {
+    if (!autoOpenRef.current || !sectionId || !subjectId) return;
+    autoOpenRef.current = false;
+    void open();
+    // `open` reads the section and subject that were just filled in.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sectionId, subjectId]);
 
   const onCellChange = (enrolmentId: string, component: MarkComponentCode, maxMarks: number, raw: string) => {
     const key = cellKey(enrolmentId, component);
@@ -206,7 +435,7 @@ export function MarkGrid({ examTermId, sections, subjects }: Props) {
     // AC1: an invalid value is never queued, so nothing is persisted.
     if (message) {
       pendingRef.current.delete(key);
-      setQueued(pendingRef.current.size);
+      setQueued(countWaiting());
       return;
     }
 
@@ -216,7 +445,7 @@ export function MarkGrid({ examTermId, sections, subjects }: Props) {
       component,
       marksObtained: trimmed === '' ? null : Number(trimmed),
     });
-    setQueued(pendingRef.current.size);
+    setQueued(countWaiting());
     schedule();
   };
 
@@ -248,7 +477,12 @@ export function MarkGrid({ examTermId, sections, subjects }: Props) {
       for (const key of [...pendingRef.current.keys()]) {
         if (key.startsWith(`${enrolmentId}:`)) pendingRef.current.delete(key);
       }
-      setQueued(pendingRef.current.size);
+      // A batch waiting for its retry would be refused for this candidate now.
+      if (sendingRef.current && !busyRef.current) {
+        const rest = sendingRef.current.cells.filter((c) => c.enrolmentId !== enrolmentId);
+        sendingRef.current = rest.length > 0 ? { ...sendingRef.current, cells: rest } : null;
+      }
+      setQueued(countWaiting());
     }
     setStatus(`Marked ${status}`);
   };
@@ -278,6 +512,7 @@ export function MarkGrid({ examTermId, sections, subjects }: Props) {
 
   return (
     <div className="space-y-6">
+      {confirmDialog}
       <section className="flex flex-wrap items-end gap-3 rounded-lg border p-4">
         <div className="space-y-1">
           <Label htmlFor="section">Section</Label>
@@ -287,17 +522,42 @@ export function MarkGrid({ examTermId, sections, subjects }: Props) {
             value={sectionId}
             data-testid="mark-section-select"
             onChange={(e) => {
-              setSectionId(e.target.value);
-              setSubjectId('');
-              setSheet(null);
+              const next = e.target.value;
+              leaveSheet(() => {
+                dropOpening();
+                setSectionId(next);
+                setSubjectId('');
+                setSheet(null);
+              });
             }}
           >
             <option value="">Choose a section…</option>
-            {sections.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.label}
-              </option>
-            ))}
+            {ownSections.length > 0 ? (
+              <>
+                <optgroup label="Your sections" data-testid="mark-own-sections">
+                  {ownSections.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.label}
+                    </option>
+                  ))}
+                </optgroup>
+                {otherSections.length > 0 && (
+                  <optgroup label="Other sections">
+                    {otherSections.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+              </>
+            ) : (
+              sections.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.label}
+                </option>
+              ))
+            )}
           </select>
         </div>
         <div className="space-y-1">
@@ -308,41 +568,71 @@ export function MarkGrid({ examTermId, sections, subjects }: Props) {
             value={subjectId}
             data-testid="mark-subject-select"
             onChange={(e) => {
-              setSubjectId(e.target.value);
-              setSheet(null);
+              const next = e.target.value;
+              leaveSheet(() => {
+                dropOpening();
+                setSubjectId(next);
+                setSheet(null);
+              });
             }}
           >
             <option value="">Choose a subject…</option>
-            {sectionsSubjects.map((s) => (
-              <option key={s.subjectId} value={s.subjectId}>
-                {s.subjectName}
-              </option>
-            ))}
+            {ownSubjects.length > 0 ? (
+              <>
+                <optgroup label="Your subjects" data-testid="mark-own-subjects">
+                  {ownSubjects.map((s) => (
+                    <option key={s.subjectId} value={s.subjectId}>
+                      {s.subjectName}
+                    </option>
+                  ))}
+                </optgroup>
+                {otherSubjects.length > 0 && (
+                  <optgroup label="Other subjects">
+                    {otherSubjects.map((s) => (
+                      <option key={s.subjectId} value={s.subjectId}>
+                        {s.subjectName}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+              </>
+            ) : (
+              sectionsSubjects.map((s) => (
+                <option key={s.subjectId} value={s.subjectId}>
+                  {s.subjectName}
+                </option>
+              ))
+            )}
           </select>
         </div>
         <Button variant="outline" disabled={loading} data-testid="open-mark-entry" onClick={() => void open()}>
           {loading ? 'Opening…' : 'Open mark entry'}
         </Button>
+        {upNext && (
+          <Button variant="outline" className="ms-auto" data-testid="next-mark-paper" onClick={() => openNext(upNext)}>
+            Next: {upNext.label}
+          </Button>
+        )}
       </section>
 
       {sheet && !sheet.ready && (
         <div className="rounded-md border border-dashed p-4" data-testid="mark-entry-disabled">
-          <table className="w-full text-sm opacity-50">
-            <thead className="border-b text-left">
-              <tr>
-                <th className="p-2 font-medium">Student</th>
-                <th className="p-2 font-medium">Marks</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td className="p-2 text-muted-foreground">—</td>
-                <td className="p-2">
-                  <Input disabled placeholder="—" />
-                </td>
-              </tr>
-            </tbody>
-          </table>
+          <Table compact className="opacity-50">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Student</TableHead>
+                <TableHead>Marks</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              <TableRow>
+                <TableCell className="text-muted-foreground">—</TableCell>
+                <TableCell>
+                  <Input aria-label="Marks" disabled placeholder="—" />
+                </TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
           <p className="mt-3 text-sm text-destructive" data-testid="mark-entry-pending-message">
             {sheet.message}
           </p>
@@ -370,7 +660,7 @@ export function MarkGrid({ examTermId, sections, subjects }: Props) {
                 ? 'Whole numbers only'
                 : `Up to ${sheet.mark_precision} decimal place${sheet.mark_precision === 1 ? '' : 's'}`}
             </p>
-            <p className="ml-auto text-muted-foreground" data-testid="mark-entry-save-status">
+            <p className="ms-auto text-muted-foreground" data-testid="mark-entry-save-status">
               {status}
             </p>
             {queued > 0 && (
@@ -382,6 +672,29 @@ export function MarkGrid({ examTermId, sections, subjects }: Props) {
               </span>
             )}
           </div>
+
+          {/* Audit ACAD-05. Marks that could not be saved are never a small grey word in the
+              corner: the box stays until every one of them has landed or been discarded. */}
+          {saveProblem && queued > 0 && (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center gap-3 rounded-md border border-destructive bg-destructive/5 p-3 text-sm"
+              data-testid="mark-entry-unsaved-banner"
+            >
+              <p className="font-medium text-destructive">
+                {queued} {queued === 1 ? 'mark is' : 'marks are'} not saved yet.{' '}
+                {saveProblem === 'connection'
+                  ? 'The connection dropped. This page keeps trying by itself. Keep it open until this box goes away.'
+                  : saveProblem}
+              </p>
+              <Button type="button" size="sm" variant="outline" onClick={() => void flush()} data-testid="mark-entry-save-now">
+                Save now
+              </Button>
+              <Button type="button" size="sm" variant="ghost" onClick={() => void discardUnsaved()} data-testid="mark-entry-discard">
+                Discard {queued === 1 ? 'it' : 'them'}
+              </Button>
+            </div>
+          )}
 
           {/* FR-I17. A window being open is the loudest thing on this screen
               on purpose: the marks under the caret are already signed off, the
@@ -422,7 +735,7 @@ export function MarkGrid({ examTermId, sections, subjects }: Props) {
               maxMarks={sheet.components.find((c) => c.component === sheet.ocr!.component)?.max_marks ?? 0}
               precision={sheet.mark_precision}
               canEnter={sheet.can_enter}
-              onChanged={open}
+              onChanged={() => open()}
             />
           )}
 
@@ -438,40 +751,41 @@ export function MarkGrid({ examTermId, sections, subjects }: Props) {
           ) : (
             !sheet.can_enter && (
               <p className="text-sm text-destructive" data-testid="mark-entry-readonly">
-                You do not teach this class subject — these marks are read-only for you.
+                You do not teach this class subject, so its marks are not shown to you. The subject&rsquo;s teacher
+                and the exam office can open them.
               </p>
             )
           )}
 
-          <table className="w-full text-sm">
-            <thead className="border-b text-left">
-              <tr>
-                <th className="p-2 font-medium">Student</th>
-                <th className="p-2 font-medium" data-testid="mark-entry-column-status">
+          <Table compact>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Student</TableHead>
+                <TableHead data-testid="mark-entry-column-status">
                   Status
-                </th>
+                </TableHead>
                 {sheet.components.map((c) => (
-                  <th key={c.component} className="p-2 font-medium" data-testid={`mark-entry-column-${c.component}`}>
+                  <TableHead key={c.component} data-testid={`mark-entry-column-${c.component}`}>
                     {c.component} (max {c.max_marks} / pass {c.pass_marks})
-                  </th>
+                  </TableHead>
                 ))}
-              </tr>
-            </thead>
-            <tbody>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {sheet.students.length === 0 && (
-                <tr>
-                  <td colSpan={sheet.components.length + 2} className="p-3 text-muted-foreground" data-testid="mark-entry-no-candidates">
+                <TableRow>
+                  <TableCell colSpan={sheet.components.length + 2} className="text-muted-foreground" data-testid="mark-entry-no-candidates">
                     No active enrolments in this section.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               )}
               {sheet.students.map((student, rowIndex) => (
-                <tr key={student.enrolment_id} className="border-b last:border-0">
-                  <td className="p-2 whitespace-nowrap">
+                <TableRow key={student.enrolment_id} className="last:border-0">
+                  <TableCell className="whitespace-nowrap">
                     <span className="tabular-nums text-muted-foreground">{student.roll_no ?? '—'}</span>{' '}
                     {student.student_name}
-                  </td>
-                  <td className="p-2 align-top">
+                  </TableCell>
+                  <TableCell className="align-top">
                     <select
                       className="h-9 rounded-md border bg-background px-2 text-sm"
                       disabled={!sheet.can_enter}
@@ -515,12 +829,12 @@ export function MarkGrid({ examTermId, sections, subjects }: Props) {
                         </p>
                       </div>
                     )}
-                  </td>
+                  </TableCell>
                   {sheet.components.map((c) => {
                     const key = cellKey(student.enrolment_id, c.component);
                     const notPresent = rowStatus(attendance, student.enrolment_id) !== 'present';
                     return (
-                      <td key={c.component} className="p-2 align-top">
+                      <TableCell key={c.component} className="align-top">
                         <Input
                           ref={(el) => {
                             inputsRef.current[key] = el;
@@ -553,19 +867,26 @@ export function MarkGrid({ examTermId, sections, subjects }: Props) {
                             cell rather than in a tooltip nobody opens. */}
                         {markSourceLabel(student.mark_sources[c.component]) && (
                           <p
-                            className="mt-1 text-xs font-medium text-amber-700"
+                            className="mt-1 text-xs font-medium text-warning"
                             data-testid={`mark-source-badge-${rowKey(student)}-${c.component}`}
                           >
                             {markSourceLabel(student.mark_sources[c.component])}
                           </p>
                         )}
-                      </td>
+                      </TableCell>
                     );
                   })}
-                </tr>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
+          {upNext && (
+            <div className="flex justify-end">
+              <Button variant="outline" data-testid="next-mark-paper-below" onClick={() => openNext(upNext)}>
+                Next: {upNext.label}
+              </Button>
+            </div>
+          )}
         </div>
       )}
     </div>

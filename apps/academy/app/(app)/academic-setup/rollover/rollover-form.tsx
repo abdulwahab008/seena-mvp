@@ -5,7 +5,7 @@ import { useForm, useWatch, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { previewRollover, applyRollover, type RolloverSummary } from './actions';
-import { cloneAcademicStructureSchema, type CloneAcademicStructureInput } from '@/lib/validation';
+import { cloneAcademicStructureSchema, type CloneAcademicStructureInput } from '@/lib/validation/academic-setup';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -54,7 +54,7 @@ export function RolloverForm({ campuses, sessions }: { campuses: CampusOption[];
             name="campusId"
             render={({ field }) => (
               <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger data-testid="rollover-campus-trigger">
+                <SelectTrigger id="campusId" data-testid="rollover-campus-trigger">
                   <SelectValue placeholder="Select a campus" />
                 </SelectTrigger>
                 <SelectContent>
@@ -75,7 +75,7 @@ export function RolloverForm({ campuses, sessions }: { campuses: CampusOption[];
             name="fromSessionId"
             render={({ field }) => (
               <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger data-testid="rollover-from-session-trigger">
+                <SelectTrigger id="fromSessionId" data-testid="rollover-from-session-trigger">
                   <SelectValue placeholder="Select a session" />
                 </SelectTrigger>
                 <SelectContent>
@@ -96,7 +96,7 @@ export function RolloverForm({ campuses, sessions }: { campuses: CampusOption[];
             name="toSessionId"
             render={({ field }) => (
               <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger data-testid="rollover-to-session-trigger">
+                <SelectTrigger id="toSessionId" data-testid="rollover-to-session-trigger">
                   <SelectValue placeholder="Select a session" />
                 </SelectTrigger>
                 <SelectContent>

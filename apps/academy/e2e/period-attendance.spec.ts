@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-G03: a subject teacher marks their own period and cannot open anyone else's.
 
 test('a teacher marks their own period and is refused another', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, owner$, tenant, campusId } = await seedFeesTenant(2, 'period-e2e');
   const { data: session } = await db.from('academic_session').select('id').eq('tenant_id', tenant).single();
   const { data: section } = await db.from('class_section').select('id').eq('tenant_id', tenant).single();
@@ -33,7 +33,7 @@ test('a teacher marks their own period and is refused another', async ({ page })
   const { data: other } = await db.from('timetable_slot').insert({ ...slotBase, period_no: 5, staff_id: null }).select('id').single();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(teacherEmail);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useState, useEffect, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -19,6 +20,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Modal, ConfirmDialog } from '@/components/ui/modal';
+import { FieldErrorsForm, useFieldErrors } from '@/components/ui/field-errors';
 import {
   upsertDepartmentAction,
   deleteDepartmentAction,
@@ -64,6 +66,8 @@ export function DepartmentsView({
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingDept, setEditingDept] = useState<DepartmentItem | null>(null);
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay in the toast.
+  const fields = useFieldErrors();
   const [assignModalDept, setAssignModalDept] = useState<DepartmentItem | null>(null);
   const [selectedStaffId, setSelectedStaffId] = useState('');
   const [deptToDelete, setDeptToDelete] = useState<DepartmentItem | null>(null);
@@ -105,9 +109,11 @@ export function DepartmentsView({
     startTransition(async () => {
       const res = await upsertDepartmentAction(fd);
       if (res.error) {
-        toast.error(res.error);
+        const rest = fields.take(res);
+        if (rest) toast.error(rest);
       } else {
         toast.success(editingDept ? 'Department saved.' : 'Department added.');
+        fields.reset();
         setIsCreateOpen(false);
         if (res.data) {
           const updated = res.data;
@@ -140,7 +146,6 @@ export function DepartmentsView({
           });
         }
         setEditingDept(null);
-        router.refresh();
       }
     });
   };
@@ -165,7 +170,6 @@ export function DepartmentsView({
         toast.success(`Department "${deptToDelete.name_en}" deleted.`);
         setDeptList((prev) => prev.filter((d) => d.id !== deptToDelete.id));
         setDeptToDelete(null);
-        router.refresh();
       }
     });
   };
@@ -207,7 +211,6 @@ export function DepartmentsView({
         }
         setAssignModalDept(null);
         setSelectedStaffId('');
-        router.refresh();
       }
     });
   };
@@ -236,7 +239,6 @@ export function DepartmentsView({
           ),
         );
         setStaffToUnassign(null);
-        router.refresh();
       }
     });
   };
@@ -279,12 +281,12 @@ export function DepartmentsView({
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1.5 font-medium text-foreground/80">
-              <span className="h-2 w-2 rounded-full bg-emerald-500" />
+              <span className="h-2 w-2 rounded-full bg-success" aria-hidden />
               {totalAssigned} in a department
             </span>
             <span className="text-muted-foreground/40">•</span>
             <span className="inline-flex items-center gap-1.5 font-medium text-foreground/80">
-              <span className="h-2 w-2 rounded-full bg-amber-500" />
+              <span className="h-2 w-2 rounded-full bg-warning" aria-hidden />
               {unassignedCount} not in a department
             </span>
           </div>
@@ -293,12 +295,12 @@ export function DepartmentsView({
         <div className="flex flex-wrap items-center gap-2">
           {/* Quick Search */}
           <div className="relative w-full sm:w-56">
-            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input
+            <Search className="absolute start-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input aria-label="Search departments"
               placeholder="Search departments..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-8 h-9 text-xs"
+              className="ps-8 h-9 text-xs"
             />
           </div>
 
@@ -388,7 +390,7 @@ export function DepartmentsView({
                       type="button"
                       disabled={dept.teacherCount > 0}
                       onClick={() => handleDeleteDepartment(dept)}
-                      className="rounded p-1 text-muted-foreground hover:bg-red-50 hover:text-red-600 disabled:opacity-30 disabled:cursor-not-allowed"
+                      className="rounded p-1 text-muted-foreground hover:bg-destructive-muted hover:text-destructive disabled:opacity-30 disabled:cursor-not-allowed"
                       title={dept.teacherCount > 0 ? 'Remove its teachers before you delete it' : 'Delete department'}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -414,7 +416,7 @@ export function DepartmentsView({
                         </button>
                       </div>
 
-                      <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
+                      <div className="space-y-1.5 max-h-36 overflow-y-auto pe-1">
                         {dept.teachers.map((t) => (
                           <div
                             key={t.id}
@@ -427,7 +429,7 @@ export function DepartmentsView({
                             <button
                               type="button"
                               onClick={() => handleUnassignStaff(t.id, t.full_name, dept.id)}
-                              className="ml-2 text-muted-foreground hover:text-destructive text-sm leading-none"
+                              className="ms-2 text-muted-foreground hover:text-destructive text-sm leading-none"
                               title="Remove from department"
                             >
                               &times;
@@ -456,31 +458,27 @@ export function DepartmentsView({
         /* Table View */
         <div className="rounded-xl border bg-card shadow-xs overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b bg-muted/40 text-muted-foreground uppercase font-medium">
-                <tr>
-                  <th className="px-4 py-3">Code</th>
-                  <th className="px-4 py-3">Department</th>
-                  <th className="px-4 py-3">Teachers</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/50">
+            <Table className="text-xs">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Code</TableHead>
+                  <TableHead>Department</TableHead>
+                  <TableHead>Teachers</TableHead>
+                  <TableHead className="text-end">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {filteredDepts.map((dept) => (
-                  <tr
-                    key={dept.id}
-                    data-testid={`department-card-${dept.code}`}
-                    className="hover:bg-muted/30 transition-colors"
-                  >
-                    <td className="px-4 py-3">
+                  <TableRow key={dept.id} data-testid={`department-card-${dept.code}`}>
+                    <TableCell>
                       <span className="inline-flex items-center rounded-md bg-muted px-2 py-0.5 font-mono text-xs font-bold text-foreground/80">
                         {dept.code}
                       </span>
-                    </td>
-                    <td className="px-4 py-3 font-semibold text-foreground">
+                    </TableCell>
+                    <TableCell className="font-semibold text-foreground">
                       {dept.name_en}
-                    </td>
-                    <td className="px-4 py-3">
+                    </TableCell>
+                    <TableCell>
                       {dept.teachers.length > 0 ? (
                         <div className="flex flex-wrap gap-1.5">
                           {dept.teachers.map((t) => (
@@ -493,7 +491,7 @@ export function DepartmentsView({
                               <button
                                 type="button"
                                 onClick={() => handleUnassignStaff(t.id, t.full_name, dept.id)}
-                                className="ml-0.5 text-muted-foreground hover:text-destructive"
+                                className="ms-0.5 text-muted-foreground hover:text-destructive"
                                 title="Remove"
                               >
                                 &times;
@@ -504,8 +502,8 @@ export function DepartmentsView({
                       ) : (
                         <span className="text-muted-foreground/60 italic text-[11px]">No teachers yet</span>
                       )}
-                    </td>
-                    <td className="px-4 py-3 text-right">
+                    </TableCell>
+                    <TableCell className="text-end">
                       <div className="flex items-center justify-end gap-1.5">
                         <button
                           type="button"
@@ -530,17 +528,17 @@ export function DepartmentsView({
                           type="button"
                           disabled={dept.teacherCount > 0}
                           onClick={() => handleDeleteDepartment(dept)}
-                          className="rounded p-1 text-muted-foreground hover:bg-red-50 hover:text-red-600 disabled:opacity-30 disabled:cursor-not-allowed"
+                          className="rounded p-1 text-muted-foreground hover:bg-destructive-muted hover:text-destructive disabled:opacity-30 disabled:cursor-not-allowed"
                           title={dept.teacherCount > 0 ? 'Remove its teachers before you delete it' : 'Delete'}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </div>
       )}
@@ -549,6 +547,7 @@ export function DepartmentsView({
       <Modal
         open={isCreateOpen}
         onClose={() => {
+          fields.reset();
           setIsCreateOpen(false);
           setEditingDept(null);
         }}
@@ -556,7 +555,7 @@ export function DepartmentsView({
         description="Give the department a name. A short code is made from it unless you type one."
         size="md"
       >
-        <form key={isCreateOpen ? (editingDept?.id ?? 'new') : 'closed'} onSubmit={handleSaveDepartment} className="space-y-4 py-1">
+        <FieldErrorsForm fields={fields} key={isCreateOpen ? (editingDept?.id ?? 'new') : 'closed'} onSubmit={handleSaveDepartment} className="space-y-4 py-1">
           <div className="space-y-1.5">
             <Label htmlFor="code">Short code (optional)</Label>
             <Input
@@ -587,6 +586,7 @@ export function DepartmentsView({
               type="button"
               variant="outline"
               onClick={() => {
+                fields.reset();
                 setIsCreateOpen(false);
                 setEditingDept(null);
               }}
@@ -598,7 +598,7 @@ export function DepartmentsView({
               {pending ? 'Saving…' : editingDept ? 'Save' : 'Add department'}
             </Button>
           </div>
-        </form>
+        </FieldErrorsForm>
       </Modal>
 
       {/* Assign Faculty Modal */}
@@ -620,12 +620,12 @@ export function DepartmentsView({
         <div className="space-y-3 py-1">
           {/* Quick Search inside modal */}
           <div className="relative">
-            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input
+            <Search className="absolute start-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input aria-label="Search by name or employee code"
               placeholder="Search by name or employee code..."
               value={facultySearch}
               onChange={(e) => setFacultySearch(e.target.value)}
-              className="pl-8 h-9 text-xs"
+              className="ps-8 h-9 text-xs"
             />
           </div>
 

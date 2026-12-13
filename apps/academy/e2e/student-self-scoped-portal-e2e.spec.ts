@@ -18,7 +18,6 @@ test.describe('FR-N09: Student self-scoped portal', () => {
   test('Complete student lifecycle: GR login, mandatory password change, self-scoped data, fee denial, rank gating, and TC deprovisioning', async ({
     page,
   }) => {
-    test.setTimeout(90000);
     const db = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false } });
     const runId = randomUUID().slice(0, 8);
     const ownerEmail = `principal-${runId}@studentportal-e2e.test`;
@@ -257,6 +256,8 @@ test.describe('FR-N09: Student self-scoped portal', () => {
         is_pass: true,
       },
     ]);
+    // Audit ACAD-04: families see a term's results, and a result goes out by SMS, only once the section is released.
+    await db.from('exam_result_release').insert({ tenant_id: tenant, campus_id: campus!.id, exam_term_id: examTerm!.id, section_id: section!.id });
 
     // Result positions: Bilal = Rank 1, Zainab Peer = Rank 2
     await db.from('result_position').insert([
@@ -320,7 +321,7 @@ test.describe('FR-N09: Student self-scoped portal', () => {
     // ─────────────────────────────────────────────────────────────────────────
     // 6. AC 4: First login with GR number forces password change
     // ─────────────────────────────────────────────────────────────────────────
-    await page.goto('/login');
+    await page.goto(`/login?school=student-e2e-${runId}`);
     await page.fill('input[id="email"]', grNumber);
     await page.fill('input[id="password"]', initialPassword);
     await page.click('button[type="submit"]');
@@ -330,8 +331,9 @@ test.describe('FR-N09: Student self-scoped portal', () => {
     await expect(page.locator('input[id="newPassword"]')).toBeVisible();
 
     // Confirm navigation links are NOT rendered while gated
-    await expect(page.locator('text=Timetable')).not.toBeVisible();
-    await expect(page.locator('text=Results')).not.toBeVisible();
+    // (The links, not any text: the browser tab's title names the page the gate is standing in front of.)
+    await expect(page.getByRole('link', { name: 'Timetable' })).not.toBeVisible();
+    await expect(page.getByRole('link', { name: 'Results' })).not.toBeVisible();
 
     // Set new personal password
     const newStudentPassword = 'PersonalStudentPass123!';
@@ -340,7 +342,7 @@ test.describe('FR-N09: Student self-scoped portal', () => {
     await page.click('button[type="submit"]');
 
     // After password change, student portal loads
-    await expect(page.getByRole('heading', { name: 'Student Portal' })).toBeVisible({ timeout: 15000 });
+    await expect(page.getByRole('heading', { name: 'Student Portal', exact: true })).toBeVisible({ timeout: 15000 });
     await expect(page.locator(`text=${grNumber}`)).toBeVisible();
 
     // ─────────────────────────────────────────────────────────────────────────

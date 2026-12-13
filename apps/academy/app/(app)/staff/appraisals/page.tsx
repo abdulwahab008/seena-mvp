@@ -1,11 +1,16 @@
-import Link from 'next/link';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { withCampusLabel } from '@/lib/campus-context';
-import { getCurrentActor, isHrWriter, one } from '@/lib/hr/current-role';
+import { isHrWriter, one } from '@/lib/hr/current-role';
 import { Badge } from '@/components/ui/badge';
 import { PageHeader } from '@/components/ui/page-header';
 import { formatDatePk } from '@/lib/dates';
 import { CreateCycleForm } from './appraisal-forms';
+import { frameActor } from '@/lib/frame';
+import { allRows } from '@/lib/supabase/all-rows';
+
+export const metadata = { title: 'Staff appraisals' };
 
 export const dynamic = 'force-dynamic';
 
@@ -18,19 +23,24 @@ const STATUS_VARIANT: Record<string, 'info' | 'warning' | 'success' | 'outline'>
 };
 
 export default async function AppraisalsPage() {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   const supabase = await supabaseServer();
   const canManage = isHrWriter(actor?.role);
   const canSeeCycles = canManage || actor?.role === 'principal';
 
-  const [{ data: cycles }, { data: sessions }, { data: rows }] = await Promise.all([
+  // Each box is read in full: your own appraisals, the ones you rate, and every appraisal's cycle and
+  // status for the per-cycle counts.
+  const uid = actor?.userId ?? '';
+  const columns = 'id, status, total_score, rater_id, cycle_id, staff:staff_id!inner(full_name, user_id)';
+  const [{ data: cycles }, { data: sessions }, { data: mine }, { data: rated }, { data: rows }] = await Promise.all([
     canSeeCycles ? supabase.from('appraisal_cycle').select('id, name, opens_on, closes_on, status, min_service_days').order('closes_on', { ascending: false }) : Promise.resolve({ data: [] as { id: string; name: string; opens_on: string; closes_on: string; status: string; min_service_days: number }[] }),
     canManage ? supabase.from('academic_session').select('id, name, campus:campus_id(name)').order('name', { ascending: false }) : Promise.resolve({ data: [] as { id: string; name: string }[] }),
-    supabase.from('appraisal').select('id, status, total_score, rater_id, cycle_id, staff:staff_id(full_name, user_id)').order('created_at', { ascending: false }).limit(300),
+    allRows((from, to) => supabase.from('appraisal').select(columns).eq('staff.user_id', uid).order('created_at', { ascending: false }).order('id').range(from, to)),
+    allRows((from, to) => supabase.from('appraisal').select(columns).eq('rater_id', uid).order('created_at', { ascending: false }).order('id').range(from, to)),
+    canSeeCycles ? allRows((from, to) => supabase.from('appraisal').select('id, cycle_id, status').order('id').range(from, to)) : Promise.resolve({ data: [] as { id: string; cycle_id: string; status: string }[] }),
   ]);
 
-  const mine = (rows ?? []).filter((r) => one(r.staff)?.user_id === actor?.userId);
-  const toRate = (rows ?? []).filter((r) => r.rater_id === actor?.userId && one(r.staff)?.user_id !== actor?.userId);
+  const toRate = rated.filter((r) => one(r.staff)?.user_id !== uid);
   const cycleName = new Map((cycles ?? []).map((c) => [c.id, c.name]));
 
   const list = (r: { id: string; status: string }, label: string, href: string, testId?: string, linkTestId?: string) => (
@@ -80,22 +90,22 @@ export default async function AppraisalsPage() {
                 No cycle yet.{canManage ? ' Create the first one below.' : ''}
               </p>
             ) : (
-              <table className="w-full text-sm" data-testid="cycle-list">
-                <thead className="text-left text-xs text-muted-foreground">
-                  <tr className="border-b">
-                    <th className="px-5 py-2 font-medium">Cycle</th>
-                    <th className="px-3 py-2 font-medium">Open</th>
-                    <th className="px-3 py-2 font-medium">Appraisals</th>
-                    <th className="px-5 py-2 text-right font-medium">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
+              <Table data-testid="cycle-list">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Cycle</TableHead>
+                    <TableHead>Open</TableHead>
+                    <TableHead>Appraisals</TableHead>
+                    <TableHead className="text-end">Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {(cycles ?? []).map((c) => {
-                    const inCycle = (rows ?? []).filter((r) => r.cycle_id === c.id);
+                    const inCycle = rows.filter((r) => r.cycle_id === c.id);
                     const done = inCycle.filter((r) => r.status === 'final').length;
                     return (
-                      <tr key={c.id} data-testid="cycle-row">
-                        <td className="px-5 py-3 font-medium">
+                      <TableRow key={c.id} data-testid="cycle-row">
+                        <TableCell className="font-medium">
                           {canManage ? (
                             <Link href={`/staff/appraisals/cycles/${c.id}`} className="hover:underline">
                               {c.name}
@@ -103,19 +113,19 @@ export default async function AppraisalsPage() {
                           ) : (
                             c.name
                           )}
-                        </td>
-                        <td className="px-3 py-3 text-muted-foreground">
+                        </TableCell>
+                        <TableCell className="text-muted-foreground">
                           {formatDatePk(c.opens_on)} – {formatDatePk(c.closes_on)}
-                        </td>
-                        <td className="px-3 py-3 text-muted-foreground">{c.status === 'draft' ? 'Not published yet' : `${done} of ${inCycle.length} closed`}</td>
-                        <td className="px-5 py-3 text-right">
+                        </TableCell>
+                        <TableCell className="text-muted-foreground">{c.status === 'draft' ? 'Not published yet' : `${done} of ${inCycle.length} closed`}</TableCell>
+                        <TableCell className="text-end">
                           <Badge variant={STATUS_VARIANT[c.status] ?? 'outline'}>{STATUS_LABEL[c.status] ?? c.status}</Badge>
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     );
                   })}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             )}
           </section>
         )}

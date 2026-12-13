@@ -1,8 +1,12 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { supabaseServer } from '@/lib/supabase/server';
+import { allRows } from '@/lib/supabase/all-rows';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ActionButton, SpecForm } from '@/components/spec-form';
-import { loose, pickCampus, todayPk } from '@/lib/transport/rpc';
+import { pickCampus, todayPk } from '@/lib/transport/rpc';
 import { allocateBed, transferBed, vacate } from './actions';
+
+export const metadata = { title: 'Bed allocation' };
 
 export const dynamic = 'force-dynamic';
 
@@ -15,7 +19,7 @@ const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? nu
 
 export default async function HostelAllocationsPage({ searchParams }: { searchParams: Promise<{ campus_id?: string }> }) {
   const sp = await searchParams;
-  const supabase = loose(await supabaseServer());
+  const supabase = await supabaseServer();
   const campus = await pickCampus(supabase, sp.campus_id);
   if (!campus) return <p className="text-sm text-muted-foreground">No campus is assigned to you.</p>;
   const today = todayPk();
@@ -26,7 +30,10 @@ export default async function HostelAllocationsPage({ searchParams }: { searchPa
       .eq('campus_id', campus.id)
       .or(`ends_on.is.null,ends_on.gte.${today}`)
       .order('starts_on', { ascending: false }),
-    supabase.from('hostel_bed').select('bed_code, room:room_id(status)').eq('campus_id', campus.id).eq('status', 'available').order('bed_code').limit(60),
+    // Every free bed, so the line below does not stop at the first 60 of a large hostel.
+    allRows((from, to) =>
+      supabase.from('hostel_bed').select('bed_code, room:room_id(status)').eq('campus_id', campus.id).eq('status', 'available').order('bed_code').order('id').range(from, to),
+    ),
   ]);
   const freeBeds = ((free ?? []) as { bed_code: string; room: { status: string } | { status: string }[] | null }[]).filter((b) => one(b.room)?.status === 'in_service');
 
@@ -50,7 +57,7 @@ export default async function HostelAllocationsPage({ searchParams }: { searchPa
             action={allocateBed.bind(null, campus.id)}
             columns={4}
             fields={[
-              { name: 'grNumber', label: 'Student GR number', required: true },
+              { name: 'grNumber', label: 'Student GR number', type: 'student' as const, required: true },
               { name: 'bedCode', label: 'Bed code', required: true, placeholder: 'IQ-105-B3' },
               { name: 'from', label: 'Starts on', type: 'date', required: true, defaultValue: today },
               { name: 'to', label: 'Last night (blank = open)', type: 'date' },
@@ -68,30 +75,30 @@ export default async function HostelAllocationsPage({ searchParams }: { searchPa
           <CardTitle className="text-base">Current stays</CardTitle>
         </CardHeader>
         <CardContent>
-          <table className="w-full text-sm" data-testid="stay-list">
-            <thead>
-              <tr className="text-left text-muted-foreground">
-                <th className="py-1">Student</th>
-                <th>Bed</th>
-                <th>From</th>
-                <th>Last night</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
+          <Table data-testid="stay-list">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Student</TableHead>
+                <TableHead>Bed</TableHead>
+                <TableHead>From</TableHead>
+                <TableHead>Last night</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {((rows ?? []) as Row[]).map((r) => (
-                <tr key={r.id} className="border-t" data-testid="stay-row">
-                  <td className="py-1">
+                <TableRow key={r.id} data-testid="stay-row">
+                  <TableCell>
                     {one(r.student)?.name_en} <span className="text-muted-foreground">({one(r.student)?.gr_number})</span>
-                  </td>
-                  <td>{one(r.bed)?.bed_code}</td>
-                  <td>{r.starts_on}</td>
-                  <td>{r.ends_on ?? 'open'}</td>
-                  <td>{!r.ends_on && <ActionButton label="End today" variant="ghost" confirm="End this student's hostel stay tonight?" action={vacate} args={[r.id]} />}</td>
-                </tr>
+                  </TableCell>
+                  <TableCell>{one(r.bed)?.bed_code}</TableCell>
+                  <TableCell>{r.starts_on}</TableCell>
+                  <TableCell>{r.ends_on ?? 'open'}</TableCell>
+                  <TableCell>{!r.ends_on && <ActionButton label="End today" variant="ghost" confirm="End this student's hostel stay tonight?" action={vacate} args={[r.id]} />}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
 
@@ -107,7 +114,7 @@ export default async function HostelAllocationsPage({ searchParams }: { searchPa
             action={transferBed.bind(null, campus.id)}
             columns={4}
             fields={[
-              { name: 'grNumber', label: 'Student GR number', required: true },
+              { name: 'grNumber', label: 'Student GR number', type: 'student' as const, required: true },
               { name: 'bedCode', label: 'New bed code', required: true, placeholder: 'IQ-210-B1' },
               { name: 'from', label: 'Moves on', type: 'date', required: true, defaultValue: today },
               { name: 'reason', label: 'Reason' },

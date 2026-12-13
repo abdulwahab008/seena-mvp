@@ -1,11 +1,12 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-R01: set up a store and an item, receive 200 shirts, count 198, and see the on-hand follow the ledger.
 
 async function signIn(page: import('@playwright/test').Page, email: string) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -13,7 +14,6 @@ async function signIn(page: import('@playwright/test').Page, email: string) {
 }
 
 test('receive stock, take a physical count and see on-hand follow the immutable ledger', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, email, tenant } = await seedFeesTenant(0, 'inv-e2e');
 
   await signIn(page, email);

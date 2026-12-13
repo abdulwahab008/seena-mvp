@@ -1,12 +1,14 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor } from '@/lib/hr/current-role';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { roleLabel } from '@/lib/staff-roles';
 import { staffUsername } from '@/lib/auth/staff-username';
 import { GiveLoginForm } from '../give-login-form';
+import { frameActor } from '@/lib/frame';
+
+export const metadata = { title: 'Staff without a login' };
 
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +16,7 @@ export const dynamic = 'force-dynamic';
 const CAN_GIVE = ['super_admin', 'owner', 'principal'];
 
 export default async function StaffLoginsPage() {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || !CAN_GIVE.includes(actor.role)) notFound();
   const supabase = await supabaseServer();
   const [{ data: noLogin }, { data: invites }, { data: school }] = await Promise.all([
@@ -45,9 +47,9 @@ export default async function StaffLoginsPage() {
                   </Link>{' '}
                   <span className="text-xs text-muted-foreground">{s.employee_code}</span>
                   {s.login_role ? (
-                    <span className="ml-2 text-xs text-muted-foreground">{roleLabel(s.login_role)}</span>
+                    <span className="ms-2 text-xs text-muted-foreground">{roleLabel(s.login_role)}</span>
                   ) : (
-                    <span className="ml-2 rounded bg-warning-muted px-1.5 py-0.5 text-xs text-warning">Role not set</span>
+                    <span className="ms-2 rounded bg-warning-muted px-1.5 py-0.5 text-xs text-warning">Role not set</span>
                   )}
                 </p>
                 <GiveLoginForm
@@ -56,6 +58,7 @@ export default async function StaffLoginsPage() {
                   schoolCode={school?.slug ?? null}
                   compact
                   defaultRole={s.login_role}
+                  actorRole={actor.role}
                   pending={invite ? { id: invite.id, email: invite.email } : null}
                 />
               </li>

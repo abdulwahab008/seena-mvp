@@ -31,7 +31,7 @@ export function DownloadList({ items }: { items: Item[] }) {
           <TableHead>Title</TableHead>
           <TableHead>For</TableHead>
           <TableHead>Shared</TableHead>
-          <TableHead className="text-right" />
+          <TableHead className="text-end" />
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -47,7 +47,7 @@ export function DownloadList({ items }: { items: Item[] }) {
             </TableCell>
             <TableCell>{d.audience}</TableCell>
             <TableCell>{formatDatePk(d.createdAt)}</TableCell>
-            <TableCell className="text-right">
+            <TableCell className="text-end">
               {d.canDelete && (
                 <Button variant="ghost" size="sm" disabled={pending} onClick={() => remove(d.id)}>
                   Remove

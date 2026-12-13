@@ -35,18 +35,27 @@ values (:'principal_user_id', :'tenant_id'::uuid, 'principal', 'Principal');
 
 -- ═══════════════════════════════════════════════════════════════════════
 -- AC2 (part 1): hash-chain computation
+--
+-- Audit rows are written without a hash and linked into the school's chain
+-- by a background step (app.seal_audit_chain, every minute), so that step is
+-- run here first. Each linked row has a position (chain_seq); the chain is
+-- read in that order. The hash text is always written in UTC, whatever the
+-- session's time zone, so the recomputation below runs in UTC too.
 -- ═══════════════════════════════════════════════════════════════════════
 
+select app.seal_audit_chain(:'tenant_id'::uuid);
+
 select is(
-  (select prev_hash from public.audit_log where tenant_id = :'tenant_id'::uuid order by occurred_at, id limit 1),
+  (select prev_hash from public.audit_log where tenant_id = :'tenant_id'::uuid order by chain_seq limit 1),
   null,
   'the first audit row ever written for a fresh tenant chains onto GENESIS (prev_hash is null)'
 );
 select is(
-  (select row_hash is not null from public.audit_log where tenant_id = :'tenant_id'::uuid order by occurred_at, id limit 1),
+  (select row_hash is not null from public.audit_log where tenant_id = :'tenant_id'::uuid order by chain_seq limit 1),
   true,
   'the first audit row still gets a real row_hash'
 );
+set local timezone to 'UTC';
 select is(
   (
     select bool_and(row_hash = app.fn_audit_row_hash(
@@ -54,18 +63,19 @@ select is(
       before, after, changed_columns
     ))
     from (
-      select *, lag(row_hash) over (order by occurred_at, id) as lagged_prev_hash
+      select *, lag(row_hash) over (order by chain_seq) as lagged_prev_hash
         from public.audit_log where tenant_id = :'tenant_id'::uuid
     ) chained
   ),
   true,
   'every audit row''s row_hash matches recomputing app.fn_audit_row_hash from its own stored fields plus the previous row''s hash'
 );
+reset timezone;
 select is(
   (
     select bool_and(prev_hash is not distinct from lagged_prev_hash)
     from (
-      select *, lag(row_hash) over (order by occurred_at, id) as lagged_prev_hash
+      select *, lag(row_hash) over (order by chain_seq) as lagged_prev_hash
         from public.audit_log where tenant_id = :'tenant_id'::uuid
     ) chained
   ),
@@ -80,17 +90,20 @@ select ok(
 -- ═══════════════════════════════════════════════════════════════════════
 -- AC2 (part 2): chain verification detects a row tampered with directly
 -- in SQL — the scenario is a superuser/DBA bypassing the app layer
--- entirely (authenticated already can't UPDATE audit_log at all, per
--- audit_log_hardening.test.sql), so this runs as postgres (reset role,
--- above), exactly like that.
+-- entirely. Nobody else can: authenticated cannot UPDATE audit_log at all
+-- (audit_log_hardening.test.sql), and the append-only trigger refuses an
+-- UPDATE from every role (audit_chain.test.sql). A superuser can switch
+-- that trigger off, so that is what this test does.
 -- ═══════════════════════════════════════════════════════════════════════
 
 select id as tamper_id, occurred_at as tamper_occurred_at
-  from public.audit_log where tenant_id = :'tenant_id'::uuid order by occurred_at, id limit 1 offset 1 \gset
+  from public.audit_log where tenant_id = :'tenant_id'::uuid order by chain_seq limit 1 offset 1 \gset
 
+alter table public.audit_log disable trigger audit_log_seal_only;
 update public.audit_log
    set after = jsonb_set(coalesce(after, '{}'::jsonb), '{tampered_by_test}', 'true'::jsonb)
  where id = :'tamper_id'::uuid;
+alter table public.audit_log enable trigger audit_log_seal_only;
 
 select status, broken_audit_log_id, broken_occurred_at, rows_checked
   from public.run_audit_chain_verification(:'tenant_id'::uuid) \gset
@@ -107,9 +120,11 @@ select ok(
 
 -- Undo the tamper and re-verify clean, so later assertions in this file
 -- aren't reading a permanently-corrupted chain.
+alter table public.audit_log disable trigger audit_log_seal_only;
 update public.audit_log
    set after = after - 'tampered_by_test'
  where id = :'tamper_id'::uuid;
+alter table public.audit_log enable trigger audit_log_seal_only;
 
 select is(
   (select status::text from public.run_audit_chain_verification(:'tenant_id'::uuid) limit 1),

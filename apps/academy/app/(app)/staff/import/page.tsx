@@ -1,11 +1,14 @@
-import Link from 'next/link';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import Link from '@/components/app-link';
 import { redirect } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
 import { pickActiveCampus } from '@/lib/campus-context';
-import { getCurrentActor } from '@/lib/hr/current-role';
 import { PageHeader } from '@/components/ui/page-header';
 import { StaffImportForm } from './import-form';
 import { IMPORT_ROLES } from '@/lib/staff-import';
+import { frameActor, frameCampuses } from '@/lib/frame';
+
+export const metadata = { title: 'Import staff' };
 
 // Who register_staff_member() allows.
 const STAFF_REGISTRAR_ROLES = ['super_admin', 'owner', 'principal', 'hr_manager'];
@@ -13,10 +16,10 @@ const STAFF_REGISTRAR_ROLES = ['super_admin', 'owner', 'principal', 'hr_manager'
 export const dynamic = 'force-dynamic';
 
 export default async function StaffImportPage() {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || !STAFF_REGISTRAR_ROLES.includes(actor.role)) redirect('/staff');
   const supabase = await supabaseServer();
-  const { data: campuses } = await supabase.from('campus').select('id, name').eq('status', 'active').order('code');
+  const { data: campuses } = await frameCampuses();
   const campus = await pickActiveCampus(campuses);
   const { data: departments } = await supabase.from('department').select('name_en').order('name_en');
   const guide: { column: string; required: boolean; write: React.ReactNode; example: string }[] = [
@@ -57,6 +60,8 @@ export default async function StaffImportPage() {
       <ol className="space-y-2 rounded-lg border bg-card p-5 text-sm">
         <li>
           <span className="font-medium">1. Download the template</span> and open it in Excel.{' '}
+          {/* A file download answered by a route handler, not a page to navigate to. */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
           <a href="/staff/import/template" className="font-medium underline" data-testid="staff-template-link">
             staff-import-template.csv
           </a>
@@ -72,29 +77,29 @@ export default async function StaffImportPage() {
       <section className="rounded-lg border bg-card" data-testid="staff-import-guide">
         <h2 className="border-b px-5 py-3 font-semibold">What to write in each column</h2>
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
-              <tr>
-                <th className="px-4 py-2 font-medium">Column</th>
-                <th className="px-4 py-2 font-medium">What to write</th>
-                <th className="px-4 py-2 font-medium">Example</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Column</TableHead>
+                <TableHead>What to write</TableHead>
+                <TableHead>Example</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {guide.map((g) => (
-                <tr key={g.column} className="align-top">
-                  <td className="whitespace-nowrap px-4 py-2 font-medium">
+                <TableRow key={g.column} className="[&>td]:align-top">
+                  <TableCell className="whitespace-nowrap font-medium">
                     {g.column}
-                    <span className={`ml-2 rounded px-1.5 py-0.5 text-xs font-normal ${g.required ? 'bg-destructive/10 text-destructive' : 'bg-muted text-muted-foreground'}`}>
+                    <span className={`ms-2 rounded px-1.5 py-0.5 text-xs font-normal ${g.required ? 'bg-destructive/10 text-destructive' : 'bg-muted text-muted-foreground'}`}>
                       {g.required ? 'Required' : 'Optional'}
                     </span>
-                  </td>
-                  <td className="px-4 py-2">{g.write}</td>
-                  <td className="whitespace-nowrap px-4 py-2 font-mono text-xs text-muted-foreground">{g.example}</td>
-                </tr>
+                  </TableCell>
+                  <TableCell>{g.write}</TableCell>
+                  <TableCell className="whitespace-nowrap font-mono text-xs text-muted-foreground">{g.example}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </section>
       {campus ? (

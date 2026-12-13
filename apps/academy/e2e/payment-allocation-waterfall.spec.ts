@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 import { pkNow } from './support/pk-time';
@@ -93,14 +94,14 @@ test('an owner records a payment against a challan and it is allocated and marke
   const { email, password } = await seedOwnerWithPublishedStructure();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/students');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Male', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('Payment Waterfall Child');
@@ -115,13 +116,13 @@ test('an owner records a payment against a challan and it is allocated and marke
   await expect(page.getByText('Enrolled.')).toBeVisible();
 
   await page.goto('/fees/challans');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('challan-period-input').fill(BILLING_PERIOD);
   await page.getByTestId('generate-button').click();
   await expect(page.getByText('Challans generated.')).toBeVisible();
 
   await page.goto(studentUrl);
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   await expect(page.getByText('No payments recorded yet.')).toBeVisible();
 

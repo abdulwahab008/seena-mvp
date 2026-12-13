@@ -1,9 +1,12 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { pkr } from '@/lib/rpc-action';
 import { PrintButton } from '@/components/print-button';
 import { Stat } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { allRows } from '@/lib/supabase/all-rows';
+
+export const metadata = { title: 'Asset and stock reports' };
 
 export const dynamic = 'force-dynamic';
 
@@ -14,9 +17,10 @@ const REQ = { draft: 'Draft', pending: 'Waiting for approval', approved: 'Approv
 export default async function AssetReportsPage() {
   const supabase = await supabaseServer();
   const [{ data: assets }, { data: low }, { data: reqs }] = await Promise.all([
-    supabase.from('v_asset_register').select('category, status, capitalised_cost, accumulated_depreciation, net_book_value'),
+    // Both in full: the report is totals and counts worked out from these rows.
+    allRows((from, to) => supabase.from('v_asset_register').select('category, status, capitalised_cost, accumulated_depreciation, net_book_value').order('asset_id').range(from, to)),
     supabase.from('v_stock_on_hand').select('item_id, item_name, size, on_hand, reorder_level').eq('at_or_below_reorder', true).order('on_hand'),
-    supabase.from('purchase_requisition').select('status'),
+    allRows((from, to) => supabase.from('purchase_requisition').select('status').order('id').range(from, to)),
   ]);
   const held = (assets ?? []).filter((a) => a.status === 'active' || a.status === 'in_repair');
   const byCategory = Object.entries(CATEGORY)
@@ -57,30 +61,30 @@ export default async function AssetReportsPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Category</TableHead>
-                <TableHead className="text-right">Assets</TableHead>
-                <TableHead className="text-right">Cost</TableHead>
-                <TableHead className="text-right">Depreciation</TableHead>
-                <TableHead className="text-right">Book value</TableHead>
+                <TableHead className="text-end">Assets</TableHead>
+                <TableHead className="text-end">Cost</TableHead>
+                <TableHead className="text-end">Depreciation</TableHead>
+                <TableHead className="text-end">Book value</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {byCategory.map((c) => (
                 <TableRow key={c.label} data-testid="asset-category-row">
                   <TableCell className="font-medium">{c.label}</TableCell>
-                  <TableCell className="tabular text-right">{c.count}</TableCell>
-                  <TableCell className="tabular text-right">{pkr(c.cost)}</TableCell>
-                  <TableCell className="tabular text-right">{pkr(c.dep)}</TableCell>
-                  <TableCell className="tabular text-right font-medium">{pkr(c.nbv)}</TableCell>
+                  <TableCell className="tabular text-end">{c.count}</TableCell>
+                  <TableCell className="tabular text-end">{pkr(c.cost)}</TableCell>
+                  <TableCell className="tabular text-end">{pkr(c.dep)}</TableCell>
+                  <TableCell className="tabular text-end font-medium">{pkr(c.nbv)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
             <TableFooter>
               <TableRow>
                 <TableCell>Total</TableCell>
-                <TableCell className="tabular text-right">{sum('count')}</TableCell>
-                <TableCell className="tabular text-right">{pkr(sum('cost'))}</TableCell>
-                <TableCell className="tabular text-right">{pkr(sum('dep'))}</TableCell>
-                <TableCell className="tabular text-right">{pkr(sum('nbv'))}</TableCell>
+                <TableCell className="tabular text-end">{sum('count')}</TableCell>
+                <TableCell className="tabular text-end">{pkr(sum('cost'))}</TableCell>
+                <TableCell className="tabular text-end">{pkr(sum('dep'))}</TableCell>
+                <TableCell className="tabular text-end">{pkr(sum('nbv'))}</TableCell>
               </TableRow>
             </TableFooter>
           </Table>
@@ -96,8 +100,8 @@ export default async function AssetReportsPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Item</TableHead>
-                <TableHead className="text-right">In stock</TableHead>
-                <TableHead className="text-right">Reorder at</TableHead>
+                <TableHead className="text-end">In stock</TableHead>
+                <TableHead className="text-end">Reorder at</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -107,8 +111,8 @@ export default async function AssetReportsPage() {
                     {i.item_name}
                     {i.size ? ` (${i.size})` : ''}
                   </TableCell>
-                  <TableCell className="tabular text-right text-destructive">{i.on_hand ?? 0}</TableCell>
-                  <TableCell className="tabular text-right">{i.reorder_level ?? 0}</TableCell>
+                  <TableCell className="tabular text-end text-destructive">{i.on_hand ?? 0}</TableCell>
+                  <TableCell className="tabular text-end">{i.reorder_level ?? 0}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

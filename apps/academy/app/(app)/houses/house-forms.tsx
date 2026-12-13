@@ -5,12 +5,13 @@ import { useRouter } from 'next/navigation';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { houseMoveSchema, housePointsSchema, houseSchema, type HouseInput, type HouseMoveInput, type HousePointsInput } from '@/lib/validation';
+import { houseMoveSchema, housePointsSchema, houseSchema, type HouseInput, type HouseMoveInput, type HousePointsInput } from '@/lib/validation/students';
 import { autoAssign, awardPoints, createHouse, deleteHouse, moveStudent, setBalancing, type AutoAssignResult } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
+import { StudentGrInput } from '@/components/ui/student-gr-input';
 
 function useRun() {
   const router = useRouter();
@@ -106,7 +107,7 @@ export function DeleteHouseButton({ houseId }: { houseId: string }) {
       <Button size="sm" variant="outline" disabled={pending} onClick={() => run(() => deleteHouse(houseId), 'House deleted.')}>
         Delete
       </Button>
-      {error && <span role="alert" className="ml-2 text-xs text-destructive">{error}</span>}
+      {error && <span role="alert" className="ms-2 text-xs text-destructive">{error}</span>}
     </span>
   );
 }
@@ -119,7 +120,7 @@ export function MoveForm({ houses }: { houses: HouseOption[] }) {
     <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-4" noValidate>
       <div className="space-y-1">
         <Label htmlFor="moveGr">GR number</Label>
-        <Input id="moveGr" {...form.register('grNumber')} />
+        <StudentGrInput id="moveGr" {...form.register('grNumber')} />
         {form.formState.errors.grNumber && <p className="text-xs text-destructive">{form.formState.errors.grNumber.message}</p>}
       </div>
       <div className="space-y-1">
@@ -155,7 +156,7 @@ export function PointsForm() {
     <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-5" noValidate>
       <div className="space-y-1">
         <Label htmlFor="ptGr">GR number</Label>
-        <Input id="ptGr" {...form.register('grNumber')} />
+        <StudentGrInput id="ptGr" {...form.register('grNumber')} />
         {form.formState.errors.grNumber && <p className="text-xs text-destructive">{form.formState.errors.grNumber.message}</p>}
       </div>
       <div className="space-y-1">

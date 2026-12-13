@@ -1,8 +1,10 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { createRoomSchema } from '@/lib/validation';
+import { createRoomSchema } from '@/lib/validation/academic-setup';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type ActionState = { error: string | null };
 
@@ -11,7 +13,7 @@ export type ActionState = { error: string | null };
 // ROOM_CODE_DUPLICATE) — this action only shapes the client-facing error.
 function roomErrorText(message: string): string {
   if (message.includes('FORBIDDEN')) return 'You do not have permission to create rooms.';
-  return 'Could not create the rooms. Try again.';
+  return unexpected(message, 'academic-setup/rooms', 'Could not create the rooms. Try again.');
 }
 
 export async function createRoom(campusId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -22,7 +24,7 @@ export async function createRoom(campusId: string, _prev: ActionState, formData:
     capacity: formData.get('capacity'),
     blockLabel: formData.get('blockLabel') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('create_room', {
@@ -53,16 +55,16 @@ export async function updateRoom(roomId: string, _prev: ActionState, formData: F
     capacity: formData.get('capacity'),
     blockLabel: formData.get('blockLabel') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
-  const { error } = await (supabase.rpc as any)('update_room', {
+  const { error } = await supabase.rpc('update_room', {
     p_id: roomId,
     p_code: parsed.data.code,
     p_name: parsed.data.name,
     p_room_type: parsed.data.roomType,
     p_capacity: parsed.data.capacity,
-    p_block_label: parsed.data.blockLabel ?? null,
+    p_block_label: parsed.data.blockLabel ?? undefined,
   });
   if (error) {
     if (error.message.includes('ROOM_CODE_DUPLICATE')) return { error: `A room coded "${parsed.data.code}" already exists at this campus.` };

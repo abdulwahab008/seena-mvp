@@ -1,7 +1,10 @@
 import { supabaseServer } from '@/lib/supabase/server';
-import { GRADING_SCHEME_ROLES } from '@/lib/validation';
+import { GRADING_SCHEME_ROLES } from '@/lib/validation/exams';
 import { GradingSchemeBoard } from './grading-board';
 import type { GradingSchemeRow } from './grading-board';
+import { frameRole } from '@/lib/frame';
+
+export const metadata = { title: 'Grades' };
 
 /**
  * FR-J01. The Exam Controller's grade-scale screen.
@@ -15,10 +18,7 @@ import type { GradingSchemeRow } from './grading-board';
 export default async function GradingSchemesPage() {
   const supabase = await supabaseServer();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: appUser } = await supabase.from('app_user').select('app_role').eq('user_id', user!.id).single();
+  const { data: appUser } = await frameRole();
   const role = appUser?.app_role ?? 'none';
   const canEdit = GRADING_SCHEME_ROLES.includes(role as (typeof GRADING_SCHEME_ROLES)[number]);
 

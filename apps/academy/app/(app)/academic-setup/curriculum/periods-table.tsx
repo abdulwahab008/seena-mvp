@@ -1,7 +1,6 @@
 'use client';
 
 import { useMemo, useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { addSubjects, saveWeeklyPeriods } from './actions';
 import { Button } from '@/components/ui/button';
@@ -52,7 +51,6 @@ export function PeriodsTable({
   stageClasses: { id: string; name_en: string; stageId: string | null }[];
   weeklyLoad: { class_level_id: string | null; total_weekly_periods: number | null }[];
 }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [newSubject, setNewSubject] = useState('');
   const [openClass, setOpenClass] = useState<ClassLevel | null>(null);
@@ -118,7 +116,6 @@ export function PeriodsTable({
       if (r.error) return void toast.error(r.error);
       setNewSubject('');
       toast.success(`${names[0]} added.`);
-      router.refresh();
     });
 
   const save = () =>
@@ -131,7 +128,6 @@ export function PeriodsTable({
       if (r.error) return void toast.error(r.error);
       toast.success('Subjects and periods saved.');
       setDraft(new Map());
-      router.refresh();
     });
 
   return (
@@ -179,13 +175,13 @@ export function PeriodsTable({
           <table className="w-full border-separate border-spacing-0 text-sm">
             <thead>
               <tr className="text-xs text-muted-foreground">
-                <th className="sticky left-0 z-10 border-b border-r bg-muted px-3 py-2 text-left font-medium">Class</th>
+                <th scope="col" className="sticky start-0 z-10 border-b border-e bg-muted px-3 py-2 text-start font-medium">Class</th>
                 {subjects.map((s) => (
-                  <th key={s.id} className="min-w-20 border-b bg-muted px-2 py-2 text-center font-medium leading-tight">
+                  <th scope="col" key={s.id} className="min-w-20 border-b bg-muted px-2 py-2 text-center font-medium leading-tight">
                     {s.name_en}
                   </th>
                 ))}
-                <th className="whitespace-nowrap border-b border-l bg-muted px-3 py-2 text-center font-medium sm:sticky sm:right-0 sm:z-10">Total a week</th>
+                <th scope="col" className="whitespace-nowrap border-b border-s bg-muted px-3 py-2 text-center font-medium sm:sticky sm:end-0 sm:z-10">Total a week</th>
               </tr>
             </thead>
             <tbody>
@@ -195,7 +191,7 @@ export function PeriodsTable({
                 const electives = electivesOf(c.id);
                 return (
                   <tr key={c.id} className="group [&>td]:border-b [&:last-child>td]:border-b-0">
-                    <td className="sticky left-0 z-10 whitespace-nowrap border-r bg-card px-3 py-1.5 font-medium group-hover:bg-muted">
+                    <td className="sticky start-0 z-10 whitespace-nowrap border-e bg-card px-3 py-1.5 font-medium group-hover:bg-muted">
                       {streamId === null ? (
                         <button
                           type="button"
@@ -231,7 +227,7 @@ export function PeriodsTable({
                             )}
                           />
                           {group !== null && (
-                            <span className="block text-[11px] text-blue-600" data-testid="elective-group">
+                            <span className="block text-[11px] text-info" data-testid="elective-group">
                               Elective {group}
                             </span>
                           )}
@@ -241,7 +237,7 @@ export function PeriodsTable({
                     <td
                       data-testid="week-total"
                       className={cn(
-                        'whitespace-nowrap border-l bg-card px-3 py-1.5 text-center tabular-nums group-hover:bg-muted sm:sticky sm:right-0 sm:z-10',
+                        'whitespace-nowrap border-s bg-card px-3 py-1.5 text-center tabular-nums group-hover:bg-muted sm:sticky sm:end-0 sm:z-10',
                         week && total > week ? 'font-semibold text-destructive' : 'text-muted-foreground',
                       )}
                       title={week && total > week ? `More than the ${week} periods in this class's week` : undefined}
@@ -275,13 +271,15 @@ export function PeriodsTable({
             onClick={fitAll}
             data-testid="fit-to-week"
             title="Change each class's numbers so they fit its school week"
-            className="ml-auto"
+            className="ms-auto"
           >
             Fit {offWeek.length === 1 ? '1 class' : `${offWeek.length} classes`} to the school week
           </Button>
         )}
       </div>
-      <Modal open={openClass !== null} onClose={() => setOpenClass(null)} title={`${openClass?.name_en ?? ''} subjects`} size="xl">
+      {/* Every change in this panel is saved as it is made, so Escape closes it without asking. The
+          copy dialog inside it still asks for itself. */}
+      <Modal open={openClass !== null} onClose={() => setOpenClass(null)} title={`${openClass?.name_en ?? ''} subjects`} size="xl" guardUnsaved={false}>
         {openClass && (
           <CurriculumMapper
             classLevelId={openClass.id}

@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 import { pkNow } from './support/pk-time';
 
 // FR-G17: a threshold withholds a concession, and a later attendance correction raises an adjustment task.
 
 test('attendance below the threshold withholds the concession and a correction raises a task', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, owner$, email, tenant, campusId, challans } = await seedFeesTenant(1, 'elig-e2e');
   const enrolmentId = challans[0]!.enrolment_id;
   const { data: head } = await db.from('fee_head').select('id').eq('tenant_id', tenant).eq('code', 'TUITION').single();
@@ -22,12 +22,12 @@ test('attendance below the threshold withholds the concession and a correction r
   expect(decideError).toBeNull();
 
   const prev = new Date(Date.UTC(pkNow().getUTCFullYear(), pkNow().getUTCMonth() - 1, 1));
-  const summary = { tenant_id: tenant, campus_id: campusId, session_id: session!.id, enrolment_id: enrolmentId, year: prev.getUTCFullYear(), month: prev.getUTCMonth() + 1, working_days: 26, present_days: 23, absent_days: 3, late_count: 0, half_day_count: 0, leave_days: 0 };
+  const summary = { tenant_id: tenant, campus_id: campusId, session_id: session!.id, enrolment_id: enrolmentId, year: prev.getUTCFullYear(), month: prev.getUTCMonth() + 1, working_days: 26, marked_days: 26, present_days: 23, absent_days: 3, late_count: 0, half_day_count: 0, leave_days: 0 };
   const { error: summaryError } = await db.from('attendance_month_summary').insert({ ...summary, attendance_pct: 89.99, computed_at: new Date().toISOString() });
   expect(summaryError).toBeNull();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

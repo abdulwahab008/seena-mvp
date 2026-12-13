@@ -6,13 +6,15 @@ import { endReasonLabel } from '@/lib/impersonation';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { LatestOnly } from '@/components/ui/list-controls';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { endSession, grantConsent, startSession, withdrawConsent, type ImpersonationActionState } from './actions';
 import { formatDateTimePk } from '@/lib/dates';
+import { PersonPicker } from '@/components/ui/person-picker';
+import { FieldErrorsScope, useFieldErrors } from '@/components/ui/field-errors';
 
 export type UserOption = { id: string; name: string; role: string };
 
@@ -52,17 +54,24 @@ export function ImpersonationView({
   users,
   consents,
   sessions,
+  history,
 }: {
   role: string;
   users: UserOption[];
+  /** Every live consent, then the latest revoked or expired ones. */
   consents: ConsentRow[];
+  /** Every session not yet ended, then the latest ended ones. */
   sessions: SessionRow[];
+  /** How many past consents and sessions the lists hold, and how many the page reads at most. */
+  history?: { consents: number; sessions: number; consentLimit: number; sessionLimit: number };
 }) {
   const [pending, startTransition] = React.useTransition();
   const [consentTarget, setConsentTarget] = React.useState(WHOLE_SCHOOL);
   const [consentHours, setConsentHours] = React.useState('4');
   const [sessionTarget, setSessionTarget] = React.useState('');
   const [sessionMinutes, setSessionMinutes] = React.useState('30');
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay in the toast.
+  const fields = useFieldErrors();
 
   const isOwner = role === 'owner';
   const isSupport = role === 'super_admin';
@@ -77,8 +86,13 @@ export function ImpersonationView({
       // startSession/endSession redirect on success, and a redirected action
       // resolves with nothing rather than with a state object.
       const result = await action({ error: null }, fd);
-      if (result?.error) toast.error(result.error);
-      else toast.success(ok);
+      if (result?.error) {
+        const rest = fields.take(result);
+        if (rest) toast.error(rest);
+      } else {
+        fields.reset();
+        toast.success(ok);
+      }
     });
 
   const onGrant = () => {
@@ -118,41 +132,44 @@ export function ImpersonationView({
               account, or the whole school if you do not yet know which login is broken.
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-wrap items-end gap-3">
-            <div className="space-y-2">
-              <Label htmlFor="consent-target">Who support may act as</Label>
-              <Select value={consentTarget} onValueChange={setConsentTarget} disabled={pending}>
-                <SelectTrigger id="consent-target" className="w-72" data-testid="consent-target">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={WHOLE_SCHOOL}>Anyone in the school</SelectItem>
-                  {users.map((u) => (
-                    <SelectItem key={u.id} value={u.id}>
-                      {u.name} ({u.role.replace(/_/g, ' ')})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="consent-hours">Hours (1–24)</Label>
-              <Input
-                id="consent-hours"
-                type="number"
-                min={1}
-                max={24}
-                className="w-28"
-                value={consentHours}
-                onChange={(e) => setConsentHours(e.target.value)}
-                disabled={pending}
-                data-testid="consent-hours"
-              />
-            </div>
-            <Button type="button" onClick={onGrant} disabled={pending} data-testid="grant-consent">
-              Grant access
-            </Button>
-          </CardContent>
+          <FieldErrorsScope fields={fields}>
+            <CardContent className="flex flex-wrap items-end gap-3">
+              <div className="space-y-2">
+                <Label htmlFor="consent-target">Who support may act as</Label>
+                <PersonPicker
+                  id="consent-target"
+                  name="targetUserId"
+                  className="w-72"
+                  data-testid="consent-target"
+                  value={consentTarget}
+                  onValueChange={setConsentTarget}
+                  disabled={pending}
+                  options={[
+                    { value: WHOLE_SCHOOL, label: 'Anyone in the school' },
+                    ...users.map((u) => ({ value: u.id, label: `${u.name} (${u.role.replace(/_/g, ' ')})` })),
+                  ]}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="consent-hours">Hours (1–24)</Label>
+                <Input
+                  id="consent-hours"
+                  name="hours"
+                  type="number"
+                  min={1}
+                  max={24}
+                  className="w-28"
+                  value={consentHours}
+                  onChange={(e) => setConsentHours(e.target.value)}
+                  disabled={pending}
+                  data-testid="consent-hours"
+                />
+              </div>
+              <Button type="button" onClick={onGrant} disabled={pending} data-testid="grant-consent">
+                Grant access
+              </Button>
+            </CardContent>
+          </FieldErrorsScope>
         </Card>
       ) : null}
 
@@ -166,45 +183,47 @@ export function ImpersonationView({
                 : 'This school has not granted support access. Ask their Owner to grant it from this page.'}
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-wrap items-end gap-3">
-            <div className="space-y-2">
-              <Label htmlFor="impersonation-target">Act as</Label>
-              <Select value={sessionTarget} onValueChange={setSessionTarget} disabled={pending}>
-                <SelectTrigger id="impersonation-target" className="w-72" data-testid="impersonation-target">
-                  <SelectValue placeholder="Choose a user" />
-                </SelectTrigger>
-                <SelectContent>
-                  {users.map((u) => (
-                    <SelectItem key={u.id} value={u.id}>
-                      {u.name} ({u.role.replace(/_/g, ' ')})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="impersonation-minutes">Minutes (1–60)</Label>
-              <Input
-                id="impersonation-minutes"
-                type="number"
-                min={1}
-                max={60}
-                className="w-28"
-                value={sessionMinutes}
-                onChange={(e) => setSessionMinutes(e.target.value)}
-                disabled={pending}
-                data-testid="impersonation-minutes"
-              />
-            </div>
-            <Button
-              type="button"
-              onClick={onStart}
-              disabled={pending || !sessionTarget}
-              data-testid="start-impersonation"
-            >
-              Start session
-            </Button>
-          </CardContent>
+          <FieldErrorsScope fields={fields}>
+            <CardContent className="flex flex-wrap items-end gap-3">
+              <div className="space-y-2">
+                <Label htmlFor="impersonation-target">Act as</Label>
+                <PersonPicker
+                  id="impersonation-target"
+                  name="targetUserId"
+                  className="w-72"
+                  data-testid="impersonation-target"
+                  value={sessionTarget}
+                  onValueChange={setSessionTarget}
+                  disabled={pending}
+                  placeholder="Choose a user"
+                  options={users.map((u) => ({ value: u.id, label: `${u.name} (${u.role.replace(/_/g, ' ')})` }))}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="impersonation-minutes">Minutes (1–60)</Label>
+                <Input
+                  id="impersonation-minutes"
+                  name="minutes"
+                  type="number"
+                  min={1}
+                  max={60}
+                  className="w-28"
+                  value={sessionMinutes}
+                  onChange={(e) => setSessionMinutes(e.target.value)}
+                  disabled={pending}
+                  data-testid="impersonation-minutes"
+                />
+              </div>
+              <Button
+                type="button"
+                onClick={onStart}
+                disabled={pending || !sessionTarget}
+                data-testid="start-impersonation"
+              >
+                Start session
+              </Button>
+            </CardContent>
+          </FieldErrorsScope>
         </Card>
       ) : null}
 
@@ -247,7 +266,7 @@ export function ImpersonationView({
                       </Badge>
                     </TableCell>
                     {isOwner ? (
-                      <TableCell className="text-right">
+                      <TableCell className="text-end">
                         {c.live ? (
                           <Button
                             variant="outline"
@@ -266,6 +285,7 @@ export function ImpersonationView({
               </TableBody>
             </Table>
           )}
+          {history && <LatestOnly shown={history.consents} limit={history.consentLimit} what="revoked or expired consents" />}
         </CardContent>
       </Card>
 
@@ -321,7 +341,7 @@ export function ImpersonationView({
                     <TableCell numeric data-testid={`session-blocked-${s.id}`}>
                       {s.blockedWriteCount}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">
                       {!s.endedAt && (isOwner || s.isMine) ? (
                         <Button
                           variant="outline"
@@ -339,6 +359,7 @@ export function ImpersonationView({
               </TableBody>
             </Table>
           )}
+          {history && <LatestOnly shown={history.sessions} limit={history.sessionLimit} what="ended sessions" />}
         </CardContent>
       </Card>
     </div>

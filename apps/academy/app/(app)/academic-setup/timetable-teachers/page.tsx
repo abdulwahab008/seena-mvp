@@ -1,7 +1,7 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { pickActiveCampus } from '@/lib/campus-context';
-import { getCurrentActor, one } from '@/lib/hr/current-role';
+import { one } from '@/lib/hr/current-role';
 import { PageHeader } from '@/components/ui/page-header';
 import { BulkAssign, SectionTeachersGrid, TeacherDays, type Current, type Section } from './teachers-desk';
 import { lessonDays } from '@/lib/school-days';
@@ -9,13 +9,16 @@ import { TEACHING_ROLES, teachingStaff } from '@/lib/teaching-staff';
 import { CreateTeacherLogins } from './create-logins';
 import { schoolDays } from '@/lib/school-days';
 import { cn } from '@/lib/utils';
+import { frameActor } from '@/lib/frame';
+
+export const metadata = { title: 'Teachers' };
 
 export const dynamic = 'force-dynamic';
 
 // Who can be given a subject in a section: anyone who teaches, including the principal and vice principal.
 
 export default async function TimetableTeachersPage() {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   const canEdit = ['super_admin', 'owner', 'principal'].includes(actor?.role ?? '');
   const supabase = await supabaseServer();
   const { data: campuses } = await supabase.from('campus').select('id, working_days').eq('status', 'active').order('code');
@@ -83,7 +86,7 @@ export default async function TimetableTeachersPage() {
       <PageHeader title="Teachers" description="Choose who teaches each subject in each class. The timetable uses these teachers." />
 
       {(subjects ?? []).length === 0 && (
-        <p className="rounded-md border border-amber-400 bg-amber-50 p-3 text-sm text-amber-900">
+        <p className="rounded-md border border-warning bg-warning-muted p-3 text-sm text-foreground">
           No subjects yet. Add them in{' '}
           <Link href="/academic-setup/curriculum" className="font-medium underline">
             Subjects &amp; Periods
@@ -107,7 +110,7 @@ export default async function TimetableTeachersPage() {
               <li
                 key={t.user_id}
                 data-testid={`teacher-load-${t.full_name.replace(/\s+/g, '-')}`}
-                className={cn('rounded-full border bg-background px-3 py-1 text-sm', weekPeriods > 0 && (load.get(t.user_id) ?? 0) > weekPeriods && 'border-amber-400 bg-amber-50 text-amber-900')}
+                className={cn('rounded-full border bg-background px-3 py-1 text-sm', weekPeriods > 0 && (load.get(t.user_id) ?? 0) > weekPeriods && 'border-warning bg-warning-muted text-foreground')}
                 title={weekPeriods > 0 && (load.get(t.user_id) ?? 0) > weekPeriods ? 'More periods than the school week has' : undefined}
               >
                 {t.full_name} <span className="tabular-nums text-muted-foreground">· {load.get(t.user_id) ?? 0} periods</span>

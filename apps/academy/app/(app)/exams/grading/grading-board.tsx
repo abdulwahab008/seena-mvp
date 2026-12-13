@@ -1,21 +1,23 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { activateGradingScheme, newGradingSchemeVersion, saveGradingScheme } from './actions';
+import { BOARDS } from '@/lib/validation/common';
 import {
-  BOARDS,
   FBISE_PRESET_BANDS,
   gradingBandCoverageError,
   type Board,
   type GradingBandInput,
   type GradingSchemeStatus,
-} from '@/lib/validation';
+} from '@/lib/validation/exams';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
+import { Field, FieldErrorsScope, useFieldErrors } from '@/components/ui/field-errors';
 import { todayPk } from '@/lib/dates';
 
 /** One row of v_grading_scheme. */
@@ -70,7 +72,7 @@ const today = () => todayPk();
  * FR-J01's configuration screen.
  *
  * The coverage rule is checked here as you type AND again in the database
- * before a single row is written — lib/validation.ts holds the same rule
+ * before a single row is written — lib/validation/exams.ts holds the same rule
  * app.fn_grading_band_coverage_error() does. That is duplication with a
  * purpose: a boundary is far easier to fix while you can still see the band
  * that leaves the gap, and the database stays the gate either way.
@@ -83,15 +85,19 @@ export function GradingSchemeBoard({ schemes, canEdit, defaultEffectiveFrom }: {
   const [bands, setBands] = useState<GradingBandInput[]>([]);
   const [busy, setBusy] = useState('');
   const [versionDates, setVersionDates] = useState<Record<string, string>>({});
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay in the toast.
+  const fields = useFieldErrors();
 
   const coverageError = editing ? gradingBandCoverageError(bands) : null;
 
   const openNew = () => {
+    fields.reset();
     setEditing({ board: 'FBISE', name: '', effectiveFrom: defaultEffectiveFrom ?? today() });
     setBands([]);
   };
 
   const openDraft = (scheme: GradingSchemeRow) => {
+    fields.reset();
     setEditing({
       schemeId: scheme.id,
       board: scheme.board,
@@ -110,9 +116,11 @@ export function GradingSchemeBoard({ schemes, canEdit, defaultEffectiveFrom }: {
     const result = await saveGradingScheme({ ...editing, bands });
     setBusy('');
     if (result.error) {
-      toast.error(result.error);
+      const rest = fields.take(result);
+      if (rest) toast.error(rest);
       return;
     }
+    fields.reset();
     toast.success('Grades saved as a draft. Click Activate to start using them.');
     setEditing(null);
     router.refresh();
@@ -155,50 +163,57 @@ export function GradingSchemeBoard({ schemes, canEdit, defaultEffectiveFrom }: {
 
       {editing && (
         <section className="space-y-4 rounded-lg border p-4" data-testid="grading-editor">
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="space-y-1">
-              <Label htmlFor="grading-board-select">Board</Label>
-              <select
-                id="grading-board-select"
-                className="h-9 rounded-md border bg-background px-3 text-sm"
-                data-testid="grading-board-select"
-                value={editing.board}
-                onChange={(e) => setEditing({ ...editing, board: e.target.value as Board })}
+          <FieldErrorsScope fields={fields}>
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="space-y-1">
+                <Label htmlFor="grading-board-select">Board</Label>
+                <Field>
+                  <select
+                    id="grading-board-select"
+                    name="board"
+                    className="h-9 rounded-md border bg-background px-3 text-sm"
+                    data-testid="grading-board-select"
+                    value={editing.board}
+                    onChange={(e) => setEditing({ ...editing, board: e.target.value as Board })}
+                  >
+                    {BOARDS.map((b) => (
+                      <option key={b} value={b}>
+                        {b}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="grading-name">Name</Label>
+                <Input
+                  id="grading-name"
+                  name="name"
+                  data-testid="grading-name"
+                  placeholder="FBISE 2025"
+                  value={editing.name}
+                  onChange={(e) => setEditing({ ...editing, name: e.target.value })}
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="grading-effective-from">Starts on</Label>
+                <DatePicker
+                  id="grading-effective-from"
+                  name="effectiveFrom"
+                  data-testid="grading-effective-from"
+                  value={editing.effectiveFrom}
+                  onChange={(date) => setEditing({ ...editing, effectiveFrom: date })}
+                />
+              </div>
+              <Button
+                variant="outline"
+                data-testid="grading-preset-fbise"
+                onClick={() => setBands(FBISE_PRESET_BANDS.map((b) => ({ ...b })))}
               >
-                {BOARDS.map((b) => (
-                  <option key={b} value={b}>
-                    {b}
-                  </option>
-                ))}
-              </select>
+                Use FBISE grades
+              </Button>
             </div>
-            <div className="space-y-1">
-              <Label htmlFor="grading-name">Name</Label>
-              <Input
-                id="grading-name"
-                data-testid="grading-name"
-                placeholder="FBISE 2025"
-                value={editing.name}
-                onChange={(e) => setEditing({ ...editing, name: e.target.value })}
-              />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="grading-effective-from">Starts on</Label>
-              <DatePicker
-                id="grading-effective-from"
-                data-testid="grading-effective-from"
-                value={editing.effectiveFrom}
-                onChange={(date) => setEditing({ ...editing, effectiveFrom: date })}
-              />
-            </div>
-            <Button
-              variant="outline"
-              data-testid="grading-preset-fbise"
-              onClick={() => setBands(FBISE_PRESET_BANDS.map((b) => ({ ...b })))}
-            >
-              Use FBISE grades
-            </Button>
-          </div>
+          </FieldErrorsScope>
 
           <div className="space-y-2">
             {bands.length === 0 && (
@@ -352,30 +367,30 @@ export function GradingSchemeBoard({ schemes, canEdit, defaultEffectiveFrom }: {
               </p>
             )}
 
-            <table className="w-full text-sm">
-              <thead className="text-left text-muted-foreground">
-                <tr>
-                  <th className="py-1">Grade</th>
-                  <th className="py-1">From</th>
-                  <th className="py-1">To</th>
-                  <th className="py-1">GPA</th>
-                  <th className="py-1">Pass</th>
-                  <th className="py-1">Remark</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table compact>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Grade</TableHead>
+                  <TableHead>From</TableHead>
+                  <TableHead>To</TableHead>
+                  <TableHead>GPA</TableHead>
+                  <TableHead>Pass</TableHead>
+                  <TableHead>Remark</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {stored.map((b) => (
-                  <tr key={b.grade_label} data-testid={`grading-band-${scheme.id}-${b.grade_label}`}>
-                    <td className="py-1 font-medium">{b.grade_label}</td>
-                    <td className="py-1">{Number(b.min_pct).toFixed(2)}%</td>
-                    <td className="py-1">{Number(b.max_pct).toFixed(2)}%</td>
-                    <td className="py-1">{b.gpa_point === null ? '—' : Number(b.gpa_point).toFixed(2)}</td>
-                    <td className="py-1">{b.is_pass ? 'Yes' : 'No'}</td>
-                    <td className="py-1 text-muted-foreground">{b.remark_en ?? ''}</td>
-                  </tr>
+                  <TableRow key={b.grade_label} data-testid={`grading-band-${scheme.id}-${b.grade_label}`}>
+                    <TableCell className="font-medium">{b.grade_label}</TableCell>
+                    <TableCell>{Number(b.min_pct).toFixed(2)}%</TableCell>
+                    <TableCell>{Number(b.max_pct).toFixed(2)}%</TableCell>
+                    <TableCell>{b.gpa_point === null ? '—' : Number(b.gpa_point).toFixed(2)}</TableCell>
+                    <TableCell>{b.is_pass ? 'Yes' : 'No'}</TableCell>
+                    <TableCell className="text-muted-foreground">{b.remark_en ?? ''}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
 
             {scheme.status === 'active' && (
               <div className="space-y-2 border-t pt-3">

@@ -3,6 +3,11 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { buildCertificateHtml, collectCertificateStrings, type CertificatePreviewPayload } from '@/lib/certificates/html';
 import { NASTALIQ_FONT_FAMILY, checkGlyphCoverage, parseCmapRanges, resolveNastaliqFont } from '@/lib/pdf/font';
 import { RendererUnavailableError, renderPdf } from '@/lib/pdf/render';
+import { failed } from '@/lib/observability/api';
+
+// A PDF is printed from here, by a browser the server starts: allow it more than the platform's
+// default time limit (pdf-routes.mjs).
+export const maxDuration = 60;
 
 /**
  * FR-T01: renders a template as a real PDF, on demand, for whoever is
@@ -61,7 +66,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     pdf = await renderPdf(doc);
   } catch (cause) {
     const message = cause instanceof RendererUnavailableError ? 'No PDF renderer is available on this server.' : 'Could not render the certificate.';
-    return NextResponse.json({ error: message }, { status: 503 });
+    return failed('api/certificate-template/[templateId]/preview', cause, { error: message }, 503);
   }
 
   return new NextResponse(new Uint8Array(pdf), {

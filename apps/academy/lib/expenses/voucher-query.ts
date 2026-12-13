@@ -1,5 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '../database.types';
+import type { PageWindow, Sort } from '../list-controls';
+import { readPage } from '../supabase/read-page';
 
 /**
  * FR-L11's one read of the voucher desk and the approval queue.
@@ -52,24 +54,36 @@ export function requiredApproverLabel(requiredRole: string | null): string {
   return requiredRole ? (APPROVER_ROLE_LABEL[requiredRole] ?? requiredRole) : 'Self-approval';
 }
 
-export type VoucherFilters = { campusId: string; status: VoucherStatus | '' };
+/** The orders the voucher desk offers (audit UX-07): `?sort=-date` (newest, the usual), `amount`, `payee`. */
+export const VOUCHER_SORT_KEYS = ['date', 'amount', 'payee'] as const;
+export type VoucherSortKey = (typeof VOUCHER_SORT_KEYS)[number];
+export const DEFAULT_VOUCHER_SORT: Sort<VoucherSortKey> = { key: 'date', dir: 'desc' };
+const VOUCHER_SORT_COLUMNS = { date: 'voucher_date', amount: 'amount_paisa', payee: 'payee_name' } as const;
 
+export type VoucherFilters = { campusId: string; status: VoucherStatus | ''; sort?: Sort<VoucherSortKey> };
+
+/**
+ * One page of the vouchers (`page` is the `?page=` value) in the order asked for, newest first
+ * unless asked otherwise, and the decisions on them.
+ */
 export async function readVouchers(
   supabase: Db,
   filters: VoucherFilters,
-): Promise<{ rows: VoucherRow[]; approvals: ApprovalRow[] }> {
-  let query = supabase
-    .from('v_expense_voucher')
-    .select('*')
-    .order('voucher_date', { ascending: false })
-    .order('created_at', { ascending: false })
-    .limit(200);
-  if (filters.campusId) query = query.eq('campus_id', filters.campusId);
-  if (filters.status) query = query.eq('status', filters.status);
+  page?: unknown,
+): Promise<{ rows: VoucherRow[]; approvals: ApprovalRow[]; window: PageWindow }> {
+  const { rows, window } = await readPage((from, to) => {
+    const sort = filters.sort ?? DEFAULT_VOUCHER_SORT;
+    let query = supabase.from('v_expense_voucher').select('*', { count: 'exact' });
+    if (filters.campusId) query = query.eq('campus_id', filters.campusId);
+    if (filters.status) query = query.eq('status', filters.status);
+    let ordered = query.order(VOUCHER_SORT_COLUMNS[sort.key], { ascending: sort.dir === 'asc' });
+    // The newest first among equals, then the id, so a voucher keeps its place from page to page.
+    if (sort.key !== 'date') ordered = ordered.order('voucher_date', { ascending: false });
+    return ordered.order('created_at', { ascending: false }).order('id').range(from, to);
+  }, page);
 
-  const { data: rows } = await query;
-  const voucherIds = (rows ?? []).map((r) => r.id).filter((id): id is string => id !== null);
-  if (voucherIds.length === 0) return { rows: rows ?? [], approvals: [] };
+  const voucherIds = rows.map((r) => r.id).filter((id): id is string => id !== null);
+  if (voucherIds.length === 0) return { rows, approvals: [], window };
 
   const { data: approvals } = await supabase
     .from('v_expense_voucher_approval')
@@ -77,5 +91,5 @@ export async function readVouchers(
     .in('voucher_id', voucherIds)
     .order('decided_at', { ascending: true });
 
-  return { rows: rows ?? [], approvals: approvals ?? [] };
+  return { rows, approvals: approvals ?? [], window };
 }

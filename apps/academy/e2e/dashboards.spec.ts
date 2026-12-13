@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-S02 / FR-S03: the owner KPI table and the principal's live Today screen.
 
 test('owner KPIs come from the aggregates; Today is live and excludes unconfirmed money', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, owner$, email, tenant, campusId, challans } = await seedFeesTenant(2, 'dash-e2e');
   const [c1, c2] = challans;
 
@@ -27,7 +27,7 @@ test('owner KPIs come from the aggregates; Today is live and excludes unconfirme
   expect(refreshErr).toBeNull();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

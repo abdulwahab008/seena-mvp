@@ -34,6 +34,7 @@
  * loudly with RENDERER_UNAVAILABLE and the job records it; it never
  * silently returns something that is not a PDF.
  */
+import type { Browser, BrowserContext, Page } from 'playwright-core';
 
 /** Paper sizes any caller of this seam prints on, as CSS `@page size` names. */
 export type PageFormat = 'A3' | 'A4' | 'A5' | 'Legal';
@@ -46,6 +47,16 @@ export type PageFormat = 'A3' | 'A4' | 'A5' | 'Legal';
  * for callers that want to record or display it.
  */
 export type PrintDocument = { html: string; pageFormat: PageFormat; landscape: boolean };
+
+export type RenderOptions = {
+  /** How long one document may take before the render is abandoned. Default: one minute. */
+  timeoutMs?: number;
+};
+
+/** One document: a challan, a certificate, a report card. */
+export const RENDER_TIMEOUT_MS = 60_000;
+/** One file of many pages: a section's challans, a campus's ID cards. For routes with maxDuration = 300. */
+export const BATCH_RENDER_TIMEOUT_MS = 240_000;
 
 export class RendererUnavailableError extends Error {
   constructor(cause: unknown) {
@@ -60,11 +71,22 @@ export class RendererUnavailableError extends Error {
   }
 }
 
+/**
+ * A document that was not ready in time. It is a kind of "renderer unavailable" on purpose: every
+ * caller already answers that with "PDF rendering is unavailable right now", which is the right
+ * thing to tell the person, and the server log carries the real reason.
+ */
+export class RenderTimeoutError extends RendererUnavailableError {
+  constructor(timeoutMs: number) {
+    super(new Error(`RENDER_TIMEOUT: the document was not ready after ${Math.round(timeoutMs / 1000)} seconds`));
+  }
+}
+
 // Vercel functions have no Chromium of their own (@playwright/test is a devDependency and its
 // browser download never reaches the deployment), so there the browser comes from
 // @sparticuz/chromium, a Chromium build packaged for serverless. Locally and in CI the browser
 // Playwright already installed is used, or ACADEMY_CHROMIUM_PATH when set.
-async function launchBrowser() {
+async function launchBrowser(): Promise<Browser> {
   const { chromium } = await import('playwright-core');
   if (process.env.VERCEL && !process.env.ACADEMY_CHROMIUM_PATH) {
     const serverless = (await import('@sparticuz/chromium')).default;
@@ -73,10 +95,158 @@ async function launchBrowser() {
   return chromium.launch({ executablePath: process.env.ACADEMY_CHROMIUM_PATH || undefined });
 }
 
-export async function renderPdf(doc: PrintDocument): Promise<Buffer> {
-  let browser;
+/**
+ * One browser per server instance, shared by every render.
+ *
+ * Starting Chromium costs far more than printing a page (on the hosting platform it is unpacked
+ * first, a second or more), and the old renderer started one for every document: a payroll run of
+ * a hundred payslips started a hundred browsers. Now the browser is started on first use, kept
+ * while documents keep coming, and closed after half a minute of quiet.
+ *
+ * Inside it there is one sealed browser context (see sealedContext below), and every document is
+ * printed on a new page of that context, closed when the document is done. A context per document
+ * would be the more obvious shape, but the serverless Chromium runs as a single process and dies
+ * when a context is closed; closing a page it survives. lib/pdf/render-browser.test.ts runs against
+ * both browsers (`pnpm run test:pdf-production` for the serverless one), which is how that was found.
+ *
+ * At most a few documents are printed at once (ACADEMY_PDF_CONCURRENCY, default 2); the rest wait
+ * their turn, which keeps memory flat when forty parents download a challan in the same minute.
+ *
+ * The state lives on globalThis because the app's routes are bundled separately and each bundle
+ * would otherwise get a browser of its own.
+ */
+type Shared = { browser: Browser; context: BrowserContext };
+type Pool = {
+  shared: Promise<Shared> | null;
+  active: number;
+  waiting: Array<() => void>;
+  idle: ReturnType<typeof setTimeout> | null;
+  launches: number;
+};
+const POOL_KEY = Symbol.for('academy.pdf.pool');
+const pool: Pool = ((globalThis as Record<symbol, unknown>)[POOL_KEY] as Pool | undefined) ??
+  ((globalThis as Record<symbol, unknown>)[POOL_KEY] = { shared: null, active: 0, waiting: [], idle: null, launches: 0 } satisfies Pool);
+
+const IDLE_CLOSE_MS = 30_000;
+const PAGE_CLOSE_MS = 5_000;
+
+function maxConcurrent(): number {
+  const n = Number(process.env.ACADEMY_PDF_CONCURRENCY);
+  return Number.isInteger(n) && n >= 1 && n <= 8 ? n : 2;
+}
+
+function acquire(): Promise<void> {
+  if (pool.idle) {
+    clearTimeout(pool.idle);
+    pool.idle = null;
+  }
+  if (pool.active < maxConcurrent()) {
+    pool.active += 1;
+    return Promise.resolve();
+  }
+  // release() hands its place straight to the next in line.
+  return new Promise((resolve) => pool.waiting.push(resolve));
+}
+
+function release(): void {
+  const next = pool.waiting.shift();
+  if (next) return next();
+  pool.active -= 1;
+  if (pool.active > 0) return;
+  pool.idle = setTimeout(() => {
+    pool.idle = null;
+    if (pool.active === 0) void closePdfBrowser();
+  }, IDLE_CLOSE_MS);
+  // Never the reason a process stays alive.
+  pool.idle.unref?.();
+}
+
+/**
+ * The one context every document is printed in.
+ *
+ * Some of what is printed is written by a school (certificate templates are HTML a principal
+ * types). So the pages that print it run no script and can reach nothing: not the internet, not
+ * the hosting platform's own internal addresses, not a file on the server. A document that needs
+ * a picture or a font carries it inline, as the PrintDocument contract has always said. With no
+ * script and no network a document has no way to leave anything behind for the next one, which is
+ * what makes it safe for documents to share the context.
+ */
+async function sealedContext(browser: Browser): Promise<BrowserContext> {
+  const context = await browser.newContext({ javaScriptEnabled: false, offline: true, serviceWorkers: 'block' });
+  await context.route('**/*', (route) => route.abort('blockedbyclient'));
+  return context;
+}
+
+async function sharedContext(): Promise<BrowserContext> {
+  if (pool.shared) {
+    const existing = await pool.shared.catch(() => null);
+    if (existing?.browser.isConnected()) return existing.context;
+    pool.shared = null;
+  }
+  const starting = (async (): Promise<Shared> => {
+    const browser = await launchBrowser();
+    try {
+      return { browser, context: await sealedContext(browser) };
+    } catch (cause) {
+      await browser.close().catch(() => undefined);
+      throw cause;
+    }
+  })();
+  pool.shared = starting;
+  pool.launches += 1;
   try {
-    browser = await launchBrowser();
+    const shared = await starting;
+    shared.browser.on('disconnected', () => {
+      if (pool.shared === starting) pool.shared = null;
+    });
+    return shared.context;
+  } catch (cause) {
+    if (pool.shared === starting) pool.shared = null;
+    throw cause;
+  }
+}
+
+/** Closes the shared browser. The next render starts a new one. Used by the idle timer and by tests. */
+export async function closePdfBrowser(): Promise<void> {
+  const current = pool.shared;
+  pool.shared = null;
+  if (pool.idle) {
+    clearTimeout(pool.idle);
+    pool.idle = null;
+  }
+  if (!current) return;
+  const shared = await current.catch(() => null);
+  await shared?.browser.close().catch(() => undefined);
+}
+
+/** How many times a browser has been started in this process, and how many renders are running or waiting. */
+export function pdfPoolStats(): { launches: number; active: number; waiting: number } {
+  return { launches: pool.launches, active: pool.active, waiting: pool.waiting.length };
+}
+
+/** Closes a document's page. A page that will not close is still busy with a document nobody is waiting for, so the browser goes with it. */
+async function discard(page: Page | undefined): Promise<void> {
+  if (!page) return;
+  let closed = false;
+  const settle = () => {
+    closed = true;
+  };
+  await Promise.race([
+    page.close().then(settle, settle),
+    new Promise<void>((resolve) => setTimeout(resolve, PAGE_CLOSE_MS).unref?.()),
+  ]);
+  if (!closed) await closePdfBrowser();
+}
+
+/** The browser died under a document: the host reclaimed its memory, or another document's page would not close. */
+function browserGone(e: unknown): boolean {
+  return e instanceof Error && !(e instanceof RendererUnavailableError) && /has been closed|Target closed|Browser closed|Connection closed/i.test(e.message);
+}
+
+async function printOnce(doc: PrintDocument, timeoutMs: number): Promise<Buffer> {
+  let context: BrowserContext;
+  try {
+    context = await sharedContext();
   } catch (cause) {
     // Callers answer with a plain 503; the reason belongs in the server log, or a failure on
     // Vercel (a Node version the serverless Chromium does not support, a missing binary) is invisible.
@@ -84,15 +254,56 @@ export async function renderPdf(doc: PrintDocument): Promise<Buffer> {
     throw new RendererUnavailableError(cause);
   }
 
+  let page: Page | undefined;
+  let abandoned = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const page = await browser.newPage();
-    await page.setContent(doc.html, { waitUntil: 'load' });
-    // preferCSSPageSize makes the document's own `@page { size: ... }` rule
-    // authoritative, so paper size lives in one place (the stylesheet) and
-    // a screen preview of the same HTML paginates identically.
-    return await page.pdf({ printBackground: true, preferCSSPageSize: true });
+    const work = (async () => {
+      const opened = await context.newPage();
+      page = opened;
+      if (abandoned) {
+        void discard(opened);
+        throw new RenderTimeoutError(timeoutMs);
+      }
+      await opened.setContent(doc.html, { waitUntil: 'load', timeout: timeoutMs });
+      // preferCSSPageSize makes the document's own `@page { size: ... }` rule
+      // authoritative, so paper size lives in one place (the stylesheet) and
+      // a screen preview of the same HTML paginates identically.
+      return opened.pdf({ printBackground: true, preferCSSPageSize: true });
+    })();
+    // If the clock wins, closing the page below ends the work; its rejection is expected.
+    work.catch(() => undefined);
+    const clock = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new RenderTimeoutError(timeoutMs)), timeoutMs);
+    });
+    return await Promise.race([work, clock]);
+  } catch (e) {
+    if (e instanceof Error && e.name === 'TimeoutError') throw new RenderTimeoutError(timeoutMs);
+    throw e;
   } finally {
-    await browser.close();
+    abandoned = true;
+    clearTimeout(timer);
+    await discard(page);
+  }
+}
+
+export async function renderPdf(doc: PrintDocument, options: RenderOptions = {}): Promise<Buffer> {
+  const timeoutMs = options.timeoutMs ?? RENDER_TIMEOUT_MS;
+  await acquire();
+  try {
+    try {
+      return await printOnce(doc, timeoutMs);
+    } catch (e) {
+      if (!browserGone(e)) throw e;
+      // Start a new browser and print the document again, once. A second failure is the answer.
+      await closePdfBrowser();
+      return await printOnce(doc, timeoutMs);
+    }
+  } catch (e) {
+    if (e instanceof RenderTimeoutError) console.error('[pdf]', e.reason);
+    throw e;
+  } finally {
+    release();
   }
 }
 

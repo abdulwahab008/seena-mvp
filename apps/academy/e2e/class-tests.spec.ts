@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedHrTenant, signInAs } from './support/hr-seed';
 
 test('a teacher sets a class test, enters marks and texts results to parents', async ({ page }) => {
@@ -23,7 +24,7 @@ test('a teacher sets a class test, enters marks and texts results to parents', a
 
   await signInAs(page, owner.email);
   await page.goto('/exams/class-tests');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Class and section').selectOption({ label: 'Class 5 A' });
   await page.getByLabel('Test name').fill('Weekly test 1');
   await page.getByLabel('Total marks').fill('20');

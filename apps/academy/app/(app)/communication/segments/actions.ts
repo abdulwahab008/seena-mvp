@@ -3,21 +3,11 @@
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { todayPk } from '@/lib/dates';
+import { allRows } from '@/lib/supabase/all-rows';
+import type { Json, TablesUpdate } from '@/lib/database.types';
+import { toSegmentRow, type MessageSegmentRow, type SegmentType } from '@/lib/comm/segment-types';
 
-export type SegmentType = 'defaulters' | 'absent_today' | 'custom';
-
-export type MessageSegmentRow = {
-  id: string;
-  tenant_id: string;
-  campus_id: string | null;
-  name: string;
-  description: string | null;
-  segment_type: SegmentType;
-  definition: Record<string, any>;
-  is_active: boolean;
-  created_at: string;
-  updated_at: string;
-};
+export type { MessageSegmentRow, SegmentType } from '@/lib/comm/segment-types';
 
 export type SegmentRecipientRow = {
   student_id: string;
@@ -29,15 +19,14 @@ export type SegmentRecipientRow = {
   guardian_phone: string;
   dues_pkr: number | null;
   attendance_status: string | null;
-  meta: Record<string, any>;
+  meta: Json;
 };
 
 export type AudienceSnapshotRow = {
   id: string;
   campaign_id: string;
   segment_id: string | null;
-  student_id: string;
-  enrolment_id: string;
+  student_id: string | null;
   guardian_id: string | null;
   student_name: string;
   gr_number: string | null;
@@ -68,7 +57,7 @@ export type SegmentDataResult = {
 async function resolveTenantAndCampus() {
   const supabase = await supabaseServer();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const client = supabase as any;
+  const client = supabase;
 
   const { data: userData } = await client.auth.getUser();
   const userId = userData?.user?.id;
@@ -145,22 +134,44 @@ export async function getSegmentsData(): Promise<SegmentDataResult> {
     }
   }
 
-  // Fetch recent snapshots
-  const { data: snapshots } = await client
+  // Recent snapshots. The table keeps when the audience was frozen in `resolved_at`, and the dues and
+  // attendance it was frozen with inside `snapshot_meta`. This read used to ask for columns the table
+  // never had, so it failed every time and the audit trail tab was always empty.
+  // The latest 50, with how many there are in all: the total used to be the 50 read.
+  // The desk says it lists the latest 50 (<LatestOnly>).
+  const { data: snapshots, count: snapshotTotal } = await client
     .from('message_audience_snapshot')
-    .select('*')
-    .order('snapshotted_at', { ascending: false })
+    .select('id, campaign_id, segment_id, student_id, guardian_id, student_name, gr_number, recipient_name, recipient_phone, snapshot_meta, resolved_at', { count: 'exact' })
+    .order('resolved_at', { ascending: false })
+    .order('id')
     .limit(50);
 
-  const segmentList: MessageSegmentRow[] = segments || [];
-  const snapshotList: AudienceSnapshotRow[] = snapshots || [];
+  const segmentList: MessageSegmentRow[] = (segments ?? []).map(toSegmentRow);
+  const snapshotList: AudienceSnapshotRow[] = (snapshots ?? []).map((row) => {
+    const meta = (row.snapshot_meta ?? {}) as { dues_pkr?: number | null; attendance_status?: string | null; resolved_meta?: Record<string, unknown> };
+    return {
+      id: row.id,
+      campaign_id: row.campaign_id,
+      segment_id: row.segment_id,
+      student_id: row.student_id,
+      guardian_id: row.guardian_id,
+      student_name: row.student_name ?? '',
+      gr_number: row.gr_number,
+      recipient_name: row.recipient_name ?? '',
+      recipient_phone: row.recipient_phone,
+      dues_pkr: meta.dues_pkr ?? null,
+      attendance_status: meta.attendance_status ?? null,
+      segment_metadata: meta.resolved_meta ?? {},
+      snapshotted_at: row.resolved_at,
+    };
+  });
 
   const stats: SegmentStats = {
     totalSegments: segmentList.length,
     defaulterSegments: segmentList.filter((s) => s.segment_type === 'defaulters').length,
     absenteeSegments: segmentList.filter((s) => s.segment_type === 'absent_today').length,
-    customSegments: segmentList.filter((s) => s.segment_type === 'custom').length,
-    totalSnapshots: snapshotList.length,
+    customSegments: segmentList.filter((s) => s.segment_type !== 'defaulters' && s.segment_type !== 'absent_today').length,
+    totalSnapshots: snapshotTotal ?? snapshotList.length,
   };
 
   return {
@@ -191,10 +202,11 @@ export async function resolveSegmentPreview(
 
   try {
     const targetDate = asOf || todayPk();
-    const { data, error } = await client.rpc('resolve_segment', {
-      p_segment_id: segmentId,
-      p_as_of: targetDate,
-    });
+    // Everyone in the segment, a page at a time: the count and the dues total shown before a
+    // message goes out are worked out from this list, and "all parents" is more than 1,000 rows.
+    const { data, error } = await allRows<SegmentRecipientRow>((from, to) =>
+      client.rpc('resolve_segment', { p_segment_id: segmentId, p_as_of: targetDate }).order('student_id').order('guardian_id').order('enrolment_id').range(from, to),
+    );
 
     const durationMs = Date.now() - startTime;
 
@@ -266,7 +278,7 @@ export async function createSegment(payload: {
   }
 
   revalidatePath('/communication/segments');
-  return { success: true, segment: data };
+  return { success: true, segment: toSegmentRow(data) };
 }
 
 /**
@@ -287,7 +299,7 @@ export async function updateSegment(
     return { success: false, error: 'Tenant context could not be resolved' };
   }
 
-  const updateFields: Record<string, any> = {
+  const updateFields: TablesUpdate<'message_segment'> = {
     updated_at: new Date().toISOString(),
   };
 

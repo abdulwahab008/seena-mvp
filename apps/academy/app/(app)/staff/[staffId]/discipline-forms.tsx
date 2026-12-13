@@ -9,6 +9,7 @@ import { Modal } from '@/components/ui/modal';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
+import { SelectFinder } from '@/components/ui/select-finder';
 
 const initial: DisciplineState = { error: null };
 const selectCls = 'h-9 w-full rounded-md border bg-background px-2 text-sm';
@@ -166,6 +167,7 @@ export function NewDisciplinaryButton({ staff, canTerminate }: { staff: { id: st
                 </option>
               ))}
             </select>
+            <SelectFinder />
           </div>
           {staffId && <IssueForm key={staffId} staffId={staffId} canTerminate={canTerminate} onDone={close} />}
         </div>

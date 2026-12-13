@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -36,14 +37,14 @@ test('an owner deletes a student, finds them in the Recycle Bin, and restores th
   const studentName = 'Zainab Farooq';
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/students');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Female', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill(studentName);
@@ -66,7 +67,7 @@ test('an owner deletes a student, finds them in the Recycle Bin, and restores th
   // AC2: an Owner opens the Recycle Bin and sees deleted_by/deleted_at plus
   // a Restore action.
   await page.goto('/students/recycle-bin');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   const binRow = page.getByTestId(/^recycle-bin-row-/);
   await expect(binRow).toContainText(studentName);
   await expect(binRow).toContainText('Deleted');
@@ -77,6 +78,6 @@ test('an owner deletes a student, finds them in the Recycle Bin, and restores th
 
   // Restored student reappears in the ordinary roster.
   await page.goto('/students');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByText(studentName)).toBeVisible();
 });

@@ -1,6 +1,6 @@
 -- pgTAP tests for FR-L08: payslips for a locked payroll run.
 begin;
-select plan(21);
+select plan(27);
 
 select public.provision_tenant('test-payslip-a', 'Payslip A', 'owner@payslip-a.test');
 select public.provision_tenant('test-payslip-b', 'Payslip B', 'owner@payslip-b.test');
@@ -29,9 +29,9 @@ values (:'tenant_a', :'campus_a', :'staff1', 'loan', 10000000, 1000000, '2026-08
 
 select set_config('request.jwt.claims', '', true);
 select public.generate_payroll_run(:'campus_a'::uuid, '2026-08-01'::date) as run_a \gset
-insert into public.payroll_run_line_component (line_id, component_id, code, name_en, component_type, amount_paisa, is_taxable)
-select l.id, (select c.id from public.salary_component c where c.tenant_id = :'tenant_a' order by c.code limit 1), 'BASIC', 'Basic', 'earning', l.basic_paisa, true
-  from public.payroll_run_line l where l.payroll_run_id = :'run_a';
+-- The run itemises each line into the school's standard components. (This fixture used to add a
+-- component row by hand: a run for a month earlier than the day the standard components were first
+-- added had none. Since audit step 1.14 they apply to any month.)
 select id as line1 from public.payroll_run_line where payroll_run_id = :'run_a' and staff_id = :'staff1' \gset
 select id as line2 from public.payroll_run_line where payroll_run_id = :'run_a' and staff_id = :'staff2' \gset
 
@@ -57,7 +57,11 @@ select set_config('request.jwt.claims', json_build_object('role', 'authenticated
   'campus_ids', json_build_array(:'campus_a'))::text, true);
 select is((select count(*)::int from public.payslip_run_lines(:'run_a'::uuid)), 2, 'a locked run lists a line for each of its two employees');
 select public.payslip_payload(:'line1'::uuid) as payload1 \gset
-select is(jsonb_array_length(:'payload1'::jsonb -> 'earnings'), 1, 'the payslip itemises earnings');
+select ok(
+  jsonb_array_length(:'payload1'::jsonb -> 'earnings') > 1
+  and exists (select 1 from jsonb_array_elements(:'payload1'::jsonb -> 'earnings') e where e ->> 'code' = 'BASIC' and (e ->> 'amount_paisa')::bigint = 8000000),
+  'the payslip itemises earnings'
+);
 select is(:'payload1'::jsonb ->> 'net_in_words', public.amount_in_words((:'payload1'::jsonb ->> 'net_paisa')::bigint), 'net pay is printed in words as well as figures');
 select is((:'payload1'::jsonb ->> 'loan_outstanding_paisa')::bigint, 9000000::bigint, 'the outstanding loan balance is shown, after this run''s installment');
 
@@ -77,6 +81,27 @@ reset role;
 select ok(public.register_payslip(:'line1'::uuid, 1, :'tenant_a' || '/' || :'run_a' || '/' || :'staff1' || '-v1.pdf', repeat('a', 64), null) is not null, 'the first payslip version is recorded');
 select ok(public.register_payslip(:'line1'::uuid, 2, :'tenant_a' || '/' || :'run_a' || '/' || :'staff1' || '-v2.pdf', repeat('b', 64), null) is not null, 'AC: a regeneration adds version 2');
 select public.register_payslip(:'line2'::uuid, 1, :'tenant_a' || '/' || :'run_a' || '/' || :'staff2' || '-v1.pdf', repeat('c', 64), null);
+
+-- What a stored slip was built from, so an unchanged slip is not printed again.
+select is((select source_sha256 from public.payslip where run_line_id = :'line1' and version = 1), null, 'a slip registered without a print source keeps none');
+select lives_ok(
+  format($$ select public.note_payslip_source((select id from public.payslip where run_line_id = %L and version = 2), %L) $$, :'line1', repeat('F', 64)),
+  'the server can note what a stored slip was built from'
+);
+select is(
+  (select source_sha256 || '/' || sha256 || '/' || version from public.payslip where run_line_id = :'line1' and version = 2),
+  repeat('f', 64) || '/' || repeat('b', 64) || '/2',
+  'noting the source changes nothing else about the slip'
+);
+select throws_ok(
+  format($$ select public.note_payslip_source((select id from public.payslip where run_line_id = %L and version = 2), 'not-a-hash') $$, :'line1'),
+  '22023',
+  'INVALID_SOURCE_HASH',
+  'a malformed print source is refused'
+);
+select public.register_payslip(:'line2'::uuid, 2, :'tenant_a' || '/' || :'run_a' || '/' || :'staff2' || '-v2.pdf', repeat('9', 64), null, repeat('A', 64));
+select is((select source_sha256 from public.payslip where run_line_id = :'line2' and version = 2), repeat('a', 64), 'a new version records its print source');
+
 select throws_ok(
   format($$ select public.register_payslip(%L, 2, 'x', %L, null) $$, :'line1', repeat('d', 64)),
   '23505',
@@ -89,6 +114,12 @@ select throws_ok(
   '42501',
   null,
   'only the server writes to the payslip ledger'
+);
+select throws_ok(
+  format($$ select public.note_payslip_source(gen_random_uuid(), %L) $$, repeat('a', 64)),
+  '42501',
+  null,
+  'and only the server notes a print source'
 );
 
 -- ── reads, and the audit of a refused request ────────────────────────────────

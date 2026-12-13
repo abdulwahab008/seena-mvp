@@ -2,10 +2,11 @@
 
 import { supabaseServer } from '@/lib/supabase/server';
 import { registrationSchema } from './schema';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export async function registerSchool(input: unknown): Promise<{ error: string | null }> {
   const p = registrationSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('submit_school_registration', {
     p_school_name: p.data.schoolName,

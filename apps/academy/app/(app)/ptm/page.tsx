@@ -1,15 +1,21 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { supabaseServer } from '@/lib/supabase/server';
+import { allRowsFor } from '@/lib/supabase/all-rows';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { LatestOnly } from '@/components/ui/list-controls';
 import { EventForm, SlotsForm } from './ptm-forms';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { frameCampuses } from '@/lib/frame';
+
+export const metadata = { title: 'Parent-teacher meetings' };
 
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 const fmt = (iso: string) => new Date(iso).toLocaleString('en-GB', { timeZone: 'Asia/Karachi', dateStyle: 'medium', timeStyle: 'short' });
 
 export default async function PtmPage() {
   const supabase = await supabaseServer();
-  const { data: campuses } = await supabase.from('campus').select('id').eq('status', 'active').order('code');
+  const { data: campuses } = await frameCampuses();
   const campusId = (await pickActiveCampus(campuses))?.id;
 
   const [{ data: events }, { data: staff }] = await Promise.all([
@@ -19,15 +25,20 @@ export default async function PtmPage() {
   const teachers = (staff ?? []).map((s) => ({ id: s.user_id, name: s.full_name }));
 
   const ids = (events ?? []).map((e) => e.id);
-  const { data: slots } = ids.length ? await supabase.from('ptm_slot').select('id, event_id').in('event_id', ids) : { data: [] };
-  const { data: bookings } = ids.length
-    ? await supabase
-        .from('ptm_booking')
-        .select('id, event_id, status, slot:slot_id(starts_at), student:student_id(name_en, gr_number), teacher:teacher_id(full_name), guardian:guardian_id(name_en)')
-        .in('event_id', ids)
-        .eq('status', 'confirmed')
-        .order('booked_at')
-    : { data: [] };
+  // Both in full. One meeting has a slot for every teacher every few minutes, and a booking for
+  // every family that comes: together the meetings listed pass 1,000 rows easily, and the slot
+  // counts and the booking lists below were cut short.
+  const { data: slots } = await allRowsFor(ids, (batch, from, to) => supabase.from('ptm_slot').select('id, event_id').in('event_id', batch).order('id').range(from, to));
+  const { data: bookings } = await allRowsFor(ids, (batch, from, to) =>
+    supabase
+      .from('ptm_booking')
+      .select('id, event_id, status, slot:slot_id(starts_at), student:student_id(name_en, gr_number), teacher:teacher_id(full_name), guardian:guardian_id(name_en)')
+      .in('event_id', batch)
+      .eq('status', 'confirmed')
+      .order('booked_at')
+      .order('id')
+      .range(from, to),
+  );
 
   return (
     <div className="space-y-6">
@@ -71,41 +82,42 @@ export default async function PtmPage() {
                 {e.booking_opens_at ? `Booking opens ${fmt(e.booking_opens_at)}. ` : ''}Booking closes {fmt(e.booking_cutoff_at)}. {e.slot_minutes}-minute slots.
               </p>
               <SlotsForm eventId={e.id} teachers={teachers} />
-              <table className="w-full text-left" data-testid="ptm-bookings">
-                <thead>
-                  <tr className="border-b text-muted-foreground">
-                    <th className="py-1">Time</th>
-                    <th>Teacher</th>
-                    <th>Student</th>
-                    <th>Parent</th>
-                  </tr>
-                </thead>
-                <tbody>
+              <Table data-testid="ptm-bookings">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Time</TableHead>
+                    <TableHead>Teacher</TableHead>
+                    <TableHead>Student</TableHead>
+                    <TableHead>Parent</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {eventBookings.length === 0 && (
-                    <tr>
-                      <td colSpan={4} className="py-2 text-muted-foreground">
+                    <TableRow>
+                      <TableCell colSpan={4} className="py-2 text-muted-foreground">
                         No bookings yet.
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   )}
                   {[...eventBookings]
                     .sort((a, b) => (one(a.slot)?.starts_at ?? '').localeCompare(one(b.slot)?.starts_at ?? ''))
                     .map((b) => (
-                      <tr key={b.id} className="border-b" data-testid="ptm-booking-row">
-                        <td className="py-1">{one(b.slot)?.starts_at ? fmt(one(b.slot)!.starts_at) : ''}</td>
-                        <td>{one(b.teacher)?.full_name}</td>
-                        <td>
+                      <TableRow key={b.id} data-testid="ptm-booking-row">
+                        <TableCell>{one(b.slot)?.starts_at ? fmt(one(b.slot)!.starts_at) : ''}</TableCell>
+                        <TableCell>{one(b.teacher)?.full_name}</TableCell>
+                        <TableCell>
                           {one(b.student)?.name_en} ({one(b.student)?.gr_number})
-                        </td>
-                        <td>{one(b.guardian)?.name_en}</td>
-                      </tr>
+                        </TableCell>
+                        <TableCell>{one(b.guardian)?.name_en}</TableCell>
+                      </TableRow>
                     ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </CardContent>
           </Card>
         );
       })}
+      <LatestOnly shown={(events ?? []).length} limit={10} what="meetings" />
     </div>
   );
 }

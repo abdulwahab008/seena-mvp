@@ -1,7 +1,8 @@
-import Link from 'next/link';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor, isHrWriter, one } from '@/lib/hr/current-role';
+import { isHrWriter, one } from '@/lib/hr/current-role';
 import { PhotoUpload } from '@/components/photo-upload';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -14,10 +15,14 @@ import { staffUsername } from '@/lib/auth/staff-username';
 import { roleLabel } from '@/lib/staff-roles';
 import { ActionForm } from '@/components/action-form';
 import { ActionButton } from '@/components/spec-form';
-import { CONTRACT_TYPE_LABEL } from '@/lib/validation';
+import { Button } from '@/components/ui/button';
+import { CONTRACT_TYPE_LABEL } from '@/lib/validation/staff';
 import { formatDatePk, formatDateTimePk, todayPk } from '@/lib/dates';
 import { pkr } from '@/lib/rpc-action';
 import { addStaffContract, confirmProbation, linkStaffLogin, setStaffBankAccount } from './contract-actions';
+import { frameActor } from '@/lib/frame';
+
+export const metadata = { title: 'Staff member' };
 
 export const dynamic = 'force-dynamic';
 
@@ -49,7 +54,7 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
   const { staffId } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(staffId)) notFound();
   const supabase = await supabaseServer();
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
 
   const { data: staff } = await supabase
     .from('staff')
@@ -158,20 +163,30 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
             <p className="text-sm text-muted-foreground">{[roleName ?? 'Role not set', department, staff.employee_code].filter(Boolean).join(' · ')}</p>
           </div>
         </div>
-        {canManage && (
-          <StaffActionsMenu
-            label="Manage"
-            actorRole={actor?.role ?? ''}
-            departments={departmentList ?? []}
-            designations={designationList ?? []}
-            staff={{
-              id: staff.id,
-              name: staff.full_name,
-              role: staff.login_role ?? account?.app_role ?? null,
-              login: staff.user_id ? { username: account?.username ?? null, active: account?.status === 'active' } : null,
-            }}
-          />
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Audit UX-03. Opens the leave form on this person; the same roles may apply for a colleague. */}
+          {canManage && staff.employment_status === 'active' && (
+            <Button asChild variant="outline" size="sm">
+              <Link href={`/leave?staff=${staff.id}`} data-testid="staff-record-leave">
+                Record leave
+              </Link>
+            </Button>
+          )}
+          {canManage && (
+            <StaffActionsMenu
+              label="Manage"
+              actorRole={actor?.role ?? ''}
+              departments={departmentList ?? []}
+              designations={designationList ?? []}
+              staff={{
+                id: staff.id,
+                name: staff.full_name,
+                role: staff.login_role ?? account?.app_role ?? null,
+                login: staff.user_id ? { username: account?.username ?? null, active: account?.status === 'active' } : null,
+              }}
+            />
+          )}
+        </div>
       </div>
 
       <Card>
@@ -183,8 +198,8 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
             {item(
               'Role',
               <>
-                {roleName ?? <span className="rounded bg-amber-50 px-1.5 py-0.5 text-xs font-normal text-amber-800">Role not set</span>}
-                {staff.also_teaches && <span className="ml-1.5 text-xs font-normal text-muted-foreground">· also teaches</span>}
+                {roleName ?? <span className="rounded bg-warning-muted px-1.5 py-0.5 text-xs font-normal text-foreground">Role not set</span>}
+                {staff.also_teaches && <span className="ms-1.5 text-xs font-normal text-muted-foreground">· also teaches</span>}
               </>,
             )}
             {item('Designation', designation ?? '—')}
@@ -232,6 +247,7 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
                     suggestedUsername={staffUsername(staff.full_name)}
                     schoolCode={school?.slug ?? null}
                     defaultRole={staff.login_role}
+                    actorRole={actor?.role ?? ''}
                     pending={invite ? { id: invite.id, email: invite.email } : null}
                   />
                 )}
@@ -280,38 +296,38 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
                   : 'No contract saved yet. Add one so the final settlement and security deposit know their salary.'}
               </p>
             ) : (
-              <table className="w-full">
-                <thead className="text-left text-muted-foreground">
-                  <tr>
-                    <th className="py-1 pr-3">Type</th>
-                    <th className="pr-3">From</th>
-                    <th className="pr-3">To</th>
-                    <th className="pr-3 text-right">Gross / month</th>
-                    <th className="pr-3">Notice</th>
-                    <th />
-                  </tr>
-                </thead>
-                <tbody>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Type</TableHead>
+                    <TableHead>From</TableHead>
+                    <TableHead>To</TableHead>
+                    <TableHead className="text-end">Gross / month</TableHead>
+                    <TableHead>Notice</TableHead>
+                    <TableHead />
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {(contracts ?? []).map((c) => {
                     const gross = one(c.staff_contract_pay)?.gross_salary;
                     return (
-                      <tr key={c.id} className="border-t" data-testid="contract-row">
-                        <td className="py-1 pr-3">{CONTRACT_TYPE_LABEL[c.contract_type]}</td>
-                        <td className="pr-3">{formatDatePk(c.start_date)}</td>
-                        <td className="pr-3">{c.end_date ? formatDatePk(c.end_date) : 'Current'}</td>
-                        <td className="pr-3 text-right tabular">{gross == null ? '-' : pkr(Math.round(Number(gross) * 100))}</td>
-                        <td className="pr-3">{c.notice_period_days ? `${c.notice_period_days} days` : '-'}</td>
-                        <td className="text-right">
+                      <TableRow key={c.id} data-testid="contract-row">
+                        <TableCell>{CONTRACT_TYPE_LABEL[c.contract_type]}</TableCell>
+                        <TableCell>{formatDatePk(c.start_date)}</TableCell>
+                        <TableCell>{c.end_date ? formatDatePk(c.end_date) : 'Current'}</TableCell>
+                        <TableCell className="text-end tabular">{gross == null ? '-' : pkr(Math.round(Number(gross) * 100))}</TableCell>
+                        <TableCell>{c.notice_period_days ? `${c.notice_period_days} days` : '-'}</TableCell>
+                        <TableCell className="text-end">
                           {c.contract_type === 'probation' && !c.end_date && !c.probation_confirmed_at && (
                             <ActionButton label="Confirm probation" testId="confirm-probation" action={confirmProbation} args={[staffId, c.id]} />
                           )}
                           {c.probation_confirmed_at && <Badge variant="success">Confirmed</Badge>}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     );
                   })}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             )}
             <div>
               {(contracts ?? []).length > 0 && <h3 className="mb-2 font-medium">New contract or salary revision</h3>}

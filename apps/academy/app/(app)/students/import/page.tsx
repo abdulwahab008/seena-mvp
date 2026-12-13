@@ -1,4 +1,5 @@
-import Link from 'next/link';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import Link from '@/components/app-link';
 import { activeCampusFirst, withCampusLabel } from '@/lib/campus-context';
 import { supabaseServer } from '@/lib/supabase/server';
 import type { Json } from '@/lib/database.types';
@@ -6,6 +7,11 @@ import { CommitImportButton, UndoImportButton } from './commit-actions';
 import { ImportForm } from './import-form';
 import { GuardianImportForm } from './guardian-import-form';
 import { formatDateTimePk } from '@/lib/dates';
+import { allRows } from '@/lib/supabase/all-rows';
+import { LatestOnly } from '@/components/ui/list-controls';
+import { frameCampuses, frameRole } from '@/lib/frame';
+
+export const metadata = { title: 'Bulk student import' };
 
 // Same roles create_import_batch() itself admits, and the same set
 // import_batch_campus_scope reads back.
@@ -41,10 +47,7 @@ function toIssues(rows: Array<{ row_no: number; errors: Json }>): ReportIssue[] 
 export default async function StudentImportPage({ searchParams }: { searchParams: Promise<{ batch?: string }> }) {
   const { batch: batchId } = await searchParams;
   const supabase = await supabaseServer();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: appUser } = await supabase.from('app_user').select('app_role').eq('user_id', user!.id).single();
+  const { data: appUser } = await frameRole();
 
   const heading = (
     <div>
@@ -67,19 +70,18 @@ export default async function StudentImportPage({ searchParams }: { searchParams
     );
   }
 
-  const [{ data: campuses }, { data: sessions }, { data: batches }] = await Promise.all([
-    supabase.from('campus').select('id, code, name').eq('status', 'active').order('code'),
+  const batchColumns =
+    'id, original_filename, commit_state, can_undo, total_rows, ok_rows, warning_rows, error_rows, committed_rows, committed_at, undo_deadline, undone_at, failed_row_no, failed_message, error_report_path, created_at';
+  const [{ data: campuses }, { data: sessions }, { data: batches }, { data: linked }] = await Promise.all([
+    frameCampuses(),
     supabase.from('academic_session').select('id, name, campus:campus_id(name)').order('starts_on', { ascending: false }),
-    supabase
-      .from('v_import_batch')
-      .select(
-        'id, original_filename, commit_state, can_undo, total_rows, ok_rows, warning_rows, error_rows, committed_rows, committed_at, undo_deadline, undone_at, failed_row_no, failed_message, error_report_path, created_at',
-      )
-      .order('created_at', { ascending: false })
-      .limit(10),
+    supabase.from('v_import_batch').select(batchColumns).order('created_at', { ascending: false }).order('id').limit(10),
+    // The run a link names, read on its own: it was looked for among the latest 10 only, so the
+    // link to an older run opened an empty page.
+    batchId ? supabase.from('v_import_batch').select(batchColumns).eq('id', batchId).maybeSingle() : Promise.resolve({ data: null }),
   ]);
 
-  const batch = batchId ? (batches ?? []).find((b) => b.id === batchId) ?? null : null;
+  const batch = linked ?? null;
   let issues: ReportIssue[] = [];
   let shownRows = 0;
   let reportUrl: string | null = null;
@@ -98,7 +100,11 @@ export default async function StudentImportPage({ searchParams }: { searchParams
 
     if (batch.commit_state === 'validated') {
       const [{ data: planned }, { data: levels }] = await Promise.all([
-        supabase.from('import_row').select('normalised').eq('batch_id', batch.id!).neq('severity', 'error').not('normalised->>new_section', 'is', null),
+        // Every row of the file that opens a new section, a page at a time: the "new sections" summary
+        // counts students from these rows, and a file is often longer than 1,000 rows.
+        allRows((from, to) =>
+          supabase.from('import_row').select('normalised').eq('batch_id', batch.id!).neq('severity', 'error').not('normalised->>new_section', 'is', null).order('row_no').order('id').range(from, to),
+        ),
         supabase.from('class_level').select('id, name_en, ordinal'),
       ]);
       const level = new Map((levels ?? []).map((l) => [l.id, l]));
@@ -147,7 +153,7 @@ export default async function StudentImportPage({ searchParams }: { searchParams
           </p>
 
           {newSections.length > 0 && (
-            <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900" data-testid="import-new-sections">
+            <div className="rounded-lg border border-warning/30 bg-warning-muted p-4 text-sm text-foreground" data-testid="import-new-sections">
               <p className="font-medium">These sections do not exist yet and are made when you import:</p>
               <p className="mt-1">{newSections.map((n) => `${n.label} (${n.students} student${n.students === 1 ? '' : 's'})`).join(', ')}</p>
               <p className="mt-1 text-xs">Each starts with 40 seats, or more if more students go into it. Change the seats later under Classes &amp; Sections.</p>
@@ -211,26 +217,26 @@ export default async function StudentImportPage({ searchParams }: { searchParams
               Every row is ready to import.
             </p>
           ) : (
-            <table className="w-full text-left text-sm" data-testid="import-report-table">
-              <thead className="text-xs uppercase text-muted-foreground">
-                <tr>
-                  <th className="py-2 pr-4 font-medium">Row</th>
-                  <th className="py-2 pr-4 font-medium">Column</th>
-                  <th className="py-2 pr-4 font-medium">Problem</th>
-                  <th className="py-2 font-medium">Severity</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table data-testid="import-report-table">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Row</TableHead>
+                  <TableHead>Column</TableHead>
+                  <TableHead>Problem</TableHead>
+                  <TableHead>Severity</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {issues.map((issue, i) => (
-                  <tr key={`${issue.rowNo}-${issue.column}-${i}`} className="border-t align-top" data-testid={`import-issue-${issue.rowNo}-${issue.column}`}>
-                    <td className="py-2 pr-4 tabular-nums">{issue.rowNo}</td>
-                    <td className="py-2 pr-4 font-mono text-xs">{issue.column}</td>
-                    <td className="py-2 pr-4">{issue.message}</td>
-                    <td className="py-2 text-xs uppercase">{issue.severity === 'warning' ? 'Warning' : 'Blocked'}</td>
-                  </tr>
+                  <TableRow key={`${issue.rowNo}-${issue.column}-${i}`} className="[&>td]:align-top" data-testid={`import-issue-${issue.rowNo}-${issue.column}`}>
+                    <TableCell className="tabular-nums">{issue.rowNo}</TableCell>
+                    <TableCell className="font-mono text-xs">{issue.column}</TableCell>
+                    <TableCell>{issue.message}</TableCell>
+                    <TableCell className="text-xs uppercase">{issue.severity === 'warning' ? 'Warning' : 'Blocked'}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           )}
 
           {shownRows === REPORT_LIMIT && batch.error_rows! + batch.warning_rows! > REPORT_LIMIT && (
@@ -259,6 +265,7 @@ export default async function StudentImportPage({ searchParams }: { searchParams
             ))}
           </ul>
         )}
+        <LatestOnly shown={(batches ?? []).length} limit={10} what="runs" />
       </div>
     </div>
   );

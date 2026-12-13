@@ -1,13 +1,11 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { commitStudentImport, undoStudentImport } from './actions';
 
 export function CommitImportButton({ batchId, okRows }: { batchId: string; okRows: number }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -23,11 +21,9 @@ export function CommitImportButton({ batchId, okRows }: { batchId: string; okRow
         // Not an error path: the batch rolled back cleanly and the page
         // re-renders showing which row stopped it.
         toast.error(`Import stopped at row ${result.failedRowNo} — nothing was imported.`);
-        router.refresh();
         return;
       }
       toast.success(`Imported ${result.committedRows} student${result.committedRows === 1 ? '' : 's'}.`);
-      router.refresh();
     });
   };
 
@@ -46,7 +42,6 @@ export function CommitImportButton({ batchId, okRows }: { batchId: string; okRow
 }
 
 export function UndoImportButton({ batchId }: { batchId: string }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -59,7 +54,6 @@ export function UndoImportButton({ batchId }: { batchId: string }) {
         return;
       }
       toast.success('Import undone — every student it created has been removed.');
-      router.refresh();
     });
   };
 

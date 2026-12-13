@@ -1,10 +1,12 @@
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { Button } from '@/components/ui/button';
 import { PageHeader, Stat } from '@/components/ui/page-header';
 import { humanize } from '@/lib/utils';
 import { ReconDesk, type ExceptionRow } from './recon-desk';
+
+export const metadata = { title: 'Reconcile bank statement' };
 
 export default async function BankImportPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

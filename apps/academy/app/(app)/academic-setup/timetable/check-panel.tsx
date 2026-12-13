@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { describeIssue, type CheckGroup, type CheckIssue } from '@/lib/timetable-check';
 
 type Shortfall = { section_id: string; subject_code: string; subject_name: string; required_periods: number; scheduled_periods: number };
@@ -57,9 +57,9 @@ export function CheckPanel({
         {failed ? (
           <span className="text-destructive" data-testid="check-failed">the check did not run. Refresh the page.</span>
         ) : lines.length === 0 ? (
-          <span className="text-emerald-700" data-testid="check-all-clear">no problems</span>
+          <span className="text-success" data-testid="check-all-clear">no problems</span>
         ) : (
-          <span className={mustFix ? 'text-destructive' : 'text-amber-700'} data-testid="check-summary">
+          <span className={mustFix ? 'text-destructive' : 'text-warning'} data-testid="check-summary">
             {mustFix ? `${mustFix} to fix before publishing, ` : ''}
             {lines.length - mustFix} to look at
           </span>
@@ -74,7 +74,7 @@ export function CheckPanel({
               <p className={`font-medium ${g.must ? 'text-destructive' : ''}`}>
                 {g.title} ({here.length})
               </p>
-              <ul className="ml-4 list-disc space-y-0.5">
+              <ul className="ms-4 list-disc space-y-0.5">
                 {here.slice(0, 30).map((l, i) => (
                   <li key={i}>
                     {l.sectionId ? (
@@ -107,7 +107,7 @@ export function ClassTally({ rows }: { rows: Shortfall[] }) {
         return (
           <span
             key={r.subject_code}
-            className={`rounded-full border px-2 py-0.5 tabular-nums ${short ? 'border-amber-400 bg-amber-50 text-amber-900' : 'text-muted-foreground'}`}
+            className={`rounded-full border px-2 py-0.5 tabular-nums ${short ? 'border-warning bg-warning-muted text-foreground' : 'text-muted-foreground'}`}
             data-testid={`tally-${r.subject_code}`}
           >
             {r.subject_name} {r.scheduled_periods}/{r.required_periods}

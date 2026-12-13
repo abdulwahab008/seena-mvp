@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/date-picker';
 import { ALL_CAMPUSES_VALUE, buildCampusFilterOptions, type CampusOption } from '@/lib/campus-scope';
+import { formatPkr } from '@/lib/format-money';
 
 // Radix's Select.Item rejects an empty-string value outright, but '' is the
 // campus-scope module's own "All campuses" sentinel (kept empty so it
@@ -109,7 +110,7 @@ export function CollectionReportView({ campuses, canFinalise }: { campuses: Camp
       {grandTotalPaisa !== null && (
         <div className="space-y-2">
           <p className="text-sm font-medium" data-testid="report-grand-total">
-            Grand total: PKR {(grandTotalPaisa / 100).toLocaleString()}
+            Grand total: {formatPkr(grandTotalPaisa)}
           </p>
           {byDay.length === 0 ? (
             <p className="text-sm text-muted-foreground">No collections in this range.</p>
@@ -119,11 +120,11 @@ export function CollectionReportView({ campuses, canFinalise }: { campuses: Camp
                 <CardContent className="space-y-1 p-3 text-sm">
                   <div className="flex items-center justify-between">
                     <span className="font-medium">{d.value_date}</span>
-                    <span>PKR {(d.day_total_paisa / 100).toLocaleString()}</span>
+                    <span>{formatPkr(d.day_total_paisa)}</span>
                   </div>
                   <p className="text-xs text-muted-foreground">
                     {Object.entries(d.by_mode)
-                      .map(([mode, v]) => `${mode.replace(/_/g, ' ')}: PKR ${(v.amount_paisa / 100).toLocaleString()} (${v.count})`)
+                      .map(([mode, v]) => `${mode.replace(/_/g, ' ')}: ${formatPkr(v.amount_paisa)} (${v.count})`)
                       .join(' · ')}
                   </p>
                   {canFinaliseSelection && (

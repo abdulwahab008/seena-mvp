@@ -1,14 +1,14 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-P01: a route with ordered stops, slab-driven fares and a printable sheet showing pickup and drop times.
 
 test('the transport office builds a route, re-orders a stop and prints the sheet with times', async ({ page }) => {
-  test.setTimeout(120000);
   const { email, tenant, db } = await seedFeesTenant(0, 'route-e2e');
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

@@ -1,34 +1,44 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor, one } from '@/lib/hr/current-role';
+import { one } from '@/lib/hr/current-role';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
 import { formatDatePk } from '@/lib/dates';
 import { StartExitButton } from './exit-forms';
+import { frameActor } from '@/lib/frame';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref } from '@/lib/list-controls';
+import { readPage } from '@/lib/supabase/read-page';
+import { allRows } from '@/lib/supabase/all-rows';
+
+export const metadata = { title: 'Staff exits' };
 
 export const dynamic = 'force-dynamic';
 
 const STATUS_VARIANT: Record<string, 'info' | 'warning' | 'success'> = { initiated: 'info', clearance: 'warning', completed: 'success' };
 
-export default async function StaffExitsPage() {
-  const actor = await getCurrentActor();
+export default async function StaffExitsPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const sp = await searchParams;
+  const actor = await frameActor();
   const supabase = await supabaseServer();
-  const { data: exits } = await supabase
-    .from('staff_exit')
-    .select('id, exit_type, last_working_date, notice_shortfall_days, status, initiated_at, staff:staff_id(full_name, employee_code), items:staff_clearance_item(item_code, item_name, owner_role, is_mandatory, cleared_at, waived_at)')
-    .order('initiated_at', { ascending: false })
-    .limit(100);
+  const columns = 'id, exit_type, last_working_date, notice_shortfall_days, status, initiated_at, staff:staff_id(full_name, employee_code), items:staff_clearance_item(item_code, item_name, owner_role, is_mandatory, cleared_at, waived_at)';
+  // Exits still open are read in full: they drive the department queue and who can still be started.
+  const [{ rows: exits, window }, { data: open }] = await Promise.all([
+    readPage((from, to) => supabase.from('staff_exit').select(columns, { count: 'exact' }).order('initiated_at', { ascending: false }).order('id').range(from, to), sp.page),
+    allRows((from, to) => supabase.from('staff_exit').select(columns).neq('status', 'completed').order('initiated_at', { ascending: false }).order('id').range(from, to)),
+  ]);
 
   type Item = { item_code: string; item_name: string; owner_role: string; is_mandatory: boolean; cleared_at: string | null; waived_at: string | null };
-  const rows = (exits ?? []).map((e) => {
+  const shape = (e: (typeof exits)[number]) => {
     const items = (e.items ?? []) as Item[];
     return { ...e, staff: one(e.staff), items, outstanding: items.filter((i) => i.is_mandatory && !i.cleared_at && !i.waived_at) };
-  });
+  };
+  const rows = exits.map(shape);
   const canStart = ['super_admin', 'owner', 'hr_manager'].includes(actor?.role ?? '');
-  const leaving = new Set((exits ?? []).filter((e) => e.status !== 'completed').map((e) => one(e.staff)?.employee_code));
+  const leaving = new Set(open.map((e) => one(e.staff)?.employee_code));
   const { data: staff } = canStart ? await supabase.from('staff').select('id, full_name, employee_code').neq('employment_status', 'exited').order('full_name') : { data: [] };
-  const mine = rows.filter((e) => e.status !== 'completed').flatMap((e) => e.outstanding.filter((i) => i.owner_role === actor?.role).map((i) => ({ exit: e, item: i })));
+  const mine = open.map(shape).flatMap((e) => e.outstanding.filter((i) => i.owner_role === actor?.role).map((i) => ({ exit: e, item: i })));
 
   return (
     <div className="space-y-6">
@@ -87,6 +97,7 @@ export default async function StaffExitsPage() {
           ))}
         </CardContent>
       </Card>
+      <Pager window={window} what="exits" hrefFor={(p) => listHref('/staff/exits', sp, { page: p > 1 ? String(p) : undefined })} />
     </div>
   );
 }

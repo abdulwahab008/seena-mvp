@@ -1,4 +1,4 @@
-import { WEEKDAY_LABELS } from '@/lib/validation';
+import { WEEKDAY_LABELS } from '@/lib/validation/common';
 
 // School days follow campus.working_days: 1 = Monday … 7 = Sunday. Timetable lessons
 // (timetable_slot.weekday) count Sunday as 0 instead, like Date.getDay(); lessonDays() converts.

@@ -1,5 +1,5 @@
 import { humanize } from '@/lib/utils';
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
@@ -7,8 +7,10 @@ import { Badge } from '@/components/ui/badge';
 import { PrintButton } from '@/components/print-button';
 import { gatePassUrl, qrSvg } from '@/lib/hostel/gate-pass';
 import { SpecForm } from '@/components/spec-form';
-import { currentRole, loose } from '@/lib/transport/rpc';
+import { currentRole} from '@/lib/transport/rpc';
 import { cancelPass } from '../actions';
+
+export const metadata = { title: 'Gate pass' };
 
 export const dynamic = 'force-dynamic';
 
@@ -18,7 +20,7 @@ const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-GB',
 // GR number, serial and a QR code that resolves back to this page.
 export default async function GatePassPage({ params }: { params: Promise<{ passId: string }> }) {
   const { passId } = await params;
-  const supabase = loose(await supabaseServer());
+  const supabase = await supabaseServer();
   const role = await currentRole(supabase);
   const { data: pass } = await supabase
     .from('hostel_gate_pass')

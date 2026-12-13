@@ -59,7 +59,10 @@ schema_paths = []
 
 [db.seed]
 # If enabled, seeds the database after migrations during a db reset.
-enabled = true
+# Off on purpose. A rebuilt database is empty, which is what the test suites expect, and a SQL
+# file cannot create a person who can sign in. For demo data run `pnpm db:seed:demo`
+# (scripts/seed-demo.mjs), which builds one demo school through the same functions the screens use.
+enabled = false
 # Specifies an ordered list of seed files to load during db reset.
 # Supports glob patterns relative to supabase directory: "./seeds/*.sql"
 sql_paths = ["./seed.sql"]
@@ -163,7 +166,12 @@ enable_refresh_token_rotation = true
 # Requires enable_refresh_token_rotation = true.
 refresh_token_reuse_interval = 10
 # Allow/disallow new user signups to your project.
-enable_signup = true
+# Off on purpose: nobody registers themselves. Staff logins are created by an invitation, student
+# logins by the office, and a guardian's login by the activation page (all with the service key,
+# which this switch does not affect). With it on, anyone holding the public key could register
+# and receive a signed-in session. The hosted project must have the same setting:
+# Authentication > Sign In / Providers > "Allow new users to sign up" = off.
+enable_signup = false
 # Allow/disallow anonymous sign-ins to your project.
 enable_anonymous_sign_ins = false
 # Allow/disallow testing manual linking of accounts
@@ -191,6 +199,8 @@ token_verifications = 30
 web3 = 30
 
 # Configure one of the supported captcha providers: `hcaptcha`, `turnstile`.
+# Off here on purpose: the browser tests sign in straight through the auth service. To try it, set
+# CAPTCHA_PROVIDER and CAPTCHA_SITE_KEY for the app first (docs/sign-in-security.md, audit SEC-11).
 # [auth.captcha]
 # enabled = true
 # provider = "hcaptcha"
@@ -279,6 +289,18 @@ max_frequency = "5s"
 enabled = true
 uri = "pg-functions://postgres/public/custom_access_token_hook"
 
+# Audit step 2.24 (SEC-11): the sign-in service itself counts wrong passwords and wrong second-step
+# codes, so ten failures lock the account even when they are sent straight to it and not through
+# the app's sign-in form. On the hosted project these two are switched on in the dashboard
+# (Authentication, Hooks) and need a plan that offers them; see docs/sign-in-security.md.
+[auth.hook.password_verification_attempt]
+enabled = true
+uri = "pg-functions://postgres/public/hook_password_verification_attempt"
+
+[auth.hook.mfa_verification_attempt]
+enabled = true
+uri = "pg-functions://postgres/public/hook_mfa_verification_attempt"
+
 # Configure one of the supported SMS providers: `twilio`, `twilio_verify`, `messagebird`, `textlocal`, `vonage`.
 # Local dev has no real aggregator account (see FR-A08's migration header) —
 # this is enabled with placeholder credentials purely so GoTrue treats phone
@@ -296,9 +318,10 @@ auth_token = "local-dev-placeholder-unused-test-otp-intercepts"
 max_enrolled_factors = 10
 
 # Control MFA via App Authenticator (TOTP)
+# Audit step 2.24 (AUTH-06): two-step sign-in with an authenticator app.
 [auth.mfa.totp]
-enroll_enabled = false
-verify_enabled = false
+enroll_enabled = true
+verify_enabled = true
 
 # Configure MFA via Phone Messaging
 [auth.mfa.phone]

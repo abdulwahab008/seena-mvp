@@ -1,6 +1,8 @@
 // Library module (FR-O01..O08) shared helpers: pure logic that mirrors the database
 // rules so forms can give instant feedback. The database remains the authority.
 
+import { unexpected } from '@/lib/observability/unexpected';
+
 /**
  * ISBN normalisation, mirroring public.normalise_isbn13(): strips hyphens and
  * spaces, validates the checksum, upgrades an ISBN-10 to ISBN-13. Returns null
@@ -118,7 +120,7 @@ export function libraryErrorMessage(message: string, details?: string | null): s
   if (has('WRITE_OFF_NOT_FOUND')) return 'That write-off no longer exists.';
   if (has('ALREADY_REVERSED')) return 'This write-off has already been reversed.';
   if (has('NO_FEE_LEDGER')) return 'The borrower has no active enrolment to post the charge to.';
-  return 'Something went wrong. Please try again.';
+  return unexpected(message, 'lib/library');
 }
 
 // The next accession number after the last one used, keeping its prefix and zero padding

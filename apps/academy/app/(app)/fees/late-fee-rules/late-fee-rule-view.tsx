@@ -5,13 +5,14 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { createLateFeeRule, previewLateFee } from './actions';
-import { LATE_FEE_BASES, createLateFeeRuleSchema, type CreateLateFeeRuleInput } from '@/lib/validation';
+import { LATE_FEE_BASES, createLateFeeRuleSchema, type CreateLateFeeRuleInput } from '@/lib/validation/fees';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/date-picker';
+import { formatPkr } from '@/lib/format-money';
 
 export type RuleRow = {
   id: string;
@@ -21,6 +22,8 @@ export type RuleRow = {
   percentage: number | null;
   capPaisa: number | null;
   effectiveFrom: string;
+  /** Challans due before this date are not charged; null means every overdue challan is. */
+  appliesToDueFrom: string | null;
 };
 
 export type ChallanOption = { id: string; challanNo: string };
@@ -69,7 +72,7 @@ function CreateRuleForm({ campusId, sessionId }: { campusId: string; sessionId: 
           name="basis"
           render={({ field }) => (
             <Select value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger data-testid="late-fee-basis-trigger">
+              <SelectTrigger id="basis" data-testid="late-fee-basis-trigger">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -140,7 +143,7 @@ function PreviewPanel({ challans }: { challans: ChallanOption[] }) {
         <div className="space-y-1">
           <Label htmlFor="challanId">Challan</Label>
           <Select value={challanId} onValueChange={setChallanId}>
-            <SelectTrigger data-testid="preview-challan-trigger" className="w-48">
+            <SelectTrigger id="challanId" data-testid="preview-challan-trigger" className="w-48">
               <SelectValue placeholder="Select a challan" />
             </SelectTrigger>
             <SelectContent>
@@ -162,7 +165,7 @@ function PreviewPanel({ challans }: { challans: ChallanOption[] }) {
       </div>
       {amountPaisa !== null && (
         <p data-testid="late-fee-preview-result" className="text-sm">
-          Late fee: PKR {(amountPaisa / 100).toLocaleString()}
+          Late fee: {formatPkr(amountPaisa)}
         </p>
       )}
     </div>
@@ -195,10 +198,13 @@ export function LateFeeRuleView({
               <CardContent className="flex items-center justify-between p-3 text-sm">
                 <span>
                   {r.basis.replace(/_/g, ' ')} · {r.graceDays} grace days · effective {r.effectiveFrom}
+                  {r.appliesToDueFrom && (
+                    <span data-testid={`late-fee-rule-from-${r.id}`}> · only challans due on or after {r.appliesToDueFrom}</span>
+                  )}
                 </span>
                 <span className="text-muted-foreground">
-                  {r.basis === 'percentage' ? `${r.percentage}%` : `PKR ${((r.amountPaisa ?? 0) / 100).toLocaleString()}`}
-                  {r.capPaisa !== null && ` · capped at PKR ${(r.capPaisa / 100).toLocaleString()}`}
+                  {r.basis === 'percentage' ? `${r.percentage}%` : formatPkr(r.amountPaisa ?? 0)}
+                  {r.capPaisa !== null && ` · capped at ${formatPkr(r.capPaisa)}`}
                 </span>
               </CardContent>
             </Card>

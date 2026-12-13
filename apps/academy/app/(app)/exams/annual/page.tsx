@@ -1,8 +1,11 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { readMarkEntryOptions } from '@/lib/exams/mark-query';
 import { AnnualBoard } from './annual-board';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { frameCampuses } from '@/lib/frame';
+
+export const metadata = { title: 'Annual results' };
 
 /**
  * FR-J03. The weighted annual result for one section of the current session.
@@ -15,12 +18,7 @@ import { pickActiveCampus } from '@/lib/campus-context';
 export default async function AnnualResultsPage() {
   const supabase = await supabaseServer();
 
-  const { data: campuses } = await supabase
-    .from('campus')
-    .select('id, name')
-    .eq('status', 'active')
-    .order('code')
-    ;
+  const { data: campuses } = await frameCampuses();
   const campus = (await pickActiveCampus(campuses));
   const { data: sessions } = campus
     ? await supabase

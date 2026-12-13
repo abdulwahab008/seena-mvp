@@ -1,11 +1,16 @@
 -- pgTAP tests for FR-G05: offline attendance capture and sync.
 begin;
+-- The register refuses a weekly off day and a future date, so every school in this file works all
+-- seven days and its registers are for today or the days just past: the file passes whatever day it runs.
+alter table public.campus alter column working_days set default '{1,2,3,4,5,6,7}';
 select plan(32);
 
 select public.provision_tenant('test-offline-sync-co', 'Offline Sync Co', 'owner@offlinesyncco.test');
 select id as tenant_id from public.tenant where slug = 'test-offline-sync-co' \gset
 select id as campus_id from public.campus where tenant_id = :'tenant_id' \gset
 select id as session_id from public.academic_session where tenant_id = :'tenant_id' \gset
+-- The days just before today must still be inside the school year, also in the first days of April.
+update public.academic_session set starts_on = starts_on - 10 where tenant_id = :'tenant_id';
 select id as class1_id from public.class_level where tenant_id = :'tenant_id' and code = '1' \gset
 
 select gen_random_uuid() as teacher_user_id \gset
@@ -23,7 +28,7 @@ select set_config(
 
 select public.create_section(:'campus_id'::uuid, :'session_id'::uuid, :'class1_id'::uuid, 'A', 40) as section_id \gset
 select public.assign_class_teacher(:'section_id'::uuid, :'teacher_user_id'::uuid, current_date - 30);
-select public.set_attendance_policy(p_campus_id => :'campus_id'::uuid, p_session_id => :'session_id'::uuid, p_lock_window_hours => 24);
+select public.set_attendance_policy(p_campus_id => :'campus_id'::uuid, p_session_id => :'session_id'::uuid, p_lock_window_hours => 240);
 
 select public.create_student(:'campus_id'::uuid, 'Offline Kid One', '2015-01-01'::date, 'male') as student1_id \gset
 select public.enrol_student(:'section_id'::uuid, :'student1_id'::uuid) as enrol1_id \gset
@@ -120,16 +125,16 @@ select is(
 -- source stays 'web', synced_at stays null, marked_at is the write time.
 -- (A future date, because every past date is already past its own
 -- FR-G09 lock window by the time this test runs.)
-select public.rpc_bulk_mark_attendance(:'section_id'::uuid, (current_date + 3)::date, '[]'::jsonb) as online_result \gset
+select public.rpc_bulk_mark_attendance(:'section_id'::uuid, (current_date - 3)::date, '[]'::jsonb) as online_result \gset
 select is((:'online_result'::jsonb ->> 'saved')::int, 3, 'the keyless online path still returns its plain {"saved": n}');
 select is(
   (select count(*)::int from public.attendance_day
-    where attendance_date = current_date + 3 and source = 'web' and synced_at is null),
+    where attendance_date = current_date - 3 and source = 'web' and synced_at is null),
   3,
   'the keyless online path writes source=web with no synced_at, exactly as before'
 );
 select is(
-  (select count(*)::int from public.attendance_sync_log where attendance_date = current_date + 3),
+  (select count(*)::int from public.attendance_sync_log where attendance_date = current_date - 3),
   0,
   'the keyless online path writes no ledger row at all'
 );
@@ -144,7 +149,7 @@ select set_config(
   json_build_object('tenant_id', :'tenant_id', 'app_role', 'owner', 'campus_ids', json_build_array(:'campus_id'))::text,
   true
 );
-select public.lock_attendance_now(:'section_id'::uuid, (current_date + 1)::date);
+select public.lock_attendance_now(:'section_id'::uuid, (current_date - 1)::date);
 select set_config(
   'request.jwt.claims',
   json_build_object('tenant_id', :'tenant_id', 'app_role', 'class_teacher', 'campus_ids', json_build_array(:'campus_id'), 'sub', :'teacher_user_id')::text,
@@ -152,7 +157,7 @@ select set_config(
 );
 
 select public.rpc_bulk_mark_attendance(
-  :'section_id'::uuid, (current_date + 1)::date,
+  :'section_id'::uuid, (current_date - 1)::date,
   jsonb_build_array(jsonb_build_object('enrolment_id', :'enrol3_id', 'status', 'late')),
   :'key2'::uuid, :'captured2'::timestamptz
 ) as locked_sync \gset
@@ -160,7 +165,7 @@ select public.rpc_bulk_mark_attendance(
 select is(:'locked_sync'::jsonb ->> 'error', 'attendance_locked', 'AC4: the write is rejected with the literal attendance_locked');
 select is(:'locked_sync'::jsonb ->> 'result', 'rejected_locked', 'AC4: the ledger outcome is rejected_locked');
 select is(
-  (select count(*)::int from public.attendance_day where section_id = :'section_id'::uuid and attendance_date = current_date + 1),
+  (select count(*)::int from public.attendance_day where section_id = :'section_id'::uuid and attendance_date = current_date - 1),
   0,
   'AC4: nothing was written to the locked date'
 );
@@ -170,19 +175,19 @@ select is(
 );
 select is(
   (select count(*)::int from public.attendance_correction_request
-    where attendance_date = current_date + 1 and status = 'pending'),
+    where attendance_date = current_date - 1 and status = 'pending'),
   3,
   'AC4: one pending FR-G10/G11 correction request per captured mark'
 );
 select is(
   (select new_status from public.attendance_correction_request
-    where enrolment_id = :'enrol3_id'::uuid and attendance_date = current_date + 1)::text,
+    where enrolment_id = :'enrol3_id'::uuid and attendance_date = current_date - 1)::text,
   'late',
   'AC4: the correction carries the status the teacher actually captured offline'
 );
 select ok(
   (select reason from public.attendance_correction_request
-    where enrolment_id = :'enrol3_id'::uuid and attendance_date = current_date + 1)
+    where enrolment_id = :'enrol3_id'::uuid and attendance_date = current_date - 1)
   like 'Captured offline at%08:20, synced after this date was locked',
   'AC4: the reason tells the approver when it was captured and why it arrived late'
 );
@@ -190,13 +195,13 @@ select ok(
 -- Replaying the rejected submission is idempotent too: the teacher's
 -- device retries until it gets an answer, and must not multiply requests.
 select public.rpc_bulk_mark_attendance(
-  :'section_id'::uuid, (current_date + 1)::date,
+  :'section_id'::uuid, (current_date - 1)::date,
   jsonb_build_array(jsonb_build_object('enrolment_id', :'enrol3_id', 'status', 'late')),
   :'key2'::uuid, :'captured2'::timestamptz
 ) as locked_sync2 \gset
 select is(:'locked_sync2'::jsonb, :'locked_sync'::jsonb, 'AC4: replaying a rejected submission returns the original rejection');
 select is(
-  (select count(*)::int from public.attendance_correction_request where attendance_date = current_date + 1),
+  (select count(*)::int from public.attendance_correction_request where attendance_date = current_date - 1),
   3,
   'AC4: the replay did not multiply correction requests'
 );
@@ -204,20 +209,20 @@ select is(
 -- ── rejected_stale: the server was re-marked after this was captured ──
 
 select public.rpc_bulk_mark_attendance(
-  :'section_id'::uuid, (current_date + 2)::date,
+  :'section_id'::uuid, (current_date - 2)::date,
   jsonb_build_array(jsonb_build_object('enrolment_id', :'enrol1_id', 'status', 'absent'))
 ) as fresher_online \gset
 
 select gen_random_uuid() as key3 \gset
 select public.rpc_bulk_mark_attendance(
-  :'section_id'::uuid, (current_date + 2)::date,
+  :'section_id'::uuid, (current_date - 2)::date,
   '[]'::jsonb,
   :'key3'::uuid, (clock_timestamp() - interval '6 hours')
 ) as stale_sync \gset
 
 select is(:'stale_sync'::jsonb ->> 'result', 'rejected_stale', 'a capture older than the server''s own marks is rejected as stale');
 select is(
-  (select status from public.attendance_day where enrolment_id = :'enrol1_id'::uuid and attendance_date = current_date + 2)::text,
+  (select status from public.attendance_day where enrolment_id = :'enrol1_id'::uuid and attendance_date = current_date - 2)::text,
   'absent',
   'the stale replay did not overwrite the newer server-side mark'
 );

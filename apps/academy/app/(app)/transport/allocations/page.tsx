@@ -1,9 +1,19 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ActionButton, SpecForm } from '@/components/spec-form';
-import { currentRole, loose, pickCampus, pkr, todayPk } from '@/lib/transport/rpc';
+import { currentRole, pickCampus, pkr, todayPk } from '@/lib/transport/rpc';
 import { allocateStudent, endAllocation, joinWaitlist, moveStudent, postCharges, setProratePolicy } from './actions';
+import { allRows } from '@/lib/supabase/all-rows';
+import { SortableHead } from '@/components/ui/list-controls';
+import { listHref, parseSort, sortParam, sortRows } from '@/lib/list-controls';
+
+export const metadata = { title: 'Transport allocation' };
+
+// The columns a heading sorts by (audit UX-07); the newest allocation first unless asked.
+const SORT_KEYS = ['student', 'route', 'stop', 'from', 'until'] as const;
+const DEFAULT_SORT = { key: 'from', dir: 'desc' } as const;
 
 export const dynamic = 'force-dynamic';
 
@@ -17,9 +27,11 @@ const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? nu
 const ALLOCATORS = ['owner', 'super_admin', 'principal', 'vice_principal', 'transport_manager', 'accountant', 'admissions_officer'];
 const POLICY_EDITORS = ['owner', 'super_admin', 'principal', 'accountant'];
 
-export default async function AllocationsPage({ searchParams }: { searchParams: Promise<{ campus_id?: string }> }) {
+export default async function AllocationsPage({ searchParams }: { searchParams: Promise<{ campus_id?: string; sort?: string }> }) {
   const sp = await searchParams;
-  const supabase = loose(await supabaseServer());
+  const sort = parseSort(sp.sort, SORT_KEYS, DEFAULT_SORT);
+  const sortHref = (order: string) => listHref('/transport/allocations', sp, { sort: order === sortParam(DEFAULT_SORT) ? undefined : order });
+  const supabase = await supabaseServer();
   const [campus, role] = await Promise.all([pickCampus(supabase, sp.campus_id), currentRole(supabase)]);
   if (!campus) return <p className="text-sm text-muted-foreground">No campus is assigned to you.</p>;
   const today = todayPk();
@@ -27,12 +39,17 @@ export default async function AllocationsPage({ searchParams }: { searchParams: 
   const [{ data: routes }, { data: stops }, { data: allocs }, { data: wait }, { data: assigns }, { data: policy }] = await Promise.all([
     supabase.from('transport_route').select('id, code, name').eq('campus_id', campus.id).order('code'),
     supabase.from('v_transport_route_sheet').select('stop_id, route_code, seq, stop_name, slab_code, monthly_amount_paisa').eq('campus_id', campus.id).order('route_code').order('seq'),
-    supabase
-      .from('transport_allocation')
-      .select('id, starts_on, ends_on, route_id, fare_slab_id, student:student_id(name_en, gr_number), pickup:pickup_stop_id(name)')
-      .eq('campus_id', campus.id)
-      .or(`ends_on.is.null,ends_on.gte.${today}`)
-      .order('starts_on', { ascending: false }),
+    // In full: the seats taken on each route are counted from this list.
+    allRows((from, to) =>
+      supabase
+        .from('transport_allocation')
+        .select('id, starts_on, ends_on, route_id, fare_slab_id, student:student_id(name_en, gr_number), pickup:transport_stop!pickup_stop_id(name)')
+        .eq('campus_id', campus.id)
+        .or(`ends_on.is.null,ends_on.gte.${today}`)
+        .order('starts_on', { ascending: false })
+        .order('id')
+        .range(from, to),
+    ),
     supabase.from('transport_waitlist').select('id, route_id, queued_at, student:student_id(name_en, gr_number)').eq('campus_id', campus.id).order('queued_at'),
     supabase.from('v_transport_route_crew').select('route_id, seat_capacity').eq('campus_id', campus.id),
     supabase.from('tenant_setting').select('value').eq('key', 'transport.prorate').maybeSingle(),
@@ -43,11 +60,19 @@ export default async function AllocationsPage({ searchParams }: { searchParams: 
   const taken = new Map<string, number>();
   const allocRows = (allocs ?? []) as Alloc[];
   for (const a of allocRows) if (a.starts_on <= today) taken.set(a.route_id, (taken.get(a.route_id) ?? 0) + 1);
+  const routeCode = (id: string) => (routes ?? []).find((r) => r.id === id)?.code;
+  const shownAllocs = sortRows(allocRows, sort, {
+    student: (a) => one(a.student)?.name_en,
+    route: (a) => routeCode(a.route_id),
+    stop: (a) => one(a.pickup)?.name,
+    from: (a) => a.starts_on,
+    until: (a) => a.ends_on,
+  });
   const stopRows = (stops ?? []) as { stop_id: string; route_code: string; seq: number; stop_name: string; slab_code: string | null; monthly_amount_paisa: number | null }[];
   const stopOptions = stopRows.map((s) => ({ value: s.stop_id, label: `${s.route_code} · ${s.seq}. ${s.stop_name}${s.slab_code ? ` (${s.slab_code}, ${pkr(s.monthly_amount_paisa)})` : ''}` }));
   const canAllocate = ALLOCATORS.includes(role);
   const allocFields = (extra: 'allocate' | 'move') => [
-    { name: 'grNumber', label: 'Student GR number', required: true },
+    { name: 'grNumber', label: 'Student GR number', type: 'student' as const, required: true },
     { name: 'pickupStopId', label: 'Pickup stop', type: 'select' as const, required: true, options: stopOptions },
     { name: 'dropStopId', label: 'Drop stop (blank = same)', type: 'select' as const, options: stopOptions },
     { name: 'from', label: extra === 'move' ? 'Changes from' : 'Starts on', type: 'date' as const, required: true, defaultValue: today },
@@ -91,32 +116,32 @@ export default async function AllocationsPage({ searchParams }: { searchParams: 
           <CardTitle className="text-base">Current allocations</CardTitle>
         </CardHeader>
         <CardContent>
-          <table className="w-full text-sm" data-testid="allocation-list">
-            <thead>
-              <tr className="text-left text-muted-foreground">
-                <th className="py-1">Student</th>
-                <th>Route</th>
-                <th>Pickup stop</th>
-                <th>From</th>
-                <th>Until</th>
-                {canAllocate && <th />}
-              </tr>
-            </thead>
-            <tbody>
-              {allocRows.map((a) => (
-                <tr key={a.id} className="border-t" data-testid="allocation-row">
-                  <td className="py-1">
+          <Table data-testid="allocation-list">
+            <TableHeader>
+              <TableRow>
+                <SortableHead label="Student" column="student" sort={sort} href={sortHref} />
+                <SortableHead label="Route" column="route" sort={sort} href={sortHref} />
+                <SortableHead label="Pickup stop" column="stop" sort={sort} href={sortHref} />
+                <SortableHead label="From" column="from" sort={sort} href={sortHref} firstDir="desc" />
+                <SortableHead label="Until" column="until" sort={sort} href={sortHref} />
+                {canAllocate && <TableHead />}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {shownAllocs.map((a) => (
+                <TableRow key={a.id} data-testid="allocation-row">
+                  <TableCell>
                     {one(a.student)?.name_en} <span className="text-muted-foreground">({one(a.student)?.gr_number})</span>
-                  </td>
-                  <td>{routeRows.find((r) => r.id === a.route_id)?.code}</td>
-                  <td>{one(a.pickup)?.name}</td>
-                  <td>{a.starts_on}</td>
-                  <td>{a.ends_on ?? 'ongoing'}</td>
-                  {canAllocate && <td>{!a.ends_on && <ActionButton label="End today" variant="ghost" confirm="End this student's bus service today?" action={endAllocation} args={[a.id]} />}</td>}
-                </tr>
+                  </TableCell>
+                  <TableCell>{routeRows.find((r) => r.id === a.route_id)?.code}</TableCell>
+                  <TableCell>{one(a.pickup)?.name}</TableCell>
+                  <TableCell>{a.starts_on}</TableCell>
+                  <TableCell>{a.ends_on ?? 'ongoing'}</TableCell>
+                  {canAllocate && <TableCell>{!a.ends_on && <ActionButton label="End today" variant="ghost" confirm="End this student's bus service today?" action={endAllocation} args={[a.id]} />}</TableCell>}
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
 
@@ -151,7 +176,7 @@ export default async function AllocationsPage({ searchParams }: { searchParams: 
               action={joinWaitlist}
               columns={3}
               fields={[
-                { name: 'grNumber', label: 'Student GR number', required: true },
+                { name: 'grNumber', label: 'Student GR number', type: 'student' as const, required: true },
                 { name: 'routeId', label: 'Route', type: 'select', required: true, options: routeRows.map((r) => ({ value: r.id, label: `${r.code} · ${r.name}` })) },
               ]}
             />

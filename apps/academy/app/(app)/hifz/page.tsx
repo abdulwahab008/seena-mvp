@@ -1,7 +1,7 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor, one } from '@/lib/hr/current-role';
+import { one } from '@/lib/hr/current-role';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { formatDatePk } from '@/lib/dates';
 import { cn } from '@/lib/utils';
@@ -10,6 +10,10 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AddMemberForm, HalqaForm, LessonForm } from './hifz-forms';
+import { allRows } from '@/lib/supabase/all-rows';
+import { frameActor, frameCampuses } from '@/lib/frame';
+
+export const metadata = { title: 'Hifz & Quran' };
 
 export const dynamic = 'force-dynamic';
 
@@ -17,13 +21,13 @@ const ADMINS = ['super_admin', 'owner', 'principal', 'vice_principal', 'head_of_
 const STREAM_LABEL: Record<string, string> = { hifz: 'Hifz', nazra: 'Nazra', qaida: 'Qaida' };
 
 export default async function HifzPage({ searchParams }: { searchParams: Promise<{ halqa?: string }> }) {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || ['parent', 'student'].includes(actor.role)) notFound();
   const isAdmin = ADMINS.includes(actor.role);
   const { halqa: halqaParam } = await searchParams;
 
   const supabase = await supabaseServer();
-  const { data: campuses } = await supabase.from('campus').select('id, name').eq('status', 'active').order('code');
+  const { data: campuses } = await frameCampuses();
   const campus = await pickActiveCampus(campuses);
   if (!campus) return <EmptyState title="No campus selected" description="Choose a campus from the switcher at the top." />;
 
@@ -39,7 +43,9 @@ export default async function HifzPage({ searchParams }: { searchParams: Promise
   const [{ data: progress }, { data: teachers }, { data: students }] = await Promise.all([
     selected ? supabase.rpc('halqa_progress', { p_halqa_id: selected.id }) : Promise.resolve({ data: [] }),
     isAdmin ? supabase.from('app_user').select('user_id, full_name').eq('status', 'active').not('app_role', 'in', '(parent,student)').order('full_name') : Promise.resolve({ data: [] }),
-    isAdmin && selected ? supabase.from('student').select('id, name_en, gr_number').eq('campus_id', campus.id).eq('status', 'active').is('deleted_at', null).order('name_en').limit(1000) : Promise.resolve({ data: [] }),
+    isAdmin && selected
+      ? allRows((from, to) => supabase.from('student').select('id, name_en, gr_number').eq('campus_id', campus.id).eq('status', 'active').is('deleted_at', null).order('name_en').order('id').range(from, to))
+      : Promise.resolve({ data: [] }),
   ]);
   const canRecord = selected && (isAdmin || selected.teacher_id === actor.userId);
   const memberIds = new Set((progress ?? []).map((p) => p.student_id));

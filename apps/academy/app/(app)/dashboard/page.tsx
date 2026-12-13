@@ -1,4 +1,5 @@
-import Link from 'next/link';
+import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table';
+import Link from '@/components/app-link';
 import {
   ArrowRight,
   BadgeCheck,
@@ -6,6 +7,7 @@ import {
   Bus,
   Cake,
   CalendarClock,
+  ClipboardCheck,
   ClipboardList,
   GraduationCap,
   HandCoins,
@@ -30,6 +32,11 @@ import { loadSetupGuide, requiredSteps } from '@/lib/setup-guide';
 import { pickActiveCampus, pickSessionForCampus } from '@/lib/campus-context';
 import { TeacherDashboard } from './teacher-dashboard';
 import { isPageHiddenFromRole } from '@/lib/navigation';
+import { canOpenOutbox } from '@/lib/comm/outbox-roles';
+import { buildInbox, inboxTotal } from '@/lib/approvals';
+import { frameCampuses, loadFrame } from '@/lib/frame';
+
+export const metadata = { title: 'Dashboard' };
 
 type Summary = {
   students_active: number;
@@ -65,16 +72,27 @@ const MONTH = new Intl.DateTimeFormat('en-PK', { month: 'long', year: 'numeric',
 export const dynamic = 'force-dynamic';
 
 // Each role sees the first few its sidebar includes, so a librarian is not offered "Enter marks".
-const QUICK_LINKS = [
-  { href: '/front-desk', label: 'Admit a student', icon: Home },
-  { href: '/attendance/register', label: 'Mark attendance', icon: BadgeCheck },
-  { href: '/fees/counter', label: 'Collect fees', icon: Wallet, collectorsOnly: true },
+// `first` names the roles whose daily work the link is: for them it leads the list (audit UX-04:
+// the list used to be the same six for everyone, in the same order).
+const QUICK_LINKS: { href: string; label: string; icon: typeof Home; collectorsOnly?: boolean; first?: readonly string[] }[] = [
+  { href: '/front-desk', label: 'Admit a student', icon: Home, first: ['admissions_officer', 'receptionist'] },
+  { href: '/attendance/register', label: 'Mark attendance', icon: BadgeCheck, first: ['head_of_department'] },
+  { href: '/fees/counter', label: 'Collect fees', icon: Wallet, collectorsOnly: true, first: ['accountant'] },
   { href: '/students', label: 'Find a student', icon: Users },
-  { href: '/exams/marks', label: 'Enter marks', icon: GraduationCap },
-  { href: '/library/circulation', label: 'Issue a book', icon: BookOpen },
-  { href: '/transport/dashboard', label: 'Transport', icon: Bus },
-  { href: '/expenses/vouchers', label: 'Record an expense', icon: Receipt },
-  { href: '/staff', label: 'Staff', icon: UserCog },
+  { href: '/exams/marks', label: 'Enter marks', icon: GraduationCap, first: ['exam_controller', 'head_of_department'] },
+  { href: '/library/circulation', label: 'Issue a book', icon: BookOpen, first: ['librarian'] },
+  { href: '/transport/dashboard', label: 'Transport', icon: Bus, first: ['transport_manager'] },
+  { href: '/expenses/vouchers', label: 'Record an expense', icon: Receipt, first: ['accountant'] },
+  { href: '/staff', label: 'Staff', icon: UserCog, first: ['hr_manager'] },
+  { href: '/fees/defaulters', label: 'Defaulters', icon: HandCoins, first: ['accountant'] },
+  { href: '/leave', label: 'Staff leave', icon: CalendarClock, first: ['hr_manager'] },
+  { href: '/admissions/enquiries', label: 'Enquiries', icon: ClipboardList, first: ['admissions_officer'] },
+  { href: '/exams/datesheet', label: 'Exam schedule', icon: CalendarClock, first: ['exam_controller'] },
+  // The shop and the hostel (audit HR-15). Last in the list, so a role that already had six keeps them.
+  { href: '/inventory/sales', label: 'Sell at the counter', icon: Receipt, first: ['storekeeper'] },
+  { href: '/inventory', label: 'Stores and stock', icon: LayoutGrid, first: ['storekeeper'] },
+  { href: '/hostel/roll-call', label: 'Hostel roll call', icon: ClipboardCheck, first: ['hostel_warden'] },
+  { href: '/hostel/gate-passes', label: 'Gate passes', icon: BadgeCheck, first: ['hostel_warden'] },
 ];
 
 export default async function DashboardPage() {
@@ -89,31 +107,51 @@ export default async function DashboardPage() {
     return <TeacherDashboard userId={verified.claims.sub} />;
   }
   const showFees = hasFeeAccess(role);
-  const quickLinks = QUICK_LINKS.filter((l) => (!l.collectorsOnly || canCollectFees(role)) && !isPageHiddenFromRole(l.href, role)).slice(0, 6);
+  // Only the roles that run communication can read the outbox, so only they get its count.
+  const showMessages = canOpenOutbox(role);
+  const mine = (l: (typeof QUICK_LINKS)[number]) => (l.first?.includes(String(role)) ? 0 : 1);
+  const quickLinks = QUICK_LINKS.filter((l) => (!l.collectorsOnly || canCollectFees(role)) && !isPageHiddenFromRole(l.href, role))
+    .sort((a, b) => mine(a) - mine(b))
+    .slice(0, 6);
+  // A figure leads to the screen behind it, when that screen is in this person's menu.
+  const open = (...hrefs: string[]) => hrefs.find((h) => !isPageHiddenFromRole(h, role));
 
   // RLS scopes every one of these to the caller's tenant and campuses, so the
   // dashboard needs no tenant filter of its own.
-  const [summary, sections, attendanceToday, recentStudents, setup] = await Promise.all([
+  // Today's marks are counted by the database. They used to be read as rows and counted here, and
+  // the API hands back 1,000 rows at most, so a school that marked more than 1,000 students got a
+  // percentage worked out from the first 1,000 only.
+  const marksToday = () =>
+    supabase.from('attendance_day').select('id, enrolment!inner(id)', { count: 'exact', head: true }).eq('attendance_date', today).is('enrolment.deleted_at', null);
+  const [summary, sections, markedToday, presentToday, recentStudents, answer] = await Promise.all([
     supabase.rpc('dashboard_summary'),
-    supabase.from('class_section').select('id', { count: 'exact', head: true }).eq('is_active', true),
-    supabase.from('attendance_day').select('status, enrolment!inner(id)').eq('attendance_date', today).is('enrolment.deleted_at', null),
+    supabase.from('class_section').select('id', { count: 'exact', head: true }).eq('is_active', true).eq('is_current', true),
+    marksToday(),
+    marksToday().in('status', ['present', 'late', 'half_day']),
+    // Preview: the newest admissions; the card links to the full list of students.
     supabase
       .from('student')
       .select('id, name_en, gr_number, created_at')
       .is('deleted_at', null)
       .order('created_at', { ascending: false })
       .limit(6),
-    supabase.from('tenant').select('setup_finished_at').maybeSingle(),
+    // Whether set-up is finished and what waits for this person's decision both come with the page
+    // frame (lib/frame.ts), which has already asked.
+    loadFrame(),
   ]);
+  const frame = answer.kind === 'staff' ? answer.frame : null;
+  // Null when nothing is ever routed to this person for a decision: then there is no tile.
+  const inbox = buildInbox(frame?.inbox);
+  const approvalsWaiting = inbox.length > 0 ? inboxTotal(inbox) : null;
 
   // A new school opened onto a page of zeros with nothing saying where to start. Until setup is
   // first finished, the dashboard leads with the next step.
   let nextStep: { title: string; why: string } | undefined;
   let stepsDone = 0;
   let stepsTotal = 0;
-  if (['owner', 'principal', 'super_admin'].includes(String(role)) && setup.data && !setup.data.setup_finished_at) {
+  if (['owner', 'principal', 'super_admin'].includes(String(role)) && frame?.tenant && !frame.tenant.setup_finished_at) {
     const [{ data: campuses }, { data: sessions }] = await Promise.all([
-      supabase.from('campus').select('id').eq('status', 'active').order('code'),
+      frameCampuses(),
       supabase.from('academic_session').select('id, campus_id').eq('is_current', true),
     ]);
     const campus = await pickActiveCampus(campuses);
@@ -123,9 +161,9 @@ export default async function DashboardPage() {
     stepsTotal = required.length;
   }
 
-  const marks = attendanceToday.data ?? [];
-  const presentish = marks.filter((m) => ['present', 'late', 'half_day'].includes(m.status)).length;
-  const attendancePct = marks.length > 0 ? Math.round((presentish / marks.length) * 1000) / 10 : null;
+  const marked = markedToday.count ?? 0;
+  const presentish = presentToday.count ?? 0;
+  const attendancePct = marked > 0 ? Math.round((presentish / marked) * 1000) / 10 : null;
 
   const sum = summary.data as Summary | null;
   const n = (v: number | undefined) => Number(v ?? 0);
@@ -159,7 +197,7 @@ export default async function DashboardPage() {
             </div>
             <Button asChild>
               <Link href="/onboarding">
-                Continue setup <ArrowRight className="ml-1 h-4 w-4" aria-hidden />
+                Continue setup <ArrowRight className="ms-1 h-4 w-4" aria-hidden />
               </Link>
             </Button>
           </CardContent>
@@ -167,36 +205,48 @@ export default async function DashboardPage() {
       )}
 
       <section aria-label="Key figures" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Active students" value={n(sum?.students_active)} icon={Users} hint={`Total students: ${n(sum?.students_total)}`} />
-        <Stat label="Active staff" value={n(sum?.staff_active)} icon={UserCog} hint={`Total staff: ${n(sum?.staff_total)}`} />
-        <Stat label="Families" value={n(sum?.families)} icon={Home} hint="Linked by father's CNIC" />
+        <Stat label="Active students" value={n(sum?.students_active)} icon={Users} hint={`Total students: ${n(sum?.students_total)}`} href={open('/students')} />
+        <Stat label="Active staff" value={n(sum?.staff_active)} icon={UserCog} hint={`Total staff: ${n(sum?.staff_total)}`} href={open('/staff')} />
+        <Stat label="Families" value={n(sum?.families)} icon={Home} hint="Linked by father's CNIC" href={open('/students/families')} />
         <Stat
           label="Attendance today"
           value={attendancePct === null ? '—' : `${attendancePct}%`}
           tone={attendanceTone}
           icon={BadgeCheck}
-          hint={marks.length === 0 ? 'No registers marked yet' : `${presentish} of ${marks.length} marked present`}
+          hint={marked === 0 ? 'No registers marked yet' : `${presentish} of ${marked} marked present`}
+          href={open('/dashboard/today', '/attendance/daily-report')}
         />
       </section>
 
       <div className="mt-4 grid gap-4 xl:grid-cols-3">
         <div className="grid content-start gap-4 sm:grid-cols-2 xl:col-span-2 xl:grid-cols-3">
+          {approvalsWaiting !== null && (
+            <Stat
+              label="Waiting for your decision"
+              value={approvalsWaiting}
+              tone={approvalsWaiting > 0 ? 'warning' : 'default'}
+              icon={ClipboardCheck}
+              hint={approvalsWaiting > 0 ? 'Open the approvals inbox' : 'Nothing is waiting'}
+              href="/approvals"
+            />
+          )}
           {showFees && (
             <>
-              <Stat label="Fee this month" value={formatPkrCompact(n(sum?.fee_month_paisa))} icon={Wallet} hint={`Bad debts this month: ${formatPkrCompact(n(sum?.bad_debt_month_paisa))}`} />
+              <Stat label="Fee this month" value={formatPkrCompact(n(sum?.fee_month_paisa))} icon={Wallet} hint={`Bad debts this month: ${formatPkrCompact(n(sum?.bad_debt_month_paisa))}`} href={open('/fees/challans')} />
               <Stat
                 label="Received this month"
                 value={formatPkrCompact(n(sum?.fee_received_month_paisa))}
                 tone="success"
                 icon={HandCoins}
                 hint={receivedPct === null ? 'No challans this month' : `${receivedPct}% of this month's fee`}
+                href={open('/fees/reports')}
               />
-              <Stat label="Receivable" value={formatPkrCompact(n(sum?.receivable_paisa))} tone="warning" icon={Receipt} hint={`Written off so far: ${formatPkrCompact(n(sum?.bad_debt_total_paisa))}`} />
-              <Stat label="Salary this month" value={formatPkrCompact(n(sum?.salary_month_paisa))} icon={UserCog} hint={`Last month: ${formatPkrCompact(n(sum?.salary_last_month_paisa))}`} />
-              <Stat label="Salary paid this month" value={formatPkrCompact(n(sum?.salary_paid_month_paisa))} icon={HandCoins} hint="Payroll runs marked paid" />
-              <Stat label="Salary payable" value={formatPkrCompact(n(sum?.salary_payable_paisa))} tone="warning" icon={Wallet} hint="Approved, not yet paid" />
-              <Stat label="Today's collection" value={formatPkrCompact(n(sum?.fee_received_today_paisa))} icon={HandCoins} hint={`${n(sum?.fee_postings_today)} payments today`} />
-              <Stat label="Today's expenses" value={formatPkrCompact(n(sum?.expenses_today_paisa))} icon={Receipt} hint={`This month: ${formatPkrCompact(n(sum?.expenses_month_paisa))}`} />
+              <Stat label="Receivable" value={formatPkrCompact(n(sum?.receivable_paisa))} tone="warning" icon={Receipt} hint={`Written off so far: ${formatPkrCompact(n(sum?.bad_debt_total_paisa))}`} href={open('/fees/defaulters')} />
+              <Stat label="Salary this month" value={formatPkrCompact(n(sum?.salary_month_paisa))} icon={UserCog} hint={`Last month: ${formatPkrCompact(n(sum?.salary_last_month_paisa))}`} href={open('/payroll/runs')} />
+              <Stat label="Salary paid this month" value={formatPkrCompact(n(sum?.salary_paid_month_paisa))} icon={HandCoins} hint="Payroll runs marked paid" href={open('/payroll/runs')} />
+              <Stat label="Salary payable" value={formatPkrCompact(n(sum?.salary_payable_paisa))} tone="warning" icon={Wallet} hint="Approved, not yet paid" href={open('/payroll/runs')} />
+              <Stat label="Today's collection" value={formatPkrCompact(n(sum?.fee_received_today_paisa))} icon={HandCoins} hint={`${n(sum?.fee_postings_today)} payments today`} href={open('/fees/reports')} />
+              <Stat label="Today's expenses" value={formatPkrCompact(n(sum?.expenses_today_paisa))} icon={Receipt} hint={`This month: ${formatPkrCompact(n(sum?.expenses_month_paisa))}`} href={open('/expenses/vouchers')} />
             </>
           )}
           <Stat
@@ -205,28 +255,30 @@ export default async function DashboardPage() {
             icon={Cake}
             hint={(sum?.birthdays_today ?? []).slice(0, 3).map((b) => b.name).join(', ') || 'No birthdays today'}
           />
-          <Stat label="Classes" value={n(sum?.classes)} icon={LayoutGrid} hint={`${sections.count ?? 0} sections`} />
-          <Stat label="Library books" value={n(sum?.library_copies)} icon={BookOpen} hint="Copies on the shelves and issued" />
-          <Stat label="Transport" value={n(sum?.transportees)} icon={Bus} hint="Students using school transport" />
+          <Stat label="Classes" value={n(sum?.classes)} icon={LayoutGrid} hint={`${sections.count ?? 0} sections`} href={open('/academic-setup/classes-sections')} />
+          <Stat label="Library books" value={n(sum?.library_copies)} icon={BookOpen} hint="Copies on the shelves and issued" href={open('/library/copies')} />
+          <Stat label="Transport" value={n(sum?.transportees)} icon={Bus} hint="Students using school transport" href={open('/transport/dashboard')} />
         </div>
 
         <div className="grid content-start gap-4">
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-base">
-                <MessageSquare className="h-4 w-4 text-primary" aria-hidden />
-                Messages this month
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="grid grid-cols-3 gap-2 text-center">
-              {(['sms', 'whatsapp', 'email'] as const).map((c) => (
-                <div key={c} className="rounded-md border p-2">
-                  <p className="tabular text-xl font-semibold">{messages[c] ?? 0}</p>
-                  <p className="text-xs text-muted-foreground">{c === 'sms' ? 'SMS' : c === 'whatsapp' ? 'WhatsApp' : 'Email'}</p>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
+          {showMessages && (
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <MessageSquare className="h-4 w-4 text-primary" aria-hidden />
+                  Messages this month
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="grid grid-cols-3 gap-2 text-center">
+                {(['sms', 'whatsapp', 'email'] as const).map((c) => (
+                  <div key={c} className="rounded-md border p-2">
+                    <p className="tabular text-xl font-semibold">{messages[c] ?? 0}</p>
+                    <p className="text-xs text-muted-foreground">{c === 'sms' ? 'SMS' : c === 'whatsapp' ? 'WhatsApp' : 'Email'}</p>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          )}
 
           {showFees && (
             <Card>
@@ -235,7 +287,7 @@ export default async function DashboardPage() {
                 <Button asChild variant="ghost" size="sm">
                   <Link href="/fees/commitments">
                     View all
-                    <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                    <ArrowRight className="ms-1.5 h-3.5 w-3.5" />
                   </Link>
                 </Button>
               </CardHeader>
@@ -245,12 +297,19 @@ export default async function DashboardPage() {
                 ) : (
                   <ul className="divide-y text-sm">
                     {sum!.commitments_today.slice(0, 10).map((c, i) => (
-                      <li key={`${c.gr}-${i}`} className="flex items-center justify-between gap-3 py-1.5">
-                        <span className="min-w-0 truncate">
-                          <span className="tabular text-muted-foreground">{c.gr}</span> {c.name}
-                          {c.class ? <span className="text-muted-foreground"> · {c.class}</span> : null}
-                        </span>
-                        <span className="tabular shrink-0 font-medium">{formatPkrCompact(c.amount_paisa)}</span>
+                      <li key={`${c.gr}-${i}`}>
+                        {/* The promise is the student's: the row opens them, found by GR number. */}
+                        <Link
+                          href={`/students?by=gr&q=${encodeURIComponent(c.gr)}`}
+                          className="-mx-2 flex items-center justify-between gap-3 rounded-md px-2 py-1.5 hover:bg-muted/60"
+                          data-testid="commitment-due-today"
+                        >
+                          <span className="min-w-0 truncate">
+                            <span className="tabular text-muted-foreground">{c.gr}</span> {c.name}
+                            {c.class ? <span className="text-muted-foreground"> · {c.class}</span> : null}
+                          </span>
+                          <span className="tabular shrink-0 font-medium">{formatPkrCompact(c.amount_paisa)}</span>
+                        </Link>
                       </li>
                     ))}
                   </ul>
@@ -271,16 +330,16 @@ export default async function DashboardPage() {
                 {(sum?.receivable_by_month.length ?? 0) === 0 ? (
                   <p className="text-sm text-muted-foreground">No unpaid challans.</p>
                 ) : (
-                  <table className="w-full text-sm">
-                    <tbody>
+                  <Table>
+                    <TableBody>
                       {sum!.receivable_by_month.map((r) => (
-                        <tr key={r.month} className="border-b last:border-0">
-                          <td className="py-1.5">{r.month < yearStart ? 'Previous balance' : MONTH.format(new Date(r.month))}</td>
-                          <td className="tabular py-1.5 text-right font-medium">{formatPkrCompact(r.paisa)}</td>
-                        </tr>
+                        <TableRow key={r.month} className="last:border-0">
+                          <TableCell>{r.month < yearStart ? 'Previous balance' : MONTH.format(new Date(r.month))}</TableCell>
+                          <TableCell className="tabular text-end font-medium">{formatPkrCompact(r.paisa)}</TableCell>
+                        </TableRow>
                       ))}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 )}
                 <p className="mt-2 text-xs text-muted-foreground">Unpaid and part-paid challans by billing month.</p>
               </CardContent>
@@ -344,7 +403,7 @@ export default async function DashboardPage() {
           <Button asChild variant="ghost" size="sm">
             <Link href="/students">
               All students
-              <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+              <ArrowRight className="ms-1.5 h-3.5 w-3.5" />
             </Link>
           </Button>
         </CardHeader>

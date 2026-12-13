@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, useTransition } from 'react';
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { useRouter } from 'next/navigation';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -12,7 +12,7 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Modal } from '@/components/ui/modal';
-import { STAFF_ROLE_OPTIONS, roleLabel } from '@/lib/staff-roles';
+import { roleLabel, rolesToGrant, rolesToNote } from '@/lib/staff-roles';
 import { staffDetailsSchema, type StaffDetails } from '@/lib/staff-details';
 import { changeStaffRole, changeStaffUsername, deleteStaffAddedByMistake, getStaffDetails, setStaffLoginActive, updateStaffDetails } from './manage-actions';
 import { ResetStaffPassword } from './login-slip';
@@ -87,10 +87,10 @@ export function StaffActionsMenu({
     setOpen(false);
     setDialog(d);
   };
-  const item = 'block w-full rounded px-3 py-1.5 text-left text-sm hover:bg-muted';
+  const item = 'block w-full rounded px-3 py-1.5 text-start text-sm hover:bg-muted';
 
   return (
-    <div className="relative inline-block text-left" ref={ref}>
+    <div className="relative inline-block text-start" ref={ref}>
       {label ? (
         <Button type="button" variant="outline" size="sm" onClick={(e) => toggleMenu(e.currentTarget)} aria-haspopup="menu" aria-expanded={open} data-testid="staff-manage-button">
           {label}
@@ -158,7 +158,7 @@ export function StaffActionsMenu({
       )}
 
       {dialog === 'edit' && <EditDetailsDialog staff={staff} departments={departments} designations={designations} onClose={() => setDialog(null)} />}
-      {dialog === 'role' && <RoleDialog staff={staff} onClose={() => setDialog(null)} />}
+      {dialog === 'role' && <RoleDialog staff={staff} actorRole={actorRole} onClose={() => setDialog(null)} />}
       {dialog === 'login' && <LoginDialog staff={staff} onClose={() => setDialog(null)} />}
       {dialog === 'delete' && <DeleteDialog staff={staff} onClose={() => setDialog(null)} />}
     </div>
@@ -304,7 +304,9 @@ function EditDetailsDialog({ staff, departments, designations, onClose }: { staf
   );
 }
 
-function RoleDialog({ staff, onClose }: { staff: ManagedStaff; onClose: () => void }) {
+function RoleDialog({ staff, actorRole, onClose }: { staff: ManagedStaff; actorRole: string; onClose: () => void }) {
+  // With a login the role is handed out now; without one it is a note for later. The database checks both.
+  const options = staff.login ? rolesToGrant(actorRole) : rolesToNote(actorRole);
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [role, setRole] = useState(staff.role ?? '');
@@ -327,7 +329,7 @@ function RoleDialog({ staff, onClose }: { staff: ManagedStaff; onClose: () => vo
       <div className="space-y-4">
         <select aria-label="Role" className={SELECT} value={role} onChange={(e) => setRole(e.target.value)} data-testid="change-staff-role-select">
           <option value="">Choose a role</option>
-          {STAFF_ROLE_OPTIONS.map((o) => (
+          {options.map((o) => (
             <option key={o.value} value={o.value}>
               {o.label}
             </option>
@@ -387,7 +389,7 @@ function LoginDialog({ staff, onClose }: { staff: ManagedStaff; onClose: () => v
       <div className="space-y-5 text-sm" data-testid="staff-login-dialog">
         <p>
           Status:{' '}
-          <span className={staff.login.active ? 'font-medium text-emerald-700' : 'font-medium text-amber-700'}>{staff.login.active ? 'Can sign in' : 'Suspended'}</span>
+          <span className={staff.login.active ? 'font-medium text-success' : 'font-medium text-warning'}>{staff.login.active ? 'Can sign in' : 'Suspended'}</span>
         </p>
 
         {staff.login.username !== null && (

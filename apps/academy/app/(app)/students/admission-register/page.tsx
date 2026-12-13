@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { withCampusLabel } from '@/lib/campus-context';
 import { formatDatePk } from '@/lib/dates';
@@ -6,6 +6,9 @@ import { PrintButton } from '@/components/print-button';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { loadAdmissionRegister, parseRegisterFilters } from './register';
+import { AutoSubmit } from '@/components/ui/auto-submit';
+
+export const metadata = { title: 'Admission register' };
 
 export const dynamic = 'force-dynamic';
 
@@ -26,12 +29,27 @@ export default async function AdmissionRegisterPage({ searchParams }: { searchPa
           <h1 className="text-2xl font-semibold">Admission register</h1>
           <p className="text-sm text-muted-foreground">Every student by GR number with the date and class of admission, and the date and reason of leaving.</p>
         </div>
-        <div className="flex gap-2 print:hidden">
-          <Button asChild size="sm" variant="outline">
-            <a href={`/students/admission-register/csv${query ? `?${query}` : ''}`} data-testid="register-csv">
+        <div className="flex flex-wrap items-end gap-2 print:hidden">
+          {/* The file carries names and dates of birth, so the download asks why and records it. */}
+          <form action="/students/admission-register/csv" method="post" className="flex flex-wrap items-end gap-2" data-testid="register-csv-form">
+            {filters.session && <input type="hidden" name="session" value={filters.session} />}
+            {filters.class && <input type="hidden" name="class" value={filters.class} />}
+            <label className="text-xs">
+              <span className="block text-muted-foreground">Reason for the download (recorded, 20+ characters)</span>
+              <input
+                name="reason"
+                required
+                minLength={20}
+                maxLength={300}
+                placeholder="e.g. Annual return to the education board"
+                className="mt-1 h-9 w-72 max-w-full rounded-md border bg-background px-2 text-sm"
+                data-testid="register-csv-reason"
+              />
+            </label>
+            <Button type="submit" size="sm" variant="outline" data-testid="register-csv">
               Download CSV
-            </a>
-          </Button>
+            </Button>
+          </form>
           <PrintButton />
         </div>
       </div>
@@ -66,6 +84,7 @@ export default async function AdmissionRegisterPage({ searchParams }: { searchPa
             Clear
           </Link>
         )}
+        <AutoSubmit />
       </form>
       {error ? (
         <p className="text-sm text-destructive">{error.message.includes('FORBIDDEN') ? 'You do not have access to the admission register.' : 'Could not load the register. Try again.'}</p>

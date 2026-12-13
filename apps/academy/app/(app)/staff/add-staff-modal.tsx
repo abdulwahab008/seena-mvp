@@ -6,7 +6,6 @@ import {
   UserPlus,
   UserCheck,
   ChevronDown,
-  Check,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,27 +14,41 @@ import { Modal } from '@/components/ui/modal';
 import { DatePicker } from '@/components/ui/date-picker';
 import { useRouter } from 'next/navigation';
 import { registerStaffMember } from './actions';
-import { STAFF_ROLE_OPTIONS } from '@/lib/staff-roles';
+import { canGrantRole, rolesToNote } from '@/lib/staff-roles';
 import type { InviteDelivery } from '@/lib/staff-invite';
 import { InviteLinkPanel } from './invite-link-panel';
 import { todayPk } from '@/lib/dates';
+import { FieldMessage, fieldProps } from '@/components/ui/field-message';
+import { checkNewStaff, firstProblem, type NewStaffField } from '@/lib/staff-new-check';
+
+const FIELD_ID: Record<NewStaffField, string> = {
+  fullName: 'staff-full-name',
+  cnic: 'staff-cnic',
+  passportNo: 'staff-passport',
+  dob: 'staff-dob',
+  doj: 'staff-doj',
+  mobile: 'staff-mobile',
+  email: 'staff-email',
+};
 
 
 export interface AddStaffModalProps {
   campusId: string;
   campusName?: string;
-  subjects?: { id: string; name_en: string; code: string }[];
   departments?: { id: string; name_en: string; code: string; name_ur?: string | null }[];
   triggerButton?: React.ReactNode;
+  /** The signed-in person's role: the role list offers only what they may choose for a new member. */
+  actorRole: string;
 }
 
 export function AddStaffModal({
   campusId,
   campusName,
-  subjects = [],
   departments = [],
   triggerButton,
+  actorRole,
 }: AddStaffModalProps) {
+  const roleOptions = rolesToNote(actorRole);
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
   const [pending, startTransition] = React.useTransition();
@@ -55,9 +68,18 @@ export function AddStaffModal({
   const [address, setAddress] = React.useState('');
   const [emergencyContact, setEmergencyContact] = React.useState('');
   const [role, setRole] = React.useState<string>('subject_teacher');
+  // Only someone who may hand out this role may invite a login for it (invite_user decides).
+  const canInvite = canGrantRole(actorRole, role);
   const [departmentId, setDepartmentId] = React.useState<string>('');
   const [email, setEmail] = React.useState('');
-  const [selectedSubjectIds, setSelectedSubjectIds] = React.useState<string[]>([]);
+  const [loginSkipped, setLoginSkipped] = React.useState(false);
+  // Problems found before sending, each shown under its own field; and the server's answer.
+  const [errors, setErrors] = React.useState<Partial<Record<NewStaffField, string>>>({});
+  const [serverError, setServerError] = React.useState<string | null>(null);
+  // The optional details (another name, a second phone, the address, an emergency contact) start
+  // folded away, so the dialog opens on the eleven fields that are needed.
+  const [moreOpen, setMoreOpen] = React.useState(false);
+  const clear = (f: NewStaffField) => setErrors((e) => (e[f] ? { ...e, [f]: undefined } : e));
 
   // Registration Result
   const [delivery, setDelivery] = React.useState<{ email: string; delivery: InviteDelivery } | null>(null);
@@ -84,14 +106,11 @@ export function AddStaffModal({
     setRole('subject_teacher');
     setDepartmentId('');
     setEmail('');
-    setSelectedSubjectIds([]);
+    setLoginSkipped(false);
     setCreatedStaff(null);
-  };
-
-  const toggleSubject = (subjectId: string) => {
-    setSelectedSubjectIds((prev) =>
-      prev.includes(subjectId) ? prev.filter((id) => id !== subjectId) : [...prev, subjectId]
-    );
+    setErrors({});
+    setServerError(null);
+    setMoreOpen(false);
   };
 
   // CNIC automatic formatting (xxxxx-xxxxxxx-x)
@@ -103,6 +122,7 @@ export function AddStaffModal({
       val = `${val.slice(0, 5)}-${val.slice(5, 12)}-${val.slice(12, 13)}`;
     }
     setCnic(val);
+    clear('cnic');
   };
 
   // Mobile formatting (03xx-xxxxxxx)
@@ -112,28 +132,18 @@ export function AddStaffModal({
       val = `${val.slice(0, 4)}-${val.slice(4)}`;
     }
     setMobile(val);
+    clear('mobile');
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fullName.trim()) {
-      toast.error('Enter their full name.');
-      return;
-    }
-    if (idDocType === 'cnic' && (!cnic || cnic.replace(/\D/g, '').length < 13)) {
-      toast.error('Enter a 13-digit CNIC, e.g. 35201-1234567-1.');
-      return;
-    }
-    if (idDocType === 'passport' && !passportNo.trim()) {
-      toast.error('Enter their passport number.');
-      return;
-    }
-    if (!dob) {
-      toast.error('Enter their date of birth.');
-      return;
-    }
-    if (!mobile.trim() || mobile.replace(/\D/g, '').length < 10) {
-      toast.error('Enter a valid mobile number, e.g. 0300-1234567.');
+    setServerError(null);
+    // Every problem at once, each under its field, and the cursor on the first one.
+    const found = checkNewStaff({ fullName, idDocType, cnic, passportNo, dob, doj, mobile, email, emailUsed: canInvite }, todayPk());
+    setErrors(found);
+    const first = firstProblem(found);
+    if (first) {
+      document.getElementById(FIELD_ID[first])?.focus();
       return;
     }
 
@@ -154,17 +164,18 @@ export function AddStaffModal({
     if (emergencyContact) fd.set('emergencyContact', emergencyContact);
     fd.set('role', role);
     if (departmentId && departmentId !== 'none') fd.set('departmentId', departmentId);
-    if (email) fd.set('email', email);
+    if (email && canInvite) fd.set('email', email);
 
     startTransition(async () => {
       const result = await registerStaffMember(fd);
       if (result.error) {
         toast.error(result.error);
+        setServerError(result.error);
       } else {
         toast.success(`Staff added. Employee code: ${result.data?.employee_code}`);
         setCreatedStaff(result.data ?? null);
         setDelivery(result.delivery && email ? { email, delivery: result.delivery } : null);
-        router.refresh();
+        setLoginSkipped(result.loginSkipped === true);
         if (typeof window !== 'undefined') {
           window.dispatchEvent(
             new CustomEvent('staff-directory-updated', {
@@ -198,7 +209,7 @@ export function AddStaffModal({
             setOpen(true);
           }}
           data-testid="open-add-staff-modal"
-          className="gap-2 bg-indigo-600 hover:bg-indigo-700 text-white"
+          className="gap-2 bg-primary hover:bg-primary/90 text-primary-foreground"
         >
           <UserPlus className="h-4 w-4" />
           <span>Add staff</span>
@@ -227,16 +238,16 @@ export function AddStaffModal({
       >
         {createdStaff ? (
           <div className="space-y-6 py-2" data-testid="staff-created-success-card">
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 dark:border-emerald-900/50 dark:bg-emerald-950/20 p-5 space-y-3">
+            <div className="rounded-xl border border-success/30 bg-success-muted/60 p-5 space-y-3">
               <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-full bg-emerald-500 text-white flex items-center justify-center font-bold">
+                <div className="h-10 w-10 rounded-full bg-success text-success-foreground flex items-center justify-center font-bold">
                   <UserCheck className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-lg text-emerald-950 dark:text-emerald-200">
+                  <h3 className="font-bold text-lg text-success">
                     {createdStaff.full_name}
                   </h3>
-                  <p className="text-xs text-emerald-700 dark:text-emerald-400">
+                  <p className="text-xs text-success">
                     Official Employee Code: <span className="font-mono font-bold">{createdStaff.employee_code}</span>
                   </p>
                 </div>
@@ -248,6 +259,11 @@ export function AddStaffModal({
               </p>
             </div>
             {delivery && <InviteLinkPanel email={delivery.email} delivery={delivery.delivery} />}
+            {loginSkipped && (
+              <p className="rounded-md border border-warning bg-warning-muted p-3 text-sm" data-testid="login-skipped">
+                Their record is saved, but no login was created: your role cannot give logins. Ask the principal or the owner to give them one from the staff list.
+              </p>
+            )}
 
             <div className="flex justify-end gap-3 pt-2">
               <Button
@@ -273,14 +289,14 @@ export function AddStaffModal({
             </div>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-6 py-2">
+          <form onSubmit={handleSubmit} className="space-y-6 py-2" noValidate>
             {/* 1. Personal & Identity */}
             <div className="space-y-4">
               <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground pb-1 border-b">
                 1. Personal details
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3">
                 <div className="space-y-1.5">
                   <Label htmlFor="staff-full-name">Full Name *</Label>
                   <Input
@@ -288,21 +304,16 @@ export function AddStaffModal({
                     data-testid="staff-full-name"
                     placeholder="e.g. Syed Tariq Mehmood"
                     value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
+                    onChange={(e) => {
+                      setFullName(e.target.value);
+                      clear('fullName');
+                    }}
                     required
+                    {...fieldProps('staff-full-name', errors.fullName)}
                   />
+                  <FieldMessage forId="staff-full-name" message={errors.fullName} />
                 </div>
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="staff-full-name-ur">Other name, e.g. on certificates (optional)</Label>
-                  <Input
-                    id="staff-full-name-ur"
-                    data-testid="staff-full-name-ur"
-                    placeholder="e.g. Tariq Mehmood Chishti"
-                    value={fullNameUr}
-                    onChange={(e) => setFullNameUr(e.target.value)}
-                  />
-                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -313,14 +324,14 @@ export function AddStaffModal({
                       id="staff-gender"
                       data-testid="staff-gender-select"
                       value={gender}
-                      onChange={(e) => setGender(e.target.value as any)}
-                      className="flex h-10 w-full appearance-none items-center justify-between rounded-md border border-input bg-background px-3 py-2 pr-8 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+                      onChange={(e) => setGender(e.target.value as 'male' | 'female' | 'other')}
+                      className="flex h-10 w-full appearance-none items-center justify-between rounded-md border border-input bg-background px-3 py-2 pe-8 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
                     >
                       <option value="male">Male</option>
                       <option value="female">Female</option>
                       <option value="other">Other</option>
                     </select>
-                    <ChevronDown className="pointer-events-none absolute right-3 top-3 h-4 w-4 opacity-50" />
+                    <ChevronDown className="pointer-events-none absolute end-3 top-3 h-4 w-4 opacity-50" />
                   </div>
                 </div>
 
@@ -331,13 +342,13 @@ export function AddStaffModal({
                       id="staff-id-doc-type"
                       data-testid="staff-id-doc-type-select"
                       value={idDocType}
-                      onChange={(e) => setIdDocType(e.target.value as any)}
-                      className="flex h-10 w-full appearance-none items-center justify-between rounded-md border border-input bg-background px-3 py-2 pr-8 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+                      onChange={(e) => setIdDocType(e.target.value as 'cnic' | 'passport')}
+                      className="flex h-10 w-full appearance-none items-center justify-between rounded-md border border-input bg-background px-3 py-2 pe-8 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
                     >
                       <option value="cnic">CNIC</option>
                       <option value="passport">Passport</option>
                     </select>
-                    <ChevronDown className="pointer-events-none absolute right-3 top-3 h-4 w-4 opacity-50" />
+                    <ChevronDown className="pointer-events-none absolute end-3 top-3 h-4 w-4 opacity-50" />
                   </div>
                 </div>
 
@@ -352,7 +363,9 @@ export function AddStaffModal({
                       onChange={handleCnicChange}
                       maxLength={15}
                       required
+                      {...fieldProps('staff-cnic', errors.cnic)}
                     />
+                    <FieldMessage forId="staff-cnic" message={errors.cnic} />
                   </div>
                 ) : (
                   <div className="space-y-1.5">
@@ -362,9 +375,14 @@ export function AddStaffModal({
                       data-testid="staff-passport"
                       placeholder="e.g. PK1234567"
                       value={passportNo}
-                      onChange={(e) => setPassportNo(e.target.value)}
+                      onChange={(e) => {
+                        setPassportNo(e.target.value);
+                        clear('passportNo');
+                      }}
                       required
+                      {...fieldProps('staff-passport', errors.passportNo)}
                     />
+                    <FieldMessage forId="staff-passport" message={errors.passportNo} />
                   </div>
                 )}
               </div>
@@ -376,10 +394,15 @@ export function AddStaffModal({
                     id="staff-dob"
                     data-testid="staff-dob"
                     value={dob}
-                    onChange={setDob}
+                    onChange={(v) => {
+                      setDob(v);
+                      clear('dob');
+                    }}
                     placeholder="Choose date of birth"
                     required
+                    {...fieldProps('staff-dob', errors.dob)}
                   />
+                  <FieldMessage forId="staff-dob" message={errors.dob} />
                 </div>
 
                 <div className="space-y-1.5">
@@ -388,10 +411,15 @@ export function AddStaffModal({
                     id="staff-doj"
                     data-testid="staff-doj"
                     value={doj}
-                    onChange={setDoj}
+                    onChange={(v) => {
+                      setDoj(v);
+                      clear('doj');
+                    }}
                     placeholder="Choose date of joining"
                     required
+                    {...fieldProps('staff-doj', errors.doj)}
                   />
+                  <FieldMessage forId="staff-doj" message={errors.doj} />
                 </div>
               </div>
             </div>
@@ -411,15 +439,15 @@ export function AddStaffModal({
                       data-testid="staff-role-select"
                       value={role}
                       onChange={(e) => setRole(e.target.value)}
-                      className="flex h-10 w-full appearance-none items-center justify-between rounded-md border border-input bg-background px-3 py-2 pr-8 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+                      className="flex h-10 w-full appearance-none items-center justify-between rounded-md border border-input bg-background px-3 py-2 pe-8 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
                     >
-                      {STAFF_ROLE_OPTIONS.map((opt) => (
+                      {roleOptions.map((opt) => (
                         <option key={opt.value} value={opt.value}>
                           {opt.label}
                         </option>
                       ))}
                     </select>
-                    <ChevronDown className="pointer-events-none absolute right-3 top-3 h-4 w-4 opacity-50" />
+                    <ChevronDown className="pointer-events-none absolute end-3 top-3 h-4 w-4 opacity-50" />
                   </div>
                 </div>
 
@@ -430,14 +458,14 @@ export function AddStaffModal({
                       id="staff-contract-type"
                       data-testid="staff-contract-type-select"
                       value={contractType}
-                      onChange={(e) => setContractType(e.target.value as any)}
-                      className="flex h-10 w-full appearance-none items-center justify-between rounded-md border border-input bg-background px-3 py-2 pr-8 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+                      onChange={(e) => setContractType(e.target.value as 'permanent' | 'contractual' | 'visiting')}
+                      className="flex h-10 w-full appearance-none items-center justify-between rounded-md border border-input bg-background px-3 py-2 pe-8 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
                     >
                       <option value="permanent">Permanent</option>
                       <option value="contractual">Contract</option>
                       <option value="visiting">Visiting / Part-time</option>
                     </select>
-                    <ChevronDown className="pointer-events-none absolute right-3 top-3 h-4 w-4 opacity-50" />
+                    <ChevronDown className="pointer-events-none absolute end-3 top-3 h-4 w-4 opacity-50" />
                   </div>
                 </div>
               </div>
@@ -450,7 +478,7 @@ export function AddStaffModal({
                     data-testid="staff-department-select"
                     value={departmentId}
                     onChange={(e) => setDepartmentId(e.target.value)}
-                    className="flex h-10 w-full appearance-none items-center justify-between rounded-md border border-input bg-background px-3 py-2 pr-8 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+                    className="flex h-10 w-full appearance-none items-center justify-between rounded-md border border-input bg-background px-3 py-2 pe-8 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
                   >
                     <option value="">-- Choose a department --</option>
                     <option value="none">-- None (office staff) --</option>
@@ -460,43 +488,22 @@ export function AddStaffModal({
                       </option>
                     ))}
                   </select>
-                  <ChevronDown className="pointer-events-none absolute right-3 top-3 h-4 w-4 opacity-50" />
+                  <ChevronDown className="pointer-events-none absolute end-3 top-3 h-4 w-4 opacity-50" />
                 </div>
               </div>
 
-              {/* Teachable Subjects (Visible for Teaching Roles) */}
-              {role.includes('teacher') && subjects.length > 0 && (
-                <div className="space-y-2 pt-1">
-                  <Label className="text-xs">Subjects they can teach</Label>
-                  <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto p-2 rounded-lg border bg-muted/20">
-                    {subjects.map((sub) => {
-                      const isSelected = selectedSubjectIds.includes(sub.id);
-                      return (
-                        <button
-                          key={sub.id}
-                          type="button"
-                          onClick={() => toggleSubject(sub.id)}
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors cursor-pointer ${
-                            isSelected
-                              ? 'bg-indigo-600 text-white border-indigo-600'
-                              : 'bg-card text-foreground hover:bg-muted border-border'
-                          }`}
-                        >
-                          {isSelected && <Check className="h-3 w-3" />}
-                          <span>{sub.name_en}</span>
-                          <span className="text-[10px] opacity-75">({sub.code})</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+              {/* What they can teach needs a class range and their login, so it is recorded on its own screen. */}
+              {role.includes('teacher') && (
+                <p className="text-[11px] text-muted-foreground" data-testid="teachable-hint">
+                  Once they have a login, record what they can teach under Academic Setup, Teachable subjects.
+                </p>
               )}
             </div>
 
             {/* 3. Contact Details */}
             <div className="space-y-4">
               <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground pb-1 border-b">
-                3. Contact and address
+                3. Contact
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -510,39 +517,9 @@ export function AddStaffModal({
                     onChange={handleMobileChange}
                     maxLength={12}
                     required
+                    {...fieldProps('staff-mobile', errors.mobile)}
                   />
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label htmlFor="staff-alt-mobile">Second phone (optional)</Label>
-                  <Input
-                    id="staff-alt-mobile"
-                    placeholder="e.g. 042-35891234"
-                    value={altMobile}
-                    onChange={(e) => setAltMobile(e.target.value)}
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="staff-address">Home address (optional)</Label>
-                  <Input
-                    id="staff-address"
-                    placeholder="House / Street, Area, City"
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label htmlFor="staff-emergency">Emergency contact (optional)</Label>
-                  <Input
-                    id="staff-emergency"
-                    placeholder="e.g. Brother: 0321-9876543"
-                    value={emergencyContact}
-                    onChange={(e) => setEmergencyContact(e.target.value)}
-                  />
+                  <FieldMessage forId="staff-mobile" message={errors.mobile} />
                 </div>
               </div>
             </div>
@@ -553,21 +530,93 @@ export function AddStaffModal({
                 4. Login (optional)
               </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="staff-email">Email for their login (optional)</Label>
-                <Input
-                  id="staff-email"
-                  data-testid="staff-email"
-                  type="email"
-                  placeholder="teacher@school.edu.pk"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-                <p className="text-[11px] text-muted-foreground">
-                  If you add an email, they get a login invite. After saving, you can share the link.
+              {canInvite ? (
+                <div className="space-y-1.5">
+                  <Label htmlFor="staff-email">Email for their login (optional)</Label>
+                  <Input
+                    id="staff-email"
+                    data-testid="staff-email"
+                    type="email"
+                    placeholder="teacher@school.edu.pk"
+                    value={email}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      clear('email');
+                    }}
+                    {...fieldProps('staff-email', errors.email)}
+                  />
+                  <FieldMessage forId="staff-email" message={errors.email} />
+                  <p className="text-[11px] text-muted-foreground">
+                    If you add an email, they get a login invite. After saving, you can share the link.
+                  </p>
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground" data-testid="login-by-leader">
+                  A login is given by the principal or the owner, from this person&apos;s row in the staff list. You can add them now and note their role.
                 </p>
-              </div>
+              )}
             </div>
+
+            {/* 5. Optional details, folded away */}
+            <details
+              open={moreOpen}
+              onToggle={(e) => setMoreOpen(e.currentTarget.open)}
+              className="rounded-md border px-3 py-2"
+              data-testid="staff-more-details"
+            >
+              <summary className="cursor-pointer text-sm font-medium" data-testid="staff-more-details-toggle">
+                More details (optional)
+                <span className="ms-1 font-normal text-muted-foreground">another name, a second phone, home address, emergency contact</span>
+              </summary>
+              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="staff-full-name-ur">Other name, e.g. on certificates</Label>
+                  <Input
+                    id="staff-full-name-ur"
+                    data-testid="staff-full-name-ur"
+                    placeholder="e.g. Tariq Mehmood Chishti"
+                    value={fullNameUr}
+                    onChange={(e) => setFullNameUr(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="staff-alt-mobile">Second phone</Label>
+                  <Input
+                    id="staff-alt-mobile"
+                    data-testid="staff-alt-mobile"
+                    placeholder="e.g. 042-35891234"
+                    value={altMobile}
+                    onChange={(e) => setAltMobile(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="staff-address">Home address</Label>
+                  <Input
+                    id="staff-address"
+                    data-testid="staff-address"
+                    placeholder="House / Street, Area, City"
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="staff-emergency">Emergency contact</Label>
+                  <Input
+                    id="staff-emergency"
+                    data-testid="staff-emergency"
+                    placeholder="e.g. Brother: 0321-9876543"
+                    value={emergencyContact}
+                    onChange={(e) => setEmergencyContact(e.target.value)}
+                  />
+                </div>
+              </div>
+            </details>
+
+            {serverError && (
+              <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" data-testid="staff-registration-error">
+                {serverError}
+              </p>
+            )}
 
             {/* Actions */}
             <div className="flex justify-end gap-3 pt-3 border-t">
@@ -578,7 +627,7 @@ export function AddStaffModal({
                 type="submit"
                 disabled={pending}
                 data-testid="submit-staff-registration"
-                className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground"
               >
                 {pending ? 'Saving…' : 'Add staff'}
               </Button>

@@ -1,22 +1,20 @@
 // Shared plumbing for the transport and hostel server actions and pages.
 //
-// The Database type is generated from the live schema; tables and functions
-// added by these modules are reached through a loosely typed client so the
-// pages compile before (and regardless of) a types regeneration. Every rule
-// is enforced by the database; the actions only validate shape (zod) and map
-// error codes to sentences a clerk can act on.
+// The client is typed from the generated database types like everywhere else (audit DB-16: these
+// modules used to go through a loosely typed client, which hid a wrong embed and null passed where
+// a parameter is optional). Every rule is enforced by the database; the actions only validate
+// shape (zod) and map error codes to sentences a clerk can act on.
 import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Database } from '@/lib/database.types';
 import type { ZodTypeAny, z } from 'zod';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { fieldErrorsOf, type FieldErrors } from '@/lib/field-errors';
+import { unexpected } from '@/lib/observability/unexpected';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type LooseClient = SupabaseClient<any, 'public', any>;
+export type DbClient = SupabaseClient<Database>;
 
-export function loose(client: unknown): LooseClient {
-  return client as LooseClient;
-}
-
-export type ActionResult = { error: string | null; message?: string };
+/** `fieldErrors`: a message for a single field, which the form shows under it. */
+export type ActionResult = { error: string | null; message?: string; fieldErrors?: FieldErrors };
 
 const COMMON: Record<string, string> = {
   FORBIDDEN: 'You do not have permission to do this.',
@@ -28,13 +26,19 @@ export function rpcError(message: string, map: Record<string, string> = {}): str
   for (const [code, text] of Object.entries({ ...map, ...COMMON })) {
     if (message.includes(code)) return text;
   }
-  return 'Something went wrong. Please try again.';
+  return unexpected(message, 'lib/transport/rpc');
 }
 
-/** Parse form values with a zod schema; first issue becomes the error. */
-export function parseValues<S extends ZodTypeAny>(schema: S, values: unknown): { ok: true; data: z.output<S> } | { ok: false; error: string } {
+/**
+ * Parse form values with a zod schema. The first issue becomes the error, and each field's first
+ * issue is kept for the form to show under that field (audit UX-08).
+ */
+export function parseValues<S extends ZodTypeAny>(
+  schema: S,
+  values: unknown,
+): { ok: true; data: z.output<S> } | { ok: false; error: string; fieldErrors: FieldErrors } {
   const p = schema.safeParse(values);
-  if (!p.success) return { ok: false, error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { ok: false, error: p.error.issues[0]?.message ?? 'Invalid input.', fieldErrors: fieldErrorsOf(p.error) };
   return { ok: true, data: p.data };
 }
 
@@ -46,13 +50,13 @@ export const pkr = (paisa: number | string | null | undefined): string => (paisa
 export const todayPk = (): string => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
 
 /** The campus a page works on: ?campus_id= when it is one the user can see, else the first. */
-export async function pickCampus(supabase: LooseClient, requested?: string): Promise<{ id: string; name: string } | null> {
+export async function pickCampus(supabase: DbClient, requested?: string): Promise<{ id: string; name: string } | null> {
   const { data } = await supabase.from('campus').select('id, name').eq('status', 'active').order('code');
   const rows = (data ?? []) as { id: string; name: string }[];
   return rows.find((c) => c.id === requested) ?? (await pickActiveCampus(rows)) ?? null;
 }
 
-export async function currentRole(supabase: LooseClient): Promise<string> {
+export async function currentRole(supabase: DbClient): Promise<string> {
   const {
     data: { user },
   } = await supabase.auth.getUser();

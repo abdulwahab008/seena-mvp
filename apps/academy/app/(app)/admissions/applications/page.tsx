@@ -1,9 +1,12 @@
 import { supabaseServer } from '@/lib/supabase/server';
+import { allRows, allRowsFor } from '@/lib/supabase/all-rows';
 import { ApplicationList, type ApplicationRow } from './application-list';
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { admissionFeeKey, loadAdmissionFeeDefaults } from '@/lib/admissions/admission-fee-defaults';
+
+export const metadata = { title: 'Applications' };
 
 function one<T>(v: T | T[] | null): T | null {
   return Array.isArray(v) ? (v[0] ?? null) : v;
@@ -12,6 +15,9 @@ function one<T>(v: T | T[] | null): T | null {
 export default async function ApplicationsPage() {
   const supabase = await supabaseServer();
 
+  // Every list here is read in full. The API hands back 1,000 rows at a time, and these tables grow
+  // with every admission season: past 1,000 the page used to lose applications, show an old offer as
+  // the latest one and drop documents, with nothing to say so.
   const [
     { data: apps },
     { data: offers },
@@ -19,22 +25,34 @@ export default async function ApplicationsPage() {
     { data: documentRows },
     { data: submissionRows },
   ] = await Promise.all([
-    supabase
-      .from('admission_application')
-      .select(
-        'id, application_no, status, campus_id, session_id, class_applied_id, checklist_snapshot, admission_enquiry(child_name), class_level(name_en)'
-      )
-      .order('submitted_at', { ascending: false }),
-    supabase
-      .from('admission_offer')
-      .select('id, application_id, status, expires_at, admission_fee_amount, expiry_paused_at, expiry_pause_reason')
-      .order('issued_at', { ascending: false }),
-    supabase.from('admission_waitlist').select('id, application_id, position, status').neq('status', 'withdrawn'),
-    supabase
-      .from('admission_document')
-      .select('id, application_id, doc_type, status, reject_reason, b_form_no, created_at')
-      .order('created_at', { ascending: false }),
-    supabase.from('admission_document_submission').select('application_id, doc_type, status'),
+    allRows((from, to) =>
+      supabase
+        .from('admission_application')
+        .select(
+          'id, application_no, status, close_reason, campus_id, session_id, class_applied_id, checklist_snapshot, admission_enquiry(child_name, parent_name), class_level(name_en)'
+        )
+        .order('submitted_at', { ascending: false })
+        .order('id')
+        .range(from, to),
+    ),
+    allRows((from, to) =>
+      supabase
+        .from('admission_offer')
+        .select('id, application_id, status, expires_at, admission_fee_amount, expiry_paused_at, expiry_pause_reason')
+        .order('issued_at', { ascending: false })
+        .order('id')
+        .range(from, to),
+    ),
+    allRows((from, to) => supabase.from('admission_waitlist').select('id, application_id, position, status').neq('status', 'withdrawn').order('id').range(from, to)),
+    allRows((from, to) =>
+      supabase
+        .from('admission_document')
+        .select('id, application_id, doc_type, status, reject_reason, b_form_no, created_at')
+        .order('created_at', { ascending: false })
+        .order('id')
+        .range(from, to),
+    ),
+    allRows((from, to) => supabase.from('admission_document_submission').select('application_id, doc_type, status').order('id').range(from, to)),
   ]);
 
   const latestOfferByApp = new Map<
@@ -45,22 +63,29 @@ export default async function ApplicationsPage() {
     if (!latestOfferByApp.has(o.application_id)) latestOfferByApp.set(o.application_id, o);
   }
 
-  const acceptedOfferIds = (offers ?? []).filter((o) => o.status === 'accepted').map((o) => o.id);
+  // Payments and waivers are shown for an accepted offer, and for a withdrawn application too: an
+  // admission fee received before the family pulled out is money the office still has to settle.
+  const withdrawnAppIds = new Set((apps ?? []).filter((a) => a.status === 'withdrawn').map((a) => a.id));
+  const acceptedOfferIds = (offers ?? []).filter((o) => o.status === 'accepted' || withdrawnAppIds.has(o.application_id)).map((o) => o.id);
   const [{ data: paymentRows }, { data: waiverRows }, { data: sectionRows }] = await Promise.all([
-    acceptedOfferIds.length
-      ? supabase
-          .from('admission_fee_payment')
-          .select('id, offer_id, amount_paisa, mode, status, consumed_by_enrolment_id')
-          .in('offer_id', acceptedOfferIds)
-          .order('recorded_at', { ascending: false })
-      : Promise.resolve({ data: [] }),
-    acceptedOfferIds.length
-      ? supabase
-          .from('admission_fee_waiver')
-          .select('id, offer_id, reason, consumed_by_enrolment_id')
-          .in('offer_id', acceptedOfferIds)
-          .order('approved_at', { ascending: false })
-      : Promise.resolve({ data: [] }),
+    allRowsFor(acceptedOfferIds, (ids, from, to) =>
+      supabase
+        .from('admission_fee_payment')
+        .select('id, offer_id, amount_paisa, mode, status, consumed_by_enrolment_id')
+        .in('offer_id', ids)
+        .order('recorded_at', { ascending: false })
+        .order('id')
+        .range(from, to),
+    ),
+    allRowsFor(acceptedOfferIds, (ids, from, to) =>
+      supabase
+        .from('admission_fee_waiver')
+        .select('id, offer_id, reason, consumed_by_enrolment_id')
+        .in('offer_id', ids)
+        .order('approved_at', { ascending: false })
+        .order('id')
+        .range(from, to),
+    ),
     supabase.from('class_section').select('id, campus_id, session_id, class_level_id, name').eq('is_active', true),
   ]);
 
@@ -87,18 +112,25 @@ export default async function ApplicationsPage() {
 
   const feeDefaults = await loadAdmissionFeeDefaults(supabase);
 
-  const rows: ApplicationRow[] = await Promise.all(
-    (apps ?? []).map(async (a) => {
+  // Seats left are the same for every application to one class of one campus and session: ask once
+  // per class, not once per application.
+  const seatKey = (a: { class_applied_id: string; session_id: string; campus_id: string }) => `${a.campus_id}|${a.session_id}|${a.class_applied_id}`;
+  const needSeats = new Map<string, { class_applied_id: string; session_id: string; campus_id: string }>();
+  for (const a of apps ?? []) {
+    if (!latestOfferByApp.get(a.id) && (a.status === 'submitted' || a.status === 'under_review')) needSeats.set(seatKey(a), a);
+  }
+  const seatsByKey = new Map<string, number>(
+    await Promise.all(
+      [...needSeats.entries()].map(async ([key, a]) => {
+        const { data } = await supabase.rpc('available_seats', { p_class_level_id: a.class_applied_id, p_session_id: a.session_id, p_campus_id: a.campus_id });
+        return [key, data ?? 0] as [string, number];
+      }),
+    ),
+  );
+
+  const rows: ApplicationRow[] = (apps ?? []).map((a) => {
       const offer = latestOfferByApp.get(a.id) ?? null;
-      let availableSeats: number | null = null;
-      if (!offer && (a.status === 'submitted' || a.status === 'under_review')) {
-        const { data } = await supabase.rpc('available_seats', {
-          p_class_level_id: a.class_applied_id,
-          p_session_id: a.session_id,
-          p_campus_id: a.campus_id,
-        });
-        availableSeats = data ?? 0;
-      }
+      const availableSeats: number | null = !offer && (a.status === 'submitted' || a.status === 'under_review') ? (seatsByKey.get(seatKey(a)) ?? 0) : null;
       const sections = (sectionRows ?? [])
         .filter((s) => s.campus_id === a.campus_id && s.session_id === a.session_id && s.class_level_id === a.class_applied_id)
         .map((s) => ({ id: s.id, name: s.name }));
@@ -107,7 +139,9 @@ export default async function ApplicationsPage() {
         id: a.id,
         applicationNo: a.application_no,
         status: a.status,
+        closeReason: a.close_reason,
         childName: one(a.admission_enquiry)?.child_name ?? 'Unknown',
+        parentName: one(a.admission_enquiry)?.parent_name ?? null,
         className: one(a.class_level)?.name_en ?? 'Unknown',
         offer,
         availableSeats,
@@ -120,8 +154,7 @@ export default async function ApplicationsPage() {
         waivers: offer ? (waiversByOffer.get(offer.id) ?? []) : [],
         sections,
       };
-    })
-  );
+    });
 
   return (
     <div className="space-y-6">
@@ -129,7 +162,7 @@ export default async function ApplicationsPage() {
         <div>
           <h1 className="text-2xl font-semibold">Applications</h1>
           <p className="text-sm text-muted-foreground">
-            Issue offers against live seat availability and record responses.
+            Issue offers against live seat availability, record responses, and reject or withdraw an application that will not go ahead.
           </p>
         </div>
         <Button asChild size="sm" className="gap-1.5">

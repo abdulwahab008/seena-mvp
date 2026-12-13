@@ -1,8 +1,14 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AckControl, ParentVisibilityToggle, RefreshButton } from './variance-controls';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { allRows } from '@/lib/supabase/all-rows';
+import { AutoSubmit } from '@/components/ui/auto-submit';
+import { frameCampuses } from '@/lib/frame';
+
+export const metadata = { title: 'Syllabus variance' };
 
 type SearchParams = { status?: string };
 const LABEL: Record<string, string> = { behind: 'Behind', on_track: 'On track', no_plan: 'No plan' };
@@ -11,19 +17,26 @@ export default async function SyllabusVariancePage({ searchParams }: { searchPar
   const sp = await searchParams;
   const status = sp.status && sp.status in LABEL ? sp.status : '';
   const supabase = await supabaseServer();
-  const { data: campuses } = await supabase.from('campus').select('id').eq('status', 'active').order('code');
+  const { data: campuses } = await frameCampuses();
   const campusId = (await pickActiveCampus(campuses))?.id;
 
   // Worst first: behind pairs by largest shortfall, then the rest.
-  let query = supabase
-    .from('v_syllabus_variance')
-    .select('section_id, subject_id, class_name, section_name, subject_name, expected_pct, actual_pct, variance_pct, classification, computed_at, ack_reason');
-  if (campusId) query = query.eq('campus_id', campusId);
-  if (status) query = query.eq('classification', status);
-  const { data } = await query.order('variance_pct', { ascending: true, nullsFirst: false }).limit(1000);
-  const rows = data ?? [];
+  // One row for every subject of every section, so a large campus has more than the 1,000 rows the
+  // API hands back at a time: both reads go through every page. (The second used to ask for "up to
+  // 5,000" in one request and got 1,000, so the counts at the top stopped adding up.)
+  const { data } = await allRows((from, to) => {
+    let query = supabase
+      .from('v_syllabus_variance')
+      .select('section_id, subject_id, class_name, section_name, subject_name, expected_pct, actual_pct, variance_pct, classification, computed_at, ack_reason');
+    if (campusId) query = query.eq('campus_id', campusId);
+    if (status) query = query.eq('classification', status);
+    return query.order('variance_pct', { ascending: true, nullsFirst: false }).order('section_id').order('subject_id').range(from, to);
+  });
+  const rows = data;
 
-  const { data: all } = campusId ? await supabase.from('v_syllabus_variance').select('classification, ack_reason').eq('campus_id', campusId).limit(5000) : { data: [] };
+  const { data: all } = campusId
+    ? await allRows((from, to) => supabase.from('v_syllabus_variance').select('classification, ack_reason').eq('campus_id', campusId).order('section_id').order('subject_id').range(from, to))
+    : { data: [] };
   const count = (c: string) => (all ?? []).filter((r) => r.classification === c).length;
   const unacknowledged = (all ?? []).filter((r) => r.classification === 'behind' && !r.ack_reason).length;
   const { data: flag } = campusId ? await supabase.from('campus_feature_flag').select('enabled').eq('campus_id', campusId).eq('flag_key', 'parent_syllabus_visibility').maybeSingle() : { data: null };
@@ -68,6 +81,7 @@ export default async function SyllabusVariancePage({ searchParams }: { searchPar
         <button type="submit" className="h-9 rounded-md border px-3">
           Filter
         </button>
+        <AutoSubmit />
       </form>
 
       <Card>
@@ -75,43 +89,43 @@ export default async function SyllabusVariancePage({ searchParams }: { searchPar
           <CardTitle className="text-base">Class-subject grid ({rows.length})</CardTitle>
         </CardHeader>
         <CardContent className="overflow-x-auto">
-          <table className="w-full text-left text-sm" data-testid="variance-grid">
-            <thead>
-              <tr className="border-b text-muted-foreground">
-                <th className="py-1">Class</th>
-                <th>Subject</th>
-                <th>Expected</th>
-                <th>Actual</th>
-                <th>Variance</th>
-                <th>Status</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
+          <Table data-testid="variance-grid">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Class</TableHead>
+                <TableHead>Subject</TableHead>
+                <TableHead>Expected</TableHead>
+                <TableHead>Actual</TableHead>
+                <TableHead>Variance</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {rows.length === 0 && (
-                <tr>
-                  <td colSpan={7} className="py-2 text-muted-foreground">
+                <TableRow>
+                  <TableCell colSpan={7} className="py-2 text-muted-foreground">
                     No syllabus pairs yet. Define a syllabus, then refresh.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               )}
               {rows.map((r) => (
-                <tr key={`${r.section_id}-${r.subject_id}`} className="border-b" data-testid="variance-row">
-                  <td className="py-2">
+                <TableRow key={`${r.section_id}-${r.subject_id}`} data-testid="variance-row">
+                  <TableCell>
                     {r.class_name} {r.section_name}
-                  </td>
-                  <td>{r.subject_name}</td>
-                  <td>{r.expected_pct === null ? '—' : `${r.expected_pct}%`}</td>
-                  <td>{r.actual_pct}%</td>
-                  <td>{r.variance_pct === null ? '—' : r.variance_pct}</td>
-                  <td>
+                  </TableCell>
+                  <TableCell>{r.subject_name}</TableCell>
+                  <TableCell>{r.expected_pct === null ? '—' : `${r.expected_pct}%`}</TableCell>
+                  <TableCell>{r.actual_pct}%</TableCell>
+                  <TableCell>{r.variance_pct === null ? '—' : r.variance_pct}</TableCell>
+                  <TableCell>
                     <Badge variant={r.classification === 'behind' ? 'destructive' : r.classification === 'on_track' ? 'success' : 'outline'}>{LABEL[r.classification ?? ''] ?? r.classification}</Badge>
-                  </td>
-                  <td>{r.classification === 'behind' && <AckControl sectionId={r.section_id!} subjectId={r.subject_id!} reason={r.ack_reason} />}</td>
-                </tr>
+                  </TableCell>
+                  <TableCell>{r.classification === 'behind' && <AckControl sectionId={r.section_id!} subjectId={r.subject_id!} reason={r.ack_reason} />}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
     </div>

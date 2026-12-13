@@ -93,7 +93,7 @@ export function IssueDesk() {
         <div className="space-y-3 rounded-md border p-3">
           <p className="text-sm" data-testid="selected-borrower">
             <span className="font-medium">{borrower.name}</span> <span className="text-muted-foreground">{borrower.detail}</span> · {borrower.openLoans} on loan
-            {borrower.outstandingPaisa > 0 && <span className="ml-2 text-destructive">Unpaid fines {formatPkrCompact(borrower.outstandingPaisa)}</span>}
+            {borrower.outstandingPaisa > 0 && <span className="ms-2 text-destructive">Unpaid fines {formatPkrCompact(borrower.outstandingPaisa)}</span>}
           </p>
           <form
             className="flex flex-wrap items-end gap-3"
@@ -119,7 +119,7 @@ export function IssueDesk() {
         </p>
       )}
       {result?.loan && (
-        <p className="text-sm text-green-700 dark:text-green-400" data-testid="issue-ok">
+        <p className="text-sm text-success" data-testid="issue-ok">
           Issued {result.loan.title} ({result.loan.accessionNo}) to {result.loan.borrower}, due {result.loan.dueOn}. {result.loan.openLoans} of {result.loan.maxLoans} loans in use.
         </p>
       )}

@@ -4,6 +4,8 @@ import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { supabaseServer } from '@/lib/supabase/server';
 
+export const metadata = { title: 'No school yet' };
+
 export const dynamic = 'force-dynamic';
 
 /**

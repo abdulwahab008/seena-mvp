@@ -1,8 +1,10 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import React, { useState } from 'react';
 import { runStaleSweeperAction, submitSimulatedReceiptAction } from './actions';
 import { formatDatePk, formatTimePk } from '@/lib/dates';
+import { LatestOnly } from '@/components/ui/list-controls';
 
 interface DeliveryStats {
   campaign_id: string | null;
@@ -39,6 +41,9 @@ interface ReceiptsDeskProps {
   stats: DeliveryStats[];
   receipts: ReceiptItem[];
   deadLetters: DeadLetterItem[];
+  /** How many receipts and undelivered receipts there are in all; the lists hold the latest 50. */
+  receiptTotal?: number;
+  deadLetterTotal?: number;
   role: string;
 }
 
@@ -46,6 +51,8 @@ export function ReceiptsDesk({
   stats,
   receipts: initialReceipts,
   deadLetters: initialDeadLetters,
+  receiptTotal = initialReceipts.length,
+  deadLetterTotal = initialDeadLetters.length,
   role,
   testTools = false,
 }: ReceiptsDeskProps & { testTools?: boolean }) {
@@ -125,7 +132,7 @@ export function ReceiptsDesk({
           <button
             onClick={handleSweep}
             disabled={isSweeping}
-            className="inline-flex items-center justify-center rounded-md bg-amber-600 hover:bg-amber-700 text-white text-xs font-medium px-3 py-2 shadow-sm transition-colors disabled:opacity-50"
+            className="inline-flex items-center justify-center rounded-md bg-warning hover:bg-warning/90 text-warning-foreground text-xs font-medium px-3 py-2 shadow-sm transition-colors disabled:opacity-50"
           >
             {isSweeping ? 'Checking…' : 'Mark messages stuck for 24 hours as failed'}
           </button>
@@ -136,8 +143,8 @@ export function ReceiptsDesk({
         <div
           className={`p-3 rounded-md text-sm ${
             message.type === 'success'
-              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-              : 'bg-rose-50 text-rose-800 border border-rose-200'
+              ? 'bg-success-muted text-success border border-success/30'
+              : 'bg-destructive-muted text-destructive border border-destructive/30'
           }`}
         >
           {message.text}
@@ -158,17 +165,17 @@ export function ReceiptsDesk({
         </div>
         <div className="p-4 rounded-lg border bg-card text-card-foreground shadow-sm">
           <div className="text-xs font-medium text-muted-foreground">Delivered</div>
-          <div className="text-2xl font-bold text-emerald-600 mt-1">{totalDelivered}</div>
+          <div className="text-2xl font-bold text-success mt-1">{totalDelivered}</div>
           <div className="text-xs text-muted-foreground mt-0.5">Parent confirmed</div>
         </div>
         <div className="p-4 rounded-lg border bg-card text-card-foreground shadow-sm">
           <div className="text-xs font-medium text-muted-foreground">Expired (Unreached)</div>
-          <div className="text-2xl font-bold text-amber-600 mt-1">{totalExpired}</div>
+          <div className="text-2xl font-bold text-warning mt-1">{totalExpired}</div>
           <div className="text-xs text-muted-foreground mt-0.5">Swept after 24h</div>
         </div>
         <div className="p-4 rounded-lg border bg-card text-card-foreground shadow-sm">
           <div className="text-xs font-medium text-muted-foreground">Dead-Letter Count</div>
-          <div className="text-2xl font-bold text-rose-600 mt-1">{initialDeadLetters.length}</div>
+          <div className="text-2xl font-bold text-destructive mt-1">{deadLetterTotal}</div>
           <div className="text-xs text-muted-foreground mt-0.5">Unmatched refs</div>
         </div>
       </div>
@@ -193,7 +200,7 @@ export function ReceiptsDesk({
               : 'border-transparent text-muted-foreground hover:text-foreground'
           }`}
         >
-          Recent Receipts Log ({initialReceipts.length})
+          Recent Receipts Log ({receiptTotal})
         </button>
         <button
           onClick={() => setActiveTab('dead_letters')}
@@ -203,7 +210,7 @@ export function ReceiptsDesk({
               : 'border-transparent text-muted-foreground hover:text-foreground'
           }`}
         >
-          Not delivered ({initialDeadLetters.length})
+          Not delivered ({deadLetterTotal})
         </button>
       </div>
 
@@ -217,7 +224,7 @@ export function ReceiptsDesk({
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
           <div>
             <label className="text-xs text-muted-foreground">Provider</label>
-            <select
+            <select aria-label="Provider"
               value={simProvider}
               onChange={(e) => setSimProvider(e.target.value)}
               className="mt-1 w-full rounded border px-2 py-1.5 text-xs bg-background"
@@ -230,7 +237,7 @@ export function ReceiptsDesk({
           </div>
           <div>
             <label className="text-xs text-muted-foreground">Provider Reference</label>
-            <input
+            <input aria-label="Provider Reference"
               type="text"
               placeholder="e.g. PROV-REF-1234"
               value={simRef}
@@ -240,7 +247,7 @@ export function ReceiptsDesk({
           </div>
           <div>
             <label className="text-xs text-muted-foreground">Incoming Status</label>
-            <select
+            <select aria-label="Incoming Status"
               value={simStatus}
               onChange={(e) => setSimStatus(e.target.value)}
               className="mt-1 w-full rounded border px-2 py-1.5 text-xs bg-background"
@@ -269,112 +276,113 @@ export function ReceiptsDesk({
       {/* Tab 1: Stats Table */}
       {activeTab === 'stats' && (
         <div className="border rounded-lg overflow-hidden bg-card">
-          <table className="w-full text-xs text-left">
-            <thead className="bg-muted/50 border-b font-medium text-muted-foreground">
-              <tr>
-                <th className="p-3">Campaign / Batch</th>
-                <th className="p-3">Total Messages</th>
-                <th className="p-3">Total Attempts</th>
-                <th className="p-3 text-emerald-600">Delivered</th>
-                <th className="p-3 text-amber-600">Expired</th>
-                <th className="p-3 text-rose-600">Failed</th>
-                <th className="p-3">Pending Sent</th>
-                <th className="p-3">Delivery Rate</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+          <Table className="text-xs">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Campaign / Batch</TableHead>
+                <TableHead>Total Messages</TableHead>
+                <TableHead>Total Attempts</TableHead>
+                <TableHead className="text-success">Delivered</TableHead>
+                <TableHead className="text-warning">Expired</TableHead>
+                <TableHead className="text-destructive">Failed</TableHead>
+                <TableHead>Pending Sent</TableHead>
+                <TableHead>Delivery Rate</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {stats.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="p-4 text-center text-muted-foreground">
+                <TableRow>
+                  <TableCell colSpan={8} className="text-center text-muted-foreground">
                     No campaign delivery data available yet.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 stats.map((s, idx) => (
-                  <tr key={idx} className="hover:bg-muted/20">
-                    <td className="p-3 font-mono text-foreground">
+                  <TableRow key={idx}>
+                    <TableCell className="font-mono text-foreground">
                       {s.campaign_id ? s.campaign_id.slice(0, 8) + '...' : 'Direct Dispatch'}
-                    </td>
-                    <td className="p-3 font-medium">{s.total_messages}</td>
-                    <td className="p-3">{s.total_attempts}</td>
-                    <td className="p-3 text-emerald-600 font-semibold">{s.delivered_count}</td>
-                    <td className="p-3 text-amber-600 font-semibold">{s.expired_count}</td>
-                    <td className="p-3 text-rose-600 font-semibold">{s.failed_count}</td>
-                    <td className="p-3">{s.pending_sent_count}</td>
-                    <td className="p-3">
+                    </TableCell>
+                    <TableCell className="font-medium">{s.total_messages}</TableCell>
+                    <TableCell>{s.total_attempts}</TableCell>
+                    <TableCell className="text-success font-semibold">{s.delivered_count}</TableCell>
+                    <TableCell className="text-warning font-semibold">{s.expired_count}</TableCell>
+                    <TableCell className="text-destructive font-semibold">{s.failed_count}</TableCell>
+                    <TableCell>{s.pending_sent_count}</TableCell>
+                    <TableCell>
                       <div className="flex items-center gap-2">
                         <div className="w-16 bg-muted rounded-full h-2 overflow-hidden">
                           <div
-                            className="bg-emerald-500 h-2 rounded-full"
+                            className="bg-success h-2 rounded-full"
                             style={{ width: `${Math.min(s.delivery_rate_pct, 100)}%` }}
                           />
                         </div>
                         <span className="font-semibold">{s.delivery_rate_pct}%</span>
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 
       {/* Tab 2: Receipts Audit Stream */}
       {activeTab === 'receipts' && (
         <div className="border rounded-lg overflow-hidden bg-card">
-          <table className="w-full text-xs text-left">
-            <thead className="bg-muted/50 border-b font-medium text-muted-foreground">
-              <tr>
-                <th className="p-3">Received At</th>
-                <th className="p-3">Provider</th>
-                <th className="p-3">Provider Ref</th>
-                <th className="p-3">Status</th>
-                <th className="p-3">Attempt ID</th>
-                <th className="p-3">Raw Payload</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+          <Table className="text-xs">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Received At</TableHead>
+                <TableHead>Provider</TableHead>
+                <TableHead>Provider Ref</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Attempt ID</TableHead>
+                <TableHead>Raw Payload</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {initialReceipts.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="p-4 text-center text-muted-foreground">
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center text-muted-foreground">
                     No delivery receipts ingested yet.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 initialReceipts.map((r) => (
-                  <tr key={r.id} className="hover:bg-muted/20">
-                    <td className="p-3 whitespace-nowrap text-muted-foreground">
+                  <TableRow key={r.id}>
+                    <TableCell className="whitespace-nowrap text-muted-foreground">
                       {formatTimePk(r.received_at, true)}
-                    </td>
-                    <td className="p-3 font-medium">{r.provider}</td>
-                    <td className="p-3 font-mono">{r.provider_ref}</td>
-                    <td className="p-3">
+                    </TableCell>
+                    <TableCell className="font-medium">{r.provider}</TableCell>
+                    <TableCell className="font-mono">{r.provider_ref}</TableCell>
+                    <TableCell>
                       <span
                         className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase ${
                           r.status === 'delivered'
-                            ? 'bg-emerald-100 text-emerald-800'
+                            ? 'bg-success-muted text-success'
                             : r.status === 'failed'
-                            ? 'bg-rose-100 text-rose-800'
+                            ? 'bg-destructive-muted text-destructive'
                             : r.status === 'expired'
-                            ? 'bg-amber-100 text-amber-800'
-                            : 'bg-blue-100 text-blue-800'
+                            ? 'bg-warning-muted text-foreground'
+                            : 'bg-info-muted text-info'
                         }`}
                       >
                         {r.status}
                       </span>
-                    </td>
-                    <td className="p-3 font-mono text-muted-foreground">
+                    </TableCell>
+                    <TableCell className="font-mono text-muted-foreground">
                       {r.message_attempt_id ? r.message_attempt_id.slice(0, 8) + '...' : '—'}
-                    </td>
-                    <td className="p-3 font-mono text-[10px] text-muted-foreground truncate max-w-xs">
+                    </TableCell>
+                    <TableCell className="font-mono text-[10px] text-muted-foreground truncate max-w-xs">
                       {JSON.stringify(r.raw)}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
+          <LatestOnly shown={initialReceipts.length} limit={50} what="receipts" className="mt-2" />
         </div>
       )}
 
@@ -385,48 +393,49 @@ export function ReceiptsDesk({
             <span className="text-muted-foreground">
               Payloads with unmatched provider references are retained for 30 days before auto-purge.
             </span>
-            <span className="font-semibold text-rose-600">
-              {initialDeadLetters.length} Unmatched Receipts
+            <span className="font-semibold text-destructive">
+              {deadLetterTotal} Unmatched Receipts
             </span>
           </div>
-          <table className="w-full text-xs text-left">
-            <thead className="bg-muted/50 border-b font-medium text-muted-foreground">
-              <tr>
-                <th className="p-3">Received At</th>
-                <th className="p-3">Provider</th>
-                <th className="p-3">Provider Ref</th>
-                <th className="p-3">Reason</th>
-                <th className="p-3">Retained Until</th>
-                <th className="p-3">Payload</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
+          <Table className="text-xs">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Received At</TableHead>
+                <TableHead>Provider</TableHead>
+                <TableHead>Provider Ref</TableHead>
+                <TableHead>Reason</TableHead>
+                <TableHead>Retained Until</TableHead>
+                <TableHead>Payload</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {initialDeadLetters.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="p-4 text-center text-muted-foreground">
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center text-muted-foreground">
                     Dead-letter queue is clear. No unmatched delivery receipts.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 initialDeadLetters.map((dl) => (
-                  <tr key={dl.id} className="hover:bg-muted/20">
-                    <td className="p-3 whitespace-nowrap text-muted-foreground">
+                  <TableRow key={dl.id}>
+                    <TableCell className="whitespace-nowrap text-muted-foreground">
                       {formatTimePk(dl.received_at, true)}
-                    </td>
-                    <td className="p-3 font-medium">{dl.provider}</td>
-                    <td className="p-3 font-mono text-rose-700">{dl.provider_ref}</td>
-                    <td className="p-3 font-mono text-[11px] text-amber-700">{dl.reason}</td>
-                    <td className="p-3 text-muted-foreground whitespace-nowrap">
+                    </TableCell>
+                    <TableCell className="font-medium">{dl.provider}</TableCell>
+                    <TableCell className="font-mono text-destructive">{dl.provider_ref}</TableCell>
+                    <TableCell className="font-mono text-[11px] text-warning">{dl.reason}</TableCell>
+                    <TableCell className="text-muted-foreground whitespace-nowrap">
                       {formatDatePk(dl.expires_at)} (30d)
-                    </td>
-                    <td className="p-3 font-mono text-[10px] text-muted-foreground truncate max-w-xs">
+                    </TableCell>
+                    <TableCell className="font-mono text-[10px] text-muted-foreground truncate max-w-xs">
                       {JSON.stringify(dl.payload)}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
+          <LatestOnly shown={initialDeadLetters.length} limit={50} what="undelivered receipts" className="mt-2" />
         </div>
       )}
     </div>

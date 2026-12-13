@@ -58,15 +58,15 @@ function CompetencyRows({ initialText }: { initialText: string }) {
       <div className="divide-y rounded-md border">
         <div className="grid grid-cols-[1fr_7rem_2.5rem] gap-2 px-3 py-2 text-xs text-muted-foreground">
           <span>What is rated</span>
-          <span className="text-right">Share of score</span>
+          <span className="text-end">Share of score</span>
           <span />
         </div>
         {rows.map((r, i) => (
           <div key={i} className="grid grid-cols-[1fr_7rem_2.5rem] items-center gap-2 px-3 py-2">
             <Input aria-label={`Competency ${i + 1}`} value={r.name} placeholder="e.g. Lesson planning" onChange={(e) => patch(i, { name: e.target.value })} />
             <div className="relative">
-              <Input aria-label={`Weight ${i + 1}`} type="number" min={0} max={100} value={r.weight} onChange={(e) => patch(i, { weight: e.target.value })} className="pr-7 text-right" />
-              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>
+              <Input aria-label={`Weight ${i + 1}`} type="number" min={0} max={100} value={r.weight} onChange={(e) => patch(i, { weight: e.target.value })} className="pe-7 text-end" />
+              <span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>
             </div>
             <Button type="button" variant="ghost" size="sm" aria-label={`Remove competency ${i + 1}`} disabled={rows.length === 1} onClick={() => setRows(rows.filter((_, j) => j !== i))}>
               ✕
@@ -77,7 +77,7 @@ function CompetencyRows({ initialText }: { initialText: string }) {
           <Button type="button" variant="ghost" size="sm" className="justify-self-start" onClick={() => setRows([...rows, { name: '', weight: '' }])}>
             + Add another
           </Button>
-          <span className={`text-right font-semibold tabular-nums ${Math.abs(total - 100) < 0.005 ? 'text-success' : 'text-warning'}`}>{total}%</span>
+          <span className={`text-end font-semibold tabular-nums ${Math.abs(total - 100) < 0.005 ? 'text-success' : 'text-warning'}`}>{total}%</span>
           <span />
         </div>
       </div>

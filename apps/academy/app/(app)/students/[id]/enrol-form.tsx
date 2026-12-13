@@ -3,17 +3,15 @@
 import { useTransition } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { enrolStudentIntoSection } from '../actions';
-import { enrolStudentSchema, type EnrolStudentInput } from '@/lib/validation';
+import { enrolStudentSchema, type EnrolStudentInput } from '@/lib/validation/students';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 type Section = { id: string; name: string; class_level: { name_en: string } | { name_en: string }[] };
 
 export function EnrolForm({ studentId, sections }: { studentId: string; sections: Section[] }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const {
     handleSubmit,
@@ -35,7 +33,6 @@ export function EnrolForm({ studentId, sections }: { studentId: string; sections
       if (result.error) toast.error(result.error);
       else {
         toast.success('Enrolled.');
-        router.refresh();
       }
     });
   });
@@ -52,7 +49,7 @@ export function EnrolForm({ studentId, sections }: { studentId: string; sections
           name="sectionId"
           render={({ field }) => (
             <Select value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger data-testid="enrol-section-trigger">
+              <SelectTrigger aria-label="Section" data-testid="enrol-section-trigger">
                 <SelectValue placeholder="Select a section" />
               </SelectTrigger>
               <SelectContent>

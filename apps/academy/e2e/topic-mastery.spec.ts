@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-J07: topic mastery from per-question marks.
@@ -9,7 +10,6 @@ import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 //   AC4  a chapter with fewer than 3 questions carries a low-confidence marker.
 
 test('a teacher defines a paper\'s chapters, captures marks, and reads the mastery that comes out', async ({ page }) => {
-  test.setTimeout(150000);
   const { db, email, tenant, campusId, challans } = await seedFeesTenant(2, 'mastery-e2e');
   const { data: session } = await db.from('academic_session').select('id').eq('tenant_id', tenant).single();
   const { data: section } = await db.from('class_section').select('id, class_level_id').eq('tenant_id', tenant).single();
@@ -50,7 +50,7 @@ test('a teacher defines a paper\'s chapters, captures marks, and reads the maste
   });
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

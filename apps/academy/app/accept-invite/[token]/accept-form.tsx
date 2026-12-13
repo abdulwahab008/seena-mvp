@@ -9,6 +9,8 @@ import { acceptInvite } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useCaptcha } from '@/components/auth/captcha-check';
+import type { CaptchaSettings } from '@/lib/auth/captcha';
 
 const PasswordSchema = z.object({
   fullName: z.string().trim().min(2, 'Enter your full name').max(120),
@@ -17,8 +19,21 @@ const PasswordSchema = z.object({
 });
 type PasswordValues = z.infer<typeof PasswordSchema>;
 
-export function AcceptForm({ token, email, schoolCode, fullName = '' }: { token: string; email: string; schoolCode: string | null; fullName?: string }) {
+export function AcceptForm({
+  token,
+  email,
+  schoolCode,
+  fullName = '',
+  captchaSettings,
+}: {
+  token: string;
+  email: string;
+  schoolCode: string | null;
+  fullName?: string;
+  captchaSettings?: CaptchaSettings | null;
+}) {
   const router = useRouter();
+  const captcha = useCaptcha(captchaSettings);
   const [serverError, setServerError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const {
@@ -29,7 +44,9 @@ export function AcceptForm({ token, email, schoolCode, fullName = '' }: { token:
 
   const onSubmit = handleSubmit((values) => {
     setServerError(null);
+    if (!captcha.ready) return setServerError(captcha.message);
     const fd = new FormData();
+    captcha.addTo(fd);
     fd.set('token', token);
     fd.set('password', values.password);
     fd.set('fullName', values.fullName);
@@ -37,6 +54,7 @@ export function AcceptForm({ token, email, schoolCode, fullName = '' }: { token:
     startTransition(async () => {
       const result = await acceptInvite(email, { error: null, ok: false }, fd);
       if (result.error) {
+        captcha.reset();
         setServerError(result.error);
         return;
       }
@@ -71,6 +89,7 @@ export function AcceptForm({ token, email, schoolCode, fullName = '' }: { token:
         <Input id="password" type="password" autoComplete="new-password" {...register('password')} />
         {errors.password && <p className="text-sm text-destructive">{errors.password.message}</p>}
       </div>
+      {captcha.widget}
       {serverError && (
         <p role="alert" className="text-sm text-destructive">
           {serverError}

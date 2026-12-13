@@ -1,9 +1,11 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { ChevronRight } from 'lucide-react';
 import { supabaseServer } from '@/lib/supabase/server';
 import { todayPk, toPkDate } from '@/lib/dates';
 import { cn } from '@/lib/utils';
 import { PageHeader } from '@/components/ui/page-header';
+
+export const metadata = { title: 'Staff reports' };
 
 export const dynamic = 'force-dynamic';
 

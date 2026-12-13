@@ -6,7 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { applyLeave, getStaffLeaveBalances, initializeStandardLeavePolicies } from './actions';
 import { useRouter } from 'next/navigation';
-import { applyLeaveSchema, type ApplyLeaveInput } from '@/lib/validation';
+import { applyLeaveSchema, type ApplyLeaveInput } from '@/lib/validation/staff';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -14,6 +14,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { DatePicker } from '@/components/ui/date-picker';
 import { Badge } from '@/components/ui/badge';
 import { AlertCircle } from 'lucide-react';
+import { dayAfter, todayPk } from '@/lib/dates';
+import { PersonPicker } from '@/components/ui/person-picker';
 
 export type LeaveType = {
   id: string;
@@ -30,18 +32,23 @@ export type StaffOption = {
   employee_code: string;
 };
 
+/** Audit UX-03. What a link fills in: the person (for those who may apply for a colleague) and the days. */
+export type InitialLeave = { staffId?: string; fromDate?: string; toDate?: string };
+
 export function ApplyLeaveForm({
   staffId,
   leaveTypes,
   balances,
   staffList = [],
   isApprover = false,
+  initial,
 }: {
   staffId?: string | null;
   leaveTypes: LeaveType[];
   balances: Record<string, number>;
   staffList?: StaffOption[];
   isApprover?: boolean;
+  initial?: InitialLeave;
 }) {
   const [pending, startTransition] = useTransition();
   const [fetchingStaff, startStaffTransition] = useTransition();
@@ -57,7 +64,7 @@ export function ApplyLeaveForm({
 
   // Selected staff ID: default to current staffId or first staff member in staffList
   const [selectedStaffId, setSelectedStaffId] = useState<string>(
-    staffId || (staffList.length > 0 && staffList[0] ? staffList[0].id : '')
+    initial?.staffId || staffId || (staffList.length > 0 && staffList[0] ? staffList[0].id : '')
   );
   const [activeLeaveTypes, setActiveLeaveTypes] = useState<LeaveType[]>(leaveTypes);
   const [activeBalances, setActiveBalances] = useState<Record<string, number>>(balances);
@@ -93,12 +100,23 @@ export function ApplyLeaveForm({
     resolver: zodResolver(applyLeaveSchema),
     defaultValues: {
       leaveTypeId: leaveTypes[0]?.id ?? '',
-      fromDate: '',
-      toDate: '',
+      fromDate: initial?.fromDate ?? '',
+      toDate: initial?.toDate ?? initial?.fromDate ?? '',
       isHalfDay: false,
       reason: '',
     },
   });
+
+  // One day's leave is the common case: a From date fills To when To is empty or earlier.
+  const pickFrom = (date: string) => {
+    setValue('fromDate', date, { shouldValidate: true, shouldDirty: true });
+    const to = watch('toDate');
+    if (date && (!to || to < date)) setValue('toDate', date, { shouldValidate: true, shouldDirty: true });
+  };
+  const oneDay = (date: string) => {
+    setValue('fromDate', date, { shouldValidate: true, shouldDirty: true });
+    setValue('toDate', date, { shouldValidate: true, shouldDirty: true });
+  };
 
   const isHalfDay = watch('isHalfDay');
   const currentLeaveTypeId = watch('leaveTypeId');
@@ -181,18 +199,15 @@ export function ApplyLeaveForm({
               <Badge variant="primary" className="text-[10px] py-0">Self</Badge>
             )}
           </div>
-          <Select value={selectedStaffId} onValueChange={handleStaffChange}>
-            <SelectTrigger id="staff-select" className="bg-background">
-              <SelectValue placeholder="Choose staff member" />
-            </SelectTrigger>
-            <SelectContent>
-              {staffList.map((s) => (
-                <SelectItem key={s.id} value={s.id}>
-                  {s.full_name} ({s.employee_code}) {s.id === staffId ? '— (You)' : ''}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <PersonPicker
+            id="staff-select"
+            data-testid="leave-staff-trigger"
+            value={selectedStaffId}
+            onValueChange={handleStaffChange}
+            placeholder="Choose staff member"
+            searchPlaceholder="Type a name or staff code…"
+            options={staffList.map((s) => ({ value: s.id, label: `${s.full_name} (${s.employee_code})${s.id === staffId ? ' — (You)' : ''}` }))}
+          />
         </div>
       )}
 
@@ -220,11 +235,11 @@ export function ApplyLeaveForm({
               >
                 <span className="font-medium text-foreground">{t.name_en}</span>: {(activeBalances[t.id] ?? 0).toFixed(2)}d left
                 {t.is_paid ? (
-                  <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                  <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-success-muted text-success">
                     Paid
                   </span>
                 ) : (
-                  <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                  <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-warning-muted text-foreground">
                     Unpaid
                   </span>
                 )}
@@ -242,7 +257,7 @@ export function ApplyLeaveForm({
             name="leaveTypeId"
             render={({ field }) => (
               <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger data-testid="leave-type-trigger">
+                <SelectTrigger id="leaveTypeId" data-testid="leave-type-trigger">
                   <SelectValue placeholder="Select a leave type" />
                 </SelectTrigger>
                 <SelectContent>
@@ -268,13 +283,21 @@ export function ApplyLeaveForm({
                 id="fromDate"
                 name="fromDate"
                 value={field.value}
-                onChange={field.onChange}
+                onChange={pickFrom}
                 onBlur={field.onBlur}
                 placeholder="From date"
                 data-testid="leave-from-date"
               />
             )}
           />
+          <div className="flex gap-1.5">
+            <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => oneDay(todayPk())} data-testid="leave-today">
+              Today
+            </Button>
+            <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => oneDay(dayAfter(todayPk()))} data-testid="leave-tomorrow">
+              Tomorrow
+            </Button>
+          </div>
           {errors.fromDate && <p className="text-xs text-destructive">{errors.fromDate.message}</p>}
         </div>
 
@@ -321,7 +344,7 @@ export function ApplyLeaveForm({
         </div>
 
         {selectedLeaveType?.code === 'SICK' && (
-          <div className="col-span-2 md:col-span-4 flex items-center gap-2 p-2.5 rounded-lg border border-amber-200 bg-amber-50/50 dark:border-amber-900/50 dark:bg-amber-950/20 text-xs text-amber-800 dark:text-amber-300">
+          <div className="col-span-2 md:col-span-4 flex items-center gap-2 p-2.5 rounded-lg border border-warning/30 bg-warning-muted/50 text-xs text-foreground">
             <AlertCircle className="h-4 w-4 shrink-0" />
             <span>
               <strong>Medical Leave Policy:</strong> If taking more than 2 consecutive days of sick leave, an official medical certificate must be presented to the administration upon return.

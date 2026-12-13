@@ -15,11 +15,12 @@ import {
   type CountersignCounterSessionInput,
   type CreateCashCounterInput,
   type OpenCounterSessionInput,
-} from '@/lib/validation';
+} from '@/lib/validation/fees';
 import { formatPkrCompact } from '@/lib/format-money';
 import { closeCounterSession, countersignCounterSession, createCashCounter, openCounterSession } from './shift-actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { LatestOnly } from '@/components/ui/list-controls';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
@@ -33,6 +34,8 @@ export type OpenSession = {
   openingFloatPaisa: number;
   receiptCount: number;
   cashTotalPaisa: number;
+  /** The part of the cash total that is library fines taken during this shift. */
+  libraryFinePaisa: number;
   countersigned: boolean;
 };
 export type RecentSession = {
@@ -229,6 +232,7 @@ export function ShiftPanel({ counters, openSession, canManage = false }: { count
               </p>
               <p className="text-xs text-muted-foreground">
                 Started with {formatPkrCompact(openSession.openingFloatPaisa)} · {openSession.receiptCount} cash receipts, total {formatPkrCompact(openSession.cashTotalPaisa)}
+                {openSession.libraryFinePaisa > 0 && ` (library fines ${formatPkrCompact(openSession.libraryFinePaisa)})`}
               </p>
             </div>
             <CloseForm session={openSession} />
@@ -239,9 +243,24 @@ export function ShiftPanel({ counters, openSession, canManage = false }: { count
               No counter is open. Open one before taking cash.
             </p>
             {counters.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                No cash counter is set up yet. {canManage ? 'Add one under Cash counters below.' : 'Ask the Principal to add one.'}
-              </p>
+              // A dead end used to be all this said. It now names the exact place and who can use it.
+              <div className="rounded-md border border-warning/30 bg-warning-muted p-3 text-sm text-foreground" data-testid="no-counter-setup">
+                <p className="font-medium">No cash counter is set up yet, so cash cannot be taken.</p>
+                {canManage ? (
+                  <p>
+                    Add one under{' '}
+                    <a href="#cash-counters" className="font-medium underline" data-testid="go-to-cash-counters">
+                      Cash counters
+                    </a>{' '}
+                    further down this page. It only needs a name.
+                  </p>
+                ) : (
+                  <p>
+                    Only the Owner or the Principal can add one. Ask them to open Fees, then Cash counter, and fill in &ldquo;Cash
+                    counters&rdquo; at the bottom of that page for your campus. Reload this page once it is done.
+                  </p>
+                )}
+              </div>
             ) : (
               <OpenForm counters={counters} />
             )}
@@ -255,17 +274,25 @@ export function ShiftPanel({ counters, openSession, canManage = false }: { count
 export function ManagePanel({
   campuses,
   recent,
+  recentClosed = 0,
+  recentLimit = Infinity,
   counters,
 }: {
   campuses: { id: string; name: string }[];
+  /** Every open shift, then the latest closed ones. */
   recent: RecentSession[];
+  /** How many closed shifts `recent` holds, and how many the page reads at most. */
+  recentClosed?: number;
+  recentLimit?: number;
   counters: { id: string; name: string; campusName: string; thresholdPaisa: number }[];
 }) {
   return (
     <Card data-testid="manage-panel">
       <CardContent className="space-y-6 pt-6">
         <div className="space-y-2">
-          <h2 className="text-base font-semibold">Cash counters</h2>
+          <h2 id="cash-counters" className="scroll-mt-24 text-base font-semibold">
+            Cash counters
+          </h2>
           {counters.length > 0 ? (
             <ul className="divide-y rounded-md border text-sm" data-testid="counter-list">
               {counters.map((c) => (
@@ -306,6 +333,7 @@ export function ManagePanel({
               ))}
             </ul>
           )}
+          <LatestOnly shown={recentClosed} limit={recentLimit} what="closed shifts" />
         </div>
       </CardContent>
     </Card>

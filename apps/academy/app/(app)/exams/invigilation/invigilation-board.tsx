@@ -5,13 +5,14 @@ import { useRouter } from 'next/navigation';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { invigilationExclusionSchema, type InvigilationExclusionInput } from '@/lib/validation';
+import { invigilationExclusionSchema, type InvigilationExclusionInput } from '@/lib/validation/exams';
 import { blockedReasonText } from '@/lib/exams/invigilation-errors';
 import { addDuty, addExclusion, notifyRoster, removeDuty, removeExclusion, runAssignment, type AssignReport } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
+import { SelectFinder } from '@/components/ui/select-finder';
 
 export type StaffOption = { userId: string; name: string };
 
@@ -101,6 +102,7 @@ export function AddDutyForm({ slotId, staff }: { slotId: string; staff: StaffOpt
           </option>
         ))}
       </select>
+      <SelectFinder />
       <Button
         size="sm"
         variant="outline"
@@ -177,6 +179,7 @@ export function ExclusionForm({ examTermId, staff }: { examTermId: string; staff
             </option>
           ))}
         </select>
+        <SelectFinder />
       </div>
       <div className="space-y-1">
         <Label htmlFor="exDate">Unavailable on</Label>

@@ -1,14 +1,16 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { formatDatePk } from '@/lib/dates';
+import { getLang } from '@/lib/i18n/server';
+import { t } from '@/lib/i18n/messages';
+import { portalTitle } from '@/lib/portal/page-title';
 
-export const metadata = {
-  title: 'School Circulars | Parent Portal',
-};
+export const generateMetadata = portalTitle('nav.circulars');
 
 export default async function PortalCircularsPage() {
+  const lang = await getLang();
   const supabase = await supabaseServer();
 
-  const client = supabase as any;
+  const client = supabase;
 
   // Queries circular table directly - RLS enforces status = 'published' AND publish_at <= now()
   // AND matches child's enrolled class/segment
@@ -33,37 +35,32 @@ export default async function PortalCircularsPage() {
     .order('publish_at', { ascending: false });
 
   const activeCirculars = circulars || [];
-  const paths = activeCirculars.flatMap((c: any) => (c.circular_attachment ?? []).map((a: any) => a.storage_path as string));
+  const paths = activeCirculars.flatMap((c) => (c.circular_attachment ?? []).map((a) => a.storage_path));
   const { data: signed } = paths.length ? await supabase.storage.from('circulars').createSignedUrls(paths, 3600) : { data: [] };
   const urlFor = new Map<string, string>((signed ?? []).flatMap((x) => (x.path && x.signedUrl ? [[x.path, x.signedUrl] as [string, string]] : [])));
 
-  // AC 1: Automatically record circular read receipts for the viewing guardian
+  // AC 1: Automatically record circular read receipts for the viewing guardian, all of them in one call.
+  // For someone who is not a guardian the function records nothing.
   if (activeCirculars.length > 0) {
-    for (const circ of activeCirculars) {
-      try {
-        await client.rpc('mark_circular_read', { p_circular_id: circ.id });
-      } catch {
-        // Safe catch if viewing as non-guardian or unauthenticated
-      }
-    }
+    await client.rpc('mark_circulars_read', { p_circular_ids: activeCirculars.map((c) => c.id) });
   }
 
   return (
     <div className="space-y-6">
       <div className="border-b pb-4">
-        <h2 className="text-xl font-semibold tracking-tight">Circulars</h2>
+        <h2 className="text-xl font-semibold tracking-tight">{t(lang, 'circulars.title')}</h2>
         <p className="text-sm text-muted-foreground">
-          View official school notices, announcements, and attached documents for your enrolled children.
+          {t(lang, 'circulars.intro')}
         </p>
       </div>
 
       {activeCirculars.length === 0 ? (
         <div className="p-8 text-center rounded-lg border bg-card text-muted-foreground">
-          <p className="text-sm font-medium">No circulars or notices available at this time.</p>
+          <p className="text-sm font-medium">{t(lang, 'circulars.empty')}</p>
         </div>
       ) : (
         <div className="space-y-4">
-          {activeCirculars.map((circ: any) => (
+          {activeCirculars.map((circ) => (
             <div
               key={circ.id}
               className="p-5 rounded-lg border bg-card text-card-foreground shadow-sm space-y-3"
@@ -71,19 +68,23 @@ export default async function PortalCircularsPage() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 border-b pb-2">
                 <h3 className="font-semibold text-base text-foreground">{circ.title}</h3>
                 <span className="text-xs text-muted-foreground">
-                  Published: {formatDatePk(circ.publish_at)}
+                  {t(lang, 'circulars.published', { date: formatDatePk(circ.publish_at) })}
                 </span>
               </div>
 
-              {circ.body_en && (
-                <p className="text-sm text-foreground whitespace-pre-line">{circ.body_en}</p>
+              {/* Both texts are always shown; a parent reading in Urdu gets the Urdu one first. */}
+              {lang === 'ur' && circ.body_ur && (
+                <p className="text-sm text-foreground whitespace-pre-line bg-muted/30 p-3 rounded" dir="rtl" lang="ur">
+                  {circ.body_ur}
+                </p>
               )}
 
-              {circ.body_ur && (
-                <p
-                  className="text-sm text-foreground whitespace-pre-line font-arabic bg-muted/30 p-3 rounded"
-                  dir="rtl"
-                >
+              {circ.body_en && (
+                <p className="text-sm text-foreground whitespace-pre-line" dir="ltr" lang="en">{circ.body_en}</p>
+              )}
+
+              {lang !== 'ur' && circ.body_ur && (
+                <p className="text-sm text-foreground whitespace-pre-line bg-muted/30 p-3 rounded" dir="rtl" lang="ur">
                   {circ.body_ur}
                 </p>
               )}
@@ -91,10 +92,10 @@ export default async function PortalCircularsPage() {
               {circ.circular_attachment && circ.circular_attachment.length > 0 && (
                 <div className="border-t pt-2 mt-2">
                   <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-2">
-                    Attachments ({circ.circular_attachment.length})
+                    {t(lang, 'circulars.attachments', { count: String(circ.circular_attachment.length) })}
                   </span>
                   <div className="flex flex-wrap gap-2">
-                    {circ.circular_attachment.map((att: any) => (
+                    {circ.circular_attachment.map((att) => (
                       <a
                         key={att.id}
                         href={urlFor.get(att.storage_path) ?? undefined}

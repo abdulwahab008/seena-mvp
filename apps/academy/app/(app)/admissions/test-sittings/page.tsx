@@ -1,7 +1,11 @@
 import { supabaseServer } from '@/lib/supabase/server';
+import { allRows, allRowsFor } from '@/lib/supabase/all-rows';
 import { SittingForm } from './sitting-form';
 import { SittingList, type SittingRow, type EligibleApplication, type CandidateRow } from './sitting-list';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { frameCampuses } from '@/lib/frame';
+
+export const metadata = { title: 'Admission test sittings' };
 
 function one<T>(v: T | T[] | null): T | null {
   return Array.isArray(v) ? (v[0] ?? null) : v;
@@ -11,7 +15,7 @@ export default async function TestSittingsPage() {
   const supabase = await supabaseServer();
 
   const [{ data: campuses }, { data: classLevels }] = await Promise.all([
-    supabase.from('campus').select('id, name, code').eq('status', 'active').order('code'),
+    frameCampuses(),
     supabase.from('class_level').select('id, name_en, code').eq('is_active', true).order('ordinal'),
   ]);
   const activeCampus = (await pickActiveCampus(campuses));
@@ -33,20 +37,30 @@ export default async function TestSittingsPage() {
           .order('starts_at')
       : Promise.resolve({ data: [] as never[] }),
     campusId
-      ? supabase
-          .from('admission_test_candidate')
-          .select('id, sitting_id, seat_no, attendance, admission_application(id, application_no, admission_enquiry(child_name, dob))')
-          .is('cancelled_at', null)
+      ? allRows((from, to) =>
+          supabase
+            .from('admission_test_candidate')
+            .select('id, sitting_id, seat_no, attendance, admission_application(id, application_no, admission_enquiry(child_name, dob))')
+            .is('cancelled_at', null)
+            .order('id')
+            .range(from, to),
+        )
       : Promise.resolve({ data: [] as never[] }),
     campusId && sessionId
-      ? supabase
-          .from('admission_application')
-          .select('id, application_no, class_applied_id, status, admission_enquiry(child_name)')
-          .eq('campus_id', campusId)
-          .eq('session_id', sessionId)
-          .in('status', ['submitted', 'under_review'])
+      ? allRows((from, to) =>
+          supabase
+            .from('admission_application')
+            .select('id, application_no, class_applied_id, status, admission_enquiry(child_name)')
+            .eq('campus_id', campusId)
+            .eq('session_id', sessionId)
+            .in('status', ['submitted', 'under_review'])
+            .order('id')
+            .range(from, to),
+        )
       : Promise.resolve({ data: [] as never[] }),
-    campusId ? supabase.from('v_admission_merit_rank').select('sitting_id, candidate_id, pct, rnk, tie_break_basis') : Promise.resolve({ data: [] as never[] }),
+    campusId
+      ? allRows((from, to) => supabase.from('v_admission_merit_rank').select('sitting_id, candidate_id, pct, rnk, tie_break_basis').order('sitting_id').order('candidate_id').range(from, to))
+      : Promise.resolve({ data: [] as never[] }),
     campusId
       ? supabase
           .from('room')
@@ -57,15 +71,11 @@ export default async function TestSittingsPage() {
       : Promise.resolve({ data: [] as never[] }),
   ]);
 
-  const { data: scoreRows } = candidateRows?.length
-    ? await supabase
-        .from('admission_test_score')
-        .select('candidate_id, subject_code, obtained, total')
-        .in(
-          'candidate_id',
-          candidateRows.map((c) => c.id)
-        )
-    : { data: [] as never[] };
+  // Asked for a batch of candidates at a time: every candidate id in one request made an address
+  // too long for the gateway once a few hundred children had sat a test.
+  const { data: scoreRows } = await allRowsFor((candidateRows ?? []).map((c) => c.id), (ids, from, to) =>
+    supabase.from('admission_test_score').select('candidate_id, subject_code, obtained, total').in('candidate_id', ids).order('id').range(from, to),
+  );
 
   const scoresByCandidate = new Map<string, { subjectCode: string; obtained: number; total: number }[]>();
   for (const s of scoreRows ?? []) {

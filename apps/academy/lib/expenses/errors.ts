@@ -6,6 +6,8 @@
  * It lives here rather than in either actions.ts because a 'use server'
  * module may only export async functions, and both actions files need it.
  */
+import { unexpected } from '@/lib/observability/unexpected';
+
 export function expenseError(message: string): string {
   if (message.includes('VOUCHER_NOT_APPROVED')) {
     return 'This voucher has not been approved yet, so it cannot be paid.';
@@ -32,5 +34,5 @@ export function expenseError(message: string): string {
     return 'The approval trail is append-only — nothing in it can be changed or removed.';
   }
   if (message.includes('FORBIDDEN')) return 'You do not have permission to do that.';
-  return 'Could not complete that action.';
+  return unexpected(message, 'expenses/expenseError', 'Could not complete that action.');
 }

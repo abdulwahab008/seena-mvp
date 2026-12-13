@@ -14,12 +14,15 @@ import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
 import { addDonation, addDonor, addSponsorship, applySponsorships, endSponsorship } from './actions';
 import { donationSchema, donorSchema, sponsorshipSchema, type DonationInput, type DonorInput, type SponsorshipInput } from './schema';
+import { StudentGrInput } from '@/components/ui/student-gr-input';
 
 const SELECT = 'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm';
 type Option = { id: string; label: string };
 
-function Field<T extends FieldValues>({ id, label, name, register, error, options }: {
+function Field<T extends FieldValues>({ id, label, name, register, error, options, student }: {
   id: string; label: string; name: Path<T>; register: UseFormRegister<T>; error?: string; options?: Option[];
+  /** A GR number box that names the student as it is typed. */
+  student?: boolean;
 }) {
   return (
     <div className="space-y-1">
@@ -32,6 +35,8 @@ function Field<T extends FieldValues>({ id, label, name, register, error, option
             </option>
           ))}
         </select>
+      ) : student ? (
+        <StudentGrInput id={id} {...register(name)} />
       ) : (
         <Input id={id} {...register(name)} />
       )}
@@ -129,7 +134,7 @@ export function SponsorshipForm({ donors }: { donors: Option[] }) {
       <CardContent>
         <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-3" noValidate>
           <Field id="sp-donor" label="Sponsor" name="donorId" register={form.register} error={e.donorId?.message} options={[{ id: '', label: 'Choose…' }, ...donors]} />
-          <Field id="sp-gr" label="Student GR number" name="grNumber" register={form.register} error={e.grNumber?.message} />
+          <Field id="sp-gr" label="Student GR number" name="grNumber" register={form.register} error={e.grNumber?.message} student />
           <Field id="sp-monthly" label="Monthly amount (PKR)" name="monthly" register={form.register} error={e.monthly?.message} />
           <div>
             <Button type="submit" disabled={pending}>

@@ -3,8 +3,10 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
-import { clearItemSchema, initiateExitSchema, waiveItemSchema } from '@/lib/validation';
+import { clearItemSchema, initiateExitSchema, waiveItemSchema } from '@/lib/validation/staff';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type ExitState = { error: string | null; message?: string | null; exitId?: string | null };
 
@@ -13,6 +15,8 @@ function mapError(message: string): string {
     const names = message.split('CLEARANCE_OUTSTANDING:')[1]?.trim();
     return `Cannot complete the exit yet. Still outstanding: ${names ?? 'clearance items'}.`;
   }
+  if (message.includes('LIBRARY_NOT_CLEAR')) return 'This person still has library books out or library fines owing. The books are returned and the fines settled at the library first; HR can record a waiver with a reason instead.';
+  if (message.includes('STILL_TEACHING')) return 'This person is still on the published timetable or is a class teacher. Give those to someone else first, or ask the owner to complete the exit.';
   if (message.includes('NOT_ITEM_OWNER')) return 'Only the department that owns this item can mark it cleared. HR can record a waiver with a reason instead.';
   if (message.includes('WAIVER_REASON_TOO_SHORT')) return 'A waiver needs a reason of at least 10 characters.';
   if (message.includes('LAST_WORKING_DATE_NOT_REACHED')) return 'The exit cannot be completed before the last working date; access is cut when it is.';
@@ -22,7 +26,7 @@ function mapError(message: string): string {
   if (message.includes('LAST_WORKING_DATE_BEFORE_NOTICE')) return 'The last working date is before the notice date.';
   if (message.includes('FORBIDDEN')) return 'You do not have permission to do that.';
   if (message.includes('EXIT_NOT_FOUND') || message.includes('ITEM_NOT_FOUND') || message.includes('STAFF_NOT_FOUND')) return 'Record not found.';
-  return 'Something went wrong. Please try again.';
+  return unexpected(message, 'staff/exits');
 }
 
 const blank = (v: FormDataEntryValue | null) => (typeof v === 'string' && v.trim() !== '' ? v : undefined);
@@ -35,7 +39,7 @@ export async function initiateExit(_prev: ExitState, formData: FormData): Promis
     lastWorkingDate: formData.get('lastWorkingDate'),
     reason: blank(formData.get('reason')),
   });
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('initiate_staff_exit', {
     p_staff_id: p.data.staffId,
@@ -67,7 +71,7 @@ export async function clearItem(_prev: ExitState, formData: FormData): Promise<E
 
 export async function waiveItem(_prev: ExitState, formData: FormData): Promise<ExitState> {
   const p = waiveItemSchema.safeParse({ exitId: formData.get('exitId'), itemCode: formData.get('itemCode'), reason: formData.get('reason') });
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('waive_exit_item', { p_exit_id: p.data.exitId, p_item_code: p.data.itemCode, p_reason: p.data.reason });
   if (error) return { error: mapError(error.message) };
@@ -79,7 +83,8 @@ export async function completeExit(_prev: ExitState, formData: FormData): Promis
   const id = z.string().uuid().safeParse(formData.get('exitId'));
   if (!id.success) return { error: 'Invalid exit.' };
   const supabase = await supabaseServer();
-  const { error } = await supabase.rpc('complete_staff_exit', { p_exit_id: id.data });
+  // Only the owner can say "complete it and leave the teaching with them"; the database checks who is asking.
+  const { error } = await supabase.rpc('complete_staff_exit', { p_exit_id: id.data, p_leave_teaching: formData.get('leaveTeaching') === 'on' });
   if (error) return { error: mapError(error.message) };
   revalidatePath(`/staff/exits/${id.data}`);
   revalidatePath('/staff/exits');

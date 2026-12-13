@@ -1,12 +1,14 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { generateResitList, grantException, readResitSheet, recordAttempt, setPolicy } from './actions';
 import { BASIS_LABEL, POLICY_LABEL, type ResitRow, type ResitSheet } from '@/lib/exams/resit-query';
-import { RESIT_POLICIES, type ResitPolicy } from '@/lib/validation';
+import { RESIT_POLICIES, type ResitPolicy } from '@/lib/validation/exams';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
+import { Field, FieldErrorsScope, useFieldErrors } from '@/components/ui/field-errors';
 
 type Props = { examTermId: string; campusId: string };
 
@@ -22,6 +24,8 @@ export function ResitBoard({ examTermId, campusId }: Props) {
   const [satOn, setSatOn] = useState(today());
   const [reason, setReason] = useState('');
   const [policy, setPolicyValue] = useState<ResitPolicy>('capped_at_pass');
+  // Each problem with an attempt goes under its own field (audit UX-08); the database's refusals stay in the toast.
+  const fields = useFieldErrors();
 
   const load = async () => {
     const r = await readResitSheet(examTermId);
@@ -38,8 +42,13 @@ export function ResitBoard({ examTermId, campusId }: Props) {
     setBusy(true);
     const r = await fn();
     setBusy(false);
-    if (r.error) return void toast.error(r.error);
+    if (r.error) {
+      const rest = fields.take(r);
+      if (rest) toast.error(rest);
+      return;
+    }
     toast.success(r.message ?? 'Done.');
+    fields.reset();
     setTarget(null);
     setMarks('');
     setReason('');
@@ -79,30 +88,30 @@ export function ResitBoard({ examTermId, campusId }: Props) {
       )}
 
       {sheet && sheet.rows.length > 0 && (
-        <table className="w-full text-sm" data-testid="resit-table">
-          <thead className="text-left text-muted-foreground">
-            <tr>
-              <th className="py-1">Student</th>
-              <th className="py-1">Subject</th>
-              <th className="py-1">Eligibility</th>
-              <th className="py-1">Attempts</th>
-              <th className="py-1">Published</th>
-              <th className="py-1" />
-            </tr>
-          </thead>
-          <tbody>
+        <Table compact data-testid="resit-table">
+          <TableHeader>
+            <TableRow>
+              <TableHead>Student</TableHead>
+              <TableHead>Subject</TableHead>
+              <TableHead>Eligibility</TableHead>
+              <TableHead>Attempts</TableHead>
+              <TableHead>Published</TableHead>
+              <TableHead />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {sheet.rows.map((r) => (
-              <tr key={`${r.enrolment_id}-${r.exam_subject_id}`} className="border-t align-top" data-testid={`resit-${r.gr_number}-${r.subject_name}`}>
-                <td className="py-2">
+              <TableRow key={`${r.enrolment_id}-${r.exam_subject_id}`} className="[&>td]:align-top" data-testid={`resit-${r.gr_number}-${r.subject_name}`}>
+                <TableCell>
                   {r.student_name}
                   <span className="block text-xs text-muted-foreground">{r.gr_number}</span>
-                </td>
-                <td className="py-2">{r.subject_name}</td>
-                <td className="py-2" data-testid={`resit-eligibility-${r.gr_number}-${r.subject_name}`}>
+                </TableCell>
+                <TableCell>{r.subject_name}</TableCell>
+                <TableCell data-testid={`resit-eligibility-${r.gr_number}-${r.subject_name}`}>
                   {r.eligible ? 'Eligible' : 'Not eligible'} · {BASIS_LABEL[r.basis]}
                   {r.exception_reason && <span className="block text-xs text-muted-foreground">{r.exception_reason}</span>}
-                </td>
-                <td className="py-2 text-xs">
+                </TableCell>
+                <TableCell className="text-xs">
                   {r.attempts.length === 0
                     ? '—'
                     : r.attempts.map((a) => (
@@ -110,8 +119,8 @@ export function ResitBoard({ examTermId, campusId }: Props) {
                           #{a.attempt_no} {a.type} · {Number(a.obtained)} · {a.sat_on}
                         </span>
                       ))}
-                </td>
-                <td className="py-2" data-testid={`resit-published-${r.gr_number}-${r.subject_name}`}>
+                </TableCell>
+                <TableCell data-testid={`resit-published-${r.gr_number}-${r.subject_name}`}>
                   {r.published ? (
                     <>
                       {Number(r.published.published_obtained)} of {Number(r.published.max_marks)}
@@ -124,14 +133,15 @@ export function ResitBoard({ examTermId, campusId }: Props) {
                   ) : (
                     '—'
                   )}
-                </td>
-                <td className="py-2 text-right">
+                </TableCell>
+                <TableCell className="text-end">
                   {r.eligible ? (
                     <Button
                       size="sm"
                       variant="outline"
                       data-testid={`record-${r.gr_number}-${r.subject_name}`}
                       onClick={() => {
+                        fields.reset();
                         setTarget(r);
                         setMode('attempt');
                         setAttemptType('resit');
@@ -154,11 +164,11 @@ export function ResitBoard({ examTermId, campusId }: Props) {
                       </Button>
                     )
                   )}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       )}
 
       {target && mode === 'attempt' && (
@@ -166,54 +176,62 @@ export function ResitBoard({ examTermId, campusId }: Props) {
           <p className="font-medium">
             Record an attempt: {target.student_name} · {target.subject_name}
           </p>
-          <div className="flex flex-wrap items-end gap-3 text-sm">
-            <label className="space-y-1">
-              <span className="block text-muted-foreground">Type</span>
-              <select
-                className="h-9 rounded-md border bg-background px-2"
-                value={attemptType}
-                data-testid="attempt-type"
-                onChange={(e) => setAttemptType(e.target.value as 'resit' | 'improvement')}
+          <FieldErrorsScope fields={fields}>
+            <div className="flex flex-wrap items-end gap-3 text-sm">
+              <label className="space-y-1">
+                <span className="block text-muted-foreground">Type</span>
+                <Field>
+                  <select
+                    name="attemptType"
+                    className="h-9 rounded-md border bg-background px-2"
+                    value={attemptType}
+                    data-testid="attempt-type"
+                    onChange={(e) => setAttemptType(e.target.value as 'resit' | 'improvement')}
+                  >
+                    <option value="resit">Re-sit</option>
+                    <option value="improvement">Improvement</option>
+                  </select>
+                </Field>
+              </label>
+              <label className="space-y-1">
+                <span className="block text-muted-foreground">Marks obtained</span>
+                <Field>
+                  <input
+                    name="obtained"
+                    className="h-9 w-28 rounded-md border bg-background px-2"
+                    inputMode="decimal"
+                    value={marks}
+                    data-testid="attempt-marks"
+                    onChange={(e) => setMarks(e.target.value)}
+                  />
+                </Field>
+              </label>
+              <label className="space-y-1">
+                <span className="block text-muted-foreground">Sat on</span>
+                <DatePicker name="satOn" value={satOn} max={today()} data-testid="attempt-date" onChange={setSatOn} className="w-44" />
+              </label>
+              <Button
+                disabled={busy}
+                data-testid="attempt-save"
+                onClick={() =>
+                  void run(() =>
+                    recordAttempt({
+                      enrolmentId: target.enrolment_id,
+                      examSubjectId: target.exam_subject_id,
+                      attemptType,
+                      obtained: Number(marks),
+                      satOn,
+                    }),
+                  )
+                }
               >
-                <option value="resit">Re-sit</option>
-                <option value="improvement">Improvement</option>
-              </select>
-            </label>
-            <label className="space-y-1">
-              <span className="block text-muted-foreground">Marks obtained</span>
-              <input
-                className="h-9 w-28 rounded-md border bg-background px-2"
-                inputMode="decimal"
-                value={marks}
-                data-testid="attempt-marks"
-                onChange={(e) => setMarks(e.target.value)}
-              />
-            </label>
-            <label className="space-y-1">
-              <span className="block text-muted-foreground">Sat on</span>
-              <DatePicker value={satOn} max={today()} data-testid="attempt-date" onChange={setSatOn} className="w-44" />
-            </label>
-            <Button
-              disabled={busy}
-              data-testid="attempt-save"
-              onClick={() =>
-                void run(() =>
-                  recordAttempt({
-                    enrolmentId: target.enrolment_id,
-                    examSubjectId: target.exam_subject_id,
-                    attemptType,
-                    obtained: Number(marks),
-                    satOn,
-                  }),
-                )
-              }
-            >
-              Save attempt
-            </Button>
-            <Button variant="ghost" onClick={() => setTarget(null)}>
-              Cancel
-            </Button>
-          </div>
+                Save attempt
+              </Button>
+              <Button variant="ghost" onClick={() => setTarget(null)}>
+                Cancel
+              </Button>
+            </div>
+          </FieldErrorsScope>
         </section>
       )}
 

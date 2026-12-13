@@ -10,7 +10,6 @@ const karachiDate = (offsetDays: number) => {
 };
 
 test('returning books finalises the fine, sends damaged copies to repair and refuses a scan with no loan', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, owner$, tenant, campusId, mk } = await seedLibraryTenant('libreturn-e2e');
   const librarian = await mk('librarian', 'librarian');
 

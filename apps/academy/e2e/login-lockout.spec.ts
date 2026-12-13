@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -31,7 +32,7 @@ test('10 consecutive failed logins lock the account, even against the correct pa
   const { email, password } = await seedOwner();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
 
   for (let i = 0; i < 10; i++) {

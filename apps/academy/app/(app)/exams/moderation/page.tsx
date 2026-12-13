@@ -4,6 +4,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { getExamOfficeScope, one } from '@/lib/exams/office-scope';
 import { ModerationForm, ReverseForm } from './moderation-forms';
 import { formatDatePk } from '@/lib/dates';
+import { AutoSubmit } from '@/components/ui/auto-submit';
+
+export const metadata = { title: 'Moderation' };
 
 /**
  * FR-I15. Bounded, reasoned moderation of one section's theory marks, before
@@ -113,6 +116,7 @@ export default async function ModerationPage({ searchParams }: { searchParams: P
         <button type="submit" className="h-9 rounded-md border px-3">
           Show
         </button>
+        <AutoSubmit />
       </form>
 
       {!subject || !section || !ctx ? (

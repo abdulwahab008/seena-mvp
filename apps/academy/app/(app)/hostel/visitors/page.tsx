@@ -1,10 +1,13 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ActionButton, SpecForm } from '@/components/spec-form';
-import { currentRole, loose, pickCampus } from '@/lib/transport/rpc';
+import { currentRole, pickCampus } from '@/lib/transport/rpc';
 import { saveHostelSettings, signOutVisitor } from './actions';
 import { VisitorForm } from './visitor-form';
+
+export const metadata = { title: 'Hostel visitors' };
 
 export const dynamic = 'force-dynamic';
 
@@ -13,7 +16,7 @@ const clock = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour:
 
 export default async function VisitorsPage({ searchParams }: { searchParams: Promise<{ campus_id?: string }> }) {
   const sp = await searchParams;
-  const supabase = loose(await supabaseServer());
+  const supabase = await supabaseServer();
   const [campus, role] = await Promise.all([pickCampus(supabase, sp.campus_id), currentRole(supabase)]);
   if (!campus) return <p className="text-sm text-muted-foreground">No campus is assigned to you.</p>;
   const [{ data }, { data: settings }] = await Promise.all([
@@ -23,10 +26,15 @@ export default async function VisitorsPage({ searchParams }: { searchParams: Pro
   const open = (data ?? []) as Open[];
   const cfg = new Map(((settings ?? []) as { key: string; value: unknown }[]).map((s) => [s.key, s.value]));
   const photos = new Map<string, string>();
-  for (const v of open) {
-    if (!v.photo_path) continue;
-    const { data: signed } = await supabase.storage.from('hostel-visitor-photos').createSignedUrl(v.photo_path, 300);
-    if (signed?.signedUrl) photos.set(v.id, signed.signedUrl);
+  const withPhoto = open.filter((v) => v.photo_path);
+  if (withPhoto.length > 0) {
+    // One request signs every photograph on the page.
+    const { data: signed } = await supabase.storage.from('hostel-visitor-photos').createSignedUrls(withPhoto.map((v) => v.photo_path!), 300);
+    const urlByPath = new Map<string, string>(((signed ?? []) as { path: string | null; signedUrl: string | null }[]).flatMap((x) => (x.path && x.signedUrl ? [[x.path, x.signedUrl] as [string, string]] : [])));
+    for (const v of withPhoto) {
+      const url = urlByPath.get(v.photo_path!);
+      if (url) photos.set(v.id, url);
+    }
   }
 
   return (
@@ -50,45 +58,45 @@ export default async function VisitorsPage({ searchParams }: { searchParams: Pro
           <CardTitle className="text-base">Inside now ({open.length})</CardTitle>
         </CardHeader>
         <CardContent>
-          <table className="w-full text-sm" data-testid="open-visits">
-            <thead>
-              <tr className="text-left text-muted-foreground">
-                <th className="py-1">Entered</th>
-                <th>Visitor</th>
-                <th>CNIC</th>
-                <th>Visiting</th>
-                <th>Relationship</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
+          <Table data-testid="open-visits">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Entered</TableHead>
+                <TableHead>Visitor</TableHead>
+                <TableHead>CNIC</TableHead>
+                <TableHead>Visiting</TableHead>
+                <TableHead>Relationship</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {open.map((v) => (
-                <tr key={v.id} className={`border-t ${v.verified ? '' : 'bg-warning-muted'}`} data-testid="open-visit-row">
-                  <td className="py-1">{clock(v.entered_at)}</td>
-                  <td>
+                <TableRow key={v.id} className={v.verified ? undefined : 'bg-warning-muted'} data-testid="open-visit-row">
+                  <TableCell>{clock(v.entered_at)}</TableCell>
+                  <TableCell>
                     {v.visitor_name} {photos.has(v.id) && <a className="ms-1 underline" href={photos.get(v.id)} target="_blank" rel="noreferrer">photo</a>}
-                  </td>
-                  <td>{v.visitor_cnic}</td>
-                  <td>
+                  </TableCell>
+                  <TableCell>{v.visitor_cnic}</TableCell>
+                  <TableCell>
                     {v.student_name} ({v.gr_number})
-                  </td>
-                  <td>
+                  </TableCell>
+                  <TableCell>
                     {v.relationship ?? '-'} {v.verified ? <Badge variant="success">verified</Badge> : <Badge variant="warning">unverified</Badge>}
-                  </td>
-                  <td>
+                  </TableCell>
+                  <TableCell>
                     <ActionButton label="Sign out" testId={`signout-${v.visitor_name}`} action={signOutVisitor} args={[v.id]} />
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
               {open.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="py-2 text-muted-foreground">
+                <TableRow>
+                  <TableCell colSpan={6} className="py-2 text-muted-foreground">
                     Nobody is inside.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
       {['owner', 'super_admin', 'principal'].includes(role) && (

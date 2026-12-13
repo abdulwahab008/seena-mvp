@@ -98,7 +98,6 @@ const OPENING_STATUS: [string, string][] = [
 ];
 
 export function OpeningActions({ campusId, opening }: { campusId: string; opening: OpeningValues }) {
-  const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [pending, startTransition] = useTransition();
   const setStatus = (status: string) =>
@@ -106,7 +105,6 @@ export function OpeningActions({ campusId, opening }: { campusId: string; openin
       const r = await saveOpening({ ...opening, positions: String(opening.positions), campusId, openingId: opening.id, status });
       if (r.error) return void toast.error(r.error);
       toast.success(status === 'closed' ? 'Opening closed.' : status === 'on_hold' ? 'Opening put on hold.' : 'Opening reopened.');
-      router.refresh();
     });
   return (
     <div className="flex items-center gap-2">
@@ -145,7 +143,6 @@ const applicantSchema = z.object({
 });
 
 function ApplicantForm({ jobOpeningId, onDone }: { jobOpeningId: string; onDone: () => void }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const blank = { candidateName: '', phone: '', email: '', cnic: '', qualification: '', experienceYrs: '', source: '' };
   const { register, handleSubmit, formState: { errors } } = useForm<z.infer<typeof applicantSchema>>({ resolver: zodResolver(applicantSchema), defaultValues: blank });
@@ -155,7 +152,6 @@ function ApplicantForm({ jobOpeningId, onDone }: { jobOpeningId: string; onDone:
       if (r.error) return void toast.error(r.error);
       toast.success('Applicant added.');
       onDone();
-      router.refresh();
     }),
   );
   const field = (id: string, label: string, name: keyof z.infer<typeof applicantSchema>, type = 'text', placeholder?: string) => (

@@ -7,7 +7,6 @@ import { seedHrTenant, signInAs } from './support/hr-seed';
 const iso = (offsetDays: number) => new Date(Date.now() + offsetDays * 86_400_000).toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
 
 test('an exit is blocked until every department signs off, then access is revoked', async ({ page, browser, baseURL }) => {
-  test.setTimeout(180000);
   const { db, tenantId, mkUser } = await seedHrTenant('exit-e2e');
   const hr = await mkUser('hrmanager', 'hr_manager');
   const librarian = await mkUser('librarian', 'librarian');

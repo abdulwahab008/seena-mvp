@@ -20,6 +20,7 @@ drizzle/.snapshots
 .playwright-mcp/
 test-results/
 playwright-report/
+playwright-results.json
 blob-report/
 
 **/supabase/.temp/

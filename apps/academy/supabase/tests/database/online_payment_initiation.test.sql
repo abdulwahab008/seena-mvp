@@ -51,7 +51,7 @@ set local role authenticated;
 select set_config('request.jwt.claims', json_build_object('tenant_id', :'tenant_id', 'app_role', 'accountant', 'campus_ids', json_build_array(:'campus_id'))::text, true);
 select throws_ok($$ select public.upsert_payment_gateway_config('jazzcash', 'MC1', 'PAY_SECRET_JAZZCASH') $$, 'FORBIDDEN', 'an accountant cannot configure gateways');
 select set_config('request.jwt.claims', json_build_object('tenant_id', :'tenant_id', 'app_role', 'owner', 'campus_ids', json_build_array(:'campus_id'))::text, true);
-select throws_ok($$ select public.upsert_payment_gateway_config('jazzcash', 'MC1', 'my-actual-secret-value') $$, 'SECRET_REF_MUST_BE_AN_ENV_VAR_NAME', 'a secret value cannot be stored as the reference');
+select throws_ok($$ select public.upsert_payment_gateway_config('jazzcash', 'MC1', 'my-actual-secret-value') $$, 'SECRET_REF_MUST_START_WITH_PAY_SECRET', 'a secret value cannot be stored as the reference');
 reset role;
 
 set local role authenticated;

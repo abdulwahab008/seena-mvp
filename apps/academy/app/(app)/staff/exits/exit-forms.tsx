@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Modal } from '@/components/ui/modal';
+import { SelectFinder } from '@/components/ui/select-finder';
 
 const initial: ExitState = { error: null };
 
@@ -101,12 +102,18 @@ export function WaiveForm({ exitId, itemCode }: { exitId: string; itemCode: stri
   );
 }
 
-export function CompleteExitForm({ exitId }: { exitId: string }) {
+export function CompleteExitForm({ exitId, stillTeaching, canLeaveTeaching }: { exitId: string; stillTeaching: boolean; canLeaveTeaching: boolean }) {
   const [state, action, pending] = useActionState(completeExit, initial);
   useSuccess(state);
   return (
     <form action={action} className="space-y-2">
       <input type="hidden" name="exitId" value={exitId} />
+      {stillTeaching && canLeaveTeaching && (
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" name="leaveTeaching" className="mt-1" data-testid="leave-teaching" />
+          <span>Complete it anyway. Their periods and class stay in their name until the timetable is changed.</span>
+        </label>
+      )}
       <Button type="submit" disabled={pending} data-testid="complete-exit">
         Complete exit and revoke access
       </Button>
@@ -136,6 +143,7 @@ export function StartExitButton({ staff }: { staff: { id: string; name: string }
                 </option>
               ))}
             </select>
+            <SelectFinder />
           </div>
           {staffId && <InitiateExitForm key={staffId} staffId={staffId} />}
         </div>

@@ -1,7 +1,6 @@
 import { notFound } from 'next/navigation';
 import { Building2 } from 'lucide-react';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor } from '@/lib/hr/current-role';
 import { formatPkr } from '@/lib/challan/html';
 import { todayPk } from '@/lib/dates';
 import { PageHeader } from '@/components/ui/page-header';
@@ -10,6 +9,10 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { CostCenterActiveButton, CostCenterForm } from './forms';
 import { DatePicker } from '@/components/ui/date-picker';
+import { AutoSubmit } from '@/components/ui/auto-submit';
+import { frameActor } from '@/lib/frame';
+
+export const metadata = { title: 'Cost centres' };
 
 export const dynamic = 'force-dynamic';
 
@@ -20,7 +23,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 type CentreTotal = { key: string; code: string | null; name: string; income: number; expense: number; lines: { code: string; name: string; amount: number }[] };
 
 export default async function CostCentresPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string }> }) {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || !READERS.includes(actor.role)) notFound();
   const canWrite = WRITERS.includes(actor.role);
   const sp = await searchParams;
@@ -71,7 +74,7 @@ export default async function CostCentresPage({ searchParams }: { searchParams: 
                     <TableCell>
                       {c.name} {!c.is_active && <Badge variant="outline">inactive</Badge>}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">
                       {canWrite && <CostCenterActiveButton id={c.id} code={c.code} name={c.name} isActive={c.is_active} />}
                     </TableCell>
                   </TableRow>
@@ -96,6 +99,7 @@ export default async function CostCentresPage({ searchParams }: { searchParams: 
             <button type="submit" className="h-9 rounded-md border px-3">
               Show
             </button>
+            <AutoSubmit />
           </form>
           {rows.length === 0 ? (
             <p className="text-sm text-muted-foreground">No income or expenses posted in this period.</p>
@@ -104,9 +108,9 @@ export default async function CostCentresPage({ searchParams }: { searchParams: 
               <TableHeader>
                 <TableRow>
                   <TableHead>Cost centre</TableHead>
-                  <TableHead className="text-right">Income</TableHead>
-                  <TableHead className="text-right">Expenses</TableHead>
-                  <TableHead className="text-right">Surplus</TableHead>
+                  <TableHead className="text-end">Income</TableHead>
+                  <TableHead className="text-end">Expenses</TableHead>
+                  <TableHead className="text-end">Surplus</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -127,18 +131,18 @@ export default async function CostCentresPage({ searchParams }: { searchParams: 
                         </ul>
                       </details>
                     </TableCell>
-                    <TableCell className="text-right align-top">{formatPkr(r.income)}</TableCell>
-                    <TableCell className="text-right align-top">{formatPkr(r.expense)}</TableCell>
-                    <TableCell className="text-right align-top">{formatPkr(r.income - r.expense)}</TableCell>
+                    <TableCell className="text-end align-top">{formatPkr(r.income)}</TableCell>
+                    <TableCell className="text-end align-top">{formatPkr(r.expense)}</TableCell>
+                    <TableCell className="text-end align-top">{formatPkr(r.income - r.expense)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
               <TableFooter>
                 <TableRow>
                   <TableCell className="font-medium">Total</TableCell>
-                  <TableCell className="text-right font-medium">{formatPkr(rows.reduce((s, r) => s + r.income, 0))}</TableCell>
-                  <TableCell className="text-right font-medium">{formatPkr(rows.reduce((s, r) => s + r.expense, 0))}</TableCell>
-                  <TableCell className="text-right font-medium">{formatPkr(rows.reduce((s, r) => s + r.income - r.expense, 0))}</TableCell>
+                  <TableCell className="text-end font-medium">{formatPkr(rows.reduce((s, r) => s + r.income, 0))}</TableCell>
+                  <TableCell className="text-end font-medium">{formatPkr(rows.reduce((s, r) => s + r.expense, 0))}</TableCell>
+                  <TableCell className="text-end font-medium">{formatPkr(rows.reduce((s, r) => s + r.income - r.expense, 0))}</TableCell>
                 </TableRow>
               </TableFooter>
             </Table>

@@ -3,6 +3,13 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
 import { RequestQueue, type PendingRequest } from './request-queue';
+import { LatestOnly } from '@/components/ui/list-controls';
+
+export const metadata = { title: 'Bonafide requests' };
+
+// A PDF is printed from here, by a browser the server starts: allow it more than the platform's
+// default time limit (pdf-routes.mjs).
+export const maxDuration = 60;
 
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 
@@ -61,6 +68,7 @@ export default async function CertificateRequestsPage() {
             </p>
           ))}
           {(decided ?? []).length === 0 && <p className="text-muted-foreground">Nothing decided yet.</p>}
+          <LatestOnly shown={(decided ?? []).length} limit={30} what="decided requests" />
         </CardContent>
       </Card>
     </div>

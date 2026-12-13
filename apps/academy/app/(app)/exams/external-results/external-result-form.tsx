@@ -10,9 +10,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { saveExternalResult } from './actions';
 import { externalResultFormSchema, type ExternalResultInput } from './schema';
+import { StudentGrInput } from '@/components/ui/student-gr-input';
 
-const FIELDS: { name: keyof ExternalResultInput; label: string; numeric?: boolean }[] = [
-  { name: 'grNumber', label: 'GR number' },
+const FIELDS: { name: keyof ExternalResultInput; label: string; numeric?: boolean; student?: boolean }[] = [
+  { name: 'grNumber', label: 'GR number', student: true },
   { name: 'board', label: 'Board' },
   { name: 'exam', label: 'Exam' },
   { name: 'examYear', label: 'Year', numeric: true },
@@ -45,7 +46,11 @@ export function ExternalResultForm({ defaultYear }: { defaultYear: number }) {
           {FIELDS.map((f) => (
             <div key={f.name} className="space-y-1">
               <Label htmlFor={`er-${f.name}`}>{f.label}</Label>
-              <Input id={`er-${f.name}`} inputMode={f.numeric ? 'decimal' : undefined} {...register(f.name)} />
+              {f.student ? (
+                <StudentGrInput id={`er-${f.name}`} {...register(f.name)} />
+              ) : (
+                <Input id={`er-${f.name}`} inputMode={f.numeric ? 'decimal' : undefined} {...register(f.name)} />
+              )}
               {errors[f.name] && <p className="text-sm text-destructive">{errors[f.name]?.message}</p>}
             </div>
           ))}

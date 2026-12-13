@@ -1,7 +1,6 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor } from '@/lib/hr/current-role';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { formatDatePk } from '@/lib/dates';
 import { formatPkr } from '@/lib/challan/html';
@@ -10,18 +9,21 @@ import { Badge } from '@/components/ui/badge';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { AddApplicantButton, ApplicantBoard, NewOpeningButton, OpeningActions, OpeningForm } from './recruitment-forms';
+import { frameActor, frameCampuses } from '@/lib/frame';
+
+export const metadata = { title: 'Recruitment' };
 
 export const dynamic = 'force-dynamic';
 
 const RECRUITERS = ['super_admin', 'owner', 'principal', 'vice_principal', 'hr_manager'];
 
 export default async function RecruitmentPage({ searchParams }: { searchParams: Promise<{ job?: string }> }) {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || !RECRUITERS.includes(actor.role)) notFound();
   const { job } = await searchParams;
 
   const supabase = await supabaseServer();
-  const { data: campuses } = await supabase.from('campus').select('id, name').eq('status', 'active').order('code');
+  const { data: campuses } = await frameCampuses();
   const campus = await pickActiveCampus(campuses);
   if (!campus) return <EmptyState title="No campus selected" description="Choose a campus from the switcher at the top." />;
 
@@ -70,7 +72,7 @@ export default async function RecruitmentPage({ searchParams }: { searchParams: 
                 <li key={o.id}>
                   <Link
                     href={`/staff/recruitment?job=${o.id}`}
-                    className={cn('block border-l-2 px-4 py-3 text-sm', o.id === selected?.id ? 'border-l-primary bg-primary/5' : 'border-l-transparent hover:bg-muted/50')}
+                    className={cn('block border-s-2 px-4 py-3 text-sm', o.id === selected?.id ? 'border-s-primary bg-primary/5' : 'border-s-transparent hover:bg-muted/50')}
                   >
                     <span className="flex items-center justify-between gap-2">
                       <span className="truncate font-medium">{o.title}</span>

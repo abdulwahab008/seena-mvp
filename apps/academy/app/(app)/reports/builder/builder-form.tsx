@@ -3,12 +3,13 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { REPORT_FILTER_OPS, type ReportDefinitionInput } from '@/lib/validation';
+import { REPORT_FILTER_OPS, type ReportDefinitionInput } from '@/lib/validation/reports';
 import { previewReport, saveReport, type PreviewResult } from './actions';
 import { ReportGrid } from './report-grid';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Field, FieldErrorsScope, useFieldErrors } from '@/components/ui/field-errors';
 
 export type DatasetOption = { key: string; label: string; columns: { key: string; label: string; type: string }[] };
 
@@ -29,6 +30,8 @@ export function BuilderForm({ datasets }: { datasets: DatasetOption[] }) {
   const [isShared, setIsShared] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState<PreviewResult | null>(null);
+  // The report's name and dataset carry their own message (audit UX-08); a problem with the columns or filters stays under the form.
+  const fields = useFieldErrors();
 
   const dataset = datasets.find((d) => d.key === datasetKey);
   const pick = (list: string[], set: (v: string[]) => void, key: string) => set(list.includes(key) ? list.filter((k) => k !== key) : [...list, key]);
@@ -47,38 +50,75 @@ export function BuilderForm({ datasets }: { datasets: DatasetOption[] }) {
       setError(null);
       const r = await previewReport(datasetKey, definition());
       setPreview(r);
-      if (r.error) setError(r.error);
+      if (r.error) setError(fields.take(r));
     });
   const save = () =>
     startTransition(async () => {
       setError(null);
       const r = await saveReport({ name, datasetKey, definition: definition(), isShared });
-      if (r.error) setError(r.error);
+      if (r.error) setError(fields.take(r));
       else {
         toast.success('Report saved.');
         router.push(`/reports/builder/${r.id}`);
       }
     });
 
+  // One click to the report the office asks for most: every enrolled student who owes money,
+  // with the class and the balance. It fills the form and runs the preview; nothing is saved
+  // until the user saves it.
+  const balances = datasets.find((d) => d.key === 'ds_student_balance');
+  const startBalancesByClass = () => {
+    if (!balances) return;
+    const wanted = ['gr_number', 'student_name', 'class_name', 'section_name', 'balance_paisa', 'oldest_due_date'].filter((k) => balances.columns.some((c) => c.key === k));
+    const wantedFilters: FilterRow[] = [
+      { column: 'enrolment_status', op: 'eq', value: 'active' },
+      { column: 'balance_paisa', op: 'gt', value: '0' },
+    ];
+    setDatasetKey(balances.key);
+    setName((n) => n || 'Balances by class');
+    setColumns(wanted);
+    setGroupBy([]);
+    setFilters(wantedFilters);
+    startTransition(async () => {
+      setError(null);
+      const r = await previewReport(balances.key, { columns: wanted, groupBy: [], filters: wantedFilters });
+      setPreview(r);
+      if (r.error) setError(fields.take(r));
+    });
+  };
+
   const select = 'h-9 rounded-md border bg-background px-2 text-sm';
   return (
     <div className="space-y-5" data-testid="report-builder">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-1">
-          <Label htmlFor="dataset">Dataset</Label>
-          <select id="dataset" className={`${select} w-full`} value={datasetKey} onChange={(e) => onDatasetChange(e.target.value)}>
-            {datasets.map((d) => (
-              <option key={d.key} value={d.key}>
-                {d.label} ({d.columns.length} columns)
-              </option>
-            ))}
-          </select>
+      {balances && (
+        <div className="flex flex-wrap items-center gap-3 rounded-md border bg-muted/30 p-3 text-sm">
+          <span className="text-muted-foreground">Quick start:</span>
+          <Button type="button" size="sm" variant="outline" disabled={pending} onClick={startBalancesByClass} data-testid="quick-balances">
+            Who owes what, by class
+          </Button>
+          <span className="text-xs text-muted-foreground">Enrolled students with a balance due: GR number, name, class, section, balance and the oldest unpaid due date.</span>
         </div>
-        <div className="space-y-1">
-          <Label htmlFor="reportName">Report name</Label>
-          <Input id="reportName" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} />
+      )}
+      <FieldErrorsScope fields={fields}>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-1">
+            <Label htmlFor="dataset">Dataset</Label>
+            <Field>
+              <select id="dataset" name="datasetKey" className={`${select} w-full`} value={datasetKey} onChange={(e) => onDatasetChange(e.target.value)}>
+                {datasets.map((d) => (
+                  <option key={d.key} value={d.key}>
+                    {d.label} ({d.columns.length} columns)
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="reportName">Report name</Label>
+            <Input id="reportName" name="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} />
+          </div>
         </div>
-      </div>
+      </FieldErrorsScope>
 
       <fieldset className="space-y-2" data-testid="column-picker">
         <legend className="text-sm font-medium">Columns</legend>
@@ -160,7 +200,7 @@ export function BuilderForm({ datasets }: { datasets: DatasetOption[] }) {
             Showing {preview.rows.length} of {preview.totalRows} rows{preview.elapsedMs !== undefined ? ` · ${Math.round(preview.elapsedMs)} ms` : ''}
           </p>
           {preview.notice && (
-            <p role="status" className="rounded-md border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900" data-testid="preview-notice">
+            <p role="status" className="rounded-md border border-warning/30 bg-warning-muted p-2 text-sm text-foreground" data-testid="preview-notice">
               {preview.notice}
             </p>
           )}

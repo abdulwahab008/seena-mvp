@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { pkr } from '@/lib/rpc-action';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -7,6 +8,7 @@ import { toast } from 'sonner';
 import {
   StaffLoanSummaryRow,
   createStaffLoan,
+  decideStaffLoan,
   recordLoanPayoff,
   ActionState,
 } from '../actions';
@@ -26,19 +28,30 @@ import {
 } from 'lucide-react';
 import { todayPk } from '@/lib/dates';
 import { DatePicker } from '@/components/ui/date-picker';
+import { Field, FieldErrorsForm, useFieldErrors } from '@/components/ui/field-errors';
+import { SelectFinder } from '@/components/ui/select-finder';
 
 interface Props {
   initialLoans: StaffLoanSummaryRow[];
   staffList: Array<{ id: string; name: string; code: string }>;
+  /** The owner decides loans that the accountant or HR manager entered. */
+  canDecide: boolean;
 }
 
-export function LoansDesk({ initialLoans, staffList }: Props) {
+export function LoansDesk({ initialLoans, staffList, canDecide }: Props) {
   const router = useRouter();
-  const loans = initialLoans;
+  const allLoans = initialLoans;
+  // Money has only left for a loan that was approved: the totals leave out the ones still waiting
+  // and the ones the owner said no to.
+  const loans = allLoans.filter((l) => l.status !== 'pending' && l.status !== 'rejected');
+  const waitingCount = allLoans.filter((l) => l.status === 'pending').length;
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [payoffModalOpen, setPayoffModalOpen] = useState(false);
   const [selectedLoan, setSelectedLoan] = useState<StaffLoanSummaryRow | null>(null);
   const [isPending, startTransition] = useTransition();
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay in the toast.
+  const createFields = useFieldErrors();
+  const payoffFields = useFieldErrors();
 
   const totalDisbursedPaisa = loans.reduce((acc, l) => acc + Number(l.principal_paisa || 0), 0);
   const totalRepaidPaisa = loans.reduce((acc, l) => acc + Number(l.total_repaid_paisa || 0), 0);
@@ -55,10 +68,28 @@ export function LoansDesk({ initialLoans, staffList }: Props) {
     startTransition(async () => {
       const res: ActionState = await createStaffLoan({ error: null }, formData);
       if (res.error) {
-        toast.error(res.error);
+        const rest = createFields.take(res);
+        if (rest) toast.error(rest);
       } else {
-        toast.success('Loan / Advance disbursed successfully.');
+        createFields.reset();
+        toast.success(res.waiting ? 'Sent to the owner for approval. Nothing is paid out or recovered until then.' : 'Loan / Advance disbursed successfully.');
         setCreateModalOpen(false);
+        router.refresh();
+      }
+    });
+  };
+
+  // Saying no needs a reason. It is typed into the row itself rather than a browser dialog.
+  const [rejectingId, setRejectingId] = useState<string | null>(null);
+  const [rejectNote, setRejectNote] = useState('');
+  const decide = (loan: StaffLoanSummaryRow, approve: boolean) => {
+    startTransition(async () => {
+      const res = await decideStaffLoan(loan.id, approve, approve ? undefined : rejectNote);
+      if (res.error) toast.error(res.error);
+      else {
+        toast.success(approve ? 'Approved. Recovery starts with payroll.' : 'Rejected. Nothing was paid out.');
+        setRejectingId(null);
+        setRejectNote('');
         router.refresh();
       }
     });
@@ -74,7 +105,8 @@ export function LoansDesk({ initialLoans, staffList }: Props) {
     startTransition(async () => {
       const res: ActionState = await recordLoanPayoff({ error: null }, formData);
       if (res.error) {
-        toast.error(res.error);
+        const rest = payoffFields.take(res);
+        if (rest) toast.error(rest);
       } else {
         toast.success('Lump sum payment recorded.');
         setPayoffModalOpen(false);
@@ -87,54 +119,60 @@ export function LoansDesk({ initialLoans, staffList }: Props) {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-border">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
             Staff Loans & Salary Advances
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Manage principal disbursements, automated monthly payroll recovery installments, and payoffs.
+          <p className="text-sm text-muted-foreground mt-1">
+            Manage principal disbursements, automated monthly payroll recovery installments, and payoffs. A loan entered by the
+            accountant or HR manager is paid out and recovered only after the owner approves it.
           </p>
+          {waitingCount > 0 && (
+            <p className="mt-1 text-sm font-medium text-warning" data-testid="loans-waiting-count">
+              {waitingCount} waiting for the owner&apos;s approval.
+            </p>
+          )}
         </div>
         <Button onClick={() => setCreateModalOpen(true)} className="gap-2 shadow-sm">
           <Plus className="w-4 h-4" />
-          Disburse New Loan / Advance
+          {canDecide ? 'Disburse New Loan / Advance' : 'Request Loan / Advance'}
         </Button>
       </div>
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm flex items-center gap-4">
-          <div className="w-12 h-12 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold">
+        <div className="p-4 rounded-xl border border-border bg-card shadow-sm flex items-center gap-4">
+          <div className="w-12 h-12 rounded-lg bg-info-muted text-info flex items-center justify-center font-bold">
             <Wallet className="w-6 h-6" />
           </div>
           <div>
-            <div className="text-sm text-slate-500 font-medium">Total Disbursed</div>
-            <div className="text-2xl font-bold text-slate-900 dark:text-slate-100">
+            <div className="text-sm text-muted-foreground font-medium">Total Disbursed</div>
+            <div className="text-2xl font-bold text-foreground">
               {formatPkr(totalDisbursedPaisa)}
             </div>
           </div>
         </div>
 
-        <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm flex items-center gap-4">
-          <div className="w-12 h-12 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold">
+        <div className="p-4 rounded-xl border border-border bg-card shadow-sm flex items-center gap-4">
+          <div className="w-12 h-12 rounded-lg bg-success-muted text-success flex items-center justify-center font-bold">
             <ArrowDownCircle className="w-6 h-6" />
           </div>
           <div>
-            <div className="text-sm text-slate-500 font-medium">Total Recovered</div>
-            <div className="text-2xl font-bold text-slate-900 dark:text-slate-100">
+            <div className="text-sm text-muted-foreground font-medium">Total Recovered</div>
+            <div className="text-2xl font-bold text-foreground">
               {formatPkr(totalRepaidPaisa)}
             </div>
           </div>
         </div>
 
-        <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm flex items-center gap-4">
-          <div className="w-12 h-12 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center font-bold">
+        <div className="p-4 rounded-xl border border-border bg-card shadow-sm flex items-center gap-4">
+          <div className="w-12 h-12 rounded-lg bg-warning-muted text-warning flex items-center justify-center font-bold">
             <AlertCircle className="w-6 h-6" />
           </div>
           <div>
-            <div className="text-sm text-slate-500 font-medium">Outstanding Balance</div>
-            <div className="text-2xl font-bold text-amber-600 dark:text-amber-400">
+            <div className="text-sm text-muted-foreground font-medium">Outstanding Balance</div>
+            <div className="text-2xl font-bold text-warning">
               {formatPkr(totalOutstandingPaisa)}
             </div>
           </div>
@@ -142,81 +180,138 @@ export function LoansDesk({ initialLoans, staffList }: Props) {
       </div>
 
       {/* Loans Table */}
-      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-sm">
+      <div className="rounded-xl border border-border bg-card overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-800/50 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                <th className="py-3.5 px-4">Staff Member</th>
-                <th className="py-3.5 px-4">Type</th>
-                <th className="py-3.5 px-4">Principal Amount</th>
-                <th className="py-3.5 px-4">Monthly Recovery</th>
-                <th className="py-3.5 px-4">Repaid</th>
-                <th className="py-3.5 px-4">Outstanding</th>
-                <th className="py-3.5 px-4">Status</th>
-                <th className="py-3.5 px-4 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-slate-800 text-sm">
-              {loans.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="py-8 text-center text-slate-500 dark:text-slate-400">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Staff Member</TableHead>
+                <TableHead>Type</TableHead>
+                <TableHead>Principal Amount</TableHead>
+                <TableHead>Monthly Recovery</TableHead>
+                <TableHead>Repaid</TableHead>
+                <TableHead>Outstanding</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-end">Action</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="text-sm">
+              {allLoans.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={8} className="py-8 text-center text-muted-foreground">
                     No staff loans or advances recorded.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
-                loans.map((l) => (
-                  <tr key={l.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
-                    <td className="py-3.5 px-4">
+                allLoans.map((l) => (
+                  <TableRow key={l.id} data-testid={`loan-row-${l.id}`}>
+                    <TableCell>
                       <div>
-                        <div className="font-semibold text-slate-900 dark:text-slate-100">{l.staff_name}</div>
-                        <div className="text-xs font-mono text-slate-400">{l.employee_code}</div>
+                        <div className="font-semibold text-foreground">{l.staff_name}</div>
+                        <div className="text-xs font-mono text-muted-foreground">{l.employee_code}</div>
                       </div>
-                    </td>
-                    <td className="py-3.5 px-4">
+                    </TableCell>
+                    <TableCell>
                       {l.loan_type === 'salary_advance' ? (
-                        <Badge variant="default" className="bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300">
+                        <Badge variant="default" className="bg-primary-muted text-primary">
                           Advance
                         </Badge>
                       ) : (
-                        <Badge variant="outline" className="border-blue-400 text-blue-600">
+                        <Badge variant="outline" className="border-info text-info">
                           Term Loan
                         </Badge>
                       )}
-                    </td>
-                    <td className="py-3.5 px-4 font-medium text-slate-900 dark:text-slate-100">
+                    </TableCell>
+                    <TableCell className="font-medium text-foreground">
                       {formatPkr(l.principal_paisa)}
-                    </td>
-                    <td className="py-3.5 px-4 text-slate-600 dark:text-slate-300">
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
                       {formatPkr(l.installment_paisa)}
-                      <span className="text-xs text-slate-400">/mo</span>
-                    </td>
-                    <td className="py-3.5 px-4 text-emerald-600 dark:text-emerald-400 font-medium">
+                      <span className="text-xs text-muted-foreground">/mo</span>
+                    </TableCell>
+                    <TableCell className="text-success font-medium">
                       {formatPkr(l.total_repaid_paisa)}
-                    </td>
-                    <td className="py-3.5 px-4 font-bold text-slate-900 dark:text-slate-100">
+                    </TableCell>
+                    <TableCell className="font-bold text-foreground">
                       {formatPkr(l.outstanding_paisa)}
-                    </td>
-                    <td className="py-3.5 px-4">
+                    </TableCell>
+                    <TableCell>
                       {l.status === 'closed' ? (
-                        <Badge variant="outline" className="text-slate-400 border-slate-300">
+                        <Badge variant="outline" className="text-muted-foreground border-border">
                           Closed
                         </Badge>
                       ) : l.status === 'active' ? (
-                        <Badge variant="default" className="bg-emerald-600">
+                        <Badge variant="default" className="bg-success">
                           Active
                         </Badge>
+                      ) : l.status === 'pending' ? (
+                        <Badge variant="warning" data-testid={`loan-status-${l.id}`}>
+                          Waiting for the owner
+                        </Badge>
+                      ) : l.status === 'rejected' ? (
+                        <span title={l.decision_note ?? undefined}>
+                          <Badge variant="outline" className="text-muted-foreground border-border" data-testid={`loan-status-${l.id}`}>
+                            Rejected
+                          </Badge>
+                        </span>
                       ) : (
                         <Badge variant="default">{l.status}</Badge>
                       )}
-                    </td>
-                    <td className="py-3.5 px-4 text-right">
+                    </TableCell>
+                    <TableCell className="text-end">
+                      {l.status === 'pending' && canDecide && rejectingId !== l.id && (
+                        <span className="inline-flex gap-2">
+                          <Button size="sm" className="h-8 text-xs" disabled={isPending} onClick={() => decide(l, true)} data-testid={`loan-approve-${l.id}`}>
+                            Approve
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-8 text-xs"
+                            disabled={isPending}
+                            onClick={() => {
+                              setRejectingId(l.id);
+                              setRejectNote('');
+                            }}
+                            data-testid={`loan-reject-${l.id}`}
+                          >
+                            Reject
+                          </Button>
+                        </span>
+                      )}
+                      {l.status === 'pending' && canDecide && rejectingId === l.id && (
+                        <span className="inline-flex flex-wrap items-center justify-end gap-2">
+                          <Input
+                            value={rejectNote}
+                            onChange={(e) => setRejectNote(e.target.value)}
+                            placeholder="Why not?"
+                            maxLength={300}
+                            className="h-8 w-44"
+                            aria-label="Reason for rejecting"
+                            data-testid={`loan-reject-note-${l.id}`}
+                          />
+                          <Button
+                            variant="destructive"
+                            size="sm"
+                            className="h-8 text-xs"
+                            disabled={isPending || rejectNote.trim().length < 5}
+                            onClick={() => decide(l, false)}
+                            data-testid={`loan-reject-confirm-${l.id}`}
+                          >
+                            Reject
+                          </Button>
+                          <Button variant="outline" size="sm" className="h-8 text-xs" disabled={isPending} onClick={() => setRejectingId(null)}>
+                            Cancel
+                          </Button>
+                        </span>
+                      )}
                       {l.status === 'active' && l.outstanding_paisa > 0 && (
                         <Button
                           variant="outline"
                           size="sm"
                           onClick={() => {
                             setSelectedLoan(l);
+                            payoffFields.reset();
                             setPayoffModalOpen(true);
                           }}
                           className="gap-1 text-xs h-8"
@@ -225,12 +320,12 @@ export function LoansDesk({ initialLoans, staffList }: Props) {
                           Payoff
                         </Button>
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </div>
 
@@ -238,38 +333,47 @@ export function LoansDesk({ initialLoans, staffList }: Props) {
       <Modal
         open={createModalOpen}
         onClose={() => setCreateModalOpen(false)}
-        title="Disburse Staff Loan or Salary Advance"
-        description="Creates a recovery schedule that automatically deducts from monthly payroll generation."
+        title={canDecide ? 'Disburse Staff Loan or Salary Advance' : 'Request a Staff Loan or Salary Advance'}
+        description={
+          canDecide
+            ? 'Creates a recovery schedule that automatically deducts from monthly payroll generation.'
+            : 'The request goes to the owner. Nothing is paid out, posted to the accounts or deducted from salary until the owner approves it.'
+        }
       >
-        <form onSubmit={handleCreateSubmit} className="space-y-4 pt-2">
+        <FieldErrorsForm fields={createFields} onSubmit={handleCreateSubmit} className="space-y-4 pt-2">
           <div className="space-y-1.5">
             <Label htmlFor="staff_id">Staff Member *</Label>
-            <select
-              id="staff_id"
-              name="staff_id"
-              required
-              className="w-full h-10 px-3 rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm"
-            >
-              <option value="">-- Choose employee --</option>
-              {staffList.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name} ({s.code})
-                </option>
-              ))}
-            </select>
+            <Field>
+              <select
+                id="staff_id"
+                name="staff_id"
+                required
+                className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm"
+              >
+                <option value="">-- Choose employee --</option>
+                {staffList.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} ({s.code})
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <SelectFinder />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <Label htmlFor="loan_type">Facility Type</Label>
-              <select
-                id="loan_type"
-                name="loan_type"
-                className="w-full h-10 px-3 rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm"
-              >
-                <option value="loan">Staff Loan (Multi-Month)</option>
-                <option value="salary_advance">Emergency Advance</option>
-              </select>
+              <Field>
+                <select
+                  id="loan_type"
+                  name="loan_type"
+                  className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm"
+                >
+                  <option value="loan">Staff Loan (Multi-Month)</option>
+                  <option value="salary_advance">Emergency Advance</option>
+                </select>
+              </Field>
             </div>
 
             <div className="space-y-1.5">
@@ -320,7 +424,7 @@ export function LoansDesk({ initialLoans, staffList }: Props) {
             />
           </div>
 
-          <div className="flex justify-end gap-2 pt-4 border-t border-slate-200 dark:border-slate-800">
+          <div className="flex justify-end gap-2 pt-4 border-t border-border">
             <Button
               type="button"
               variant="outline"
@@ -330,10 +434,10 @@ export function LoansDesk({ initialLoans, staffList }: Props) {
               Cancel
             </Button>
             <Button type="submit" disabled={isPending}>
-              {isPending ? 'Processing...' : 'Disburse Facility'}
+              {isPending ? 'Processing...' : canDecide ? 'Disburse Facility' : 'Send for Approval'}
             </Button>
           </div>
-        </form>
+        </FieldErrorsForm>
       </Modal>
 
       {/* Lump-Sum Payoff Modal */}
@@ -343,12 +447,12 @@ export function LoansDesk({ initialLoans, staffList }: Props) {
         title="Record Early Loan Payoff"
         description={`Record manual settlement for ${selectedLoan?.staff_name || 'employee'}.`}
       >
-        <form key={`${selectedLoan?.id}-${selectedLoan?.outstanding_paisa}`} onSubmit={handlePayoffSubmit} className="space-y-4 pt-2">
+        <FieldErrorsForm fields={payoffFields} key={`${selectedLoan?.id}-${selectedLoan?.outstanding_paisa}`} onSubmit={handlePayoffSubmit} className="space-y-4 pt-2">
           {selectedLoan && (
-            <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800 text-sm space-y-1">
+            <div className="p-3 rounded-lg bg-muted text-sm space-y-1">
               <div className="flex justify-between">
-                <span className="text-slate-500">Remaining Balance:</span>
-                <span className="font-bold text-slate-900 dark:text-slate-100">
+                <span className="text-muted-foreground">Remaining Balance:</span>
+                <span className="font-bold text-foreground">
                   {formatPkr(selectedLoan.outstanding_paisa)}
                 </span>
               </div>
@@ -378,7 +482,7 @@ export function LoansDesk({ initialLoans, staffList }: Props) {
             />
           </div>
 
-          <div className="flex justify-end gap-2 pt-4 border-t border-slate-200 dark:border-slate-800">
+          <div className="flex justify-end gap-2 pt-4 border-t border-border">
             <Button
               type="button"
               variant="outline"
@@ -391,7 +495,7 @@ export function LoansDesk({ initialLoans, staffList }: Props) {
               {isPending ? 'Recording...' : 'Confirm Payment'}
             </Button>
           </div>
-        </form>
+        </FieldErrorsForm>
       </Modal>
     </div>
   );

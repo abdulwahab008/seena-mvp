@@ -1,7 +1,6 @@
 'use client';
 
 import { useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -42,7 +41,6 @@ export function SameSectionsModal({
   classLevels: { id: string; name_en: string }[];
   sections: { name: string; class_level_id: string }[];
 }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const allIds = classLevels.map((c) => c.id);
   const {
@@ -70,7 +68,6 @@ export function SameSectionsModal({
           (r.skipped ? ` ${r.skipped} already existed and were left as they were.` : ''),
       );
       onClose();
-      router.refresh();
     }),
   );
 
@@ -108,7 +105,7 @@ export function SameSectionsModal({
               name="shift"
               render={({ field }) => (
                 <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Shift">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -140,7 +137,7 @@ export function SameSectionsModal({
                 <label key={c.id} className="flex items-center gap-2 rounded px-1 py-0.5 hover:bg-muted">
                   <input type="checkbox" value={c.id} {...register('classLevelIds')} />
                   <span className="truncate">{c.name_en}</span>
-                  {has.length > 0 && <span className="ml-auto shrink-0 text-xs text-muted-foreground">has {has.join(', ')}</span>}
+                  {has.length > 0 && <span className="ms-auto shrink-0 text-xs text-muted-foreground">has {has.join(', ')}</span>}
                 </label>
               );
             })}

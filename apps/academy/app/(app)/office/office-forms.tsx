@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { addContact, addTask, completeTask } from './actions';
 import { CATEGORY_LABEL, contactSchema, taskSchema, type ContactInput, type TaskInput } from './schema';
 import { DatePicker } from '@/components/ui/date-picker';
+import { SelectFinder } from '@/components/ui/select-finder';
 
 const SELECT = 'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm';
 
@@ -42,6 +43,7 @@ export function TaskForm({ staff }: { staff: { id: string; name: string }[] }) {
             </option>
           ))}
         </select>
+        <SelectFinder />
       </div>
       <div className="space-y-1">
         <Label htmlFor="tk-due">Due</Label>

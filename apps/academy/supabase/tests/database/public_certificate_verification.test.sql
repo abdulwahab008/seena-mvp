@@ -1,6 +1,6 @@
 -- pgTAP tests for FR-T10: public certificate verification by QR.
 begin;
-select plan(33);
+select plan(36);
 
 select public.provision_tenant('test-verify-co', 'Verify Co', 'owner@verify.test');
 select id as tenant_id from public.tenant where slug = 'test-verify-co' \gset
@@ -57,7 +57,7 @@ select is((select count(*) from pg_indexes where indexname = 'uq_cert_verify_tok
 select ok(:'tok_valid' !~ '2019|0311|Ahmed', 'the token encodes nothing about the student');
 
 -- ── AC1: a valid token, unauthenticated ───────────────────────────────────
-set local role anon;
+set local role service_role;
 select is(public.verify_certificate(:'tok_valid', 'ip-1', 'ua') ->> 'headline',
           'VALID - Transfer Certificate GHS-LHR/TC/2026/00147 issued 30-Jun-2026 to A* H (GR 2019-)',
           'AC1: the page shows VALID, the certificate, its date and the masked name and GR');
@@ -69,7 +69,7 @@ reset role;
 select is(app.fn_mask_person_name('Zainab Bilal Raza'), 'Z* B* R', 'masking keeps an initial and a star for every word but the last');
 select is(app.fn_mask_person_name('Ayesha'), 'A', 'a single name keeps only its initial');
 select is(app.fn_mask_gr('2019-0311'), '2019-', 'a GR number keeps only its year prefix');
-set local role anon;
+set local role service_role;
 
 -- ── AC2: a cancelled certificate ──────────────────────────────────────────
 select is(public.verify_certificate(:'tok_cancel', 'ip-2', 'ua') ->> 'headline', 'CANCELLED on 12-Jul-2026', 'AC2: a cancelled certificate shows CANCELLED on 12-Jul-2026');
@@ -103,17 +103,34 @@ begin
 end;
 $$;
 select ok((select abs(hit - miss) < 50 from _timing), 'AC3: a valid lookup and an unknown one take the same time (well within 50ms)');
-set local role anon;
+set local role service_role;
 
 -- ── AC4: 60 a minute from one address ─────────────────────────────────────
 create temp table _burst (status int);
-grant all on _burst to anon;
+grant all on _burst to service_role;
 insert into _burst select (public.verify_certificate(:'tok_valid', 'ip-burst', 'ua') ->> 'http_status')::int from generate_series(1, 200);
 select is((select count(*) from _burst where status = 429), 140::bigint, 'AC4: of 200 requests from one address in a minute, 140 beyond the first 60 are rejected with 429');
 select is((select count(*) from _burst where status = 200), 60::bigint, 'AC4: and 60 are served');
 select is(public.verify_certificate(:'tok_valid', 'ip-someone-else', 'ua') ->> 'http_status', '200', 'AC4: a different address is unaffected');
 
--- ── anon can reach nothing but the function ───────────────────────────────
+-- ── who may call it (audit API-09) ────────────────────────────────────────
+-- Its rate limit is counted on an address passed in as an argument. Called straight from the
+-- internet, that address was whatever the caller typed. Only our own server calls it now.
+reset role;
+set local role anon;
+select throws_ok(format('select public.verify_certificate(%L, %L, %L)', :'tok_valid', 'made-up-address', 'ua'), '42501', null,
+  'API-09: a signed-out visitor cannot call the function directly, with an address of their choosing');
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', json_build_object('sub', :'owner_uid', 'tenant_id', :'tenant_id', 'app_role', 'owner', 'campus_ids', json_build_array(:'campus_id'))::text, true);
+select throws_ok(format('select public.verify_certificate(%L, %L, %L)', :'tok_valid', 'made-up-address', 'ua'), '42501', null,
+  'API-09: nor can a signed-in user');
+select set_config('request.jwt.claims', '', true);
+reset role;
+select is((select count(*) from public.certificate_verify_log where ip_hash = 'made-up-address'), 0::bigint, 'API-09: and nothing was logged for either');
+set local role anon;
+
+-- ── anon can reach nothing, the function included ─────────────────────────
 select throws_ok($$ select count(*) from public.certificate_issue $$, '42501', null, 'anon cannot read the certificate register');
 select throws_ok($$ select count(*) from public.v_certificate_public_verify $$, '42501', null, 'anon cannot read the masked view, so there is no list of tokens to enumerate');
 select throws_ok($$ select count(*) from public.certificate_verify_log $$, '42501', null, 'anon cannot read the verification log');

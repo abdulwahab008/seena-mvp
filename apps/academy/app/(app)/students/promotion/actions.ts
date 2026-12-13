@@ -1,9 +1,10 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { startRolloverSchema } from '@/lib/validation';
+import { startRolloverSchema } from '@/lib/validation/students';
 import { supabaseServer } from '@/lib/supabase/server';
 import { allRows } from '@/lib/supabase/all-rows';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type RolloverRunSummary = {
   run_id: string;
@@ -16,6 +17,8 @@ export type RolloverRunSummary = {
   retained_count: number;
   passed_out_count: number;
   held_count: number;
+  /** Pupils the run could not move because something went wrong; apart from the pupils held on purpose. */
+  failed_count: number;
   is_no_op: boolean | null;
   started_at: string | null;
   finished_at: string | null;
@@ -45,7 +48,7 @@ export async function startRollover(_prev: StartRolloverState, formData: FormDat
     fromSessionId: formData.get('fromSessionId'),
     toSessionId: formData.get('toSessionId'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', summary: null };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error), summary: null };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('start_session_rollover', {
@@ -107,6 +110,9 @@ export async function fetchRolloverDecisions(runId: string): Promise<FetchDecisi
 
 export type OverrideDecisionState = { error: string | null };
 
+const PROMOTION_BLOCKED_TEXT =
+  'A student who was detained, or whose promotion decision is still pending, cannot be promoted or passed out here. Retain or hold them, or have the Principal override the decision under Exams, Promotion.';
+
 // FR-A06: per-student override, before that decision has been processed.
 export async function overrideRolloverDecision(
   runId: string,
@@ -116,6 +122,7 @@ export async function overrideRolloverDecision(
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_rollover_decision', { p_run_id: runId, p_student_id: studentId, p_decision: decision });
   if (error) {
+    if (error.message.includes('PROMOTION_BLOCKED')) return { error: PROMOTION_BLOCKED_TEXT };
     if (error.message.includes('DECISION_ALREADY_PROCESSED')) return { error: 'This student was already processed and can no longer be changed.' };
     if (error.message.includes('RUN_ALREADY_COMPLETED')) return { error: 'This rollover has already completed.' };
     if (error.message.includes('FORBIDDEN')) return { error: 'You do not have permission to change this decision.' };
@@ -134,7 +141,7 @@ export async function overrideRolloverDecisionsBulk(
 ): Promise<OverrideDecisionState> {
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_rollover_decisions_bulk', { p_run_id: runId, p_student_ids: studentIds, p_decision: decision });
-  if (error) return { error: 'Could not update the selected decisions.' };
+  if (error) return { error: error.message.includes('PROMOTION_BLOCKED') ? PROMOTION_BLOCKED_TEXT : 'Could not update the selected decisions.' };
   return { error: null };
 }
 

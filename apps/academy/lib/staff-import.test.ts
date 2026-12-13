@@ -90,6 +90,16 @@ describe('staff import', () => {
     );
     expect(rows.map((r) => r.values?.role)).toEqual(['exam_controller', 'exam_controller', 'vice_principal', 'vice_principal', 'principal', 'admissions_officer', 'hr_manager', 'class_teacher', 'nurse']);
 
+    // The two roles added for the shop and the hostel (audit HR-15), as schools write them.
+    const added = ['Storekeeper', 'Store Keeper', 'Store In-charge', 'Shopkeeper', 'Hostel Warden', 'Warden', 'Hostel Incharge'];
+    const addedRows = validateStaffRows(
+      added.map((r, i) => [`Keeper ${i}`, 'M', `35202-60000${String(i).padStart(2, '0')}-1`, '15/03/1990', '01/04/2024', `0300-22345${String(i).padStart(2, '0')}`, r]),
+      header.index,
+      [],
+      '2026-12-05',
+    );
+    expect(addedRows.map((r) => r.values?.role)).toEqual(['storekeeper', 'storekeeper', 'storekeeper', 'storekeeper', 'hostel_warden', 'hostel_warden', 'hostel_warden']);
+
     const template = buildStaffImportTemplateCsv().trim().split('\n').slice(1).map((l) => l.split(','));
     const examples = validateStaffRows(template, header.index, [], '2026-12-05');
     expect(examples.every((r) => r.values === null && r.errors.some((e) => e.startsWith("This is the template's example CNIC")))).toBe(true);

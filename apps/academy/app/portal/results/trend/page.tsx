@@ -1,8 +1,16 @@
 import { NoChild } from '../../no-child';
-import Link from 'next/link';
+import { childHref, pickChildFromAddress } from '@/lib/portal/children';
+import { rememberedChildId } from '@/lib/portal/children-server';
+import { RememberChild } from '@/components/portal/remember-child';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { groupTrend } from '@/lib/exams/trend';
-import { SubjectTrendChart } from '@/components/subject-trend-chart';
+import { SubjectTrendChart, type TrendWords } from '@/components/subject-trend-chart';
+import { getLang } from '@/lib/i18n/server';
+import { t } from '@/lib/i18n/messages';
+import { portalTitle } from '@/lib/portal/page-title';
+
+export const generateMetadata = portalTitle('trend.title');
 
 /**
  * FR-J06. A child's subject performance across terms against the section
@@ -14,16 +22,18 @@ import { SubjectTrendChart } from '@/components/subject-trend-chart';
  * the papers were locked, so opening this on results day is an indexed read,
  * not a computation.
  */
-type SearchParams = { enrolment?: string };
+type SearchParams = { child?: string; enrolment?: string };
 
 export default async function PortalTrendPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
+  const lang = await getLang();
   const supabase = await supabaseServer();
 
   const { data: enrolments } = await supabase
     .from('enrolment')
     .select('id, student:student_id(id, name_en), class_section:section_id(name, class_level(name_en))')
-    .eq('status', 'active');
+    .eq('status', 'active')
+    .eq('is_current', true);
 
   const children = (enrolments ?? [])
     .map((e) => {
@@ -31,11 +41,11 @@ export default async function PortalTrendPage({ searchParams }: { searchParams: 
       const section = Array.isArray(e.class_section) ? e.class_section[0] : e.class_section;
       const level = section ? (Array.isArray(section.class_level) ? section.class_level[0] : section.class_level) : null;
       if (!student || !section) return null;
-      return { enrolmentId: e.id, studentName: student.name_en, sectionLabel: `${level?.name_en ?? ''} · ${section.name}` };
+      return { enrolmentId: e.id, studentId: student.id, studentName: student.name_en, sectionLabel: `${level?.name_en ?? ''} · ${section.name}` };
     })
-    .filter((c): c is { enrolmentId: string; studentName: string; sectionLabel: string } => !!c);
+    .filter((c): c is { enrolmentId: string; studentId: string; studentName: string; sectionLabel: string } => !!c);
 
-  const child = children.find((c) => c.enrolmentId === params.enrolment) ?? children[0];
+  const child = pickChildFromAddress(children, params, { studentId: (c) => c.studentId, enrolmentId: (c) => c.enrolmentId }, await rememberedChildId());
 
   const { data: rows } = child
     ? await supabase
@@ -47,14 +57,23 @@ export default async function PortalTrendPage({ searchParams }: { searchParams: 
     : { data: [] };
   const trends = groupTrend(rows ?? []);
 
+  const words: TrendWords = {
+    direction: { improving: t(lang, 'trend.improving'), slipping: t(lang, 'trend.slipping'), steady: t(lang, 'trend.steady'), single: t(lang, 'trend.single') },
+    chartLabel: (subject) => t(lang, 'trend.chartLabel', { subject }),
+    term: t(lang, 'trend.col.term'),
+    sectionAverage: t(lang, 'trend.col.sectionAvg'),
+    suppressed: (note) => t(lang, 'trend.suppressed', { note }),
+  };
+
   return (
     <div className="space-y-6">
+      <RememberChild studentId={child?.studentId} />
       <div>
-        <h2 className="text-xl font-semibold tracking-tight">Subject progress</h2>
+        <h2 className="text-xl font-semibold tracking-tight">{t(lang, 'trend.title')}</h2>
         <p className="text-sm text-muted-foreground">
-          Each subject across the terms so far, beside the section average.{' '}
+          {t(lang, 'trend.intro')}{' '}
           <Link href="/portal/results" className="underline">
-            Back to results
+            {t(lang, 'common.backToResults')}
           </Link>
         </p>
       </div>
@@ -68,12 +87,12 @@ export default async function PortalTrendPage({ searchParams }: { searchParams: 
               {children.map((c) => (
                 <Link
                   key={c.enrolmentId}
-                  href={`/portal/results/trend?enrolment=${c.enrolmentId}`}
+                  href={childHref('/portal/results/trend', c.studentId)}
                   className={`rounded-full border px-3 py-1 text-sm ${
                     c.enrolmentId === child?.enrolmentId ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'
                   }`}
                 >
-                  {c.studentName} ({c.sectionLabel})
+                  {t(lang, 'common.childWithClass', { name: c.studentName, class: c.sectionLabel })}
                 </Link>
               ))}
             </div>
@@ -81,12 +100,12 @@ export default async function PortalTrendPage({ searchParams }: { searchParams: 
 
           {trends.length === 0 ? (
             <p className="text-sm text-muted-foreground" data-testid="trend-empty">
-              No term results have been published for {child?.studentName} yet.
+              {t(lang, 'trend.empty', { name: child?.studentName ?? '' })}
             </p>
           ) : (
             <div className="space-y-8" data-testid="trend-list">
-              {trends.map((t) => (
-                <SubjectTrendChart key={t.subjectId} trend={t} />
+              {trends.map((trend) => (
+                <SubjectTrendChart key={trend.subjectId} trend={trend} ownLabel={t(lang, 'trend.own')} words={words} />
               ))}
             </div>
           )}

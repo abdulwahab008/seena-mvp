@@ -92,8 +92,7 @@ const FORBIDDEN_MESSAGE = 'Only leadership and the front office can send message
 
 async function resolveTenantAndCampus() {
   const supabase = await supabaseServer();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const client = supabase as any;
+  const client = supabase;
 
   const { data: userData } = await client.auth.getUser();
   const userId = userData?.user?.id;

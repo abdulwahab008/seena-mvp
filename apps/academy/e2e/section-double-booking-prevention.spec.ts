@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -157,14 +158,14 @@ test('an owner builds a parallel elective block, sees both members share the cel
   const { ownerEmail, password, versionId, sectionId } = await seedTenant();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(ownerEmail);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto(`/academic-setup/timetable?version=${versionId}&section=${sectionId}`);
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   // A plain, ordinary period first — proves the new toggle doesn't disturb
   // the existing non-elective flow.
@@ -279,7 +280,7 @@ test('AC3: a student picks one elective per bucket on their profile, and the cho
   const { ownerEmail, password } = await seedTenant();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(ownerEmail);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -290,7 +291,7 @@ test('AC3: a student picks one elective per bucket on their profile, and the cho
   // admitted and enrolled through the real UI, same as every other e2e
   // spec in this codebase that needs a real enrolment.
   await page.goto('/students');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Male', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('Elective Kid');
@@ -303,7 +304,6 @@ test('AC3: a student picks one elective per bucket on their profile, and the cho
   await page.getByRole('option', { name: 'Class 1 · A' }).click();
   await page.getByRole('button', { name: 'Enrol into section' }).click();
   await expect(page.getByText('Enrolled.')).toBeVisible();
-  await page.waitForLoadState('networkidle');
 
   const bucket = page.getByTestId('elective-bucket-1');
   await expect(bucket).toBeVisible();
@@ -315,7 +315,7 @@ test('AC3: a student picks one elective per bucket on their profile, and the cho
   // Reload — the saved choice is read back from the database, not just
   // held in local form state.
   await page.reload();
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByTestId('elective-bucket-1-trigger')).toContainText('Computer Science (CS)');
 
   // Switching to the other option in the same bucket updates in place —
@@ -325,6 +325,6 @@ test('AC3: a student picks one elective per bucket on their profile, and the cho
   await page.getByTestId('elective-bucket-1').getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Elective choice saved.').last()).toBeVisible();
   await page.reload();
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByTestId('elective-bucket-1-trigger')).toContainText('Biology (BIO)');
 });

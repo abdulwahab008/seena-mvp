@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -19,6 +20,8 @@ async function seedOwnerAndClassTeacherWithSection() {
   });
   if (e1) throw e1;
   const { data: campus } = await admin.from('campus').select('id').eq('tenant_id', tenantId as string).single();
+  // The register is refused on a weekly off day, so this school works all seven: the test passes whatever day it runs.
+  await admin.from('campus').update({ working_days: [1, 2, 3, 4, 5, 6, 7] }).eq('id', campus!.id);
   const { data: session } = await admin.from('academic_session').select('id').eq('tenant_id', tenantId as string).single();
   const { data: classLevel } = await admin
     .from('class_level')
@@ -95,14 +98,14 @@ test('a locked date refuses edits and shows a banner; an owner can force an earl
   const oldDate = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(ownerEmail);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/students');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Male', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('Lock Test Kid');
@@ -120,14 +123,14 @@ test('a locked date refuses edits and shows a banner; an owner can force an earl
   const teacherContext = await browser.newContext();
   const teacherPage = await teacherContext.newPage();
   await teacherPage.goto('/login');
-  await teacherPage.waitForLoadState('networkidle');
+  await pageReady(teacherPage);
   await teacherPage.getByLabel('Email').fill(teacherEmail);
   await teacherPage.getByLabel('Password').fill(password);
   await teacherPage.getByRole('button', { name: 'Sign in' }).click();
   await expect(teacherPage).toHaveURL(/\/dashboard$/);
 
   await teacherPage.goto('/attendance/register');
-  await teacherPage.waitForLoadState('networkidle');
+  await pageReady(teacherPage);
   await teacherPage.getByTestId('register-date').fill(oldDate);
   await teacherPage.getByTestId('register-load').click();
   await expect(teacherPage.getByTestId('register-locked-banner')).toBeVisible();
@@ -139,7 +142,7 @@ test('a locked date refuses edits and shows a banner; an owner can force an earl
   // AC3: an Owner can force an early lock on a date that's still open,
   // and the register immediately reflects it as locked.
   await page.goto('/attendance/register');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('register-load').click();
   await expect(page.getByTestId('register-locked-banner')).toHaveCount(0);
   await expect(page.getByTestId('register-lock-now')).toBeVisible();

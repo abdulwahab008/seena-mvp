@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant } from './support/fees-seed';
 import { signInAs } from './support/hr-seed';
 
@@ -14,7 +15,7 @@ test('the warden takes night roll call of hostel residents', async ({ page }) =>
 
   await signInAs(page, email);
   await page.goto('/hostel/roll-call');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   const row = page.getByTestId('roll-call-row').filter({ hasText: students![0]!.name_en });
   await expect(row).toContainText('IQ-101-B1');
   await row.getByLabel('Absent').check();

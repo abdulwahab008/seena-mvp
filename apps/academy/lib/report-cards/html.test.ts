@@ -111,6 +111,17 @@ describe('attendance', () => {
     const a = { ...snapshot().attendance, present_days: 167.5, pct: 93.06 };
     expect(attendanceLine(a)).toBe('167.5 of 180 days (93.1%)');
   });
+
+  it('counts over the days the register was taken, when the card carries them', () => {
+    // 180 school days, but the register was taken on 170 of them: the line and the percentage are over 170.
+    const a = { ...snapshot().attendance, marked_days: 170, present_days: 153, pct: 90 };
+    expect(attendanceLine(a)).toBe('153 of 170 days (90.0%)');
+  });
+
+  it('shows nothing when the register was never taken', () => {
+    const a = { ...snapshot().attendance, marked_days: 0, present_days: 0, pct: null };
+    expect(attendanceLine(a)).toBe('N/A');
+  });
 });
 
 describe('position', () => {

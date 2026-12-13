@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-K28: a deposit is recorded, the no-dues checklist is cleared, the refund is approved and disbursed.
 
 test('a deposit is refunded once every no-dues item is cleared', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, email, owner$, tenant, campusId, challans } = await seedFeesTenant(1, 'nodues-e2e');
   const challan = challans[0]!;
   const { error: payError } = await owner$.rpc('record_payment', { p_enrolment_id: challan.enrolment_id, p_amount_paisa: 850000, p_mode: 'cash' });
@@ -23,7 +23,7 @@ test('a deposit is refunded once every no-dues item is cleared', async ({ page }
   expect(buildError).toBeNull();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -48,7 +48,6 @@ test('a deposit is refunded once every no-dues item is cleared', async ({ page }
 });
 
 test('the owner forfeits a held deposit with a reason', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, email, owner$, challans } = await seedFeesTenant(1, 'forfeit-e2e');
   const challan = challans[0]!;
   const { error } = await owner$.rpc('build_no_dues_checklist', { p_enrolment_id: challan.enrolment_id });
@@ -57,7 +56,7 @@ test('the owner forfeits a held deposit with a reason', async ({ page }) => {
   expect(depError).toBeNull();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

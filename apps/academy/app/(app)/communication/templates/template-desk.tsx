@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
+import { Field, FieldErrorsForm, useFieldErrors } from '@/components/ui/field-errors';
 import {
   MessageTemplateRow,
   MessageTemplateVersionRow,
@@ -128,6 +129,8 @@ export function TemplateDesk({
   const [createPublishNow, setCreatePublishNow] = React.useState(true);
   const [createError, setCreateError] = React.useState<string | null>(null);
   const [isCreating, setIsCreating] = React.useState(false);
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay at the top of the form.
+  const createFields = useFieldErrors();
 
   // New Version Form State (for existing template)
   const [newVersionBodyEn, setNewVersionBodyEn] = React.useState('');
@@ -137,6 +140,7 @@ export function TemplateDesk({
   const [newVersionPublishNow, setNewVersionPublishNow] = React.useState(false);
   const [newVersionError, setNewVersionError] = React.useState<string | null>(null);
   const [isCreatingVersion, setIsCreatingVersion] = React.useState(false);
+  const versionFields = useFieldErrors();
 
   // Preview State
   const [previewLang, setPreviewLang] = React.useState<'en' | 'ur'>('en');
@@ -197,6 +201,7 @@ export function TemplateDesk({
     setNewVersionEncoding(latest?.sms_encoding || 'auto');
     setNewVersionPublishNow(false);
     setNewVersionError(null);
+    versionFields.reset();
     setIsVersionDrawerOpen(true);
   };
 
@@ -248,11 +253,11 @@ export function TemplateDesk({
   const handleCreateTemplate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!createName.trim()) {
-      setCreateError('Template name is required.');
+      setCreateError(createFields.take({ error: 'Template name is required.', fieldErrors: { name: 'Template name is required.' } }));
       return;
     }
     if (!createBodyEn.trim()) {
-      setCreateError('English body text is required.');
+      setCreateError(createFields.take({ error: 'English body text is required.', fieldErrors: { body_en: 'English body text is required.' } }));
       return;
     }
 
@@ -275,6 +280,7 @@ export function TemplateDesk({
     if (res.success) {
       if (res.error) toast.error(res.error);
       setIsCreateOpen(false);
+      createFields.reset();
       setCreateName('');
       setCreateBodyEn('');
       setCreateBodyUr('');
@@ -287,7 +293,7 @@ export function TemplateDesk({
       }
       router.refresh();
     } else {
-      setCreateError(res.error || 'Failed to create template');
+      setCreateError(createFields.take({ error: res.error || 'Failed to create template' }));
     }
   };
 
@@ -296,7 +302,7 @@ export function TemplateDesk({
     e.preventDefault();
     if (!selectedTemplate) return;
     if (!newVersionBodyEn.trim()) {
-      setNewVersionError('English body text is required.');
+      setNewVersionError(versionFields.take({ error: 'English body text is required.', fieldErrors: { body_en: 'English body text is required.' } }));
       return;
     }
 
@@ -325,7 +331,7 @@ export function TemplateDesk({
       }
       router.refresh();
     } else {
-      setNewVersionError(res.error || 'Failed to create version');
+      setNewVersionError(versionFields.take({ error: res.error || 'Failed to create version' }));
     }
   };
 
@@ -342,7 +348,7 @@ export function TemplateDesk({
       router.refresh();
       setIsVersionDrawerOpen(false);
     } else {
-      alert(`Publish rejected: ${res.error}`);
+      toast.error(`The template was not published: ${res.error}`);
     }
   };
 
@@ -370,6 +376,7 @@ export function TemplateDesk({
           <Button
             onClick={() => {
               setCreateError(null);
+              createFields.reset();
               setIsCreateOpen(true);
             }}
             className="flex items-center gap-1.5"
@@ -399,7 +406,7 @@ export function TemplateDesk({
         </div>
 
         <div className="flex items-center gap-2">
-          <select
+          <select aria-label="Audience"
             value={selectedAudience}
             onChange={(e) => setSelectedAudience(e.target.value)}
             className="text-xs border border-input bg-background rounded-md px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-ring"
@@ -412,13 +419,13 @@ export function TemplateDesk({
           </select>
 
           <div className="relative min-w-[200px]">
-            <Search className="w-4 h-4 absolute left-2.5 top-2.5 text-muted-foreground" />
-            <input
+            <Search className="w-4 h-4 absolute start-2.5 top-2.5 text-muted-foreground" />
+            <input aria-label="Search templates"
               type="text"
               placeholder="Search templates..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="text-xs pl-8 pr-3 py-1.5 border border-input rounded-md w-full bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+              className="text-xs ps-8 pe-3 py-1.5 border border-input rounded-md w-full bg-background focus:outline-none focus:ring-1 focus:ring-ring"
             />
           </div>
         </div>
@@ -441,10 +448,10 @@ export function TemplateDesk({
                   <div>
                     <h3 className="font-semibold text-base leading-snug">{t.name}</h3>
                     <div className="flex items-center gap-2 mt-1">
-                      <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 rounded">
+                      <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 bg-info-muted text-info rounded">
                         {t.category}
                       </span>
-                      <span className="text-[10px] font-medium px-2 py-0.5 bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 rounded capitalize">
+                      <span className="text-[10px] font-medium px-2 py-0.5 bg-muted text-foreground rounded capitalize">
                         {t.audience_entity}
                       </span>
                     </div>
@@ -453,8 +460,8 @@ export function TemplateDesk({
                     <span
                       className={`text-[11px] font-semibold px-2 py-0.5 rounded-full flex items-center gap-1 ${
                         latest.is_published
-                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                          : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                          ? 'bg-success-muted text-success'
+                          : 'bg-warning-muted text-foreground'
                       }`}
                     >
                       {latest.is_published ? (
@@ -484,8 +491,8 @@ export function TemplateDesk({
                           <span
                             className={
                               segEn.isUcs2
-                                ? 'text-amber-600 font-bold'
-                                : 'text-slate-600 dark:text-slate-400'
+                                ? 'text-warning font-bold'
+                                : 'text-muted-foreground'
                             }
                           >
                             {segEn.length} chars · {segEn.segments} SMS seg ({segEn.isUcs2 ? 'UCS-2' : 'GSM-7'})
@@ -499,8 +506,8 @@ export function TemplateDesk({
 
                     {/* Urdu Body Snippet (if present) */}
                     {latest.body_ur && (
-                      <div className="p-2.5 rounded bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/50 dark:border-emerald-800/40 text-xs">
-                        <div className="flex items-center justify-between text-[10px] text-emerald-700 dark:text-emerald-400 font-semibold mb-1">
+                      <div className="p-2.5 rounded bg-success-muted/50 border border-success/50 text-xs">
+                        <div className="flex items-center justify-between text-[10px] text-success font-semibold mb-1">
                           <span>اردو (NASTALIQ)</span>
                           {segUr && (
                             <span className="font-bold">
@@ -510,7 +517,7 @@ export function TemplateDesk({
                         </div>
                         <p
                           dir="rtl"
-                          className="text-[12px] leading-relaxed text-foreground/90 line-clamp-2 text-right font-serif"
+                          className="text-[12px] leading-relaxed text-foreground/90 line-clamp-2 text-end font-serif"
                         >
                           {latest.body_ur}
                         </p>
@@ -588,7 +595,7 @@ export function TemplateDesk({
         title="Create Message Template"
         description="Compose version 1 of a new reusable message template. Placeholders are validated against the entity whitelist."
       >
-        <form onSubmit={handleCreateTemplate} className="space-y-4 pt-2">
+        <FieldErrorsForm fields={createFields} onSubmit={handleCreateTemplate} className="space-y-4 pt-2">
           {createError && (
             <div className="p-3 bg-destructive/10 text-destructive text-xs rounded-md border border-destructive/20 flex items-center gap-2">
               <ShieldAlert className="w-4 h-4 shrink-0" />
@@ -599,57 +606,69 @@ export function TemplateDesk({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="text-xs font-semibold text-foreground">Template Name *</label>
-              <input
-                type="text"
-                required
-                placeholder="e.g. Student Absence Notice"
-                value={createName}
-                onChange={(e) => setCreateName(e.target.value)}
-                className="mt-1 w-full text-xs border border-input rounded-md px-3 py-2 bg-background focus:ring-1 focus:ring-ring"
-              />
+              <Field>
+                <input aria-label="Template Name"
+                  name="name"
+                  type="text"
+                  required
+                  placeholder="e.g. Student Absence Notice"
+                  value={createName}
+                  onChange={(e) => setCreateName(e.target.value)}
+                  className="mt-1 w-full text-xs border border-input rounded-md px-3 py-2 bg-background focus:ring-1 focus:ring-ring"
+                />
+              </Field>
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-foreground">Audience Entity *</label>
-              <select
-                value={createAudience}
-                onChange={(e) => setCreateAudience(e.target.value as CommRecipientType)}
-                className="mt-1 w-full text-xs border border-input rounded-md px-2.5 py-2 bg-background focus:ring-1 focus:ring-ring"
-              >
-                <option value="guardian">Parents / Guardians</option>
-                <option value="student">Students</option>
-                <option value="staff">Staff Members</option>
-                <option value="custom">Custom / Generic</option>
-              </select>
+              <label className="text-xs font-semibold text-foreground">Audience *</label>
+              <Field>
+                <select aria-label="Audience"
+                  name="audience_entity"
+                  value={createAudience}
+                  onChange={(e) => setCreateAudience(e.target.value as CommRecipientType)}
+                  className="mt-1 w-full text-xs border border-input rounded-md px-2.5 py-2 bg-background focus:ring-1 focus:ring-ring"
+                >
+                  <option value="guardian">Parents / Guardians</option>
+                  <option value="student">Students</option>
+                  <option value="staff">Staff Members</option>
+                  <option value="custom">Custom / Generic</option>
+                </select>
+              </Field>
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="text-xs font-semibold text-foreground">Category *</label>
-              <select
-                value={createCategory}
-                onChange={(e) => setCreateCategory(e.target.value)}
-                className="mt-1 w-full text-xs border border-input rounded-md px-2.5 py-2 bg-background focus:ring-1 focus:ring-ring"
-              >
-                <option value="attendance">Attendance</option>
-                <option value="fee">Fee & Billing</option>
-                <option value="academic">Academic & Exams</option>
-                <option value="general">General Notices</option>
-              </select>
+              <Field>
+                <select aria-label="Category"
+                  name="category"
+                  value={createCategory}
+                  onChange={(e) => setCreateCategory(e.target.value)}
+                  className="mt-1 w-full text-xs border border-input rounded-md px-2.5 py-2 bg-background focus:ring-1 focus:ring-ring"
+                >
+                  <option value="attendance">Attendance</option>
+                  <option value="fee">Fee & Billing</option>
+                  <option value="academic">Academic & Exams</option>
+                  <option value="general">General Notices</option>
+                </select>
+              </Field>
             </div>
 
             <div>
               <label className="text-xs font-semibold text-foreground">SMS Encoding</label>
-              <select
-                value={createEncoding}
-                onChange={(e) => setCreateEncoding(e.target.value as SmsEncoding)}
-                className="mt-1 w-full text-xs border border-input rounded-md px-2.5 py-2 bg-background focus:ring-1 focus:ring-ring"
-              >
-                <option value="auto">Auto-detect (Recommended)</option>
-                <option value="gsm7">Force GSM-7 (Roman Urdu / ASCII)</option>
-                <option value="ucs2">Force UCS-2 (Unicode / Nastaliq)</option>
-              </select>
+              <Field>
+                <select aria-label="SMS Encoding"
+                  name="sms_encoding"
+                  value={createEncoding}
+                  onChange={(e) => setCreateEncoding(e.target.value as SmsEncoding)}
+                  className="mt-1 w-full text-xs border border-input rounded-md px-2.5 py-2 bg-background focus:ring-1 focus:ring-ring"
+                >
+                  <option value="auto">Auto-detect (Recommended)</option>
+                  <option value="gsm7">Force GSM-7 (Roman Urdu / ASCII)</option>
+                  <option value="ucs2">Force UCS-2 (Unicode / Nastaliq)</option>
+                </select>
+              </Field>
             </div>
           </div>
 
@@ -682,42 +701,48 @@ export function TemplateDesk({
               <label className="text-xs font-semibold text-foreground">English Body *</label>
               <span
                 className={`text-[11px] font-mono ${
-                  createSegEn.isUcs2 ? 'text-amber-600 font-semibold' : 'text-muted-foreground'
+                  createSegEn.isUcs2 ? 'text-warning font-semibold' : 'text-muted-foreground'
                 }`}
               >
                 {createSegEn.length} chars · {createSegEn.segments} segment{createSegEn.segments === 1 ? '' : 's'} (
                 {createSegEn.isUcs2 ? 'UCS-2' : 'GSM-7'})
               </span>
             </div>
-            <textarea
-              data-testid="create-body-en"
-              required
-              rows={3}
-              placeholder="e.g. Dear Guardian, {{student_name}} was marked absent on {{attendance_date}}."
-              value={createBodyEn}
-              onChange={(e) => setCreateBodyEn(e.target.value)}
-              className="w-full text-xs font-mono border border-input rounded-md p-2.5 bg-background focus:ring-1 focus:ring-ring"
-            />
+            <Field>
+              <textarea aria-label="English Body"
+                name="body_en"
+                data-testid="create-body-en"
+                required
+                rows={3}
+                placeholder="e.g. Dear Guardian, {{student_name}} was marked absent on {{attendance_date}}."
+                value={createBodyEn}
+                onChange={(e) => setCreateBodyEn(e.target.value)}
+                className="w-full text-xs font-mono border border-input rounded-md p-2.5 bg-background focus:ring-1 focus:ring-ring"
+              />
+            </Field>
           </div>
 
           {/* Urdu Body Area */}
           <div>
             <div className="flex items-center justify-between mb-1">
               <label className="text-xs font-semibold text-foreground">Urdu Body (Nastaliq or Roman-Urdu)</label>
-              <span className="text-[11px] font-mono text-emerald-700 dark:text-emerald-400">
+              <span className="text-[11px] font-mono text-success">
                 {createSegUr.length} chars · {createSegUr.segments} segment{createSegUr.segments === 1 ? '' : 's'} (
                 {createSegUr.isUcs2 ? 'UCS-2' : 'GSM-7'})
               </span>
             </div>
-            <textarea
-              data-testid="create-body-ur"
-              rows={2}
-              dir="rtl"
-              placeholder="محترم والدین، آپ کے بچے {{student_name}} ..."
-              value={createBodyUr}
-              onChange={(e) => setCreateBodyUr(e.target.value)}
-              className="w-full text-xs font-serif text-right border border-input rounded-md p-2.5 bg-background focus:ring-1 focus:ring-ring"
-            />
+            <Field>
+              <textarea aria-label="Urdu Body (Nastaliq or Roman-Urdu)"
+                name="body_ur"
+                data-testid="create-body-ur"
+                rows={2}
+                dir="rtl"
+                placeholder="محترم والدین، آپ کے بچے {{student_name}} ..."
+                value={createBodyUr}
+                onChange={(e) => setCreateBodyUr(e.target.value)}
+                className="w-full text-xs font-serif text-end border border-input rounded-md p-2.5 bg-background focus:ring-1 focus:ring-ring"
+              />
+            </Field>
           </div>
 
           <div className="flex items-center gap-2 pt-1">
@@ -741,7 +766,7 @@ export function TemplateDesk({
               {isCreating ? 'Saving...' : createPublishNow ? 'Save & Publish' : 'Save Draft Version'}
             </Button>
           </div>
-        </form>
+        </FieldErrorsForm>
       </Modal>
 
       {/* VERSION MANAGEMENT & COMPOSER DRAWER */}
@@ -752,7 +777,7 @@ export function TemplateDesk({
           title={`Versions: ${selectedTemplate.name}`}
           description={`Audience: ${selectedTemplate.audience_entity} · Category: ${selectedTemplate.category}`}
         >
-          <div className="space-y-5 pt-1 max-h-[75vh] overflow-y-auto pr-1">
+          <div className="space-y-5 pt-1 max-h-[75vh] overflow-y-auto pe-1">
             {/* Existing Versions History */}
             <div>
               <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
@@ -768,11 +793,11 @@ export function TemplateDesk({
                       <div className="flex items-center gap-2">
                         <span className="font-bold text-xs">Version {v.version_no}</span>
                         {v.is_published ? (
-                          <span className="text-[10px] bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-semibold px-2 py-0.5 rounded-full flex items-center gap-1">
+                          <span className="text-[10px] bg-success-muted text-success font-semibold px-2 py-0.5 rounded-full flex items-center gap-1">
                             <CheckCircle2 className="w-2.5 h-2.5" /> Published
                           </span>
                         ) : (
-                          <span className="text-[10px] bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 font-semibold px-2 py-0.5 rounded-full flex items-center gap-1">
+                          <span className="text-[10px] bg-warning-muted text-foreground font-semibold px-2 py-0.5 rounded-full flex items-center gap-1">
                             <AlertTriangle className="w-2.5 h-2.5" /> Draft
                           </span>
                         )}
@@ -787,14 +812,14 @@ export function TemplateDesk({
                           onClick={() => openPreview(selectedTemplate, v)}
                           className="h-6 text-[11px] px-2"
                         >
-                          <Eye className="w-3 h-3 mr-1" /> Test
+                          <Eye className="w-3 h-3 me-1" /> Test
                         </Button>
                         {!v.is_published && (
                           <Button
                             size="sm"
                             variant="default"
                             onClick={() => handlePublish(v.id)}
-                            className="h-6 text-[11px] px-2 bg-emerald-600 hover:bg-emerald-700 text-white"
+                            className="h-6 text-[11px] px-2 bg-success hover:bg-success/90 text-success-foreground"
                           >
                             Publish
                           </Button>
@@ -807,7 +832,7 @@ export function TemplateDesk({
                     {v.body_ur && (
                       <p
                         dir="rtl"
-                        className="text-xs font-serif text-right text-muted-foreground bg-emerald-50/30 dark:bg-emerald-950/20 p-2 rounded"
+                        className="text-xs font-serif text-end text-muted-foreground bg-success-muted/30 p-2 rounded"
                       >
                         {v.body_ur}
                       </p>
@@ -830,19 +855,22 @@ export function TemplateDesk({
                 </div>
               )}
 
-              <form onSubmit={handleCreateVersion} className="space-y-3">
+              <FieldErrorsForm fields={versionFields} onSubmit={handleCreateVersion} className="space-y-3">
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="text-xs font-semibold">Change Summary</label>
                     <span className="text-[10px] text-muted-foreground">Audit reason for this revision</span>
                   </div>
-                  <input
-                    type="text"
-                    placeholder="e.g. Updated fee deadline phrasing & added school phone"
-                    value={newVersionSummary}
-                    onChange={(e) => setNewVersionSummary(e.target.value)}
-                    className="w-full text-xs border border-input rounded-md px-3 py-1.5 bg-background"
-                  />
+                  <Field>
+                    <input aria-label="Change Summary"
+                      name="change_summary"
+                      type="text"
+                      placeholder="e.g. Updated fee deadline phrasing & added school phone"
+                      value={newVersionSummary}
+                      onChange={(e) => setNewVersionSummary(e.target.value)}
+                      className="w-full text-xs border border-input rounded-md px-3 py-1.5 bg-background"
+                    />
+                  </Field>
                 </div>
 
                 {/* Placeholder pills */}
@@ -869,31 +897,37 @@ export function TemplateDesk({
                       {versionSegEn.length} chars · {versionSegEn.segments} seg ({versionSegEn.isUcs2 ? 'UCS-2' : 'GSM-7'})
                     </span>
                   </div>
-                  <textarea
-                    data-testid="v2-body-en"
-                    required
-                    rows={3}
-                    value={newVersionBodyEn}
-                    onChange={(e) => setNewVersionBodyEn(e.target.value)}
-                    className="w-full text-xs font-mono border border-input rounded-md p-2 bg-background"
-                  />
+                  <Field>
+                    <textarea aria-label="English Body"
+                      name="body_en"
+                      data-testid="v2-body-en"
+                      required
+                      rows={3}
+                      value={newVersionBodyEn}
+                      onChange={(e) => setNewVersionBodyEn(e.target.value)}
+                      className="w-full text-xs font-mono border border-input rounded-md p-2 bg-background"
+                    />
+                  </Field>
                 </div>
 
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="text-xs font-semibold">Urdu Body</label>
-                    <span className="text-[10px] font-mono text-emerald-700 dark:text-emerald-400">
+                    <span className="text-[10px] font-mono text-success">
                       {versionSegUr.length} chars · {versionSegUr.segments} seg
                     </span>
                   </div>
-                  <textarea
-                    data-testid="v2-body-ur"
-                    rows={2}
-                    dir="rtl"
-                    value={newVersionBodyUr}
-                    onChange={(e) => setNewVersionBodyUr(e.target.value)}
-                    className="w-full text-xs font-serif text-right border border-input rounded-md p-2 bg-background"
-                  />
+                  <Field>
+                    <textarea aria-label="Urdu Body"
+                      name="body_ur"
+                      data-testid="v2-body-ur"
+                      rows={2}
+                      dir="rtl"
+                      value={newVersionBodyUr}
+                      onChange={(e) => setNewVersionBodyUr(e.target.value)}
+                      className="w-full text-xs font-serif text-end border border-input rounded-md p-2 bg-background"
+                    />
+                  </Field>
                 </div>
 
                 <div className="flex items-center gap-2">
@@ -921,7 +955,7 @@ export function TemplateDesk({
                       : 'Create Draft Version'}
                   </Button>
                 </div>
-              </form>
+              </FieldErrorsForm>
             </div>
           </div>
         </Modal>
@@ -935,10 +969,10 @@ export function TemplateDesk({
           title={`Test Render: ${selectedTemplate.name} (v${previewVersion.version_no})`}
           description="Verify placeholder substitution and strict null enforcement before dispatch."
         >
-          <div className="space-y-4 pt-1 max-h-[75vh] overflow-y-auto pr-1">
+          <div className="space-y-4 pt-1 max-h-[75vh] overflow-y-auto pe-1">
             {previewError && (
-              <div className="p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs rounded-md flex items-start gap-2">
-                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
+              <div className="p-3 bg-warning-muted border border-warning/30 text-foreground text-xs rounded-md flex items-start gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-warning" />
                 <div>
                   <strong className="font-semibold">AC 3 Enforced: </strong>
                   {previewError}
@@ -985,7 +1019,7 @@ export function TemplateDesk({
                     <span className="text-[11px] font-mono w-32 shrink-0 truncate text-foreground font-semibold">
                       {`{{${p.token}}}`}
                     </span>
-                    <input
+                    <input aria-label="Test values for the template variables"
                       type="text"
                       placeholder={`Empty / null (${p.sample_value})`}
                       value={previewContext[p.token] || ''}
@@ -1018,9 +1052,9 @@ export function TemplateDesk({
                 dir={previewLang === 'ur' ? 'rtl' : 'ltr'}
                 className={`p-3 rounded-md border min-h-[70px] text-xs leading-relaxed ${
                   renderedPreview
-                    ? 'bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-850 text-foreground'
+                    ? 'bg-success-muted/50 border-success/30 text-foreground'
                     : 'bg-muted/40 border-dashed border-border text-muted-foreground flex items-center justify-center'
-                } ${previewLang === 'ur' ? 'font-serif text-right text-[13px]' : 'font-mono'}`}
+                } ${previewLang === 'ur' ? 'font-serif text-end text-[13px]' : 'font-mono'}`}
               >
                 {isRendering ? (
                   <span className="text-muted-foreground">Rendering preview...</span>

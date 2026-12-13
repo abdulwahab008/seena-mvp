@@ -1,12 +1,14 @@
 import { humanize } from '@/lib/utils';
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SpecForm } from '@/components/spec-form';
-import { currentRole, HOSTEL_STAFF, loose } from '@/lib/transport/rpc';
+import { currentRole, HOSTEL_STAFF} from '@/lib/transport/rpc';
 import { addRoom, updateRoom } from '../../actions';
+
+export const metadata = { title: 'Hostel block' };
 
 export const dynamic = 'force-dynamic';
 
@@ -15,7 +17,7 @@ type Bed = { room_id: string; bed_no: number; bed_code: string; status: string }
 
 export default async function BlockPage({ params }: { params: Promise<{ blockId: string }> }) {
   const { blockId } = await params;
-  const supabase = loose(await supabaseServer());
+  const supabase = await supabaseServer();
   const role = await currentRole(supabase);
   const { data: block } = await supabase.from('hostel_block').select('id, code, name, gender').eq('id', blockId).maybeSingle();
   if (!block) notFound();

@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { AuthShell } from '@/components/auth-shell';
 import { RegistrationForm } from './registration-form';
 
-export const metadata = { title: 'Register your school · Classora' };
+export const metadata = { title: 'Register your school' };
 
 export default function RegisterSchoolPage() {
   return (

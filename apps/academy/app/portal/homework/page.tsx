@@ -1,11 +1,20 @@
 import { NoChild } from '../no-child';
-import Link from 'next/link';
+import { childHref, pickChildFromAddress } from '@/lib/portal/children';
+import { rememberedChildId } from '@/lib/portal/children-server';
+import { RememberChild } from '@/components/portal/remember-child';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { HomeworkRealtimeRefresher } from './homework-realtime-refresher';
 import { SubmissionRealtimeRefresher } from './submission-realtime-refresher';
+import { getLang } from '@/lib/i18n/server';
+import { t, tCode } from '@/lib/i18n/messages';
+import { portalTitle } from '@/lib/portal/page-title';
 
-export default async function PortalHomeworkPage({ searchParams }: { searchParams: Promise<{ section?: string }> }) {
-  const { section: sectionParam } = await searchParams;
+export const generateMetadata = portalTitle('nav.homework');
+
+export default async function PortalHomeworkPage({ searchParams }: { searchParams: Promise<{ section?: string; child?: string }> }) {
+  const { section: sectionParam, child: childParam } = await searchParams;
+  const lang = await getLang();
   const supabase = await supabaseServer();
 
   // AC: a parent with multiple children gets a child selector. RLS
@@ -14,7 +23,8 @@ export default async function PortalHomeworkPage({ searchParams }: { searchParam
   const { data: enrolments } = await supabase
     .from('enrolment')
     .select('id, section_id, student:student_id(id, name_en), class_section:section_id(name, class_level(name_en))')
-    .eq('status', 'active');
+    .eq('status', 'active')
+    .eq('is_current', true);
 
   type Child = { enrolmentId: string; studentId: string; studentName: string; sectionId: string; sectionLabel: string };
   const children: Child[] = (enrolments ?? [])
@@ -33,8 +43,15 @@ export default async function PortalHomeworkPage({ searchParams }: { searchParam
     })
     .filter((c): c is Child => !!c);
 
-  const selectedSectionId = sectionParam ?? children[0]?.sectionId;
-  const selectedChild = children.find((c) => c.sectionId === selectedSectionId) ?? children[0];
+  // The child the address names, else the one chosen last on any portal page, else the first.
+  // Links name the student; an older link that named only the section still opens a child of it.
+  const selectedChild = pickChildFromAddress(
+    children,
+    { child: childParam, section: sectionParam },
+    { studentId: (c) => c.studentId, sectionId: (c) => c.sectionId },
+    await rememberedChildId(),
+  );
+  const selectedSectionId = selectedChild?.sectionId;
 
   const { data: feedRows } = selectedSectionId
     ? await supabase
@@ -58,9 +75,10 @@ export default async function PortalHomeworkPage({ searchParams }: { searchParam
 
   return (
     <div className="space-y-6">
+      <RememberChild studentId={selectedChild?.studentId} />
       <div>
-        <h2 className="text-xl font-semibold tracking-tight">Homework</h2>
-        <p className="text-sm text-muted-foreground">Pending assignments for your child, due date first.</p>
+        <h2 className="text-xl font-semibold tracking-tight">{t(lang, 'hw.title')}</h2>
+        <p className="text-sm text-muted-foreground">{t(lang, 'hw.intro')}</p>
       </div>
 
       {children.length === 0 ? (
@@ -72,13 +90,13 @@ export default async function PortalHomeworkPage({ searchParams }: { searchParam
               {children.map((c) => (
                 <Link
                   key={c.studentId}
-                  href={`/portal/homework?section=${c.sectionId}`}
+                  href={childHref('/portal/homework', c.studentId)}
                   data-testid={`homework-child-${c.studentName}`}
                   className={`rounded-full border px-3 py-1 text-sm ${
-                    c.sectionId === selectedSectionId ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'
+                    c.studentId === selectedChild?.studentId ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'
                   }`}
                 >
-                  {c.studentName} ({c.sectionLabel})
+                  {t(lang, 'common.childWithClass', { name: c.studentName, class: c.sectionLabel })}
                 </Link>
               ))}
             </div>
@@ -89,27 +107,27 @@ export default async function PortalHomeworkPage({ searchParams }: { searchParam
 
           {overdue.length > 0 && (
             <div className="space-y-2">
-              <h3 className="text-sm font-semibold text-destructive">Overdue</h3>
+              <h3 className="text-sm font-semibold text-destructive">{t(lang, 'hw.overdue')}</h3>
               {overdue.map((h) => (
                 <div key={h.id} className="rounded-lg border border-destructive p-3" data-testid={`homework-feed-${h.title}`}>
                   <p className="font-medium">
                     {h.title} <span className="text-muted-foreground">({h.subject_name_en})</span>
                   </p>
-                  <p className="text-sm text-muted-foreground">Due {h.due_date}</p>
+                  <p className="text-sm text-muted-foreground">{t(lang, 'hw.due', { date: h.due_date ?? '' })}</p>
                   {submissionFor(h.id) && (
-                    <span className="ml-2 rounded bg-muted px-2 py-0.5 text-xs capitalize" data-testid={`feed-status-${h.title}`}>
-                      {submissionFor(h.id)?.feedback_code ? submissionFor(h.id)?.feedback_code?.replace('_', ' ') : submissionFor(h.id)?.status}
+                    <span className="ms-2 rounded bg-muted px-2 py-0.5 text-xs capitalize" data-testid={`feed-status-${h.title}`}>
+                      {submissionFor(h.id)?.feedback_code ? tCode(lang, 'hw.feedback', submissionFor(h.id)?.feedback_code) : tCode(lang, 'hw.status', submissionFor(h.id)?.status)}
                     </span>
                   )}
                   {selectedChild && (
                     <Link href={`/portal/homework/submit?homework=${h.id}&enrolment=${selectedChild.enrolmentId}`} className="mt-1 inline-block text-sm underline" data-testid={`homework-submit-${h.title}`}>
-                      Submit work
+                      {t(lang, 'hw.submitWork')}
                     </Link>
                   )}
                   {attachmentsFor(h.id).length > 0 && (
                     <p className="mt-1 text-sm" data-testid="homework-feed-attachments">
                       {attachmentsFor(h.id).map((a) => (
-                        <a key={a.id} href={`/api/homework-attachments/${a.id}`} className="mr-3 underline" target="_blank" rel="noreferrer">
+                        <a key={a.id} href={`/api/homework-attachments/${a.id}`} className="me-3 underline" target="_blank" rel="noreferrer">
                           {a.original_filename}
                         </a>
                       ))}
@@ -121,31 +139,31 @@ export default async function PortalHomeworkPage({ searchParams }: { searchParam
           )}
 
           <div className="space-y-2">
-            <h3 className="text-sm font-semibold">Pending</h3>
+            <h3 className="text-sm font-semibold">{t(lang, 'hw.pending')}</h3>
             {pending.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Nothing pending.</p>
+              <p className="text-sm text-muted-foreground">{t(lang, 'hw.nonePending')}</p>
             ) : (
               pending.map((h) => (
                 <div key={h.id} className="rounded-lg border p-3" data-testid={`homework-feed-${h.title}`}>
                   <p className="font-medium">
                     {h.title} <span className="text-muted-foreground">({h.subject_name_en})</span>
                   </p>
-                  <p className="text-sm text-muted-foreground">Due {h.due_date}</p>
+                  <p className="text-sm text-muted-foreground">{t(lang, 'hw.due', { date: h.due_date ?? '' })}</p>
                   {h.description && <p className="mt-1 text-sm">{h.description}</p>}
                   {submissionFor(h.id) && (
-                    <span className="ml-2 rounded bg-muted px-2 py-0.5 text-xs capitalize" data-testid={`feed-status-${h.title}`}>
-                      {submissionFor(h.id)?.feedback_code ? submissionFor(h.id)?.feedback_code?.replace('_', ' ') : submissionFor(h.id)?.status}
+                    <span className="ms-2 rounded bg-muted px-2 py-0.5 text-xs capitalize" data-testid={`feed-status-${h.title}`}>
+                      {submissionFor(h.id)?.feedback_code ? tCode(lang, 'hw.feedback', submissionFor(h.id)?.feedback_code) : tCode(lang, 'hw.status', submissionFor(h.id)?.status)}
                     </span>
                   )}
                   {selectedChild && (
                     <Link href={`/portal/homework/submit?homework=${h.id}&enrolment=${selectedChild.enrolmentId}`} className="mt-1 inline-block text-sm underline" data-testid={`homework-submit-${h.title}`}>
-                      Submit work
+                      {t(lang, 'hw.submitWork')}
                     </Link>
                   )}
                   {attachmentsFor(h.id).length > 0 && (
                     <p className="mt-1 text-sm" data-testid="homework-feed-attachments">
                       {attachmentsFor(h.id).map((a) => (
-                        <a key={a.id} href={`/api/homework-attachments/${a.id}`} className="mr-3 underline" target="_blank" rel="noreferrer">
+                        <a key={a.id} href={`/api/homework-attachments/${a.id}`} className="me-3 underline" target="_blank" rel="noreferrer">
                           {a.original_filename}
                         </a>
                       ))}

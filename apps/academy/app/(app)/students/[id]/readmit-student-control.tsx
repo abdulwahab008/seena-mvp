@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { readmitStudent } from '../actions';
 import { Button } from '@/components/ui/button';
@@ -24,7 +23,6 @@ export function ReadmitStudentControl({
   flagged: boolean;
   defaultSectionId: string;
 }) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -47,7 +45,6 @@ export function ReadmitStudentControl({
                 else {
                   toast.success(`${studentName} has been readmitted.`);
                   setOpen(false);
-                  router.refresh();
                 }
               });
             }}

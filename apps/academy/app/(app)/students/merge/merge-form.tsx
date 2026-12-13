@@ -7,9 +7,9 @@ import { z } from 'zod';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { mergeStudents, previewMerge } from './actions';
+import { StudentGrInput } from '@/components/ui/student-gr-input';
 
 const schema = z.object({ keepGr: z.string().trim().min(1, 'Enter the GR number to keep'), removeGr: z.string().trim().min(1, 'Enter the duplicate GR number') });
 type Preview = { keep: string; remove: string; moves: { table: string; rows: number }[] };
@@ -42,15 +42,16 @@ export function MergeForm({ initialKeep, initialRemove }: { initialKeep: string;
         <form onSubmit={onPreview} className="grid gap-3 sm:grid-cols-3" noValidate>
           <div className="space-y-1">
             <Label htmlFor="mg-keep">GR number to keep</Label>
-            <Input id="mg-keep" {...register('keepGr', { onChange: () => setPreview(null) })} />
+            <StudentGrInput id="mg-keep" {...register('keepGr', { onChange: () => setPreview(null) })} />
             {errors.keepGr && <p className="text-sm text-destructive">{errors.keepGr.message}</p>}
           </div>
           <div className="space-y-1">
             <Label htmlFor="mg-remove">Duplicate GR number</Label>
-            <Input id="mg-remove" {...register('removeGr', { onChange: () => setPreview(null) })} />
+            <StudentGrInput id="mg-remove" {...register('removeGr', { onChange: () => setPreview(null) })} />
             {errors.removeGr && <p className="text-sm text-destructive">{errors.removeGr.message}</p>}
           </div>
-          <div className="flex items-end">
+          {/* pb-5: the line under each GR box (whose number it is) sits below the row of boxes. */}
+          <div className="flex items-end pb-5">
             <Button type="submit" variant="outline" disabled={pending}>
               Preview
             </Button>

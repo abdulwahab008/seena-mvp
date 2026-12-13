@@ -92,7 +92,9 @@ select set_config('request.jwt.claims', json_build_object('sub', :'uid1', 'tenan
 select is((select balance_paisa from public.v_portal_dues), 300000::bigint, 'AC: 2,000 paid against 5,000 leaves a balance of 3,000');
 select is((select status::text from public.v_portal_dues), 'part_paid', 'and the status is part_paid');
 select is((select gateways from public.v_portal_dues), array['jazzcash'], 'a configured gateway is listed so the Pay button appears');
-select is((public.create_payment_intent(:'ch1'::uuid, 'jazzcash') ->> 'amount_paisa')::bigint, 300000::bigint, 'AC: the Pay action is for the balance only');
+-- Audit FIN-08: the late fee the parent is shown is now charged, so the Pay action asks for the
+-- balance and the late fee together (it used to ask for the balance and the fee was never collected).
+select is((public.create_payment_intent(:'ch1'::uuid, 'jazzcash') ->> 'amount_paisa')::bigint, 310000::bigint, 'AC: the Pay action is for what is still owed only: the balance and its late fee');
 reset role;
 
 insert into public.payment_intent (tenant_id, campus_id, enrolment_id, challan_id, gateway, gateway_ref, amount_paisa, expires_at, status)
@@ -106,7 +108,9 @@ reset role;
 
 set local role authenticated;
 select set_config('request.jwt.claims', json_build_object('tenant_id', :'tenant_id', 'app_role', 'accountant', 'campus_ids', json_build_array(:'campus_id'))::text, true);
-select public.record_payment(:'e1'::uuid, 300000::bigint, 'cash'::public.fee_payment_mode, 'n04-rest');
+-- Audit FIN-08: paying the balance alone used to mark the challan paid and drop the late fee.
+-- The late fee is owed too, so "fully paid" is the balance plus the fee.
+select public.record_payment(:'e1'::uuid, 310000::bigint, 'cash'::public.fee_payment_mode, 'n04-rest');
 select set_config('request.jwt.claims', json_build_object('sub', :'uid1', 'tenant_id', :'tenant_id', 'app_role', 'parent')::text, true);
 select is((select balance_paisa + late_fee_paisa from public.v_portal_dues), 0::bigint, 'a fully paid challan owes nothing, late fee included');
 select is((select under_reconciliation from public.v_portal_dues), false, 'and is never "under reconciliation"');

@@ -7,7 +7,7 @@ import type {
   MarkComponentCode,
   MarkSource,
   MarkStatus,
-} from '@/lib/validation';
+} from '@/lib/validation/exams';
 
 /**
  * FR-I12. The shape fn_mark_entry_sheet() returns: FR-I02's readiness answer
@@ -107,6 +107,11 @@ export type MarkEntrySheet = ExamEntryReadiness & {
    * question rather than two.
    */
   can_enter: boolean;
+  /**
+   * Audit ACAD-02. False for a campus user who is neither the subject's teacher nor the exam
+   * office: they get the roster with every mark blank.
+   */
+  can_read_marks?: boolean;
   /** FR-I11: an exemption and a debarment are the exam office's to record. */
   can_exempt: boolean;
   mark_precision: number;

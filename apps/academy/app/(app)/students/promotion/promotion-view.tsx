@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useMemo, useState, useTransition } from 'react';
 import { useForm, useWatch, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -13,7 +14,7 @@ import {
   type RolloverRunSummary,
   type RolloverDecisionRow,
 } from './actions';
-import { startRolloverSchema, type StartRolloverInput } from '@/lib/validation';
+import { startRolloverSchema, type StartRolloverInput } from '@/lib/validation/students';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -23,7 +24,14 @@ const HOLD_REASON: Record<string, string> = {
   NO_TARGET_CLASS: 'there is no next class to promote into. Mark the student Pass out or Retain.',
   TARGET_CLASS_NOT_FOUND: 'the target class no longer exists.',
   MANUAL_HOLD: 'held by hand.',
+  PROMOTION_PENDING: 'the promotion decision for this student is still pending. Decide it under Exams, Promotion, then start a new run.',
+  PROMOTION_BLOCKED: 'the student was detained or is undecided, and cannot move to a higher class.',
 };
+
+/** A pupil the run tried to move and could not, as opposed to one held on purpose. */
+function isFailure(d: { decision: string; errorCode: string | null; processedAt: string | null }): boolean {
+  return d.decision !== 'hold' && d.errorCode !== null && d.processedAt !== null;
+}
 
 type CampusOption = { id: string; name: string };
 type SessionOption = { id: string; name: string; campus_id: string | null };
@@ -128,7 +136,11 @@ export function PromotionView({ campuses, sessions }: { campuses: CampusOption[]
       await refreshDecisions(runId);
       setAutoRunning(false);
       if (latest.status === 'completed') {
-        if (latest.held_count > 0)
+        if (latest.failed_count > 0)
+          toast.error(
+            `Promotion finished, but ${latest.failed_count} student${latest.failed_count === 1 ? ' was' : 's were'} not moved because something went wrong — see the list below, fix the cause and start a new run. Students already moved are skipped.`
+          );
+        else if (latest.held_count > 0)
           toast.warning(
             `Rollover finished with ${latest.held_count} student${latest.held_count === 1 ? '' : 's'} held — see the exception list. ${latest.promoted_count} promoted, ${latest.retained_count} retained, ${latest.passed_out_count} passed out.`
           );
@@ -152,7 +164,7 @@ export function PromotionView({ campuses, sessions }: { campuses: CampusOption[]
             name="campusId"
             render={({ field }) => (
               <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger data-testid="promotion-campus-trigger">
+                <SelectTrigger id="campusId" data-testid="promotion-campus-trigger">
                   <SelectValue placeholder="Select a campus" />
                 </SelectTrigger>
                 <SelectContent>
@@ -173,7 +185,7 @@ export function PromotionView({ campuses, sessions }: { campuses: CampusOption[]
             name="fromSessionId"
             render={({ field }) => (
               <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger data-testid="promotion-from-session-trigger">
+                <SelectTrigger id="fromSessionId" data-testid="promotion-from-session-trigger">
                   <SelectValue placeholder="Select a session" />
                 </SelectTrigger>
                 <SelectContent>
@@ -194,7 +206,7 @@ export function PromotionView({ campuses, sessions }: { campuses: CampusOption[]
             name="toSessionId"
             render={({ field }) => (
               <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger data-testid="promotion-to-session-trigger">
+                <SelectTrigger id="toSessionId" data-testid="promotion-to-session-trigger">
                   <SelectValue placeholder="Select a session" />
                 </SelectTrigger>
                 <SelectContent>
@@ -221,7 +233,7 @@ export function PromotionView({ campuses, sessions }: { campuses: CampusOption[]
             <div>
               <p className="text-sm font-medium">
                 Status: <span data-testid="promotion-status">{runSummary.status}</span>
-                {runSummary.is_no_op === true && <span className="ml-2 text-muted-foreground">(no-op — nothing changed)</span>}
+                {runSummary.is_no_op === true && <span className="ms-2 text-muted-foreground">(no-op — nothing changed)</span>}
               </p>
               <p className="text-sm text-muted-foreground">
                 {runSummary.processed_count} of {runSummary.total_count} processed
@@ -257,6 +269,12 @@ export function PromotionView({ campuses, sessions }: { campuses: CampusOption[]
                 <dd data-testid="promotion-held-count">{runSummary.held_count}</dd>
               </div>
               <div>
+                <dt className="text-muted-foreground">Not moved (error)</dt>
+                <dd className={runSummary.failed_count > 0 ? 'font-medium text-destructive' : undefined} data-testid="promotion-failed-count">
+                  {runSummary.failed_count}
+                </dd>
+              </div>
+              <div>
                 <dt className="text-muted-foreground">Newly created</dt>
                 <dd data-testid="promotion-created-count">{runSummary.created_count}</dd>
               </div>
@@ -284,41 +302,41 @@ export function PromotionView({ campuses, sessions }: { campuses: CampusOption[]
             )}
           </div>
           <div className="overflow-x-auto rounded-lg border">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b bg-muted/50 text-left">
-                  {canEdit && <th className="p-2"></th>}
-                  <th className="p-2">GR</th>
-                  <th className="p-2">Student</th>
-                  <th className="p-2">Current class</th>
-                  <th className="p-2">Decision</th>
-                  <th className="p-2">Target class</th>
-                  <th className="p-2">Status</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  {canEdit && <TableHead></TableHead>}
+                  <TableHead>GR</TableHead>
+                  <TableHead>Student</TableHead>
+                  <TableHead>Current class</TableHead>
+                  <TableHead>Decision</TableHead>
+                  <TableHead>Target class</TableHead>
+                  <TableHead>Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {decisions.map((d) => {
                   const rowEditable = canEdit && d.processedAt === null;
                   return (
-                    <tr key={d.id} className="border-b" data-testid={`promotion-decision-row-${d.studentId}`}>
+                    <TableRow key={d.id} data-testid={`promotion-decision-row-${d.studentId}`}>
                       {canEdit && (
-                        <td className="p-2">
+                        <TableCell>
                           {rowEditable && (
-                            <input
+                            <input aria-label={`Select ${d.studentName}`}
                               type="checkbox"
                               checked={selected.has(d.studentId)}
                               onChange={() => toggleSelected(d.studentId)}
                               data-testid={`promotion-select-${d.studentId}`}
                             />
                           )}
-                        </td>
+                        </TableCell>
                       )}
-                      <td className="p-2">{d.grNumber}</td>
-                      <td className="p-2">{d.studentName}</td>
-                      <td className="p-2">{d.sourceClassName}</td>
-                      <td className="p-2">
+                      <TableCell>{d.grNumber}</TableCell>
+                      <TableCell>{d.studentName}</TableCell>
+                      <TableCell>{d.sourceClassName}</TableCell>
+                      <TableCell>
                         {rowEditable ? (
-                          <select
+                          <select aria-label={`Decision for ${d.studentName}`}
                             value={d.decision === 'hold' ? 'promote' : d.decision}
                             onChange={(e) => onOverrideOne(d.studentId, e.target.value as (typeof OVERRIDABLE_DECISIONS)[number])}
                             disabled={pending}
@@ -334,22 +352,24 @@ export function PromotionView({ campuses, sessions }: { campuses: CampusOption[]
                         ) : (
                           <span data-testid={`promotion-decision-value-${d.studentId}`}>{d.decision}</span>
                         )}
-                      </td>
-                      <td className="p-2">{d.targetClassName ?? '—'}</td>
-                      <td className="p-2" data-testid={`promotion-row-status-${d.studentId}`}>
+                      </TableCell>
+                      <TableCell>{d.targetClassName ?? '—'}</TableCell>
+                      <TableCell data-testid={`promotion-row-status-${d.studentId}`}>
                         {d.errorCode ? (
-                          <span className="text-destructive">Held — {HOLD_REASON[d.errorCode] ?? d.errorCode}</span>
+                          <span className="text-destructive">
+                            {isFailure(d) ? 'Not moved' : 'Held'} — {HOLD_REASON[d.errorCode] ?? d.errorCode}
+                          </span>
                         ) : d.processedAt ? (
                           'Processed'
                         ) : (
                           'Pending'
                         )}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </div>
       )}
@@ -358,26 +378,30 @@ export function PromotionView({ campuses, sessions }: { campuses: CampusOption[]
         <div className="space-y-2">
           <h2 className="text-lg font-medium">Exception list</h2>
           <div className="overflow-x-auto rounded-lg border" data-testid="promotion-exception-list">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b bg-muted/50 text-left">
-                  <th className="p-2">GR</th>
-                  <th className="p-2">Student</th>
-                  <th className="p-2">Current class</th>
-                  <th className="p-2">Reason</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>GR</TableHead>
+                  <TableHead>Student</TableHead>
+                  <TableHead>Current class</TableHead>
+                  <TableHead>What happened</TableHead>
+                  <TableHead>Reason</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {exceptions.map((d) => (
-                  <tr key={d.id} className="border-b" data-testid={`promotion-exception-row-${d.studentId}`}>
-                    <td className="p-2">{d.grNumber}</td>
-                    <td className="p-2">{d.studentName}</td>
-                    <td className="p-2">{d.sourceClassName}</td>
-                    <td className="p-2 text-destructive">{(d.errorCode && HOLD_REASON[d.errorCode]) ?? d.errorCode}</td>
-                  </tr>
+                  <TableRow key={d.id} data-testid={`promotion-exception-row-${d.studentId}`}>
+                    <TableCell>{d.grNumber}</TableCell>
+                    <TableCell>{d.studentName}</TableCell>
+                    <TableCell>{d.sourceClassName}</TableCell>
+                    <TableCell data-testid={`promotion-exception-kind-${d.studentId}`}>
+                      {isFailure(d) ? 'Not moved (error)' : 'Held'}
+                    </TableCell>
+                    <TableCell className="text-destructive">{(d.errorCode && HOLD_REASON[d.errorCode]) ?? d.errorCode}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </div>
       )}

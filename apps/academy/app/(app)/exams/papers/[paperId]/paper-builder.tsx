@@ -126,7 +126,7 @@ export function PublishPaperPanel({ paperId, flagged, mode }: { paperId: string;
   return (
     <div className="space-y-3">
       {flagged > 0 && (
-        <p className="text-sm text-amber-800 dark:text-amber-300" data-testid="publish-flag-note">
+        <p className="text-sm text-foreground" data-testid="publish-flag-note">
           {flagged} question{flagged === 1 ? ' was' : 's were'} already used with this class in recent terms.{' '}
           {mode === 'block' ? 'Replace them, or record a reason to publish anyway.' : 'You can still publish; a reason is optional.'}
         </p>

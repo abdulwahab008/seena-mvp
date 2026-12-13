@@ -5,7 +5,6 @@ import { seedHrTenant, signInAs, userClient } from './support/hr-seed';
 // an employee cannot fetch a colleague's payslip (403, audited); a regeneration after an adjustment adds a new version.
 
 test('payslips are generated for a locked run and guarded for everyone else', async ({ page, browser, baseURL }) => {
-  test.setTimeout(240000);
   const { db, tenantId, campusId, mkUser, owner } = await seedHrTenant('payslip-e2e');
   const a = await mkUser('emp-a', 'subject_teacher', { staff: { doj: '2025-01-01' } });
   const b = await mkUser('emp-b', 'subject_teacher', { staff: { doj: '2025-01-01' } });
@@ -21,10 +20,15 @@ test('payslips are generated for a locked run and guarded for everyone else', as
   expect(genErr).toBeNull();
   const { data: lines } = await db.from('payroll_run_line').select('id, staff_id').eq('payroll_run_id', runId as string);
   const lineOf = (staffId: string) => lines!.find((l) => l.staff_id === staffId)!.id;
-  const { data: comp } = await db.from('salary_component').select('id').eq('tenant_id', tenantId).limit(1).single();
-  await db.from('payroll_run_line_component').insert(
-    lines!.map((l) => ({ line_id: l.id, component_id: comp!.id, code: 'BASIC', name_en: 'Basic', component_type: 'earning', amount_paisa: 7000000, is_taxable: true })),
-  );
+  // The run itemises each line into the school's standard components. (This spec used to add a
+  // Basic row by hand: a run for a month earlier than the day the standard components were first
+  // added had none. Since audit step 1.14 they apply to any month.)
+  const { count: basics } = await db
+    .from('payroll_run_line_component')
+    .select('id', { count: 'exact', head: true })
+    .in('line_id', lines!.map((l) => l.id))
+    .eq('code', 'BASIC');
+  expect(basics).toBe(2);
 
   await signInAs(page, owner.email);
   const draft = await page.request.post(`/api/payroll/runs/${runId}/payslips`);
@@ -40,13 +44,14 @@ test('payslips are generated for a locked run and guarded for everyone else', as
 
   const gen = await page.request.post(`/api/payroll/runs/${runId}/payslips`);
   expect(gen.status()).toBe(200);
-  expect(await gen.json()).toEqual({ total: 2, created: 2 });
+  expect(await gen.json()).toEqual({ total: 2, created: 2, printed: 2 });
   const { data: slips } = await db.from('payslip').select('storage_path, version').eq('tenant_id', tenantId).order('storage_path');
   expect(slips).toHaveLength(2);
   expect(slips![0]!.storage_path).toBe(`${tenantId}/${runId}/${[a.staffId, b.staffId].sort()[0]}-v1.pdf`);
 
   const again = await page.request.post(`/api/payroll/runs/${runId}/payslips`);
-  expect(await again.json()).toEqual({ total: 2, created: 0 });
+  // Nothing changed, so nothing is stored and nothing is even printed the second time.
+  expect(await again.json()).toEqual({ total: 2, created: 0, printed: 0 });
 
   const pdf = await page.request.get(`/api/payroll/payslips/${lineOf(a.staffId!)}`);
   expect(pdf.status()).toBe(200);

@@ -4,7 +4,7 @@ import { getEmployeeSalaryStructures, getStaffOptions } from '../actions';
 import { StructuresDesk } from './structures-desk';
 
 export const metadata: Metadata = {
-  title: 'Employee Salary Structures | Payroll | Classora',
+  title: 'Employee Salary Structures',
 };
 
 export default async function SalaryStructuresPage() {

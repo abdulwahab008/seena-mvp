@@ -1,11 +1,13 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { createSaleAction } from './actions';
+import { formatPkr } from '@/lib/format-money';
 
 export type SaleItem = { id: string; code: string; name: string; size: string | null; pricePaisa: number; packageRemaining: number };
 
@@ -36,24 +38,24 @@ export function SaleForm({ studentId, items }: { studentId: string; items: SaleI
 
   return (
     <div className="space-y-3" data-testid="sale-form">
-      <table className="w-full text-sm">
-        <thead className="text-left text-muted-foreground">
-          <tr>
-            <th className="py-1">Item</th>
-            <th>Price</th>
-            <th>Quantity</th>
-            <th>Admission package</th>
-          </tr>
-        </thead>
-        <tbody>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Item</TableHead>
+            <TableHead>Price</TableHead>
+            <TableHead>Quantity</TableHead>
+            <TableHead>Admission package</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {items.map((i) => (
-            <tr key={i.id} className="border-t" data-testid="sale-item-row">
-              <td className="py-1">
+            <TableRow key={i.id} data-testid="sale-item-row">
+              <TableCell>
                 {i.code} · {i.name}
                 {i.size ? ` (${i.size})` : ''}
-              </td>
-              <td>PKR {(i.pricePaisa / 100).toLocaleString('en-PK')}</td>
-              <td>
+              </TableCell>
+              <TableCell>{formatPkr(i.pricePaisa)}</TableCell>
+              <TableCell>
                 <input
                   aria-label={`Quantity of ${i.code}`}
                   type="number"
@@ -62,8 +64,8 @@ export function SaleForm({ studentId, items }: { studentId: string; items: SaleI
                   value={qty[i.id] ?? ''}
                   onChange={(e) => setQty({ ...qty, [i.id]: e.target.value })}
                 />
-              </td>
-              <td>
+              </TableCell>
+              <TableCell>
                 {i.packageRemaining > 0 ? (
                   <label className="flex items-center gap-2">
                     <input aria-label={`Issue ${i.code} from package`} type="checkbox" checked={!!fromPackage[i.id]} onChange={(e) => setFromPackage({ ...fromPackage, [i.id]: e.target.checked })} />
@@ -72,11 +74,11 @@ export function SaleForm({ studentId, items }: { studentId: string; items: SaleI
                 ) : (
                   <span className="text-muted-foreground">—</span>
                 )}
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
       <div className="flex flex-wrap items-end gap-4">
         <div className="space-y-1">
           <Label htmlFor="settlement">Settlement</Label>
@@ -86,7 +88,7 @@ export function SaleForm({ studentId, items }: { studentId: string; items: SaleI
           </select>
         </div>
         <p className="text-sm font-medium" data-testid="sale-total">
-          Total PKR {(total / 100).toLocaleString('en-PK')}
+          Total {formatPkr(total)}
         </p>
         <Button type="button" disabled={pending || lines.length === 0} onClick={submit} data-testid="sale-submit">
           Record sale

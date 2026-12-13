@@ -1,5 +1,5 @@
 begin;
-select plan(14);
+select plan(15);
 
 select public.provision_tenant('test-yearclose-co', 'Year Close Co', 'owner@yearclose.test') as tenant_id \gset
 select gen_random_uuid() as uid \gset
@@ -27,6 +27,9 @@ select public.post_journal_entry('2025-03-10', 'Fees', jsonb_build_array(
 select public.post_journal_entry('2025-04-10', 'Electricity', jsonb_build_array(
   jsonb_build_object('account_id', :'utilities', 'debit', 30000), jsonb_build_object('account_id', :'cash', 'credit', 30000)));
 
+-- Since audit step 3.32b (FIN-11) the owner closes the year; the accountant prepares it.
+select throws_ok($$ select public.close_financial_year('2025-06-30') $$, '42501', 'FORBIDDEN', 'the accountant alone cannot close the year');
+select set_config('request.jwt.claims', json_build_object('sub', :'uid', 'tenant_id', :'tenant_id', 'app_role', 'owner')::text, true);
 select throws_ok($$ select public.close_financial_year(current_date) $$, '22023', 'DATE_INVALID', 'a year closes only after it ends');
 select isnt(public.close_financial_year('2025-06-30'), null, 'closing the year posts a closing voucher');
 select is((select balance from public.trial_balance('2025-06-30') where code = '3100'), 70000::bigint, 'the year''s surplus moves to retained earnings');

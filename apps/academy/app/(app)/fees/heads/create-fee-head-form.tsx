@@ -5,7 +5,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { createFeeHead } from './actions';
-import { createFeeHeadSchema, FEE_FREQUENCIES, type CreateFeeHeadInput } from '@/lib/validation';
+import { createFeeHeadSchema, FEE_FREQUENCIES, type CreateFeeHeadInput } from '@/lib/validation/fees';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -66,7 +66,7 @@ export function CreateFeeHeadForm() {
           name="defaultFrequency"
           render={({ field }) => (
             <Select value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger data-testid="fee-head-frequency-trigger">
+              <SelectTrigger id="defaultFrequency" data-testid="fee-head-frequency-trigger">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

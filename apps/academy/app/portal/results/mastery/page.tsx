@@ -1,35 +1,46 @@
 import { NoChild } from '../../no-child';
-import Link from 'next/link';
+import { childHref, pickChildFromAddress } from '@/lib/portal/children';
+import { rememberedChildId } from '@/lib/portal/children-server';
+import { RememberChild } from '@/components/portal/remember-child';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
-import { summaryLine, uncapturedMessage, type MasterySheet } from '@/lib/exams/mastery';
+import { summaryLine, type MasterySheet } from '@/lib/exams/mastery';
+import { getLang } from '@/lib/i18n/server';
+import { t } from '@/lib/i18n/messages';
+import { portalTitle } from '@/lib/portal/page-title';
+
+export const generateMetadata = portalTitle('mastery.title');
 
 /**
  * FR-J07 for parents: their own child's chapters, weakest first. The RPC checks
  * the child belongs to the signed-in guardian, and a paper entered as one total
  * is explained rather than shown as an empty chart.
  */
-type SearchParams = { enrolment?: string };
+type SearchParams = { child?: string; enrolment?: string };
 
 export default async function PortalMasteryPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
+  const lang = await getLang();
   const supabase = await supabaseServer();
   const { data: enrolments } = await supabase
     .from('enrolment')
-    .select('id, student:student_id(name_en)')
-    .eq('status', 'active');
-  const children = (enrolments ?? []).map((e) => ({ id: e.id, name: (Array.isArray(e.student) ? e.student[0] : e.student)?.name_en ?? '' }));
-  const child = children.find((c) => c.id === params.enrolment) ?? children[0];
+    .select('id, student_id, student:student_id(name_en)')
+    .eq('status', 'active')
+    .eq('is_current', true);
+  const children = (enrolments ?? []).map((e) => ({ id: e.id, studentId: e.student_id, name: (Array.isArray(e.student) ? e.student[0] : e.student)?.name_en ?? '' }));
+  const child = pickChildFromAddress(children, params, { studentId: (c) => c.studentId, enrolmentId: (c) => c.id }, await rememberedChildId());
   const { data } = child ? await supabase.rpc('fn_topic_mastery_sheet', { p_enrolment_id: child.id }) : { data: null };
   const sheet = data as unknown as MasterySheet | null;
 
   return (
     <div className="space-y-6">
+      <RememberChild studentId={child?.studentId} />
       <div>
-        <h2 className="text-xl font-semibold tracking-tight">Chapter mastery</h2>
+        <h2 className="text-xl font-semibold tracking-tight">{t(lang, 'mastery.title')}</h2>
         <p className="text-sm text-muted-foreground">
-          How your child is doing chapter by chapter, from the per-question marks of their papers.{' '}
+          {t(lang, 'mastery.intro')}{' '}
           <Link href="/portal/results" className="underline">
-            Back to results
+            {t(lang, 'common.backToResults')}
           </Link>
         </p>
       </div>
@@ -38,7 +49,7 @@ export default async function PortalMasteryPage({ searchParams }: { searchParams
           {children.map((c) => (
             <Link
               key={c.id}
-              href={`/portal/results/mastery?enrolment=${c.id}`}
+              href={childHref('/portal/results/mastery', c.studentId)}
               className={`rounded-full border px-3 py-1 text-sm ${c.id === child?.id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}
             >
               {c.name}
@@ -51,15 +62,15 @@ export default async function PortalMasteryPage({ searchParams }: { searchParams
       ) : (
         <div className="space-y-3" data-testid="portal-mastery">
           {sheet.has_breakdown && <p className="text-sm font-medium" data-testid="portal-mastery-summary">{summaryLine(sheet.topics)}</p>}
-          {sheet.topics.map((t) => (
-            <p key={`${t.subject_name}-${t.topic_tag}`} className="text-sm">
-              {t.subject_name} · {t.topic_tag} · {t.pct === null ? '—' : `${Math.round(Number(t.pct))}%`}
-              {t.low_confidence && <span className="ml-2 text-xs text-muted-foreground">low confidence — fewer than 3 questions</span>}
+          {sheet.topics.map((topic) => (
+            <p key={`${topic.subject_name}-${topic.topic_tag}`} className="text-sm">
+              {topic.subject_name} · {topic.topic_tag} · {topic.pct === null ? '—' : `${Math.round(Number(topic.pct))}%`}
+              {topic.low_confidence && <span className="ms-2 text-xs text-muted-foreground">{t(lang, 'mastery.lowConfidence')}</span>}
             </p>
           ))}
           {sheet.uncaptured.map((u) => (
             <p key={u.exam_subject_id} className="text-sm text-muted-foreground" data-testid="portal-uncaptured">
-              {uncapturedMessage(u)}
+              {t(lang, u.reason === 'no_question_scheme' ? 'mastery.noScheme' : 'mastery.noMarks', { subject: u.subject_name, term: u.term_name })}
             </p>
           ))}
         </div>

@@ -31,20 +31,33 @@ export async function resetSectionPasswords(sectionId: string): Promise<{ error:
   const byStudent = new Map((accounts ?? []).map((a) => [a.student_id, a.user_id]));
   if (byStudent.size === 0) return { error: 'No student in this section has a portal login yet.' };
 
+  // The database decides which of these accounts are in the caller's scope: one call for the whole
+  // section, before any password is changed.
+  const userIds = [...byStudent.values()];
+  const { data: inScope, error: scopeError } = await supabase.rpc('user_accounts_in_scope', { p_user_ids: userIds });
+  if (scopeError || (inScope ?? []).length !== userIds.length) return { error: 'One of these accounts is outside your campuses.' };
+
   const slips: ResetSlip[] = [];
+  const done: string[] = [];
+  // Every reset account must choose a new password at the next sign-in, including the ones reset
+  // before a failure part-way.
+  const flagDone = async () => {
+    if (done.length > 0) await admin.from('student_portal_account').update({ must_change_password: true }).in('user_id', done);
+  };
   for (const e of [...(enrolments ?? [])].sort((a, b) => (a.roll_no ?? 9999) - (b.roll_no ?? 9999))) {
     const userId = byStudent.get(e.student_id);
     if (!userId) continue;
-    // The database decides whether this account is in the caller's scope.
-    const { error: scopeError } = await supabase.rpc('user_account_kind', { p_user_id: userId });
-    if (scopeError) return { error: 'One of these accounts is outside your campuses.' };
     const password = tempPassword();
     const { error } = await admin.auth.admin.updateUserById(userId, { password });
-    if (error) return { error: 'Could not reset every password. Try again.' };
-    await admin.from('student_portal_account').update({ must_change_password: true }).eq('user_id', userId);
+    if (error) {
+      await flagDone();
+      return { error: 'Could not reset every password. Try again.' };
+    }
+    done.push(userId);
     const s = one(e.student);
     slips.push({ name: s?.name_en ?? '', grNumber: s?.gr_number ?? '', password });
   }
+  await flagDone();
   return { error: null, slips };
 }
 

@@ -87,6 +87,8 @@ export type ReportCardSnapshot = {
     months_counted: number;
     present_days: number;
     working_days: number;
+    /** Days the register was taken. Cards made before this figure existed do not carry it. */
+    marked_days?: number;
     pct: number | null;
     from_date: string | null;
     to_date: string | null;
@@ -178,10 +180,13 @@ function fmtNum(value: number | null, dp = 0): string {
 
 /** AC1's "168 of 180 days (93.3%)" — one decimal place, as the AC writes it. */
 export function attendanceLine(a: ReportCardSnapshot['attendance']): string {
-  if (a.months_counted === 0 || a.working_days === 0) {
+  // The percentage is days attended over days the register was taken; an older card has only the
+  // working-day count, which is what its percentage was worked out from.
+  const days = a.marked_days ?? a.working_days;
+  if (a.months_counted === 0 || days === 0) {
     return 'N/A';
   }
-  return `${fmtNum(a.present_days, Number.isInteger(Number(a.present_days)) ? 0 : 1)} of ${a.working_days} days (${fmtNum(a.pct, 1)}%)`;
+  return `${fmtNum(a.present_days, Number.isInteger(Number(a.present_days)) ? 0 : 1)} of ${days} days (${fmtNum(a.pct, 1)}%)`;
 }
 
 /**

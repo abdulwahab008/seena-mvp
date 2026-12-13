@@ -3,6 +3,8 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SubscribeForm, SubscriptionActions } from './digest-forms';
 
+export const metadata = { title: 'Scheduled digests' };
+
 const CHANNEL: Record<string, string> = { in_app: 'In the app', whatsapp: 'WhatsApp', sms: 'SMS', email: 'Email' };
 const STATUS_LABEL: Record<string, string> = { pending: 'queued', sent: 'sent', failed: 'failed', skipped_empty: 'skipped (nothing to report)', cancelled: 'cancelled' };
 
@@ -70,6 +72,12 @@ export default async function DigestsPage() {
                   {s.last_scheduled_for ? ` for ${new Date(s.last_scheduled_for).toLocaleString('en-PK', { timeZone: s.timezone ?? 'Asia/Karachi' })}` : ''}
                   {s.last_attempt_no && s.last_attempt_no > 1 ? ` (attempt ${s.last_attempt_no})` : ''}
                   {s.last_was_fallback && s.last_channel_used ? ` — sent by ${CHANNEL[s.last_channel_used] ?? s.last_channel_used} because WhatsApp could not deliver` : ''}
+                  {s.last_status === 'failed' && s.last_error ? (
+                    <span className="text-destructive" data-testid="last-delivery-reason">
+                      {' '}
+                      Reason: {s.last_error}
+                    </span>
+                  ) : null}
                 </p>
               )}
               {s.last_status === 'failed' && s.last_error && (

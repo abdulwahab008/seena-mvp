@@ -1,7 +1,14 @@
 import { supabaseServer } from '@/lib/supabase/server';
-import { CERTIFICATE_TYPES, type CertificateType } from '@/lib/validation';
+import { CERTIFICATE_TYPES, type CertificateType } from '@/lib/validation/certificates';
 import { readRegister } from '@/lib/certificates/register-query';
 import { CertificateRegisterView } from './certificate-register-view';
+import { frameCampuses, frameRole } from '@/lib/frame';
+
+export const metadata = { title: 'Statutory certificate register' };
+
+// Whole batches of PDFs are printed from here, by a browser the server starts: allow it the
+// longest time limit (pdf-routes.mjs).
+export const maxDuration = 300;
 
 /**
  * FR-T08. The register is what a Principal produces during an inspection,
@@ -22,10 +29,7 @@ function parseType(value: string | undefined): CertificateType {
 export default async function CertificateRegisterPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
   const supabase = await supabaseServer();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: appUser } = await supabase.from('app_user').select('app_role').eq('user_id', user!.id).single();
+  const { data: appUser } = await frameRole();
   const role = appUser?.app_role ?? 'none';
   const canView = REGISTER_ROLES.includes(role);
 
@@ -41,7 +45,7 @@ export default async function CertificateRegisterPage({ searchParams }: { search
   }
 
   const [{ data: campusRows }, { data: sessionRows }] = await Promise.all([
-    supabase.from('campus').select('id, code, name').eq('status', 'active').order('code'),
+    frameCampuses(),
     supabase.from('academic_session').select('starts_on').order('starts_on', { ascending: false }),
   ]);
   const campuses = campusRows ?? [];

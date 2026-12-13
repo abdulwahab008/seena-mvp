@@ -4,6 +4,8 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { todayPk } from '@/lib/dates';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 function message(m: string) {
   if (m.includes('FORBIDDEN')) return 'Only HR and leadership can manage recruitment.';
@@ -12,7 +14,7 @@ function message(m: string) {
   if (m.includes('INTERVIEW_TIME_REQUIRED')) return 'Choose an interview time.';
   if (m.includes('uq_job_application_cnic')) return 'This CNIC has already applied for this opening.';
   if (m.includes('POSITIONS_FILLED')) return 'Every post on this opening is already filled.';
-  return 'Something went wrong. Try again.';
+  return unexpected(m, 'staff/recruitment', 'Something went wrong. Try again.');
 }
 
 const openingSchema = z.object({
@@ -28,7 +30,7 @@ const openingSchema = z.object({
 
 export async function saveOpening(input: unknown): Promise<{ error: string | null; id?: string }> {
   const p = openingSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.', ...withFieldErrors(p.error) };
   const v = p.data;
   // An existing opening may keep a closing date that has since passed.
   if (!v.openingId && v.closesOn && v.closesOn < todayPk()) return { error: 'The closing date cannot be in the past' };
@@ -62,7 +64,7 @@ const applicantSchema = z.object({
 
 export async function addApplicant(input: unknown): Promise<{ error: string | null }> {
   const p = applicantSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.', ...withFieldErrors(p.error) };
   const v = p.data;
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('add_job_application', {

@@ -6,6 +6,8 @@ import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import { passwordSchema } from '@/lib/auth/password';
 import { STAFF_ROLES } from '@/lib/staff-roles';
 import { newAccountSchema, type NewAccountInput } from './schema';
+import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 type Result = { error: string | null };
 
@@ -16,12 +18,12 @@ function rpcError(message: string): string {
   if (message.includes('ACCOUNT_TERMINATED')) return 'This person has left the school, so their login stays off.';
   if (message.includes('NOT_SUPPORTED')) return 'That cannot be done for this kind of account.';
   if (message.includes('FORBIDDEN')) return 'You are not allowed to do that for this account.';
-  return 'Something went wrong. Try again.';
+  return unexpected(message, 'users', 'Something went wrong. Try again.');
 }
 
 export async function createAccount(input: NewAccountInput): Promise<Result> {
   const parsed = newAccountSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the form.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the form.', ...withFieldErrors(parsed.error) };
   const v = parsed.data;
   const username = v.loginType === 'username' ? v.username.toLowerCase() : null;
   const email = v.loginType === 'email' ? v.email.toLowerCase() : null;
@@ -70,7 +72,7 @@ export async function createAccount(input: NewAccountInput): Promise<Result> {
 
 export async function resetAccountPassword(userId: string, password: string): Promise<Result> {
   const parsed = z.object({ userId: z.string().uuid(), password: passwordSchema }).safeParse({ userId, password });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the password.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the password.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data: kind, error } = await supabase.rpc('user_account_kind', { p_user_id: userId });
@@ -103,6 +105,39 @@ export async function setAccountRole(userId: string, role: string): Promise<Resu
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_user_account_role', { p_user_id: userId, p_role: parsed.data });
   if (error) return { error: rpcError(error.message) };
+  revalidatePath('/users');
+  return { error: null };
+}
+
+/**
+ * Removes a person's two-step sign-in, for someone who has lost the phone their authenticator app was
+ * on. The same people who may reset that person's password may do this (user_account_kind() refuses
+ * everyone else, and anyone acting on their own account). Their next sign-in is by password alone
+ * until they set it up again, which they must do at once if their role requires it.
+ */
+export async function resetAccountTwoStep(userId: string): Promise<Result> {
+  if (!z.string().uuid().safeParse(userId).success) return { error: 'Account not found.' };
+  const supabase = await supabaseServer();
+  // The gate and the audit-trail entry in one call; it raises for anyone who may not do this.
+  const { error } = await supabase.rpc('note_two_step_reset', { p_user_id: userId });
+  if (error) return { error: rpcError(error.message) };
+
+  const admin = supabaseServiceRole();
+  const { data, error: listError } = await admin.auth.admin.mfa.listFactors({ userId });
+  if (listError) return { error: 'Could not reset two-step sign-in. Try again.' };
+  for (const factor of data?.factors ?? []) {
+    const { error: removeError } = await admin.auth.admin.mfa.deleteFactor({ id: factor.id, userId });
+    if (removeError) return { error: 'Could not reset two-step sign-in. Try again.' };
+  }
+  revalidatePath('/users');
+  return { error: null };
+}
+
+/** The school's rule: must the people who run it, and handle its money and staff records, use two-step sign-in? */
+export async function setTwoStepRequired(required: boolean): Promise<Result> {
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc('set_two_step_required', { p_required: required === true });
+  if (error) return { error: error.message.includes('FORBIDDEN') ? 'Only the owner can change this rule.' : rpcError(error.message) };
   revalidatePath('/users');
   return { error: null };
 }

@@ -2,6 +2,9 @@
 
 import { z } from 'zod';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
+import { CAPTCHA_MESSAGE, captchaTokenFrom, isCaptchaRefusal } from '@/lib/auth/captcha';
+import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 const AcceptSchema = z.object({
   token: z.string().min(1),
@@ -22,7 +25,7 @@ function mapError(message: string): string {
   if (message.includes('INVITE_NOT_FOUND')) return 'This invitation link is not valid.';
   if (message.includes('USERNAME_TAKEN')) return 'That username is already used in this school. Choose another.';
   if (message.includes('USERNAME_INVALID')) return 'Usernames are 3 to 32 letters, numbers, dots, dashes or underscores.';
-  return 'Something went wrong. Please try again.';
+  return unexpected(message, 'accept-invite/[token]');
 }
 
 // FR-A07: create the invitee's account and bind it to the inviting school in
@@ -37,7 +40,7 @@ export async function acceptInvite(_email: string, _prev: AcceptState, formData:
     fullName: formData.get('fullName'),
     username: formData.get('username') ?? '',
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ok: false };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error), ok: false };
   const { token, password, fullName, username } = parsed.data;
 
   const admin = supabaseServiceRole();
@@ -63,7 +66,9 @@ export async function acceptInvite(_email: string, _prev: AcceptState, formData:
   }
 
   const supabase = await supabaseServer();
-  const { error: signInError } = await supabase.auth.signInWithPassword({ email: state.email, password });
+  const { error: signInError } = await supabase.auth.signInWithPassword({ email: state.email, password, options: { captchaToken: captchaTokenFrom(formData) } });
+  // The account is made; the next try (with a fresh check) signs it in.
+  if (isCaptchaRefusal(signInError)) return { error: CAPTCHA_MESSAGE, ok: false };
   if (signInError) {
     // A confirmed account already exists: only its own password may link it.
     return {

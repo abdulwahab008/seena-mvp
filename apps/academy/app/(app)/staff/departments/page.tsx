@@ -3,7 +3,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { DepartmentsView, type DepartmentItem, type UnassignedStaffItem } from './departments-view';
 
 export const metadata: Metadata = {
-  title: 'Departments — Classora',
+  title: 'Departments',
 };
 
 export const dynamic = 'force-dynamic';

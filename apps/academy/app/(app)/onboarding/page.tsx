@@ -1,9 +1,12 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { PageHeader } from '@/components/ui/page-header';
 import { pickActiveCampus, pickSessionForCampus } from '@/lib/campus-context';
 import { loadSetupGuide, requiredSteps } from '@/lib/setup-guide';
 import { SetupGuideView } from './setup-guide-view';
+import { frameCampuses } from '@/lib/frame';
+
+export const metadata = { title: 'Set up your school' };
 
 export default async function OnboardingPage() {
   const supabase = await supabaseServer();
@@ -11,7 +14,7 @@ export default async function OnboardingPage() {
   const [{ data: tenant }, { data: presets }, { data: campuses }, { data: sessions }] = await Promise.all([
     supabase.from('tenant').select('id, setup_finished_at').single(),
     supabase.from('class_structure_preset').select('code, label').order('code'),
-    supabase.from('campus').select('id').eq('status', 'active').order('code'),
+    frameCampuses(),
     supabase.from('academic_session').select('id, campus_id').eq('is_current', true),
   ]);
 

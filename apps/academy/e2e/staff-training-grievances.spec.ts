@@ -2,7 +2,6 @@ import { test, expect } from '@playwright/test';
 import { seedHrTenant, signInAs } from './support/hr-seed';
 
 test('HR records training for CPD, and a teacher raises a grievance HR resolves', async ({ page, browser, baseURL }) => {
-  test.setTimeout(120000);
   const { mkUser, owner } = await seedHrTenant('cpd-e2e');
   const teacher = await mkUser('teach', 'subject_teacher', { staff: { doj: '2025-01-01' } });
   const hr = await mkUser('hr', 'hr_manager', { staff: { doj: '2025-01-01' } });

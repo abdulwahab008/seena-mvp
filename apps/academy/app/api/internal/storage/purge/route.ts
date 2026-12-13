@@ -3,6 +3,7 @@ import { supabaseServiceRole } from '@/lib/supabase/server';
 import { processStorageDeletes } from '@/lib/storage/purge';
 import { verifyWorkerSecret } from '@/lib/exports/worker-secret';
 import { verifyCronSecret } from '@/lib/comm/cron-auth';
+import { runJob } from '@/lib/observability/job';
 
 export const maxDuration = 120;
 
@@ -18,5 +19,5 @@ export async function GET(req: NextRequest) {
 }
 
 async function run() {
-  return NextResponse.json(await processStorageDeletes(supabaseServiceRole()));
+  return runJob('storage/purge', () => processStorageDeletes(supabaseServiceRole()));
 }

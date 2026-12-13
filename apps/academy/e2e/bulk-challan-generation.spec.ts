@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 import { pkNow } from './support/pk-time';
@@ -92,7 +93,7 @@ test('an owner generates monthly challans for enrolled students, and a re-run is
   const period = pkNow().toISOString().slice(0, 7);
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -101,7 +102,7 @@ test('an owner generates monthly challans for enrolled students, and a re-run is
   // Admit a student and enrol into the section — enrolling auto-builds a
   // fee plan (FR-K04) against the published TUITION structure line.
   await page.goto('/students');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Male', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('Challan Gen Child');
@@ -115,7 +116,7 @@ test('an owner generates monthly challans for enrolled students, and a re-run is
   await expect(page.getByText('Enrolled.')).toBeVisible();
 
   await page.goto('/fees/challans');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   await page.getByTestId('challan-period-input').fill(period);
   await page.getByTestId('generate-button').click();

@@ -1,13 +1,16 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { humanize } from '@/lib/utils';
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SpecForm } from '@/components/spec-form';
-import { currentRole, loose, pkr, TRANSPORT_STAFF } from '@/lib/transport/rpc';
+import { currentRole, pkr, TRANSPORT_STAFF } from '@/lib/transport/rpc';
 import { addStop, editStop } from '../actions';
 import { StopControls } from './stop-controls';
+
+export const metadata = { title: 'Transport route' };
 
 export const dynamic = 'force-dynamic';
 
@@ -15,7 +18,7 @@ type Stop = { id: string; seq: number; name: string; name_ur: string | null; pic
 
 export default async function RouteDetailPage({ params }: { params: Promise<{ routeId: string }> }) {
   const { routeId } = await params;
-  const supabase = loose(await supabaseServer());
+  const supabase = await supabaseServer();
   const role = await currentRole(supabase);
   const { data: route } = await supabase.from('transport_route').select('id, campus_id, code, name, shift, active').eq('id', routeId).maybeSingle();
   if (!route) notFound();
@@ -57,43 +60,43 @@ export default async function RouteDetailPage({ params }: { params: Promise<{ ro
           <CardTitle className="text-base">Stops in order</CardTitle>
         </CardHeader>
         <CardContent className="overflow-x-auto">
-          <table className="w-full min-w-[720px] text-sm [&_td]:px-2 [&_td]:align-middle [&_th]:px-2" data-testid="stop-list">
-            <thead>
-              <tr className="text-left text-muted-foreground">
-                <th className="py-1">#</th>
-                <th>Stop</th>
-                <th>Pickup</th>
-                <th>Drop</th>
-                <th>Fare</th>
-                {canManage && <th>Order</th>}
-              </tr>
-            </thead>
-            <tbody>
+          <Table className="min-w-[720px]" data-testid="stop-list">
+            <TableHeader>
+              <TableRow>
+                <TableHead>#</TableHead>
+                <TableHead>Stop</TableHead>
+                <TableHead>Pickup</TableHead>
+                <TableHead>Drop</TableHead>
+                <TableHead>Fare</TableHead>
+                {canManage && <TableHead>Order</TableHead>}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {rows.map((s) => (
-                <tr key={s.id} className="border-t" data-testid="stop-row">
-                  <td className="py-1" data-testid="stop-seq">
+                <TableRow key={s.id} data-testid="stop-row">
+                  <TableCell data-testid="stop-seq">
                     {s.seq}
-                  </td>
-                  <td>
+                  </TableCell>
+                  <TableCell>
                     {s.name}
                     {s.name_ur && (
                       <span className="ms-2 text-muted-foreground" dir="rtl">
                         {s.name_ur}
                       </span>
                     )}
-                  </td>
-                  <td>{s.pickup_time?.slice(0, 5) ?? '-'}</td>
-                  <td>{s.drop_time?.slice(0, 5) ?? '-'}</td>
-                  <td>{s.slab_code ? `${s.slab_code} · ${pkr(s.monthly_amount_paisa)}` : '-'}</td>
+                  </TableCell>
+                  <TableCell>{s.pickup_time?.slice(0, 5) ?? '-'}</TableCell>
+                  <TableCell>{s.drop_time?.slice(0, 5) ?? '-'}</TableCell>
+                  <TableCell>{s.slab_code ? `${s.slab_code} · ${pkr(s.monthly_amount_paisa)}` : '-'}</TableCell>
                   {canManage && (
-                    <td>
+                    <TableCell>
                       <StopControls routeId={routeId} stopId={s.id} seq={s.seq} count={rows.length} />
-                    </td>
+                    </TableCell>
                   )}
-                </tr>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
 

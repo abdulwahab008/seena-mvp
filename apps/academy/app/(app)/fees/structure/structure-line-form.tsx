@@ -5,7 +5,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { addStructureLine } from './actions';
-import { addStructureLineSchema, MONTH_LABELS, FEE_FREQUENCIES, type AddStructureLineInput } from '@/lib/validation';
+import { addStructureLineSchema, MONTH_LABELS, FEE_FREQUENCIES, type AddStructureLineInput } from '@/lib/validation/fees';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';

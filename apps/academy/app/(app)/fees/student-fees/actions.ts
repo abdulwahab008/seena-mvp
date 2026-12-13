@@ -2,20 +2,22 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { bulkFeePlanOverrideSchema, type BulkFeePlanOverrideInput } from '@/lib/validation';
+import { bulkFeePlanOverrideSchema, type BulkFeePlanOverrideInput } from '@/lib/validation/fees';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type BulkFeeState = { error: string | null; note?: string };
 
 function feeError(message: string, fallback: string): BulkFeeState {
   if (message.includes('FORBIDDEN')) return { error: 'You do not have permission to make this change.' };
   if (message.includes('OVERRIDE_NOT_PENDING')) return { error: 'Some selected students have no change waiting for approval.' };
-  return { error: fallback };
+  return { error: unexpected(message, 'fees/student-fees', fallback) };
 }
 
 export async function changeStudentFees(input: BulkFeePlanOverrideInput): Promise<BulkFeeState> {
   const parsed = bulkFeePlanOverrideSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('bulk_propose_fee_plan_override', {

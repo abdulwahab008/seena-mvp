@@ -1,8 +1,11 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SpecForm } from '@/components/spec-form';
-import { currentRole, loose, pickCampus, TRANSPORT_STAFF } from '@/lib/transport/rpc';
+import { currentRole, pickCampus, TRANSPORT_STAFF } from '@/lib/transport/rpc';
 import { assignTrip, endAssignment } from './actions';
+
+export const metadata = { title: 'Vehicle and crew assignment' };
 
 export const dynamic = 'force-dynamic';
 
@@ -10,7 +13,7 @@ type Assignment = { assignment_id: string; route_id: string; shift: string; effe
 
 export default async function AssignmentsPage({ searchParams }: { searchParams: Promise<{ campus_id?: string }> }) {
   const sp = await searchParams;
-  const supabase = loose(await supabaseServer());
+  const supabase = await supabaseServer();
   const [campus, role] = await Promise.all([pickCampus(supabase, sp.campus_id), currentRole(supabase)]);
   if (!campus) return <p className="text-sm text-muted-foreground">No campus is assigned to you.</p>;
   const canManage = TRANSPORT_STAFF.includes(role);
@@ -40,34 +43,34 @@ export default async function AssignmentsPage({ searchParams }: { searchParams: 
           <CardTitle className="text-base">In service today</CardTitle>
         </CardHeader>
         <CardContent>
-          <table className="w-full text-sm" data-testid="assignment-list">
-            <thead>
-              <tr className="text-left text-muted-foreground">
-                <th className="py-1">Route</th>
-                <th>Vehicle</th>
-                <th>Driver</th>
-                <th>Conductor</th>
-                <th>Attendant</th>
-                <th>Dates</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table data-testid="assignment-list">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Route</TableHead>
+                <TableHead>Vehicle</TableHead>
+                <TableHead>Driver</TableHead>
+                <TableHead>Conductor</TableHead>
+                <TableHead>Attendant</TableHead>
+                <TableHead>Dates</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {((current ?? []) as Assignment[]).map((a) => (
-                <tr key={a.assignment_id} className="border-t" data-testid="assignment-row">
-                  <td className="py-1">{routeName.get(a.route_id) ?? a.route_id}</td>
-                  <td>
+                <TableRow key={a.assignment_id} data-testid="assignment-row">
+                  <TableCell>{routeName.get(a.route_id) ?? a.route_id}</TableCell>
+                  <TableCell>
                     {a.vehicle_reg_no} ({a.seat_capacity})
-                  </td>
-                  <td>{a.driver_name}</td>
-                  <td>{a.conductor_name ?? '-'}</td>
-                  <td>{a.attendant_name ?? '-'}</td>
-                  <td>
+                  </TableCell>
+                  <TableCell>{a.driver_name}</TableCell>
+                  <TableCell>{a.conductor_name ?? '-'}</TableCell>
+                  <TableCell>{a.attendant_name ?? '-'}</TableCell>
+                  <TableCell>
                     {a.effective_from} to {a.effective_to ?? 'open'}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
       {canManage && ((current ?? []) as Assignment[]).length > 0 && (

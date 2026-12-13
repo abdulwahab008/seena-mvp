@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 test('an owner adds a donor, records a donation, sponsors a student and pays the sponsored fee', async ({ page }) => {
@@ -7,7 +8,7 @@ test('an owner adds a donor, records a donation, sponsors a student and pays the
   const gr = (Array.isArray(enrol!.student) ? enrol!.student[0] : enrol!.student) as { gr_number: string };
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

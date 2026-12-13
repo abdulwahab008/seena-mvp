@@ -1,8 +1,10 @@
 import { humanize } from '@/lib/utils';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { loose, pkr } from '@/lib/transport/rpc';
+import { pkr } from '@/lib/transport/rpc';
 import { PrintButton } from './print-button';
+
+export const metadata = { title: 'Route sheet' };
 
 export const dynamic = 'force-dynamic';
 
@@ -10,7 +12,7 @@ export const dynamic = 'force-dynamic';
 // drop time. The parent portal shows the same rows from the same view.
 export default async function RouteSheetPage({ params }: { params: Promise<{ routeId: string }> }) {
   const { routeId } = await params;
-  const supabase = loose(await supabaseServer());
+  const supabase = await supabaseServer();
   const { data: route } = await supabase.from('transport_route').select('id, code, name, shift').eq('id', routeId).maybeSingle();
   if (!route) notFound();
   const { data: stops } = await supabase
@@ -46,12 +48,12 @@ export default async function RouteSheetPage({ params }: { params: Promise<{ rou
       </header>
       <table className="w-full border-collapse text-sm [&_td]:px-2 [&_td]:py-1 [&_th]:px-2 [&_th]:py-1">
         <thead>
-          <tr className="border-b text-left">
-            <th className="py-1">#</th>
-            <th>Stop</th>
-            <th>Pickup</th>
-            <th>Drop</th>
-            <th>Monthly fare</th>
+          <tr className="border-b text-start">
+            <th scope="col" className="py-1">#</th>
+            <th scope="col">Stop</th>
+            <th scope="col">Pickup</th>
+            <th scope="col">Drop</th>
+            <th scope="col">Monthly fare</th>
           </tr>
         </thead>
         <tbody>

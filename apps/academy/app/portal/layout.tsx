@@ -1,41 +1,30 @@
+import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { requireSession } from '@/lib/auth/require-session';
 import { isNoSchoolRedirect, portalRedirectFor } from '@/lib/auth/portal-access';
 import { supabaseServer } from '@/lib/supabase/server';
 import { schoolBrand } from '@/lib/school-brand';
 import { getLang } from '@/lib/i18n/server';
-import { dirFor, t, type MessageKey } from '@/lib/i18n/messages';
+import { dirFor, t } from '@/lib/i18n/messages';
+import { PORTAL_HOME, PORTAL_PAGES, portalPagesFor } from '@/lib/portal/pages';
+import { schoolFeatureState } from '@/lib/features-server';
 import { LanguageToggle } from '@/components/language-toggle';
 import { Button } from '@/components/ui/button';
 import { LogOut } from 'lucide-react';
 import { PortalNav } from './portal-nav';
-
-const PORTAL_LINKS: { href: string; key: MessageKey }[] = [
-  { href: '/portal/attendance', key: 'nav.attendance' },
-  { href: '/portal/fees', key: 'nav.fees' },
-  { href: '/portal/homework', key: 'nav.homework' },
-  { href: '/portal/timetable', key: 'nav.timetable' },
-  { href: '/portal/results', key: 'nav.results' },
-  { href: '/portal/datesheet', key: 'nav.datesheet' },
-  { href: '/portal/consent', key: 'nav.consent' },
-  { href: '/portal/circulars', key: 'nav.circulars' },
-  { href: '/portal/calendar', key: 'nav.calendar' },
-  { href: '/portal/leave', key: 'nav.leave' },
-  { href: '/portal/transport', key: 'nav.transport' },
-  { href: '/portal/hostel', key: 'nav.hostel' },
-  { href: '/portal/remarks', key: 'nav.remarks' },
-  { href: '/portal/syllabus', key: 'nav.syllabus' },
-  { href: '/portal/downloads', key: 'nav.downloads' },
-  { href: '/portal/ptm', key: 'nav.ptm' },
-  { href: '/portal/tickets', key: 'nav.tickets' },
-  { href: '/portal/certificates', key: 'nav.certificates' },
-  { href: '/portal/link-child', key: 'nav.linkChild' },
-];
+import { MAIN_CONTENT_ID, SkipLink } from '@/components/skip-link';
+import { OfflineCopy, OfflineNotice } from '@/components/portal/offline-copy';
 
 // The parent/guardian portal. Deliberately separate from (app)'s layout —
 // that one's nav links (Campuses, Fees, Staff...) are all staff surfaces a
 // parent's own RLS would mostly return empty on; this is the one guardians
 // (FR-C11) actually land in.
+// Tab titles follow the parent's language, like the pages themselves (lib/portal/page-title.ts).
+export async function generateMetadata(): Promise<Metadata> {
+  const name = t(await getLang(), 'portal.title');
+  return { title: { default: name, template: `%s · ${name}` } };
+}
+
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
   // Guardians reach the portal through their own activation flow, which
   // creates no app_user row, so the /no-school membership rule of the staff app
@@ -67,9 +56,13 @@ export default async function PortalLayout({ children }: { children: React.React
 
   const lang = await getLang();
   const brand = await schoolBrand();
+  // A module the school has switched off is left out of the menu (its pages are closed anyway).
+  const switches = await schoolFeatureState();
+  const pages = switches.known ? portalPagesFor(switches.features) : PORTAL_PAGES;
 
   return (
     <div className="mx-auto max-w-2xl p-4 sm:p-6" dir={dirFor(lang)} lang={lang}>
+      <SkipLink label={t(lang, 'portal.skip')} />
       <div className="mb-2 flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2" data-testid="portal-school">
           {brand?.logoUrl && <img src={brand.logoUrl} alt="" className="h-10 w-10 shrink-0 object-contain" data-testid="school-logo" />}
@@ -88,8 +81,19 @@ export default async function PortalLayout({ children }: { children: React.React
           </form>
         </div>
       </div>
-      <PortalNav links={PORTAL_LINKS.map((l) => ({ href: l.href, label: t(lang, l.key) }))} />
-      {children}
+      <PortalNav
+        links={[{ href: PORTAL_HOME, label: t(lang, 'nav.home'), primary: true }, ...pages.map((l) => ({ href: l.href, label: t(lang, l.label), primary: l.primary }))]}
+        moreLabel={t(lang, 'nav.more')}
+        menuLabel={t(lang, 'nav.menu')}
+      />
+      <OfflineNotice lang={lang} />
+      <main id={MAIN_CONTENT_ID} tabIndex={-1} className="focus:outline-none">
+        {children}
+      </main>
+      {/* Off unless the parent turns it on, on their own phone (audit FE-03, UX-11). */}
+      <footer className="mt-10 border-t pt-4">
+        <OfflineCopy userId={user.id} lang={lang} />
+      </footer>
     </div>
   );
 }

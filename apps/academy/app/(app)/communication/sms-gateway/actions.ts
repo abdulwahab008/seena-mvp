@@ -4,10 +4,16 @@ import { z } from 'zod';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import { HttpSmsTransport, formatPkMobile, type HttpSmsConfig } from '@/lib/comm/http-sms';
 import { getCurrentActor } from '@/lib/hr/current-role';
+import { addressProblem } from '@/lib/net/public-address';
+import { withFieldErrors } from '@/lib/field-errors';
 
 const param = z.string().trim().regex(/^[A-Za-z0-9_.-]{1,40}$/, 'Letters, numbers, _ . - only');
 const schema = z.object({
-  url: z.string().trim().url().startsWith('https://', 'Use an https:// URL'),
+  // Our server calls this address, so it must be a public one (lib/net/public-address.ts).
+  url: z.string().trim().superRefine((value, ctx) => {
+    const problem = addressProblem(value);
+    if (problem) ctx.addIssue({ code: z.ZodIssueCode.custom, message: problem });
+  }),
   method: z.enum(['GET', 'POST']),
   keyParam: param,
   senderParam: param,
@@ -21,7 +27,7 @@ const schema = z.object({
 
 export async function saveGateway(input: unknown): Promise<{ error: string | null }> {
   const p = schema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.', ...withFieldErrors(p.error) };
   const { senderId, apiKey, ...config } = p.data;
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('save_sms_gateway', { p_sender_id: senderId, p_config: config, p_api_key: apiKey || undefined });
@@ -43,4 +49,17 @@ export async function sendTestSms(to: string): Promise<{ error: string | null }>
     deliveryId: 'test-sms', channel: 'sms', languageCode: 'en', toMsisdn: to, toEmail: null, title: '', body: 'Test message from Classora. Your SMS gateway works.', variables: [], templateName: null,
   });
   return result.ok ? { error: null } : { error: `The gateway said: ${result.errorText}` };
+}
+
+// Makes (or replaces) the key the school's SMS company uses to report delivery. The key is
+// returned once, to be shown to the owner; it is kept in the vault and never read back to a screen.
+export async function createReceiptKey(): Promise<{ error: string; key?: undefined } | { error: null; key: string }> {
+  const supabase = await supabaseServer();
+  const { data, error } = await supabase.rpc('rotate_sms_receipt_key');
+  if (error || typeof data !== 'string') {
+    if (error?.message.includes('GATEWAY_NOT_SAVED')) return { error: 'Save the SMS settings first.' };
+    if (error?.message.includes('FORBIDDEN')) return { error: 'Only the owner can make this key.' };
+    return { error: 'Could not make the key.' };
+  }
+  return { error: null, key: data };
 }

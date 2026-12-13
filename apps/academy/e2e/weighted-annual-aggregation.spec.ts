@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -239,7 +240,7 @@ async function seed() {
 
 async function signIn(page: import('@playwright/test').Page, email: string) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -248,7 +249,7 @@ async function signIn(page: import('@playwright/test').Page, email: string) {
 
 async function openAnnual(page: import('@playwright/test').Page) {
   await page.goto('/exams/annual');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('annual-section-select').selectOption({ label: 'Class 9 — A' });
   await page.getByTestId('open-annual').click();
   await expect(page.getByTestId('annual-sheet')).toBeVisible();

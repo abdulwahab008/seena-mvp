@@ -1,12 +1,10 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { seedDefaultLadder, toggleRule } from './actions';
 
 export function SeedButton() {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   return (
@@ -19,7 +17,6 @@ export function SeedButton() {
           startTransition(async () => {
             const r = await seedDefaultLadder();
             setError(r.error);
-            router.refresh();
           })
         }
       >
@@ -31,7 +28,6 @@ export function SeedButton() {
 }
 
 export function RuleToggle({ ruleId, active }: { ruleId: string; active: boolean }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   return (
     <Button
@@ -43,7 +39,6 @@ export function RuleToggle({ ruleId, active }: { ruleId: string; active: boolean
       onClick={() =>
         startTransition(async () => {
           await toggleRule(ruleId, !active);
-          router.refresh();
         })
       }
     >

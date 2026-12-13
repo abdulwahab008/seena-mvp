@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 import { makeSolidPng } from './fixtures/png';
@@ -27,7 +28,7 @@ test('the owner names the school and uploads its logo, and both show in the app,
 
   const signIn = async (email: string, path = '/login') => {
     await page.goto(path);
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await page.getByLabel(/^Email/).fill(email);
     await page.getByLabel('Password').fill(PASSWORD);
     await page.getByRole('button', { name: 'Sign in' }).click();
@@ -60,13 +61,13 @@ test('the owner names the school and uploads its logo, and both show in the app,
   await expect(page.getByTestId('portal-school')).toContainText(name);
   await expect(page.getByTestId('portal-school').getByTestId('school-logo')).toBeVisible();
 
-  // Branding is the owner's: a principal has no Branding tab and is sent away from the page.
+  // Branding is the owner's: a principal has no Branding tab and is told the page is not theirs.
   await page.context().clearCookies();
   await signIn(principalEmail);
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.locator('aside')).toContainText(name);
   await page.goto('/branding');
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.getByTestId('no-access-screen')).toContainText('School branding is not part of your role');
   await page.goto('/onboarding');
   await expect(page.getByRole('link', { name: 'Name & logo', exact: true })).toHaveCount(0);
 });

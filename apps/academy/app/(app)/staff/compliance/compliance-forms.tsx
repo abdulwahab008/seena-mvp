@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
+import { SelectFinder } from '@/components/ui/select-finder';
 
 const initial: ActionState = { error: null };
 
@@ -32,6 +33,7 @@ export function AddDocumentForm({ staff, types }: { staff: { id: string; name: s
             </option>
           ))}
         </select>
+        <SelectFinder />
       </div>
       <div className="space-y-1">
         <Label htmlFor="documentType">Document</Label>
@@ -87,7 +89,6 @@ export function RenewForm({ documentId }: { documentId: string }) {
 }
 
 export function RunCheckButton() {
-  const router = useRouter();
   const [pending, start] = useTransition();
   return (
     <Button
@@ -99,7 +100,6 @@ export function RunCheckButton() {
           const r = await runExpiryCheck();
           if (r.error) toast.error(r.error);
           else toast.success(r.message ?? 'Done.');
-          router.refresh();
         })
       }
     >

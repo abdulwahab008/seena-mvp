@@ -1,10 +1,13 @@
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor, one } from '@/lib/hr/current-role';
+import { one } from '@/lib/hr/current-role';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ManagerForm } from './manager-form';
+import { frameActor } from '@/lib/frame';
+
+export const metadata = { title: 'Org chart' };
 
 export const dynamic = 'force-dynamic';
 
@@ -16,7 +19,7 @@ type Person = { id: string; name: string; code: string; designation: string | nu
 function Branch({ person, reports }: { person: Person; reports: Map<string, Person[]> }) {
   const children = reports.get(person.id) ?? [];
   return (
-    <li className="relative pl-5 before:absolute before:left-0 before:top-5 before:h-px before:w-4 before:bg-border" data-testid="org-node">
+    <li className="relative ps-5 before:absolute before:start-0 before:top-5 before:h-px before:w-4 before:bg-border" data-testid="org-node">
       <div className="inline-block rounded-md border bg-card px-3 py-2 text-sm shadow-xs">
         <span className="font-medium">{person.name}</span>
         <span className="block text-xs text-muted-foreground">
@@ -24,7 +27,7 @@ function Branch({ person, reports }: { person: Person; reports: Map<string, Pers
         </span>
       </div>
       {children.length > 0 && (
-        <ul className="ml-4 mt-2 space-y-2 border-l">
+        <ul className="ms-4 mt-2 space-y-2 border-s">
           {children.map((c) => (
             <Branch key={c.id} person={c} reports={reports} />
           ))}
@@ -35,7 +38,7 @@ function Branch({ person, reports }: { person: Person; reports: Map<string, Pers
 }
 
 export default async function OrgChartPage() {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || ['parent', 'student'].includes(actor.role)) notFound();
   const supabase = await supabaseServer();
   const { data } = await supabase

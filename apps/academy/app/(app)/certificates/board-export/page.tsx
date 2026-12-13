@@ -1,6 +1,9 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { activeCampusFirst, withCampusLabel } from '@/lib/campus-context';
 import { BoardExportView, type PastRun } from './board-export-view';
+import { frameCampuses, frameRole } from '@/lib/frame';
+
+export const metadata = { title: 'Board registration export' };
 
 /**
  * FR-T11. Registration is the Exam Controller's job, and a Principal or
@@ -16,10 +19,7 @@ const EXPORT_ROLES = ['super_admin', 'owner', 'principal', 'exam_controller'];
 // takes a registration file in this format.
 export default async function BoardExportPage() {
   const supabase = await supabaseServer();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: appUser } = await supabase.from('app_user').select('app_role').eq('user_id', user!.id).single();
+  const { data: appUser } = await frameRole();
   const role = appUser?.app_role ?? 'none';
 
   if (!EXPORT_ROLES.includes(role)) {
@@ -35,10 +35,11 @@ export default async function BoardExportPage() {
 
   const [{ data: campusRows }, { data: sessionRows }, { data: classRows }, { data: profileRows }, { data: runRows }] =
     await Promise.all([
-      supabase.from('campus').select('id, code, name').eq('status', 'active').order('code'),
+      frameCampuses(),
       supabase.from('academic_session').select('id, name, campus:campus_id(name)').order('starts_on', { ascending: false }),
       supabase.from('class_level').select('id, code, name_en').eq('is_active', true).order('ordinal'),
       supabase.from('board_profile').select('board_code').eq('export_kind', 'registration'),
+      // The latest 20 runs; the view says so under them (<LatestOnly>).
       supabase
         .from('board_export_run')
         .select('id, board_code, class_level_id, status, row_count, checksum, file_path, generated_at, requested_at')

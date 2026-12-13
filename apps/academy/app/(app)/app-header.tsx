@@ -1,9 +1,9 @@
 'use client';
 
 import * as React from 'react';
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { usePathname } from 'next/navigation';
-import { Bell, ChevronRight, LogOut, Menu, User, X } from 'lucide-react';
+import { Bell, ChevronRight, ClipboardCheck, LogOut, Menu, User, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { NAV_SECTIONS, breadcrumbsFor, navSectionsForRole, type NavState } from '@/lib/navigation';
@@ -73,7 +73,7 @@ function UserMenu({ email, role }: { email: string; role: string }) {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="flex items-center gap-2 rounded-full p-1 pr-2 text-sm transition-colors hover:bg-muted"
+        className="flex items-center gap-2 rounded-full p-1 pe-2 text-sm transition-colors hover:bg-muted"
         data-testid="user-menu-trigger"
       >
         <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
@@ -85,7 +85,7 @@ function UserMenu({ email, role }: { email: string; role: string }) {
       {open ? (
         <div
           role="menu"
-          className="absolute right-0 z-50 mt-2 w-64 animate-fade-in overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-lg"
+          className="absolute end-0 z-50 mt-2 w-64 animate-fade-in overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-lg"
           data-testid="user-menu"
         >
           <div className="border-b px-4 py-3">
@@ -108,7 +108,7 @@ function UserMenu({ email, role }: { email: string; role: string }) {
               <button
                 type="submit"
                 role="menuitem"
-                className="flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm text-destructive hover:bg-destructive-muted"
+                className="flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-start text-sm text-destructive hover:bg-destructive-muted"
                 data-testid="sign-out"
               >
                 <LogOut className="h-4 w-4" aria-hidden />
@@ -134,6 +134,8 @@ export function AppHeader({
   activeCampusId = null,
   unreadCount = 0,
   navState,
+  userId,
+  approvalsWaiting = null,
 }: {
   email: string;
   role: string;
@@ -145,18 +147,25 @@ export function AppHeader({
   activeCampusId?: string | null;
   unreadCount?: number;
   navState?: NavState;
+  /** Whose menu the phone drawer shows; see SidebarContent. */
+  userId?: string;
+  /**
+   * How many requests wait for this person's decision (audit UX-04), or null when nothing is ever
+   * routed to them: then the inbox link is not shown at all.
+   */
+  approvalsWaiting?: number | null;
 }) {
   const [drawer, setDrawer] = React.useState(false);
   const pathname = usePathname();
   const pages = React.useMemo(() => {
-    const forRole = navSectionsForRole(NAV_SECTIONS, role);
+    const forRole = navSectionsForRole(NAV_SECTIONS, role, navState?.actsAs);
     const sections = features ? visibleNavSections(forRole, features) : forRole;
     return sections.flatMap((s) =>
       s.items.flatMap((i) =>
         i.tabs ? i.tabs.map((t) => ({ href: t.href, label: t.label, section: i.label })) : [{ href: i.href, label: i.label, section: s.label }],
       ),
     );
-  }, [role, features]);
+  }, [role, features, navState?.actsAs]);
 
   // A drawer that survives navigation hides the page the user just asked for.
   React.useEffect(() => setDrawer(false), [pathname]);
@@ -190,9 +199,24 @@ export function AppHeader({
 
         <Breadcrumbs />
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ms-auto flex items-center gap-2">
           <CampusSwitcher campuses={campuses} activeId={activeCampusId} />
           <GlobalSearch pages={pages} />
+          {approvalsWaiting !== null ? (
+            <Link
+              href="/approvals"
+              aria-label={approvalsWaiting ? `Approvals inbox, ${approvalsWaiting} waiting` : 'Approvals inbox'}
+              className="relative rounded-full p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              data-testid="approvals-link"
+            >
+              <ClipboardCheck className="h-5 w-5" aria-hidden />
+              {approvalsWaiting > 0 ? (
+                <span className="absolute end-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground" data-testid="approvals-waiting">
+                  {approvalsWaiting > 99 ? '99+' : approvalsWaiting}
+                </span>
+              ) : null}
+            </Link>
+          ) : null}
           <Link
             href="/notifications"
             aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : 'Notifications'}
@@ -201,7 +225,7 @@ export function AppHeader({
           >
             <Bell className="h-5 w-5" aria-hidden />
             {unreadCount > 0 ? (
-              <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-destructive-foreground" data-testid="notifications-unread">
+              <span className="absolute end-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-destructive-foreground" data-testid="notifications-unread">
                 {unreadCount > 99 ? '99+' : unreadCount}
               </span>
             ) : null}
@@ -223,7 +247,7 @@ export function AppHeader({
               type="button"
               variant="ghost"
               size="icon"
-              className="absolute right-2 top-3 z-10 text-sidebar-foreground hover:bg-sidebar-accent hover:text-white"
+              className="absolute end-2 top-3 z-10 text-sidebar-foreground hover:bg-sidebar-accent hover:text-white"
               onClick={() => setDrawer(false)}
               aria-label="Close navigation"
             >
@@ -235,6 +259,7 @@ export function AppHeader({
               features={features}
               role={role}
               navState={navState}
+              userId={userId}
               onNavigate={() => setDrawer(false)}
               reserveCloseSpace
             />

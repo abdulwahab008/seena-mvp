@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -7,11 +7,19 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ActiveToggle, BankQuestionForm } from './bank-forms';
+import { AutoSubmit } from '@/components/ui/auto-submit';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref } from '@/lib/list-controls';
+import { readPage } from '@/lib/supabase/read-page';
+import { allRows } from '@/lib/supabase/all-rows';
+
+export const metadata = { title: 'Question bank' };
 
 const TYPE_LABEL: Record<string, string> = { mcq: 'MCQ', short: 'Short', long: 'Long' };
 
-export default async function QuestionBankPage({ searchParams }: { searchParams: Promise<{ cs?: string }> }) {
-  const { cs } = await searchParams;
+export default async function QuestionBankPage({ searchParams }: { searchParams: Promise<{ cs?: string; page?: string }> }) {
+  const sp = await searchParams;
+  const { cs } = sp;
   const supabase = await supabaseServer();
   const { data: subjects } = await supabase.rpc('my_bank_class_subjects');
   const options = subjects ?? [];
@@ -37,21 +45,32 @@ export default async function QuestionBankPage({ searchParams }: { searchParams:
   }
 
   const { data: target } = await supabase.from('class_subject').select('subject_id, class_level_id').eq('id', selected.class_subject_id).single();
-  const { data: items } = target
-    ? await supabase
-        .from('question_bank_item')
-        .select('id, chapter, question_type, marks, question_text, options, answer, difficulty, is_active')
-        .eq('subject_id', target.subject_id)
-        .eq('class_level_id', target.class_level_id)
-        .order('chapter')
-        .order('question_type')
-        .order('created_at')
-        .limit(500)
-    : { data: [] };
-  const questions = items ?? [];
+  // One page of the questions, and the chapter counts over the whole bank.
+  const readBank = async (t: { subject_id: string; class_level_id: string }) => {
+    const [page, { data: active }] = await Promise.all([
+      readPage(
+        (from, to) =>
+          supabase
+            .from('question_bank_item')
+            .select('id, chapter, question_type, marks, question_text, options, answer, difficulty, is_active', { count: 'exact' })
+            .eq('subject_id', t.subject_id)
+            .eq('class_level_id', t.class_level_id)
+            .order('chapter')
+            .order('question_type')
+            .order('created_at')
+            .order('id')
+            .range(from, to),
+        sp.page,
+      ),
+      allRows((from, to) => supabase.from('question_bank_item').select('chapter, question_type, marks').eq('subject_id', t.subject_id).eq('class_level_id', t.class_level_id).eq('is_active', true).order('id').range(from, to)),
+    ]);
+    return { questions: page.rows, window: page.window, active };
+  };
+  const bank = target ? await readBank(target) : null;
+  const questions = bank?.questions ?? [];
+  const active = bank?.active ?? [];
   const counts = new Map<string, number>();
-  for (const q of questions) {
-    if (!q.is_active) continue;
+  for (const q of active) {
     const key = `${q.chapter ?? 'No chapter'} · ${TYPE_LABEL[q.question_type]} ${q.marks}m`;
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
@@ -75,6 +94,7 @@ export default async function QuestionBankPage({ searchParams }: { searchParams:
         <Button type="submit" variant="outline">
           Show
         </Button>
+        <AutoSubmit />
       </form>
 
       <Card>
@@ -90,7 +110,7 @@ export default async function QuestionBankPage({ searchParams }: { searchParams:
 
       <Card>
         <CardHeader>
-          <CardTitle>In the bank ({questions.filter((q) => q.is_active).length} active)</CardTitle>
+          <CardTitle>In the bank ({active.length} active)</CardTitle>
           {counts.size > 0 && (
             <div className="flex flex-wrap gap-2 pt-2">
               {[...counts].map(([k, n]) => (
@@ -133,7 +153,7 @@ export default async function QuestionBankPage({ searchParams }: { searchParams:
                         )}
                         {!q.is_active && <span className="mt-1 block text-xs">Retired: not used in new sets</span>}
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="text-end">
                         <ActiveToggle id={q.id} active={q.is_active} />
                       </TableCell>
                     </TableRow>
@@ -141,6 +161,11 @@ export default async function QuestionBankPage({ searchParams }: { searchParams:
                 })}
               </TableBody>
             </Table>
+          )}
+          {bank && (
+            <div className="mt-4">
+              <Pager window={bank.window} what="questions" hrefFor={(p) => listHref('/exams/question-bank', sp, { page: p > 1 ? String(p) : undefined })} />
+            </div>
           )}
         </CardContent>
       </Card>

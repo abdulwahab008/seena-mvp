@@ -4,6 +4,9 @@ import { todayPk } from '@/lib/dates';
 import { PageHeader } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DatePicker } from '@/components/ui/date-picker';
+import { AutoSubmit } from '@/components/ui/auto-submit';
+
+export const metadata = { title: 'Shop profit' };
 
 export const dynamic = 'force-dynamic';
 
@@ -33,6 +36,7 @@ export default async function ShopProfitPage({ searchParams }: { searchParams: P
         <button type="submit" className="h-9 rounded-md border px-3">
           Show
         </button>
+        <AutoSubmit />
       </form>
       {error ? (
         <p className="text-sm text-muted-foreground">Only leadership and the accountant can see shop profit.</p>
@@ -43,10 +47,10 @@ export default async function ShopProfitPage({ searchParams }: { searchParams: P
           <TableHeader>
             <TableRow>
               <TableHead>Item</TableHead>
-              <TableHead className="text-right">Sold</TableHead>
-              <TableHead className="text-right">Revenue</TableHead>
-              <TableHead className="text-right">Cost</TableHead>
-              <TableHead className="text-right">Profit</TableHead>
+              <TableHead className="text-end">Sold</TableHead>
+              <TableHead className="text-end">Revenue</TableHead>
+              <TableHead className="text-end">Cost</TableHead>
+              <TableHead className="text-end">Profit</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -55,10 +59,10 @@ export default async function ShopProfitPage({ searchParams }: { searchParams: P
                 <TableCell>
                   {r.name} <span className="text-xs text-muted-foreground">{r.item_code}</span>
                 </TableCell>
-                <TableCell className="text-right">{Number(r.qty_sold)}</TableCell>
-                <TableCell className="text-right">{formatPkr(r.revenue_paisa)}</TableCell>
-                <TableCell className="text-right">{r.cost_paisa ? formatPkr(r.cost_paisa) : 'No cost recorded'}</TableCell>
-                <TableCell className="text-right">{formatPkr(r.profit_paisa)}</TableCell>
+                <TableCell className="text-end">{Number(r.qty_sold)}</TableCell>
+                <TableCell className="text-end">{formatPkr(r.revenue_paisa)}</TableCell>
+                <TableCell className="text-end">{r.cost_paisa ? formatPkr(r.cost_paisa) : 'No cost recorded'}</TableCell>
+                <TableCell className="text-end">{formatPkr(r.profit_paisa)}</TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -67,9 +71,9 @@ export default async function ShopProfitPage({ searchParams }: { searchParams: P
               <TableCell colSpan={2} className="font-medium">
                 Total
               </TableCell>
-              <TableCell className="text-right font-medium">{formatPkr(sum('revenue_paisa'))}</TableCell>
-              <TableCell className="text-right font-medium">{formatPkr(sum('cost_paisa'))}</TableCell>
-              <TableCell className="text-right font-medium" data-testid="profit-total">
+              <TableCell className="text-end font-medium">{formatPkr(sum('revenue_paisa'))}</TableCell>
+              <TableCell className="text-end font-medium">{formatPkr(sum('cost_paisa'))}</TableCell>
+              <TableCell className="text-end font-medium" data-testid="profit-total">
                 {formatPkr(sum('profit_paisa'))}
               </TableCell>
             </TableRow>

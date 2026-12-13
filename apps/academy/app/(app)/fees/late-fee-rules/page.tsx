@@ -1,12 +1,15 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { LateFeeRuleView, type RuleRow, type ChallanOption } from './late-fee-rule-view';
 import { pickActiveCampus, pickSessionForCampus } from '@/lib/campus-context';
+import { frameCampuses, frameRole } from '@/lib/frame';
+
+export const metadata = { title: 'Late fee rules' };
 
 export default async function LateFeeRulesPage() {
   const supabase = await supabaseServer();
 
   const [{ data: campuses }, { data: sessions }] = await Promise.all([
-    supabase.from('campus').select('id').eq('status', 'active').order('code'),
+    frameCampuses(),
     supabase.from('academic_session').select('id, is_current, campus_id').eq('is_current', true).order('starts_on', { ascending: false }),
   ]);
 
@@ -19,19 +22,17 @@ export default async function LateFeeRulesPage() {
   let canConfigure = false;
 
   if (campus && session) {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    const { data: appUser } = await supabase.from('app_user').select('app_role').eq('user_id', user!.id).single();
+    const { data: appUser } = await frameRole();
     canConfigure = appUser?.app_role === 'super_admin' || appUser?.app_role === 'owner';
 
     const [{ data: ruleRows }, { data: challanRows }] = await Promise.all([
       supabase
         .from('late_fee_rule')
-        .select('id, basis, grace_days, amount_paisa, percentage, cap_paisa, effective_from')
+        .select('id, basis, grace_days, amount_paisa, percentage, cap_paisa, effective_from, applies_to_due_from')
         .eq('campus_id', campus.id)
         .eq('session_id', session.id)
         .order('effective_from', { ascending: false }),
+      // Preview: a rule is tried on one of the latest 50 challans before it is saved.
       supabase
         .from('fee_challan')
         .select('id, challan_no')
@@ -49,6 +50,7 @@ export default async function LateFeeRulesPage() {
       percentage: r.percentage,
       capPaisa: r.cap_paisa,
       effectiveFrom: r.effective_from,
+      appliesToDueFrom: r.applies_to_due_from,
     }));
     challans = (challanRows ?? []).map((c) => ({ id: c.id, challanNo: c.challan_no }));
   }
@@ -59,6 +61,9 @@ export default async function LateFeeRulesPage() {
         <h1 className="text-2xl font-semibold">Late fee rules</h1>
         <p className="text-sm text-muted-foreground">
           The currently active rule is the most recently created one whose effective date has arrived.
+        </p>
+        <p className="text-sm text-muted-foreground" data-testid="late-fee-how">
+          Each night the late fee is added to every overdue challan as its own line, and it is collected with the challan.
         </p>
       </div>
       {campus && session ? (

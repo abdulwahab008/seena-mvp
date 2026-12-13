@@ -1,10 +1,14 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { supabaseServer } from '@/lib/supabase/server';
 import { getLang } from '@/lib/i18n/server';
 import { t, type MessageKey } from '@/lib/i18n/messages';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SpecForm } from '@/components/spec-form';
-import { loose, todayPk } from '@/lib/transport/rpc';
+import { todayPk } from '@/lib/transport/rpc';
 import { requestMessOff } from './actions';
+import { portalTitle } from '@/lib/portal/page-title';
+
+export const generateMetadata = portalTitle('nav.hostel');
 
 export const dynamic = 'force-dynamic';
 
@@ -22,7 +26,7 @@ function mondayOf(iso: string): string {
 // FR-Q05: the published weekly menu (in the parent's language) and the mess-off request form.
 export default async function PortalHostelPage() {
   const lang = await getLang();
-  const supabase = loose(await supabaseServer());
+  const supabase = await supabaseServer();
   const today = todayPk();
   const week = mondayOf(today);
   const [{ data: menu }, { data: stays }, { data: offs }, { data: setting }] = await Promise.all([
@@ -36,9 +40,9 @@ export default async function PortalHostelPage() {
   const boarders = [...new Map(((stays ?? []) as Boarder[]).map((b) => [b.student_id, b])).values()];
   const hours = String((setting as { value: unknown } | null)?.value ?? 24);
   const monthDays = new Map<string, number>();
-  for (const b of boarders) {
-    const { data } = await supabase.rpc('billable_mess_days', { p_student_id: b.student_id, p_month: today });
-    monthDays.set(b.student_id, Number(data ?? 0));
+  if (boarders.length > 0) {
+    const { data: days } = await supabase.rpc('billable_mess_days_many', { p_student_ids: boarders.map((b) => b.student_id), p_month: today });
+    for (const d of (days ?? []) as { student_id: string; days: number | null }[]) monthDays.set(d.student_id, Number(d.days ?? 0));
   }
   const meals = ['breakfast', 'lunch', 'dinner'] as const;
   const text = (s: Slot) => (lang === 'ur' && s.items_ur ? s.items_ur : s.items);
@@ -59,33 +63,33 @@ export default async function PortalHostelPage() {
               <p className="text-xs text-muted-foreground" data-testid="menu-published">
                 {t(lang, 'hostel.published', { when: new Date(publishedAt!).toLocaleString(lang === 'ur' ? 'ur-PK-u-nu-latn' : 'en-GB', { timeZone: 'Asia/Karachi' }) })}
               </p>
-              <table className="w-full">
-                <thead>
-                  <tr>
-                    <th />
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead />
                     {meals.map((m) => (
-                      <th key={m} className="text-start">
+                      <TableHead key={m} className="text-start">
                         {t(lang, `hostel.${m}` as MessageKey)}
-                      </th>
+                      </TableHead>
                     ))}
-                  </tr>
-                </thead>
-                <tbody>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {[1, 2, 3, 4, 5, 6, 7].map((d) => (
-                    <tr key={d} className="border-t align-top">
-                      <td className="py-1 pe-2 font-medium">{t(lang, `hostel.day${d}` as MessageKey)}</td>
+                    <TableRow key={d} className="[&>td]:align-top">
+                      <TableCell className="font-medium">{t(lang, `hostel.day${d}` as MessageKey)}</TableCell>
                       {meals.map((m) => {
                         const s = slots.find((x) => x.day_of_week === d && x.meal === m);
                         return (
-                          <td key={m} data-testid="menu-slot">
+                          <TableCell key={m} data-testid="menu-slot">
                             {s ? text(s) : '-'}
-                          </td>
+                          </TableCell>
                         );
                       })}
-                    </tr>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </>
           )}
         </CardContent>

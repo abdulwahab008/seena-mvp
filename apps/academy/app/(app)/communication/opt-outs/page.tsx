@@ -1,9 +1,12 @@
 import { fetchOptOutDashboardData } from './actions';
 import { showTestTools } from '@/lib/test-tools';
+import type { ComponentProps } from 'react';
 import { OptOutDesk } from './opt-out-desk';
 
+type DeskProps = ComponentProps<typeof OptOutDesk>;
+
 export const metadata = {
-  title: 'Opt-Outs & Suppression | Classora',
+  title: 'Opt-Outs & Suppression',
 };
 
 export default async function CommunicationOptOutPage() {
@@ -14,8 +17,10 @@ export default async function CommunicationOptOutPage() {
       <OptOutDesk
         testTools={showTestTools()}
         optOuts={data.optOuts}
-        inbounds={data.inbounds}
+        inbounds={data.inbounds as DeskProps['inbounds']}
         audits={data.audits}
+        inboundTotal={data.inboundTotal}
+        auditTotal={data.auditTotal}
         role={data.role}
       />
     </div>

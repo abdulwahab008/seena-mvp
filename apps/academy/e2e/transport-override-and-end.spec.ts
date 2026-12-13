@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 const karachiDay = (offset = 0) => new Date(Date.now() + offset * 86400000).toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
 
 test('a principal lets a blocked van run for a set period, it is assigned, then the assignment is ended', async ({ page }) => {
-  test.setTimeout(150000);
   const { db, owner$, email, campusId } = await seedFeesTenant(0, 'van-override-e2e');
   const today = karachiDay();
 
@@ -19,7 +19,7 @@ test('a principal lets a blocked van run for a set period, it is assigned, then 
   expect(driver.error).toBeNull();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -41,7 +41,8 @@ test('a principal lets a blocked van run for a set period, it is assigned, then 
   await override.getByLabel('Last day').fill(karachiDay(30));
   await override.getByLabel('Reason').fill('short');
   await page.getByTestId('vehicle-override-form-submit').click();
-  await expect(page.getByTestId('vehicle-override-form-error')).toContainText('at least 10 characters');
+  // A message about one field is shown under that field.
+  await expect(page.getByTestId('vehicle-override-form-reason-error')).toContainText('at least 10 characters');
   await override.getByLabel('Reason').fill('Fitness renewal booked, papers due next week');
   await page.getByTestId('vehicle-override-form-submit').click();
   await expect(page.getByTestId('vehicle-overrides')).toContainText('VAN-7 may run');

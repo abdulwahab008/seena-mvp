@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 import { pkNow } from './support/pk-time';
@@ -91,14 +92,14 @@ test('an owner configures the challan template and downloads a real challan as a
   const period = pkNow().toISOString().slice(0, 7);
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/students');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Male', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('PDF Payload Child');
@@ -111,7 +112,7 @@ test('an owner configures the challan template and downloads a real challan as a
   await expect(page.getByText('Enrolled.')).toBeVisible();
 
   await page.goto('/fees/challans');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   await page.getByLabel('Bank name').fill('MCB Bank');
   await page.getByLabel('Account title').fill('E2E School Trust');

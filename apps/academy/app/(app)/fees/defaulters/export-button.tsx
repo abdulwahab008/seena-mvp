@@ -21,7 +21,7 @@ export function ExportDefaultersButton({ classId, bucket, hideHardship }: { clas
 
   return (
     <div className="space-y-2">
-      <Textarea rows={2} placeholder="Reason for exporting guardian phone numbers (20+ characters)" value={reason} onChange={(e) => setReason(e.target.value)} data-testid="export-reason" />
+      <Textarea aria-label="Reason for exporting guardian phone numbers (20+ characters)" rows={2} placeholder="Reason for exporting guardian phone numbers (20+ characters)" value={reason} onChange={(e) => setReason(e.target.value)} data-testid="export-reason" />
       <Button type="button" variant="outline" disabled={pending} onClick={onClick} data-testid="export-defaulters">
         {pending ? 'Queuing…' : 'Export this list to Excel'}
       </Button>

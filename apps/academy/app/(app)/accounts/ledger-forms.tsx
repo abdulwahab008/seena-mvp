@@ -9,6 +9,7 @@ import { addAccount, backfillLedger, closeYear, ensureChart, postOpeningBalances
 import { todayPk } from '@/lib/dates';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Modal } from '@/components/ui/modal';
@@ -334,14 +335,22 @@ const closeSchema = z.object({ yearEnd: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 
 
 export function CloseYearForm({ defaultYearEnd }: { defaultYearEnd: string }) {
   const [open, setOpen] = useState(false);
+  const [unposted, setUnposted] = useState(false);
+  const [accept, setAccept] = useState(false);
   const [pending, startTransition] = useTransition();
-  const { register, control, handleSubmit, getValues } = useForm<z.infer<typeof closeSchema>>({ resolver: zodResolver(closeSchema), defaultValues: { yearEnd: defaultYearEnd } });
+  const { control, handleSubmit, getValues } = useForm<z.infer<typeof closeSchema>>({ resolver: zodResolver(closeSchema), defaultValues: { yearEnd: defaultYearEnd } });
+  const close = () => {
+    setOpen(false);
+    setUnposted(false);
+    setAccept(false);
+  };
   const onConfirm = handleSubmit((v) =>
     startTransition(async () => {
-      const r = await closeYear(v.yearEnd);
+      const r = await closeYear(v.yearEnd, unposted && accept);
+      if (r.unposted) return void setUnposted(true);
       if (r.error) return void toast.error(r.error);
       toast.success('Year closed.');
-      setOpen(false);
+      close();
     }),
   );
   return (
@@ -351,7 +360,7 @@ export function CloseYearForm({ defaultYearEnd }: { defaultYearEnd: string }) {
       </CardHeader>
       <CardContent className="space-y-3">
         <p className="text-sm text-muted-foreground">
-          Moves the year&apos;s surplus into Retained earnings and locks every date up to the year end. Locked years cannot be reopened.
+          Posts any record that is not in the accounts yet, moves the year&apos;s surplus into Retained earnings and locks every date up to the year end. Locked years cannot be reopened.
         </p>
         <div className="flex items-end gap-2">
           <div className="space-y-1">
@@ -364,17 +373,31 @@ export function CloseYearForm({ defaultYearEnd }: { defaultYearEnd: string }) {
         </div>
         <Modal
           open={open}
-          onClose={() => setOpen(false)}
+          onClose={close}
           title={`Close the year ending ${open ? getValues('yearEnd') : ''}?`}
           description="Nobody will be able to post a voucher dated on or before this day again."
           size="sm"
           footer={
             <>
-              <Button variant="outline" onClick={() => setOpen(false)} disabled={pending}>Cancel</Button>
-              <Button variant="destructive" onClick={onConfirm} disabled={pending}>Close the year</Button>
+              <Button variant="outline" onClick={close} disabled={pending}>Cancel</Button>
+              <Button variant="destructive" onClick={onConfirm} disabled={pending || (unposted && !accept)}>
+                {unposted ? 'Close without them' : 'Close the year'}
+              </Button>
             </>
           }
-        />
+        >
+          {unposted && (
+            <div className="space-y-3 text-sm" data-testid="close-unposted">
+              <p className="text-destructive">
+                Some records up to this date could not be posted to the accounts. The comparison on this page lists them. Usually an account they post to is switched off or missing.
+              </p>
+              <div className="flex items-start gap-2">
+                <Checkbox id="close-accept" checked={accept} onCheckedChange={setAccept} />
+                <label htmlFor="close-accept">Close the year without these records. They will stay out of this year&apos;s accounts.</label>
+              </div>
+            </div>
+          )}
+        </Modal>
       </CardContent>
     </Card>
   );

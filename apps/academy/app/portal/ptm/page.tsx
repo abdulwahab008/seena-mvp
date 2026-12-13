@@ -1,9 +1,15 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
+import { pickChildFromAddress } from '@/lib/portal/children';
+import { rememberedChildId } from '@/lib/portal/children-server';
+import { RememberChild } from '@/components/portal/remember-child';
 import { supabaseServer } from '@/lib/supabase/server';
 import { getLang } from '@/lib/i18n/server';
 import { t } from '@/lib/i18n/messages';
 import { SlotBoard } from './slot-board';
 import type { PtmSlot } from './actions';
+import { portalTitle } from '@/lib/portal/page-title';
+
+export const generateMetadata = portalTitle('nav.ptm');
 
 type SearchParams = { child?: string; event?: string };
 
@@ -13,14 +19,14 @@ export default async function PortalPtmPage({ searchParams }: { searchParams: Pr
   const supabase = await supabaseServer();
 
   const [{ data: enrolments }, { data: events }] = await Promise.all([
-    supabase.from('enrolment').select('student_id, student:student_id(name_en)').eq('status', 'active'),
+    supabase.from('enrolment').select('student_id, student:student_id(name_en)').eq('status', 'active').eq('is_current', true),
     supabase.from('ptm_event').select('id, title, event_date, booking_opens_at, booking_cutoff_at').eq('status', 'open').gte('event_date', new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' })).order('event_date'),
   ]);
   const children = (enrolments ?? []).map((e) => {
     const s = Array.isArray(e.student) ? e.student[0] : e.student;
     return { id: e.student_id, name: s?.name_en ?? '' };
   });
-  const child = children.find((c) => c.id === sp.child) ?? children[0];
+  const child = pickChildFromAddress(children, sp, { studentId: (c) => c.id }, await rememberedChildId());
   const event = (events ?? []).find((e) => e.id === sp.event) ?? events?.[0];
 
   let slots: PtmSlot[] = [];
@@ -37,6 +43,7 @@ export default async function PortalPtmPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="space-y-6">
+      <RememberChild studentId={child?.id} />
       <h2 className="text-xl font-semibold tracking-tight">{t(lang, 'ptm.title')}</h2>
       {children.length > 1 && (
         <div className="flex flex-wrap gap-2" data-testid="ptm-child-selector">
@@ -53,7 +60,7 @@ export default async function PortalPtmPage({ searchParams }: { searchParams: Pr
         <>
           <div>
             <p className="font-medium">
-              {event.title} · {event.event_date}
+              {event.title} · <span dir="ltr">{event.event_date}</span>
             </p>
             <p className="text-sm text-muted-foreground" data-testid="ptm-cutoff">
               {t(lang, 'ptm.bookingCloses', { time: cutoff })}

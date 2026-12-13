@@ -2,6 +2,9 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { getLang } from '@/lib/i18n/server';
 import { t } from '@/lib/i18n/messages';
 import { formatDatePk } from '@/lib/dates';
+import { portalTitle } from '@/lib/portal/page-title';
+
+export const generateMetadata = portalTitle('nav.downloads');
 
 const CATEGORY: Record<string, string> = { syllabus: 'Syllabus', material: 'Study material', other: 'Other' };
 

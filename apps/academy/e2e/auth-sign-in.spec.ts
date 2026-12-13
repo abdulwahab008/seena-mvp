@@ -1,11 +1,12 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 
 // Sign-in failure modes not already covered by login-lockout.spec.ts (which
 // owns the wrong-password and lockout paths).
 
 test('an unknown account is refused with the same wording as a wrong password', async ({ page }) => {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   await page.getByLabel('Email').fill('nobody-at-all@e2e.test');
   await page.getByLabel('Password').fill('e2e-test-password-123!');
@@ -19,7 +20,7 @@ test('an unknown account is refused with the same wording as a wrong password', 
 
 test('empty fields are caught client-side and never reach the server', async ({ page }) => {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   await page.getByRole('button', { name: 'Sign in' }).click();
 
@@ -38,7 +39,7 @@ test('empty fields are caught client-side and never reach the server', async ({ 
 
 test('the login page links onward to school registration, mobile sign-in and password recovery', async ({ page }) => {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   await page.getByRole('link', { name: 'Forgot password?' }).click();
   await expect(page).toHaveURL(/\/forgot-password$/);

@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { randomUUID } from 'node:crypto';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-N12: Urdu toggle flips the portal to RTL, persists across devices, and keeps Latin numerals.
 
 test('Urdu preference flips the portal to RTL, persists on another device, keeps Latin amounts', async ({ browser }) => {
-  test.setTimeout(90000);
   const { db, tenant, challans } = await seedFeesTenant(1, 'lang-e2e');
   const challan = challans[0]!;
   const { data: enrolment } = await db.from('enrolment').select('student_id').eq('id', challan.enrolment_id).single();
@@ -16,7 +16,7 @@ test('Urdu preference flips the portal to RTL, persists on another device, keeps
 
   async function signIn(page: import('@playwright/test').Page) {
     await page.goto('/login');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await page.getByLabel('Email').fill(email);
     await page.getByLabel('Password').fill(SEED_PASSWORD);
     await page.getByRole('button', { name: 'Sign in' }).click();
@@ -34,7 +34,9 @@ test('Urdu preference flips the portal to RTL, persists on another device, keeps
   await expect(a.getByRole('heading', { name: 'فیس واجبات اور بلنگ' })).toBeVisible();
   await expect(a.locator('[dir="rtl"][lang="ur"]')).toBeVisible();
   await expect(a.getByTestId(`balance-${challan.challan_no}`)).toHaveText('PKR 8,500');
-  await expect(a.getByText('Challan #' + challan.challan_no)).toBeVisible();
+  // The word is Urdu now; the challan number itself stays in Latin figures.
+  await expect(a.getByTestId(`challan-no-${challan.challan_no}`)).toContainText('چالان');
+  await expect(a.getByTestId(`challan-no-${challan.challan_no}`)).toContainText(challan.challan_no);
   const overflow = await a.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 

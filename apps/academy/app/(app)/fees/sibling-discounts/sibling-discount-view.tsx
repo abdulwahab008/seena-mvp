@@ -48,7 +48,7 @@ function RankSchemeForm({ schemes }: { schemes: Scheme[] }) {
       <div className="space-y-1">
         <Label>Scheme</Label>
         <Select value={schemeId} onValueChange={setSchemeId}>
-          <SelectTrigger data-testid="rank-scheme-trigger" className="w-48">
+          <SelectTrigger aria-label="Scheme" data-testid="rank-scheme-trigger" className="w-48">
             <SelectValue placeholder="Select a scheme" />
           </SelectTrigger>
           <SelectContent>

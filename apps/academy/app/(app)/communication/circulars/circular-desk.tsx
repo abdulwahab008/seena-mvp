@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import React, { useState } from 'react';
 import {
   createCircularAction,
@@ -13,7 +14,10 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Field, FieldErrorsScope, useFieldErrors } from '@/components/ui/field-errors';
 import { formatDatePk, formatTimePk } from '@/lib/dates';
+import { toast } from 'sonner';
+import { discardUnusedUpload } from '@/lib/uploads/discard';
 
 interface MessageSegment {
   id: string;
@@ -71,6 +75,8 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay at the top of the form.
+  const fields = useFieldErrors();
 
   // Form State
   const [title, setTitle] = useState('');
@@ -159,6 +165,8 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
         setAttachmentError(
           `Attachment "${file.name}" (${(file.size / 1024 / 1024).toFixed(2)} MB) exceeds the 10 MB maximum limit.`
         );
+        // Keep the files that did upload before this one, so they are not left behind unseen.
+        setAttachments([...attachments, ...newAttachments]);
         return;
       }
 
@@ -167,6 +175,7 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
       const uploaded = await uploadCircularFile(fd);
       if (uploaded.error || !uploaded.storagePath) {
         setAttachmentError(uploaded.error ?? 'Could not upload the file.');
+        setAttachments([...attachments, ...newAttachments]);
         return;
       }
       newAttachments.push({
@@ -181,6 +190,10 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
   };
 
   const removeAttachment = (index: number) => {
+    // A file taken off before the circular is saved is handed back so it is deleted. For a file
+    // that a saved circular already uses, the database does nothing.
+    const removed = attachments[index];
+    if (removed) void discardUnusedUpload('circulars', removed.storage_path);
     setAttachments(attachments.filter((_, idx) => idx !== index));
   };
 
@@ -190,19 +203,19 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
     setAttachmentError(null);
 
     if (!title.trim()) {
-      setErrorMessage('Please enter a circular title.');
+      setErrorMessage(fields.take({ error: 'Please enter a circular title.', fieldErrors: { title: 'Please enter a circular title.' } }));
       return;
     }
 
     if (!bodyEn.trim() && !bodyUr.trim()) {
-      setErrorMessage('Please enter circular body content in English or Urdu.');
+      setErrorMessage(fields.take({ error: 'Please enter circular body content in English or Urdu.', fieldErrors: { body_en: 'Please enter circular body content in English or Urdu.' } }));
       return;
     }
 
     let publishAt = new Date().toISOString();
     if (publishAtOption === 'schedule') {
       if (!scheduleDateTime) {
-        setErrorMessage('Please select a scheduled publish date and time.');
+        setErrorMessage(fields.take({ error: 'Please select a scheduled publish date and time.', fieldErrors: { publish_at: 'Please select a scheduled publish date and time.' } }));
         return;
       }
       publishAt = new Date(scheduleDateTime).toISOString();
@@ -228,11 +241,12 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
       });
 
       if (!res.success) {
-        setErrorMessage(res.error || 'Failed to save circular.');
+        setErrorMessage(fields.take({ ...res, error: res.error || 'Failed to save circular.' }));
       } else {
         setSuccessMessage(`Circular "${title}" successfully ${status === 'published' ? 'published' : 'saved as draft'}.`);
         setIsComposeOpen(false);
         // Reset form
+        fields.reset();
         setTitle('');
         setBodyEn('');
         setBodyUr('');
@@ -251,12 +265,12 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
     if (circular.status === 'published') {
       const res = await unpublishCircularAction(circular.id);
       if (!res.success) {
-        alert(res.error);
+        toast.error(res.error || 'The circular could not be taken down.');
       }
     } else {
       const res = await publishCircularAction(circular.id);
       if (!res.success) {
-        alert(res.error);
+        toast.error(res.error || 'The circular could not be published.');
       }
     }
   };
@@ -281,7 +295,7 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
       </div>
 
       {successMessage && (
-        <div className="p-4 rounded-md bg-green-500/10 border border-green-500/20 text-green-700 dark:text-green-300 text-sm">
+        <div className="p-4 rounded-md bg-success/10 border border-success/20 text-success text-sm">
           {successMessage}
         </div>
       )}
@@ -305,7 +319,7 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
           ))}
         </div>
         <div className="w-full sm:w-64">
-          <Input
+          <Input aria-label="Search circulars"
             placeholder="Search circulars..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -316,31 +330,31 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
 
       {/* Circulars List */}
       <div className="rounded-lg border bg-card text-card-foreground shadow-sm overflow-hidden">
-        <table className="w-full text-sm text-left">
-          <thead className="bg-muted/50 text-muted-foreground font-medium border-b text-xs uppercase tracking-wider">
-            <tr>
-              <th className="px-4 py-3">Title & Preview</th>
-              <th className="px-4 py-3">Target Audience</th>
-              <th className="px-4 py-3">Publish Date</th>
-              <th className="px-4 py-3">Attachments</th>
-              <th className="px-4 py-3">Read Stats</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Title & Preview</TableHead>
+              <TableHead>Target Audience</TableHead>
+              <TableHead>Publish Date</TableHead>
+              <TableHead>Attachments</TableHead>
+              <TableHead>Read Stats</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead className="text-end">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {filteredCirculars.length === 0 ? (
-              <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">
+              <TableRow>
+                <TableCell colSpan={7} className="py-8 text-center text-muted-foreground">
                   No circulars found matching the filter criteria.
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ) : (
               filteredCirculars.map((circ) => {
                 const isFuture = new Date(circ.publish_at) > new Date();
                 return (
-                  <tr key={circ.id} className="hover:bg-muted/30 transition-colors">
-                    <td className="px-4 py-3 max-w-xs">
+                  <TableRow key={circ.id}>
+                    <TableCell className="max-w-xs">
                       <div className="font-semibold text-foreground truncate">{circ.title}</div>
                       {circ.body_en && (
                         <div className="text-xs text-muted-foreground line-clamp-1">{circ.body_en}</div>
@@ -350,10 +364,10 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
                           {circ.body_ur}
                         </div>
                       )}
-                    </td>
-                    <td className="px-4 py-3">
+                    </TableCell>
+                    <TableCell>
                       {circ.circular_audience.length === 0 ? (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-info-muted text-info">
                           All Campus Students
                         </span>
                       ) : (
@@ -361,22 +375,22 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
                           {circ.circular_audience.map((aud) => (
                             <span
                               key={aud.id}
-                              className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-purple-100 dark:bg-purple-900/30 text-purple-800 dark:text-purple-300"
+                              className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-primary-muted text-primary"
                             >
                               {aud.message_segment?.name || 'Segment'}
                             </span>
                           ))}
                         </div>
                       )}
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">
                       <div>{formatDatePk(circ.publish_at)}</div>
                       <div className="text-xs text-muted-foreground">
                         {formatTimePk(circ.publish_at)}
-                        {isFuture && <span className="ml-1 text-amber-600 font-semibold">(Scheduled)</span>}
+                        {isFuture && <span className="ms-1 text-warning font-semibold">(Scheduled)</span>}
                       </div>
-                    </td>
-                    <td className="px-4 py-3">
+                    </TableCell>
+                    <TableCell>
                       {circ.circular_attachment.length > 0 ? (
                         <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-secondary text-secondary-foreground">
                           📎 {circ.circular_attachment.length} files
@@ -384,8 +398,8 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
                       ) : (
                         <span className="text-xs text-muted-foreground">None</span>
                       )}
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">
                       {circ.stats ? (
                         <div className="space-y-1">
                           <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-primary/10 text-primary">
@@ -401,23 +415,23 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
                       ) : (
                         <span className="text-xs text-muted-foreground">—</span>
                       )}
-                    </td>
-                    <td className="px-4 py-3">
+                    </TableCell>
+                    <TableCell>
                       <span
                         className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wider ${
                           circ.status === 'published'
-                            ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300'
+                            ? 'bg-success-muted text-success'
                             : circ.status === 'draft'
-                            ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300'
+                            ? 'bg-warning-muted text-foreground'
                             : circ.status === 'unpublished'
-                            ? 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300'
+                            ? 'bg-warning-muted text-foreground'
                             : 'bg-muted text-muted-foreground'
                         }`}
                       >
                         {circ.status}
                       </span>
-                    </td>
-                    <td className="px-4 py-3 text-right">
+                    </TableCell>
+                    <TableCell className="text-end">
                       <div className="flex items-center justify-end gap-2">
                         <Button
                           id={`btn-view-stats-${circ.id}`}
@@ -433,7 +447,7 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
                             variant="outline"
                             size="sm"
                             onClick={() => handleTogglePublish(circ)}
-                            className="text-xs text-orange-600 hover:text-orange-700"
+                            className="text-xs text-warning hover:text-warning"
                           >
                             Unpublish
                           </Button>
@@ -442,19 +456,19 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
                             variant="outline"
                             size="sm"
                             onClick={() => handleTogglePublish(circ)}
-                            className="text-xs text-green-600 hover:text-green-700"
+                            className="text-xs text-success hover:text-success"
                           >
                             Publish Now
                           </Button>
                         )}
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
       {/* Compose Circular Modal */}
@@ -469,169 +483,186 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
               </div>
             )}
 
-            <div className="space-y-4">
-              <div>
-                <Label htmlFor="circular-title">Title *</Label>
-                <Input
-                  id="circular-title"
-                  placeholder="e.g. Science Fair 2026 Guidelines"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  className="mt-1"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <FieldErrorsScope fields={fields}>
+              <div className="space-y-4">
                 <div>
-                  <Label htmlFor="circular-campus">Campus (Optional)</Label>
-                  <select
-                    id="circular-campus"
-                    value={campusId}
-                    onChange={(e) => setCampusId(e.target.value)}
-                    className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
-                  >
-                    <option value="">All Campuses (Tenant-wide)</option>
-                    {campuses.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <Label htmlFor="circular-segments">Target Audience Segments</Label>
-                  <select
-                    id="circular-segments"
-                    multiple
-                    value={selectedSegmentIds}
-                    onChange={(e) => {
-                      const options = Array.from(e.target.selectedOptions, (option) => option.value);
-                      setSelectedSegmentIds(options);
-                    }}
-                    className="w-full mt-1 rounded-md border border-input bg-background px-3 py-1.5 text-sm h-24"
-                  >
-                    {segments.map((seg) => (
-                      <option key={seg.id} value={seg.id}>
-                        {seg.name} ({seg.segment_type})
-                      </option>
-                    ))}
-                  </select>
-                  <span className="text-xs text-muted-foreground">Hold Ctrl/Cmd to select multiple segments.</span>
-                </div>
-              </div>
-
-              <div>
-                <Label htmlFor="body-en">English Body Content</Label>
-                <textarea
-                  id="body-en"
-                  rows={3}
-                  placeholder="Dear Parents, please be informed that..."
-                  value={bodyEn}
-                  onChange={(e) => setBodyEn(e.target.value)}
-                  className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="body-ur">Urdu Body Content (اردو مواد)</Label>
-                <textarea
-                  id="body-ur"
-                  rows={3}
-                  dir="rtl"
-                  placeholder="محترم والدین، مطلع کیا جاتا ہے کہ..."
-                  value={bodyUr}
-                  onChange={(e) => setBodyUr(e.target.value)}
-                  className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm font-arabic"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <Label>Publish Schedule</Label>
-                  <div className="mt-1 flex gap-4">
-                    <label className="flex items-center gap-1.5 text-sm">
-                      <input
-                        type="radio"
-                        name="publishOption"
-                        checked={publishAtOption === 'now'}
-                        onChange={() => setPublishAtOption('now')}
-                      />
-                      Immediately
-                    </label>
-                    <label className="flex items-center gap-1.5 text-sm">
-                      <input
-                        type="radio"
-                        name="publishOption"
-                        checked={publishAtOption === 'schedule'}
-                        onChange={() => setPublishAtOption('schedule')}
-                      />
-                      Schedule for Future
-                    </label>
-                  </div>
-                  {publishAtOption === 'schedule' && (
-                    <Input
-                      type="datetime-local"
-                      value={scheduleDateTime}
-                      onChange={(e) => setScheduleDateTime(e.target.value)}
-                      className="mt-2 text-sm"
-                    />
-                  )}
-                </div>
-
-                <div>
-                  <Label htmlFor="expires-at">Expiry Date & Time (Optional)</Label>
+                  <Label htmlFor="circular-title">Title *</Label>
                   <Input
-                    id="expires-at"
-                    type="datetime-local"
-                    value={expiresDateTime}
-                    onChange={(e) => setExpiresDateTime(e.target.value)}
-                    className="mt-1 text-sm"
+                    id="circular-title"
+                    name="title"
+                    placeholder="e.g. Science Fair 2026 Guidelines"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    className="mt-1"
                   />
                 </div>
-              </div>
 
-              {/* Attachments Section */}
-              <div className="border-t pt-4">
-                <Label>Attachments (Max 5 files, 10MB per file)</Label>
-                <Input
-                  id="circular-attachment-input"
-                  type="file"
-                  multiple
-                  onChange={handleFileUpload}
-                  disabled={attachments.length >= MAX_ATTACHMENTS}
-                  className="mt-1 text-sm"
-                />
-
-                {attachmentError && (
-                  <p id="attachment-size-error" className="mt-1 text-xs text-destructive font-medium">
-                    {attachmentError}
-                  </p>
-                )}
-
-                {attachments.length > 0 && (
-                  <div className="mt-3 space-y-1.5">
-                    {attachments.map((att, idx) => (
-                      <div
-                        key={idx}
-                        className="flex items-center justify-between p-2 rounded bg-muted/40 border text-xs"
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="circular-campus">Campus (Optional)</Label>
+                    <Field>
+                      <select
+                        id="circular-campus"
+                        name="campus_id"
+                        value={campusId}
+                        onChange={(e) => setCampusId(e.target.value)}
+                        className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
                       >
-                        <span className="font-medium truncate max-w-md">
-                          📎 {att.file_name} ({(att.size_bytes / 1024 / 1024).toFixed(2)} MB)
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => removeAttachment(idx)}
-                          className="text-destructive hover:underline text-xs"
-                        >
-                          Remove
-                        </button>
-                      </div>
-                    ))}
+                        <option value="">All Campuses (Tenant-wide)</option>
+                        {campuses.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
                   </div>
-                )}
+
+                  <div>
+                    <Label htmlFor="circular-segments">Target Audience Segments</Label>
+                    <Field>
+                      <select
+                        id="circular-segments"
+                        name="segment_ids"
+                        multiple
+                        value={selectedSegmentIds}
+                        onChange={(e) => {
+                          const options = Array.from(e.target.selectedOptions, (option) => option.value);
+                          setSelectedSegmentIds(options);
+                        }}
+                        className="w-full mt-1 rounded-md border border-input bg-background px-3 py-1.5 text-sm h-24"
+                      >
+                        {segments.map((seg) => (
+                          <option key={seg.id} value={seg.id}>
+                            {seg.name} ({seg.segment_type})
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                    <span className="text-xs text-muted-foreground">Hold Ctrl/Cmd to select multiple segments.</span>
+                  </div>
+                </div>
+
+                <div>
+                  <Label htmlFor="body-en">English Body Content</Label>
+                  <Field>
+                    <textarea
+                      id="body-en"
+                      name="body_en"
+                      rows={3}
+                      placeholder="Dear Parents, please be informed that..."
+                      value={bodyEn}
+                      onChange={(e) => setBodyEn(e.target.value)}
+                      className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
+                    />
+                  </Field>
+                </div>
+
+                <div>
+                  <Label htmlFor="body-ur">Urdu Body Content (اردو مواد)</Label>
+                  <Field>
+                    <textarea
+                      id="body-ur"
+                      name="body_ur"
+                      rows={3}
+                      dir="rtl"
+                      placeholder="محترم والدین، مطلع کیا جاتا ہے کہ..."
+                      value={bodyUr}
+                      onChange={(e) => setBodyUr(e.target.value)}
+                      className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm font-arabic"
+                    />
+                  </Field>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <Label>Publish Schedule</Label>
+                    <div className="mt-1 flex gap-4">
+                      <label className="flex items-center gap-1.5 text-sm">
+                        <input
+                          type="radio"
+                          name="publishOption"
+                          checked={publishAtOption === 'now'}
+                          onChange={() => setPublishAtOption('now')}
+                        />
+                        Immediately
+                      </label>
+                      <label className="flex items-center gap-1.5 text-sm">
+                        <input
+                          type="radio"
+                          name="publishOption"
+                          checked={publishAtOption === 'schedule'}
+                          onChange={() => setPublishAtOption('schedule')}
+                        />
+                        Schedule for Future
+                      </label>
+                    </div>
+                    {publishAtOption === 'schedule' && (
+                      <Input aria-label="Publish date and time"
+                        name="publish_at"
+                        type="datetime-local"
+                        value={scheduleDateTime}
+                        onChange={(e) => setScheduleDateTime(e.target.value)}
+                        className="mt-2 text-sm"
+                      />
+                    )}
+                  </div>
+
+                  <div>
+                    <Label htmlFor="expires-at">Expiry Date & Time (Optional)</Label>
+                    <Input
+                      id="expires-at"
+                      name="expires_at"
+                      type="datetime-local"
+                      value={expiresDateTime}
+                      onChange={(e) => setExpiresDateTime(e.target.value)}
+                      className="mt-1 text-sm"
+                    />
+                  </div>
+                </div>
+
+                {/* Attachments Section */}
+                <div className="border-t pt-4">
+                  <Label>Attachments (Max 5 files, 10MB per file)</Label>
+                  <Input aria-label="Attachments (Max 5 files, 10MB per file)"
+                    id="circular-attachment-input"
+                    type="file"
+                    multiple
+                    onChange={handleFileUpload}
+                    disabled={attachments.length >= MAX_ATTACHMENTS}
+                    className="mt-1 text-sm"
+                  />
+
+                  {attachmentError && (
+                    <p id="attachment-size-error" className="mt-1 text-xs text-destructive font-medium">
+                      {attachmentError}
+                    </p>
+                  )}
+
+                  {attachments.length > 0 && (
+                    <div className="mt-3 space-y-1.5">
+                      {attachments.map((att, idx) => (
+                        <div
+                          key={idx}
+                          className="flex items-center justify-between p-2 rounded bg-muted/40 border text-xs"
+                        >
+                          <span className="font-medium truncate max-w-md">
+                            📎 {att.file_name} ({(att.size_bytes / 1024 / 1024).toFixed(2)} MB)
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => removeAttachment(idx)}
+                            className="text-destructive hover:underline text-xs"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
+            </FieldErrorsScope>
 
             <div className="mt-6 flex justify-end gap-3 border-t pt-4">
               <Button
@@ -692,15 +723,15 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
                       {statsData.stats?.total_targeted_guardians ?? 0}
                     </div>
                   </div>
-                  <div className="p-3 bg-green-50 dark:bg-green-950/20 rounded-lg border border-green-200 dark:border-green-800">
-                    <div className="text-xs text-green-700 dark:text-green-300 font-medium">Read Receipts</div>
-                    <div id="stat-read-count" className="text-lg font-bold text-green-700 dark:text-green-300 mt-1">
+                  <div className="p-3 bg-success-muted rounded-lg border border-success/30">
+                    <div className="text-xs text-success font-medium">Read Receipts</div>
+                    <div id="stat-read-count" className="text-lg font-bold text-success mt-1">
                       {statsData.stats?.read_guardians_count ?? 0}
                     </div>
                   </div>
-                  <div className="p-3 bg-amber-50 dark:bg-amber-950/20 rounded-lg border border-amber-200 dark:border-amber-800">
-                    <div className="text-xs text-amber-700 dark:text-amber-300 font-medium">Unread</div>
-                    <div id="stat-unread-count" className="text-lg font-bold text-amber-700 dark:text-amber-300 mt-1">
+                  <div className="p-3 bg-warning-muted rounded-lg border border-warning/30">
+                    <div className="text-xs text-warning font-medium">Unread</div>
+                    <div id="stat-unread-count" className="text-lg font-bold text-warning mt-1">
                       {statsData.stats?.unread_guardians_count ?? 0}
                     </div>
                   </div>
@@ -732,7 +763,7 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
                       id="export-feedback-message"
                       className={`p-2.5 rounded text-xs ${
                         exportFeedback.type === 'success'
-                          ? 'bg-green-50 text-green-800 dark:bg-green-900/30 dark:text-green-300 border border-green-200 dark:border-green-800'
+                          ? 'bg-success-muted text-success border border-success/30'
                           : 'bg-destructive/10 text-destructive border border-destructive/20'
                       }`}
                     >
@@ -741,7 +772,7 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
                   )}
 
                   <div className="flex flex-col sm:flex-row gap-2">
-                    <Input
+                    <Input aria-label="Segment name"
                       id="export-segment-name-input"
                       placeholder="Segment Name (e.g. Sports Day Unread Follow-up)"
                       value={exportSegmentName}

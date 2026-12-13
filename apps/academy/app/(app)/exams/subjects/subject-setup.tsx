@@ -1,6 +1,7 @@
 'use client';
 
-import Link from 'next/link';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import Link from '@/components/app-link';
 import { useMemo, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { deleteExamSubject, upsertExamSubject } from './actions';
@@ -10,10 +11,11 @@ import {
   PASS_EXCEEDS_MAX,
   examSubjectTotalMax,
   type MarkComponentCode,
-} from '@/lib/validation';
+} from '@/lib/validation/exams';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Field, FieldErrorsScope, useFieldErrors } from '@/components/ui/field-errors';
 import { ConfirmDialog } from '@/components/ui/modal';
 
 type ComponentDraft = { component: MarkComponentCode; maxMarks: string; passMarks: string };
@@ -74,6 +76,8 @@ export function SubjectSetup({
   const [pending, startTransition] = useTransition();
   const [classSubjectId, setClassSubjectId] = useState('');
   const [drafts, setDrafts] = useState<ComponentDraft[]>(BLANK);
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay in the toast.
+  const fields = useFieldErrors();
 
   // AC1: the total the Controller sees before saving. examSubjectTotalMax is
   // the same sum fn_exam_subject_total_max() computes in SQL.
@@ -92,7 +96,8 @@ export function SubjectSetup({
 
   const onSave = () => {
     if (!classSubjectId) {
-      toast.error('Choose a class subject.');
+      const rest = fields.take({ error: 'Choose a class subject.', fieldErrors: { classSubjectId: 'Choose a class subject.' } });
+      if (rest) toast.error(rest);
       return;
     }
     const fd = new FormData();
@@ -109,9 +114,12 @@ export function SubjectSetup({
 
     startTransition(async () => {
       const result = await upsertExamSubject({ error: null }, fd);
-      if (result.error) toast.error(result.error);
-      else {
+      if (result.error) {
+        const rest = fields.take(result);
+        if (rest) toast.error(rest);
+      } else {
         toast.success('Exam setup saved.');
+        fields.reset();
         setDrafts(BLANK);
         setClassSubjectId('');
       }
@@ -139,40 +147,39 @@ export function SubjectSetup({
       <section className="space-y-3">
         <h2 className="text-lg font-medium">Configured for {examTermLabel}</h2>
         <div className="rounded-lg border">
-          <table className="w-full text-sm">
-            <thead className="border-b bg-muted/40 text-left">
-              <tr>
-                <th className="p-3 font-medium">Class</th>
-                <th className="p-3 font-medium">Stream</th>
-                <th className="p-3 font-medium">Subject</th>
-                <th className="p-3 font-medium">Components</th>
-                <th className="p-3 font-medium">Total max</th>
-                <th className="p-3 font-medium" />
-              </tr>
-            </thead>
-            <tbody>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Class</TableHead>
+                <TableHead>Stream</TableHead>
+                <TableHead>Subject</TableHead>
+                <TableHead>Components</TableHead>
+                <TableHead>Total max</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {configured.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="p-4 text-muted-foreground" data-testid="exam-subject-empty">
+                <TableRow>
+                  <TableCell colSpan={6} className="text-muted-foreground" data-testid="exam-subject-empty">
                     Nothing configured for this term yet.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               )}
               {configured.map((row) => (
-                <tr key={row.id} className="border-b last:border-0" data-testid={`exam-subject-row-${row.subjectName}`}>
-                  <td className="p-3">{row.className}</td>
-                  <td className="p-3">{row.streamName ?? '—'}</td>
-                  <td className="p-3">{row.subjectName}</td>
-                  <td className="p-3">
+                <TableRow key={row.id} className="last:border-0" data-testid={`exam-subject-row-${row.subjectName}`}>
+                  <TableCell>{row.className}</TableCell>
+                  <TableCell>{row.streamName ?? '—'}</TableCell>
+                  <TableCell>{row.subjectName}</TableCell>
+                  <TableCell>
                     {row.components.map((c) => `${c.component} ${c.maxMarks}/${c.passMarks}`).join(', ')}
-                  </td>
-                  <td
-                    className="p-3 font-semibold tabular-nums"
-                    data-testid={`exam-subject-total-${row.subjectName}`}
-                  >
+                  </TableCell>
+                  <TableCell
+                    className="font-semibold tabular-nums"
+                    data-testid={`exam-subject-total-${row.subjectName}`}>
                     {row.totalMaxMarks}
-                  </td>
-                  <td className="p-3 text-right">
+                  </TableCell>
+                  <TableCell className="text-end">
                     {canWrite && (
                       <Button
                         variant="ghost"
@@ -184,11 +191,11 @@ export function SubjectSetup({
                         Remove
                       </Button>
                     )}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </section>
 
@@ -199,7 +206,7 @@ export function SubjectSetup({
         title="Remove Exam Subject Setup"
         description={
           subjectToRemove
-            ? `Are you sure you want to remove the exam setup for "${subjectToRemove.subjectName}" (${subjectToRemove.className})? Any unentered marks configuration for this term will be removed.`
+            ? `Are you sure you want to remove the exam setup for "${subjectToRemove.subjectName}" (${subjectToRemove.className})? This removes the paper's maximum and pass marks for this term. A paper that already has marks or absences recorded cannot be removed.`
             : undefined
         }
         confirmLabel={pending ? 'Removing…' : 'Remove Subject'}
@@ -217,39 +224,44 @@ export function SubjectSetup({
               </p>
             </div>
             {isTeacher && (
-              <span className="text-xs bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 font-medium px-2 py-0.5 rounded border border-indigo-200 dark:border-indigo-800">
+              <span className="text-xs bg-primary-muted text-primary font-medium px-2 py-0.5 rounded border border-primary/30">
                 Teacher Assessment Setup
               </span>
             )}
           </div>
 
-          <div className="space-y-1">
-            <Label htmlFor="classSubjectId">Class subject</Label>
-            <select
-              id="classSubjectId"
-              className="h-9 w-full rounded-md border bg-background px-3 text-sm md:w-96"
-              value={classSubjectId}
-              data-testid="class-subject-select"
-              onChange={(e) => setClassSubjectId(e.target.value)}
-            >
-              <option value="">Choose a class subject…</option>
-              {options.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {describe(o)}
-                  {o.isConfigured ? ' (configured)' : ''}
-                </option>
-              ))}
-            </select>
-            {options.length === 0 && (
-              <p className="text-sm text-muted-foreground" data-testid="no-class-subjects">
-                No class offers a subject yet. Map subjects to classes in{' '}
-                <Link href="/academic-setup/curriculum" className="underline">
-                  Curriculum mapping
-                </Link>{' '}
-                first, then come back to set their marks.
-              </p>
-            )}
-          </div>
+          <FieldErrorsScope fields={fields}>
+            <div className="space-y-1">
+              <Label htmlFor="classSubjectId">Class subject</Label>
+              <Field>
+                <select
+                  id="classSubjectId"
+                  name="classSubjectId"
+                  className="h-9 w-full rounded-md border bg-background px-3 text-sm md:w-96"
+                  value={classSubjectId}
+                  data-testid="class-subject-select"
+                  onChange={(e) => setClassSubjectId(e.target.value)}
+                >
+                  <option value="">Choose a class subject…</option>
+                  {options.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {describe(o)}
+                      {o.isConfigured ? ' (configured)' : ''}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              {options.length === 0 && (
+                <p className="text-sm text-muted-foreground" data-testid="no-class-subjects">
+                  No class offers a subject yet. Map subjects to classes in{' '}
+                  <Link href="/academic-setup/curriculum" className="underline">
+                    Curriculum mapping
+                  </Link>{' '}
+                  first, then come back to set their marks.
+                </p>
+              )}
+            </div>
+          </FieldErrorsScope>
 
           {/* Quick Assessment Presets */}
           <div className="space-y-1.5 pt-1">
@@ -344,7 +356,7 @@ export function SubjectSetup({
                 {PASS_EXCEEDS_MAX}
               </p>
             )}
-            <Button className="ml-auto" disabled={pending} data-testid="save-exam-subject" onClick={onSave}>
+            <Button className="ms-auto" disabled={pending} data-testid="save-exam-subject" onClick={onSave}>
               {pending ? 'Saving…' : 'Save exam setup'}
             </Button>
           </div>

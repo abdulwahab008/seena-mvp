@@ -1,11 +1,12 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-R04: issue a laptop to a staff member, see exit clearance blocked, record the return and see it cleared.
 
 async function signIn(page: import('@playwright/test').Page, email: string) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -13,7 +14,6 @@ async function signIn(page: import('@playwright/test').Page, email: string) {
 }
 
 test('custody blocks the exit clearance until the asset is returned', async ({ page }) => {
-  test.setTimeout(120000);
   const { owner$, email, campusId } = await seedFeesTenant(0, 'custody-e2e');
   const { error: assetError } = await owner$.rpc('create_asset', {
     p_campus_id: campusId, p_tag_no: 'IT-0042', p_name: 'Staff laptop', p_category: 'it', p_purchased_on: '2026-01-01', p_capitalised_cost: 15000000, p_useful_life_months: 36,

@@ -5,6 +5,9 @@ import { pickActiveCampus } from '@/lib/campus-context';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { SendFeeSlips } from './send-fee-slips';
+import { frameCampuses } from '@/lib/frame';
+
+export const metadata = { title: 'Fee analytics' };
 
 export const dynamic = 'force-dynamic';
 
@@ -17,7 +20,7 @@ export default async function FeeAnalyticsPage() {
   const [{ data: months }, { data: ageing }, { data: campuses }] = await Promise.all([
     supabase.rpc('fee_collection_by_month', { p_from: yearAgo, p_to: today }),
     supabase.rpc('fee_outstanding_ageing', { p_as_of: today }),
-    supabase.from('campus').select('id, name').eq('status', 'active').order('code'),
+    frameCampuses(),
   ]);
   const campus = await pickActiveCampus(campuses);
   const billed = (months ?? []).reduce((s, m) => s + m.billed_paisa, 0);
@@ -53,18 +56,18 @@ export default async function FeeAnalyticsPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Month</TableHead>
-                <TableHead className="text-right">Billed</TableHead>
-                <TableHead className="text-right">Collected</TableHead>
-                <TableHead className="text-right">Collected %</TableHead>
+                <TableHead className="text-end">Billed</TableHead>
+                <TableHead className="text-end">Collected</TableHead>
+                <TableHead className="text-end">Collected %</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {(months ?? []).map((m) => (
                 <TableRow key={m.month}>
                   <TableCell>{MONTH.format(new Date(`${m.month}T00:00:00Z`))}</TableCell>
-                  <TableCell className="text-right">{formatPkr(m.billed_paisa)}</TableCell>
-                  <TableCell className="text-right">{formatPkr(m.collected_paisa)}</TableCell>
-                  <TableCell className="text-right">{m.billed_paisa > 0 ? `${((m.collected_paisa * 100) / m.billed_paisa).toFixed(0)}%` : '–'}</TableCell>
+                  <TableCell className="text-end">{formatPkr(m.billed_paisa)}</TableCell>
+                  <TableCell className="text-end">{formatPkr(m.collected_paisa)}</TableCell>
+                  <TableCell className="text-end">{m.billed_paisa > 0 ? `${((m.collected_paisa * 100) / m.billed_paisa).toFixed(0)}%` : '–'}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -79,16 +82,16 @@ export default async function FeeAnalyticsPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Past due</TableHead>
-                  <TableHead className="text-right">Challans</TableHead>
-                  <TableHead className="text-right">Outstanding</TableHead>
+                  <TableHead className="text-end">Challans</TableHead>
+                  <TableHead className="text-end">Outstanding</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {(ageing ?? []).map((a) => (
                   <TableRow key={a.bucket} data-testid="ageing-row">
                     <TableCell>{a.bucket}</TableCell>
-                    <TableCell className="text-right">{a.challans}</TableCell>
-                    <TableCell className="text-right">{formatPkr(a.outstanding_paisa)}</TableCell>
+                    <TableCell className="text-end">{a.challans}</TableCell>
+                    <TableCell className="text-end">{formatPkr(a.outstanding_paisa)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

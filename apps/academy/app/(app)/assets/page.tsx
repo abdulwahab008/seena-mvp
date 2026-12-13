@@ -1,5 +1,6 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ASSET_CATEGORIES, assetCategoryLabel } from '@/lib/asset-category';
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -8,17 +9,44 @@ import { ActionForm } from '@/components/action-form';
 import { pkr } from '@/lib/rpc-action';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { createAssetAction, disposeAssetAction, runDepreciationAction } from './actions';
+import { allRows } from '@/lib/supabase/all-rows';
+import { frameCampuses } from '@/lib/frame';
+import { SortableHead } from '@/components/ui/list-controls';
+import { listHref, parseSort, sortParam, sortRows } from '@/lib/list-controls';
 
-export default async function AssetsPage() {
+export const metadata = { title: 'Asset register' };
+
+// The columns a heading sorts by (audit UX-07). The register is read in full, so the order is
+// applied to the rows in hand.
+const SORT_KEYS = ['tag', 'name', 'cost', 'accumulated', 'nbv', 'status'] as const;
+const DEFAULT_SORT = { key: 'tag', dir: 'asc' } as const;
+
+export default async function AssetsPage({ searchParams }: { searchParams: Promise<{ sort?: string }> }) {
+  const sp = await searchParams;
+  const sort = parseSort(sp.sort, SORT_KEYS, DEFAULT_SORT);
+  const sortHref = (order: string) => listHref('/assets', sp, { sort: order === sortParam(DEFAULT_SORT) ? undefined : order });
   const supabase = await supabaseServer();
   const [{ data: assets }, { data: campuses }] = await Promise.all([
-    supabase
-      .from('v_asset_register')
-      .select('asset_id, tag_no, name, category, capitalised_cost, accumulated_depreciation, net_book_value, status, method, campus_id')
-      .order('tag_no'),
-    supabase.from('campus').select('id, name').eq('status', 'active').order('name'),
+    // The whole register: every chair and desk is a row, and the totals are added up from them.
+    allRows((from, to) =>
+      supabase
+        .from('v_asset_register')
+        .select('asset_id, tag_no, name, category, capitalised_cost, accumulated_depreciation, net_book_value, status, method, campus_id')
+        .order('tag_no')
+        .order('asset_id')
+        .range(from, to),
+    ),
+    frameCampuses('name'),
   ]);
   const live = (assets ?? []).filter((a) => a.status === 'active' || a.status === 'in_repair');
+  const shown = sortRows(assets ?? [], sort, {
+    tag: (a) => a.tag_no,
+    name: (a) => a.name,
+    cost: (a) => a.capitalised_cost,
+    accumulated: (a) => a.accumulated_depreciation,
+    nbv: (a) => a.net_book_value,
+    status: (a) => a.status,
+  });
   const monthDefault = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' }).slice(0, 7);
 
   return (
@@ -33,40 +61,40 @@ export default async function AssetsPage() {
           <CardTitle className="text-base">Assets</CardTitle>
         </CardHeader>
         <CardContent className="overflow-x-auto text-sm">
-          <table className="w-full" data-testid="asset-table">
-            <thead className="text-left text-muted-foreground">
-              <tr>
-                <th className="py-1 pr-3">Tag</th>
-                <th className="pr-3">Name</th>
-                <th className="pr-3">Method</th>
-                <th className="pr-3 text-right">Cost</th>
-                <th className="pr-3 text-right">Accumulated</th>
-                <th className="pr-3 text-right">Net book value</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(assets ?? []).map((a) => (
-                <tr key={a.asset_id} className="border-t" data-testid="asset-row">
-                  <td className="py-1 pr-3 font-mono">
+          <Table data-testid="asset-table">
+            <TableHeader>
+              <TableRow>
+                <SortableHead label="Tag" column="tag" sort={sort} href={sortHref} />
+                <SortableHead label="Name" column="name" sort={sort} href={sortHref} />
+                <TableHead>Method</TableHead>
+                <SortableHead label="Cost" column="cost" sort={sort} href={sortHref} firstDir="desc" numeric />
+                <SortableHead label="Accumulated" column="accumulated" sort={sort} href={sortHref} firstDir="desc" numeric />
+                <SortableHead label="Net book value" column="nbv" sort={sort} href={sortHref} firstDir="desc" numeric />
+                <SortableHead label="Status" column="status" sort={sort} href={sortHref} />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {shown.map((a) => (
+                <TableRow key={a.asset_id} data-testid="asset-row">
+                  <TableCell className="font-mono">
                     <Link href={`/assets/${a.asset_id}`} className="underline">
                       {a.tag_no}
                     </Link>
-                  </td>
-                  <td className="pr-3">{a.name}</td>
-                  <td className="pr-3">{a.method === 'SL' ? 'Straight line' : 'Reducing balance'}</td>
-                  <td className="pr-3 text-right">{pkr(a.capitalised_cost)}</td>
-                  <td className="pr-3 text-right">{pkr(a.accumulated_depreciation)}</td>
-                  <td className="pr-3 text-right" data-testid={`nbv-${a.tag_no}`}>
+                  </TableCell>
+                  <TableCell>{a.name}</TableCell>
+                  <TableCell>{a.method === 'SL' ? 'Straight line' : 'Reducing balance'}</TableCell>
+                  <TableCell className="text-end">{pkr(a.capitalised_cost)}</TableCell>
+                  <TableCell className="text-end">{pkr(a.accumulated_depreciation)}</TableCell>
+                  <TableCell className="text-end" data-testid={`nbv-${a.tag_no}`}>
                     {pkr(a.net_book_value)}
-                  </td>
-                  <td>
+                  </TableCell>
+                  <TableCell>
                     <Badge variant={a.status === 'active' ? 'success' : 'outline'}>{(a.status ?? '').replace('_', ' ')}</Badge>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
           {(assets ?? []).length === 0 && <p className="text-muted-foreground">No assets registered yet.</p>}
         </CardContent>
       </Card>

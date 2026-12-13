@@ -13,7 +13,8 @@ import {
   type NoDuesItemInput,
   type RecordDepositInput,
   type StartClearanceInput,
-} from '@/lib/validation';
+} from '@/lib/validation/fees';
+import { unexpected } from '@/lib/observability/unexpected';
 
 type Result = { error: string | null };
 
@@ -36,7 +37,7 @@ const MESSAGES: [string, string][] = [
   ['INSTRUMENT_REFERENCE_REQUIRED', 'A cheque or transfer needs its reference number.'],
   ['FORBIDDEN', 'You do not have permission for this step.'],
 ];
-const mapError = (message: string) => MESSAGES.find(([k]) => message.includes(k))?.[1] ?? 'Something went wrong. Please try again.';
+const mapError = (message: string) => MESSAGES.find(([k]) => message.includes(k))?.[1] ?? unexpected(message, 'fees/no-dues');
 const toPaisa = (pkr: number) => Math.round(pkr * 100);
 const first = (z_: { error: z.ZodError | undefined }) => z_.error?.issues[0]?.message ?? 'Invalid input.';
 
@@ -44,7 +45,7 @@ async function enrolmentForGr(grNumber: string): Promise<string | null> {
   const supabase = await supabaseServer();
   const { data } = await supabase.from('student').select('id').eq('gr_number', grNumber).maybeSingle();
   if (!data) return null;
-  const { data: enrol } = await supabase.from('enrolment').select('id').eq('student_id', data.id).eq('status', 'active').maybeSingle();
+  const { data: enrol } = await supabase.from('enrolment').select('id').eq('student_id', data.id).eq('status', 'active').eq('is_current', true).maybeSingle();
   return enrol?.id ?? null;
 }
 

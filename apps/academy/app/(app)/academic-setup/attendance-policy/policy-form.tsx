@@ -3,10 +3,10 @@
 import { useState, useTransition } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { toast } from 'sonner';
 import { setAttendancePolicy, previewAttendanceStatus } from './actions';
-import { setAttendancePolicySchema, ATTENDANCE_MODES, type SetAttendancePolicyInput } from '@/lib/validation';
+import { setAttendancePolicySchema, ATTENDANCE_MODES, type SetAttendancePolicyInput } from '@/lib/validation/academic-setup';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -90,7 +90,7 @@ export function PolicyForm({ campusId, sessionId, current }: { campusId: string;
   return (
     <div className="space-y-4">
       {!current && (
-        <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800" data-testid="attendance-policy-unconfigured">
+        <p className="rounded-lg border border-warning/30 bg-warning-muted p-3 text-sm text-foreground" data-testid="attendance-policy-unconfigured">
           Attendance policy not configured for this session — contact your Principal.
         </p>
       )}

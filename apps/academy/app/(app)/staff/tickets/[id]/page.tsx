@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { one } from '@/lib/hr/current-role';
 import { AssignControl } from '../ticket-desk';
@@ -8,6 +8,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { StaffTicketResponseClient } from './staff-ticket-response-client';
 import { ArrowLeft, Clock, AlertCircle, User, Lock } from 'lucide-react';
 import { formatDateTimePk } from '@/lib/dates';
+
+export const metadata = { title: 'Ticket' };
 
 export default async function StaffTicketDetailPage({
   params,
@@ -126,7 +128,7 @@ export default async function StaffTicketDetailPage({
                   key={m.id}
                   className={`rounded-lg border p-4 space-y-2 shadow-xs ${
                     m.is_internal
-                      ? 'border-amber-300 bg-amber-50/40'
+                      ? 'border-warning/30 bg-warning-muted/40'
                       : 'bg-card'
                   }`}
                 >
@@ -134,8 +136,8 @@ export default async function StaffTicketDetailPage({
                     <span className="flex items-center gap-1.5 font-medium text-foreground">
                       {m.is_internal ? (
                         <>
-                          <Lock className="h-3.5 w-3.5 text-amber-600" />
-                          <span className="text-amber-800 font-semibold">Staff Internal Note</span>
+                          <Lock className="h-3.5 w-3.5 text-warning" />
+                          <span className="text-foreground font-semibold">Staff Internal Note</span>
                         </>
                       ) : (
                         <>

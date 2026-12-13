@@ -1,20 +1,20 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 test('an owner changes the tuition fee for two of three students in one step', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, email, tenant } = await seedFeesTenant(3, 'bulkfee-e2e');
   const { data: level } = await db.from('class_level').select('id').eq('tenant_id', tenant).eq('code', '1').single();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto(`/fees/student-fees?cls=${level!.id}`);
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByText('3 students')).toBeVisible();
   await expect(page.getByRole('cell', { name: 'PKR 8,500' })).toHaveCount(3);
 

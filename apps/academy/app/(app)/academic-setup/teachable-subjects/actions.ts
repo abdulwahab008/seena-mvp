@@ -1,8 +1,10 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { createTeachableSubjectSchema } from '@/lib/validation';
+import { createTeachableSubjectSchema } from '@/lib/validation/academic-setup';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type ActionState = { error: string | null };
 
@@ -12,7 +14,7 @@ function mapError(message: string): string {
   if (message.includes('CLASS_LEVEL_NOT_FOUND')) return 'Class level not found.';
   if (message.includes('TEACHABLE_GRANT_NOT_FOUND')) return 'Approval not found.';
   if (message.includes('FORBIDDEN')) return 'You do not have permission to do that.';
-  return 'Something went wrong.';
+  return unexpected(message, 'academic-setup/teachable-subjects', 'Something went wrong.');
 }
 
 export async function createTeachableSubject(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -23,7 +25,7 @@ export async function createTeachableSubject(_prev: ActionState, formData: FormD
     classLevelToId: formData.get('classLevelToId'),
     streamId: formData.get('streamId') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('create_staff_teachable_subject', {

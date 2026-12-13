@@ -88,7 +88,12 @@ insert into auth.users (id, phone, phone_confirmed_at, encrypted_password, aud, 
 values (:'parent_uid', '923001110002', now(), 'x', 'authenticated', 'authenticated');
 update public.guardian set auth_user_id = :'parent_uid' where id = :'g1';
 
-select is(:'c1_challan_no'::text, :'c2_challan_no'::text, 'fixture: both campuses issued the same challan number (the counter is per campus)');
+-- Audit FIN-05: campuses no longer issue the same number. Numbers that were issued twice before
+-- that are kept and flagged, so the fixture puts these two challans in that state.
+select isnt(:'c1_challan_no'::text, :'c2_challan_no'::text, 'FIN-05: two campuses of one school are issued different challan numbers');
+update public.fee_challan set number_is_shared = true where id in (:'c1_challan', :'c2_challan');
+update public.fee_challan set challan_no = :'c1_challan_no' where id = :'c2_challan';
+select :'c1_challan_no' as c2_challan_no \gset
 
 -- ── an accountant at the North campus cannot touch a Main campus student ────────
 set local role authenticated;

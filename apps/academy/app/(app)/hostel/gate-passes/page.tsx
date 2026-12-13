@@ -1,10 +1,17 @@
-import Link from 'next/link';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
+import { allRows } from '@/lib/supabase/all-rows';
+import { readPage } from '@/lib/supabase/read-page';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref } from '@/lib/list-controls';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ActionButton, SpecForm } from '@/components/spec-form';
-import { currentRole, loose, pickCampus } from '@/lib/transport/rpc';
+import { currentRole, pickCampus } from '@/lib/transport/rpc';
 import { issuePass, returnPass } from './actions';
+
+export const metadata = { title: 'Gate passes' };
 
 export const dynamic = 'force-dynamic';
 
@@ -16,18 +23,34 @@ const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? nu
 const fmt = (iso: string) => new Date(iso).toLocaleString('en-GB', { timeZone: 'Asia/Karachi', dateStyle: 'medium', timeStyle: 'short' });
 const VARIANT = { open: 'primary', overdue: 'destructive', returned: 'success', cancelled: 'outline' } as const;
 
-export default async function GatePassesPage({ searchParams }: { searchParams: Promise<{ campus_id?: string }> }) {
+const COLUMNS = 'id, serial, purpose, status, departs_at, expected_back_at, returned_at, override_reason, student:student_id(name_en, gr_number)';
+/** Passes of students who are still out. */
+const OUT = ['open', 'overdue'] as const;
+
+export default async function GatePassesPage({ searchParams }: { searchParams: Promise<{ campus_id?: string; page?: string }> }) {
   const sp = await searchParams;
-  const supabase = loose(await supabaseServer());
+  const supabase = await supabaseServer();
   const [campus, role] = await Promise.all([pickCampus(supabase, sp.campus_id), currentRole(supabase)]);
   if (!campus) return <p className="text-sm text-muted-foreground">No campus is assigned to you.</p>;
-  const { data } = await supabase
-    .from('hostel_gate_pass')
-    .select('id, serial, purpose, status, departs_at, expected_back_at, returned_at, override_reason, student:student_id(name_en, gr_number)')
-    .eq('campus_id', campus.id)
-    .order('created_at', { ascending: false })
-    .limit(60);
-  const passes = (data ?? []) as Pass[];
+  // Every student still out is listed first, so the warden can mark them back; returned and
+  // cancelled passes are paged after them (audit UX-07). The latest 60 used to be read, so a pass
+  // left open from weeks ago dropped out of sight.
+  const [{ data: out }, { rows: closed, window }] = await Promise.all([
+    allRows((from, to) => supabase.from('hostel_gate_pass').select(COLUMNS).eq('campus_id', campus.id).in('status', OUT).order('created_at', { ascending: false }).order('id').range(from, to)),
+    readPage(
+      (from, to) =>
+        supabase
+          .from('hostel_gate_pass')
+          .select(COLUMNS, { count: 'exact' })
+          .eq('campus_id', campus.id)
+          .not('status', 'in', `(${OUT.join(',')})`)
+          .order('created_at', { ascending: false })
+          .order('id')
+          .range(from, to),
+      sp.page,
+    ),
+  ]);
+  const passes = [...out, ...closed] as Pass[];
   const canOverride = ['owner', 'super_admin', 'principal'].includes(role);
 
   return (
@@ -50,7 +73,7 @@ export default async function GatePassesPage({ searchParams }: { searchParams: P
             action={issuePass}
             columns={3}
             fields={[
-              { name: 'grNumber', label: 'Student GR number', required: true },
+              { name: 'grNumber', label: 'Student GR number', type: 'student' as const, required: true },
               { name: 'purpose', label: 'Purpose', required: true },
               { name: 'destination', label: 'Destination' },
               { name: 'departsAt', label: 'Leaves at', type: 'datetime-local', required: true },
@@ -67,42 +90,43 @@ export default async function GatePassesPage({ searchParams }: { searchParams: P
         <CardHeader>
           <CardTitle className="text-base">Passes</CardTitle>
         </CardHeader>
-        <CardContent>
-          <table className="w-full text-sm" data-testid="pass-list">
-            <thead>
-              <tr className="text-left text-muted-foreground">
-                <th className="py-1">Serial</th>
-                <th>Student</th>
-                <th>Purpose</th>
-                <th>Due back</th>
-                <th>Status</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
+        <CardContent className="space-y-3">
+          <Table data-testid="pass-list">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Serial</TableHead>
+                <TableHead>Student</TableHead>
+                <TableHead>Purpose</TableHead>
+                <TableHead>Due back</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {passes.map((p) => (
-                <tr key={p.id} className="border-t" data-testid="pass-row">
-                  <td className="py-1">
+                <TableRow key={p.id} data-testid="pass-row">
+                  <TableCell>
                     <Link className="font-medium hover:underline" href={`/hostel/gate-passes/${p.id}`}>
                       {p.serial}
                     </Link>
-                  </td>
-                  <td>
+                  </TableCell>
+                  <TableCell>
                     {one(p.student)?.name_en} <span className="text-muted-foreground">({one(p.student)?.gr_number})</span>
-                  </td>
-                  <td>
+                  </TableCell>
+                  <TableCell>
                     {p.purpose}
                     {p.override_reason && <Badge variant="warning" className="ms-2">override</Badge>}
-                  </td>
-                  <td>{fmt(p.expected_back_at)}</td>
-                  <td>
+                  </TableCell>
+                  <TableCell>{fmt(p.expected_back_at)}</TableCell>
+                  <TableCell>
                     <Badge variant={VARIANT[p.status as keyof typeof VARIANT] ?? 'outline'}>{p.status}</Badge>
-                  </td>
-                  <td>{(p.status === 'open' || p.status === 'overdue') && <ActionButton label="Mark returned" testId={`return-${p.serial}`} action={returnPass} args={[p.id]} />}</td>
-                </tr>
+                  </TableCell>
+                  <TableCell>{(p.status === 'open' || p.status === 'overdue') && <ActionButton label="Mark returned" testId={`return-${p.serial}`} action={returnPass} args={[p.id]} />}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
+          <Pager window={window} hrefFor={(page) => listHref('/hostel/gate-passes', sp, { page: page > 1 ? String(page) : undefined })} what="returned and cancelled passes" />
         </CardContent>
       </Card>
     </div>

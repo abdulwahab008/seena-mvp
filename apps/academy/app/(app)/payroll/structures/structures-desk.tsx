@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { pkr } from '@/lib/rpc-action';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -24,6 +25,8 @@ import {
 } from 'lucide-react';
 import { todayPk } from '@/lib/dates';
 import { DatePicker } from '@/components/ui/date-picker';
+import { SelectFinder } from '@/components/ui/select-finder';
+import { Field, FieldErrorsForm, useFieldErrors } from '@/components/ui/field-errors';
 
 interface Props {
   initialStructures: EmployeeSalaryStructureRow[];
@@ -37,6 +40,8 @@ export function StructuresDesk({ initialStructures, staffList, payScales }: Prop
   const [search, setSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
+  // A message the action gives for one field goes under it (audit UX-08); the rest stays in the toast.
+  const fields = useFieldErrors();
 
   const filtered = structures.filter(
     (s) =>
@@ -51,7 +56,8 @@ export function StructuresDesk({ initialStructures, staffList, payScales }: Prop
     startTransition(async () => {
       const res: ActionState = await saveEmployeeSalaryStructure({ error: null }, formData);
       if (res.error) {
-        toast.error(res.error);
+        const rest = fields.take(res);
+        if (rest) toast.error(rest);
       } else {
         toast.success('Salary structure revision saved.');
         setModalOpen(false);
@@ -67,12 +73,12 @@ export function StructuresDesk({ initialStructures, staffList, payScales }: Prop
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-border">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
             Employee Salary Structures
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             Maintain effective-dated compensation revisions with non-overlapping GiST validity history.
           </p>
         </div>
@@ -85,66 +91,66 @@ export function StructuresDesk({ initialStructures, staffList, payScales }: Prop
       {/* Search & Filter Bar */}
       <div className="flex items-center gap-4">
         <div className="relative flex-1 max-w-sm">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-          <Input
+          <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input aria-label="Search by employee name or code"
             placeholder="Search by employee name or code..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 bg-white dark:bg-slate-900"
+            className="ps-9 bg-card"
           />
         </div>
       </div>
 
       {/* Structures Table */}
-      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-sm">
+      <div className="rounded-xl border border-border bg-card overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-800/50 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                <th className="py-3.5 px-4">Employee</th>
-                <th className="py-3.5 px-4">Basic Salary</th>
-                <th className="py-3.5 px-4">Effective Validity Window</th>
-                <th className="py-3.5 px-4">Component Overrides</th>
-                <th className="py-3.5 px-4">Status</th>
-                <th className="py-3.5 px-4">Approval</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-slate-800 text-sm">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Employee</TableHead>
+                <TableHead>Basic Salary</TableHead>
+                <TableHead>Effective Validity Window</TableHead>
+                <TableHead>Component Overrides</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Approval</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="text-sm">
               {filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="py-8 text-center text-slate-500 dark:text-slate-400">
+                <TableRow>
+                  <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
                     No employee salary structures found. Click &quot;Assign / Revise Salary Structure&quot; to configure compensation.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 filtered.map((s) => (
-                  <tr key={s.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
-                    <td className="py-3.5 px-4">
+                  <TableRow key={s.id}>
+                    <TableCell>
                       <div>
-                        <div className="font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                          <UserCheck className="w-4 h-4 text-blue-500" />
+                        <div className="font-semibold text-foreground flex items-center gap-2">
+                          <UserCheck className="w-4 h-4 text-info" />
                           {s.staff_name}
                         </div>
-                        <div className="text-xs font-mono text-slate-400">{s.employee_code}</div>
+                        <div className="text-xs font-mono text-muted-foreground">{s.employee_code}</div>
                       </div>
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <div className="font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-1">
-                        <DollarSign className="w-3.5 h-3.5 text-emerald-600" />
+                    </TableCell>
+                    <TableCell>
+                      <div className="font-semibold text-foreground flex items-center gap-1">
+                        <DollarSign className="w-3.5 h-3.5 text-success" />
                         {formatPkr(s.basic_paisa)}
-                        <span className="text-xs font-normal text-slate-400">/mo</span>
+                        <span className="text-xs font-normal text-muted-foreground">/mo</span>
                       </div>
-                      {s.pay_scale_code && <div className="text-xs text-slate-500">{s.pay_scale_code}</div>}
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <div className="flex items-center gap-1.5 font-mono text-xs text-slate-600 dark:text-slate-300">
-                        <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                      {s.pay_scale_code && <div className="text-xs text-muted-foreground">{s.pay_scale_code}</div>}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
+                        <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
                         <span>{s.start_date}</span>
-                        <span className="text-slate-400">&rarr;</span>
+                        <span className="text-muted-foreground">&rarr;</span>
                         <span>{s.end_date || 'Open-ended'}</span>
                       </div>
-                    </td>
-                    <td className="py-3.5 px-4">
+                    </TableCell>
+                    <TableCell>
                       {Object.keys(s.component_overrides || {}).length > 0 ? (
                         <div className="flex flex-wrap gap-1">
                           {Object.entries(s.component_overrides).map(([k, v]) => (
@@ -154,31 +160,31 @@ export function StructuresDesk({ initialStructures, staffList, payScales }: Prop
                           ))}
                         </div>
                       ) : (
-                        <span className="text-xs text-slate-400 italic">Standard catalog formulas</span>
+                        <span className="text-xs text-muted-foreground italic">Standard catalog formulas</span>
                       )}
-                    </td>
-                    <td className="py-3.5 px-4">
+                    </TableCell>
+                    <TableCell>
                       {!s.end_date || new Date(s.end_date) >= new Date() ? (
-                        <Badge variant="default" className="bg-emerald-600">Active</Badge>
+                        <Badge variant="default" className="bg-success">Active</Badge>
                       ) : (
-                        <Badge variant="outline" className="text-slate-400">Expired</Badge>
+                        <Badge variant="outline" className="text-muted-foreground">Expired</Badge>
                       )}
-                    </td>
-                    <td className="py-3.5 px-4 text-xs text-slate-500">
+                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground">
                       {s.approved_at ? (
-                        <div className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+                        <div className="flex items-center gap-1 text-success">
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           <span>Approved</span>
                         </div>
                       ) : (
-                        <span className="text-amber-500">Draft</span>
+                        <span className="text-warning">Draft</span>
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </div>
 
@@ -189,22 +195,25 @@ export function StructuresDesk({ initialStructures, staffList, payScales }: Prop
         title="Assign or Revise Salary Structure"
         description="Creates an effective-dated compensation record. GiST constraints will ensure non-overlapping historical validity."
       >
-        <form onSubmit={handleSubmit} className="space-y-4 pt-2">
+        <FieldErrorsForm fields={fields} onSubmit={handleSubmit} className="space-y-4 pt-2">
           <div className="space-y-1.5">
             <Label htmlFor="staff_id">Select Employee *</Label>
-            <select
-              id="staff_id"
-              name="staff_id"
-              required
-              className="w-full h-10 px-3 rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm"
-            >
-              <option value="">-- Choose a staff member --</option>
-              {staffList.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name} ({s.code})
-                </option>
-              ))}
-            </select>
+            <Field>
+              <select
+                id="staff_id"
+                name="staff_id"
+                required
+                className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm"
+              >
+                <option value="">-- Choose a staff member --</option>
+                {staffList.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} ({s.code})
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <SelectFinder />
           </div>
 
           <div className="space-y-1.5">
@@ -218,7 +227,7 @@ export function StructuresDesk({ initialStructures, staffList, payScales }: Prop
               placeholder="e.g. 80000"
               required
             />
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-muted-foreground">
               Basic salary is the base upon which House Rent (45%) and Medical (10%) allowances are calculated.
             </p>
           </div>
@@ -226,18 +235,20 @@ export function StructuresDesk({ initialStructures, staffList, payScales }: Prop
           {payScales.length > 0 && (
             <div className="space-y-1.5">
               <Label htmlFor="pay_scale_id">Pay Scale</Label>
-              <select
-                id="pay_scale_id"
-                name="pay_scale_id"
-                className="w-full h-10 px-3 rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm"
-              >
-                <option value="">None</option>
-                {payScales.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.code} · {p.name}
-                  </option>
-                ))}
-              </select>
+              <Field>
+                <select
+                  id="pay_scale_id"
+                  name="pay_scale_id"
+                  className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm"
+                >
+                  <option value="">None</option>
+                  {payScales.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.code} · {p.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
             </div>
           )}
 
@@ -253,7 +264,7 @@ export function StructuresDesk({ initialStructures, staffList, payScales }: Prop
             </div>
           </div>
 
-          <div className="flex justify-end gap-2 pt-4 border-t border-slate-200 dark:border-slate-800">
+          <div className="flex justify-end gap-2 pt-4 border-t border-border">
             <Button
               type="button"
               variant="outline"
@@ -266,7 +277,7 @@ export function StructuresDesk({ initialStructures, staffList, payScales }: Prop
               {isPending ? 'Saving...' : 'Save Structure Revision'}
             </Button>
           </div>
-        </form>
+        </FieldErrorsForm>
       </Modal>
     </div>
   );

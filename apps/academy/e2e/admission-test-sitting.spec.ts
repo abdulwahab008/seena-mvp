@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -67,7 +68,7 @@ test('an owner schedules a test sitting, allocates seats, and a full sitting rej
   const { email, password } = await seedOwnerWithOneSubmittedApplication();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -75,7 +76,7 @@ test('an owner schedules a test sitting, allocates seats, and a full sitting rej
 
   // The second candidate, taken through the real enquiry -> application UI.
   await page.goto('/admissions/enquiries');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('enquiry-class-trigger').click();
   await page.getByRole('option', { name: 'Class 1', exact: true }).click();
   await page.getByLabel("Child's name").fill('Second Candidate');
@@ -91,7 +92,7 @@ test('an owner schedules a test sitting, allocates seats, and a full sitting rej
 
   // Schedule a capacity-1 sitting for Class 1.
   await page.goto('/admissions/test-sittings');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('sitting-class-trigger').click();
   await page.getByRole('option', { name: 'Class 1', exact: true }).click();
   await page.locator('#startsAt').fill('2099-08-10T09:00');

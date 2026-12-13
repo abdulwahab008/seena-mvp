@@ -1,9 +1,11 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { loadTermSection, TermSectionForm } from '@/lib/exams/term-section';
 import { cn } from '@/lib/utils';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PrintButton, SendResultsButton } from './tabulation-actions';
+
+export const metadata = { title: 'Tabulation register' };
 
 export const dynamic = 'force-dynamic';
 
@@ -111,9 +113,9 @@ export default async function TabulationPage({ searchParams }: { searchParams: P
                   {s.name}
                 </TableHead>
               ))}
-              <TableHead className="text-right">Total</TableHead>
-              <TableHead className="text-right">%</TableHead>
-              <TableHead className="text-right">Position</TableHead>
+              <TableHead className="text-end">Total</TableHead>
+              <TableHead className="text-end">%</TableHead>
+              <TableHead className="text-end">Position</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -132,11 +134,11 @@ export default async function TabulationPage({ searchParams }: { searchParams: P
                     </TableCell>
                   );
                 })}
-                <TableCell className="text-right">
+                <TableCell className="text-end">
                   {marks(r.total)}/{r.max}
                 </TableCell>
-                <TableCell className="text-right">{r.pct.toFixed(1)}</TableCell>
-                <TableCell className="text-right">{r.rank ?? (r.excluded === 'withheld' ? 'Withheld' : '–')}</TableCell>
+                <TableCell className="text-end">{r.pct.toFixed(1)}</TableCell>
+                <TableCell className="text-end">{r.rank ?? (r.excluded === 'withheld' ? 'Withheld' : '–')}</TableCell>
               </TableRow>
             ))}
           </TableBody>

@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useMemo, useState, useTransition } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -11,7 +12,7 @@ import {
   copyCurriculumToMultipleClasses,
   assignSubjectToMultipleClasses,
 } from './actions';
-import { upsertClassSubjectSchema, type UpsertClassSubjectInput } from '@/lib/validation';
+import { upsertClassSubjectSchema, type UpsertClassSubjectInput } from '@/lib/validation/academic-setup';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -215,31 +216,29 @@ export function CurriculumMapper({
 
       <div className="overflow-hidden rounded-md border">
         {/* Subjects Table */}
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b bg-muted/50 text-left text-xs text-muted-foreground">
-              <th className="px-3 py-2 font-medium">Subject</th>
-              <th className="px-3 py-2 font-medium">Periods a week</th>
-              <th className="px-3 py-2 font-medium">Who takes it</th>
-              <th className="px-3 py-2" />
-            </tr>
-          </thead>
-          <tbody className="divide-y">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Subject</TableHead>
+              <TableHead>Periods a week</TableHead>
+              <TableHead>Who takes it</TableHead>
+              <TableHead>
+                <span className="sr-only">Actions</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {rows.map((r) => {
               const sName = subjectName(r.subject_id);
               return (
-                <tr
-                  key={r.id}
-                  data-testid={`curriculum-row-${sName}`}
-                  className="hover:bg-muted/30"
-                >
-                  <td className="px-3 py-2 font-medium">{sName}</td>
-                  <td className="px-3 py-2 tabular-nums">{r.weekly_periods}</td>
-                  <td className="px-3 py-2 text-muted-foreground">
+                <TableRow key={r.id} data-testid={`curriculum-row-${sName}`}>
+                  <TableCell className="font-medium">{sName}</TableCell>
+                  <TableCell className="tabular-nums">{r.weekly_periods}</TableCell>
+                  <TableCell className="text-muted-foreground">
                     {r.is_compulsory ? 'Everyone' : `Elective group ${r.elective_bucket}`}
-                  </td>
+                  </TableCell>
                   {/* Delete Button */}
-                  <td className="px-3 py-1 text-right">
+                  <TableCell className="text-end">
                     <Button
                       type="button"
                       variant="ghost"
@@ -251,23 +250,23 @@ export function CurriculumMapper({
                     >
                       <Trash2 className="w-4 h-4" />
                     </Button>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               );
             })}
 
             {rows.length === 0 && (
-              <tr>
-                <td colSpan={4} className="py-8 text-center text-muted-foreground">
+              <TableRow>
+                <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
                   <div className="font-semibold text-foreground text-sm">{currentClass?.name_en} has no subjects yet</div>
                   <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
                     Add subjects with the form below, or copy them from another class.
                   </p>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
       <div className="space-y-4 rounded-md border p-4">
@@ -294,7 +293,7 @@ export function CurriculumMapper({
                 name="subjectId"
                 render={({ field }) => (
                   <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger data-testid="curriculum-subject-trigger" className="h-10 rounded-xl">
+                    <SelectTrigger id="subjectId" data-testid="curriculum-subject-trigger" className="h-10 rounded-xl">
                       <SelectValue placeholder="Pick a subject" />
                     </SelectTrigger>
                     <SelectContent>
@@ -395,7 +394,7 @@ export function CurriculumMapper({
               {showMultiAssign ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
               <span>Also add this subject to other classes?</span>
               {extraClassIds.length > 0 && (
-                <span className="ml-1 px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-bold">
+                <span className="ms-1 px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-bold">
                   {extraClassIds.length} extra selected
                 </span>
               )}
@@ -528,7 +527,7 @@ export function CurriculumMapper({
                         if (checked) setSelectedTargetClassIds(selectedTargetClassIds.filter((id) => id !== c.id));
                         else setSelectedTargetClassIds([...selectedTargetClassIds, c.id]);
                       }}
-                      className={`p-3 rounded-xl border text-left text-xs transition-all flex items-center justify-between ${
+                      className={`p-3 rounded-xl border text-start text-xs transition-all flex items-center justify-between ${
                         checked
                           ? 'border-primary bg-primary/10 text-foreground ring-1 ring-primary font-bold shadow-2xs'
                           : 'border-border/70 hover:bg-muted/40 text-muted-foreground bg-card'

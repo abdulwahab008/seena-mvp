@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { one } from '@/lib/hr/current-role';
 import { todayPk } from '@/lib/dates';
@@ -6,6 +6,9 @@ import { PrintButton } from '@/components/print-button';
 import { Badge } from '@/components/ui/badge';
 import { Stat } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { allRows } from '@/lib/supabase/all-rows';
+
+export const metadata = { title: 'Curriculum reports' };
 
 export const dynamic = 'force-dynamic';
 
@@ -14,17 +17,27 @@ export default async function CurriculumReportsPage() {
   const supabase = await supabaseServer();
   const [{ data: sections }, { data: classSubjects }, { data: allocations }, { data: questions }, { data: units }, { data: topics }, { data: coverage }] = await Promise.all([
     supabase.from('class_section').select('id, name, session_id, class_level:class_level_id(id, name_en, ordinal)').eq('is_active', true),
-    supabase.from('class_subject').select('class_level_id, session_id, subject:subject_id(id, name_en)'),
-    supabase
-      .from('section_subject_teacher')
-      .select('section_id, subject_id, staff:staff_id(full_name)')
-      .not('staff_id', 'is', null)
-      .lte('effective_from', today)
-      .or(`effective_to.is.null,effective_to.gte.${today}`),
-    supabase.from('question_bank_item').select('difficulty, class_level_id, subject_id, subject:subject_id(name_en)').eq('is_active', true),
-    supabase.from('syllabus_unit').select('id, class_level_id, subject_id, session_id, target_month'),
-    supabase.from('syllabus_topic').select('syllabus_unit_id'),
-    supabase.from('syllabus_coverage').select('syllabus_unit_id, section_id, status, completed_on'),
+    // Everything below is read in full. Each of these tables passes 1,000 rows in an ordinary school
+    // (subjects for every class of every year, every question in the bank, every unit and topic),
+    // and the reports are counts and percentages worked out from the rows: cut off at 1,000 they
+    // were simply wrong, with nothing to show it.
+    allRows((from, to) => supabase.from('class_subject').select('class_level_id, session_id, subject:subject_id(id, name_en)').order('id').range(from, to)),
+    allRows((from, to) =>
+      supabase
+        .from('section_subject_teacher')
+        .select('section_id, subject_id, staff:staff_id(full_name)')
+        .not('staff_id', 'is', null)
+        .lte('effective_from', today)
+        .or(`effective_to.is.null,effective_to.gte.${today}`)
+        .order('id')
+        .range(from, to),
+    ),
+    allRows((from, to) =>
+      supabase.from('question_bank_item').select('difficulty, class_level_id, subject_id, subject:subject_id(name_en)').eq('is_active', true).order('id').range(from, to),
+    ),
+    allRows((from, to) => supabase.from('syllabus_unit').select('id, class_level_id, subject_id, session_id, target_month').order('id').range(from, to)),
+    allRows((from, to) => supabase.from('syllabus_topic').select('syllabus_unit_id').order('id').range(from, to)),
+    allRows((from, to) => supabase.from('syllabus_coverage').select('syllabus_unit_id, section_id, status, completed_on').order('id').range(from, to)),
   ]);
 
   const rows = (sections ?? []).flatMap((sec) => {
@@ -150,10 +163,10 @@ export default async function CurriculumReportsPage() {
               <TableRow>
                 <TableHead>Class</TableHead>
                 <TableHead>Subject</TableHead>
-                <TableHead className="text-right">Chapters</TableHead>
-                <TableHead className="text-right">Completed</TableHead>
-                <TableHead className="text-right">On time</TableHead>
-                <TableHead className="text-right">Missed</TableHead>
+                <TableHead className="text-end">Chapters</TableHead>
+                <TableHead className="text-end">Completed</TableHead>
+                <TableHead className="text-end">On time</TableHead>
+                <TableHead className="text-end">Missed</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -161,10 +174,10 @@ export default async function CurriculumReportsPage() {
                 <TableRow key={r.key} data-testid="coverage-row">
                   <TableCell className="font-medium">{r.cls}</TableCell>
                   <TableCell>{r.subject}</TableCell>
-                  <TableCell className="tabular text-right">{r.chapters}</TableCell>
-                  <TableCell className="tabular text-right">{pct(r.done, r.planned)}</TableCell>
-                  <TableCell className="tabular text-right">{pct(r.onTime, r.done)}</TableCell>
-                  <TableCell className={`tabular text-right ${r.missed > 0 ? 'font-medium text-destructive' : ''}`}>{r.missed}</TableCell>
+                  <TableCell className="tabular text-end">{r.chapters}</TableCell>
+                  <TableCell className="tabular text-end">{pct(r.done, r.planned)}</TableCell>
+                  <TableCell className="tabular text-end">{pct(r.onTime, r.done)}</TableCell>
+                  <TableCell className={`tabular text-end ${r.missed > 0 ? 'font-medium text-destructive' : ''}`}>{r.missed}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -181,10 +194,10 @@ export default async function CurriculumReportsPage() {
               <TableRow>
                 <TableHead>Class</TableHead>
                 <TableHead>Subject</TableHead>
-                <TableHead className="text-right">Chapters</TableHead>
-                <TableHead className="text-right">Topics</TableHead>
+                <TableHead className="text-end">Chapters</TableHead>
+                <TableHead className="text-end">Topics</TableHead>
                 <TableHead>Teacher</TableHead>
-                <TableHead className="text-right">Questions</TableHead>
+                <TableHead className="text-end">Questions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -193,12 +206,12 @@ export default async function CurriculumReportsPage() {
                   <TableCell className="font-medium">{r.cls}</TableCell>
                   <TableCell>{r.subject}</TableCell>
                   {[r.chapters, r.topics].map((n, i) => (
-                    <TableCell key={i} className={`tabular text-right ${n === 0 ? 'text-destructive' : ''}`}>
+                    <TableCell key={i} className={`tabular text-end ${n === 0 ? 'text-destructive' : ''}`}>
                       {n}
                     </TableCell>
                   ))}
                   <TableCell>{r.teacher ? 'Yes' : <span className="text-destructive">No</span>}</TableCell>
-                  <TableCell className={`tabular text-right ${r.questions === 0 ? 'text-destructive' : ''}`}>{r.questions}</TableCell>
+                  <TableCell className={`tabular text-end ${r.questions === 0 ? 'text-destructive' : ''}`}>{r.questions}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -216,11 +229,11 @@ export default async function CurriculumReportsPage() {
               <TableRow>
                 <TableHead>Subject</TableHead>
                 {difficulties.map((d) => (
-                  <TableHead key={d} className="text-right capitalize">
+                  <TableHead key={d} className="text-end capitalize">
                     {d}
                   </TableHead>
                 ))}
-                <TableHead className="text-right">Total</TableHead>
+                <TableHead className="text-end">Total</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -228,11 +241,11 @@ export default async function CurriculumReportsPage() {
                 <TableRow key={subject} data-testid="bank-row">
                   <TableCell className="font-medium">{subject}</TableCell>
                   {difficulties.map((d) => (
-                    <TableCell key={d} className="tabular text-right">
+                    <TableCell key={d} className="tabular text-end">
                       {counts.get(d) ?? 0}
                     </TableCell>
                   ))}
-                  <TableCell className="tabular text-right font-medium">{[...counts.values()].reduce((t, n) => t + n, 0)}</TableCell>
+                  <TableCell className="tabular text-end font-medium">{[...counts.values()].reduce((t, n) => t + n, 0)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

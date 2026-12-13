@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -19,6 +20,8 @@ async function seedTenant() {
   });
   if (e1) throw e1;
   const { data: campus } = await admin.from('campus').select('id').eq('tenant_id', tenantId as string).single();
+  // The register is refused on a weekly off day, so this school works all seven: the test passes whatever day it runs.
+  await admin.from('campus').update({ working_days: [1, 2, 3, 4, 5, 6, 7] }).eq('id', campus!.id);
   const { data: session } = await admin.from('academic_session').select('id').eq('tenant_id', tenantId as string).single();
   const { data: classLevel } = await admin
     .from('class_level')
@@ -78,7 +81,7 @@ test('a class teacher marks a student late (auto-filled or explicit arrival time
   const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(ownerEmail);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -86,7 +89,7 @@ test('a class teacher marks a student late (auto-filled or explicit arrival time
 
   for (const name of ['Auto Late Kid', 'Explicit Late Kid']) {
     await page.goto('/students');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await page.getByTestId('student-gender-trigger').click();
     await page.getByRole('option', { name: 'Male', exact: true }).click();
     await page.getByLabel('Name', { exact: true }).fill(name);
@@ -105,12 +108,12 @@ test('a class teacher marks a student late (auto-filled or explicit arrival time
   // attendance policy screen — a reload proves it actually persisted,
   // not just an optimistic client-side echo.
   await page.goto('/academic-setup/attendance-policy');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('attendance-weight-half-day').fill('0');
   await page.getByTestId('attendance-weight-half-day-save').click();
   await expect(page.getByText('Status weight saved.')).toBeVisible();
   await page.reload();
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByTestId('attendance-weight-half-day')).toHaveValue('0');
   // The late weight was never touched — still at its unconfigured default.
   await expect(page.getByTestId('attendance-weight-late')).toHaveValue('1');
@@ -119,14 +122,14 @@ test('a class teacher marks a student late (auto-filled or explicit arrival time
   const teacherContext = await browser.newContext();
   const teacherPage = await teacherContext.newPage();
   await teacherPage.goto('/login');
-  await teacherPage.waitForLoadState('networkidle');
+  await pageReady(teacherPage);
   await teacherPage.getByLabel('Email').fill(teacherEmail);
   await teacherPage.getByLabel('Password').fill(password);
   await teacherPage.getByRole('button', { name: 'Sign in' }).click();
   await expect(teacherPage).toHaveURL(/\/dashboard$/);
 
   await teacherPage.goto('/attendance/register');
-  await teacherPage.waitForLoadState('networkidle');
+  await pageReady(teacherPage);
   await teacherPage.getByTestId('register-load').click();
   await expect(teacherPage.locator('[data-testid^="register-row-"]')).toHaveCount(2);
 

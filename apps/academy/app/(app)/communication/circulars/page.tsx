@@ -2,7 +2,7 @@ import { fetchCircularsDashboardData } from './actions';
 import { CircularDesk } from './circular-desk';
 
 export const metadata = {
-  title: 'Circular Publishing | Classora',
+  title: 'Circular Publishing',
 };
 
 export default async function CommunicationCircularsPage() {
@@ -11,9 +11,9 @@ export default async function CommunicationCircularsPage() {
   return (
     <div className="container mx-auto p-6 max-w-7xl">
       <CircularDesk
-        circulars={data.circulars as any}
-        segments={data.segments as any}
-        campuses={data.campuses as any}
+        circulars={data.circulars}
+        segments={data.segments}
+        campuses={data.campuses}
       />
     </div>
   );

@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Modal } from '@/components/ui/modal';
 import { decideTransfer, requestTransfer } from './actions';
+import { StudentGrInput } from '@/components/ui/student-gr-input';
 
 const SELECT = 'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm';
 const schema = z.object({
@@ -40,7 +41,7 @@ export function TransferRequestForm({ sections }: { sections: { id: string; labe
         <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-3" noValidate>
           <div className="space-y-1">
             <Label htmlFor="tr-gr">GR number</Label>
-            <Input id="tr-gr" {...register('grNumber')} />
+            <StudentGrInput id="tr-gr" {...register('grNumber')} />
             {errors.grNumber && <p className="text-sm text-destructive">{errors.grNumber.message}</p>}
           </div>
           <div className="space-y-1">

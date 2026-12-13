@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -31,14 +32,14 @@ test('an owner records a walk-in enquiry and sees it listed with a generated enq
   const { email, password } = await seedOwner();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/admissions/enquiries');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   // Campus/session default to the tenant's only one; class level needs an
   // explicit pick.

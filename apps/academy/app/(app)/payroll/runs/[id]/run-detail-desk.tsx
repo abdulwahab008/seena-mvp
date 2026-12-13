@@ -1,9 +1,10 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { pkr } from '@/lib/rpc-action';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { toast } from 'sonner';
 import {
   PayrollRunRow,
@@ -134,11 +135,11 @@ export function RunDetailDesk({ run, lines }: Props) {
     <div className="space-y-6">
       {confirmDialog}
       {/* Top Bar Navigation & Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-border">
         <div className="flex items-center gap-3">
           <Link href="/payroll/runs">
-            <Button variant="ghost" size="sm" className="h-9 w-9 p-0">
-              <ArrowLeft className="w-5 h-5" />
+            <Button variant="ghost" size="sm" className="h-9 w-9 p-0" aria-label="Back to payroll runs">
+              <ArrowLeft className="w-5 h-5" aria-hidden />
             </Button>
           </Link>
           <div>
@@ -151,15 +152,15 @@ export function RunDetailDesk({ run, lines }: Props) {
                 Payroll Run
               </h1>
               {run.status === 'locked' ? (
-                <Badge variant="default" className="bg-slate-900 text-white flex items-center gap-1">
+                <Badge variant="default" className="bg-foreground text-background flex items-center gap-1">
                   <Lock className="w-3 h-3" /> Locked
                 </Badge>
               ) : run.status === 'pending_approval' && run.approved_at ? (
-                <Badge variant="outline" className="border-emerald-400 text-emerald-700 bg-emerald-50/50">
+                <Badge variant="outline" className="border-success text-success bg-success-muted/50">
                   Approved
                 </Badge>
               ) : run.status === 'pending_approval' ? (
-                <Badge variant="outline" className="border-amber-400 text-amber-600 bg-amber-50/50">
+                <Badge variant="outline" className="border-warning text-warning bg-warning-muted/50">
                   Pending Approval
                 </Badge>
               ) : (
@@ -195,7 +196,7 @@ export function RunDetailDesk({ run, lines }: Props) {
               size="sm"
               onClick={handleSubmit}
               disabled={isPending}
-              className="gap-1.5 text-xs h-9 bg-amber-600 hover:bg-amber-700 text-white"
+              className="gap-1.5 text-xs h-9 bg-warning hover:bg-warning/90 text-warning-foreground"
             >
               <Send className="w-3.5 h-3.5" />
               Submit for Approval
@@ -207,7 +208,7 @@ export function RunDetailDesk({ run, lines }: Props) {
               size="sm"
               onClick={handleApprove}
               disabled={isPending}
-              className="gap-1.5 text-xs h-9 bg-emerald-600 hover:bg-emerald-700 text-white"
+              className="gap-1.5 text-xs h-9 bg-success hover:bg-success/90 text-success-foreground"
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
               Approve Payroll
@@ -220,7 +221,7 @@ export function RunDetailDesk({ run, lines }: Props) {
               variant="outline"
               onClick={handleLock}
               disabled={isPending}
-              className="gap-1.5 text-xs h-9 text-slate-800 dark:text-slate-200 border-slate-400"
+              className="gap-1.5 text-xs h-9 text-foreground border-border"
             >
               <Lock className="w-3.5 h-3.5" />
               Lock Run
@@ -231,93 +232,93 @@ export function RunDetailDesk({ run, lines }: Props) {
 
       {/* Summary KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
-          <div className="text-xs text-slate-500 font-medium">Total Gross Earnings</div>
-          <div className="text-xl font-bold text-slate-900 dark:text-slate-100 mt-1">
+        <div className="p-4 rounded-xl border border-border bg-card shadow-sm">
+          <div className="text-xs text-muted-foreground font-medium">Total Gross Earnings</div>
+          <div className="text-xl font-bold text-foreground mt-1">
             {formatPkr(run.total_gross_paisa)}
           </div>
         </div>
 
-        <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
-          <div className="text-xs text-rose-500 font-medium">Total Deductions</div>
-          <div className="text-xl font-bold text-rose-600 dark:text-rose-400 mt-1">
+        <div className="p-4 rounded-xl border border-border bg-card shadow-sm">
+          <div className="text-xs text-destructive font-medium">Total Deductions</div>
+          <div className="text-xl font-bold text-destructive mt-1">
             {formatPkr(run.total_deductions_paisa)}
           </div>
         </div>
 
-        <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
-          <div className="text-xs text-emerald-600 font-medium">Net Disbursable</div>
-          <div className="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
+        <div className="p-4 rounded-xl border border-border bg-card shadow-sm">
+          <div className="text-xs text-success font-medium">Net Disbursable</div>
+          <div className="text-xl font-bold text-success mt-1">
             {formatPkr(run.total_net_paisa)}
           </div>
         </div>
 
-        <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
-          <div className="text-xs text-slate-500 font-medium">Employees Processed</div>
-          <div className="text-xl font-bold text-slate-900 dark:text-slate-100 mt-1">
+        <div className="p-4 rounded-xl border border-border bg-card shadow-sm">
+          <div className="text-xs text-muted-foreground font-medium">Employees Processed</div>
+          <div className="text-xl font-bold text-foreground mt-1">
             {run.employee_count}
           </div>
         </div>
       </div>
 
       {/* Employee Lines Table */}
-      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-sm">
+      <div className="rounded-xl border border-border bg-card overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[880px] text-left border-collapse">
-            <thead>
-              <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-800/50 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                <th className="py-3.5 px-4">Staff Member</th>
-                <th className="py-3.5 px-4">Basic</th>
-                <th className="py-3.5 px-4">Unpaid Days</th>
-                <th className="py-3.5 px-4">Gross Pay</th>
-                <th className="py-3.5 px-4">Attendance Ded.</th>
-                <th className="py-3.5 px-4">Tax Withheld</th>
-                <th className="py-3.5 px-4">Loan Recovery</th>
-                <th className="py-3.5 px-4">Other Ded.</th>
-                <th className="py-3.5 px-4">Net Salary</th>
-                <th className="py-3.5 px-4 text-right">Payslip</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-slate-800 text-sm">
+          <Table className="min-w-[880px]">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Staff Member</TableHead>
+                <TableHead>Basic</TableHead>
+                <TableHead>Unpaid Days</TableHead>
+                <TableHead>Gross Pay</TableHead>
+                <TableHead>Attendance Ded.</TableHead>
+                <TableHead>Tax Withheld</TableHead>
+                <TableHead>Loan Recovery</TableHead>
+                <TableHead>Other Ded.</TableHead>
+                <TableHead>Net Salary</TableHead>
+                <TableHead className="text-end">Payslip</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="text-sm">
               {lines.map((l) => (
-                <tr key={l.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
-                  <td className="py-3.5 px-4">
+                <TableRow key={l.id}>
+                  <TableCell>
                     <div>
-                      <div className="font-semibold text-slate-900 dark:text-slate-100">{l.staff_name}</div>
-                      <div className="text-xs font-mono text-slate-400">{l.employee_code}</div>
+                      <div className="font-semibold text-foreground">{l.staff_name}</div>
+                      <div className="text-xs font-mono text-muted-foreground">{l.employee_code}</div>
                     </div>
-                  </td>
-                  <td className="py-3.5 px-4 text-slate-600 dark:text-slate-300">
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">
                     {formatPkr(l.basic_paisa)}
-                  </td>
-                  <td className="py-3.5 px-4">
+                  </TableCell>
+                  <TableCell>
                     {l.unpaid_days > 0 ? (
                       <Badge variant="destructive" className="font-mono text-xs">
                         {l.unpaid_days} d
                       </Badge>
                     ) : (
-                      <span className="text-xs text-slate-400 font-mono">0</span>
+                      <span className="text-xs text-muted-foreground font-mono">0</span>
                     )}
-                  </td>
-                  <td className="py-3.5 px-4 font-medium text-slate-900 dark:text-slate-100">
+                  </TableCell>
+                  <TableCell className="font-medium text-foreground">
                     {formatPkr(l.gross_paisa)}
-                  </td>
-                  <td className="py-3.5 px-4 text-rose-600 dark:text-rose-400">
+                  </TableCell>
+                  <TableCell className="text-destructive">
                     {l.attendance_deduction_paisa > 0 ? formatPkr(l.attendance_deduction_paisa) : '-'}
-                  </td>
-                  <td className="py-3.5 px-4 text-rose-600 dark:text-rose-400">
+                  </TableCell>
+                  <TableCell className="text-destructive">
                     {l.tax_withholding_paisa > 0 ? formatPkr(l.tax_withholding_paisa) : '-'}
-                  </td>
-                  <td className="py-3.5 px-4 text-rose-600 dark:text-rose-400">
+                  </TableCell>
+                  <TableCell className="text-destructive">
                     {l.loan_recovery_paisa > 0 ? formatPkr(l.loan_recovery_paisa) : '-'}
-                  </td>
-                  <td className="py-3.5 px-4 text-rose-600 dark:text-rose-400" title="Statutory and other deductions, such as EOBI">
+                  </TableCell>
+                  <TableCell className="text-destructive" title="Statutory and other deductions, such as EOBI">
                     {l.other_deductions_paisa > 0 ? formatPkr(l.other_deductions_paisa) : '-'}
-                  </td>
-                  <td className="py-3.5 px-4 font-bold text-emerald-600 dark:text-emerald-400">
+                  </TableCell>
+                  <TableCell className="font-bold text-success">
                     {formatPkr(l.net_paisa)}
-                  </td>
-                  <td className="py-3.5 px-4 text-right">
+                  </TableCell>
+                  <TableCell className="text-end">
                     <Button
                       variant="ghost"
                       size="sm"
@@ -325,21 +326,21 @@ export function RunDetailDesk({ run, lines }: Props) {
                         setSelectedLine(l);
                         setPayslipModalOpen(true);
                       }}
-                      className="h-8 gap-1 text-xs text-blue-600 hover:text-blue-700"
+                      className="h-8 gap-1 text-xs text-info hover:text-info"
                     >
                       <FileText className="w-3.5 h-3.5" />
                       Breakdown
                     </Button>
                     {locked && (
-                      <a href={`/api/payroll/payslips/${l.id}`} target="_blank" rel="noreferrer" className="ml-1 text-xs text-blue-600 hover:underline" data-testid={`payslip-pdf-${l.employee_code}`}>
+                      <a href={`/api/payroll/payslips/${l.id}`} target="_blank" rel="noreferrer" className="ms-1 text-xs text-info hover:underline" data-testid={`payslip-pdf-${l.employee_code}`}>
                         PDF
                       </a>
                     )}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </div>
 
@@ -353,58 +354,58 @@ export function RunDetailDesk({ run, lines }: Props) {
         {selectedLine && (
           <div className="space-y-4 pt-2 text-sm">
             {/* Attendance & Basis */}
-            <div className="grid grid-cols-2 gap-2 p-3 rounded-lg bg-slate-50 dark:bg-slate-800 text-xs">
+            <div className="grid grid-cols-2 gap-2 p-3 rounded-lg bg-muted text-xs">
               <div>
-                <span className="text-slate-500">Payable Days Basis:</span>{' '}
+                <span className="text-muted-foreground">Payable Days Basis:</span>{' '}
                 <strong className="font-mono">{selectedLine.payable_days} days</strong>
               </div>
               <div>
-                <span className="text-slate-500">Unpaid Absences:</span>{' '}
-                <strong className="font-mono text-rose-600">{selectedLine.unpaid_days} days</strong>
+                <span className="text-muted-foreground">Unpaid Absences:</span>{' '}
+                <strong className="font-mono text-destructive">{selectedLine.unpaid_days} days</strong>
               </div>
             </div>
 
             {/* Earnings breakdown */}
             <div className="space-y-2">
-              <h3 className="font-semibold text-xs uppercase tracking-wider text-slate-500">Earnings Components</h3>
-              <div className="rounded-lg border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
+              <h3 className="font-semibold text-xs uppercase tracking-wider text-muted-foreground">Earnings Components</h3>
+              <div className="rounded-lg border border-border divide-y divide-border">
                 {(selectedLine.components || [])
                   .filter((c) => c.component_type === 'earning')
                   .map((c) => (
                     <div key={c.id} className="p-2.5 flex items-center justify-between">
                       <div className="flex items-center gap-1.5">
-                        <span className="font-mono text-xs text-slate-400">{c.code}</span>
+                        <span className="font-mono text-xs text-muted-foreground">{c.code}</span>
                         <span>{c.name_en}</span>
-                        {c.is_taxable && <span className="text-[10px] text-amber-600 bg-amber-50 px-1 rounded">Taxable</span>}
+                        {c.is_taxable && <span className="text-[10px] text-warning bg-warning-muted px-1 rounded">Taxable</span>}
                       </div>
-                      <span className="font-medium text-slate-900 dark:text-slate-100">{formatPkr(c.amount_paisa)}</span>
+                      <span className="font-medium text-foreground">{formatPkr(c.amount_paisa)}</span>
                     </div>
                   ))}
-                <div className="p-2.5 flex items-center justify-between bg-slate-50/50 dark:bg-slate-800/30 font-bold">
+                <div className="p-2.5 flex items-center justify-between bg-muted/50 font-bold">
                   <span>Gross Earnings</span>
-                  <span className="text-slate-900 dark:text-slate-100">{formatPkr(selectedLine.gross_paisa)}</span>
+                  <span className="text-foreground">{formatPkr(selectedLine.gross_paisa)}</span>
                 </div>
               </div>
             </div>
 
             {/* Deductions breakdown */}
             <div className="space-y-2">
-              <h3 className="font-semibold text-xs uppercase tracking-wider text-slate-500">Deductions</h3>
-              <div className="rounded-lg border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
+              <h3 className="font-semibold text-xs uppercase tracking-wider text-muted-foreground">Deductions</h3>
+              <div className="rounded-lg border border-border divide-y divide-border">
                 {selectedLine.attendance_deduction_paisa > 0 && (
-                  <div className="p-2.5 flex items-center justify-between text-rose-600 dark:text-rose-400">
+                  <div className="p-2.5 flex items-center justify-between text-destructive">
                     <span>Attendance Deduction ({selectedLine.unpaid_days} days)</span>
                     <span>-{formatPkr(selectedLine.attendance_deduction_paisa)}</span>
                   </div>
                 )}
                 {selectedLine.tax_withholding_paisa > 0 && (
-                  <div className="p-2.5 flex items-center justify-between text-rose-600 dark:text-rose-400">
+                  <div className="p-2.5 flex items-center justify-between text-destructive">
                     <span>Income Tax Withholding</span>
                     <span>-{formatPkr(selectedLine.tax_withholding_paisa)}</span>
                   </div>
                 )}
                 {selectedLine.loan_recovery_paisa > 0 && (
-                  <div className="p-2.5 flex items-center justify-between text-rose-600 dark:text-rose-400">
+                  <div className="p-2.5 flex items-center justify-between text-destructive">
                     <span>Loan / Advance Recovery</span>
                     <span>-{formatPkr(selectedLine.loan_recovery_paisa)}</span>
                   </div>
@@ -412,7 +413,7 @@ export function RunDetailDesk({ run, lines }: Props) {
                 {(selectedLine.components || [])
                   .filter((c) => c.component_type === 'deduction')
                   .map((c) => (
-                    <div key={c.id} className="p-2.5 flex items-center justify-between text-rose-600 dark:text-rose-400">
+                    <div key={c.id} className="p-2.5 flex items-center justify-between text-destructive">
                       <span>{c.name_en}</span>
                       <span>-{formatPkr(c.amount_paisa)}</span>
                     </div>
@@ -421,12 +422,12 @@ export function RunDetailDesk({ run, lines }: Props) {
             </div>
 
             {/* Net Salary highlight */}
-            <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between">
+            <div className="p-4 rounded-xl bg-success-muted border border-success/30 flex items-center justify-between">
               <div>
-                <div className="text-xs text-emerald-700 dark:text-emerald-300 font-medium">Net Disbursable Salary</div>
-                <div className="text-xs text-emerald-600 dark:text-emerald-400">{run.status === 'paid' ? 'Paid' : 'Payable once the run is paid'}</div>
+                <div className="text-xs text-success font-medium">Net Disbursable Salary</div>
+                <div className="text-xs text-success">{run.status === 'paid' ? 'Paid' : 'Payable once the run is paid'}</div>
               </div>
-              <div className="text-2xl font-bold text-emerald-700 dark:text-emerald-300">
+              <div className="text-2xl font-bold text-success">
                 {formatPkr(selectedLine.net_paisa)}
               </div>
             </div>

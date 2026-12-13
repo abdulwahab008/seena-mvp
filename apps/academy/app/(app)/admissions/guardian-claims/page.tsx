@@ -1,30 +1,40 @@
 import { supabaseServer } from '@/lib/supabase/server';
-import { ClaimsDesk, type ClaimRow, type AttemptRow } from './claims-desk';
+import { ClaimsDesk, type ClaimRow, type AttemptRow, type PausedRow } from './claims-desk';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref } from '@/lib/list-controls';
+import { readPage } from '@/lib/supabase/read-page';
+import { allRows } from '@/lib/supabase/all-rows';
+
+export const metadata = { title: 'Parent portal claims' };
 
 function one<T>(v: T | T[] | null): T | null {
   return Array.isArray(v) ? (v[0] ?? null) : v;
 }
 
-export default async function GuardianClaimsPage() {
+export default async function GuardianClaimsPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const sp = await searchParams;
   const supabase = await supabaseServer();
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
 
-  const [claimsRes, attemptsRes] = await Promise.all([
-    supabase
-      .from('guardian_claim')
-      .select('id, status, review_reason, review_note, created_at, student:student_id(name_en, gr_number), guardian:guardian_id(name_en, phone_e164)')
-      .order('created_at', { ascending: false })
-      .limit(100),
+  // Claims waiting for the office are all shown; the others are paged, newest first.
+  const columns = 'id, status, review_reason, review_note, created_at, student:student_id(name_en, gr_number), guardian:guardian_id(name_en, phone_e164)';
+  const [queueRes, restRes, attemptsRes, pausedRes] = await Promise.all([
+    allRows((from, to) => supabase.from('guardian_claim').select(columns).eq('status', 'manual_review').order('created_at', { ascending: false }).order('id').range(from, to)),
+    readPage((from, to) => supabase.from('guardian_claim').select(columns, { count: 'exact' }).neq('status', 'manual_review').order('created_at', { ascending: false }).order('id').range(from, to), sp.page),
     supabase
       .from('guardian_claim_attempt')
-      .select('id, gr_digits, outcome, created_at')
+      // The latest 50, with how many there were (the heading's count used to stop at 50); the desk
+      // says it lists the latest only (<LatestOnly>).
+      .select('id, gr_digits, outcome, created_at', { count: 'exact' })
       .neq('outcome', 'matched')
       .gte('created_at', since)
       .order('created_at', { ascending: false })
       .limit(50),
+    // Children whose sign-up from the public page is paused right now (ten wrong tries in an hour).
+    supabase.rpc('guardian_claim_paused'),
   ]);
 
-  const claims: ClaimRow[] = (claimsRes.data ?? []).map((c) => ({
+  const claims: ClaimRow[] = [...queueRes.data, ...restRes.rows].map((c) => ({
     id: c.id,
     status: c.status,
     reason: c.review_reason,
@@ -42,6 +52,14 @@ export default async function GuardianClaimsPage() {
     at: a.created_at,
   }));
 
+  const paused: PausedRow[] = (pausedRes.data ?? []).map((r) => ({
+    gr: r.gr_number ?? r.gr_digits,
+    studentId: r.student_id,
+    studentName: r.student_name,
+    tries: r.failed_attempts,
+    lastAt: r.last_attempt_at,
+  }));
+
   return (
     <div className="space-y-6">
       <div>
@@ -51,7 +69,13 @@ export default async function GuardianClaimsPage() {
           guardian record, then approve; nobody can self-enter a different number.
         </p>
       </div>
-      <ClaimsDesk claims={claims} attempts={attempts} />
+      <ClaimsDesk
+        claims={claims}
+        attempts={attempts}
+        attemptTotal={attemptsRes.count ?? attempts.length}
+        paused={paused}
+        pager={<Pager window={restRes.window} what="other claims" hrefFor={(p) => listHref('/admissions/guardian-claims', sp, { page: p > 1 ? String(p) : undefined })} />}
+      />
     </div>
   );
 }

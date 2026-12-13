@@ -9,16 +9,29 @@ import {
   requiredApproverLabel,
   VOUCHER_STATUS_LABEL,
   type ApprovalRow,
+  DEFAULT_VOUCHER_SORT,
   type VoucherFilters,
   type VoucherRow,
 } from '@/lib/expenses/voucher-query';
-import { formatPaisa } from '@/lib/validation';
+import { formatPaisa } from '@/lib/validation/expenses';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/date-picker';
+import { FieldError, FieldErrorsForm, useFieldErrors } from '@/components/ui/field-errors';
 import { todayPk, formatDateTimePk } from '@/lib/dates';
+import { sortParam } from '@/lib/list-controls';
+
+// The orders the list offers (audit UX-07), as they are written in the address.
+const SORT_CHOICES = [
+  { value: '-date', label: 'Newest first' },
+  { value: 'date', label: 'Oldest first' },
+  { value: '-amount', label: 'Largest amount' },
+  { value: 'amount', label: 'Smallest amount' },
+  { value: 'payee', label: 'Payee A to Z' },
+  { value: '-payee', label: 'Payee Z to A' },
+] as const;
 
 // Radix's Select.Item rejects an empty-string value; '' is this page's
 // "all" sentinel, mapped the same way every other filtered page here does.
@@ -49,6 +62,9 @@ export function VoucherDesk({
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [state, action, submitting] = useActionState(submitExpenseVoucher, INITIAL);
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay in the toast.
+  const fields = useFieldErrors();
+  const { take: takeFieldErrors, reset: resetFieldErrors } = fields;
   const [paying, startPaying] = useTransition();
   const [expanded, setExpanded] = useState<string | null>(null);
   const [payRefs, setPayRefs] = useState<Record<string, string>>({});
@@ -60,11 +76,13 @@ export function VoucherDesk({
 
   useEffect(() => {
     if (state.error) {
-      toast.error(state.error);
+      const rest = takeFieldErrors(state);
+      if (rest) toast.error(rest);
       return;
     }
     if (state.voucherId) {
       formRef.current?.reset();
+      resetFieldErrors();
       toast.success(
         state.status === 'approved'
           ? 'Submitted and self-approved — it is within the campus limit.'
@@ -72,14 +90,17 @@ export function VoucherDesk({
       );
       router.refresh();
     }
-  }, [state, router]);
+  }, [state, router, takeFieldErrors, resetFieldErrors]);
 
-  const applyFilter = (next: Partial<{ campus: string; status: string }>) => {
+  const currentSort = sortParam(filters.sort ?? DEFAULT_VOUCHER_SORT);
+  const applyFilter = (next: Partial<{ campus: string; status: string; sort: string }>) => {
     const params = new URLSearchParams();
     const campus = next.campus ?? filters.campusId;
     const status = next.status ?? filters.status;
+    const sort = next.sort ?? currentSort;
     if (campus) params.set('campus', campus);
     if (status) params.set('status', status);
+    if (sort !== sortParam(DEFAULT_VOUCHER_SORT)) params.set('sort', sort);
     router.push(`/expenses/vouchers${params.toString() ? `?${params.toString()}` : ''}`);
   };
 
@@ -122,14 +143,14 @@ export function VoucherDesk({
     <div className="space-y-8">
       <section className="rounded-lg border p-4">
         <h2 className="mb-3 text-lg font-medium">Raise a voucher</h2>
-        <form ref={formRef} action={action} className="grid gap-4 md:grid-cols-2">
+        <FieldErrorsForm fields={fields} ref={formRef} action={action} className="grid gap-4 md:grid-cols-2">
           <input type="hidden" name="campusId" value={campusId} />
           <input type="hidden" name="headId" value={headId} />
 
           <div className="space-y-1">
             <Label>Campus</Label>
             <Select value={campusId} onValueChange={setCampusId}>
-              <SelectTrigger data-testid="voucher-campus-trigger">
+              <SelectTrigger id="voucher-campus" aria-label="Campus" data-testid="voucher-campus-trigger" {...fields.aria('campusId', 'voucher-campus')}>
                 <SelectValue placeholder="Choose a campus" />
               </SelectTrigger>
               <SelectContent>
@@ -140,12 +161,13 @@ export function VoucherDesk({
                 ))}
               </SelectContent>
             </Select>
+            <FieldError name="campusId" forId="voucher-campus" />
           </div>
 
           <div className="space-y-1">
             <Label>Expense head</Label>
             <Select value={headId} onValueChange={setHeadId}>
-              <SelectTrigger data-testid="voucher-head-trigger">
+              <SelectTrigger id="voucher-head" aria-label="Expense head" data-testid="voucher-head-trigger" {...fields.aria('headId', 'voucher-head')}>
                 <SelectValue placeholder="Choose an expense head" />
               </SelectTrigger>
               <SelectContent>
@@ -157,6 +179,7 @@ export function VoucherDesk({
                 ))}
               </SelectContent>
             </Select>
+            <FieldError name="headId" forId="voucher-head" />
           </div>
 
           <div className="space-y-1">
@@ -215,7 +238,7 @@ export function VoucherDesk({
               {submitting ? 'Submitting…' : 'Submit voucher'}
             </Button>
           </div>
-        </form>
+        </FieldErrorsForm>
 
         {state.voucherId ? (
           <div className="mt-3 rounded border p-3 text-sm" data-testid="voucher-submit-result">
@@ -237,7 +260,7 @@ export function VoucherDesk({
               value={filters.campusId || UI_ALL}
               onValueChange={(v) => applyFilter({ campus: v === UI_ALL ? '' : v })}
             >
-              <SelectTrigger className="w-56" data-testid="voucher-filter-campus-trigger">
+              <SelectTrigger aria-label="Campus" className="w-56" data-testid="voucher-filter-campus-trigger">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -256,7 +279,7 @@ export function VoucherDesk({
               value={filters.status || UI_ALL}
               onValueChange={(v) => applyFilter({ status: v === UI_ALL ? '' : v })}
             >
-              <SelectTrigger className="w-56" data-testid="voucher-filter-status-trigger">
+              <SelectTrigger aria-label="Status" className="w-56" data-testid="voucher-filter-status-trigger">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -264,6 +287,21 @@ export function VoucherDesk({
                 {Object.entries(VOUCHER_STATUS_LABEL).map(([value, label]) => (
                   <SelectItem key={value} value={value}>
                     {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1">
+            <Label>Sort by</Label>
+            <Select value={currentSort} onValueChange={(v) => applyFilter({ sort: v })}>
+              <SelectTrigger aria-label="Sort by" className="w-56" data-testid="voucher-sort-trigger">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {SORT_CHOICES.map((c) => (
+                  <SelectItem key={c.value} value={c.value}>
+                    {c.label}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -332,7 +370,7 @@ export function VoucherDesk({
                   ) : null}
                   {canPay && v.status === 'approved' ? (
                     <>
-                      <Input
+                      <Input aria-label="Cheque or transfer ref"
                         className="w-48"
                         placeholder="Cheque or transfer ref"
                         value={payRefs[v.id!] ?? ''}

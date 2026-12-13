@@ -1,21 +1,26 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useState, useEffect, useTransition, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { Search, X } from 'lucide-react';
 import { StaffActionsMenu, type Option } from '../staff-manage';
 import { assignDepartmentToStaff, searchStaffDirectory, setRoleForStaff, type StaffDirectoryRow } from './actions';
-import { roleLabel, STAFF_ROLE_OPTIONS } from '@/lib/staff-roles';
-import { searchStaffSchema, type SearchStaffInput } from '@/lib/validation';
+import { roleLabel, rolesToNote } from '@/lib/staff-roles';
+import { searchStaffSchema, type SearchStaffInput } from '@/lib/validation/staff';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Modal } from '@/components/ui/modal';
 import { assignStaffDepartmentAction } from '../departments/actions';
+import { SortButtonHead } from '@/components/ui/sort-button-head';
+import { sortRows, type Sort } from '@/lib/list-controls';
+
+type SortKey = 'name' | 'role' | 'department';
 
 export interface DepartmentFilterItem {
   id: string;
@@ -43,6 +48,8 @@ export function StaffDirectorySearch({
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkDeptId, setBulkDeptId] = useState<string>('');
   const [bulkRole, setBulkRole] = useState<string>('');
+  // Null keeps the order the directory sent: closest matches first for a search, else by name.
+  const [sort, setSort] = useState<Sort<SortKey> | null>(null);
 
   // 1. Synchronize when Server Component updates initialResults
   useEffect(() => {
@@ -136,12 +143,19 @@ export function StaffDirectorySearch({
       router.refresh();
     });
 
-  const filteredResults =
+  const inDepartment =
     selectedDeptFilter === 'all'
       ? results
       : selectedDeptFilter === 'unassigned'
       ? results.filter((r) => !r.department)
       : results.filter((r) => r.department === selectedDeptFilter);
+  const filteredResults = sort
+    ? sortRows(inDepartment, sort, {
+        name: (r) => r.full_name,
+        role: (r) => r.designation ?? (r.role ? roleLabel(r.role) : null),
+        department: (r) => r.department,
+      })
+    : inDepartment;
 
   const allShownSelected = filteredResults.length > 0 && filteredResults.every((r) => selected.has(r.staff_id));
   const toggle = (id: string, on: boolean) =>
@@ -157,8 +171,8 @@ export function StaffDirectorySearch({
     <div className="space-y-3">
       <form onSubmit={onSearch} className="flex flex-wrap items-center gap-2" noValidate>
         <div className="relative min-w-[240px] flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input id="q" aria-label="Search staff" className="pl-9" data-testid="staff-directory-query" placeholder="Search by name or employee code" {...register('q')} />
+          <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input id="q" aria-label="Search staff" className="ps-9" data-testid="staff-directory-query" placeholder="Search by name or employee code" {...register('q')} />
         </div>
         {departments.length > 0 && (
           <select
@@ -205,7 +219,7 @@ export function StaffDirectorySearch({
           <span className="mx-1 h-5 w-px bg-border" aria-hidden />
           <select aria-label="Role for the selected staff" value={bulkRole} onChange={(e) => setBulkRole(e.target.value)} className={SELECT} data-testid="bulk-role-select">
             <option value="">Role…</option>
-            {STAFF_ROLE_OPTIONS.map((o) => (
+            {rolesToNote(actorRole).map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}
               </option>
@@ -214,17 +228,17 @@ export function StaffDirectorySearch({
           <Button type="button" size="sm" variant="secondary" disabled={pending || !bulkRole} onClick={assignRole} data-testid="bulk-role-assign">
             Apply
           </Button>
-          <button type="button" onClick={() => setSelected(new Set())} className="ml-auto rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Clear selection">
+          <button type="button" onClick={() => setSelected(new Set())} className="ms-auto rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Clear selection">
             <X className="h-4 w-4" />
           </button>
         </div>
       )}
 
       <div className="overflow-x-auto rounded-lg border bg-card">
-        <table className="w-full text-sm">
-          <thead className="border-b bg-muted/30 text-left text-xs font-medium text-muted-foreground">
-            <tr>
-              <th className="w-10 px-4 py-2.5">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-10">
                 <input
                   type="checkbox"
                   aria-label="Select everyone shown"
@@ -232,51 +246,51 @@ export function StaffDirectorySearch({
                   onChange={(e) => setSelected(e.target.checked ? new Set(filteredResults.map((r) => r.staff_id)) : new Set())}
                   data-testid="select-all-staff"
                 />
-              </th>
-              <th className="px-3 py-2.5 font-medium">Name</th>
-              <th className="px-3 py-2.5 font-medium">Role</th>
-              <th className="px-3 py-2.5 font-medium">Department</th>
-              <th className="px-3 py-2.5 font-medium">Mobile</th>
-              <th className="px-3 py-2.5 font-medium">CNIC</th>
-              <th className="w-10 px-2 py-2.5">
+              </TableHead>
+              <SortButtonHead label="Name" column="name" sort={sort} onSort={setSort} />
+              <SortButtonHead label="Role" column="role" sort={sort} onSort={setSort} />
+              <SortButtonHead label="Department" column="department" sort={sort} onSort={setSort} />
+              <TableHead>Mobile</TableHead>
+              <TableHead>CNIC</TableHead>
+              <TableHead className="w-10">
                 <span className="sr-only">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {filteredResults.map((r) => (
-              <tr key={r.staff_id} data-testid={`staff-directory-row-${r.full_name}`} className={selected.has(r.staff_id) ? 'bg-primary/5' : 'hover:bg-muted/30'}>
-                <td className="px-4 py-3">
+              <TableRow key={r.staff_id} data-testid={`staff-directory-row-${r.full_name}`} className={selected.has(r.staff_id) ? 'bg-primary/5' : undefined}>
+                <TableCell>
                   <input type="checkbox" aria-label={`Select ${r.full_name}`} checked={selected.has(r.staff_id)} onChange={(e) => toggle(r.staff_id, e.target.checked)} />
-                </td>
-                <td className="px-3 py-3">
+                </TableCell>
+                <TableCell>
                   <Link href={`/staff/${r.staff_id}`} className="font-medium hover:underline" data-testid={`staff-profile-link-${r.full_name}`}>
                     {r.full_name}
                   </Link>
                   {r.is_former && (
-                    <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground" data-testid={`staff-directory-former-${r.full_name}`}>
+                    <span className="ms-2 rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground" data-testid={`staff-directory-former-${r.full_name}`}>
                       former
                     </span>
                   )}
                   {!r.is_former && r.employment_status !== 'active' && (
-                    <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">{r.employment_status.replace('_', ' ')}</span>
+                    <span className="ms-2 rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">{r.employment_status.replace('_', ' ')}</span>
                   )}
                   <div className="font-mono text-xs text-muted-foreground">{r.employee_code}</div>
-                </td>
-                <td className="px-3 py-3" data-testid={`staff-designation-${r.full_name}`}>
-                  {r.designation ?? (r.role ? roleLabel(r.role) : <span className="rounded bg-amber-50 px-1.5 py-0.5 text-xs text-amber-800">Role not set</span>)}
-                  {r.alsoTeaches && <span className="ml-1.5 text-xs text-muted-foreground">· also teaches</span>}
-                </td>
-                <td className="px-3 py-3" data-testid={`staff-dept-${r.full_name}`}>
+                </TableCell>
+                <TableCell data-testid={`staff-designation-${r.full_name}`}>
+                  {r.designation ?? (r.role ? roleLabel(r.role) : <span className="rounded bg-warning-muted px-1.5 py-0.5 text-xs text-foreground">Role not set</span>)}
+                  {r.alsoTeaches && <span className="ms-1.5 text-xs text-muted-foreground">· also teaches</span>}
+                </TableCell>
+                <TableCell data-testid={`staff-dept-${r.full_name}`}>
                   {r.department ?? <span className="text-muted-foreground">—</span>}
-                </td>
-                <td className="whitespace-nowrap px-3 py-3 font-mono text-xs text-muted-foreground" data-testid={`staff-directory-mobile-${r.full_name}`}>
+                </TableCell>
+                <TableCell className="whitespace-nowrap font-mono text-xs text-muted-foreground" data-testid={`staff-directory-mobile-${r.full_name}`}>
                   {r.mobile ?? '—'}
-                </td>
-                <td className="whitespace-nowrap px-3 py-3 font-mono text-xs text-muted-foreground" data-testid={`staff-directory-idnum-${r.full_name}`}>
+                </TableCell>
+                <TableCell className="whitespace-nowrap font-mono text-xs text-muted-foreground" data-testid={`staff-directory-idnum-${r.full_name}`}>
                   {r.identity_document_number ?? '—'}
-                </td>
-                <td className="px-2 py-3 text-right">
+                </TableCell>
+                <TableCell className="text-end">
                   <StaffActionsMenu
                     staff={{ id: r.staff_id, name: r.full_name, role: r.role, login: r.login }}
                     actorRole={actorRole}
@@ -288,18 +302,18 @@ export function StaffDirectorySearch({
                       setReassignDeptId(currentDept ? currentDept.id : 'none');
                     }}
                   />
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
             {filteredResults.length === 0 && (
-              <tr>
-                <td className="p-6 text-center text-muted-foreground" colSpan={7}>
+              <TableRow>
+                <TableCell className="text-center text-muted-foreground" colSpan={7}>
                   No staff found.
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
       {filteredResults.length > 0 && (
         <p className="text-xs text-muted-foreground">

@@ -1,20 +1,24 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { humanize } from '@/lib/utils';
 import { formatDatePk } from '@/lib/dates';
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor, one } from '@/lib/hr/current-role';
+import { one } from '@/lib/hr/current-role';
 import { formatRupees, netPayablePaisa } from '@/lib/settlements/statement';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AddLineForm, ApproveButton, ComputeButton, PaidButton, RemoveLineButton, ReviseButton } from './settlement-forms';
+import { frameActor } from '@/lib/frame';
+
+export const metadata = { title: 'Final settlement' };
 
 export const dynamic = 'force-dynamic';
 
 export default async function SettlementPage({ params }: { params: Promise<{ exitId: string }> }) {
   const { exitId } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(exitId)) notFound();
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   const supabase = await supabaseServer();
   const allowed = ['super_admin', 'owner', 'hr_manager', 'accountant'].includes(actor?.role ?? '');
   if (!allowed) {
@@ -82,34 +86,34 @@ export default async function SettlementPage({ params }: { params: Promise<{ exi
             <CardTitle className="text-base">Statement</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
-            <table className="w-full" data-testid="settlement-lines">
-              <thead>
-                <tr className="border-b text-left text-muted-foreground">
-                  <th className="py-2">Description</th>
-                  <th className="py-2 text-right">Dues</th>
-                  <th className="py-2 text-right">Deductions</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
+            <Table data-testid="settlement-lines">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Description</TableHead>
+                  <TableHead className="text-end">Dues</TableHead>
+                  <TableHead className="text-end">Deductions</TableHead>
+                  <TableHead />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {rows.map((r) => (
-                  <tr key={r.id} className="border-b" data-testid={`line-${r.line_type}`}>
-                    <td className="py-2">{r.description}</td>
-                    <td className="py-2 text-right tabular-nums">{r.signV === 1 ? formatRupees(r.amountPaisa) : ''}</td>
-                    <td className="py-2 text-right tabular-nums">{r.signV === -1 ? formatRupees(r.amountPaisa) : ''}</td>
-                    <td className="py-2 text-right">{draft && r.is_manual && <RemoveLineButton exitId={exitId} lineId={r.id} />}</td>
-                  </tr>
+                  <TableRow key={r.id} data-testid={`line-${r.line_type}`}>
+                    <TableCell>{r.description}</TableCell>
+                    <TableCell className="text-end tabular-nums">{r.signV === 1 ? formatRupees(r.amountPaisa) : ''}</TableCell>
+                    <TableCell className="text-end tabular-nums">{r.signV === -1 ? formatRupees(r.amountPaisa) : ''}</TableCell>
+                    <TableCell className="text-end">{draft && r.is_manual && <RemoveLineButton exitId={exitId} lineId={r.id} />}</TableCell>
+                  </TableRow>
                 ))}
-                <tr className="font-semibold">
-                  <td className="py-2">{net >= 0 ? 'Net payable to the employee' : 'Net recoverable from the employee'}</td>
-                  <td className="py-2 text-right tabular-nums" colSpan={2} data-testid="settlement-net">
+                <TableRow className="font-semibold">
+                  <TableCell>{net >= 0 ? 'Net payable to the employee' : 'Net recoverable from the employee'}</TableCell>
+                  <TableCell className="py-2 text-end tabular-nums" colSpan={2} data-testid="settlement-net">
                     {net < 0 ? '-' : ''}
                     {formatRupees(net)}
-                  </td>
-                  <td />
-                </tr>
-              </tbody>
-            </table>
+                  </TableCell>
+                  <TableCell />
+                </TableRow>
+              </TableBody>
+            </Table>
 
             <div className="flex flex-wrap items-start gap-3">
               {draft && <ComputeButton exitId={exitId} label="Recompute computed lines" />}

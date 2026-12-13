@@ -1,8 +1,10 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { allRows } from '@/lib/supabase/all-rows';
 import { PrintButton } from '@/components/print-button';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+
+export const metadata = { title: 'Class reports' };
 
 export const dynamic = 'force-dynamic';
 
@@ -17,8 +19,8 @@ const OTHER_REPORTS = [
 export default async function ClassReportsPage() {
   const supabase = await supabaseServer();
   const [{ data: sections }, { data: enrolments }] = await Promise.all([
-    supabase.from('class_section').select('id, name, capacity, class_level:class_level_id(name_en, ordinal)').eq('is_active', true),
-    allRows((from, to) => supabase.from('enrolment').select('section_id').eq('status', 'active').is('deleted_at', null).order('id').range(from, to)),
+    supabase.from('class_section').select('id, name, capacity, class_level:class_level_id(name_en, ordinal)').eq('is_active', true).eq('is_current', true),
+    allRows((from, to) => supabase.from('enrolment').select('section_id').eq('status', 'active').is('deleted_at', null).eq('is_current', true).order('id').range(from, to)),
   ]);
   const filled = new Map<string, number>();
   for (const e of enrolments) filled.set(e.section_id, (filled.get(e.section_id) ?? 0) + 1);
@@ -49,10 +51,10 @@ export default async function ClassReportsPage() {
               <TableRow>
                 <TableHead>Class</TableHead>
                 <TableHead>Section</TableHead>
-                <TableHead className="text-right">Capacity</TableHead>
-                <TableHead className="text-right">Filled</TableHead>
-                <TableHead className="text-right">Vacant</TableHead>
-                <TableHead className="text-right print:hidden">Class list</TableHead>
+                <TableHead className="text-end">Capacity</TableHead>
+                <TableHead className="text-end">Filled</TableHead>
+                <TableHead className="text-end">Vacant</TableHead>
+                <TableHead className="text-end print:hidden">Class list</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -60,10 +62,10 @@ export default async function ClassReportsPage() {
                 <TableRow key={r.id} data-testid="capacity-row">
                   <TableCell className="font-medium">{r.cls}</TableCell>
                   <TableCell>{r.section}</TableCell>
-                  <TableCell className="tabular text-right">{r.capacity}</TableCell>
-                  <TableCell className="tabular text-right">{r.filled}</TableCell>
-                  <TableCell className={`tabular text-right ${r.filled > r.capacity ? 'font-medium text-destructive' : ''}`}>{r.capacity - r.filled}</TableCell>
-                  <TableCell className="text-right print:hidden">
+                  <TableCell className="tabular text-end">{r.capacity}</TableCell>
+                  <TableCell className="tabular text-end">{r.filled}</TableCell>
+                  <TableCell className={`tabular text-end ${r.filled > r.capacity ? 'font-medium text-destructive' : ''}`}>{r.capacity - r.filled}</TableCell>
+                  <TableCell className="text-end print:hidden">
                     <Link href={`/academic-setup/class-reports/class-list?section=${r.id}`} className="text-sm font-medium text-primary hover:underline">
                       View
                     </Link>
@@ -74,9 +76,9 @@ export default async function ClassReportsPage() {
             <TableFooter>
               <TableRow>
                 <TableCell colSpan={2}>Total</TableCell>
-                <TableCell className="tabular text-right">{totals.capacity}</TableCell>
-                <TableCell className="tabular text-right">{totals.filled}</TableCell>
-                <TableCell className="tabular text-right">{totals.capacity - totals.filled}</TableCell>
+                <TableCell className="tabular text-end">{totals.capacity}</TableCell>
+                <TableCell className="tabular text-end">{totals.filled}</TableCell>
+                <TableCell className="tabular text-end">{totals.capacity - totals.filled}</TableCell>
                 <TableCell className="print:hidden" />
               </TableRow>
             </TableFooter>

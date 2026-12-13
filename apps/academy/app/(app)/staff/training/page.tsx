@@ -1,6 +1,5 @@
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor } from '@/lib/hr/current-role';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { formatDatePk } from '@/lib/dates';
 import { PageHeader } from '@/components/ui/page-header';
@@ -9,22 +8,26 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { ProgramForm } from './program-form';
+import { frameActor, frameCampuses } from '@/lib/frame';
+import { LatestOnly } from '@/components/ui/list-controls';
+
+export const metadata = { title: 'Staff training' };
 
 export const dynamic = 'force-dynamic';
 
 const ROLES = ['super_admin', 'owner', 'principal', 'hr_manager'];
 
 export default async function TrainingPage({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || !ROLES.includes(actor.role)) notFound();
   const thisYear = new Date().getFullYear();
   const year = Math.min(Math.max(Number((await searchParams).year) || thisYear, 2000), thisYear + 1);
 
   const supabase = await supabaseServer();
-  const { data: campuses } = await supabase.from('campus').select('id, name').eq('status', 'active').order('code');
+  const { data: campuses } = await frameCampuses();
   const campus = await pickActiveCampus(campuses);
   if (!campus) return <EmptyState title="No campus selected" description="Choose a campus from the switcher at the top." />;
 
@@ -67,8 +70,8 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
                   <TableHeader>
                     <TableRow>
                       <TableHead>Staff</TableHead>
-                      <TableHead className="text-right">Hours</TableHead>
-                      <TableHead className="text-right">Sessions</TableHead>
+                      <TableHead className="text-end">Hours</TableHead>
+                      <TableHead className="text-end">Sessions</TableHead>
                       <TableHead>Required training</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -76,8 +79,8 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
                     {(cpd ?? []).map((c) => (
                       <TableRow key={c.staff_id} data-testid="cpd-row">
                         <TableCell>{c.full_name}</TableCell>
-                        <TableCell className="text-right">{Number(c.hours)}</TableCell>
-                        <TableCell className="text-right">{c.programs}</TableCell>
+                        <TableCell className="text-end">{Number(c.hours)}</TableCell>
+                        <TableCell className="text-end">{c.programs}</TableCell>
                         <TableCell>{c.mandatory_missed > 0 ? <Badge variant="warning">Missed {c.mandatory_missed}</Badge> : <Badge variant="success">Up to date</Badge>}</TableCell>
                       </TableRow>
                     ))}
@@ -99,8 +102,8 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
                     <TableRow>
                       <TableHead>Session</TableHead>
                       <TableHead>Date</TableHead>
-                      <TableHead className="text-right">Hours</TableHead>
-                      <TableHead className="text-right">Attended</TableHead>
+                      <TableHead className="text-end">Hours</TableHead>
+                      <TableHead className="text-end">Attended</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -111,13 +114,14 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
                           {p.provider && <span className="block text-xs text-muted-foreground">{p.provider}</span>}
                         </TableCell>
                         <TableCell className="text-muted-foreground">{formatDatePk(p.held_on)}</TableCell>
-                        <TableCell className="text-right tabular-nums">{Number(p.hours)}</TableCell>
-                        <TableCell className="text-right tabular-nums">{(p.training_attendance ?? []).length}</TableCell>
+                        <TableCell className="text-end tabular-nums">{Number(p.hours)}</TableCell>
+                        <TableCell className="text-end tabular-nums">{(p.training_attendance ?? []).length}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
               )}
+              <LatestOnly shown={(programs ?? []).length} limit={50} what="programmes" />
             </CardContent>
           </Card>
         </div>

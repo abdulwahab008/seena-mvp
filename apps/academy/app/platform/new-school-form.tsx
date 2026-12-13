@@ -6,7 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { provisionSchool, type ProvisionState } from './actions';
 import { InviteLinkPanel } from '@/app/(app)/staff/invite-link-panel';
-import { provisionTenantSchema, type ProvisionTenantInput } from '@/lib/validation';
+import { provisionTenantSchema, type ProvisionTenantInput } from '@/lib/validation/school';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';

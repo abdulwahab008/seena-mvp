@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { GpsPayloadError, adapterFor, genericAdapter, toIsoInstant, traccarAdapter } from './gps-adapter';
-import { signBody, verifyHmacSignature } from './gps-auth';
 
 describe('toIsoInstant', () => {
   it('reads ISO strings, epoch seconds and epoch milliseconds', () => {
@@ -42,23 +41,5 @@ describe('traccarAdapter', () => {
     expect(adapterFor('traccar')).toBe(traccarAdapter);
     expect(adapterFor(undefined)).toBe(genericAdapter);
     expect(adapterFor('acme')).toBeNull();
-  });
-});
-
-describe('verifyHmacSignature', () => {
-  const secret = 'a-long-enough-shared-secret';
-  const body = '{"pings":[]}';
-  it('accepts the right signature, with or without the sha256= prefix', () => {
-    const sig = signBody(secret, body);
-    expect(verifyHmacSignature(secret, body, sig)).toBe(true);
-    expect(verifyHmacSignature(secret, body, `sha256=${sig}`)).toBe(true);
-  });
-  it('fails closed on a wrong signature, a tampered body, a missing header or a missing secret', () => {
-    const sig = signBody(secret, body);
-    expect(verifyHmacSignature(secret, body + ' ', sig)).toBe(false);
-    expect(verifyHmacSignature(secret, body, 'deadbeef')).toBe(false);
-    expect(verifyHmacSignature(secret, body, null)).toBe(false);
-    expect(verifyHmacSignature(undefined, body, sig)).toBe(false);
-    expect(verifyHmacSignature('short', body, signBody('short', body))).toBe(false);
   });
 });

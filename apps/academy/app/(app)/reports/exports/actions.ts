@@ -1,11 +1,13 @@
 'use server';
 
+import { nudgeWorker } from '@/lib/worker-nudge';
 import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { clientIpFromHeaders } from '@/lib/request-ip';
-import { exportRequestSchema, type ExportRequestInput } from '@/lib/validation';
+import { exportRequestSchema, type ExportRequestInput } from '@/lib/validation/reports';
+import { unexpected } from '@/lib/observability/unexpected';
 
 const responseSchema = z.object({ job_id: z.string().uuid(), deduplicated: z.boolean() });
 
@@ -14,7 +16,7 @@ export type RequestExportResult = { error: string } | { error: null; jobId: stri
 function mapError(message: string): string {
   if (message.includes('REASON_REQUIRED_FOR_PII_EXPORT')) return 'This export contains personal data. Give a reason of at least 20 characters.';
   if (message.includes('DATASET_NOT_AVAILABLE')) return 'You do not have access to this export.';
-  return 'Could not queue the export. Please try again.';
+  return unexpected(message, 'reports/exports', 'Could not queue the export. Please try again.');
 }
 
 export async function requestExport(input: ExportRequestInput): Promise<RequestExportResult> {
@@ -52,12 +54,7 @@ export async function requestExport(input: ExportRequestInput): Promise<RequestE
 
   // Nudge the worker so the file usually arrives within seconds; the request
   // itself never waits for it. A scheduled caller is the real guarantee.
-  const secret = process.env.EXPORT_WORKER_SECRET;
-  const host = h.get('host');
-  if (secret && host && !result.data.deduplicated) {
-    const proto = process.env.NODE_ENV === 'production' ? 'https' : 'http';
-    void fetch(`${proto}://${host}/api/internal/exports/run`, { method: 'POST', headers: { 'x-worker-secret': secret } }).catch(() => undefined);
-  }
+  if (!result.data.deduplicated) await nudgeWorker('/api/internal/exports/run');
 
   revalidatePath('/reports/exports');
   return { error: null, jobId: result.data.job_id, deduplicated: result.data.deduplicated };

@@ -4,7 +4,6 @@ import { seedFeesTenant } from './support/fees-seed';
 // FR-T10: scanning the QR on a certificate, with no login. Valid, cancelled, unknown and rate limited.
 
 test('public verification: valid, cancelled, unknown token and the per-address limit', async ({ baseURL }) => {
-  test.setTimeout(180000);
   const { db, owner$, tenant, campusId } = await seedFeesTenant(0, 'verify-e2e');
   const { data: session } = await db.from('academic_session').select('id').eq('tenant_id', tenant).single();
   const { data: level } = await db.from('class_level').select('id').eq('tenant_id', tenant).eq('code', '12').single();

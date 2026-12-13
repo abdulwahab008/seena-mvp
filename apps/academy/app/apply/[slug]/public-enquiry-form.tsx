@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { publicEnquirySchema, type PublicEnquiryInput } from '@/lib/validation';
+import { publicEnquirySchema, type PublicEnquiryInput } from '@/lib/validation/admissions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -136,7 +136,7 @@ export function PublicEnquiryForm({ slug, classLevels }: { slug: string; classLe
           name="classCode"
           render={({ field }) => (
             <Select value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger data-testid="public-class-trigger">
+              <SelectTrigger aria-label={t.classApplied} data-testid="public-class-trigger">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

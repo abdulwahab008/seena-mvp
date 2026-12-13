@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-K19 / FR-K20: upload a bank scroll through the real UI, see duplicate
 // files refused, reconcile, and resolve an exception.
 
 test('an accountant imports a bank statement once, reconciles it, and resolves a short payment', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, email, campusId, challans } = await seedFeesTenant(3, 'bank-e2e');
   const [c1, c2, c3] = challans;
 
@@ -20,14 +20,14 @@ test('an accountant imports a bank statement once, reconciles it, and resolves a
   ].join('\n');
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/fees/bank-statements');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   // Mapping profile from a sample header.
   await page.locator('#sample').setInputFiles({ name: 'sample.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });

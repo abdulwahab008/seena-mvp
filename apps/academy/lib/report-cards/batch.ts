@@ -1,6 +1,6 @@
 import type { supabaseServer } from '@/lib/supabase/server';
 import { resolveNastaliqFont } from '@/lib/pdf/font';
-import { RendererUnavailableError, pdfPageCount, renderPdf, stampPdfTimestamps } from '@/lib/pdf/render';
+import { BATCH_RENDER_TIMEOUT_MS, RendererUnavailableError, pdfPageCount, renderPdf, stampPdfTimestamps } from '@/lib/pdf/render';
 import { sha256Hex } from '@/lib/certificates/seal';
 import { buildMergedReportCardHtml, type ReportCardSnapshot } from './html';
 import { renderAndStoreReportCard, reportCardAssets, type ReservedReportCard } from './render';
@@ -92,7 +92,7 @@ async function buildAndStoreMergedPdf(
 
   let pdf: Buffer;
   try {
-    pdf = await renderPdf(buildMergedReportCardHtml(cards, font, assets, title));
+    pdf = await renderPdf(buildMergedReportCardHtml(cards, font, assets, title), { timeoutMs: BATCH_RENDER_TIMEOUT_MS });
   } catch (cause) {
     const reason =
       cause instanceof RendererUnavailableError

@@ -2,6 +2,8 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { LookupList } from './lookup-list';
 import type { LookupKind } from './schema';
 
+export const metadata = { title: 'Student lists' };
+
 export const dynamic = 'force-dynamic';
 
 const LISTS: { kind: LookupKind; title: string; description: string }[] = [

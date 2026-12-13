@@ -1,0 +1,40 @@
+name: Dependency advisories
+
+# Known security advisories in the packages Academy ships (apps/academy/docs/release.md,
+# "Dependency advisories"). Not part of CI on purpose: an advisory is published on the registry's
+# schedule, not ours, and must not turn an unrelated pull request red. It runs every week, and on
+# any change to what is installed.
+
+on:
+  schedule:
+    # Mondays, 03:00 UTC (08:00 in Pakistan).
+    - cron: '0 3 * * 1'
+  pull_request:
+    paths:
+      - 'pnpm-lock.yaml'
+      - 'apps/academy/package.json'
+      - 'apps/academy/scripts/audit-deps.mjs'
+      - 'apps/academy/scripts/audit-accepted.json'
+      - '.github/workflows/dependency-audit.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: academy · high and critical advisories
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Reads the lockfile and asks the registry; nothing needs to be installed.
+      - name: Advisories that reach Academy's production packages
+        run: node apps/academy/scripts/audit-deps.mjs

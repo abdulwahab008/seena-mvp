@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { seedFreshOwner } from './fixtures/fresh-owner';
 
@@ -19,7 +20,7 @@ test('curriculum mapping: single-class one-by-one mapping and bulk multi-class a
   if (subjectError) throw subjectError;
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(owner.email);
   await page.getByLabel('Password').fill(owner.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -27,7 +28,7 @@ test('curriculum mapping: single-class one-by-one mapping and bulk multi-class a
 
   // 2. Navigate to Curriculum Mapping
   await page.goto('/academic-setup/curriculum');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByRole('table').getByRole('button', { name: 'Class 1', exact: true }).click();
   await page.waitForTimeout(300);
 

@@ -5,6 +5,14 @@ import { certificateDownloadPath } from '@/lib/certificates/issue';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CertificateRequestForm } from './request-form';
+import { portalTitle } from '@/lib/portal/page-title';
+import { LatestOnly } from '@/components/ui/list-controls';
+
+export const generateMetadata = portalTitle('nav.certificates');
+
+// A PDF is printed from here, by a browser the server starts: allow it more than the platform's
+// default time limit (pdf-routes.mjs).
+export const maxDuration = 60;
 
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 
@@ -72,6 +80,7 @@ export default async function PortalCertificatesPage() {
               </div>
             );
           })}
+          <LatestOnly shown={(requests ?? []).length} limit={30} what="requests" label={t(lang, 'list.latestOnly', { n: '30' })} />
         </CardContent>
       </Card>
     </div>

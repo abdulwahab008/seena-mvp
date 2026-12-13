@@ -1,14 +1,15 @@
 import { test, expect, type Page } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedSchoolOwner } from './support/school-owner-seed';
 
 async function signIn(page: Page, email: string, password: string, to: string) {
   await page.goto(`/login?redirectTo=${encodeURIComponent(to)}`);
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(new RegExp(`${to}$`));
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 }
 
 test('two people editing different fields of one student both keep their change', async ({ browser }) => {

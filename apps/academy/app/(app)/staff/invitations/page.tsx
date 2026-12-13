@@ -3,15 +3,17 @@ import { InviteForm } from '../invite-form';
 import { InvitationRow } from '../invitation-row';
 import { roleLabel } from '@/lib/staff-roles';
 import { pickActiveCampus } from '@/lib/campus-context';
-import { getCurrentActor } from '@/lib/hr/current-role';
+import { frameActor, frameCampuses } from '@/lib/frame';
+
+export const metadata = { title: 'Invitations' };
 
 export const dynamic = 'force-dynamic';
 
 export default async function StaffInvitationsPage() {
   const supabase = await supabaseServer();
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
 
-  const { data: campuses } = await supabase.from('campus').select('id, name').eq('status', 'active').order('code');
+  const { data: campuses } = await frameCampuses();
   const { data: invitations } = await supabase
     .from('tenant_invitation')
     .select('id, email, app_role, expires_at, accepted_at')
@@ -36,7 +38,7 @@ export default async function StaffInvitationsPage() {
           <p className="text-xs text-muted-foreground">
             For someone who needs a login but is not on the staff records, such as a visiting examiner. Staff are registered under All Staff.
           </p>
-          <InviteForm campusId={firstCampus.id} />
+          <InviteForm campusId={firstCampus.id} actorRole={actor.role} />
         </div>
       )}
       <div className="space-y-2">

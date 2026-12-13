@@ -157,12 +157,14 @@ test.describe('FR-T04: Dues clearance gate before TC release', () => {
 
     // Attempt to issue without override -> should be blocked
     await page.click('[data-testid="cert-issue-submit"]');
-    await expect(page.locator('[data-testid="cert-issue-error"]')).toContainText('override reason of at least 20 characters is required');
+    // the message goes under the override box (audit UX-08)
+    await expect(page.locator('[data-testid="cert-issue-override-error"]')).toContainText('override reason of at least 20 characters is required');
 
     // Provide short override -> should still be blocked
     await page.fill('[data-testid="cert-issue-override-reason"]', 'Too short');
     await page.click('[data-testid="cert-issue-submit"]');
-    await expect(page.locator('[data-testid="cert-issue-error"]')).toContainText('override reason of at least 20 characters is required');
+    // the message goes under the override box (audit UX-08)
+    await expect(page.locator('[data-testid="cert-issue-override-error"]')).toContainText('override reason of at least 20 characters is required');
 
     // Provide valid authorized override (>= 20 characters)
     await page.fill(

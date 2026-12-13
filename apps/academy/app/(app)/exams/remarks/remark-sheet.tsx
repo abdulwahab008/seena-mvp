@@ -1,11 +1,13 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { REMARK_MAX_LENGTH } from '@/lib/validation';
+import { REMARK_MAX_LENGTH } from '@/lib/validation/exams';
 import { addLibraryEntry, applyRemark, clearRemark, saveRemark, seedLibrary, setRemarksRequired } from './actions';
 import { Button } from '@/components/ui/button';
+import { Field, FieldErrorsScope, useFieldErrors } from '@/components/ui/field-errors';
 
 export type SheetRow = { enrolmentId: string; grNumber: string; name: string; nameUr: string | null; rollNo: number | null; text: string; libraryId: string | null };
 export type LibraryOption = { id: string; category: string; textEn: string; textUr: string | null };
@@ -44,7 +46,6 @@ function Counter({ value }: { value: string }) {
 }
 
 function RemarkRow({ row, examTermId, options, lang, selected, onToggle }: { row: SheetRow; examTermId: string; options: LibraryOption[]; lang: LibLang; selected: boolean; onToggle: () => void }) {
-  const router = useRouter();
   const [text, setText] = useState(row.text);
   const [libraryId, setLibraryId] = useState<string | null>(row.libraryId);
   const [error, setError] = useState<string | null>(null);
@@ -56,27 +57,26 @@ function RemarkRow({ row, examTermId, options, lang, selected, onToggle }: { row
       setError(r.error);
       if (!r.error) {
         toast.success('Remark saved.');
-        router.refresh();
       }
     });
   return (
-    <tr className="border-b align-top" data-testid="remark-row" data-gr={row.grNumber}>
-      <td className="py-2 pr-2">
+    <TableRow className="[&>td]:align-top" data-testid="remark-row" data-gr={row.grNumber}>
+      <TableCell>
         <input type="checkbox" checked={selected} onChange={onToggle} aria-label={`Select ${row.name}`} />
-      </td>
-      <td className="pr-2">
+      </TableCell>
+      <TableCell>
         {row.rollNo ?? ''}
         <span className="block text-xs text-muted-foreground">{row.grNumber}</span>
-      </td>
-      <td className="pr-2">
+      </TableCell>
+      <TableCell>
         {row.name}
         {row.nameUr && (
           <span className="block text-xs text-muted-foreground" dir="rtl">
             {row.nameUr}
           </span>
         )}
-      </td>
-      <td className="w-64 pr-2">
+      </TableCell>
+      <TableCell className="w-64">
         <LibrarySelect
           options={options}
           lang={lang}
@@ -86,8 +86,8 @@ function RemarkRow({ row, examTermId, options, lang, selected, onToggle }: { row
             setLibraryId(o.id);
           }}
         />
-      </td>
-      <td className="w-[28rem]">
+      </TableCell>
+      <TableCell className="w-[28rem]">
         <textarea
           aria-label={`Remark for ${row.name}`}
           dir="auto"
@@ -116,7 +116,6 @@ function RemarkRow({ row, examTermId, options, lang, selected, onToggle }: { row
                     if (!r.error) {
                       setText('');
                       toast.success('Remark cleared.');
-                      router.refresh();
                     }
                   })
                 }
@@ -134,8 +133,8 @@ function RemarkRow({ row, examTermId, options, lang, selected, onToggle }: { row
             {error}
           </p>
         )}
-      </td>
-    </tr>
+      </TableCell>
+    </TableRow>
   );
 }
 
@@ -156,7 +155,6 @@ export function RemarkSheet({ rows, examTermId, options, campusId }: { rows: She
       if (!r.error) {
         toast.success(`Remark applied to ${r.count ?? selected.length} students.`);
         setSelected([]);
-        router.refresh();
       }
     });
   const seed = () =>
@@ -212,29 +210,29 @@ export function RemarkSheet({ rows, examTermId, options, campusId }: { rows: She
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm" data-testid="remark-table">
-          <thead>
-            <tr className="border-b text-muted-foreground">
-              <th className="py-1">
+        <Table compact data-testid="remark-table">
+          <TableHeader>
+            <TableRow>
+              <TableHead>
                 <input
                   type="checkbox"
                   aria-label="Select all students"
                   checked={selected.length === rows.length && rows.length > 0}
                   onChange={(e) => setSelected(e.target.checked ? rows.map((r) => r.enrolmentId) : [])}
                 />
-              </th>
-              <th>Roll / GR</th>
-              <th>Student</th>
-              <th>Library</th>
-              <th>Remark</th>
-            </tr>
-          </thead>
-          <tbody>
+              </TableHead>
+              <TableHead>Roll / GR</TableHead>
+              <TableHead>Student</TableHead>
+              <TableHead>Library</TableHead>
+              <TableHead>Remark</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {rows.map((r) => (
               <RemarkRow key={`${r.enrolmentId}-${r.text}`} row={r} examTermId={examTermId} options={options} lang={lang} selected={selected.includes(r.enrolmentId)} onToggle={() => toggle(r.enrolmentId)} />
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </div>
   );
@@ -268,38 +266,53 @@ export function RemarksRequiredToggle({ campusId, required }: { campusId: string
 }
 
 export function LibraryEntryForm({ campusId }: { campusId: string }) {
-  const router = useRouter();
   const [category, setCategory] = useState('general');
   const [textEn, setTextEn] = useState('');
   const [textUr, setTextUr] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay under the form.
+  const fields = useFieldErrors();
   const add = () =>
     startTransition(async () => {
       const r = await addLibraryEntry(campusId, { category: category as 'general', textEn, textUr });
-      setError(r.error);
+      setError(fields.take(r));
       if (!r.error) {
         setTextEn('');
         setTextUr('');
         toast.success('Added to the library.');
-        router.refresh();
       }
     });
   return (
-    <div className="grid gap-2 text-sm sm:grid-cols-4">
-      <select value={category} onChange={(e) => setCategory(e.target.value)} className="h-9 rounded-md border bg-background px-2" aria-label="Library category">
-        {['praise', 'improvement', 'behaviour', 'attendance', 'general'].map((c) => (
-          <option key={c} value={c}>
-            {c}
-          </option>
-        ))}
-      </select>
-      <input aria-label="Library text in English" placeholder="English text" maxLength={REMARK_MAX_LENGTH} value={textEn} onChange={(e) => setTextEn(e.target.value)} className="h-9 rounded-md border bg-background px-2" />
-      <input aria-label="Library text in Urdu" dir="rtl" placeholder="اردو متن" maxLength={REMARK_MAX_LENGTH} value={textUr} onChange={(e) => setTextUr(e.target.value)} className="h-9 rounded-md border bg-background px-2" />
-      <Button size="sm" disabled={pending || textEn.trim() === ''} onClick={add} data-testid="add-library">
-        Add to library
-      </Button>
-      {error && <p role="alert" className="text-xs text-destructive sm:col-span-4">{error}</p>}
-    </div>
+    <FieldErrorsScope fields={fields}>
+      <div className="grid gap-2 text-sm sm:grid-cols-4">
+        {/* Each field in its own cell, so its message sits under it rather than taking the next cell. */}
+        <div className="space-y-1">
+          <Field>
+            <select name="category" value={category} onChange={(e) => setCategory(e.target.value)} className="h-9 w-full rounded-md border bg-background px-2" aria-label="Library category">
+              {['praise', 'improvement', 'behaviour', 'attendance', 'general'].map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </Field>
+        </div>
+        <div className="space-y-1">
+          <Field>
+            <input name="textEn" aria-label="Library text in English" placeholder="English text" maxLength={REMARK_MAX_LENGTH} value={textEn} onChange={(e) => setTextEn(e.target.value)} className="h-9 w-full rounded-md border bg-background px-2" />
+          </Field>
+        </div>
+        <div className="space-y-1">
+          <Field>
+            <input name="textUr" aria-label="Library text in Urdu" dir="rtl" placeholder="اردو متن" maxLength={REMARK_MAX_LENGTH} value={textUr} onChange={(e) => setTextUr(e.target.value)} className="h-9 w-full rounded-md border bg-background px-2" />
+          </Field>
+        </div>
+        <Button size="sm" disabled={pending || textEn.trim() === ''} onClick={add} data-testid="add-library">
+          Add to library
+        </Button>
+        {error && <p role="alert" className="text-xs text-destructive sm:col-span-4">{error}</p>}
+      </div>
+    </FieldErrorsScope>
   );
 }

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { setManager } from './actions';
 import { managerSchema, type ManagerInput } from './schema';
+import { SelectFinder } from '@/components/ui/select-finder';
 
 const SELECT = 'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm';
 
@@ -35,6 +36,7 @@ export function ManagerForm({ staff }: { staff: { id: string; label: string }[] 
             </option>
           ))}
         </select>
+        <SelectFinder />
         {errors.staffId && <p className="text-sm text-destructive">{errors.staffId.message}</p>}
       </div>
       <div className="space-y-1">
@@ -47,6 +49,7 @@ export function ManagerForm({ staff }: { staff: { id: string; label: string }[] 
             </option>
           ))}
         </select>
+        <SelectFinder />
       </div>
       <Button type="submit" disabled={pending}>
         Save

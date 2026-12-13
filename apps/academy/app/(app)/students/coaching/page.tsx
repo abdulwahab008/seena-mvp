@@ -6,6 +6,9 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { BatchForm, CoachingEnrolForm, EditBatchButton, EndEnrolmentButton, PostChargesForm } from './coaching-forms';
+import { frameCampuses } from '@/lib/frame';
+
+export const metadata = { title: 'Extra coaching' };
 
 export const dynamic = 'force-dynamic';
 
@@ -13,7 +16,7 @@ const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? nu
 
 export default async function CoachingPage() {
   const supabase = await supabaseServer();
-  const { data: campuses } = await supabase.from('campus').select('id').eq('status', 'active').order('code');
+  const { data: campuses } = await frameCampuses();
   const campus = await pickActiveCampus(campuses);
   if (!campus) return <p className="text-sm text-muted-foreground">No campus is assigned to you.</p>;
 
@@ -60,8 +63,8 @@ export default async function CoachingPage() {
                 <TableHead>Batch</TableHead>
                 <TableHead>Teacher</TableHead>
                 <TableHead>Schedule</TableHead>
-                <TableHead className="text-right">Monthly fee</TableHead>
-                <TableHead className="text-right">Students</TableHead>
+                <TableHead className="text-end">Monthly fee</TableHead>
+                <TableHead className="text-end">Students</TableHead>
                 <TableHead />
               </TableRow>
             </TableHeader>
@@ -72,16 +75,16 @@ export default async function CoachingPage() {
                     <span className="font-medium">{b.name}</span>
                     {b.subject && <span className="text-xs text-muted-foreground"> · {b.subject}</span>}
                     {!b.is_active && (
-                      <Badge variant="outline" className="ml-2">
+                      <Badge variant="outline" className="ms-2">
                         Inactive
                       </Badge>
                     )}
                   </TableCell>
                   <TableCell>{one(b.staff)?.full_name ?? 'Not assigned'}</TableCell>
                   <TableCell>{b.schedule ?? ''}</TableCell>
-                  <TableCell className="text-right tabular-nums">{pkr(b.monthly_fee_paisa)}</TableCell>
-                  <TableCell className="text-right tabular-nums">{countByBatch.get(b.id) ?? 0}</TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-end tabular-nums">{pkr(b.monthly_fee_paisa)}</TableCell>
+                  <TableCell className="text-end tabular-nums">{countByBatch.get(b.id) ?? 0}</TableCell>
+                  <TableCell className="text-end">
                     <EditBatchButton campusId={campus.id} staff={staffOptions} batch={b} />
                   </TableCell>
                 </TableRow>
@@ -124,7 +127,7 @@ export default async function CoachingPage() {
                     </TableCell>
                     <TableCell>{batchName.get(e.batch_id) ?? ''}</TableCell>
                     <TableCell>{formatDatePk(e.starts_on)}</TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">
                       <EndEnrolmentButton id={e.id} />
                     </TableCell>
                   </TableRow>

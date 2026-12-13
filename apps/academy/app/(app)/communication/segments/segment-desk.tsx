@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import React, { useState } from 'react';
 import {
   Users,
@@ -27,6 +28,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
+import { Field, FieldErrorsForm, useFieldErrors } from '@/components/ui/field-errors';
 import {
   MessageSegmentRow,
   AudienceSnapshotRow,
@@ -43,6 +45,10 @@ import {
 import { formatDateTimePk, formatDatePk } from '@/lib/dates';
 import { useConfirm } from '@/components/use-confirm';
 import { stripLeadingZeros } from '@/components/ui/input';
+import { toast } from 'sonner';
+import { formatPkr } from '@/lib/format-money';
+import { segmentFilterMatches, segmentRuleLabel, type SegmentTypeFilter } from '@/lib/comm/segment-types';
+import { LatestOnly } from '@/components/ui/list-controls';
 
 interface Props {
   initialSegments: MessageSegmentRow[];
@@ -69,7 +75,7 @@ export function DynamicSegmentDesk({
 
   const [activeTab, setActiveTab] = useState<'segments' | 'snapshots' | 'cutoff'>('segments');
   const [searchQuery, setSearchQuery] = useState('');
-  const [typeFilter, setTypeFilter] = useState<'all' | SegmentType>('all');
+  const [typeFilter, setTypeFilter] = useState<SegmentTypeFilter>('all');
 
   // Preview / Resolver Modal State
   const [previewSegmentId, setPreviewSegmentId] = useState<string | null>(null);
@@ -103,13 +109,15 @@ export function DynamicSegmentDesk({
   const [enforceCutoff, setEnforceCutoff] = useState<boolean>(true);
   const [isSavingSegment, setIsSavingSegment] = useState(false);
   const [saveSegmentError, setSaveSegmentError] = useState<string | null>(null);
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay under the form.
+  const segmentFields = useFieldErrors();
 
   // Filtered Segments
   const filteredSegments = segments.filter((s) => {
     const matchesSearch =
       s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (s.description && s.description.toLowerCase().includes(searchQuery.toLowerCase()));
-    const matchesType = typeFilter === 'all' || s.segment_type === typeFilter;
+    const matchesType = segmentFilterMatches(typeFilter, s.segment_type);
     return matchesSearch && matchesType;
   });
 
@@ -175,6 +183,7 @@ export function DynamicSegmentDesk({
     setExcludeHardship(true);
     setEnforceCutoff(true);
     setSaveSegmentError(null);
+    segmentFields.reset();
     setIsCreateModalOpen(true);
   };
 
@@ -182,7 +191,7 @@ export function DynamicSegmentDesk({
   const handleSaveSegment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!segmentName.trim()) {
-      setSaveSegmentError('Segment name is required');
+      setSaveSegmentError(segmentFields.take({ error: 'Segment name is required', fieldErrors: { name: 'Segment name is required' } }));
       return;
     }
 
@@ -196,8 +205,6 @@ export function DynamicSegmentDesk({
     } else if (segmentType === 'absent_today') {
       definition.enforce_cutoff = enforceCutoff;
       definition.cutoff_time = cutoffTime;
-    } else {
-      definition.rule = 'custom';
     }
 
     try {
@@ -208,7 +215,7 @@ export function DynamicSegmentDesk({
           definition,
         });
         if (!res.success) {
-          setSaveSegmentError(res.error || 'Failed to update segment');
+          setSaveSegmentError(segmentFields.take({ error: res.error || 'Failed to update segment' }));
           setIsSavingSegment(false);
           return;
         }
@@ -227,7 +234,7 @@ export function DynamicSegmentDesk({
           definition,
         });
         if (!res.success || !res.segment) {
-          setSaveSegmentError(res.error || 'Failed to create segment');
+          setSaveSegmentError(segmentFields.take({ error: res.error || 'Failed to create segment' }));
           setIsSavingSegment(false);
           return;
         }
@@ -240,7 +247,7 @@ export function DynamicSegmentDesk({
           absenteeSegments:
             segmentType === 'absent_today' ? prev.absenteeSegments + 1 : prev.absenteeSegments,
           customSegments:
-            segmentType === 'custom' ? prev.customSegments + 1 : prev.customSegments,
+            segmentType !== 'defaulters' && segmentType !== 'absent_today' ? prev.customSegments + 1 : prev.customSegments,
         }));
       }
 
@@ -260,7 +267,7 @@ export function DynamicSegmentDesk({
       setSegments((prev) => prev.filter((s) => s.id !== id));
       setStats((prev) => ({ ...prev, totalSegments: prev.totalSegments - 1 }));
     } else {
-      alert(res.error || 'Failed to delete segment');
+      toast.error(res.error || 'The segment could not be deleted.');
     }
   };
 
@@ -310,7 +317,7 @@ export function DynamicSegmentDesk({
         <div className="rounded-lg border bg-card p-4 shadow-sm">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium uppercase tracking-wider">Total Segments</span>
-            <Users className="h-4 w-4 text-blue-500" />
+            <Users className="h-4 w-4 text-info" />
           </div>
           <div className="mt-2 text-2xl font-bold text-foreground">{stats.totalSegments}</div>
           <div className="text-xs text-muted-foreground mt-1">Configured rules</div>
@@ -319,27 +326,27 @@ export function DynamicSegmentDesk({
         <div className="rounded-lg border bg-card p-4 shadow-sm">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium uppercase tracking-wider">Defaulter Rules</span>
-            <Coins className="h-4 w-4 text-amber-500" />
+            <Coins className="h-4 w-4 text-warning" />
           </div>
-          <div className="mt-2 text-2xl font-bold text-amber-600">{stats.defaulterSegments}</div>
+          <div className="mt-2 text-2xl font-bold text-warning">{stats.defaulterSegments}</div>
           <div className="text-xs text-muted-foreground mt-1">Excludes hardship waivers</div>
         </div>
 
         <div className="rounded-lg border bg-card p-4 shadow-sm">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium uppercase tracking-wider">Absentee Rules</span>
-            <AlertOctagon className="h-4 w-4 text-rose-500" />
+            <AlertOctagon className="h-4 w-4 text-destructive" />
           </div>
-          <div className="mt-2 text-2xl font-bold text-rose-600">{stats.absenteeSegments}</div>
+          <div className="mt-2 text-2xl font-bold text-destructive">{stats.absenteeSegments}</div>
           <div className="text-xs text-muted-foreground mt-1">Guarded by {cutoffTime} cutoff</div>
         </div>
 
         <div className="rounded-lg border bg-card p-4 shadow-sm">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium uppercase tracking-wider">Audience Snapshots</span>
-            <ShieldCheck className="h-4 w-4 text-emerald-500" />
+            <ShieldCheck className="h-4 w-4 text-success" />
           </div>
-          <div className="mt-2 text-2xl font-bold text-emerald-600">{stats.totalSnapshots}</div>
+          <div className="mt-2 text-2xl font-bold text-success">{stats.totalSnapshots}</div>
           <div className="text-xs text-muted-foreground mt-1">Immutable dispatch records</div>
         </div>
       </div>
@@ -367,7 +374,7 @@ export function DynamicSegmentDesk({
           }`}
         >
           <ShieldCheck className="h-4 w-4" />
-          Audience Audit Trail ({snapshots.length})
+          Audience Audit Trail ({stats.totalSnapshots})
         </button>
 
         <button
@@ -389,26 +396,26 @@ export function DynamicSegmentDesk({
           {/* Search & Filters */}
           <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
             <div className="relative w-full sm:w-80">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-              <input
+              <Search className="absolute start-3 top-2.5 h-4 w-4 text-muted-foreground" />
+              <input aria-label="Search segments"
                 type="text"
                 placeholder="Search segments..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 text-sm border rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-primary"
+                className="w-full ps-9 pe-4 py-2 text-sm border rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-primary"
               />
             </div>
             <div className="flex items-center gap-2 w-full sm:w-auto">
               <span className="text-xs text-muted-foreground">Type:</span>
-              <select
+              <select aria-label="Segment type"
                 value={typeFilter}
-                onChange={(e) => setTypeFilter(e.target.value as any)}
+                onChange={(e) => setTypeFilter(e.target.value as SegmentTypeFilter)}
                 className="border rounded-md px-3 py-1.5 text-sm bg-background"
               >
                 <option value="all">All Types</option>
                 <option value="defaulters">Fee Defaulters</option>
                 <option value="absent_today">Absentee Alerts</option>
-                <option value="custom">Custom Filters</option>
+                <option value="other">Other segments</option>
               </select>
             </div>
           </div>
@@ -436,16 +443,16 @@ export function DynamicSegmentDesk({
                         <span
                           className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold uppercase tracking-wider ${
                             isDefaulter
-                              ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                              ? 'bg-warning-muted text-foreground'
                               : isAbsentee
-                              ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
-                              : 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300'
+                              ? 'bg-destructive-muted text-destructive'
+                              : 'bg-info-muted text-info'
                           }`}
                         >
                           {segment.segment_type.replace('_', ' ')}
                         </span>
                         <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+                          <CheckCircle2 className="h-3.5 w-3.5 text-success" />
                           <span>Active</span>
                         </div>
                       </div>
@@ -464,12 +471,12 @@ export function DynamicSegmentDesk({
                             <div className="flex justify-between">
                               <span className="text-muted-foreground">Threshold:</span>
                               <span className="font-semibold text-foreground">
-                                &gt; PKR {(segment.definition?.min_dues_pkr || 5000).toLocaleString()}
+                                &gt; {formatPkr((segment.definition?.min_dues_pkr || 5000) * 100)}
                               </span>
                             </div>
                             <div className="flex justify-between">
                               <span className="text-muted-foreground">Hardship Waivers:</span>
-                              <span className="font-medium text-emerald-600">
+                              <span className="font-medium text-success">
                                 {segment.definition?.exclude_hardship !== false ? 'Auto-Excluded' : 'Included'}
                               </span>
                             </div>
@@ -485,7 +492,7 @@ export function DynamicSegmentDesk({
                             </div>
                             <div className="flex justify-between">
                               <span className="text-muted-foreground">Premature Alert Guard:</span>
-                              <span className="font-medium text-emerald-600">
+                              <span className="font-medium text-success">
                                 {segment.definition?.enforce_cutoff !== false ? 'Enforced' : 'Disabled'}
                               </span>
                             </div>
@@ -494,7 +501,7 @@ export function DynamicSegmentDesk({
                         {!isDefaulter && !isAbsentee && (
                           <div className="flex justify-between">
                             <span className="text-muted-foreground">Rule Type:</span>
-                            <span className="font-medium text-foreground">Custom Filter</span>
+                            <span className="font-medium text-foreground">{segmentRuleLabel(segment.segment_type, segment.definition)}</span>
                           </div>
                         )}
                       </div>
@@ -526,7 +533,7 @@ export function DynamicSegmentDesk({
                           variant="ghost"
                           size="sm"
                           onClick={() => handleDeleteSegment(segment.id)}
-                          className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 p-1.5 h-8 w-8"
+                          className="text-destructive hover:text-destructive hover:bg-destructive-muted p-1.5 h-8 w-8"
                           title="Delete segment"
                         >
                           <Trash2 className="h-4 w-4" />
@@ -544,8 +551,8 @@ export function DynamicSegmentDesk({
       {/* TAB 2: AUDIENCE SNAPSHOTS AUDIT TRAIL */}
       {activeTab === 'snapshots' && (
         <div className="space-y-4">
-          <div className="rounded-lg border bg-blue-50/50 p-4 text-xs text-blue-900 dark:bg-blue-950/20 dark:text-blue-300 flex items-start gap-3">
-            <ShieldCheck className="h-5 w-5 text-blue-600 shrink-0 mt-0.5" />
+          <div className="rounded-lg border bg-info-muted/50 p-4 text-xs text-info flex items-start gap-3">
+            <ShieldCheck className="h-5 w-5 text-info shrink-0 mt-0.5" />
             <div>
               <p className="font-semibold text-sm">Point-in-time audience snapshots</p>
               <p className="mt-1">
@@ -558,47 +565,47 @@ export function DynamicSegmentDesk({
 
           <div className="rounded-lg border bg-card overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-muted text-xs uppercase tracking-wider text-muted-foreground border-b">
-                  <tr>
-                    <th className="px-4 py-3">Campaign ID</th>
-                    <th className="px-4 py-3">Student</th>
-                    <th className="px-4 py-3">Primary Guardian</th>
-                    <th className="px-4 py-3">Contact</th>
-                    <th className="px-4 py-3">Dues (PKR)</th>
-                    <th className="px-4 py-3">Attendance</th>
-                    <th className="px-4 py-3">Snapshotted At</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Campaign ID</TableHead>
+                    <TableHead>Student</TableHead>
+                    <TableHead>Primary Guardian</TableHead>
+                    <TableHead>Contact</TableHead>
+                    <TableHead>Dues (PKR)</TableHead>
+                    <TableHead>Attendance</TableHead>
+                    <TableHead>Snapshotted At</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {snapshots.length === 0 ? (
-                    <tr>
-                      <td colSpan={7} className="px-4 py-8 text-center text-muted-foreground text-xs">
+                    <TableRow>
+                      <TableCell colSpan={7} className="py-8 text-center text-muted-foreground text-xs">
                         No audience snapshots recorded yet. Dispatch a campaign from the Segments tab to freeze an audience.
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ) : (
                     snapshots.map((snap) => (
-                      <tr key={snap.id} className="hover:bg-muted/30 text-xs">
-                        <td className="px-4 py-3 font-mono text-[11px] text-muted-foreground">
+                      <TableRow key={snap.id} className="text-xs">
+                        <TableCell className="font-mono text-[11px] text-muted-foreground">
                           {snap.campaign_id.slice(0, 8)}...
-                        </td>
-                        <td className="px-4 py-3">
+                        </TableCell>
+                        <TableCell>
                           <div className="font-medium text-foreground">{snap.student_name}</div>
                           <div className="text-[11px] text-muted-foreground">{snap.gr_number || 'No GR'}</div>
-                        </td>
-                        <td className="px-4 py-3 text-foreground font-medium">{snap.recipient_name}</td>
-                        <td className="px-4 py-3 font-mono text-muted-foreground">{snap.recipient_phone}</td>
-                        <td className="px-4 py-3 font-semibold text-foreground">
-                          {snap.dues_pkr ? `PKR ${Number(snap.dues_pkr).toLocaleString()}` : '—'}
-                        </td>
-                        <td className="px-4 py-3">
+                        </TableCell>
+                        <TableCell className="text-foreground font-medium">{snap.recipient_name}</TableCell>
+                        <TableCell className="font-mono text-muted-foreground">{snap.recipient_phone}</TableCell>
+                        <TableCell className="font-semibold text-foreground">
+                          {snap.dues_pkr ? `${formatPkr(Number(snap.dues_pkr) * 100)}` : '—'}
+                        </TableCell>
+                        <TableCell>
                           {snap.attendance_status ? (
                             <span
                               className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase ${
                                 snap.attendance_status === 'absent'
-                                  ? 'bg-rose-100 text-rose-800'
-                                  : 'bg-emerald-100 text-emerald-800'
+                                  ? 'bg-destructive-muted text-destructive'
+                                  : 'bg-success-muted text-success'
                               }`}
                             >
                               {snap.attendance_status}
@@ -606,15 +613,16 @@ export function DynamicSegmentDesk({
                           ) : (
                             '—'
                           )}
-                        </td>
-                        <td className="px-4 py-3 text-muted-foreground">
+                        </TableCell>
+                        <TableCell className="text-muted-foreground">
                           {formatDateTimePk(snap.snapshotted_at)}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))
                   )}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
+              <LatestOnly shown={snapshots.length} limit={50} what="snapshots" className="mt-2" />
             </div>
           </div>
         </div>
@@ -625,7 +633,7 @@ export function DynamicSegmentDesk({
         <div className="max-w-xl space-y-6">
           <div className="rounded-lg border bg-card p-6 shadow-sm">
             <div className="flex items-center gap-3">
-              <Clock className="h-6 w-6 text-amber-500" />
+              <Clock className="h-6 w-6 text-warning" />
               <div>
                 <h2 className="text-base font-semibold text-foreground">Campus Attendance-Lock Cutoff</h2>
                 <p className="text-xs text-muted-foreground mt-0.5">
@@ -639,7 +647,7 @@ export function DynamicSegmentDesk({
                 <label className="block text-xs font-semibold uppercase text-muted-foreground mb-1">
                   Cutoff Time (PKT)
                 </label>
-                <input
+                <input aria-label="Cutoff Time (PKT)"
                   type="time"
                   step="1"
                   value={cutoffTime}
@@ -657,8 +665,8 @@ export function DynamicSegmentDesk({
                 <div
                   className={`p-3 rounded-md text-xs font-medium ${
                     cutoffMessage.includes('successfully')
-                      ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                      : 'bg-rose-50 text-rose-800 border border-rose-200'
+                      ? 'bg-success-muted text-success border border-success/30'
+                      : 'bg-destructive-muted text-destructive border border-destructive/30'
                   }`}
                 >
                   {cutoffMessage}
@@ -683,7 +691,7 @@ export function DynamicSegmentDesk({
           {/* Resolution timing banner */}
           <div className="flex items-center justify-between rounded-md bg-muted/60 px-4 py-2.5 text-xs">
             <div className="flex items-center gap-2">
-              <Zap className="h-4 w-4 text-amber-500" />
+              <Zap className="h-4 w-4 text-warning" />
               <span className="font-medium text-foreground">Query Resolution Performance:</span>
             </div>
             {isResolving ? (
@@ -692,8 +700,8 @@ export function DynamicSegmentDesk({
               <span
                 className={`font-semibold px-2 py-0.5 rounded ${
                   resolveDurationMs < 2000
-                    ? 'bg-emerald-100 text-emerald-800'
-                    : 'bg-amber-100 text-amber-800'
+                    ? 'bg-success-muted text-success'
+                    : 'bg-warning-muted text-foreground'
                 }`}
               >
                 {resolveDurationMs}ms (Sub-2s SLA Met)
@@ -703,9 +711,9 @@ export function DynamicSegmentDesk({
 
           {/* Zero recipient alert per AC 3 */}
           {!isResolving && resolvedRecipients.length === 0 && !resolveError && (
-            <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900 dark:bg-amber-950/30 dark:text-amber-200 space-y-1">
+            <div className="rounded-lg border border-warning/30 bg-warning-muted p-4 text-xs text-foreground space-y-1">
               <div className="flex items-center gap-2 font-semibold">
-                <AlertTriangle className="h-4 w-4 text-amber-600" />
+                <AlertTriangle className="h-4 w-4 text-warning" />
                 Zero-Recipient Send Guard Active
               </div>
               <p>
@@ -726,8 +734,8 @@ export function DynamicSegmentDesk({
               </div>
               <div className="rounded-md border bg-card p-3">
                 <span className="text-muted-foreground">Total Balance Due:</span>
-                <div className="text-lg font-bold text-amber-600 mt-0.5">
-                  PKR {resolveTotalDues.toLocaleString()}
+                <div className="text-lg font-bold text-warning mt-0.5">
+                  {formatPkr(resolveTotalDues * 100)}
                 </div>
               </div>
             </div>
@@ -738,7 +746,7 @@ export function DynamicSegmentDesk({
             {isResolving ? (
               <div className="p-8 text-center text-muted-foreground">Resolving criteria...</div>
             ) : resolveError ? (
-              <div className="p-4 text-center text-rose-600">{resolveError}</div>
+              <div className="p-4 text-center text-destructive">{resolveError}</div>
             ) : resolvedRecipients.length === 0 ? (
               <div className="p-8 text-center text-muted-foreground">No students currently match this segment.</div>
             ) : (
@@ -750,11 +758,11 @@ export function DynamicSegmentDesk({
                       GR: {r.gr_number || 'N/A'} • Guardian: {r.guardian_name} ({r.guardian_phone})
                     </div>
                   </div>
-                  <div className="text-right">
+                  <div className="text-end">
                     {r.dues_pkr ? (
-                      <div className="font-bold text-amber-600">PKR {Number(r.dues_pkr).toLocaleString()}</div>
+                      <div className="font-bold text-warning">{formatPkr(Number(r.dues_pkr) * 100)}</div>
                     ) : r.attendance_status ? (
-                      <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase bg-rose-100 text-rose-800">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase bg-destructive-muted text-destructive">
                         {r.attendance_status}
                       </span>
                     ) : (
@@ -801,7 +809,7 @@ export function DynamicSegmentDesk({
             <label className="block text-xs font-semibold uppercase text-muted-foreground mb-1">
               Campaign Reference Title
             </label>
-            <input
+            <input aria-label="Campaign Reference Title"
               type="text"
               value={dispatchCampaignTitle}
               onChange={(e) => setDispatchCampaignTitle(e.target.value)}
@@ -810,8 +818,8 @@ export function DynamicSegmentDesk({
           </div>
 
           {dispatchResult && !dispatchResult.success && (
-            <div className="rounded-md border border-rose-300 bg-rose-50 p-3 text-xs text-rose-900 dark:bg-rose-950/30 dark:text-rose-200 flex items-start gap-2">
-              <AlertTriangle className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" />
+            <div className="rounded-md border border-destructive/30 bg-destructive-muted p-3 text-xs text-destructive flex items-start gap-2">
+              <AlertTriangle className="h-4 w-4 text-destructive shrink-0 mt-0.5" />
               <div>
                 <p className="font-semibold">Dispatch Blocked</p>
                 <p className="mt-0.5">{dispatchResult.error}</p>
@@ -820,8 +828,8 @@ export function DynamicSegmentDesk({
           )}
 
           {dispatchResult && dispatchResult.success && (
-            <div className="rounded-md border border-emerald-300 bg-emerald-50 p-3 text-xs text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200 flex items-start gap-2">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+            <div className="rounded-md border border-success/30 bg-success-muted p-3 text-xs text-success flex items-start gap-2">
+              <CheckCircle2 className="h-4 w-4 text-success shrink-0 mt-0.5" />
               <div>
                 <p className="font-semibold">Campaign Dispatched Successfully</p>
                 <p className="mt-0.5">
@@ -860,48 +868,57 @@ export function DynamicSegmentDesk({
         onClose={() => setIsCreateModalOpen(false)}
         title={editingSegmentId ? 'Edit Audience Segment' : 'Create Dynamic Segment'}
       >
-        <form onSubmit={handleSaveSegment} className="space-y-4">
+        <FieldErrorsForm fields={segmentFields} onSubmit={handleSaveSegment} className="space-y-4">
           <div>
             <label className="block text-xs font-semibold uppercase text-muted-foreground mb-1">
               Segment Name *
             </label>
-            <input
-              type="text"
-              value={segmentName}
-              onChange={(e) => setSegmentName(e.target.value)}
-              placeholder="e.g. Fee Defaulters (> PKR 5,000)"
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-              required
-            />
+            <Field>
+              <input aria-label="Segment Name"
+                name="name"
+                type="text"
+                value={segmentName}
+                onChange={(e) => setSegmentName(e.target.value)}
+                placeholder="e.g. Fee Defaulters (> PKR 5,000)"
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                required
+              />
+            </Field>
           </div>
 
           <div>
             <label className="block text-xs font-semibold uppercase text-muted-foreground mb-1">
               Description
             </label>
-            <textarea
-              value={segmentDescription}
-              onChange={(e) => setSegmentDescription(e.target.value)}
-              placeholder="Explain the audience criteria and communication purpose..."
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-              rows={2}
-            />
+            <Field>
+              <textarea aria-label="Description"
+                name="description"
+                value={segmentDescription}
+                onChange={(e) => setSegmentDescription(e.target.value)}
+                placeholder="Explain the audience criteria and communication purpose..."
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                rows={2}
+              />
+            </Field>
           </div>
 
           <div>
             <label className="block text-xs font-semibold uppercase text-muted-foreground mb-1">
               Segment Type *
             </label>
-            <select
-              value={segmentType}
-              onChange={(e) => setSegmentType(e.target.value as SegmentType)}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-              disabled={!!editingSegmentId}
-            >
-              <option value="defaulters">Fee Defaulters (with Hardship Waiver Exclusion)</option>
-              <option value="absent_today">Unexcused Absentees Today (with Cutoff Guard)</option>
-              <option value="custom">Custom Rules Filter</option>
-            </select>
+            <Field>
+              <select aria-label="Segment Type"
+                name="segmentType"
+                value={segmentType}
+                onChange={(e) => setSegmentType(e.target.value as SegmentType)}
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                disabled={!!editingSegmentId}
+              >
+                <option value="defaulters">Fee Defaulters (with Hardship Waiver Exclusion)</option>
+                <option value="absent_today">Unexcused Absentees Today (with Cutoff Guard)</option>
+                <option value="class_level">Every enrolled student&apos;s parents</option>
+              </select>
+            </Field>
           </div>
 
           {/* Defaulter specific criteria */}
@@ -911,7 +928,7 @@ export function DynamicSegmentDesk({
                 <label className="block text-xs font-semibold text-foreground mb-1">
                   Minimum Outstanding Dues (PKR)
                 </label>
-                <input
+                <input aria-label="Minimum Outstanding Dues (PKR)"
                   type="number"
                   min="0"
                   step="any"
@@ -934,7 +951,7 @@ export function DynamicSegmentDesk({
                   id="chk-hardship"
                   checked={excludeHardship}
                   onChange={(e) => setExcludeHardship(e.target.checked)}
-                  className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                  className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
                 />
                 <label htmlFor="chk-hardship" className="text-xs font-medium text-foreground">
                   Exclude students with approved hardship waivers
@@ -952,7 +969,7 @@ export function DynamicSegmentDesk({
                   id="chk-cutoff"
                   checked={enforceCutoff}
                   onChange={(e) => setEnforceCutoff(e.target.checked)}
-                  className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                  className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
                 />
                 <label htmlFor="chk-cutoff" className="text-xs font-medium text-foreground">
                   Enforce morning cutoff ({cutoffTime} PKT) before allowing alerts
@@ -966,7 +983,7 @@ export function DynamicSegmentDesk({
           )}
 
           {saveSegmentError && (
-            <div className="rounded-md bg-rose-50 p-2.5 text-xs text-rose-700 border border-rose-200">
+            <div className="rounded-md bg-destructive-muted p-2.5 text-xs text-destructive border border-destructive/30">
               {saveSegmentError}
             </div>
           )}
@@ -985,7 +1002,7 @@ export function DynamicSegmentDesk({
               {isSavingSegment ? 'Saving...' : editingSegmentId ? 'Update Segment' : 'Create Segment'}
             </Button>
           </div>
-        </form>
+        </FieldErrorsForm>
       </Modal>
     </div>
   );

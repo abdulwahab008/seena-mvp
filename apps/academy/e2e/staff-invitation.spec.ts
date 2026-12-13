@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -33,14 +34,14 @@ test('owner invites a teacher, who accepts and reaches the dashboard', async ({ 
 
   // Owner signs in and sends the invitation.
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(ownerEmail);
   await page.getByLabel('Password').fill(ownerPassword);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/staff/invitations');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(teacherEmail);
   await page.getByTestId('invite-role-trigger').click();
   await page.getByRole('option', { name: 'subject teacher' }).click();
@@ -62,7 +63,7 @@ test('owner invites a teacher, who accepts and reaches the dashboard', async ({ 
   // (not the owner's browser session) and accepts it.
   const teacherPage = await context.newPage();
   await teacherPage.goto(`/accept-invite/${invite!.token}`);
-  await teacherPage.waitForLoadState('networkidle');
+  await pageReady(teacherPage);
   await expect(teacherPage.getByTestId('invite-preview')).toContainText('Subject Teacher');
   await teacherPage.getByLabel('Your full name').fill('Sana Teacher');
   await teacherPage.getByLabel('Choose a password').fill('teacher-password-123!');
@@ -74,7 +75,7 @@ test('owner invites a teacher, who accepts and reaches the dashboard', async ({ 
   // page, which is where campus cards live now that sign-in lands on the
   // dashboard rather than dropping everyone into a settings screen.
   await teacherPage.goto('/campuses');
-  await teacherPage.waitForLoadState('networkidle');
+  await pageReady(teacherPage);
   await expect(teacherPage.getByTestId('campus-card-MAIN')).toBeVisible();
 });
 

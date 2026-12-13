@@ -8,7 +8,6 @@ const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kar
 const addDays = (iso: string, n: number) => new Date(new Date(iso + 'T00:00:00Z').getTime() + n * 86_400_000).toISOString().slice(0, 10);
 
 test('a weighted appraisal is hidden until released, scores 80.00, and a dispute reaches the Owner', async ({ page, browser, baseURL }) => {
-  test.setTimeout(180000);
   const { db, tenantId, mkUser, owner } = await seedHrTenant('appr-e2e');
   const hr = await mkUser('hrmanager', 'hr_manager');
   const principal = await mkUser('principal', 'principal');

@@ -4,10 +4,11 @@ import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { depositSchema } from './schema';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export async function createSecurityDeposit(input: z.input<typeof depositSchema>): Promise<{ error: string | null }> {
   const parsed = depositSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the form.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the form.', ...withFieldErrors(parsed.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('create_staff_security_deposit', {
     p_staff_id: parsed.data.staffId,

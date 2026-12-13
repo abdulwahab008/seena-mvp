@@ -3,7 +3,9 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
-import { disburseSettlementSchema, proposeSettlementSchema, type DisburseSettlementInput, type ProposeSettlementInput } from '@/lib/validation';
+import { disburseSettlementSchema, proposeSettlementSchema, type DisburseSettlementInput, type ProposeSettlementInput } from '@/lib/validation/fees';
+import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 const previewSchema = z.object({
   ledger_balance_paisa: z.number(),
@@ -25,14 +27,14 @@ function mapError(message: string): string {
     ['ALREADY_DECIDED', 'You already decided this settlement.'],
     ['FORBIDDEN', 'You do not have permission for this step.'],
   ];
-  return known.find(([k]) => message.includes(k))?.[1] ?? 'Something went wrong. Please try again.';
+  return known.find(([k]) => message.includes(k))?.[1] ?? unexpected(message, 'fees/settlements');
 }
 
 async function enrolmentForGr(grNumber: string): Promise<string | null> {
   const supabase = await supabaseServer();
   const { data } = await supabase.from('student').select('id').eq('gr_number', grNumber).maybeSingle();
   if (!data) return null;
-  const { data: enrol } = await supabase.from('enrolment').select('id').eq('student_id', data.id).eq('status', 'active').maybeSingle();
+  const { data: enrol } = await supabase.from('enrolment').select('id').eq('student_id', data.id).eq('status', 'active').eq('is_current', true).maybeSingle();
   return enrol?.id ?? null;
 }
 
@@ -40,7 +42,7 @@ export type PreviewResult = { error: string } | { error: null; preview: z.infer<
 
 export async function previewSettlement(input: ProposeSettlementInput): Promise<PreviewResult> {
   const parsed = proposeSettlementSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
   const enrolId = await enrolmentForGr(parsed.data.grNumber);
   if (!enrolId) return { error: mapError('ENROLMENT_NOT_FOUND') };
   const supabase = await supabaseServer();
@@ -51,7 +53,7 @@ export async function previewSettlement(input: ProposeSettlementInput): Promise<
 
 export async function proposeSettlement(input: ProposeSettlementInput): Promise<{ error: string | null }> {
   const parsed = proposeSettlementSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
   const enrolId = await enrolmentForGr(parsed.data.grNumber);
   if (!enrolId) return { error: mapError('ENROLMENT_NOT_FOUND') };
   const supabase = await supabaseServer();
@@ -72,7 +74,7 @@ export async function decideSettlement(settlementId: string, approve: boolean): 
 
 export async function disburseSettlement(input: DisburseSettlementInput): Promise<{ error: string | null }> {
   const parsed = disburseSettlementSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('disburse_fee_settlement', { p_settlement_id: parsed.data.settlementId, p_instrument_type: parsed.data.instrumentType, p_instrument_ref: parsed.data.instrumentRef });
   if (error) return { error: mapError(error.message) };

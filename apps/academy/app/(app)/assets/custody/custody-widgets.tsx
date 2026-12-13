@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { clearanceCheckAction, requestOtpAction } from './actions';
+import { SelectFinder } from '@/components/ui/select-finder';
 
 export function RequestOtpButton({ custodyId }: { custodyId: string }) {
   const [pending, startTransition] = useTransition();
@@ -52,6 +53,7 @@ export function ClearanceChecker({ staff }: { staff: { id: string; label: string
               </option>
             ))}
           </select>
+          <SelectFinder />
         </div>
         <Button type="button" disabled={pending || !staffId} data-testid="clearance-check" onClick={() => startTransition(async () => setResult(await clearanceCheckAction(staffId)))}>
           Check exit clearance
@@ -70,7 +72,7 @@ export function ClearanceChecker({ staff }: { staff: { id: string; label: string
       {result && !result.error && !result.cleared && (
         <div className="text-sm" data-testid="clearance-blocked">
           <p className="font-medium text-destructive">Blocked: {result.assets?.length} asset(s) still with this person.</p>
-          <ul className="list-disc pl-5">
+          <ul className="list-disc ps-5">
             {result.assets?.map((a) => (
               <li key={a.tag_no}>
                 {a.tag_no} · {a.name}

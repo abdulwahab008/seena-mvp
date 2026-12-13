@@ -5,6 +5,7 @@ import { renderHrPdf, MissingGlyphsError } from '@/lib/hr/render';
 import { getOrRenderSealedPdf, type PdfResult } from '@/lib/hr/pdf-store';
 import { assetDataUri } from '@/lib/report-cards/render';
 import { buildCertificateDocument, certificateStrings, type CertificateMarks, type StaffCertificatePayload } from '@/lib/staff-certificates/document';
+import { failed } from '@/lib/observability/api';
 
 export const maxDuration = 60;
 
@@ -67,9 +68,9 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
       },
     });
   } catch (e) {
-    if (e instanceof RendererUnavailableError) return NextResponse.json({ error: 'No PDF renderer is available on this server.', reason: e.reason }, { status: 503 });
+    if (e instanceof RendererUnavailableError) return failed('api/staff-certificates/[id]/pdf', e, { error: 'No PDF renderer is available on this server.', reason: e.reason }, 503);
     if (e instanceof MissingGlyphsError) return NextResponse.json({ error: 'The Urdu font is missing characters used in this certificate.', missing: e.missing }, { status: 422 });
-    return NextResponse.json({ error: 'Could not produce the certificate.' }, { status: 500 });
+    return failed('api/staff-certificates/[id]/pdf', e, { error: 'Could not produce the certificate.' }, 500);
   }
 
   if (result.status === 'missing') return NextResponse.json({ error: 'The stored certificate is missing.' }, { status: 404 });

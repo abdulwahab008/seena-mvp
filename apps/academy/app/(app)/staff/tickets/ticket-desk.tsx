@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Modal } from '@/components/ui/modal';
 import { Textarea } from '@/components/ui/textarea';
+import { SelectFinder } from '@/components/ui/select-finder';
 
 type Option = { id: string; name: string };
 const selectCls = 'h-10 w-full rounded-md border bg-background px-2 text-sm';
@@ -131,14 +132,12 @@ export function LogComplaintButton({ campuses, students }: { campuses: Option[];
 }
 
 export function AssignControl({ ticketId, assignedTo, staff }: { ticketId: string; assignedTo: string | null; staff: Option[] }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const change = (value: string) =>
     startTransition(async () => {
       const r = await assignTicket(ticketId, value || null);
       if (r.error) return void toast.error(r.error);
       toast.success(value ? 'Assigned. They have been notified.' : 'Unassigned.');
-      router.refresh();
     });
   return (
     <div className="flex items-center gap-2 text-sm">
@@ -153,6 +152,7 @@ export function AssignControl({ ticketId, assignedTo, staff }: { ticketId: strin
           </option>
         ))}
       </select>
+      <SelectFinder />
     </div>
   );
 }

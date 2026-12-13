@@ -54,8 +54,11 @@ reset role;
 -- Money not allocated to any challan is a liability, not income; adjustments move no money.
 insert into public.fee_payment (tenant_id, campus_id, enrolment_id, amount_paisa, mode, reference_no)
 values (:'tenant_id', :'campus_id', :'later_enrol', 30000, 'online', 'ADV-1') returning id as adv_pay \gset
+-- An adjustment is the owner's to record, and its reference says why.
+select set_config('request.jwt.claims', json_build_object('sub', :'uid', 'tenant_id', :'tenant_id', 'app_role', 'owner', 'campus_ids', json_build_array(:'campus_id'))::text, true);
 insert into public.fee_payment (tenant_id, campus_id, enrolment_id, amount_paisa, mode, reference_no)
-values (:'tenant_id', :'campus_id', :'later_enrol', 1000, 'adjustment', 'ADJ-1') returning id as adj_pay \gset
+values (:'tenant_id', :'campus_id', :'later_enrol', 1000, 'adjustment', 'ADJ-1 rounding difference') returning id as adj_pay \gset
+select set_config('request.jwt.claims', json_build_object('sub', :'uid', 'tenant_id', :'tenant_id', 'app_role', 'accountant', 'campus_ids', json_build_array(:'campus_id'))::text, true);
 set constraints all immediate;
 set constraints all deferred;
 select is((select l.credit from public.journal_entry e join public.journal_line l on l.entry_id = e.id join public.gl_account a on a.id = l.account_id

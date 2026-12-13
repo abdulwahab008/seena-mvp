@@ -2,6 +2,8 @@
 
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
+import { parseOptionalRupees } from '@/lib/money';
+import type { FieldErrors } from '@/lib/field-errors';
 
 const PATH = '/expenses/chart';
 
@@ -24,7 +26,7 @@ export type ExpenseHeadRow = {
   is_overspent: boolean | null;
 };
 
-export type ActionState = { error: string | null; success?: boolean };
+export type ActionState = { error: string | null; success?: boolean; fieldErrors?: FieldErrors };
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -59,8 +61,7 @@ export async function getExpenseChartData(
   month: string | null,
 ): Promise<ExpenseHeadRow[]> {
   const supabase = await supabaseServer();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data, error } = await (supabase as any).rpc('get_expense_chart', {
+  const { data, error } = await supabase.rpc('get_expense_chart', {
     p_campus_id: campusId || null,
     p_session_id: sessionId || null,
     p_month: month || null,
@@ -81,9 +82,13 @@ export async function createExpenseHead(
   const nameUr = (formData.get('name_ur') as string | null)?.trim() ?? '';
   const requiresApproval = formData.get('requires_approval') === 'true';
 
-  if (!code) return { error: 'Code is required.' };
-  if (!nameEn) return { error: 'English name is required.' };
-  if (!nameUr) return { error: 'Urdu name is required.' };
+  // Every empty field at once, each under its own box (audit UX-08).
+  const problems: FieldErrors = {};
+  if (!code) problems.code = 'Code is required.';
+  if (!nameEn) problems.name_en = 'English name is required.';
+  if (!nameUr) problems.name_ur = 'Urdu name is required.';
+  const firstProblem = Object.values(problems)[0];
+  if (firstProblem) return { error: firstProblem, fieldErrors: problems };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('create_expense_head', {
@@ -117,8 +122,7 @@ export async function updateExpenseHead(
   const parentId = formData.get('parent_id') as string | null;
 
   const supabase = await supabaseServer();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { error } = await (supabase as any).rpc('update_expense_head', {
+  const { error } = await supabase.rpc('update_expense_head', {
     p_id: id,
     p_name_en: nameEn,
     p_name_ur: nameUr,
@@ -145,20 +149,18 @@ export async function saveExpenseBudget(
   const campusId = formData.get('campus_id') as string | null;
   const sessionId = formData.get('session_id') as string | null;
   const budgetMonth = formData.get('budget_month') as string | null;
-  const amountRupees = parseFloat((formData.get('amount_rupees') as string | null) ?? '0');
+  // Read as text, digit by digit: an amount never passes through a floating-point number.
+  const amountPaisa = parseOptionalRupees(formData.get('amount_rupees') as string | null);
 
   if (!headId) return { error: 'Head is required.' };
   if (!campusId) return { error: 'Campus is required.' };
   if (!sessionId) return { error: 'Session is required.' };
   if (!budgetMonth) return { error: 'Month is required.' };
-  if (isNaN(amountRupees) || amountRupees < 0)
-    return { error: 'Amount must be zero or positive.' };
-
-  const amountPaisa = Math.round(amountRupees * 100);
+  if (amountPaisa === null)
+    return { error: 'Enter the amount as a plain number with at most two decimals, for example 15000 or 15000.50.' };
 
   const supabase = await supabaseServer();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { error } = await (supabase as any).rpc('set_expense_budget', {
+  const { error } = await supabase.rpc('set_expense_budget', {
     p_head_id: headId,
     p_campus_id: campusId,
     p_session_id: sessionId,

@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { exportDrilldown } from './actions';
-import type { DrilldownExportInput } from '@/lib/validation';
+import type { DrilldownExportInput } from '@/lib/validation/reports';
 import { Button } from '@/components/ui/button';
 
 export function ExportDrilldownButton({ filters }: { filters: DrilldownExportInput }) {

@@ -28,17 +28,21 @@ const raiseSchema = z.object({
   category: z.string().min(1),
   subject: z.string().trim().min(1, 'Enter a subject').max(200),
   description: z.string().trim().min(1, 'Describe the problem').max(4000),
+  aboutUserId: z.string(),
 });
 
-export function RaiseForm() {
+/** The people a grievance goes to. Naming one of them keeps it from that person. */
+export type GrievanceHandler = { userId: string; name: string; role: string };
+
+export function RaiseForm({ handlers }: { handlers: GrievanceHandler[] }) {
   const [pending, startTransition] = useTransition();
-  const blank = { category: 'workload', subject: '', description: '' };
+  const blank = { category: 'workload', subject: '', description: '', aboutUserId: '' };
   const { register, handleSubmit, reset, formState: { errors } } = useForm<z.infer<typeof raiseSchema>>({ resolver: zodResolver(raiseSchema), defaultValues: blank });
   const onSubmit = handleSubmit((v) =>
     startTransition(async () => {
       const r = await raiseGrievance(v);
       if (r.error) return void toast.error(r.error);
-      toast.success('Sent to HR.');
+      toast.success(v.aboutUserId ? 'Sent. The person it is about cannot see it.' : 'Sent to HR.');
       reset(blank);
     }),
   );
@@ -59,6 +63,20 @@ export function RaiseForm() {
               ))}
             </select>
           </div>
+          {handlers.length > 0 && (
+            <div className="space-y-1">
+              <Label htmlFor="gr-about-person">Is it about one of the people who receive grievances?</Label>
+              <select id="gr-about-person" className={SELECT} data-testid="grievance-about" {...register('aboutUserId')}>
+                <option value="">No, nobody on this list</option>
+                {handlers.map((h) => (
+                  <option key={h.userId} value={h.userId}>
+                    {h.name} ({h.role})
+                  </option>
+                ))}
+              </select>
+              <p className="text-xs text-muted-foreground">If you choose someone, they cannot read it, are not told about it and cannot close it. The others on the list receive it.</p>
+            </div>
+          )}
           <div className="space-y-1">
             <Label htmlFor="gr-subject">Subject</Label>
             <Input id="gr-subject" {...register('subject')} />

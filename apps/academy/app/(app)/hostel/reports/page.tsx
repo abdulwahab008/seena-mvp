@@ -6,6 +6,9 @@ import { pkr } from '@/lib/rpc-action';
 import { PrintButton } from '@/components/print-button';
 import { Stat } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { AutoSubmit } from '@/components/ui/auto-submit';
+
+export const metadata = { title: 'Hostel reports' };
 
 export const dynamic = 'force-dynamic';
 
@@ -89,29 +92,29 @@ export default async function HostelReportsPage({ searchParams }: { searchParams
             <TableHeader>
               <TableRow>
                 <TableHead>Block</TableHead>
-                <TableHead className="text-right">Beds</TableHead>
-                <TableHead className="text-right">Occupied</TableHead>
-                <TableHead className="text-right">Free</TableHead>
-                <TableHead className="text-right">Occupancy</TableHead>
+                <TableHead className="text-end">Beds</TableHead>
+                <TableHead className="text-end">Occupied</TableHead>
+                <TableHead className="text-end">Free</TableHead>
+                <TableHead className="text-end">Occupancy</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {occ.map((b) => (
                 <TableRow key={b.name} data-testid="occupancy-row">
                   <TableCell className="font-medium">{b.name}</TableCell>
-                  <TableCell className="tabular text-right">{b.beds}</TableCell>
-                  <TableCell className="tabular text-right">{b.occupied}</TableCell>
-                  <TableCell className="tabular text-right">{b.beds - b.occupied}</TableCell>
-                  <TableCell className="tabular text-right">{b.beds ? `${Math.round((b.occupied / b.beds) * 100)}%` : ''}</TableCell>
+                  <TableCell className="tabular text-end">{b.beds}</TableCell>
+                  <TableCell className="tabular text-end">{b.occupied}</TableCell>
+                  <TableCell className="tabular text-end">{b.beds - b.occupied}</TableCell>
+                  <TableCell className="tabular text-end">{b.beds ? `${Math.round((b.occupied / b.beds) * 100)}%` : ''}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
             <TableFooter>
               <TableRow>
                 <TableCell>Total</TableCell>
-                <TableCell className="tabular text-right">{totalBeds}</TableCell>
-                <TableCell className="tabular text-right">{totalOcc}</TableCell>
-                <TableCell className="tabular text-right">{totalBeds - totalOcc}</TableCell>
+                <TableCell className="tabular text-end">{totalBeds}</TableCell>
+                <TableCell className="tabular text-end">{totalOcc}</TableCell>
+                <TableCell className="tabular text-end">{totalBeds - totalOcc}</TableCell>
                 <TableCell />
               </TableRow>
             </TableFooter>
@@ -129,6 +132,7 @@ export default async function HostelReportsPage({ searchParams }: { searchParams
             <button type="submit" className="h-8 rounded-md border px-3">
               Show
             </button>
+            <AutoSubmit />
           </form>
         </div>
         {shown.length === 0 ? (
@@ -144,7 +148,7 @@ export default async function HostelReportsPage({ searchParams }: { searchParams
                 <TableHead>Block</TableHead>
                 <TableHead>Bed</TableHead>
                 <TableHead>Since</TableHead>
-                <TableHead className="text-right">Fee balance</TableHead>
+                <TableHead className="text-end">Fee balance</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -157,7 +161,7 @@ export default async function HostelReportsPage({ searchParams }: { searchParams
                   <TableCell>{r.block}</TableCell>
                   <TableCell className="tabular">{r.bed}</TableCell>
                   <TableCell className="whitespace-nowrap">{formatDatePk(r.since)}</TableCell>
-                  <TableCell className={`tabular text-right ${r.owes > 0 ? 'font-medium text-destructive' : ''}`}>{pkr(r.owes)}</TableCell>
+                  <TableCell className={`tabular text-end ${r.owes > 0 ? 'font-medium text-destructive' : ''}`}>{pkr(r.owes)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

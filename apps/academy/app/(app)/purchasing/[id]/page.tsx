@@ -8,6 +8,9 @@ import { ActionForm } from '@/components/action-form';
 import { pkr } from '@/lib/rpc-action';
 import { convertToPoAction } from '../actions';
 import { DecisionButtons, RequisitionForm, SubmitButton } from '../purchasing-forms';
+import { frameCampuses } from '@/lib/frame';
+
+export const metadata = { title: 'Purchase requisition' };
 
 const ROLE_LABEL: Record<string, string> = { principal: 'Principal', vice_principal: 'Vice Principal', accountant: 'Accountant', hr_manager: 'HR Manager', owner: 'Director' };
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
@@ -26,7 +29,7 @@ export default async function RequisitionPage({ params }: { params: Promise<{ id
     supabase.from('purchase_approval').select('id, level, approver_role, decision, remarks, decided_at, voided_at, void_reason, approver:approved_by(full_name)').eq('req_id', id).order('decided_at'),
     supabase.from('v_requisition_approval_queue').select('req_id').eq('req_id', id),
     supabase.auth.getUser(),
-    supabase.from('campus').select('id, name').eq('status', 'active').order('name'),
+    frameCampuses('name'),
     supabase.from('department').select('id, name_en').order('name_en'),
     supabase.from('inv_item').select('id, item_code, name').eq('active', true).order('item_code'),
     supabase.from('procurement_vendor').select('id, name').eq('active', true).order('name'),
@@ -53,7 +56,7 @@ export default async function RequisitionPage({ params }: { params: Promise<{ id
           {chain.length === 0 ? (
             <p className="text-muted-foreground">The route is fixed when the requisition is submitted.</p>
           ) : (
-            <ol className="list-decimal space-y-1 pl-5" data-testid="approval-chain">
+            <ol className="list-decimal space-y-1 ps-5" data-testid="approval-chain">
               {chain.map((c) => {
                 const done = (approvals.data ?? []).find((a) => a.level === c.level && !a.voided_at && a.decision === 'approve');
                 return (

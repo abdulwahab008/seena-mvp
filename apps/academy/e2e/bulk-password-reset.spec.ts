@@ -1,9 +1,9 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 import { signInAs } from './support/hr-seed';
 
 test("an owner resets a class's student passwords and the student signs in with the slip", async ({ page, browser, baseURL }) => {
-  test.setTimeout(120000);
   const seed = await seedFeesTenant(1, 'bulk-reset');
   const { data: enrolment } = await seed.db.from('enrolment').select('student_id, student(gr_number)').eq('campus_id', seed.campusId).single();
   const gr = (Array.isArray(enrolment!.student) ? enrolment!.student[0] : enrolment!.student) as { gr_number: string };
@@ -25,7 +25,7 @@ test("an owner resets a class's student passwords and the student signs in with 
   const sctx = await browser.newContext({ baseURL: baseURL ?? undefined });
   const sp = await sctx.newPage();
   await sp.goto('/login');
-  await sp.waitForLoadState('networkidle');
+  await pageReady(sp);
   await sp.getByLabel('Email').fill(studentEmail);
   await sp.getByLabel('Password').fill(SEED_PASSWORD);
   await sp.getByRole('button', { name: 'Sign in' }).click();
@@ -37,7 +37,6 @@ test("an owner resets a class's student passwords and the student signs in with 
 });
 
 test('an owner issues portal logins to students who have none and gets their slips', async ({ page }) => {
-  test.setTimeout(120000);
   const seed = await seedFeesTenant(1, 'issue-logins');
   await seed.db.from('campus_portal_policy').upsert({ tenant_id: seed.tenant, campus_id: seed.campusId, min_class_for_student_login: 1 });
   const { data: enrolment } = await seed.db.from('enrolment').select('student(gr_number)').eq('campus_id', seed.campusId).single();

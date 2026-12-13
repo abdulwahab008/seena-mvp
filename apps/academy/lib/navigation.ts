@@ -66,6 +66,18 @@ export type NavSection = {
 export const LEADERSHIP = ['super_admin', 'owner', 'principal', 'vice_principal'] as const;
 export const OWNERS = ['super_admin', 'owner'] as const;
 const SCHOOL_ADMIN = ['super_admin', 'owner', 'principal'] as const;
+// The three below name exactly the roles the database lets work in each area (audit HR-15). The
+// menu used to offer these pages to roles the database then refused (an accountant in the hostel,
+// a vice principal at the library desk) and hid them from roles it allowed (a receptionist logging
+// hostel visitors, an admissions officer selling at the counter).
+// app.fn_hostel_staff: leadership at the campus, and the hostel warden.
+export const HOSTEL_MENU_ROLES: readonly string[] = [...LEADERSHIP, 'hostel_warden'];
+// app.fn_library_staff. A vice principal keeps the one library page that works for them, the
+// shelf stock audit.
+const LIBRARY_STAFF = [...SCHOOL_ADMIN, 'librarian'] as const;
+// Who reads the stores (the inv_* read rules), who keeps stock, and who sells at the counter.
+const STORES_READERS = [...LEADERSHIP, 'accountant', 'librarian', 'storekeeper'] as const;
+const COUNTER_STAFF = [...LEADERSHIP, 'accountant', 'admissions_officer', 'storekeeper'] as const;
 const FRONT_OFFICE = [...LEADERSHIP, 'admissions_officer', 'receptionist'] as const;
 const HR_ROLES = [...LEADERSHIP, 'hr_manager'] as const;
 const SCHOOL_ADMIN_HR = [...SCHOOL_ADMIN, 'hr_manager'] as const;
@@ -75,6 +87,19 @@ const ACADEMIC_LEADS = [...LEADERSHIP, 'head_of_department', 'hr_manager'] as co
 // The teaching sections are for the people who teach, run exams or lead the school; the finance, front-desk, library,
 // health, transport and HR roles open the few pages they use from their own sections.
 const TEACHING_ROLES = [...LEADERSHIP, 'head_of_department', 'class_teacher', 'subject_teacher', 'exam_controller'] as const;
+// Set-up lists the two teacher roles can only look at (the pages themselves say who may change them): the
+// people who keep them, without the class and subject teachers, whose menu is for daily work (audit UX-02).
+const TEACHING_SETUP_ROLES = [...LEADERSHIP, 'head_of_department', 'exam_controller'] as const;
+// The exam office, as the mark review pages check it (EXAM_OFFICE_ROLES and MARK_APPROVER_ROLES). Everyone else
+// was shown three screens that each open with "this is the exam office's". navigation.test.ts keeps the lists in step.
+const EXAM_OFFICE = ['super_admin', 'owner', 'principal', 'exam_controller'] as const;
+// Who may raise or decide a break-glass unlock (MARK_UNLOCK_REQUESTER_ROLES).
+const MARK_UNLOCK_ROLES = [...EXAM_OFFICE, 'vice_principal'] as const;
+// Who the consent page opens for (its own CONSENT_ROLES).
+const CONSENT_ROLES = ['super_admin', 'owner', 'principal', 'admissions_officer', 'receptionist'] as const;
+// Every role that has an approval queue of its own in approvals_inbox() (audit UX-04). The inbox page shows
+// whatever that function returns, so someone outside this list who opens it still sees what is theirs.
+const APPROVER_ROLES = [...LEADERSHIP, 'admissions_officer', 'receptionist', 'class_teacher', 'head_of_department', 'hr_manager', 'transport_manager', 'exam_controller'] as const;
 /** Gives every item of a section that names no roles of its own the section's roles. */
 const forRoles = (roles: readonly string[], items: NavItem[]): NavItem[] => items.map((i) => (i.roles ? i : { ...i, roles }));
 
@@ -104,6 +129,7 @@ export const NAV_SECTIONS: NavSection[] = [
           { href: '/dashboard/collection', label: 'Billing vs Collection', roles: FINANCE_ROLES },
         ],
       },
+      { href: '/approvals', label: 'Approvals Inbox', roles: APPROVER_ROLES },
       { href: '/office', label: 'Tasks & Contacts' },
     ],
   },
@@ -138,8 +164,8 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: BookOpen,
     items: forRoles(TEACHING_ROLES, [
       { href: '/academic-setup/classes-sections', label: 'Classes & Sections', roles: [...TEACHING_ROLES, 'admissions_officer'] },
-      { href: '/academic-setup/subjects', label: 'Subjects', roles: [...TEACHING_ROLES, 'admissions_officer'] },
-      { href: '/academic-setup/rooms', label: 'Rooms' },
+      { href: '/academic-setup/subjects', label: 'Subjects', roles: [...TEACHING_SETUP_ROLES, 'admissions_officer'] },
+      { href: '/academic-setup/rooms', label: 'Rooms', roles: TEACHING_SETUP_ROLES },
       { href: '/academic-setup/streams', label: 'Board, Groups & Rules', roles: ['super_admin', 'owner', 'principal'] },
       {
         href: '/academic-setup/competency',
@@ -155,8 +181,8 @@ export const NAV_SECTIONS: NavSection[] = [
         label: 'Timetable',
         // Left to right is the order a new school sets a timetable up in.
         tabs: [
-          { href: '/academic-setup/bell-templates', label: 'School Timings' },
-          { href: '/academic-setup/curriculum', label: 'Subjects & Periods' },
+          { href: '/academic-setup/bell-templates', label: 'School Timings', roles: TEACHING_SETUP_ROLES },
+          { href: '/academic-setup/curriculum', label: 'Subjects & Periods', roles: TEACHING_SETUP_ROLES },
           { href: '/academic-setup/timetable-teachers', label: 'Teachers', roles: ACADEMIC_LEADS },
           { href: '/academic-setup/timetable', label: 'Timetable' },
           { href: '/academic-setup/substitutions', label: 'Substitutions' },
@@ -231,7 +257,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { href: '/students/documents', label: 'Student Documents', roles: FRONT_OFFICE },
       { href: '/id-cards', label: 'Student & Staff ID Cards', roles: [...FRONT_OFFICE, 'hr_manager'] },
       { href: '/houses', label: 'Houses' },
-      { href: '/consent', label: 'Consent' },
+      { href: '/consent', label: 'Consent', roles: CONSENT_ROLES },
       { href: '/ptm', label: 'Parent-Teacher Meetings' },
       { href: '/students/coaching', label: 'Extra Coaching', roles: [...LEADERSHIP, 'accountant'] },
       { href: '/students/vaccinations', label: 'Vaccinations', roles: [...LEADERSHIP, 'nurse'] },
@@ -320,7 +346,7 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: GraduationCap,
     items: forRoles(TEACHING_ROLES, [
       { href: '/exams/dashboard', label: 'Exams Dashboard', roles: [...LEADERSHIP, 'exam_controller', 'head_of_department'] },
-      { href: '/exams/terms', label: 'Exam Terms' },
+      { href: '/exams/terms', label: 'Exam Terms', roles: TEACHING_SETUP_ROLES },
       { href: '/exams/subjects', label: 'Subjects & Components' },
       { href: '/exams/paper-scope', label: 'Syllabus Paper Scope' },
       {
@@ -340,10 +366,11 @@ export const NAV_SECTIONS: NavSection[] = [
       {
         href: '/exams/moderation',
         label: 'Mark Review',
+        roles: MARK_UNLOCK_ROLES,
         tabs: [
-          { href: '/exams/moderation', label: 'Moderation' },
-          { href: '/exams/approvals', label: 'Mark Approval' },
-          { href: '/exams/unlocks', label: 'Break-Glass Unlocks' },
+          { href: '/exams/moderation', label: 'Moderation', roles: EXAM_OFFICE },
+          { href: '/exams/approvals', label: 'Mark Approval', roles: EXAM_OFFICE },
+          { href: '/exams/unlocks', label: 'Emergency unlocks', roles: MARK_UNLOCK_ROLES },
         ],
       },
     ]),
@@ -552,7 +579,7 @@ export const NAV_SECTIONS: NavSection[] = [
         tabs: [
           { href: '/communication/sms-gateway', label: 'SMS Gateway', roles: OWNERS },
           { href: '/communication/wallet', label: 'Credit & Wallet', roles: [...LEADERSHIP, 'admissions_officer', 'receptionist'] },
-          { href: '/communication/fallback-chains', label: 'Fallback Chains', roles: [...LEADERSHIP, 'admissions_officer', 'receptionist'] },
+          { href: '/communication/fallback-chains', label: 'Backup channels', roles: [...LEADERSHIP, 'admissions_officer', 'receptionist'] },
           { href: '/communication/whatsapp', label: 'WhatsApp Compliance', roles: [...LEADERSHIP, 'admissions_officer', 'receptionist'] },
           { href: '/communication/opt-outs', label: 'Opt-Outs', roles: [...LEADERSHIP, 'admissions_officer', 'receptionist'] },
         ],
@@ -599,14 +626,16 @@ export const NAV_SECTIONS: NavSection[] = [
     label: 'Hostel',
     icon: BedDouble,
     items: [
-      { href: '/hostel', label: 'Blocks & Beds', roles: [...LEADERSHIP, 'accountant'] },
-      { href: '/hostel/allocations', label: 'Bed Allocation', roles: [...LEADERSHIP, 'accountant'] },
+      { href: '/hostel', label: 'Blocks & Beds', roles: HOSTEL_MENU_ROLES },
+      { href: '/hostel/allocations', label: 'Bed Allocation', roles: HOSTEL_MENU_ROLES },
+      // Tariffs and deposits are the accountant's (app.fn_hostel_fee_staff), not the warden's.
       { href: '/hostel/fees', label: 'Hostel & Mess Fees', roles: [...LEADERSHIP, 'accountant'] },
-      { href: '/hostel/mess', label: 'Mess Menu & Mess-off', roles: [...LEADERSHIP, 'accountant'] },
-      { href: '/hostel/roll-call', label: 'Roll Call', roles: LEADERSHIP },
-      { href: '/hostel/gate-passes', label: 'Gate Passes', roles: [...LEADERSHIP, 'accountant'] },
-      { href: '/hostel/visitors', label: 'Visitors', roles: [...LEADERSHIP, 'accountant'] },
-      { href: '/hostel/reports', label: 'Hostel Reports', roles: [...LEADERSHIP, 'accountant'] },
+      { href: '/hostel/mess', label: 'Mess Menu & Mess-off', roles: HOSTEL_MENU_ROLES },
+      { href: '/hostel/roll-call', label: 'Roll Call', roles: HOSTEL_MENU_ROLES },
+      { href: '/hostel/gate-passes', label: 'Gate Passes', roles: HOSTEL_MENU_ROLES },
+      // The receptionist logs visitors at the gate (app.fn_visitor_staff).
+      { href: '/hostel/visitors', label: 'Visitors', roles: [...HOSTEL_MENU_ROLES, 'receptionist'] },
+      { href: '/hostel/reports', label: 'Hostel Reports', roles: HOSTEL_MENU_ROLES },
     ],
   },
   {
@@ -615,16 +644,18 @@ export const NAV_SECTIONS: NavSection[] = [
     label: 'Library',
     icon: Library,
     items: [
-      { href: '/library/dashboard', label: 'Library Dashboard', roles: [...LEADERSHIP, 'librarian'] },
-      { href: '/library/policies', label: 'Borrowing Policy', roles: [...LEADERSHIP, 'librarian'] },
-      { href: '/library/titles', label: 'Catalogue', roles: [...LEADERSHIP, 'librarian'] },
-      { href: '/library/copies', label: 'Copies', roles: [...LEADERSHIP, 'librarian'] },
-      { href: '/library/circulation', label: 'Circulation Desk', roles: [...LEADERSHIP, 'librarian'] },
-      { href: '/library/reservations', label: 'Reservations', roles: [...LEADERSHIP, 'librarian'] },
-      { href: '/library/fines', label: 'Fines', roles: [...LEADERSHIP, 'librarian'] },
-      { href: '/library/stock-audit', label: 'Stock Audit', roles: [...LEADERSHIP, 'librarian'] },
-      { href: '/library/write-offs', label: 'Write-offs', roles: [...LEADERSHIP, 'librarian'] },
-      { href: '/library/reports', label: 'Library Reports', roles: [...LEADERSHIP, 'librarian'] },
+      { href: '/library/dashboard', label: 'Library Dashboard', roles: LIBRARY_STAFF },
+      { href: '/library/policies', label: 'Borrowing Policy', roles: LIBRARY_STAFF },
+      { href: '/library/titles', label: 'Catalogue', roles: LIBRARY_STAFF },
+      { href: '/library/copies', label: 'Copies', roles: LIBRARY_STAFF },
+      { href: '/library/circulation', label: 'Circulation Desk', roles: LIBRARY_STAFF },
+      { href: '/library/reservations', label: 'Reservations', roles: LIBRARY_STAFF },
+      // The accountant takes the money for a fine (settle_library_fines).
+      { href: '/library/fines', label: 'Fines', roles: [...LIBRARY_STAFF, 'accountant'] },
+      // A shelf check only reads the copies of a campus, which a vice principal may do too.
+      { href: '/library/stock-audit', label: 'Stock Audit', roles: [...LIBRARY_STAFF, 'vice_principal'] },
+      { href: '/library/write-offs', label: 'Write-offs', roles: LIBRARY_STAFF },
+      { href: '/library/reports', label: 'Library Reports', roles: LIBRARY_STAFF },
     ],
   },
   {
@@ -634,11 +665,12 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: Boxes,
     items: [
       { href: '/inventory/dashboard', label: 'Shop Dashboard', roles: [...LEADERSHIP, 'accountant'] },
-      { href: '/inventory', label: 'Stores and Stock', roles: [...LEADERSHIP, 'accountant'] },
-      { href: '/purchasing', label: 'Requisitions', roles: [...LEADERSHIP, 'accountant'] },
-      { href: '/purchasing/orders', label: 'Purchase Orders', roles: [...LEADERSHIP, 'accountant'] },
-      { href: '/inventory/sales', label: 'Counter Sales', roles: [...LEADERSHIP, 'accountant'] },
-      { href: '/inventory/movements', label: 'Stock Movements', roles: [...LEADERSHIP, 'accountant'] },
+      { href: '/inventory', label: 'Stores and Stock', roles: STORES_READERS },
+      { href: '/purchasing', label: 'Requisitions', roles: STORES_READERS },
+      // Goods are received against a purchase order by whoever keeps the stock.
+      { href: '/purchasing/orders', label: 'Purchase Orders', roles: STORES_READERS },
+      { href: '/inventory/sales', label: 'Counter Sales', roles: COUNTER_STAFF },
+      { href: '/inventory/movements', label: 'Stock Movements', roles: STORES_READERS },
       { href: '/assets', label: 'Asset Register', roles: [...LEADERSHIP, 'accountant'] },
       { href: '/assets/custody', label: 'Asset Custody', roles: [...LEADERSHIP, 'accountant'] },
       { href: '/assets/maintenance', label: 'Maintenance', roles: [...LEADERSHIP, 'accountant'] },
@@ -783,9 +815,12 @@ export function breadcrumbsFor(pathname: string): Crumb[] {
 /**
  * Drops the items the role may not see, and any section left with nothing in it. Presentation
  * only: see NavItem.roles.
+ *
+ * `actsAs` adds the pages of a role the person fills without holding it: a teacher named as the
+ * warden of a hostel block is shown the hostel warden's pages (see actsAsFor).
  */
-export function navSectionsForRole(sections: NavSection[], role: string | undefined): NavSection[] {
-  const allowed = (roles?: readonly string[]) => !roles || (role !== undefined && roles.includes(role));
+export function navSectionsForRole(sections: NavSection[], role: string | undefined, actsAs: readonly string[] = []): NavSection[] {
+  const allowed = (roles?: readonly string[]) => !roles || (role !== undefined && roles.includes(role)) || actsAs.some((r) => roles.includes(r));
   return filterNavTabs(sections, (tab) => allowed(tab.roles))
     .map((section) => ({
       ...section,
@@ -811,7 +846,12 @@ export function isPageHiddenFromRole(pathname: string, role: string | undefined)
   return false;
 }
 
-export type NavState = { setupFinished: boolean; hasStaffRecord: boolean };
+export type NavState = { setupFinished: boolean; hasStaffRecord: boolean; actsAs?: readonly string[] };
+
+/** The roles a person fills without holding them, from what the layout read about them. */
+export function actsAsFor(person: { namedHostelWarden: boolean }): string[] {
+  return person.namedHostelWarden ? ['hostel_warden'] : [];
+}
 
 /**
  * Setup leads the menu until the school first finishes it, then moves to the bottom for good. My Work is

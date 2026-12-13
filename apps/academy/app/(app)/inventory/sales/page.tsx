@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -7,13 +7,23 @@ import { ActionForm } from '@/components/action-form';
 import { pkr } from '@/lib/rpc-action';
 import { SaleForm, type SaleItem } from './sale-form';
 import { grantPackageItem, returnItemAction } from './actions';
+import { AutoSubmit } from '@/components/ui/auto-submit';
+import { canSellAtCounter, VIEW_ONLY_COUNTER } from '@/lib/stores-access';
+import { frameActor } from '@/lib/frame';
+import { readPage } from '@/lib/supabase/read-page';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref } from '@/lib/list-controls';
 
-type SearchParams = { gr?: string };
+export const metadata = { title: 'Counter sales' };
+
+type SearchParams = { gr?: string; page?: string };
 
 export default async function SalesPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const sp = await searchParams;
   const supabase = await supabaseServer();
-  const gr = (sp.gr ?? '').trim();
+  // Which forms to show. create_sale() and return_sale_items() make the same decision (lib/stores-access.ts).
+  const sells = canSellAtCounter((await frameActor())?.role);
+  const gr = sells ? (sp.gr ?? '').trim() : '';
 
   const { data: student } = gr
     ? await supabase.from('student').select('id, name_en, gr_number').eq('gr_number', gr).maybeSingle()
@@ -29,8 +39,13 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
     items = (catalogue ?? []).map((i) => ({ id: i.id, code: i.item_code, name: i.name, size: i.size, pricePaisa: Number(i.sale_price), packageRemaining: pkg.get(i.id) ?? 0 }));
   }
 
-  const [{ data: sales }, { data: allItems }] = await Promise.all([
-    supabase.from('inv_sale').select('id, serial, doc_type, settlement, total, sold_at, student_name, student_gr').order('sold_at', { ascending: false }).limit(25),
+  const saleColumns = 'id, serial, doc_type, settlement, total, sold_at, student_name, student_gr';
+  const [{ rows: sales, window }, { data: recentSales }, { data: allItems }] = await Promise.all([
+    // Every receipt and credit note, 50 to a page (audit UX-07); it was the latest 25.
+    readPage((from, to) => supabase.from('inv_sale').select(saleColumns, { count: 'exact' }).order('sold_at', { ascending: false }).order('id').range(from, to), sp.page),
+    // The quick return form offers the latest 25 sales and its field says so (as <LatestOnly> would);
+    // any older sale is returned from its own receipt.
+    sells ? supabase.from('inv_sale').select(saleColumns).eq('doc_type', 'sale').order('sold_at', { ascending: false }).order('id').limit(25) : Promise.resolve({ data: [] }),
     supabase.from('inv_item').select('id, item_code, name').order('item_code'),
   ]);
 
@@ -41,6 +56,13 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
         description="Sell uniforms and books against the student. Cash goes on the cash book; charge-to-fee goes on the student's next challan as uniform and books. Receipts are numbered without gaps and are never edited; a return is a credit note."
       />
 
+      {!sells && (
+        <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground" data-testid="counter-view-only">
+          {VIEW_ONLY_COUNTER}
+        </p>
+      )}
+      {sells && (
+      <>
       <Card>
         <CardHeader>
           <CardTitle className="text-base">New sale</CardTitle>
@@ -54,6 +76,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
             <button type="submit" className="h-9 rounded-md border px-3" data-testid="find-student">
               Find student
             </button>
+            <AutoSubmit />
           </form>
           {gr && !student && <p className="text-sm text-muted-foreground">No student with that GR number at your campus.</p>}
           {student && (
@@ -96,21 +119,23 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
             submitLabel="Issue credit note"
             action={returnItemAction}
             fields={[
-              { name: 'saleId', label: 'Receipt', type: 'select', required: true, options: (sales ?? []).filter((s) => s.doc_type === 'sale').map((s) => ({ value: s.id, label: `${s.serial} · ${s.student_name}` })) },
+              { name: 'saleId', label: 'Receipt (the latest 25 sales; for an older one, open its receipt)', type: 'select', required: true, options: (recentSales ?? []).map((s) => ({ value: s.id, label: `${s.serial} · ${s.student_name}` })) },
               { name: 'itemId', label: 'Item', type: 'select', required: true, options: (allItems ?? []).map((i) => ({ value: i.id, label: `${i.item_code} · ${i.name}` })) },
               { name: 'qty', label: 'Quantity', type: 'number', defaultValue: '1' },
             ]}
           />
         </CardContent>
       </Card>
+      </>
+      )}
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Recent receipts</CardTitle>
+          <CardTitle className="text-base">Receipts</CardTitle>
         </CardHeader>
-        <CardContent className="overflow-x-auto text-sm" data-testid="receipt-list">
-          {(sales ?? []).length === 0 && <p className="text-muted-foreground">No sales yet.</p>}
-          {(sales ?? []).map((s) => (
+        <CardContent className="space-y-3 overflow-x-auto text-sm" data-testid="receipt-list">
+          {sales.length === 0 && <p className="text-muted-foreground">No sales yet.</p>}
+          {sales.map((s) => (
             <div key={s.id} className="flex items-center justify-between gap-3 border-b py-2" data-testid="receipt-row">
               <Link href={`/inventory/sales/${s.id}`} className="font-mono underline">
                 {s.serial}
@@ -124,6 +149,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
               </span>
             </div>
           ))}
+          <Pager window={window} hrefFor={(page) => listHref('/inventory/sales', sp, { page: page > 1 ? String(page) : undefined })} what="receipts and credit notes" />
         </CardContent>
       </Card>
     </div>

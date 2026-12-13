@@ -1,11 +1,16 @@
 -- pgTAP tests for FR-G02: daily section attendance register.
 begin;
+-- The register refuses a weekly off day and a future date, so every school in this file works all
+-- seven days and its registers are for today or the days just past: the file passes whatever day it runs.
+alter table public.campus alter column working_days set default '{1,2,3,4,5,6,7}';
 select plan(19);
 
 select public.provision_tenant('test-att-register-co', 'Att Register Co', 'owner@attregisterco.test');
 select id as tenant_id from public.tenant where slug = 'test-att-register-co' \gset
 select id as campus_id from public.campus where tenant_id = :'tenant_id' \gset
 select id as session_id from public.academic_session where tenant_id = :'tenant_id' \gset
+-- The days just before today must still be inside the school year, also in the first days of April.
+update public.academic_session set starts_on = starts_on - 10 where tenant_id = :'tenant_id';
 select id as class1_id from public.class_level where tenant_id = :'tenant_id' and code = '1' \gset
 
 select gen_random_uuid() as teacher_user_id \gset
@@ -23,7 +28,7 @@ select set_config(
 
 select public.create_section(:'campus_id'::uuid, :'session_id'::uuid, :'class1_id'::uuid, 'A', 40) as section_id \gset
 select public.assign_class_teacher(:'section_id'::uuid, :'teacher_user_id'::uuid, current_date - 30);
-select public.set_attendance_policy(p_campus_id => :'campus_id'::uuid, p_session_id => :'session_id'::uuid, p_lock_window_hours => 24);
+select public.set_attendance_policy(p_campus_id => :'campus_id'::uuid, p_session_id => :'session_id'::uuid, p_lock_window_hours => 240);
 
 select public.create_student(:'campus_id'::uuid, 'Active One', '2015-01-01'::date, 'male') as student1_id \gset
 select public.enrol_student(:'section_id'::uuid, :'student1_id'::uuid) as enrol1_id \gset
@@ -132,9 +137,9 @@ select set_config(
   json_build_object('tenant_id', :'tenant_id', 'app_role', 'owner', 'campus_ids', json_build_array(:'campus_id'))::text,
   true
 );
-select public.add_holiday((current_date + 1)::date, 'Founders Day', :'campus_id'::uuid) as holiday_id \gset
+select public.add_holiday((current_date - 1)::date, 'Founders Day', :'campus_id'::uuid) as holiday_id \gset
 select is(
-  public.resolve_attendance_holiday(:'campus_id'::uuid, (current_date + 1)::date),
+  public.resolve_attendance_holiday(:'campus_id'::uuid, (current_date - 1)::date),
   'Founders Day',
   'AC4: the holiday resolves by name for that campus/date'
 );
@@ -147,7 +152,7 @@ select set_config(
 select throws_ok(
   format(
     $$ select public.save_attendance_register(%L, %L, %L) $$,
-    :'section_id', (current_date + 1)::date, jsonb_build_array(jsonb_build_object('enrolment_id', :'enrol1_id', 'status', 'present'))
+    :'section_id', (current_date - 1)::date, jsonb_build_array(jsonb_build_object('enrolment_id', :'enrol1_id', 'status', 'present'))
   ),
   'HOLIDAY:Founders Day',
   'AC4: saving against a declared holiday is refused'

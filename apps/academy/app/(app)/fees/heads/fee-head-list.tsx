@@ -119,8 +119,8 @@ export function FeeHeadList({ tenantId, feeHeads }: { tenantId: string; feeHeads
             <div>
               <p className="font-medium">
                 {h.name_en}
-                {h.is_refundable && <span className="ml-2 rounded-full border px-2 py-0.5 text-xs text-muted-foreground">refundable</span>}
-                {!h.is_active && <span className="ml-2 rounded-full border px-2 py-0.5 text-xs text-muted-foreground">turned off</span>}
+                {h.is_refundable && <span className="ms-2 rounded-full border px-2 py-0.5 text-xs text-muted-foreground">refundable</span>}
+                {!h.is_active && <span className="ms-2 rounded-full border px-2 py-0.5 text-xs text-muted-foreground">turned off</span>}
               </p>
               <p className="text-sm text-muted-foreground">
                 {h.name_ur} · {h.default_frequency.replace(/_/g, ' ')}

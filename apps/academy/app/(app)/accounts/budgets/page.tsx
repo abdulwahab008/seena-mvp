@@ -1,7 +1,6 @@
 import { notFound } from 'next/navigation';
 import { PiggyBank } from 'lucide-react';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor } from '@/lib/hr/current-role';
 import { formatPkr } from '@/lib/challan/html';
 import { todayPk } from '@/lib/dates';
 import { cn } from '@/lib/utils';
@@ -9,6 +8,10 @@ import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { BudgetForm } from './forms';
+import { AutoSubmit } from '@/components/ui/auto-submit';
+import { frameActor } from '@/lib/frame';
+
+export const metadata = { title: 'Budget vs actual' };
 
 export const dynamic = 'force-dynamic';
 
@@ -24,7 +27,7 @@ function monthOf(fyStartYear: number, i: number): string {
 type Line = { accountId: string; code: string; name: string; type: string; budget: number; actual: number };
 
 export default async function BudgetsPage({ searchParams }: { searchParams: Promise<{ fy?: string; month?: string }> }) {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || !READERS.includes(actor.role)) notFound();
   const canWrite = WRITERS.includes(actor.role);
   const sp = await searchParams;
@@ -94,6 +97,7 @@ export default async function BudgetsPage({ searchParams }: { searchParams: Prom
           <button type="submit" className="h-9 rounded-md border px-3">
             Show
           </button>
+          <AutoSubmit />
         </form>
 
         {lines.size === 0 ? (
@@ -104,10 +108,10 @@ export default async function BudgetsPage({ searchParams }: { searchParams: Prom
               <TableRow>
                 <TableHead>Code</TableHead>
                 <TableHead>Account</TableHead>
-                <TableHead className="text-right">Budget</TableHead>
-                <TableHead className="text-right">Actual</TableHead>
-                <TableHead className="text-right">Variance</TableHead>
-                <TableHead className="text-right">Used</TableHead>
+                <TableHead className="text-end">Budget</TableHead>
+                <TableHead className="text-end">Actual</TableHead>
+                <TableHead className="text-end">Variance</TableHead>
+                <TableHead className="text-end">Used</TableHead>
               </TableRow>
             </TableHeader>
             {sections.map((s) => (
@@ -124,10 +128,10 @@ export default async function BudgetsPage({ searchParams }: { searchParams: Prom
                     <TableRow key={l.accountId} data-testid="budget-row">
                       <TableCell className="font-mono">{l.code}</TableCell>
                       <TableCell>{l.name}</TableCell>
-                      <TableCell className="text-right">{formatPkr(l.budget)}</TableCell>
-                      <TableCell className="text-right">{formatPkr(l.actual)}</TableCell>
-                      <TableCell className={cn('text-right', variance < 0 && 'text-destructive')}>{formatPkr(variance)}</TableCell>
-                      <TableCell className="text-right">{l.budget > 0 ? `${Math.round((l.actual / l.budget) * 100)}%` : '—'}</TableCell>
+                      <TableCell className="text-end">{formatPkr(l.budget)}</TableCell>
+                      <TableCell className="text-end">{formatPkr(l.actual)}</TableCell>
+                      <TableCell className={cn('text-end', variance < 0 && 'text-destructive')}>{formatPkr(variance)}</TableCell>
+                      <TableCell className="text-end">{l.budget > 0 ? `${Math.round((l.actual / l.budget) * 100)}%` : '—'}</TableCell>
                     </TableRow>
                   );
                 })}
@@ -135,8 +139,8 @@ export default async function BudgetsPage({ searchParams }: { searchParams: Prom
                   <TableCell colSpan={2} className="font-medium">
                     Total {s.title.toLowerCase()}
                   </TableCell>
-                  <TableCell className="text-right font-medium">{formatPkr(s.lines.reduce((t, l) => t + l.budget, 0))}</TableCell>
-                  <TableCell className="text-right font-medium">{formatPkr(s.lines.reduce((t, l) => t + l.actual, 0))}</TableCell>
+                  <TableCell className="text-end font-medium">{formatPkr(s.lines.reduce((t, l) => t + l.budget, 0))}</TableCell>
+                  <TableCell className="text-end font-medium">{formatPkr(s.lines.reduce((t, l) => t + l.actual, 0))}</TableCell>
                   <TableCell colSpan={2} />
                 </TableRow>
               </TableBody>
@@ -147,7 +151,7 @@ export default async function BudgetsPage({ searchParams }: { searchParams: Prom
                   Surplus
                 </TableCell>
                 {(['budget', 'actual'] as const).map((k) => (
-                  <TableCell key={k} className="text-right font-medium" data-testid={`surplus-${k}`}>
+                  <TableCell key={k} className="text-end font-medium" data-testid={`surplus-${k}`}>
                     {formatPkr(income.reduce((t, l) => t + l[k], 0) - expense.reduce((t, l) => t + l[k], 0))}
                   </TableCell>
                 ))}

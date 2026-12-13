@@ -1,17 +1,24 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor, one } from '@/lib/hr/current-role';
+import { one } from '@/lib/hr/current-role';
 import { PrintButton } from '@/components/print-button';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { getStaffOptions } from '../actions';
+import { AutoSubmit } from '@/components/ui/auto-submit';
+import { SelectFinder } from '@/components/ui/select-finder';
+import { formatRupees } from '@/lib/format-money';
+import { frameActor } from '@/lib/frame';
+import { LatestOnly } from '@/components/ui/list-controls';
+
+export const metadata = { title: 'Payroll reports' };
 
 export const dynamic = 'force-dynamic';
 
 const ROLES = ['super_admin', 'owner', 'principal', 'hr_manager', 'accountant'];
-const pkr = (paisa: number) => new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 }).format(paisa / 100);
+const pkr = (paisa: number) => formatRupees(paisa);
 const month = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
 const LINKS = [
   { href: '/payroll/runs', label: 'Salary register, pay slips and bank transfer file (open a month)' },
@@ -23,7 +30,7 @@ const LINKS = [
 ];
 
 export default async function PayrollReportsPage({ searchParams }: { searchParams: Promise<{ staff?: string }> }) {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || !ROLES.includes(actor.role)) notFound();
   const { staff: staffId } = await searchParams;
   const supabase = await supabaseServer();
@@ -79,10 +86,10 @@ export default async function PayrollReportsPage({ searchParams }: { searchParam
             <TableHeader>
               <TableRow>
                 <TableHead>Month</TableHead>
-                <TableHead className="text-right">Staff</TableHead>
-                <TableHead className="text-right">Gross (PKR)</TableHead>
-                <TableHead className="text-right">Deductions (PKR)</TableHead>
-                <TableHead className="text-right">Net (PKR)</TableHead>
+                <TableHead className="text-end">Staff</TableHead>
+                <TableHead className="text-end">Gross (PKR)</TableHead>
+                <TableHead className="text-end">Deductions (PKR)</TableHead>
+                <TableHead className="text-end">Net (PKR)</TableHead>
                 <TableHead>Status</TableHead>
               </TableRow>
             </TableHeader>
@@ -94,10 +101,10 @@ export default async function PayrollReportsPage({ searchParams }: { searchParam
                       {month(r.period_month)}
                     </Link>
                   </TableCell>
-                  <TableCell className="tabular text-right">{r.employee_count}</TableCell>
-                  <TableCell className="tabular text-right">{pkr(r.total_gross_paisa)}</TableCell>
-                  <TableCell className="tabular text-right">{pkr(r.total_deductions_paisa)}</TableCell>
-                  <TableCell className="tabular text-right">{pkr(r.total_net_paisa)}</TableCell>
+                  <TableCell className="tabular text-end">{r.employee_count}</TableCell>
+                  <TableCell className="tabular text-end">{pkr(r.total_gross_paisa)}</TableCell>
+                  <TableCell className="tabular text-end">{pkr(r.total_deductions_paisa)}</TableCell>
+                  <TableCell className="tabular text-end">{pkr(r.total_net_paisa)}</TableCell>
                   <TableCell>
                     <Badge variant="outline" className="capitalize">
                       {r.status}
@@ -108,6 +115,7 @@ export default async function PayrollReportsPage({ searchParams }: { searchParam
             </TableBody>
           </Table>
         )}
+        <LatestOnly shown={(runs ?? []).length} limit={24} what="payroll runs" />
       </section>
 
       <section className="space-y-3">
@@ -121,9 +129,11 @@ export default async function PayrollReportsPage({ searchParams }: { searchParam
               </option>
             ))}
           </select>
+          <SelectFinder />
           <Button type="submit" size="sm" variant="outline">
             Show
           </Button>
+          <AutoSubmit />
         </form>
         {staffId &&
           (statement.length === 0 ? (
@@ -133,35 +143,35 @@ export default async function PayrollReportsPage({ searchParams }: { searchParam
               <TableHeader>
                 <TableRow>
                   <TableHead>Month</TableHead>
-                  <TableHead className="text-right">Basic</TableHead>
-                  <TableHead className="text-right">Gross</TableHead>
-                  <TableHead className="text-right">Absence</TableHead>
-                  <TableHead className="text-right">Tax</TableHead>
-                  <TableHead className="text-right">Loan / deposit</TableHead>
-                  <TableHead className="text-right">Other</TableHead>
-                  <TableHead className="text-right">Net</TableHead>
+                  <TableHead className="text-end">Basic</TableHead>
+                  <TableHead className="text-end">Gross</TableHead>
+                  <TableHead className="text-end">Absence</TableHead>
+                  <TableHead className="text-end">Tax</TableHead>
+                  <TableHead className="text-end">Loan / deposit</TableHead>
+                  <TableHead className="text-end">Other</TableHead>
+                  <TableHead className="text-end">Net</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {statement.map((l) => (
                   <TableRow key={l.id} data-testid="statement-row">
                     <TableCell className="font-medium">{month(l.run!.period_month)}</TableCell>
-                    <TableCell className="tabular text-right">{pkr(l.basic_paisa)}</TableCell>
-                    <TableCell className="tabular text-right">{pkr(l.gross_paisa)}</TableCell>
-                    <TableCell className="tabular text-right">{pkr(l.attendance_deduction_paisa)}</TableCell>
-                    <TableCell className="tabular text-right">{pkr(l.tax_withholding_paisa)}</TableCell>
-                    <TableCell className="tabular text-right">{pkr(l.loan_recovery_paisa)}</TableCell>
-                    <TableCell className="tabular text-right">{pkr(l.other_deductions_paisa)}</TableCell>
-                    <TableCell className="tabular text-right font-medium">{pkr(l.net_paisa)}</TableCell>
+                    <TableCell className="tabular text-end">{pkr(l.basic_paisa)}</TableCell>
+                    <TableCell className="tabular text-end">{pkr(l.gross_paisa)}</TableCell>
+                    <TableCell className="tabular text-end">{pkr(l.attendance_deduction_paisa)}</TableCell>
+                    <TableCell className="tabular text-end">{pkr(l.tax_withholding_paisa)}</TableCell>
+                    <TableCell className="tabular text-end">{pkr(l.loan_recovery_paisa)}</TableCell>
+                    <TableCell className="tabular text-end">{pkr(l.other_deductions_paisa)}</TableCell>
+                    <TableCell className="tabular text-end font-medium">{pkr(l.net_paisa)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
               <TableFooter>
                 <TableRow>
                   <TableCell colSpan={2}>Total</TableCell>
-                  <TableCell className="tabular text-right">{pkr(sum('gross_paisa'))}</TableCell>
+                  <TableCell className="tabular text-end">{pkr(sum('gross_paisa'))}</TableCell>
                   <TableCell colSpan={4} />
-                  <TableCell className="tabular text-right">{pkr(sum('net_paisa'))}</TableCell>
+                  <TableCell className="tabular text-end">{pkr(sum('net_paisa'))}</TableCell>
                 </TableRow>
               </TableFooter>
             </Table>

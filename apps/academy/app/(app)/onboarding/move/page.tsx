@@ -1,10 +1,12 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { redirect } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
 import { pickActiveCampus, pickSessionForCampus } from '@/lib/campus-context';
-import { getCurrentActor } from '@/lib/hr/current-role';
 import { canCollectFees } from '@/lib/auth/fee-access';
 import { PageHeader } from '@/components/ui/page-header';
+import { frameActor, frameCampuses } from '@/lib/frame';
+
+export const metadata = { title: 'Move your school here' };
 
 export const dynamic = 'force-dynamic';
 
@@ -12,11 +14,11 @@ type Step = { no: number; title: string; text: string; count: string; done: bool
 
 /** One page for a school moving in from another system: the three imports, in order, with how far each has got. */
 export default async function MoveYourSchoolPage() {
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!actor || !['super_admin', 'owner', 'principal'].includes(actor.role)) redirect('/dashboard');
   const supabase = await supabaseServer();
   const [{ data: campuses }, { data: sessions }] = await Promise.all([
-    supabase.from('campus').select('id, name').eq('status', 'active').order('code'),
+    frameCampuses(),
     supabase.from('academic_session').select('id, name, is_current, campus_id').eq('is_current', true),
   ]);
   const campus = await pickActiveCampus(campuses);
@@ -26,7 +28,7 @@ export default async function MoveYourSchoolPage() {
     return (
       <div className="max-w-3xl space-y-6">
         <PageHeader title="Move your school here" description="Bring your staff, students and fee balances over from your old system." />
-        <p className="rounded-md border border-amber-400 bg-amber-50 p-4 text-sm text-amber-900">
+        <p className="rounded-md border border-warning bg-warning-muted p-4 text-sm text-foreground">
           First set up a campus and its current academic session under{' '}
           <Link href="/sessions" className="font-medium underline">
             Academic Sessions
@@ -95,7 +97,7 @@ export default async function MoveYourSchoolPage() {
               <h2 className="font-semibold">
                 {s.no}. {s.title}
               </h2>
-              <span className={`rounded px-2 py-0.5 text-xs ${s.done ? 'bg-emerald-50 text-emerald-700' : 'bg-muted text-muted-foreground'}`} data-testid="move-step-count">
+              <span className={`rounded px-2 py-0.5 text-xs ${s.done ? 'bg-success-muted text-success' : 'bg-muted text-muted-foreground'}`} data-testid="move-step-count">
                 {s.count}
               </span>
             </div>
@@ -117,7 +119,7 @@ export default async function MoveYourSchoolPage() {
       </ol>
       <section className="space-y-2 rounded-lg border bg-card p-5 text-sm">
         <h2 className="font-semibold">Then</h2>
-        <ul className="list-disc space-y-1 pl-5">
+        <ul className="list-disc space-y-1 ps-5">
           {(noLogin ?? 0) > 0 && (
             <li data-testid="move-no-login">
               {noLogin} staff have no login yet. Give them one from{' '}

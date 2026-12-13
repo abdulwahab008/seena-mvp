@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { syllabusTopicSchema, syllabusUnitSchema, type SyllabusTopicInput, type SyllabusUnitInput } from '@/lib/validation';
+import { syllabusTopicSchema, syllabusUnitSchema, type SyllabusTopicInput, type SyllabusUnitInput } from '@/lib/validation/academic-setup';
 import { addTopic, addUnit, cloneSyllabus, deleteTopic, deleteUnit, linkChapter, reorderTopics, reorderUnits, unlinkChapter, updateUnit, type SyllabusScope } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -99,7 +99,7 @@ function ChapterLinks({ unit }: { unit: UnitRow }) {
   const [book, setBook] = useState('');
   const [chapter, setChapter] = useState('');
   return (
-    <div className="space-y-1 pl-4" data-testid="unit-chapters">
+    <div className="space-y-1 ps-4" data-testid="unit-chapters">
       {unit.chapters.map((c) => (
         <div key={c.id} className="flex items-center gap-2 text-muted-foreground">
           <span>
@@ -158,7 +158,7 @@ export function UnitList({ units }: { units: UnitRow[] }) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-medium">
               {u.sequence}. {u.title}
-              {u.titleUr ? <span dir="rtl" className="ml-2 text-muted-foreground">{u.titleUr}</span> : null}
+              {u.titleUr ? <span dir="rtl" className="ms-2 text-muted-foreground">{u.titleUr}</span> : null}
             </span>
             <span className="flex items-center gap-1">
               <span className="text-muted-foreground">
@@ -179,7 +179,7 @@ export function UnitList({ units }: { units: UnitRow[] }) {
             </span>
           </div>
           {editing === u.id && <UnitForm unit={u} onDone={() => setEditing(null)} />}
-          <ul className="space-y-1 pl-4">
+          <ul className="space-y-1 ps-4">
             {u.topics.map((t, ti) => (
               <li key={t.id} className="flex items-center justify-between">
                 <span>

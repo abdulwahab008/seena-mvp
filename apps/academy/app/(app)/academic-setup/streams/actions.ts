@@ -2,7 +2,8 @@
 
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
-import { BOARD_LABEL, subjectBoardCodeSchema, homeworkLoadSchema, homeworkNotificationCapSchema, markPrecisionSchema, sectionStreamSchema, streamSchema } from '@/lib/validation';
+import { BOARD_LABEL } from '@/lib/validation/common';
+import { subjectBoardCodeSchema, homeworkLoadSchema, homeworkNotificationCapSchema, markPrecisionSchema, sectionStreamSchema, streamSchema } from '@/lib/validation/academic-setup';
 import { parseValues, rpcError, type ActionResult } from '@/lib/transport/rpc';
 import { boardByCode } from '@/lib/pakistan-boards';
 
@@ -19,7 +20,7 @@ const done = (message: string): ActionResult => {
 
 export async function createStream(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(streamSchema, values);
-  if (!p.ok) return { error: p.error };
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('create_stream', {
     p_code: p.data.code,
@@ -45,7 +46,7 @@ export async function deleteStream(id: string): Promise<ActionResult> {
 
 export async function setSectionStream(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(sectionStreamSchema, values);
-  if (!p.ok) return { error: p.error };
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_section_stream', { p_section_id: p.data.sectionId, p_stream_id: p.data.streamId || null });
   if (error) {
@@ -106,7 +107,7 @@ export async function setSectionStreamTo(sectionId: string, streamId: string): P
 
 export async function setMarkPrecision(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(markPrecisionSchema, values);
-  if (!p.ok) return { error: p.error };
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_mark_precision', { p_campus_id: p.data.campusId, p_precision: Number(p.data.precision) });
   return error ? { error: rpcError(error.message) } : done('Mark entry rule saved.');
@@ -114,7 +115,7 @@ export async function setMarkPrecision(values: Record<string, string>): Promise<
 
 export async function setHomeworkLoad(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(homeworkLoadSchema, values);
-  if (!p.ok) return { error: p.error };
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
   const supabase = await supabaseServer();
   const { data: session } = await supabase
     .from('academic_session')
@@ -136,7 +137,7 @@ export async function setHomeworkLoad(values: Record<string, string>): Promise<A
 
 export async function setHomeworkNotificationCap(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(homeworkNotificationCapSchema, values);
-  if (!p.ok) return { error: p.error };
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_homework_notification_cap', { p_cap: p.data.cap });
   return error ? { error: rpcError(error.message) } : done('Daily message limit saved.');
@@ -145,7 +146,7 @@ export async function setHomeworkNotificationCap(values: Record<string, string>)
 export async function setClassOffered(classLevelId: string, active: boolean): Promise<ActionResult> {
   const supabase = await supabaseServer();
   if (!active) {
-    const { count } = await supabase.from('enrolment').select('id', { count: 'exact', head: true }).eq('class_level_id', classLevelId).eq('status', 'active').is('deleted_at', null);
+    const { count } = await supabase.from('enrolment').select('id', { count: 'exact', head: true }).eq('class_level_id', classLevelId).eq('status', 'active').is('deleted_at', null).eq('is_current', true);
     if ((count ?? 0) > 0) return { error: `${count} students are studying in this class. Move or promote them before hiding it.` };
   }
   const { error } = await supabase.rpc('set_class_level_active', { p_id: classLevelId, p_is_active: active });
@@ -154,7 +155,7 @@ export async function setClassOffered(classLevelId: string, active: boolean): Pr
 
 export async function setSubjectBoardCode(values: Record<string, string>): Promise<ActionResult> {
   const p = parseValues(subjectBoardCodeSchema, values);
-  if (!p.ok) return { error: p.error };
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_subject_board_code', { p_subject_id: p.data.subjectId, p_board: p.data.board, p_board_code: p.data.code });
   return error ? { error: rpcError(error.message) } : done('Board code saved.');

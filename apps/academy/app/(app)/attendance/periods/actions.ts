@@ -2,7 +2,9 @@
 
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
-import { periodAttendanceSchema, type PeriodAttendanceInput } from '@/lib/validation';
+import { periodAttendanceSchema, type PeriodAttendanceInput } from '@/lib/validation/attendance';
+import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 function mapError(message: string): string {
   const known: [string, string][] = [
@@ -15,12 +17,12 @@ function mapError(message: string): string {
     ['ATTENDANCE_LOCKED', 'Attendance for that day is locked.'],
     ['STUDENT_NOT_ON_THIS_ROSTER', 'A student in the list is not part of this class group.'],
   ];
-  return known.find(([k]) => message.includes(k))?.[1] ?? 'Something went wrong. Please try again.';
+  return known.find(([k]) => message.includes(k))?.[1] ?? unexpected(message, 'attendance/periods');
 }
 
 export async function savePeriodAttendance(input: PeriodAttendanceInput): Promise<{ error: string | null }> {
   const p = periodAttendanceSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('save_period_attendance', {
     p_slot_id: p.data.slotId,

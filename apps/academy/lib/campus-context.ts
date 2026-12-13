@@ -6,19 +6,24 @@ export const ACTIVE_CAMPUS_COOKIE = 'sa_campus';
 // A school with more than one campus picks the campus it is working on in the header; every
 // campus-scoped screen reads that choice here instead of silently taking the first campus.
 // The cookie is only a preference: a value the user can no longer see falls back to the first.
-export async function pickActiveCampus<T extends { id: string }>(campuses: T[] | null | undefined): Promise<T | undefined> {
+export async function pickActiveCampus<T extends { id: string; oldest?: boolean }>(campuses: T[] | null | undefined): Promise<T | undefined> {
   if (!campuses?.length) return undefined;
   const chosen = (await cookies()).get(ACTIVE_CAMPUS_COOKIE)?.value;
   const picked = campuses.find((c) => c.id === chosen);
   if (picked || campuses.length === 1) return picked ?? campuses[0];
   // Callers list campuses by code or by name, so "the first" differed between screens, and adding
   // a branch could move the whole app onto it. With no choice made, use the oldest campus.
+  // A list that came from the page frame (lib/frame.ts) already says which one that is.
+  const marked = campuses.find((c) => c.oldest === true);
+  if (marked) return marked;
   const supabase = await supabaseServer();
   const { data } = await supabase
     .from('campus')
     .select('id')
     .in('id', campuses.map((c) => c.id))
     .order('created_at')
+    // Two campuses made in the same moment must give every screen the same answer.
+    .order('id')
     .limit(1)
     .maybeSingle();
   return campuses.find((c) => c.id === data?.id) ?? campuses[0];

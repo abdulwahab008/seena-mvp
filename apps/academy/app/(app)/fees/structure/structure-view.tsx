@@ -8,10 +8,12 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { FEE_FREQUENCIES, MONTH_LABELS } from '@/lib/validation';
+import { FEE_FREQUENCIES, MONTH_LABELS } from '@/lib/validation/fees';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
+import { FieldErrorsScope, useFieldErrors } from '@/components/ui/field-errors';
+import { formatPkr } from '@/lib/format-money';
 
 type ClassLevel = { id: string; name_en: string };
 type FeeHead = { id: string; code: string; name_en: string };
@@ -129,6 +131,8 @@ function LineEditRow({ line, onDone }: { line: StructureLineRow; onDone: () => v
   const [amount, setAmount] = useState(String(line.amountPaisa / 100));
   const [frequency, setFrequency] = useState(line.frequency);
   const [months, setMonths] = useState(maskToMonths(line.billingMonthMask));
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay in the toast.
+  const fields = useFieldErrors();
 
   const onSave = () => {
     const fd = new FormData();
@@ -138,8 +142,10 @@ function LineEditRow({ line, onDone }: { line: StructureLineRow; onDone: () => v
     months.forEach((m) => fd.append('months', String(m)));
     startTransition(async () => {
       const result = await updateStructureLine({ error: null }, fd);
-      if (result.error) toast.error(result.error);
-      else {
+      if (result.error) {
+        const rest = fields.take(result);
+        if (rest) toast.error(rest);
+      } else {
         toast.success('Fee updated.');
         onDone();
       }
@@ -149,33 +155,36 @@ function LineEditRow({ line, onDone }: { line: StructureLineRow; onDone: () => v
   return (
     <TableRow className="bg-muted/40 hover:bg-muted/40">
       <TableCell colSpan={5} className="space-y-3 py-3">
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="space-y-1">
-            <Label htmlFor={`amount-${line.id}`}>Amount (PKR)</Label>
-            <Input id={`amount-${line.id}`} type="number" min="0" className="h-9 w-32" value={amount} onChange={(e) => setAmount(e.target.value)} />
+        <FieldErrorsScope fields={fields}>
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="space-y-1">
+              <Label htmlFor={`amount-${line.id}`}>Amount (PKR)</Label>
+              <Input id={`amount-${line.id}`} name="amountRupees" type="number" min="0" className="h-9 w-32" value={amount} onChange={(e) => setAmount(e.target.value)} />
+            </div>
+            <div className="space-y-1">
+              <Label>How often</Label>
+              <Select
+                name="frequency"
+                value={frequency}
+                onValueChange={(v) => {
+                  setFrequency(v);
+                  setMonths(monthsForFrequency(v));
+                }}
+              >
+                <SelectTrigger className="h-9 w-36" aria-label="Frequency">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {FEE_FREQUENCIES.map((f) => (
+                    <SelectItem key={f} value={f}>
+                      {frequencyLabel(f)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
-          <div className="space-y-1">
-            <Label>How often</Label>
-            <Select
-              value={frequency}
-              onValueChange={(v) => {
-                setFrequency(v);
-                setMonths(monthsForFrequency(v));
-              }}
-            >
-              <SelectTrigger className="h-9 w-36" aria-label="Frequency">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {FEE_FREQUENCIES.map((f) => (
-                  <SelectItem key={f} value={f}>
-                    {frequencyLabel(f)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
+        </FieldErrorsScope>
         <MonthPicker value={months} onChange={setMonths} />
         <div className="flex gap-2">
           <Button type="button" size="sm" disabled={pending} onClick={onSave}>
@@ -210,7 +219,7 @@ function LinesTable({ lines, editable }: { lines: StructureLineRow[]; editable: 
         <TableHeader>
           <TableRow>
             <TableHead>Fee type</TableHead>
-            <TableHead className="text-right">Amount</TableHead>
+            <TableHead className="text-end">Amount</TableHead>
             <TableHead>How often</TableHead>
             <TableHead>Months</TableHead>
             <TableHead className="w-0" />
@@ -221,8 +230,8 @@ function LinesTable({ lines, editable }: { lines: StructureLineRow[]; editable: 
             <TableRow key={className} className="bg-muted/60 hover:bg-muted/60">
               <TableCell colSpan={5} className="py-2 font-medium">
                 {className}
-                <span className="ml-2 text-xs font-normal text-muted-foreground">
-                  PKR {(classLines.filter((l) => l.frequency === 'monthly').reduce((t, l) => t + l.amountPaisa, 0) / 100).toLocaleString()} a month
+                <span className="ms-2 text-xs font-normal text-muted-foreground">
+                  {formatPkr(classLines.filter((l) => l.frequency === 'monthly').reduce((t, l) => t + l.amountPaisa, 0))} a month
                 </span>
               </TableCell>
             </TableRow>,
@@ -233,9 +242,9 @@ function LinesTable({ lines, editable }: { lines: StructureLineRow[]; editable: 
                     <TableRow key={l.id} data-testid={`structure-line-row-${l.className}-${l.headName}-${l.groupCode ?? 'all'}`}>
                       <TableCell>
                         {l.headName}
-                        {l.groupCode && <span className="ml-1 text-xs text-muted-foreground">({l.groupCode})</span>}
+                        {l.groupCode && <span className="ms-1 text-xs text-muted-foreground">({l.groupCode})</span>}
                       </TableCell>
-                      <TableCell className="text-right tabular-nums">PKR {(l.amountPaisa / 100).toLocaleString()}</TableCell>
+                      <TableCell className="text-end tabular-nums">{formatPkr(l.amountPaisa)}</TableCell>
                       <TableCell className="capitalize">{frequencyLabel(l.frequency)}</TableCell>
                       <TableCell className="text-muted-foreground">{monthsLabel(l.billingMonthMask)}</TableCell>
                       <TableCell>
@@ -319,9 +328,9 @@ export function StructureView({
       </div>
 
       {structure.status === 'draft' && missing.length > 0 && (
-        <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200" data-testid="structure-missing">
+        <div className="rounded-md border border-warning/30 bg-warning-muted p-3 text-sm text-foreground" data-testid="structure-missing">
           <p className="font-medium">Add these required fees before you publish:</p>
-          <ul className="mt-1 list-disc pl-5">
+          <ul className="mt-1 list-disc ps-5">
             {missing.map((m) => (
               <li key={m.head}>
                 {m.head}: {m.classes.join(', ')}

@@ -1,8 +1,14 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
+import { pickChildFromAddress } from '@/lib/portal/children';
+import { rememberedChildId } from '@/lib/portal/children-server';
+import { RememberChild } from '@/components/portal/remember-child';
 import { supabaseServer } from '@/lib/supabase/server';
 import { getLang } from '@/lib/i18n/server';
 import { t } from '@/lib/i18n/messages';
 import { pickTitle } from '@/lib/syllabus-title';
+import { portalTitle } from '@/lib/portal/page-title';
+
+export const generateMetadata = portalTitle('nav.syllabus');
 
 type SearchParams = { child?: string };
 
@@ -12,14 +18,14 @@ export default async function PortalSyllabusPage({ searchParams }: { searchParam
   const supabase = await supabaseServer();
 
   const [{ data: enrolments }, { data: visibility }] = await Promise.all([
-    supabase.from('enrolment').select('student_id, student:student_id(name_en)').eq('status', 'active'),
+    supabase.from('enrolment').select('student_id, student:student_id(name_en)').eq('status', 'active').eq('is_current', true),
     supabase.rpc('my_children_syllabus_visibility'),
   ]);
   const children = (enrolments ?? []).map((e) => {
     const s = Array.isArray(e.student) ? e.student[0] : e.student;
     return { id: e.student_id, name: s?.name_en ?? '' };
   });
-  const child = children.find((c) => c.id === sp.child) ?? children[0];
+  const child = pickChildFromAddress(children, sp, { studentId: (c) => c.id }, await rememberedChildId());
   const shared = (visibility ?? []).find((v) => v.student_id === child?.id)?.enabled ?? false;
 
   // Only the view: it carries no periods, teacher or variance column.
@@ -36,6 +42,7 @@ export default async function PortalSyllabusPage({ searchParams }: { searchParam
 
   return (
     <div className="space-y-6">
+      <RememberChild studentId={child?.id} />
       <h2 className="text-xl font-semibold tracking-tight">{t(lang, 'syllabus.title')}</h2>
 
       {children.length > 1 && (

@@ -5,7 +5,8 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { linkGuardianToStudent } from '../actions';
-import { linkGuardianSchema, GUARDIAN_RELATIONSHIPS, type LinkGuardianInput } from '@/lib/validation';
+import { linkGuardianSchema, type LinkGuardianInput } from '@/lib/validation/students';
+import { GUARDIAN_RELATIONSHIPS } from '@/lib/validation/common';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -68,7 +69,8 @@ export function GuardianForm({ studentId, firstGuardianName }: { studentId: stri
       </div>
       <div className="space-y-1">
         <Label htmlFor="phone">Phone (optional)</Label>
-        <Input id="phone" {...register('phone')} />
+        <Input id="phone" placeholder="0300 1234567" {...register('phone')} />
+        <p className="text-xs text-muted-foreground">Abroad? Start with + and the country code, e.g. +971 50 1234567.</p>
       </div>
       <div className="space-y-1">
         <Label htmlFor="relationship">Relationship</Label>
@@ -77,7 +79,7 @@ export function GuardianForm({ studentId, firstGuardianName }: { studentId: stri
           name="relationship"
           render={({ field }) => (
             <Select value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger data-testid="guardian-relationship-trigger">
+              <SelectTrigger id="relationship" data-testid="guardian-relationship-trigger">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

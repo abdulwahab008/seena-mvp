@@ -1,5 +1,6 @@
 'use server';
 
+import { nudgeWorker } from '@/lib/worker-nudge';
 import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
@@ -12,7 +13,9 @@ import {
   type ExportSavedReportInput,
   type ReportDefinitionInput,
   type SaveReportInput,
-} from '@/lib/validation';
+} from '@/lib/validation/reports';
+import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type PreviewResult = {
   error: string | null;
@@ -32,7 +35,7 @@ function mapError(message: string): string {
   if (message.includes('REPORT_NOT_FOUND')) return 'That report does not exist or is not shared with you.';
   if (message.includes('REASON_REQUIRED_FOR_PII_EXPORT')) return 'This report contains personal data. Give a reason of at least 20 characters.';
   if (message.includes('invalid input syntax')) return 'One of the filter values does not match its column type (for example text in a number column).';
-  return 'Something went wrong. Please try again.';
+  return unexpected(message, 'reports/builder');
 }
 
 // The UI works with strings; the server's definition format uses typed JSON values.
@@ -50,7 +53,7 @@ function toServerDefinition(d: z.output<typeof reportDefinitionSchema>) {
 
 export async function previewReport(datasetKey: string, definition: ReportDefinitionInput, page = 1): Promise<PreviewResult> {
   const d = reportDefinitionSchema.safeParse(definition);
-  if (!d.success) return { error: d.error.issues[0]?.message ?? 'Invalid report.' };
+  if (!d.success) return { error: d.error.issues[0]?.message ?? 'Invalid report.', ...withFieldErrors(d.error) };
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('fn_preview_report', { p_dataset_key: datasetKey, p_definition: toServerDefinition(d.data), page, page_size: 100 });
   if (error) return { error: mapError(error.message) };
@@ -70,7 +73,7 @@ export async function previewReport(datasetKey: string, definition: ReportDefini
 
 export async function saveReport(input: SaveReportInput): Promise<{ error: string | null; id?: string }> {
   const p = saveReportSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid report.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid report.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('save_report', {
     p_name: p.data.name,
@@ -106,12 +109,7 @@ export async function exportReport(input: ExportSavedReportInput): Promise<{ err
     p_ip: clientIpFromHeaders(h) ?? undefined,
   });
   if (error) return { error: mapError(error.message) };
-  const secret = process.env.EXPORT_WORKER_SECRET;
-  const host = h.get('host');
   const deduplicated = (data as { deduplicated?: boolean } | null)?.deduplicated;
-  if (secret && host && !deduplicated) {
-    const proto = process.env.NODE_ENV === 'production' ? 'https' : 'http';
-    void fetch(`${proto}://${host}/api/internal/exports/run`, { method: 'POST', headers: { 'x-worker-secret': secret } }).catch(() => undefined);
-  }
+  if (!deduplicated) await nudgeWorker('/api/internal/exports/run');
   return { error: null };
 }

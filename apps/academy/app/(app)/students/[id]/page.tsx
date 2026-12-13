@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
 import { GuardianForm } from './guardian-form';
@@ -20,6 +20,10 @@ import { formatDatePk } from '@/lib/dates';
 import { PhotoUpload } from '@/components/photo-upload';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { formatPkr } from '@/lib/format-money';
+import { frameRole } from '@/lib/frame';
+
+export const metadata = { title: 'Student profile' };
 
 // supabase-js types every embedded to-one relation as a possible array —
 // the FK is unique per enrolment/section row, so it's really ever 0 or 1.
@@ -44,9 +48,7 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
     .maybeSingle();
   if (!student) notFound();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // The latest 50; the incident list says so under them (<LatestOnly>).
   const { data: incidents } = await supabase
     .from('student_incident')
     .select('id, occurred_on, category, severity, description, action_taken, parent_informed')
@@ -54,7 +56,7 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
     .order('occurred_on', { ascending: false })
     .limit(50);
 
-  const [{ data: enrolment }, { data: sections }, { data: guardianLinks }, { data: appUser }, { data: lookups }] = await Promise.all([
+  const [{ data: enrolment }, { data: allSections }, { data: guardianLinks }, { data: appUser }, { data: lookups }] = await Promise.all([
     // FR-A15: explicit filter — an enrolment can be soft-deleted on its
     // own (not only cascaded from its student), and an Owner/Super Admin
     // also matches enrolment_recycle_bin_read, so this would otherwise
@@ -65,14 +67,17 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
       .eq('student_id', id)
       .eq('status', 'active')
       .is('deleted_at', null)
+      // A promoted student has two active enrolments (this year's and next year's). The database
+      // names one of them current; without this the page found two rows and showed "Not enrolled".
+      .eq('is_current', true)
       .maybeSingle(),
-    supabase.from('class_section').select('id, name, class_level(name_en, ordinal)').eq('campus_id', student.campus_id).eq('is_active', true),
+    supabase.from('class_section').select('id, name, class_level(name_en, ordinal), session:session_id(name, is_current, status)').eq('campus_id', student.campus_id).eq('is_active', true),
     supabase
       .from('student_guardian')
-      .select('guardian_id, relationship, is_primary, receives_billing, may_collect_child, portal_access, guardian(name_en, phone_e164, cnic, auth_user_id, profession_id)')
+      .select('guardian_id, relationship, is_primary, receives_billing, may_collect_child, portal_access, portal_blocked_at, guardian(name_en, phone_e164, auth_user_id, profession_id)')
       .eq('student_id', id)
       .is('to_date', null),
-    supabase.from('app_user').select('app_role').eq('user_id', user!.id).single(),
+    frameRole(),
     supabase.from('student_lookup').select('id, kind, name, area, is_active').order('name'),
   ]);
 
@@ -113,10 +118,14 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
     role === 'super_admin' || role === 'owner' || role === 'principal' || role === 'accountant' || role === 'admissions_officer';
   const canPostLedger = role === 'super_admin' || role === 'owner' || role === 'accountant';
   const canReverseLedger = role === 'super_admin' || role === 'owner';
+  // Mirrors post_ledger_entry() and the adjustment guard on fee_payment: entries that lower dues are the owner's.
+  const canLowerDues = role === 'super_admin' || role === 'owner';
   const canRecordPayment = role === 'super_admin' || role === 'owner' || role === 'accountant';
   // FR-A15: mirrors soft_delete()'s own FORBIDDEN role list — the roles who
   // can admit a student are the roles who can undo admitting one.
   const canDelete = role === 'super_admin' || role === 'owner' || role === 'principal' || role === 'admissions_officer';
+  // Mirrors the role check of issue_transfer_certificate() and issue_character_certificate().
+  const canIssueCertificate = canDelete;
   // Mirrors withdraw_student()'s own role check.
   const isLeadership = role === 'super_admin' || role === 'owner' || role === 'principal';
   const canWithdraw = isLeadership && (student.status === 'active' || student.status === 'on_leave');
@@ -190,7 +199,7 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
   if (enrolment && showFees) {
     const { data: paymentRows } = await supabase
       .from('fee_payment')
-      .select('id, amount_paisa, mode, value_date, reference_no')
+      .select('id, amount_paisa, mode, value_date, reference_no, reversed_at, reversal_reason')
       .eq('enrolment_id', enrolment.id)
       .order('received_at', { ascending: false });
     const paymentIds = (paymentRows ?? []).map((p) => p.id);
@@ -207,6 +216,8 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
       mode: p.mode,
       valueDate: p.value_date,
       referenceNo: p.reference_no,
+      reversedAt: p.reversed_at,
+      reversalReason: p.reversal_reason,
       allocations: (allocationRows ?? [])
         .filter((a) => a.payment_id === p.id)
         .map((a) => ({
@@ -218,7 +229,15 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
   }
 
   let electiveBuckets: ElectiveBucket[] = [];
-  sections?.sort((a, b) => (one(a.class_level)?.ordinal ?? 0) - (one(b.class_level)?.ordinal ?? 0) || a.name.localeCompare(b.name));
+  // Sections of a closed session are history: enrolling into one would put the student in last year.
+  // A section of a session that has not started yet is offered, with the session named.
+  const sections = (allSections ?? [])
+    .filter((s) => one(s.session)?.status !== 'closed')
+    .map((s) => {
+      const session = one(s.session);
+      return { ...s, name: session && !session.is_current ? `${s.name} (${session.name})` : s.name };
+    });
+  sections.sort((a, b) => (one(a.class_level)?.ordinal ?? 0) - (one(b.class_level)?.ordinal ?? 0) || a.name.localeCompare(b.name));
   const enrolledSection = enrolment ? one(enrolment.class_section) : null;
   const enrolledClassLevelId = enrolledSection?.class_level_id ?? null;
   if (enrolment && enrolledClassLevelId) {
@@ -344,8 +363,8 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
 
       {enrolment && showFees && (
         <div className="grid gap-4 sm:grid-cols-3">
-          <Stat label="Balance due" value={`PKR ${(balancePaisa / 100).toLocaleString()}`} tone={balancePaisa > 0 ? 'text-destructive' : 'text-success'} />
-          <Stat label="Monthly fee" value={feePlanLines.length ? `PKR ${(monthlyPaisa / 100).toLocaleString()}` : 'No fee plan'} />
+          <Stat label="Balance due" value={`${formatPkr(balancePaisa)}`} tone={balancePaisa > 0 ? 'text-destructive' : 'text-success'} />
+          <Stat label="Monthly fee" value={feePlanLines.length ? `${formatPkr(monthlyPaisa)}` : 'No fee plan'} />
           <Stat label="Guardians" value={String((guardianLinks ?? []).length)} />
         </div>
       )}
@@ -360,9 +379,24 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
 
       <Section id="enrolment" title="Enrolment">
         {classLevel && enrolledSection ? (
-          <p data-testid="student-enrolment" className="text-sm">
-            {classLevel.name_en} · Section {enrolledSection.name} · Roll {enrolment!.roll_no ?? '—'}
-          </p>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-sm">
+            <p data-testid="student-enrolment">
+              {classLevel.name_en} · Section {enrolledSection.name} · Roll {enrolment!.roll_no ?? '—'}
+            </p>
+            {/* Audit UX-03. Each opens its screen with this student already chosen. */}
+            {canIssueCertificate && (
+              <p className="text-muted-foreground" data-testid="student-certificate-links">
+                Issue a{' '}
+                <Link href={`/certificates/issue/character?student=${student.id}`} className="text-primary underline" data-testid="issue-cc-link">
+                  character certificate
+                </Link>
+                {' '}or a{' '}
+                <Link href={`/certificates/issue?student=${student.id}`} className="text-primary underline" data-testid="issue-tc-link">
+                  transfer certificate
+                </Link>
+              </p>
+            )}
+          </div>
         ) : student.status === 'left' ? (
           <p data-testid="student-left" className="text-sm">
             Left the school{leftEnrolment?.left_on ? ` on ${formatDatePk(leftEnrolment.left_on)}` : ''} and is listed in the{' '}
@@ -379,11 +413,19 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
                 .
               </>
             )}
-            {' '}Issue the{' '}
-            <Link href="/certificates/issue" className="underline" data-testid="issue-tc-link">
-              transfer certificate
-            </Link>
-            .
+            {canIssueCertificate && (
+              <>
+                {' '}Issue the{' '}
+                <Link href={`/certificates/issue?student=${student.id}`} className="underline" data-testid="issue-tc-link">
+                  transfer certificate
+                </Link>
+                {' '}or a{' '}
+                <Link href={`/certificates/issue/character?student=${student.id}`} className="underline" data-testid="issue-cc-link">
+                  character certificate
+                </Link>
+                .
+              </>
+            )}
           </p>
         ) : (
           <EnrolForm studentId={student.id} sections={sections ?? []} />
@@ -434,7 +476,7 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
 
       {enrolment && showFees && (
         <Section id="payments" title="Payments">
-          <PaymentView studentId={student.id} enrolmentId={enrolment.id} payments={payments} canRecord={canRecordPayment} />
+          <PaymentView studentId={student.id} enrolmentId={enrolment.id} payments={payments} canRecord={canRecordPayment} canAdjust={canLowerDues} canReverse={canReverseLedger} />
         </Section>
       )}
 
@@ -446,6 +488,7 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
             balancePaisa={balancePaisa}
             entries={ledgerEntries}
             canPost={canPostLedger}
+            canPostCredit={canLowerDues}
             canReverse={canReverseLedger}
           />
         </Section>

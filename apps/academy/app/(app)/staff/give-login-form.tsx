@@ -7,7 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
 import { createStaffLogin, getInvitationLink, inviteStaffLogin } from './actions';
-import { STAFF_ROLE_OPTIONS, STAFF_ROLES } from '@/lib/staff-roles';
+import { STAFF_ROLES, rolesToGrant } from '@/lib/staff-roles';
 import type { InviteDelivery } from '@/lib/staff-invite';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -45,6 +45,7 @@ export function GiveLoginForm({
   suggestedUsername,
   schoolCode = null,
   defaultRole,
+  actorRole,
   pending: pendingInvite,
   compact = false,
 }: {
@@ -53,10 +54,14 @@ export function GiveLoginForm({
   /** Shown after the username: together they are the sign-in name, bilal@seena001. */
   schoolCode?: string | null;
   defaultRole?: string | null;
+  /** The signed-in person's role: the list offers only the roles they may hand out. */
+  actorRole: string;
   pending?: PendingInvite | null;
   compact?: boolean;
 }) {
-  const knownRole = (STAFF_ROLES as readonly string[]).includes(defaultRole ?? '') ? (defaultRole as Role) : null;
+  const roleOptions = rolesToGrant(actorRole);
+  // A role noted on the record that this person may not hand out is not pre-selected: they choose again.
+  const knownRole = roleOptions.some((o) => o.value === defaultRole) ? (defaultRole as Role) : null;
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [sent, setSent] = useState<{ email: string; delivery: InviteDelivery } | null>(null);
@@ -157,7 +162,7 @@ export function GiveLoginForm({
         <Label htmlFor={`gl-role-${staffId}`}>Role</Label>
         <select id={`gl-role-${staffId}`} className="h-10 w-full rounded-md border bg-background px-2 text-sm" {...register('role')}>
           {!knownRole && <option value="">Choose their role</option>}
-          {STAFF_ROLE_OPTIONS.map((o) => (
+          {roleOptions.map((o) => (
             <option key={o.value} value={o.value}>
               {o.label}
             </option>

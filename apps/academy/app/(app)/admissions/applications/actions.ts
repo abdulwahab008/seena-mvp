@@ -7,15 +7,22 @@ import {
   setDocumentSubmissionSchema,
   uploadDocumentSchema,
   rejectDocumentSchema,
-  MAX_DOCUMENT_FILE_SIZE,
-  ALLOWED_DOCUMENT_MIME_TYPES,
   recordAdmissionFeePaymentSchema,
   waiveAdmissionFeeSchema,
   enrolFromOfferSchema,
-} from '@/lib/validation';
+  closeApplicationSchema,
+  DOCUMENT_TYPES,
+} from '@/lib/validation/admissions';
+import {
+  MAX_DOCUMENT_FILE_SIZE,
+  ALLOWED_DOCUMENT_MIME_TYPES,
+  GUARDIAN_RELATIONSHIPS,
+} from '@/lib/validation/common';
 import { supabaseServer } from '@/lib/supabase/server';
 import { toPkMobile } from '@/lib/student-import';
+import { parseOptionalRupees } from '@/lib/money';
 import { contentMatchesType } from '@/lib/uploads/sniff';
+import { withFieldErrors, type FieldErrors } from '@/lib/field-errors';
 
 export type IssueOfferState = { error: string | null };
 
@@ -27,7 +34,7 @@ export async function issueOffer(applicationId: string, _prev: IssueOfferState, 
     applicationId,
     feeAmount: formData.get('feeAmount'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('fn_issue_offer', {
@@ -37,7 +44,8 @@ export async function issueOffer(applicationId: string, _prev: IssueOfferState, 
   if (error) {
     if (error.message.includes('NO_SEATS_AVAILABLE')) return { error: 'No seats available for this class.' };
     if (error.message.includes('DOCUMENTS_INCOMPLETE')) return { error: 'Required documents are missing. Mark each one verified (or promised with a deadline) before making an offer.' };
-    if (error.message.includes('FORBIDDEN')) return { error: 'You do not have permission to issue offers.' };
+    if (error.message.includes('FORBIDDEN')) return { error: 'You do not have permission to issue offers for this campus.' };
+    if (error.message.includes('OFFER_VALID_DAYS_INVALID')) return { error: 'An offer can be valid for 1 to 90 days.' };
     if (error.message.includes('duplicate key')) return { error: 'An active offer already exists for this application.' };
     return { error: 'Could not issue the offer.' };
   }
@@ -56,7 +64,7 @@ export async function respondToOffer(_prev: RespondToOfferState, formData: FormD
     response: formData.get('response'),
     declineReason: formData.get('declineReason') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('fn_respond_to_offer', {
@@ -138,7 +146,7 @@ export async function setDocumentSubmission(_prev: SetDocumentSubmissionState, f
     uploadedCount: formData.get('uploadedCount') || undefined,
     promisedDeadline: formData.get('promisedDeadline') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_document_submission', {
@@ -175,7 +183,7 @@ export async function uploadAdmissionDocument(_prev: UploadDocumentState, formDa
     docType: formData.get('docType'),
     bFormNo: formData.get('bFormNo') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   // AC: rejected both client-side (the form checks this too) and
   // server-side — no object is stored either way.
@@ -235,7 +243,7 @@ export async function rejectDocument(_prev: RejectDocumentState, formData: FormD
     documentId: formData.get('documentId'),
     reason: formData.get('reason'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('reject_admission_document', {
@@ -292,7 +300,7 @@ export async function recordAdmissionFeePayment(
     mode: formData.get('mode'),
     referenceNo: formData.get('referenceNo') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('record_admission_fee_payment', {
@@ -331,7 +339,7 @@ export async function waiveAdmissionFee(_prev: WaiveAdmissionFeeState, formData:
     offerId: formData.get('offerId'),
     reason: formData.get('reason'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('waive_admission_fee', {
@@ -360,8 +368,10 @@ export async function enrolFromOffer(_prev: EnrolFromOfferState, formData: FormD
     gender: formData.get('gender'),
     paymentId: formData.get('paymentId') || undefined,
     waiverId: formData.get('waiverId') || undefined,
+    guardianRelationship: formData.get('guardianRelationship') || undefined,
+    fatherNameEn: formData.get('fatherNameEn')?.toString().trim() || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', grNumber: null };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error), grNumber: null };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('fn_enrol_from_offer', {
@@ -370,6 +380,8 @@ export async function enrolFromOffer(_prev: EnrolFromOfferState, formData: FormD
     p_section_id: parsed.data.sectionId,
     p_payment_id: parsed.data.paymentId,
     p_waiver_id: parsed.data.waiverId,
+    p_guardian_relationship: parsed.data.guardianRelationship,
+    p_father_name_en: parsed.data.fatherNameEn,
   });
   if (error) {
     if (error.message.startsWith('OUTSTANDING_BALANCE:')) return { error: `Outstanding PKR ${error.message.split(':')[1]}.`, grNumber: null };
@@ -397,6 +409,8 @@ export async function enrolFromOffer(_prev: EnrolFromOfferState, formData: FormD
 
 export type QuickAdmissionState = {
   error: string | null;
+  /** A message for each field that is wrong, all at once (audit UX-08). */
+  fieldErrors?: FieldErrors;
   grNumber: string | null;
   studentId: string | null;
   applicationNo: string | null;
@@ -416,21 +430,42 @@ export async function quickAdmission(
   const sectionId = formData.get('sectionId')?.toString() || '';
   const parentName = formData.get('parentName')?.toString() || '';
   const phone = formData.get('phone')?.toString() || '';
-  const admissionFee = parseFloat(formData.get('admissionFee')?.toString() || '0');
+  // Read as text, digit by digit: "12abc" is refused instead of being taken as 12.
+  const admissionFeePaisa = parseOptionalRupees(formData.get('admissionFee')?.toString());
   const paymentMode = formData.get('paymentMode')?.toString() || 'cash';
   const rawReceipt = formData.get('paymentReference')?.toString()?.trim();
   const paymentReference = rawReceipt || undefined;
   const bFormNo = formData.get('bFormNo')?.toString() || undefined;
-  const fatherNameEn = formData.get('fatherNameEn')?.toString() || undefined;
+  const fatherNameEn = formData.get('fatherNameEn')?.toString().trim() || undefined;
+  // Who the adult at the desk is. An older form that does not say leaves the database to work it
+  // out from the names, as before.
+  const rawRelationship = formData.get('guardianRelationship')?.toString() || '';
+  const guardianRelationship = (GUARDIAN_RELATIONSHIPS as readonly string[]).includes(rawRelationship)
+    ? (rawRelationship as (typeof GUARDIAN_RELATIONSHIPS)[number])
+    : undefined;
+  // Only the documents the officer ticked as seen. Anything required and not in this list is
+  // recorded as promised by documentsDue, never as verified.
+  const documentsSeen = formData
+    .getAll('documentsSeen')
+    .map((d) => d.toString())
+    .filter((d): d is (typeof DOCUMENT_TYPES)[number] => (DOCUMENT_TYPES as readonly string[]).includes(d));
+  const rawDue = formData.get('documentsDue')?.toString() || '';
+  const documentsDue = /^\d{4}-\d{2}-\d{2}$/.test(rawDue) ? rawDue : undefined;
 
-  if (!childName.trim()) return { error: "Child's name is required.", grNumber: null, studentId: null, applicationNo: null, receiptNo: null };
-  if (!dob) return { error: 'Date of birth is required.', grNumber: null, studentId: null, applicationNo: null, receiptNo: null };
-  if (!classLevelId) return { error: 'Please choose a class.', grNumber: null, studentId: null, applicationNo: null, receiptNo: null };
-  if (!sectionId) return { error: 'Please choose a section.', grNumber: null, studentId: null, applicationNo: null, receiptNo: null };
-  if (!parentName.trim()) return { error: 'Parent name is required.', grNumber: null, studentId: null, applicationNo: null, receiptNo: null };
-  if (!phone.trim()) return { error: 'Phone number is required.', grNumber: null, studentId: null, applicationNo: null, receiptNo: null };
+  // Every problem at once, each under its own field (audit UX-08); the first is also the form's message.
+  const problems: FieldErrors = {};
+  if (admissionFeePaisa === null) problems.admissionFee = 'Enter the admission fee as a plain number, for example 5000.';
+  if (!childName.trim()) problems.childName = "Child's name is required.";
+  if (!dob) problems.dob = 'Date of birth is required.';
+  if (!classLevelId) problems.classLevelId = 'Please choose a class.';
+  if (!sectionId) problems.sectionId = 'Please choose a section.';
+  if (!parentName.trim()) problems.parentName = 'Parent name is required.';
+  if (guardianRelationship && guardianRelationship !== 'father' && !fatherNameEn) problems.fatherNameEn = "Enter the father's name.";
+  if (!phone.trim()) problems.phone = 'Phone number is required.';
   // An unreadable number used to admit the child with no guardian at all, and the fee still taken.
-  if (!toPkMobile(phone)) return { error: 'Enter a Pakistani mobile number, e.g. 0300 1234567.', grNumber: null, studentId: null, applicationNo: null, receiptNo: null };
+  else if (!toPkMobile(phone)) problems.phone = 'Enter a Pakistani mobile number, e.g. 0300 1234567.';
+  const firstProblem = Object.values(problems)[0];
+  if (firstProblem || admissionFeePaisa === null) return { error: firstProblem ?? 'Enter the admission fee as a plain number, for example 5000.', grNumber: null, studentId: null, applicationNo: null, receiptNo: null, fieldErrors: problems };
 
   const supabase = await supabaseServer();
   // A double-submitted form admitted the same child twice and took the admission fee twice.
@@ -450,7 +485,7 @@ export async function quickAdmission(
       applicationNo: null,
       receiptNo: null,
     };
-  const { data, error } = await (supabase.rpc as any)('fn_quick_admission', {
+  const { data, error } = await supabase.rpc('fn_quick_admission', {
     p_campus_id: campusId,
     p_session_id: sessionId,
     p_child_name: childName.trim(),
@@ -460,11 +495,14 @@ export async function quickAdmission(
     p_section_id: sectionId,
     p_parent_name: parentName.trim(),
     p_phone: phone.trim(),
-    p_admission_fee: isNaN(admissionFee) ? 0 : admissionFee,
+    p_admission_fee: admissionFeePaisa / 100,
     p_payment_mode: paymentMode,
     p_payment_reference: paymentReference,
     p_b_form_no: bFormNo,
     p_father_name_en: fatherNameEn,
+    p_guardian_relationship: guardianRelationship,
+    p_documents_seen: documentsSeen,
+    p_documents_due: documentsDue,
   });
 
   if (error) {
@@ -478,6 +516,8 @@ export async function quickAdmission(
       return { error: 'No cash counter shift is open. Open one under Fees, then Cash Counter, before taking cash, or record a bank transfer or cheque instead.', grNumber: null, studentId: null, applicationNo: null, receiptNo: null };
     if (error.message.includes('BFORM_DUPLICATE'))
       return { error: 'A student with this B-Form is already enrolled.', grNumber: null, studentId: null, applicationNo: null, receiptNo: null };
+    if (error.message.includes('DOCUMENTS_DUE_OUT_OF_RANGE'))
+      return { error: 'The date for the remaining documents must be between today and 30 days from now.', grNumber: null, studentId: null, applicationNo: null, receiptNo: null };
     return { error: error.message || 'Could not complete quick admission.', grNumber: null, studentId: null, applicationNo: null, receiptNo: null };
   }
 
@@ -499,10 +539,14 @@ export async function quickAdmission(
   };
 }
 
-export async function extendOffer(offerId: string, newExpiry: string, reason: string): Promise<{ error: string | null }> {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(newExpiry)) return { error: 'Choose the new expiry date.' };
-  if (reason.trim().length < 3) return { error: 'Give a reason for the extension.' };
-  if (newExpiry < new Date().toISOString().slice(0, 10)) return { error: 'The new expiry date must be in the future.' };
+export async function extendOffer(offerId: string, newExpiry: string, reason: string): Promise<{ error: string | null; fieldErrors?: FieldErrors }> {
+  // Both problems at once, each under its own field (audit UX-08).
+  const problems: FieldErrors = {};
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(newExpiry)) problems.newExpiry = 'Choose the new expiry date.';
+  else if (newExpiry < new Date().toISOString().slice(0, 10)) problems.newExpiry = 'The new expiry date must be in the future.';
+  if (reason.trim().length < 3) problems.reason = 'Give a reason for the extension.';
+  const firstProblem = Object.values(problems)[0];
+  if (firstProblem) return { error: firstProblem, fieldErrors: problems };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('fn_extend_offer', {
     p_offer_id: offerId,
@@ -511,7 +555,8 @@ export async function extendOffer(offerId: string, newExpiry: string, reason: st
   });
   if (error) {
     if (error.message.includes('OFFER_NOT_EXTENDABLE')) return { error: 'Only an open offer can be extended.' };
-    if (error.message.includes('FORBIDDEN')) return { error: 'Only the principal or owner can extend an offer.' };
+    if (error.message.includes('FORBIDDEN')) return { error: 'Only the Owner, or a Principal of this campus, can extend an offer.' };
+    if (error.message.includes('OFFER_EXPIRY_INVALID')) return { error: 'The new expiry date must be in the future and no more than 180 days away.' };
     return { error: 'Could not extend the offer.' };
   }
   revalidatePath('/admissions/applications');
@@ -529,4 +574,47 @@ export async function reinstateOffer(offerId: string): Promise<{ error: string |
   }
   revalidatePath('/admissions/applications');
   return { error: null };
+}
+
+export type CloseApplicationState = { error: string | null; feeReceivedRupees: number };
+
+// Audit ACAD-13: an application can end by the school's decision (rejected) or the family's
+// (withdrawn). Who may do it, at which stage, and what is released with it (the offer's seat, the
+// waitlist place, the interview and test seat still to come) is decided in the database.
+async function closeApplication(kind: 'reject' | 'withdraw', applicationId: string, reason: string): Promise<CloseApplicationState> {
+  const parsed = closeApplicationSchema.safeParse({ applicationId, reason });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error), feeReceivedRupees: 0 };
+
+  const supabase = await supabaseServer();
+  const { data, error } = await supabase.rpc(kind === 'reject' ? 'reject_application' : 'withdraw_application', {
+    p_application_id: parsed.data.applicationId,
+    p_reason: parsed.data.reason,
+  });
+  if (error) {
+    const fail = (message: string): CloseApplicationState => ({ error: message, feeReceivedRupees: 0 });
+    if (error.message.includes('REASON_REQUIRED')) return fail('Give a reason.');
+    if (error.message.includes('OFFER_ALREADY_MADE'))
+      return fail("An offer has already been made. Record the family's answer on the offer, or withdraw the application.");
+    if (error.message.includes('APPLICATION_ALREADY_ENROLLED'))
+      return fail('This child is already enrolled. Withdraw the student from the student profile instead.');
+    if (error.message.includes('APPLICATION_ALREADY_CLOSED')) return fail('This application is already closed.');
+    if (error.message.includes('APPLICATION_NOT_FOUND')) return fail('Application not found.');
+    if (error.message.includes('FORBIDDEN'))
+      return fail(`You do not have permission to ${kind} applications at this campus.`);
+    return fail(`Could not ${kind} the application.`);
+  }
+
+  revalidatePath('/admissions/applications');
+  revalidatePath('/admissions/interviews');
+  revalidatePath('/admissions/test-sittings');
+  const result = data as { fee_received_paisa?: number } | null;
+  return { error: null, feeReceivedRupees: Math.round(result?.fee_received_paisa ?? 0) / 100 };
+}
+
+export async function rejectApplication(applicationId: string, reason: string): Promise<CloseApplicationState> {
+  return closeApplication('reject', applicationId, reason);
+}
+
+export async function withdrawApplication(applicationId: string, reason: string): Promise<CloseApplicationState> {
+  return closeApplication('withdraw', applicationId, reason);
 }

@@ -6,8 +6,10 @@ import {
   createDateRangeBellRuleSchema,
   updateBellRuleDatesSchema,
   setWorkingDaysSchema,
-} from '@/lib/validation';
+} from '@/lib/validation/academic-setup';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type ActionState = { error: string | null };
 
@@ -32,7 +34,7 @@ function mapError(message: string): string {
   if (message.includes('WORKING_DAYS_INVALID')) return 'Pick at least one school day.';
   if (message.includes('CAMPUS_NOT_FOUND')) return 'Campus not found.';
   if (message.includes('FORBIDDEN')) return 'You do not have permission to do that.';
-  return 'Something went wrong.';
+  return unexpected(message, 'academic-setup/bell-templates', 'Something went wrong.');
 }
 
 export async function createBellTemplate(campusId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -44,7 +46,7 @@ export async function createBellTemplate(campusId: string, _prev: ActionState, f
     segments: raw ? JSON.parse(raw as string) : [],
     isDefault: formData.get('isDefault') === 'on',
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('create_bell_template', {
@@ -80,7 +82,7 @@ export async function createDateRangeBellRule(campusId: string, _prev: ActionSta
     precedence: formData.get('precedence') || undefined,
     note: formData.get('note') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('create_bell_calendar_rule', {
@@ -108,7 +110,7 @@ export async function updateBellRuleDates(id: string, _prev: ActionState, formDa
     dateFrom: formData.get('dateFrom'),
     dateTo: formData.get('dateTo'),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('update_bell_calendar_rule_dates', {
@@ -133,7 +135,7 @@ export async function deleteBellCalendarRule(id: string, _prev: ActionState, _fo
 
 export async function replaceBellTemplate(id: string, input: { name: string; segments: unknown }): Promise<ActionState> {
   const parsed = createBellTemplateSchema.pick({ name: true, segments: true }).safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the timings.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the timings.', ...withFieldErrors(parsed.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('replace_bell_template', {
     p_id: id,
@@ -148,7 +150,7 @@ export async function replaceBellTemplate(id: string, input: { name: string; seg
 
 export async function setWorkingDays(campusId: string, days: number[]): Promise<ActionState> {
   const parsed = setWorkingDaysSchema.safeParse({ days });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_campus_working_days', { p_campus_id: campusId, p_days: parsed.data.days });
   if (error) return { error: mapError(error.message) };

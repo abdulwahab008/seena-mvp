@@ -1,13 +1,17 @@
-import Link from 'next/link';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor, isHrWriter, one } from '@/lib/hr/current-role';
+import { isHrWriter, one } from '@/lib/hr/current-role';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AckForm, FinaliseButton, ScoreForm } from '../appraisal-forms';
 import { ActionForm } from '@/components/action-form';
 import { reassignRater } from './rater-actions';
 import { formatDateTimePk } from '@/lib/dates';
+import { frameActor } from '@/lib/frame';
+
+export const metadata = { title: 'Appraisal' };
 
 export const dynamic = 'force-dynamic';
 
@@ -16,7 +20,7 @@ type Snapshot = { id: string; name: string; weight_pct: number }[];
 export default async function AppraisalPage({ params }: { params: Promise<{ appraisalId: string }> }) {
   const { appraisalId } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(appraisalId)) notFound();
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   const supabase = await supabaseServer();
   // Row-level security decides whether this person may see the appraisal at all: the rater, HR and the
   // Owner always; the staff member only once it has been released.
@@ -105,24 +109,24 @@ export default async function AppraisalPage({ params }: { params: Promise<{ appr
             <CardTitle className="text-base">Scores</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
-            <table className="w-full" data-testid="score-table">
-              <thead>
-                <tr className="border-b text-left text-muted-foreground">
-                  <th className="py-1">Competency</th>
-                  <th className="py-1 text-right">Weight</th>
-                  <th className="py-1 text-right">Rating (of 5)</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table data-testid="score-table">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Competency</TableHead>
+                  <TableHead className="text-end">Weight</TableHead>
+                  <TableHead className="text-end">Rating (of 5)</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {snapshot.map((c) => (
-                  <tr key={c.id} className="border-b">
-                    <td className="py-1">{c.name}</td>
-                    <td className="py-1 text-right tabular-nums">{Number(c.weight_pct)}%</td>
-                    <td className="py-1 text-right tabular-nums">{ratings[c.id] ?? '—'}</td>
-                  </tr>
+                  <TableRow key={c.id}>
+                    <TableCell>{c.name}</TableCell>
+                    <TableCell className="text-end tabular-nums">{Number(c.weight_pct)}%</TableCell>
+                    <TableCell className="text-end tabular-nums">{ratings[c.id] ?? '—'}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
             <p className="text-base font-semibold" data-testid="appraisal-total">
               Total: {a.total_score === null ? '—' : Number(a.total_score).toFixed(2)} of 100
             </p>

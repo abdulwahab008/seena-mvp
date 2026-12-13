@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
+import { withFieldErrors } from '@/lib/field-errors';
 
 const CHANNEL = { phone: 'by phone', in_person: 'in person', letter: 'by letter', other: 'outside the parent app' } as const;
 
@@ -18,7 +19,7 @@ const logSchema = z.object({
 
 export async function logComplaint(input: unknown): Promise<{ error: string | null; id?: string }> {
   const p = logSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.', ...withFieldErrors(p.error) };
   const v = p.data;
   const supabase = await supabaseServer();
   const intro = `Received ${CHANNEL[v.channel]}${v.from ? ` from ${v.from}` : ''}.`;

@@ -1,8 +1,10 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { issueDisciplinarySchema, reinstateSchema, supersedeDisciplinarySchema } from '@/lib/validation';
+import { issueDisciplinarySchema, reinstateSchema, supersedeDisciplinarySchema } from '@/lib/validation/staff';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type DisciplineState = { error: string | null; message?: string | null };
 
@@ -15,7 +17,7 @@ function mapError(message: string): string {
   if (message.includes('RESPONSE_DAYS_REQUIRED')) return 'Enter the response deadline in days (1 to 60).';
   if (message.includes('SUSPENSION_DATES_INVALID')) return 'Enter a valid suspension start and end date.';
   if (message.includes('RESPONSE_EMPTY')) return 'The response cannot be empty.';
-  return 'Something went wrong. Please try again.';
+  return unexpected(message, 'staff/[staffId]/discipline-actions');
 }
 
 const blank = (v: FormDataEntryValue | null) => (typeof v === 'string' && v.trim() !== '' ? v : undefined);
@@ -29,7 +31,7 @@ export async function issueDisciplinaryAction(_prev: DisciplineState, formData: 
     suspendFrom: blank(formData.get('suspendFrom')),
     suspendTo: blank(formData.get('suspendTo')),
   });
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('issue_disciplinary_action', {
     p_staff_id: p.data.staffId,
@@ -56,7 +58,7 @@ export async function supersedeDisciplinaryRecord(_prev: DisciplineState, formDa
     suspendFrom: blank(formData.get('suspendFrom')),
     suspendTo: blank(formData.get('suspendTo')),
   });
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   if (!p.data.description && !p.data.staffResponse && !p.data.outcome && !p.data.suspendFrom) return { error: 'Enter a correction, a response or an outcome.' };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('supersede_disciplinary_record', {
@@ -76,7 +78,7 @@ export async function supersedeDisciplinaryRecord(_prev: DisciplineState, formDa
 
 export async function reinstateStaff(_prev: DisciplineState, formData: FormData): Promise<DisciplineState> {
   const p = reinstateSchema.safeParse({ recordId: formData.get('recordId'), note: blank(formData.get('note')) });
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('reinstate_suspended_staff', { p_suspension_disciplinary_id: p.data.recordId, p_note: p.data.note ?? '' });
   if (error) return { error: mapError(error.message) };

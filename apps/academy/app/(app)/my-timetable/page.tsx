@@ -1,8 +1,10 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { dayName, weekDays } from '@/lib/school-days';
 import { todayPk } from '@/lib/dates';
 import { cn } from '@/lib/utils';
+
+export const metadata = { title: 'My Timetable' };
 
 function mondayOf(dateStr: string): string {
   const d = new Date(`${dateStr}T00:00:00Z`);
@@ -90,12 +92,12 @@ export default async function MyTimetablePage({ searchParams }: { searchParams: 
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b bg-muted/50">
-                <th className="p-2 text-left font-medium">Period</th>
+                <th scope="col" className="p-2 text-start font-medium">Period</th>
                 {days.map((w) => (
-                  <th key={w} className={cn('p-2 text-left font-medium', w === todayWeekday && 'bg-primary/10 text-primary')} data-today={w === todayWeekday || undefined}>
+                  <th scope="col" key={w} className={cn('p-2 text-start font-medium', w === todayWeekday && 'bg-primary/10 text-primary')} data-today={w === todayWeekday || undefined}>
                     {dayName(w)}
-                    {w === todayWeekday && <span className="ml-1 text-xs font-normal">(today)</span>}
-                    {holidayOn(w) && <span className="block text-xs font-normal text-amber-700">Holiday: {holidayOn(w)}</span>}
+                    {w === todayWeekday && <span className="ms-1 text-xs font-normal">(today)</span>}
+                    {holidayOn(w) && <span className="block text-xs font-normal text-warning">Holiday: {holidayOn(w)}</span>}
                   </th>
                 ))}
               </tr>
@@ -113,10 +115,10 @@ export default async function MyTimetablePage({ searchParams }: { searchParams: 
                           cells.map((cell) => (
                           <div
                             key={`${cell.campus_code}-${cell.section_name}-${cell.subject_code}-${cell.is_substitution}`}
-                            className={cn('space-y-0.5', cell.is_substitution && 'rounded border border-amber-400 bg-amber-50 p-1')}
+                            className={cn('space-y-0.5', cell.is_substitution && 'rounded border border-warning bg-warning-muted p-1')}
                             data-testid={cell.is_substitution ? `substitution-${cell.occurs_on}-${cell.period_no}` : undefined}
                           >
-                            {cell.is_substitution && <p className="text-xs font-medium text-amber-900">Cover for {cell.absent_teacher_name}</p>}
+                            {cell.is_substitution && <p className="text-xs font-medium text-foreground">Cover for {cell.absent_teacher_name}</p>}
                             {cell.start_time || cell.end_time ? (
                               <p className="text-xs text-muted-foreground">
                                 {fmtTime(cell.start_time)}–{fmtTime(cell.end_time)}
@@ -126,7 +128,7 @@ export default async function MyTimetablePage({ searchParams }: { searchParams: 
                               // template (Ramadan) that has no period this
                               // high. The slot is still published — it just
                               // isn't held today.
-                              <p className="text-xs font-medium text-amber-700" data-testid={`my-timetable-not-held-${w}-${periodNo}`}>
+                              <p className="text-xs font-medium text-warning" data-testid={`my-timetable-not-held-${w}-${periodNo}`}>
                                 Not held today
                               </p>
                             )}

@@ -1,8 +1,13 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AutoAssignPanel, DeleteHouseButton, HouseForm, MoveForm, PointsForm } from './house-forms';
 import { pickActiveCampus, pickSessionForCampus } from '@/lib/campus-context';
 import { DatePicker } from '@/components/ui/date-picker';
+import { AutoSubmit } from '@/components/ui/auto-submit';
+import { frameCampuses } from '@/lib/frame';
+
+export const metadata = { title: 'Houses' };
 
 type SearchParams = { from?: string; to?: string };
 const isoDate = /^\d{4}-\d{2}-\d{2}$/;
@@ -13,7 +18,7 @@ export default async function HousesPage({ searchParams }: { searchParams: Promi
   const from = isoDate.test(sp.from ?? '') ? (sp.from as string) : `${today.slice(0, 4)}-01-01`;
   const to = isoDate.test(sp.to ?? '') ? (sp.to as string) : today;
   const supabase = await supabaseServer();
-  const { data: campuses } = await supabase.from('campus').select('id').eq('status', 'active').order('code');
+  const { data: campuses } = await frameCampuses();
   const campusId = (await pickActiveCampus(campuses))?.id;
   const { data: sessions } = await supabase.from('academic_session').select('id, is_current, campus_id').order('starts_on', { ascending: false });
   const sessionId = pickSessionForCampus(sessions, campusId)?.id;
@@ -63,43 +68,44 @@ export default async function HousesPage({ searchParams }: { searchParams: Promi
             <button type="submit" className="h-9 rounded-md border px-3">
               Show
             </button>
+            <AutoSubmit />
           </form>
-          <table className="w-full text-left" data-testid="house-table">
-            <thead>
-              <tr className="border-b text-muted-foreground">
-                <th className="py-1">House</th>
-                <th>Members</th>
-                <th>Points</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
+          <Table data-testid="house-table">
+            <TableHeader>
+              <TableRow>
+                <TableHead>House</TableHead>
+                <TableHead>Members</TableHead>
+                <TableHead>Points</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {(houses ?? []).length === 0 && (
-                <tr>
-                  <td colSpan={4} className="py-2 text-muted-foreground">
+                <TableRow>
+                  <TableCell colSpan={4} className="py-2 text-muted-foreground">
                     No houses yet.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               )}
               {(houses ?? []).map((h) => {
                 const s = rows.find((r) => r.house_id === h.id);
                 return (
-                  <tr key={h.id} className="border-b" data-testid="house-row">
-                    <td className="py-2">
-                      <span className="mr-2 inline-block h-3 w-3 rounded-full align-middle" style={{ backgroundColor: h.colour_hex }} />
+                  <TableRow key={h.id} data-testid="house-row">
+                    <TableCell>
+                      <span className="me-2 inline-block h-3 w-3 rounded-full align-middle" style={{ backgroundColor: h.colour_hex }} />
                       {h.name}
-                      {h.motto && <span className="ml-2 text-xs text-muted-foreground">{h.motto}</span>}
-                    </td>
-                    <td data-testid="house-members">{s?.members ?? 0}</td>
-                    <td data-testid="house-points">{s?.points ?? 0}</td>
-                    <td className="text-right">
+                      {h.motto && <span className="ms-2 text-xs text-muted-foreground">{h.motto}</span>}
+                    </TableCell>
+                    <TableCell data-testid="house-members">{s?.members ?? 0}</TableCell>
+                    <TableCell data-testid="house-points">{s?.points ?? 0}</TableCell>
+                    <TableCell className="text-end">
                       <DeleteHouseButton houseId={h.id} />
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
 

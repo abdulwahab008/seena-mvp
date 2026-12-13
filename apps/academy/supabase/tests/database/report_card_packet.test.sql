@@ -110,6 +110,14 @@ select isnt((select assembled_at from public.report_card_packet where enrolment_
 -- Read live, never carried: the fee module changes the amount, re-assembly follows.
 reset role;
 update public.fee_challan set net_paisa = 700000, concession_paisa = 300000 where challan_no = 'CH-PKT-0001';
+reset role;
+-- Audit ACAD-04: families see a term's results only once the school has released them, so the
+-- fixture releases every section of every term before anyone signs in as a parent or student.
+insert into public.exam_result_release (tenant_id, campus_id, exam_term_id, section_id)
+select t.tenant_id, t.campus_id, t.id, cs.id
+  from public.exam_term t
+  join public.class_section cs on cs.campus_id = t.campus_id and cs.session_id = t.session_id
+on conflict do nothing;
 set local role authenticated;
 select set_config('request.jwt.claims', json_build_object('tenant_id', :'tenant_id', 'app_role', 'accountant', 'campus_ids', json_build_array(:'campus_id'), 'sub', :'acc_uid')::text, true);
 select public.begin_report_card_packet(:'e_a'::uuid, :'term'::uuid) as pkt_a2 \gset

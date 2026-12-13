@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { lessonPlanSchema, type LessonPlanInput } from '@/lib/validation';
+import { lessonPlanSchema, type LessonPlanInput } from '@/lib/validation/teaching';
 import { createPlan, setPlanStatus, updatePlan } from './actions';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -15,7 +15,6 @@ export type TopicGroup = { unitId: string; unitTitle: string; topics: { id: stri
 export type ExistingPlan = { id: string; objectives: string | null; resources: string | null; topicIds: string[] };
 
 export function PlanForm({ sectionId, subjectId, weekStart, groups, plan }: { sectionId: string; subjectId: string; weekStart: string; groups: TopicGroup[]; plan?: ExistingPlan }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const form = useForm<LessonPlanInput>({ resolver: zodResolver(lessonPlanSchema), defaultValues: { sectionId, subjectId, weekStart, objectives: plan?.objectives ?? '', resources: plan?.resources ?? '', topicIds: plan?.topicIds ?? [] } });
@@ -25,7 +24,6 @@ export function PlanForm({ sectionId, subjectId, weekStart, groups, plan }: { se
       setError(r.error);
       if (!r.error) {
         toast.success('Lesson plan saved.');
-        router.refresh();
       }
     }),
   );
@@ -47,7 +45,7 @@ export function PlanForm({ sectionId, subjectId, weekStart, groups, plan }: { se
           <div key={g.unitId} className="space-y-1">
             <p className="text-sm text-muted-foreground">{g.unitTitle}</p>
             {g.topics.map((t) => (
-              <label key={t.id} className="flex items-center gap-2 pl-3 text-sm">
+              <label key={t.id} className="flex items-center gap-2 ps-3 text-sm">
                 <input type="checkbox" value={t.id} {...form.register('topicIds')} />
                 {t.title}
               </label>

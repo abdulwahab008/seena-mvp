@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -135,7 +136,7 @@ async function seed() {
 
 async function signIn(page: import('@playwright/test').Page, email: string) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -151,8 +152,8 @@ async function generate(page: import('@playwright/test').Page, layout: 'section'
   await page.getByTestId('timetable-export-run-button').click();
 
   const link = page.getByTestId('timetable-export-download-link');
-  await expect(link).toBeVisible({ timeout: 60_000 });
-  await expect.poll(() => link.getAttribute('href'), { timeout: 60_000 }).not.toBe(previousHref);
+  await expect(link).toBeVisible({ timeout: 30_000 });
+  await expect.poll(() => link.getAttribute('href'), { timeout: 30_000 }).not.toBe(previousHref);
 
   const href = await link.getAttribute('href');
   expect(href).toMatch(/^https?:\/\//);
@@ -166,7 +167,7 @@ test('a principal exports section, teacher and master-grid timetables as real PD
   await signIn(page, ownerEmail);
 
   await page.goto('/academic-setup/timetable-export');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByRole('heading', { name: 'Timetable print & export' })).toBeVisible();
 
   // ── AC1: one page per section, A4 portrait, stored and downloadable ──
@@ -204,7 +205,7 @@ test('AC6: a teacher can only export their own single-page sheet', async ({ page
   await signIn(page, ayeshaEmail);
 
   await page.goto('/academic-setup/timetable-export');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   // The section and master layouts are not even offered — and
   // request_timetable_export() refuses them regardless of what the form
@@ -217,7 +218,7 @@ test('AC6: a teacher can only export their own single-page sheet', async ({ page
 
   await page.getByTestId('timetable-export-run-button').click();
   const result = page.getByTestId('timetable-export-latest-result');
-  await expect(result).toBeVisible({ timeout: 60_000 });
+  await expect(result).toBeVisible({ timeout: 30_000 });
   await expect(result).toContainText('1 page');
 
   const href = await page.getByTestId('timetable-export-download-link').getAttribute('href');

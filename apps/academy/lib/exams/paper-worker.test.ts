@@ -1,9 +1,12 @@
-import { describe, expect, it, vi } from 'vitest';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   AiPaperWorker,
   DevStubPaperWorker,
   HttpPaperWorker,
+  PAPER_CALLBACK_PATH,
   UnconfiguredPaperWorker,
   dispatchDueJobs,
   resolvePaperWorker,
@@ -67,14 +70,38 @@ describe('resolvePaperWorker', () => {
   });
 });
 
+describe('where the worker sends a finished paper', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('is an address a caller with no session can reach, and a route answers there', () => {
+    // The worker has no session. Only the prefixes listed in middleware.ts get past the sign-in gate;
+    // at any other address the gate answers 401 before the route can check the signature.
+    const gate = readFileSync(join(__dirname, '../../middleware.ts'), 'utf8');
+    const list = /const PUBLIC_PREFIXES = \[([\s\S]*?)\];/.exec(gate)?.[1] ?? '';
+    const open = [...list.matchAll(/'([^']+)'/g)].map((m) => m[1] as string);
+    expect(open.length).toBeGreaterThan(0);
+    expect(open.some((prefix) => PAPER_CALLBACK_PATH.startsWith(prefix))).toBe(true);
+    expect(existsSync(join(__dirname, '../../app', PAPER_CALLBACK_PATH, 'route.ts'))).toBe(true);
+  });
+
+  it('is the address the configured worker is given', async () => {
+    const fetchImpl = vi.fn(async () => new Response('{}', { status: 202 }));
+    vi.stubGlobal('fetch', fetchImpl);
+    const worker = resolvePaperWorker(async () => undefined, { EXAM_WORKER_URL: 'https://w/gen', EXAM_WORKER_TOKEN: 't', NEXT_PUBLIC_SITE_URL: 'https://school.example', NODE_ENV: 'production' } as NodeJS.ProcessEnv);
+    await worker.submit(job);
+    const [, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(init.body as string).callback_url).toBe('https://school.example/api/webhooks/exam-paper');
+  });
+});
+
 describe('HttpPaperWorker', () => {
   it('posts the job with the bearer token and the callback url', async () => {
     const fetchImpl = vi.fn(async () => new Response('{}', { status: 202 }));
-    await new HttpPaperWorker('https://worker/gen', 'tok', 'https://app/api/exam-paper/callback', fetchImpl as unknown as typeof fetch).submit(job);
+    await new HttpPaperWorker('https://worker/gen', 'tok', 'https://app/api/webhooks/exam-paper', fetchImpl as unknown as typeof fetch).submit(job);
     const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('https://worker/gen');
     expect((init.headers as Record<string, string>).authorization).toBe('Bearer tok');
-    expect(JSON.parse(init.body as string)).toMatchObject({ job: { jobId: 'job-1' }, callback_url: 'https://app/api/exam-paper/callback' });
+    expect(JSON.parse(init.body as string)).toMatchObject({ job: { jobId: 'job-1' }, callback_url: 'https://app/api/webhooks/exam-paper' });
   });
 
   it('throws when the worker refuses, so the attempt is recorded as failed', async () => {

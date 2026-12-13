@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-R06: a PKR 250,000 requisition goes Principal then Director, becomes a PO, and a short delivery of 92 of 100 chairs leaves it partially fulfilled.
 
 test('requisition approval chain, purchase order and a short goods receipt', async ({ page, browser, baseURL }) => {
-  test.setTimeout(180000);
   const { db, owner$, email, tenant, campusId } = await seedFeesTenant(0, 'purchase-e2e');
 
   const mk = async (suffix: string, role: string) => {
@@ -26,7 +26,7 @@ test('requisition approval chain, purchase order and a short goods receipt', asy
 
   const signIn = async (p: import('@playwright/test').Page, mail: string) => {
     await p.goto('/login');
-    await p.waitForLoadState('networkidle');
+    await pageReady(p);
     await p.getByLabel('Email').fill(mail);
     await p.getByLabel('Password').fill(SEED_PASSWORD);
     await p.getByRole('button', { name: 'Sign in' }).click();

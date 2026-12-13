@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Modal } from '@/components/ui/modal';
 import { todayPk } from '@/lib/dates';
-import { addFeeCommitment, setFeeCommitmentStatus, writeOffBadDebt } from './actions';
+import { addFeeCommitment, decideBadDebtWriteOff, setFeeCommitmentStatus, writeOffBadDebt } from './actions';
 import { DatePicker } from '@/components/ui/date-picker';
 
 const promiseSchema = z.object({
@@ -128,7 +128,7 @@ export function WriteOffButton({
     startTransition(async () => {
       const r = await writeOffBadDebt({ enrolmentId, ...v });
       if (r.error) return void toast.error(r.error);
-      toast.success('Written off as bad debt.');
+      toast.success(r.waiting ? 'Sent to the owner for approval. Nothing is written off until then.' : 'Written off as bad debt.');
       setOpen(false);
     }),
   );
@@ -141,7 +141,7 @@ export function WriteOffButton({
         open={open}
         onClose={() => setOpen(false)}
         title="Write off as bad debt"
-        description={`${studentName}. This reduces what the student owes and cannot be undone here.`}
+        description={`${studentName}. This reduces what the student owes and cannot be undone here. A principal's write-off goes to the owner for approval first.`}
         size="sm"
       >
         <form onSubmit={onSubmit} className="space-y-3" noValidate>
@@ -180,6 +180,51 @@ export function WriteOffButton({
         </form>
       </Modal>
     </>
+  );
+}
+
+/** The owner's two buttons on a write-off a principal asked for. */
+export function WriteOffDecisionButtons({ id }: { id: string }) {
+  const [pending, startTransition] = useTransition();
+  const [rejecting, setRejecting] = useState(false);
+  const [note, setNote] = useState('');
+  const decide = (approve: boolean) =>
+    startTransition(async () => {
+      const r = await decideBadDebtWriteOff({ id, approve, note: approve ? undefined : note });
+      if (r.error) return void toast.error(r.error);
+      toast.success(approve ? 'Approved. The amount is written off.' : 'Rejected. Nothing was written off.');
+      setRejecting(false);
+    });
+  if (rejecting) {
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <Input
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          placeholder="Why not?"
+          maxLength={300}
+          className="h-8 w-48"
+          aria-label="Reason for rejecting"
+          data-testid={`write-off-reject-note-${id}`}
+        />
+        <Button size="sm" variant="destructive" disabled={pending || note.trim().length < 5} onClick={() => decide(false)} data-testid={`write-off-reject-confirm-${id}`}>
+          Reject
+        </Button>
+        <Button size="sm" variant="outline" disabled={pending} onClick={() => setRejecting(false)}>
+          Cancel
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <div className="flex gap-2">
+      <Button size="sm" disabled={pending} onClick={() => decide(true)} data-testid={`write-off-approve-${id}`}>
+        Approve
+      </Button>
+      <Button size="sm" variant="outline" disabled={pending} onClick={() => setRejecting(true)} data-testid={`write-off-reject-${id}`}>
+        Reject
+      </Button>
+    </div>
   );
 }
 

@@ -1,11 +1,16 @@
 import { notFound } from 'next/navigation';
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { TicketThreadClient } from './ticket-thread-client';
 import { ArrowLeft, Clock, AlertCircle, User, ShieldCheck } from 'lucide-react';
 import { formatDateTimePk } from '@/lib/dates';
+import { getLang } from '@/lib/i18n/server';
+import { t, tCode } from '@/lib/i18n/messages';
+import { portalTitle } from '@/lib/portal/page-title';
+
+export const generateMetadata = portalTitle('tickets.title');
 
 export default async function PortalTicketDetailPage({
   params,
@@ -13,6 +18,7 @@ export default async function PortalTicketDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  const lang = await getLang();
   const supabase = await supabaseServer();
 
   // Query ticket
@@ -60,8 +66,8 @@ export default async function PortalTicketDetailPage({
           href="/portal/tickets"
           className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
         >
-          <ArrowLeft className="h-4 w-4" />
-          Back to Tickets
+          <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
+          {t(lang, 'tickets.back')}
         </Link>
       </div>
 
@@ -73,7 +79,7 @@ export default async function PortalTicketDetailPage({
                 {ticket.ticket_no}
               </span>
               <Badge variant="outline" className="capitalize">
-                {ticket.category}
+                {tCode(lang, 'tickets.category', ticket.category)}
               </Badge>
               <Badge
                 variant={
@@ -85,26 +91,26 @@ export default async function PortalTicketDetailPage({
                 }
                 className="capitalize"
               >
-                {ticket.status.replace('_', ' ')}
+                {tCode(lang, 'tickets.status', ticket.status)}
               </Badge>
               {isBreached && (
                 <Badge variant="destructive" className="gap-1">
                   <AlertCircle className="h-3.5 w-3.5" />
-                  SLA Overdue
+                  {t(lang, 'tickets.slaOverdue')}
                 </Badge>
               )}
             </div>
 
             <div className="text-xs text-muted-foreground flex items-center gap-1">
               <Clock className="h-3.5 w-3.5" />
-              SLA Due: {formatDateTimePk(ticket.sla_due_at)}
+              {t(lang, 'tickets.slaDue', { date: formatDateTimePk(ticket.sla_due_at) })}
             </div>
           </div>
 
           <CardTitle className="text-xl">{ticket.subject}</CardTitle>
           {ticket.student && (
             <CardDescription>
-              Regarding: {(ticket.student as any).name_en} ({(ticket.student as any).gr_number})
+              {t(lang, 'tickets.regarding', { name: ticket.student.name_en, gr: String(ticket.student.gr_number) })}
             </CardDescription>
           )}
         </CardHeader>
@@ -122,11 +128,11 @@ export default async function PortalTicketDetailPage({
                   <div className="flex items-center justify-between text-xs text-muted-foreground">
                     <span className="flex items-center gap-1.5 font-medium text-foreground">
                       <User className="h-3.5 w-3.5" />
-                      {isInitial ? 'Original Query' : 'Reply'}
+                      {isInitial ? t(lang, 'tickets.original') : t(lang, 'tickets.reply')}
                     </span>
                     <span>{formatDateTimePk(m.created_at)}</span>
                   </div>
-                  <p className="text-sm whitespace-pre-wrap leading-relaxed text-foreground/90">
+                  <p dir="auto" className="text-sm whitespace-pre-wrap leading-relaxed text-foreground/90">
                     {m.body}
                   </p>
                 </div>
@@ -139,6 +145,7 @@ export default async function PortalTicketDetailPage({
             ticketId={ticket.id}
             status={ticket.status}
             resolvedAt={ticket.resolved_at}
+            lang={lang}
           />
         </CardContent>
       </Card>

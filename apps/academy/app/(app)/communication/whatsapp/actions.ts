@@ -2,6 +2,8 @@
 
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
+import { testToolsMessage, testToolsRefusal } from '@/lib/test-tools';
+import { DEFAULT_SENDER_MASK } from '@/lib/brand';
 
 export type WaTemplateStatus = 'APPROVED' | 'PENDING' | 'REJECTED' | 'PAUSED';
 export type WaTemplateCategory = 'UTILITY' | 'MARKETING' | 'AUTHENTICATION' | 'SERVICE';
@@ -76,8 +78,7 @@ export type WhatsAppComplianceData = {
  */
 async function resolveTenantAndCampus() {
   const supabase = await supabaseServer();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const client = supabase as any;
+  const client = supabase;
 
   const { data: userData } = await client.auth.getUser();
   const userId = userData?.user?.id;
@@ -155,12 +156,13 @@ export async function getWhatsAppComplianceData(): Promise<WhatsAppComplianceDat
     .order('created_at', { ascending: false });
 
   // 4. Fetch Recent Inbound Messages
+  // The desk says it lists the latest five (<LatestOnly>).
   const { data: recentInbound } = await client
     .from('wa_inbound_message')
     .select('*')
     .eq('tenant_id', tenantId)
     .order('received_at', { ascending: false })
-    .limit(20);
+    .limit(5); // the desk lists the latest five and says so
 
   const now = new Date();
   const rawWindows = (sessionWindows || []) as WaSessionWindowRow[];
@@ -199,6 +201,8 @@ export async function simulateInboundMessage(input: {
   phone: string;
   body?: string;
 }): Promise<{ success: boolean; inboundId?: string; error?: string }> {
+  const refused = testToolsRefusal();
+  if (refused) return refused;
   try {
     const { client, tenantId } = await resolveTenantAndCampus();
     if (!tenantId) {
@@ -220,7 +224,7 @@ export async function simulateInboundMessage(input: {
     });
 
     if (error) {
-      return { success: false, error: error.message };
+      return { success: false, error: testToolsMessage(error.message) };
     }
 
     revalidatePath('/communication/whatsapp');
@@ -287,6 +291,8 @@ export async function syncMetaTemplateStatus(input: {
   newStatus: WaTemplateStatus;
   rejectionReason?: string;
 }): Promise<{ success: boolean; error?: string }> {
+  const refused = testToolsRefusal();
+  if (refused) return refused;
   try {
     const { client } = await resolveTenantAndCampus();
 
@@ -297,7 +303,7 @@ export async function syncMetaTemplateStatus(input: {
     });
 
     if (error) {
-      return { success: false, error: error.message };
+      return { success: false, error: testToolsMessage(error.message) };
     }
 
     revalidatePath('/communication/whatsapp');
@@ -336,6 +342,8 @@ export async function testWhatsAppDispatch(input: {
   }>;
   error?: string;
 }> {
+  const refused = testToolsRefusal();
+  if (refused) return refused;
   try {
     const { client, tenantId, campusId } = await resolveTenantAndCampus();
     if (!tenantId || !campusId) {
@@ -356,7 +364,7 @@ export async function testWhatsAppDispatch(input: {
         channel: 'whatsapp',
         recipient_phone: cleanPhone,
         recipient_type: 'guardian',
-        sender_id: 'SEENA_WA',
+        sender_id: `${DEFAULT_SENDER_MASK}_WA`,
         body: input.body || 'Simulated dispatch test message',
         is_freeform: input.isFreeform,
         wa_template_id: !input.isFreeform && input.templateId ? input.templateId : null,
@@ -390,7 +398,7 @@ export async function testWhatsAppDispatch(input: {
     return {
       success: true,
       messageId: msg.id,
-      validationResult: valResult,
+      validationResult: valResult as unknown as { valid: boolean; error?: string; mode?: string; template?: string; escalated_to_attempt?: string } | undefined,
       attempts: attempts || [],
     };
   } catch (err: unknown) {

@@ -1,11 +1,15 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ActionButton, SpecForm } from '@/components/spec-form';
-import { loose, pickCampus, todayPk } from '@/lib/transport/rpc';
+import { pickCampus, todayPk } from '@/lib/transport/rpc';
 import { decideAway, recordAway } from './actions';
 import { MenuEditor, type MenuSlot } from './menu-editor';
 import { DatePicker } from '@/components/ui/date-picker';
+import { AutoSubmit } from '@/components/ui/auto-submit';
+
+export const metadata = { title: 'Mess menu and mess-off' };
 
 export const dynamic = 'force-dynamic';
 
@@ -23,7 +27,7 @@ function mondayOf(iso: string): string {
 
 export default async function MessPage({ searchParams }: { searchParams: Promise<{ week?: string; campus_id?: string }> }) {
   const sp = await searchParams;
-  const supabase = loose(await supabaseServer());
+  const supabase = await supabaseServer();
   const campus = await pickCampus(supabase, sp.campus_id);
   if (!campus) return <p className="text-sm text-muted-foreground">No campus is assigned to you.</p>;
   const week = mondayOf(/^\d{4}-\d{2}-\d{2}$/.test(sp.week ?? '') ? (sp.week as string) : todayPk());
@@ -64,6 +68,7 @@ export default async function MessPage({ searchParams }: { searchParams: Promise
               Show
             </button>
             {publishedAt ? <Badge variant="success">published {new Date(publishedAt).toLocaleString('en-GB', { timeZone: 'Asia/Karachi' })}</Badge> : <Badge variant="outline">draft</Badge>}
+            <AutoSubmit />
           </form>
           <MenuEditor key={week + String(!!publishedAt)} campusId={campus.id} weekStart={week} initial={slots} published={!!publishedAt} />
         </CardContent>
@@ -74,53 +79,53 @@ export default async function MessPage({ searchParams }: { searchParams: Promise
           <CardTitle className="text-base">Mess-off requests and away periods</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4 text-sm">
-          <table className="w-full" data-testid="mess-off-list">
-            <thead>
-              <tr className="text-left text-muted-foreground">
-                <th className="py-1">Student</th>
-                <th>From</th>
-                <th>To</th>
-                <th>Status</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
+          <Table data-testid="mess-off-list">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Student</TableHead>
+                <TableHead>From</TableHead>
+                <TableHead>To</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {rows.map((o) => (
-                <tr key={o.id} className="border-t" data-testid="mess-off-row">
-                  <td className="py-1">
+                <TableRow key={o.id} data-testid="mess-off-row">
+                  <TableCell>
                     {one(o.student)?.name_en} <span className="text-muted-foreground">({one(o.student)?.gr_number})</span>
-                  </td>
-                  <td>{o.starts_on}</td>
-                  <td>{o.ends_on}</td>
-                  <td>
+                  </TableCell>
+                  <TableCell>{o.starts_on}</TableCell>
+                  <TableCell>{o.ends_on}</TableCell>
+                  <TableCell>
                     <Badge variant={o.status === 'approved' ? 'success' : o.status === 'pending' ? 'warning' : 'outline'}>{o.status}</Badge>
-                  </td>
-                  <td className="space-x-1">
+                  </TableCell>
+                  <TableCell className="space-x-1">
                     {o.status === 'pending' && (
                       <>
                         <ActionButton label="Approve" testId={`approve-${one(o.student)?.gr_number}`} action={decideAway} args={[o.id, true]} />
                         <ActionButton label="Reject" variant="ghost" action={decideAway} args={[o.id, false]} />
                       </>
                     )}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
               {rows.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="py-2 text-muted-foreground">
+                <TableRow>
+                  <TableCell colSpan={5} className="py-2 text-muted-foreground">
                     No current or upcoming mess-off.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
           <SpecForm
             testId="away-form"
             submitLabel="Record away period"
             action={recordAway}
             columns={4}
             fields={[
-              { name: 'grNumber', label: 'Student GR number', required: true },
+              { name: 'grNumber', label: 'Student GR number', type: 'student' as const, required: true },
               { name: 'from', label: 'First day away', type: 'date', required: true },
               { name: 'to', label: 'Last day away', type: 'date', required: true },
               { name: 'reason', label: 'Reason' },

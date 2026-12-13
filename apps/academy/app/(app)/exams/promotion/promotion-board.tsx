@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { evaluatePromotion, overridePromotion, readPromotionSheet, savePromotionRule } from './actions';
@@ -13,6 +14,7 @@ import {
 import type { MarkClassOption } from '@/lib/exams/mark-query';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { Field, FieldErrorsScope, useFieldErrors } from '@/components/ui/field-errors';
 
 type Props = { sessionId: string; campusId: string; classes: MarkClassOption[] };
 
@@ -27,6 +29,9 @@ export function PromotionBoard({ sessionId, campusId, classes }: Props) {
   const [overriding, setOverriding] = useState<PromotionRow | null>(null);
   const [target, setTarget] = useState<(typeof OVERRIDE_TARGETS)[number]>('promoted_on_trial');
   const [reason, setReason] = useState('');
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay in the toast.
+  const ruleFields = useFieldErrors();
+  const overrideFields = useFieldErrors();
 
   const load = async (id: string) => {
     if (!id) {
@@ -42,6 +47,7 @@ export function PromotionBoard({ sessionId, campusId, classes }: Props) {
       return;
     }
     setSheet(r.sheet);
+    ruleFields.reset();
     setRule({
       min: String(r.sheet.rule.min_aggregate_pct),
       comp: String(r.sheet.rule.max_failed_for_compartment),
@@ -68,7 +74,11 @@ export function PromotionBoard({ sessionId, campusId, classes }: Props) {
       maxFailedForPromotion: Number(rule.promo),
     });
     setBusy(false);
-    if (r.error) return void toast.error(r.error);
+    if (r.error) {
+      const rest = ruleFields.take(r);
+      if (rest) toast.error(rest);
+      return;
+    }
     toast.success(r.message ?? 'Saved.');
     await load(classId);
   };
@@ -78,8 +88,13 @@ export function PromotionBoard({ sessionId, campusId, classes }: Props) {
     setBusy(true);
     const r = await overridePromotion({ decisionId: overriding.decision_id, decision: target, reason });
     setBusy(false);
-    if (r.error) return void toast.error(r.error);
+    if (r.error) {
+      const rest = overrideFields.take(r);
+      if (rest) toast.error(rest);
+      return;
+    }
     toast.success(r.message ?? 'Done.');
+    overrideFields.reset();
     setOverriding(null);
     setReason('');
     await load(classId);
@@ -125,41 +140,52 @@ export function PromotionBoard({ sessionId, campusId, classes }: Props) {
                 ({sheet.rule.source === 'default' ? 'built-in default' : `${sheet.rule.source} rule`})
               </span>
             </p>
-            <div className="flex flex-wrap items-end gap-3 text-sm">
-              <label className="space-y-1">
-                <span className="block text-muted-foreground">Minimum aggregate %</span>
-                <input
-                  className="h-9 w-24 rounded-md border bg-background px-2"
-                  inputMode="decimal"
-                  value={rule.min}
-                  data-testid="rule-min"
-                  onChange={(e) => setRule({ ...rule, min: e.target.value })}
-                />
-              </label>
-              <label className="space-y-1">
-                <span className="block text-muted-foreground">Compartment up to N failed</span>
-                <input
-                  className="h-9 w-24 rounded-md border bg-background px-2"
-                  inputMode="numeric"
-                  value={rule.comp}
-                  data-testid="rule-comp"
-                  onChange={(e) => setRule({ ...rule, comp: e.target.value })}
-                />
-              </label>
-              <label className="space-y-1">
-                <span className="block text-muted-foreground">Promote up to N failed</span>
-                <input
-                  className="h-9 w-24 rounded-md border bg-background px-2"
-                  inputMode="numeric"
-                  value={rule.promo}
-                  data-testid="rule-promo"
-                  onChange={(e) => setRule({ ...rule, promo: e.target.value })}
-                />
-              </label>
-              <Button variant="outline" disabled={busy} data-testid="save-rule" onClick={() => void onSaveRule()}>
-                Save rule for this class
-              </Button>
-            </div>
+            <FieldErrorsScope fields={ruleFields}>
+              <div className="flex flex-wrap items-end gap-3 text-sm">
+                <label className="space-y-1">
+                  <span className="block text-muted-foreground">Minimum aggregate %</span>
+                  <Field>
+                    <input
+                      name="minAggregatePct"
+                      className="h-9 w-24 rounded-md border bg-background px-2"
+                      inputMode="decimal"
+                      value={rule.min}
+                      data-testid="rule-min"
+                      onChange={(e) => setRule({ ...rule, min: e.target.value })}
+                    />
+                  </Field>
+                </label>
+                <label className="space-y-1">
+                  <span className="block text-muted-foreground">Compartment up to N failed</span>
+                  <Field>
+                    <input
+                      name="maxFailedForCompartment"
+                      className="h-9 w-24 rounded-md border bg-background px-2"
+                      inputMode="numeric"
+                      value={rule.comp}
+                      data-testid="rule-comp"
+                      onChange={(e) => setRule({ ...rule, comp: e.target.value })}
+                    />
+                  </Field>
+                </label>
+                <label className="space-y-1">
+                  <span className="block text-muted-foreground">Promote up to N failed</span>
+                  <Field>
+                    <input
+                      name="maxFailedForPromotion"
+                      className="h-9 w-24 rounded-md border bg-background px-2"
+                      inputMode="numeric"
+                      value={rule.promo}
+                      data-testid="rule-promo"
+                      onChange={(e) => setRule({ ...rule, promo: e.target.value })}
+                    />
+                  </Field>
+                </label>
+                <Button variant="outline" disabled={busy} data-testid="save-rule" onClick={() => void onSaveRule()}>
+                  Save rule for this class
+                </Button>
+              </div>
+            </FieldErrorsScope>
             <p className="text-xs text-muted-foreground">
               More than {rule.comp} failed subjects is Detained; {Number(rule.promo) + 1} to {rule.comp} is a Compartment;
               up to {rule.promo} failed with an aggregate of at least {rule.min}% is Promoted.
@@ -181,34 +207,34 @@ export function PromotionBoard({ sessionId, campusId, classes }: Props) {
               <p className="text-sm text-muted-foreground" data-testid="promotion-batch-count">
                 {batch.length} of {sheet.decisions.length} candidates are in the promotion batch.
               </p>
-              <table className="w-full text-sm" data-testid="promotion-table">
-                <thead className="text-left text-muted-foreground">
-                  <tr>
-                    <th className="py-1">Student</th>
-                    <th className="py-1">Aggregate</th>
-                    <th className="py-1">Decision</th>
-                    <th className="py-1">Detail</th>
-                    <th className="py-1" />
-                  </tr>
-                </thead>
-                <tbody>
+              <Table compact data-testid="promotion-table">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Student</TableHead>
+                    <TableHead>Aggregate</TableHead>
+                    <TableHead>Decision</TableHead>
+                    <TableHead>Detail</TableHead>
+                    <TableHead />
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {sheet.decisions.map((d) => (
-                    <tr key={d.decision_id} className="border-t align-top" data-testid={`promotion-${d.gr_number}`}>
-                      <td className="py-2">
+                    <TableRow key={d.decision_id} className="[&>td]:align-top" data-testid={`promotion-${d.gr_number}`}>
+                      <TableCell>
                         {d.roll_no !== null ? `${d.roll_no}. ` : ''}
                         {d.student_name}
                         <span className="block text-xs text-muted-foreground">{d.gr_number}</span>
-                      </td>
-                      <td className="py-2">{d.aggregate_pct === null ? '—' : `${Number(d.aggregate_pct).toFixed(2)}%`}</td>
-                      <td className="py-2 font-medium" data-testid={`promotion-decision-${d.gr_number}`}>
+                      </TableCell>
+                      <TableCell>{d.aggregate_pct === null ? '—' : `${Number(d.aggregate_pct).toFixed(2)}%`}</TableCell>
+                      <TableCell className="font-medium" data-testid={`promotion-decision-${d.gr_number}`}>
                         {DECISION_LABEL[d.decision]}
                         {d.overridden && (
                           <span className="block text-xs font-normal text-muted-foreground">
                             Overridden from {DECISION_LABEL[d.system_decision]} by {d.overridden_by_name ?? 'the Principal'}
                           </span>
                         )}
-                      </td>
-                      <td className="py-2 text-xs text-muted-foreground">
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground">
                         {d.decision === 'pending' && d.pending_reason
                           ? (PENDING_REASON_LABEL[d.pending_reason] ?? d.pending_reason)
                           : d.failed_subjects.length > 0
@@ -220,14 +246,15 @@ export function PromotionBoard({ sessionId, campusId, classes }: Props) {
                             Already enrolled in a higher class — review the enrolment.
                           </span>
                         )}
-                      </td>
-                      <td className="py-2 text-right">
+                      </TableCell>
+                      <TableCell className="text-end">
                         {sheet.can_override && d.decision !== 'pending' && (
                           <Button
                             size="sm"
                             variant="outline"
                             data-testid={`override-${d.gr_number}`}
                             onClick={() => {
+                              overrideFields.reset();
                               setOverriding(d);
                               setTarget(d.decision === 'detained' ? 'promoted_on_trial' : 'detained');
                             }}
@@ -235,11 +262,11 @@ export function PromotionBoard({ sessionId, campusId, classes }: Props) {
                             Override
                           </Button>
                         )}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </section>
           )}
 
@@ -248,38 +275,52 @@ export function PromotionBoard({ sessionId, campusId, classes }: Props) {
               <p className="font-medium">
                 Override {overriding.student_name}: currently {DECISION_LABEL[overriding.decision]}
               </p>
-              <div className="flex flex-wrap items-end gap-3 text-sm">
-                <label className="space-y-1">
-                  <span className="block text-muted-foreground">New decision</span>
-                  <select
-                    className="h-9 rounded-md border bg-background px-2"
-                    value={target}
-                    data-testid="override-target"
-                    onChange={(e) => setTarget(e.target.value as (typeof OVERRIDE_TARGETS)[number])}
+              <FieldErrorsScope fields={overrideFields}>
+                <div className="flex flex-wrap items-end gap-3 text-sm">
+                  <label className="space-y-1">
+                    <span className="block text-muted-foreground">New decision</span>
+                    <Field>
+                      <select
+                        name="decision"
+                        className="h-9 rounded-md border bg-background px-2"
+                        value={target}
+                        data-testid="override-target"
+                        onChange={(e) => setTarget(e.target.value as (typeof OVERRIDE_TARGETS)[number])}
+                      >
+                        {OVERRIDE_TARGETS.map((t) => (
+                          <option key={t} value={t}>
+                            {DECISION_LABEL[t]}
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                  </label>
+                  <label className="min-w-64 flex-1 space-y-1">
+                    <span className="block text-muted-foreground">Reason (kept on the record, not printed)</span>
+                    <Field>
+                      <input
+                        name="reason"
+                        className="h-9 w-full rounded-md border bg-background px-2"
+                        value={reason}
+                        data-testid="override-reason"
+                        onChange={(e) => setReason(e.target.value)}
+                      />
+                    </Field>
+                  </label>
+                  <Button disabled={busy} data-testid="override-save" onClick={() => void onOverride()}>
+                    Save override
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      overrideFields.reset();
+                      setOverriding(null);
+                    }}
                   >
-                    {OVERRIDE_TARGETS.map((t) => (
-                      <option key={t} value={t}>
-                        {DECISION_LABEL[t]}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="min-w-64 flex-1 space-y-1">
-                  <span className="block text-muted-foreground">Reason (kept on the record, not printed)</span>
-                  <input
-                    className="h-9 w-full rounded-md border bg-background px-2"
-                    value={reason}
-                    data-testid="override-reason"
-                    onChange={(e) => setReason(e.target.value)}
-                  />
-                </label>
-                <Button disabled={busy} data-testid="override-save" onClick={() => void onOverride()}>
-                  Save override
-                </Button>
-                <Button variant="ghost" onClick={() => setOverriding(null)}>
-                  Cancel
-                </Button>
-              </div>
+                    Cancel
+                  </Button>
+                </div>
+              </FieldErrorsScope>
             </section>
           )}
         </div>

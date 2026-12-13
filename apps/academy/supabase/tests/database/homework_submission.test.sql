@@ -42,7 +42,8 @@ insert into auth.users (id, phone, phone_confirmed_at, encrypted_password, aud, 
 insert into auth.users (id, email, aud, role, encrypted_password) values (:'stu1', 'kid@hwsub.test', 'authenticated', 'authenticated', 'x');
 update public.guardian set auth_user_id = :'par1' where id = :'g1'::uuid;
 update public.guardian set auth_user_id = :'par2' where id = :'g2'::uuid;
-insert into public.student_portal_account (tenant_id, campus_id, student_id, user_id) values (:'tenant_id', :'campus_id', :'s1', :'stu1');
+-- must_change_password false: a student still on the first password reads nothing (audit step 2.23)
+insert into public.student_portal_account (tenant_id, campus_id, student_id, user_id, must_change_password) values (:'tenant_id', :'campus_id', :'s1', :'stu1', false);
 insert into public.homework (tenant_id, campus_id, session_id, section_id, subject_id, teacher_id, title, due_date, status, published_at)
 values (:'tenant_id', :'campus_id', :'session_id', :'sec_a', :'subj', :'teach_uid', 'Notebook pages', current_date + 2, 'published', now()) returning id as hw \gset
 insert into public.homework (tenant_id, campus_id, session_id, section_id, subject_id, teacher_id, title, due_date, status)

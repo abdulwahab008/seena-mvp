@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-S10: month-of-session alignment, "no data" instead of -100%, absolute and percentage change.
 
 test('the owner compares two sessions by month-of-session and sees no-data months excluded', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, email, tenant, campusId } = await seedFeesTenant(0, 'yoy-e2e');
 
   const mk = async (name: string, starts: string, ends: string) => {
@@ -31,7 +31,7 @@ test('the owner compares two sessions by month-of-session and sees no-data month
   expect(error).toBeNull();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

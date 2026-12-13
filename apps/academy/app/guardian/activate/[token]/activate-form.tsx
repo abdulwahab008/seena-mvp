@@ -6,13 +6,17 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { requestActivationCode, requestManualReview, verifyActivationCode } from './actions';
-import { otpCodeSchema, type OtpCodeInput } from '@/lib/validation';
+import { otpCodeSchema, type OtpCodeInput } from '@/lib/validation/accounts';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { PORTAL_HOME } from '@/lib/portal/pages';
+import { useCaptcha } from '@/components/auth/captcha-check';
+import type { CaptchaSettings } from '@/lib/auth/captcha';
 
-export function ActivateForm({ token, phoneHint, isClaim }: { token: string; phoneHint: string; isClaim: boolean }) {
+export function ActivateForm({ token, phoneHint, isClaim, captchaSettings }: { token: string; phoneHint: string; isClaim: boolean; captchaSettings?: CaptchaSettings | null }) {
   const router = useRouter();
+  const captcha = useCaptcha(captchaSettings);
   const [phone, setPhone] = useState<string | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
   const [queued, setQueued] = useState(false);
@@ -22,8 +26,12 @@ export function ActivateForm({ token, phoneHint, isClaim }: { token: string; pho
 
   const onRequestCode = () => {
     setServerError(null);
+    if (!captcha.ready) return setServerError(captcha.message);
+    const fd = new FormData();
+    captcha.addTo(fd);
     startTransition(async () => {
-      const result = await requestActivationCode(token, { error: null, phone: null }, new FormData());
+      const result = await requestActivationCode(token, { error: null, phone: null }, fd);
+      captcha.reset();
       if (result.error || !result.phone) {
         setServerError(result.error ?? 'Could not send the code.');
         return;
@@ -62,7 +70,7 @@ export function ActivateForm({ token, phoneHint, isClaim }: { token: string; pho
       // Straight to the parent portal. A guardian has no app_user row, so
       // sending them to a staff route only bounces them through
       // (app)/layout.tsx to get here anyway.
-      router.push('/portal/homework');
+      router.push(PORTAL_HOME);
       router.refresh();
     });
   });
@@ -79,6 +87,7 @@ export function ActivateForm({ token, phoneHint, isClaim }: { token: string; pho
     return (
       <div className="space-y-4">
         <p className="text-sm text-muted-foreground">We&apos;ll send a verification code to {phoneHint}.</p>
+        {captcha.widget}
         {serverError && (
           <p role="alert" className="text-sm text-destructive">
             {serverError}

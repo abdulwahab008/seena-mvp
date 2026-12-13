@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { complianceDocumentSchema, initiateExitSchema, issueDisciplinarySchema, staffAttendanceRuleSchema, waiveItemSchema } from './validation';
+import { complianceDocumentSchema, initiateExitSchema, issueDisciplinarySchema, staffAttendanceRuleSchema, waiveItemSchema } from './validation/staff';
 
 const uuid = '3f0c1c0e-5a4e-4d0b-9d6b-0e6f1e6a2b11';
 

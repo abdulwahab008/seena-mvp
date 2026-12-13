@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { assetCategoryLabel } from '@/lib/asset-category';
 import { formatDatePk } from '@/lib/dates';
 import { notFound } from 'next/navigation';
@@ -6,9 +7,15 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
 import { pkr } from '@/lib/rpc-action';
+import { Pager, LatestOnly } from '@/components/ui/list-controls';
+import { listHref } from '@/lib/list-controls';
+import { readPage } from '@/lib/supabase/read-page';
 
-export default async function AssetLedgerPage({ params }: { params: Promise<{ id: string }> }) {
+export const metadata = { title: 'Asset' };
+
+export default async function AssetLedgerPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ page?: string }> }) {
   const { id } = await params;
+  const sp = await searchParams;
   const supabase = await supabaseServer();
   const { data: asset } = await supabase
     .from('v_asset_register')
@@ -18,7 +25,12 @@ export default async function AssetLedgerPage({ params }: { params: Promise<{ id
   if (!asset) notFound();
   const { data: ledger } = await supabase.from('v_asset_ledger').select('lifetime_maintenance, capital_improvements, next_service_due').eq('asset_id', id).maybeSingle();
   const { data: repairs } = await supabase.from('asset_maintenance').select('id, reported_on, fault, cost, is_capitalised').eq('asset_id', id).order('reported_on', { ascending: false }).limit(20);
-  const { data: entries } = await supabase.from('asset_depreciation_entry').select('period, amount, opening_wdv, closing_wdv').eq('asset_id', id).order('period', { ascending: false }).limit(120);
+  // One entry a month, and a period is posted once per asset, so it orders the pages on its own.
+  const { rows: entries, window } = await readPage(
+    (from, to) => supabase.from('asset_depreciation_entry').select('period, amount, opening_wdv, closing_wdv', { count: 'exact' }).eq('asset_id', id).order('period', { ascending: false }).range(from, to),
+    sp.page,
+    60,
+  );
 
   return (
     <div className="space-y-6">
@@ -81,6 +93,7 @@ export default async function AssetLedgerPage({ params }: { params: Promise<{ id
               {r.is_capitalised ? ' (capital improvement)' : ''}
             </p>
           ))}
+          <LatestOnly shown={(repairs ?? []).length} limit={20} what="repairs" />
         </CardContent>
       </Card>
 
@@ -89,29 +102,30 @@ export default async function AssetLedgerPage({ params }: { params: Promise<{ id
           <CardTitle className="text-base">Depreciation schedule</CardTitle>
         </CardHeader>
         <CardContent className="overflow-x-auto text-sm">
-          <table className="w-full">
-            <thead className="text-left text-muted-foreground">
-              <tr>
-                <th className="py-1">Period</th>
-                <th className="text-right">Opening</th>
-                <th className="text-right">Depreciation</th>
-                <th className="text-right">Closing</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(entries ?? []).map((e) => (
-                <tr key={e.period} className="border-t" data-testid="dep-row">
-                  <td className="py-1">{e.period.slice(0, 7)}</td>
-                  <td className="text-right">{pkr(e.opening_wdv)}</td>
-                  <td className="text-right">{pkr(e.amount)}</td>
-                  <td className="text-right">{pkr(e.closing_wdv)}</td>
-                </tr>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Period</TableHead>
+                <TableHead className="text-end">Opening</TableHead>
+                <TableHead className="text-end">Depreciation</TableHead>
+                <TableHead className="text-end">Closing</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {entries.map((e) => (
+                <TableRow key={e.period} data-testid="dep-row">
+                  <TableCell>{e.period.slice(0, 7)}</TableCell>
+                  <TableCell className="text-end">{pkr(e.opening_wdv)}</TableCell>
+                  <TableCell className="text-end">{pkr(e.amount)}</TableCell>
+                  <TableCell className="text-end">{pkr(e.closing_wdv)}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-          {(entries ?? []).length === 0 && <p className="text-muted-foreground">No depreciation has been posted yet.</p>}
+            </TableBody>
+          </Table>
+          {entries.length === 0 && <p className="text-muted-foreground">No depreciation has been posted yet.</p>}
         </CardContent>
       </Card>
+      <Pager window={window} what="months of depreciation" hrefFor={(p) => listHref(`/assets/${id}`, sp, { page: p > 1 ? String(p) : undefined })} />
     </div>
   );
 }

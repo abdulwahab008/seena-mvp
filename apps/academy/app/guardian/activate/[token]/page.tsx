@@ -1,15 +1,18 @@
 import Link from 'next/link';
 import { AuthShell } from '@/components/auth-shell';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardDescription } from '@/components/ui/card';
 import { supabaseServer } from '@/lib/supabase/server';
 import { ActivateForm } from './activate-form';
+import { captchaSettings } from '@/lib/auth/captcha';
+
+export const metadata = { title: 'Activate your parent account' };
 
 export default async function GuardianActivatePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const supabase = await supabaseServer();
   const { data } = await supabase.rpc('get_guardian_invite_preview', { p_token: token }).maybeSingle();
 
-  if (!data || !data.valid || !data.phone_e164) {
+  if (!data || !data.valid || !data.has_phone) {
     return (
       <AuthShell
         title="Invitation not valid"
@@ -42,18 +45,18 @@ export default async function GuardianActivatePage({ params }: { params: Promise
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
+    <main className="flex min-h-screen items-center justify-center p-4">
       <Card className="w-full max-w-sm" data-testid="guardian-activate-preview">
         <CardHeader>
-          <CardTitle>Join {data.tenant_name}</CardTitle>
+          <h1 className="text-lg font-semibold leading-none tracking-tight">Join {data.tenant_name}</h1>
           <CardDescription>
             Activate your parent portal account, {data.guardian_name}.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <ActivateForm token={token} phoneHint={data.is_claim ? (data.phone_masked ?? '') : data.phone_e164} isClaim={Boolean(data.is_claim)} />
+          <ActivateForm token={token} phoneHint={data.phone_masked ?? 'the phone number the school has for you'} isClaim={Boolean(data.is_claim)} captchaSettings={captchaSettings()} />
         </CardContent>
       </Card>
-    </div>
+    </main>
   );
 }

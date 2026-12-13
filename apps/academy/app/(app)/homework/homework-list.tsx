@@ -81,7 +81,7 @@ export function HomeworkList({ rows }: { rows: HomeworkRow[] }) {
                     {s.isLate ? ` · late by ${s.lateBy} min` : ''}
                     {s.text ? <span dir="auto"> · {s.text}</span> : null}
                     {s.files.map((f) => (
-                      <a key={f.id} href={`/api/homework-submissions/files/${f.id}`} className="ml-2 underline" target="_blank" rel="noreferrer">
+                      <a key={f.id} href={`/api/homework-submissions/files/${f.id}`} className="ms-2 underline" target="_blank" rel="noreferrer">
                         {f.name}
                       </a>
                     ))}

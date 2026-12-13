@@ -1,23 +1,36 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor, isHrWriter, one } from '@/lib/hr/current-role';
+import { isHrWriter, one } from '@/lib/hr/current-role';
 import { PageHeader } from '@/components/ui/page-header';
 import { Button } from '@/components/ui/button';
 import { IssueCertificateForm, TemplateForm } from './certificate-forms';
 import { formatDatePk } from '@/lib/dates';
+import { frameActor } from '@/lib/frame';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref } from '@/lib/list-controls';
+import { readPage } from '@/lib/supabase/read-page';
+
+export const metadata = { title: 'Certificates' };
 
 export const dynamic = 'force-dynamic';
 
-export default async function StaffCertificatesPage() {
-  const actor = await getCurrentActor();
+export default async function StaffCertificatesPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const sp = await searchParams;
+  const actor = await frameActor();
   const supabase = await supabaseServer();
   const canIssue = isHrWriter(actor?.role);
 
-  const [{ data: certs }, { data: staff }, { data: templates }, { data: marks }] = await Promise.all([
-    supabase
-      .from('staff_certificate')
-      .select('id, certificate_no, cert_type, issued_at, override_id, staff:staff_id(full_name, employee_code)')
-      .order('issued_at', { ascending: false })
-      .limit(200),
+  const [{ rows: certs, window }, { data: staff }, { data: templates }, { data: marks }] = await Promise.all([
+    readPage(
+      (from, to) =>
+        supabase
+          .from('staff_certificate')
+          .select('id, certificate_no, cert_type, issued_at, override_id, staff:staff_id(full_name, employee_code)', { count: 'exact' })
+          .order('issued_at', { ascending: false })
+          .order('id')
+          .range(from, to),
+      sp.page,
+    ),
     canIssue ? supabase.from('staff').select('id, full_name, employee_code').order('full_name') : Promise.resolve({ data: [] as { id: string; full_name: string; employee_code: string }[] }),
     canIssue ? supabase.from('staff_certificate_template').select('cert_type, title, body_html, number_format').order('cert_type') : Promise.resolve({ data: [] as { cert_type: string; title: string; body_html: string; number_format: string }[] }),
     supabase.from('branding_asset').select('asset_type').is('campus_id', null).eq('is_current', true).in('asset_type', ['signature', 'stamp']),
@@ -39,8 +52,8 @@ export default async function StaffCertificatesPage() {
         <section className="space-y-3 rounded-lg border bg-card p-5">
           <h2 className="font-semibold">Issue a certificate</h2>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md bg-muted/40 px-3 py-2 text-sm" data-testid="certificate-marks">
-            <span>Principal&apos;s signature: {hasMark('signature') ? <span className="text-emerald-700">uploaded</span> : <span className="text-muted-foreground">not uploaded</span>}</span>
-            <span>School stamp: {hasMark('stamp') ? <span className="text-emerald-700">uploaded</span> : <span className="text-muted-foreground">not uploaded</span>}</span>
+            <span>Principal&apos;s signature: {hasMark('signature') ? <span className="text-success">uploaded</span> : <span className="text-muted-foreground">not uploaded</span>}</span>
+            <span>School stamp: {hasMark('stamp') ? <span className="text-success">uploaded</span> : <span className="text-muted-foreground">not uploaded</span>}</span>
             {canUploadMarks ? (
               <Button asChild size="sm" variant="outline">
                 <a href="/branding">{hasMark('signature') && hasMark('stamp') ? 'Change signature or stamp' : 'Upload signature and stamp'}</a>
@@ -56,42 +69,42 @@ export default async function StaffCertificatesPage() {
 
       <section className="rounded-lg border bg-card">
         <h2 className="border-b px-5 py-3 font-semibold">{seesAll ? 'Issued certificates' : 'My certificates'}</h2>
-        {(certs ?? []).length === 0 ? (
+        {certs.length === 0 ? (
           <p className="px-5 py-6 text-center text-sm text-muted-foreground" data-testid="certificate-list">
             No certificates have been issued.
           </p>
         ) : (
-          <table className="w-full text-sm" data-testid="certificate-list">
-            <thead className="text-left text-xs text-muted-foreground">
-              <tr className="border-b">
-                <th className="px-5 py-2 font-medium">Number</th>
-                <th className="px-3 py-2 font-medium">Staff</th>
-                <th className="px-3 py-2 font-medium">Certificate</th>
-                <th className="px-3 py-2 font-medium">Issued</th>
-                <th className="px-5 py-2" />
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {(certs ?? []).map((c) => (
-                <tr key={c.id} data-testid="certificate-row">
-                  <td className="px-5 py-3 font-medium tabular-nums">{c.certificate_no}</td>
-                  <td className="px-3 py-3">{one(c.staff)?.full_name}</td>
-                  <td className="px-3 py-3">{TYPE_LABEL[c.cert_type] ?? c.cert_type}</td>
-                  <td className="px-3 py-3 text-muted-foreground">
+          <Table data-testid="certificate-list">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Number</TableHead>
+                <TableHead>Staff</TableHead>
+                <TableHead>Certificate</TableHead>
+                <TableHead>Issued</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {certs.map((c) => (
+                <TableRow key={c.id} data-testid="certificate-row">
+                  <TableCell className="font-medium tabular-nums">{c.certificate_no}</TableCell>
+                  <TableCell>{one(c.staff)?.full_name}</TableCell>
+                  <TableCell>{TYPE_LABEL[c.cert_type] ?? c.cert_type}</TableCell>
+                  <TableCell className="text-muted-foreground">
                     {formatDatePk(c.issued_at)}
                     {c.override_id ? ' · released by Owner override' : ''}
-                  </td>
-                  <td className="px-5 py-3 text-right">
+                  </TableCell>
+                  <TableCell className="text-end">
                     <Button asChild size="sm" variant="outline">
                       <a href={`/api/staff-certificates/${c.id}/pdf`} target="_blank" rel="noreferrer" data-testid="print-certificate">
                         Print
                       </a>
                     </Button>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         )}
       </section>
 
@@ -103,6 +116,7 @@ export default async function StaffCertificatesPage() {
           </div>
         </details>
       )}
+      <Pager window={window} what="certificates" hrefFor={(p) => listHref('/staff/certificates', sp, { page: p > 1 ? String(p) : undefined })} />
     </div>
   );
 }

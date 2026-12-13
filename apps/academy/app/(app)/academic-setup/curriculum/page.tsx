@@ -4,9 +4,11 @@ import type { Stage } from './stages-panel';
 import { PageHeader } from '@/components/ui/page-header';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { weekPeriods, weeklyTeachingPeriods } from '@/lib/weekly-periods';
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { cn } from '@/lib/utils';
 import { schoolDays } from '@/lib/school-days';
+
+export const metadata = { title: 'Subjects & Periods' };
 
 export default async function CurriculumPage({ searchParams }: { searchParams: Promise<{ group?: string }> }) {
   const { group: groupParam } = await searchParams;

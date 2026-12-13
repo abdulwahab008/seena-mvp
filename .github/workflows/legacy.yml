@@ -1,0 +1,49 @@
+name: Legacy (Seena Exams)
+
+# The older exam-paper generator: apps/web, apps/worker, packages/shared. It has no tests; this
+# keeps it compiling for as long as it stays in the repository. Academy has its own workflow (CI).
+
+on:
+  pull_request:
+    paths:
+      - 'apps/web/**'
+      - 'apps/worker/**'
+      - 'packages/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/legacy.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/web/**'
+      - 'apps/worker/**'
+      - 'packages/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/legacy.yml'
+
+concurrency:
+  group: legacy-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  typecheck:
+    name: seena exams · type check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Type check (shared, worker, web)
+        run: pnpm --filter @seena/shared --filter @seena/worker --filter @seena/web run typecheck

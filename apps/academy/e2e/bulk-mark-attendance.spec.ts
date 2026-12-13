@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -19,6 +20,8 @@ async function seedOwnerAndClassTeacherWithRoster(studentCount: number) {
   });
   if (e1) throw e1;
   const { data: campus } = await admin.from('campus').select('id').eq('tenant_id', tenantId as string).single();
+  // The register is refused on a weekly off day, so this school works all seven: the test passes whatever day it runs.
+  await admin.from('campus').update({ working_days: [1, 2, 3, 4, 5, 6, 7] }).eq('id', campus!.id);
   const { data: session } = await admin.from('academic_session').select('id').eq('tenant_id', tenantId as string).single();
   const { data: classLevel } = await admin
     .from('class_level')
@@ -84,7 +87,7 @@ async function seedOwnerAndClassTeacherWithRoster(studentCount: number) {
 
 async function admitAndEnrol(page: import('@playwright/test').Page, name: string) {
   await page.goto('/students');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Male', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill(name);
@@ -99,11 +102,10 @@ async function admitAndEnrol(page: import('@playwright/test').Page, name: string
 }
 
 test('a zero-touch submit writes every active student present in one round trip', async ({ page, browser }) => {
-  test.setTimeout(90_000);
   const { ownerEmail, teacherEmail, password, sectionId } = await seedOwnerAndClassTeacherWithRoster(3);
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(ownerEmail);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -116,14 +118,14 @@ test('a zero-touch submit writes every active student present in one round trip'
   const teacherContext = await browser.newContext();
   const teacherPage = await teacherContext.newPage();
   await teacherPage.goto('/login');
-  await teacherPage.waitForLoadState('networkidle');
+  await pageReady(teacherPage);
   await teacherPage.getByLabel('Email').fill(teacherEmail);
   await teacherPage.getByLabel('Password').fill(password);
   await teacherPage.getByRole('button', { name: 'Sign in' }).click();
   await expect(teacherPage).toHaveURL(/\/dashboard$/);
 
   await teacherPage.goto('/attendance/register');
-  await teacherPage.waitForLoadState('networkidle');
+  await pageReady(teacherPage);
 
   // AC1: exactly 2 interactions — load, then save — with zero taps on
   // any individual student row.
@@ -143,11 +145,10 @@ test('a zero-touch submit writes every active student present in one round trip'
 });
 
 test('the register is usable at a 360x640 mobile viewport with real tap targets', async ({ page, browser }) => {
-  test.setTimeout(60_000);
   const { ownerEmail, teacherEmail, password } = await seedOwnerAndClassTeacherWithRoster(1);
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(ownerEmail);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -157,14 +158,14 @@ test('the register is usable at a 360x640 mobile viewport with real tap targets'
   const teacherContext = await browser.newContext({ viewport: { width: 360, height: 640 }, hasTouch: true });
   const teacherPage = await teacherContext.newPage();
   await teacherPage.goto('/login');
-  await teacherPage.waitForLoadState('networkidle');
+  await pageReady(teacherPage);
   await teacherPage.getByLabel('Email').fill(teacherEmail);
   await teacherPage.getByLabel('Password').fill(password);
   await teacherPage.getByRole('button', { name: 'Sign in' }).click();
   await expect(teacherPage).toHaveURL(/\/dashboard$/);
 
   await teacherPage.goto('/attendance/register');
-  await teacherPage.waitForLoadState('networkidle');
+  await pageReady(teacherPage);
   await teacherPage.getByTestId('register-load').click();
 
   const row = teacherPage.locator('[data-testid^="register-row-"]').first();

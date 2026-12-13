@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedSchoolOwner, seedSection } from './support/school-owner-seed';
 import { todayPk } from './support/today';
 
@@ -9,7 +10,7 @@ test.describe('Universal DatePicker Functionality & UI Consistency Across Module
     // The attendance register only renders its date field once the campus has a section.
     await seedSection(owner);
     await page.goto('/login');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await page.getByLabel('Email').fill(owner.email);
     await page.getByLabel('Password').fill(owner.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
@@ -17,7 +18,7 @@ test.describe('Universal DatePicker Functionality & UI Consistency Across Module
 
     // 2. Test DatePicker in Fees Collection Reports (/fees/reports)
     await page.goto('/fees/reports');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await expect(page.locator('h1')).toContainText('Daily collection report');
 
     const reportFrom = page.getByTestId('report-from-input');
@@ -45,7 +46,7 @@ test.describe('Universal DatePicker Functionality & UI Consistency Across Module
 
     // 3. Test DatePicker in Audit Export (/audit-export)
     await page.goto('/audit-export');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await expect(page.locator('h1')).toContainText('Audit trail export');
 
     const exportFrom = page.getByTestId('export-from-input');
@@ -72,7 +73,7 @@ test.describe('Universal DatePicker Functionality & UI Consistency Across Module
 
     // 4. Test DatePicker in Attendance Register (/attendance/register)
     await page.goto('/attendance/register');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await expect(page.locator('h1')).toContainText('Attendance Register');
 
     const registerDate = page.getByTestId('register-date');
@@ -89,7 +90,7 @@ test.describe('Universal DatePicker Functionality & UI Consistency Across Module
 
     // 5. Test DatePicker in School Years (/sessions)
     await page.goto('/sessions');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await expect(page.locator('h1')).toContainText('School Years');
 
     const sessionStarts = page.getByTestId('session-starts');

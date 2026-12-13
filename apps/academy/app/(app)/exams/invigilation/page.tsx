@@ -1,8 +1,12 @@
 import { supabaseServer } from '@/lib/supabase/server';
+import { allRowsFor } from '@/lib/supabase/all-rows';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { getExamOfficeScope, one } from '@/lib/exams/office-scope';
 import { AddDutyForm, ExclusionForm, RemoveDutyButton, RemoveExclusionButton, RunPanel } from './invigilation-board';
+import { AutoSubmit } from '@/components/ui/auto-submit';
+
+export const metadata = { title: 'Invigilation duties' };
 
 /**
  * FR-I10. Invigilation duties for a term's datesheet: auto-assignment (fewest
@@ -96,7 +100,9 @@ export default async function InvigilationPage({ searchParams }: { searchParams:
   const staffName = new Map(staff.map((s) => [s.userId, s.name]));
 
   const slotIds = slots.map((s) => s.id);
-  const { data: dutyRows } = slotIds.length ? await supabase.from('invigilation_duty').select('id, datesheet_slot_id, staff_id, status').in('datesheet_slot_id', slotIds).neq('status', 'cancelled') : { data: [] };
+  const { data: dutyRows } = await allRowsFor(slotIds, (ids, from, to) =>
+    supabase.from('invigilation_duty').select('id, datesheet_slot_id, staff_id, status').in('datesheet_slot_id', ids).neq('status', 'cancelled').order('id').range(from, to),
+  );
   const { data: tasks } = slotIds.length
     ? await supabase.from('invigilation_substitution_task').select('id, reason, status, duty:duty_id(datesheet_slot_id, staff_id)').eq('status', 'open')
     : { data: [] };
@@ -123,6 +129,7 @@ export default async function InvigilationPage({ searchParams }: { searchParams:
           Show
         </button>
         <span className="text-muted-foreground">{campus.name}</span>
+        <AutoSubmit />
       </form>
 
       {!datesheet ? (
@@ -180,7 +187,7 @@ export default async function InvigilationPage({ searchParams }: { searchParams:
                         <li key={d.id} className="flex items-center justify-between gap-2" data-testid="duty-row">
                           <span>
                             {staffName.get(d.staff_id) ?? 'Staff'} <span className="text-xs text-muted-foreground">({counts.get(d.staff_id) ?? 0} duties)</span>
-                            {d.status === 'substitution_needed' && <span className="ml-2 text-xs text-destructive">needs a substitute</span>}
+                            {d.status === 'substitution_needed' && <span className="ms-2 text-xs text-destructive">needs a substitute</span>}
                           </span>
                           <RemoveDutyButton dutyId={d.id} />
                         </li>

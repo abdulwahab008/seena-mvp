@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import { FieldErrorsForm, useFieldErrors } from '@/components/ui/field-errors';
 import { saveSchoolLeavePolicy, type SaveLeavePolicyInput } from './actions';
 import { ShieldCheck, Sparkles, FileText, Check } from 'lucide-react';
 import type { LeavePolicy } from './leave-dashboard';
@@ -24,6 +25,12 @@ export function LeavePolicyModal({
 }) {
   const isEditing = !!policy;
   const [pending, startTransition] = useTransition();
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay in the toast.
+  const fields = useFieldErrors();
+  const fail = (name: string, message: string) => {
+    const rest = fields.take({ error: message, fieldErrors: { [name]: message } });
+    if (rest) toast.error(rest);
+  };
 
   const [code, setCode] = useState('');
   const [nameEn, setNameEn] = useState('');
@@ -32,6 +39,7 @@ export function LeavePolicyModal({
   const [requireDoc, setRequireDoc] = useState<boolean>(false);
   const [docDays, setDocDays] = useState<number>(2);
   const [syncStaff, setSyncStaff] = useState<boolean>(true);
+  const [carryDays, setCarryDays] = useState<number>(0);
 
   useEffect(() => {
     if (policy) {
@@ -42,6 +50,7 @@ export function LeavePolicyModal({
       setRequireDoc(policy.doc_required_after_days !== null && policy.doc_required_after_days !== undefined);
       setDocDays(policy.doc_required_after_days ?? 2);
       setSyncStaff(true);
+      setCarryDays(policy.carry_forward_cap_days ?? 0);
     } else {
       setCode('');
       setNameEn('');
@@ -50,6 +59,7 @@ export function LeavePolicyModal({
       setRequireDoc(false);
       setDocDays(2);
       setSyncStaff(true);
+      setCarryDays(0);
     }
   }, [policy, open]);
 
@@ -57,15 +67,19 @@ export function LeavePolicyModal({
     e.preventDefault();
 
     if (!nameEn.trim()) {
-      toast.error('Policy name is required.');
+      fail('name_en', 'Policy name is required.');
       return;
     }
     if (!isEditing && !code.trim()) {
-      toast.error('Policy code is required (e.g. STUDY, BEREAVEMENT).');
+      fail('code', 'Policy code is required (e.g. STUDY, BEREAVEMENT).');
       return;
     }
     if (entitlementDays < 0) {
-      toast.error('Entitlement days cannot be negative.');
+      fail('entitlement_days', 'Entitlement days cannot be negative.');
+      return;
+    }
+    if (carryDays < 0) {
+      fail('carry_forward_cap_days', 'The carry-over limit cannot be negative.');
       return;
     }
 
@@ -78,13 +92,16 @@ export function LeavePolicyModal({
       doc_required_after_days: requireDoc ? docDays : null,
       is_active: policy ? policy.is_active : true,
       sync_active_staff: syncStaff,
+      carry_forward_cap_days: carryDays > 0 ? carryDays : null,
     };
 
     startTransition(async () => {
       const res = await saveSchoolLeavePolicy(payload);
       if (res.error) {
-        toast.error(res.error);
+        const rest = fields.take(res);
+        if (rest) toast.error(rest);
       } else {
+        fields.reset();
         toast.success(
           isEditing
             ? `Updated "${nameEn}" quota to ${entitlementDays} days.`
@@ -108,7 +125,7 @@ export function LeavePolicyModal({
       }
       size="md"
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <FieldErrorsForm fields={fields} onSubmit={handleSubmit} className="space-y-4">
         {/* Code & Name Row */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1.5">
@@ -120,6 +137,7 @@ export function LeavePolicyModal({
             ) : (
               <Input
                 id="policy-code"
+                name="code"
                 placeholder="e.g. STUDY"
                 value={code}
                 onChange={(e) => setCode(e.target.value.toUpperCase())}
@@ -134,6 +152,7 @@ export function LeavePolicyModal({
             <Label htmlFor="policy-name">Leave Name</Label>
             <Input
               id="policy-name"
+              name="name_en"
               placeholder="e.g. Study / Exam Leave"
               value={nameEn}
               onChange={(e) => setNameEn(e.target.value)}
@@ -150,6 +169,7 @@ export function LeavePolicyModal({
             <Label htmlFor="policy-days">Annual Quota (Days / Year)</Label>
             <Input
               id="policy-days"
+              name="entitlement_days"
               type="number"
               min="0"
               max="365"
@@ -170,7 +190,7 @@ export function LeavePolicyModal({
                 onClick={() => setIsPaid(true)}
                 className={`flex flex-col items-center justify-center p-2 rounded-lg border text-xs font-medium transition-all ${
                   isPaid
-                    ? 'border-emerald-500 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200'
+                    ? 'border-success bg-success-muted text-success'
                     : 'border-input bg-card hover:bg-muted text-muted-foreground'
                 }`}
               >
@@ -183,7 +203,7 @@ export function LeavePolicyModal({
                 onClick={() => setIsPaid(false)}
                 className={`flex flex-col items-center justify-center p-2 rounded-lg border text-xs font-medium transition-all ${
                   !isPaid
-                    ? 'border-amber-500 bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200'
+                    ? 'border-warning bg-warning-muted text-foreground'
                     : 'border-input bg-card hover:bg-muted text-muted-foreground'
                 }`}
               >
@@ -209,9 +229,10 @@ export function LeavePolicyModal({
           </label>
 
           {requireDoc && (
-            <div className="flex items-center gap-2 pt-1 pl-6">
+            <div className="flex items-center gap-2 pt-1 ps-6">
               <span className="text-xs text-muted-foreground">Document mandatory if leave exceeds</span>
-              <Input
+              <Input aria-label="Days of leave after which a document is required"
+                name="doc_required_after_days"
                 type="number"
                 min="1"
                 max="30"
@@ -224,6 +245,27 @@ export function LeavePolicyModal({
           )}
         </div>
 
+        {/* What happens to unused days at year end */}
+        <div className="space-y-1.5">
+          <Label htmlFor="policy-carry">Unused days carried into next year (most)</Label>
+          <Input
+            id="policy-carry"
+            name="carry_forward_cap_days"
+            data-testid="policy-carry"
+            type="number"
+            min="0"
+            max="365"
+            step="0.5"
+            value={carryDays}
+            onChange={(e) => setCarryDays(parseFloat(e.target.value) || 0)}
+            className="w-28 text-xs font-semibold"
+          />
+          <p className="text-[11px] text-muted-foreground">
+            0 means unused days lapse on 31 December. With 5, a person who has 8 days left starts the new
+            year with 5 of them plus the new year&apos;s days.
+          </p>
+        </div>
+
         {/* Sync Staff Balances Checkbox */}
         <div className="flex items-start gap-2 pt-1">
           <input
@@ -234,8 +276,10 @@ export function LeavePolicyModal({
             className="h-4 w-4 mt-0.5 rounded border-input text-primary focus:ring-primary"
           />
           <Label htmlFor="sync-staff" className="text-xs font-normal text-muted-foreground cursor-pointer">
-            <strong className="text-foreground">Sync to active staff:</strong> Automatically credit or adjust
-            active staff members&apos; leave balances for the current calendar year.
+            <strong className="text-foreground">Apply to this year:</strong>{' '}
+            {isEditing
+              ? 'Bring what working staff were given this year to the new figure. Unticked, the change starts with next year\u2019s days.'
+              : 'Give working staff this year\u2019s days now. Unticked, they receive them tonight.'}
           </Label>
         </div>
 
@@ -255,7 +299,7 @@ export function LeavePolicyModal({
             )}
           </Button>
         </div>
-      </form>
+      </FieldErrorsForm>
     </Modal>
   );
 }

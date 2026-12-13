@@ -3,10 +3,12 @@
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { vaccinationSchema } from './schema';
+import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export async function saveVaccination(input: unknown): Promise<{ error: string | null }> {
   const p = vaccinationSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { data: student } = await supabase.from('student').select('id').eq('gr_number', p.data.grNumber).is('deleted_at', null).maybeSingle();
   if (!student) return { error: 'No student has that GR number.' };
@@ -17,7 +19,7 @@ export async function saveVaccination(input: unknown): Promise<{ error: string |
   if (error) {
     if (error.message.includes('FORBIDDEN')) return { error: 'Only the nurse or Principal can record vaccinations.' };
     if (error.message.includes('DATE_INVALID')) return { error: 'A dose cannot be given in the future.' };
-    return { error: 'Something went wrong. Try again.' };
+    return { error: unexpected(error.message, 'students/vaccinations', 'Something went wrong. Try again.') };
   }
   revalidatePath('/students/vaccinations');
   return { error: null };

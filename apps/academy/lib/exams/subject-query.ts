@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/database.types';
-import type { MarkComponentCode } from '@/lib/validation';
+import type { MarkComponentCode } from '@/lib/validation/exams';
 
 /**
  * FR-I02. The reads the exam-subject setup screen needs, in one place so

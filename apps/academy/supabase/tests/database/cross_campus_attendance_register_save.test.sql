@@ -21,12 +21,17 @@
 -- Every assertion below FAILS against the pre-fix function: the holiday
 -- saves succeeded, and the ordinary saves threw POLICY_NOT_CONFIGURED.
 begin;
+-- The register refuses a weekly off day and a future date, so every school in this file works all
+-- seven days and its registers are for today or the days just past: the file passes whatever day it runs.
+alter table public.campus alter column working_days set default '{1,2,3,4,5,6,7}';
 select plan(14);
 
 select public.provision_tenant('test-xcampus-register-co', 'Cross Campus Register Co', 'owner@xcampusregister.test');
 select id as tenant_id from public.tenant where slug = 'test-xcampus-register-co' \gset
 select id as campus_a_id from public.campus where tenant_id = :'tenant_id' \gset
 select id as session_id from public.academic_session where tenant_id = :'tenant_id' \gset
+-- The days just before today must still be inside the school year, also in the first days of April.
+update public.academic_session set starts_on = starts_on - 10 where tenant_id = :'tenant_id';
 select id as class1_id from public.class_level where tenant_id = :'tenant_id' and code = '1' \gset
 
 select gen_random_uuid() as owner_uid \gset
@@ -60,14 +65,14 @@ select set_config(
 
 select public.create_section(:'campus_b_id'::uuid, :'session_id'::uuid, :'class1_id'::uuid, 'Zulu', 40) as section_zulu \gset
 select public.assign_class_teacher(:'section_zulu'::uuid, :'sana_uid'::uuid, current_date - 90);
-select public.set_attendance_policy(p_campus_id => :'campus_b_id'::uuid, p_session_id => :'session_id'::uuid, p_lock_window_hours => 24);
+select public.set_attendance_policy(p_campus_id => :'campus_b_id'::uuid, p_session_id => :'session_id'::uuid, p_lock_window_hours => 240);
 
 select public.create_student(:'campus_b_id'::uuid, 'South Kid One', '2015-01-01'::date, 'male') as student1_id \gset
 select public.enrol_student(:'section_zulu'::uuid, :'student1_id'::uuid) as enrol1_id \gset
 select public.create_student(:'campus_b_id'::uuid, 'South Kid Two', '2015-01-01'::date, 'female') as student2_id \gset
 select public.enrol_student(:'section_zulu'::uuid, :'student2_id'::uuid) as enrol2_id \gset
 
-select public.add_holiday((current_date + 1)::date, 'Founders Day', :'campus_b_id'::uuid);
+select public.add_holiday((current_date - 1)::date, 'Founders Day', :'campus_b_id'::uuid);
 
 -- ── Ms Sana, claim = campus North only, marking her campus South section ──
 
@@ -80,7 +85,7 @@ select set_config(
 select throws_ok(
   format(
     $$ select public.save_attendance_register(%L, %L, %L) $$,
-    :'section_zulu', (current_date + 1)::date, jsonb_build_array(jsonb_build_object('enrolment_id', :'enrol1_id', 'status', 'present'))
+    :'section_zulu', (current_date - 1)::date, jsonb_build_array(jsonb_build_object('enrolment_id', :'enrol1_id', 'status', 'present'))
   ),
   'HOLIDAY:Founders Day',
   'AC4: a declared holiday is refused by name for a teacher scoped to another campus — attendance is no longer silently accepted on a holiday'
@@ -112,7 +117,7 @@ select throws_ok(
 select throws_ok(
   format(
     $$ select public.rpc_bulk_mark_attendance(%L, %L, '[]'::jsonb, %L, clock_timestamp()) $$,
-    :'section_zulu', (current_date + 1)::date, gen_random_uuid()
+    :'section_zulu', (current_date - 1)::date, gen_random_uuid()
   ),
   'HOLIDAY:Founders Day',
   'FR-G05: a queued offline submission for that holiday is refused too — the sync path is not a way around it'
@@ -130,7 +135,7 @@ select set_config(
 select throws_ok(
   format(
     $$ select public.save_attendance_register(%L, %L, %L) $$,
-    :'section_zulu', (current_date + 1)::date, jsonb_build_array(jsonb_build_object('enrolment_id', :'enrol1_id', 'status', 'present'))
+    :'section_zulu', (current_date - 1)::date, jsonb_build_array(jsonb_build_object('enrolment_id', :'enrol1_id', 'status', 'present'))
   ),
   'HOLIDAY:Founders Day',
   'a teacher whose campus_ids claim is empty is refused on the holiday too'
@@ -154,7 +159,7 @@ select set_config(
   true
 );
 select is(
-  (select count(*)::int from public.attendance_day where attendance_date = current_date + 1),
+  (select count(*)::int from public.attendance_day where attendance_date = current_date - 1),
   0,
   'the refused holiday submissions wrote no attendance row at all'
 );
@@ -193,7 +198,7 @@ select set_config(
   true
 );
 select is(
-  (select public.resolve_attendance_holiday(:'campus_b_id'::uuid, (current_date + 1)::date)),
+  (select public.resolve_attendance_holiday(:'campus_b_id'::uuid, (current_date - 1)::date)),
   null,
   'the campus guard is untouched: the SAME teacher calling resolve_attendance_holiday() directly for campus South still gets NULL'
 );
@@ -208,7 +213,7 @@ select is(
   'and campus South''s holiday rows are still unreadable to her directly — the refusal discloses nothing she could fetch herself'
 );
 select throws_ok(
-  format($$ select app.resolve_attendance_holiday_unscoped(%L::uuid, %L::uuid, %L::date) $$, :'tenant_id', :'campus_b_id', (current_date + 1)::date),
+  format($$ select app.resolve_attendance_holiday_unscoped(%L::uuid, %L::uuid, %L::date) $$, :'tenant_id', :'campus_b_id', (current_date - 1)::date),
   '42501',
   null,
   'authenticated cannot call the unscoped holiday resolver directly — the guard cannot be routed around'

@@ -8,13 +8,16 @@ import { dayTemplateId } from '@/lib/weekly-periods';
 import { ActionForm } from '@/components/action-form';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
-import Link from 'next/link';
-import { currentRole, loose } from '@/lib/transport/rpc';
+import Link from '@/components/app-link';
+import { currentRole} from '@/lib/transport/rpc';
 import { saveTimetableRules } from './rules-actions';
 import { teachingStaff } from '@/lib/teaching-staff';
 import { CheckPanel, ClassTally } from './check-panel';
 import { SetupChecklist } from './setup-checklist';
 import type { CheckIssue } from '@/lib/timetable-check';
+import { allRows } from '@/lib/supabase/all-rows';
+
+export const metadata = { title: 'Build timetable' };
 
 export default async function TimetablePage({
   searchParams,
@@ -159,8 +162,13 @@ export default async function TimetablePage({
   const offered = new Set([...(classSubjects ?? []).map((c) => c.subject_id), ...(slots ?? []).map((s) => s.subject_id)]);
   const subjects = (allSubjects ?? []).filter((s) => offered.size === 0 || offered.has(s.id));
 
+  // Where every teacher already is, across the whole timetable, a page at a time. Cut off at the
+  // 1,000 rows one request hands back, the editor stopped warning about clashes for the lessons
+  // that fell past them.
   const { data: busyRows } = versionId
-    ? await supabase.from('timetable_slot').select('staff_id, section_id, weekday, period_no').eq('timetable_version_id', versionId).not('staff_id', 'is', null)
+    ? await allRows((from, to) =>
+        supabase.from('timetable_slot').select('staff_id, section_id, weekday, period_no').eq('timetable_version_id', versionId).not('staff_id', 'is', null).order('id').range(from, to),
+      )
     : { data: [] as never[] };
 
   const hasAfternoon = (allSections ?? []).some((s) => s.shift === 'AFTERNOON');
@@ -202,7 +210,7 @@ export default async function TimetablePage({
   const versionSectionIds = new Set(sectionOptions.map((s) => s.id));
   const shortfalls = tally.filter((t) => t.scheduled_periods < t.required_periods && versionSectionIds.has(t.section_id));
 
-  const role = await currentRole(loose(supabase));
+  const role = await currentRole(supabase);
   const canSetRules = ['super_admin', 'owner', 'principal'].includes(role);
   const { data: ruleRows } = campusId
     ? await supabase.from('timetable_constraint').select('key, int_value, is_enabled').eq('campus_id', campusId)
@@ -220,7 +228,7 @@ export default async function TimetablePage({
       />
       {campusId && sessionId && <SetupChecklist campusId={campusId} sessionId={sessionId} />}
       {missing.length > 0 && (
-        <p className="rounded-md border border-amber-400 bg-amber-50 p-3 text-sm text-amber-900" data-testid="timetable-missing">
+        <p className="rounded-md border border-warning bg-warning-muted p-3 text-sm text-foreground" data-testid="timetable-missing">
           Set up{' '}
           {missing.map((m, i) => (
             <span key={m.href}>

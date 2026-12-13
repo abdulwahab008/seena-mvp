@@ -13,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
+import { SelectFinder } from '@/components/ui/select-finder';
 
 const SELECT = 'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm';
 type Option = { id: string; name: string };
@@ -53,6 +54,7 @@ export function HalqaForm({ campusId, teachers }: { campusId: string; teachers: 
           </option>
         ))}
       </select>
+      <SelectFinder />
       <Button type="submit" size="sm" disabled={pending} className="w-full">
         Create halqa
       </Button>
@@ -85,6 +87,7 @@ export function AddMemberForm({ halqaId, students }: { halqaId: string; students
             </option>
           ))}
         </select>
+        <SelectFinder />
         {errors.studentId && <p className="text-sm text-destructive">{errors.studentId.message}</p>}
       </div>
       <Button type="submit" variant="outline" disabled={pending}>
@@ -143,6 +146,7 @@ export function LessonForm({ halqaId, students }: { halqaId: string; students: O
                 </option>
               ))}
             </select>
+            <SelectFinder />
             {errors.studentId && <p className="text-sm text-destructive">{errors.studentId.message}</p>}
           </div>
           <div className="space-y-1">

@@ -206,6 +206,19 @@ select set_config('request.jwt.claims', jsonb_build_object(
   'tenant_id', '88888888-8888-8888-8888-888888888888',
   'campus_ids', jsonb_build_array('99999999-9999-9999-9999-999999999999')
 )::text, true);
+reset role;
+-- Audit step 2.23: a student still on the school-given first password reads nothing. The reads below
+-- are about what a student sees once in, so the flag is cleared here and set again before the
+-- password-change test in section 6.
+update public.student_portal_account set must_change_password = false
+ where student_id = '66666666-1111-1111-1111-111111111111';
+-- Audit ACAD-04: families see a term's results only once the school has released them, so the
+-- fixture releases every section of every term before anyone signs in as a parent or student.
+insert into public.exam_result_release (tenant_id, campus_id, exam_term_id, section_id)
+select t.tenant_id, t.campus_id, t.id, cs.id
+  from public.exam_term t
+  join public.class_section cs on cs.campus_id = t.campus_id and cs.session_id = t.session_id
+on conflict do nothing;
 set local role authenticated;
 
 select is(
@@ -271,6 +284,10 @@ select is(
 );
 
 -- ── 6. AC 4: Password Change Flow ───────────────────────────────────────────
+reset role;
+update public.student_portal_account set must_change_password = true
+ where student_id = '66666666-1111-1111-1111-111111111111';
+set local role authenticated;
 select is(
   public.change_student_password('BrandNewPassword123!'),
   true,

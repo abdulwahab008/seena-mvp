@@ -1,7 +1,6 @@
 'use client';
 
 import { useMemo, useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { saveSectionTeachers, setTeacherDays } from './actions';
 import { Button } from '@/components/ui/button';
@@ -9,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Modal } from '@/components/ui/modal';
 import { dayName } from '@/lib/school-days';
 import { cn } from '@/lib/utils';
+import { SelectFinder } from '@/components/ui/select-finder';
 
 export type Section = { id: string; label: string; className: string; classLevelId: string; subjectIds: string[] };
 export type Option = { id: string; label: string };
@@ -18,7 +18,6 @@ export type Current = Record<string, string>;
 const SELECT = 'h-10 w-full rounded-md border bg-background px-2 text-sm';
 
 export function SectionTeachersGrid({ sections, subjects, teachers, current, canEdit }: { sections: Section[]; subjects: Option[]; teachers: Option[]; current: Current; canEdit: boolean }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [sectionId, setSectionId] = useState(sections[0]?.id ?? '');
   const [edits, setEdits] = useState<Record<string, string>>({});
@@ -53,7 +52,6 @@ export function SectionTeachersGrid({ sections, subjects, teachers, current, can
       toast.success(`Saved${copyTo.length ? ` for ${copyTo.length + 1} sections` : ''}.`);
       setEdits({});
       setCopyTo([]);
-      router.refresh();
     });
 
   if (sections.length === 0) return <p className="text-sm text-muted-foreground">No sections yet. Add classes and sections first.</p>;
@@ -99,6 +97,7 @@ export function SectionTeachersGrid({ sections, subjects, teachers, current, can
                   </option>
                 ))}
               </select>
+              <SelectFinder />
             </div>
           ))}
         </div>
@@ -135,7 +134,6 @@ export function SectionTeachersGrid({ sections, subjects, teachers, current, can
 
 /** One teacher for one subject across many classes: "Mr X teaches English in every section of Classes 6 to 8". */
 export function BulkAssign({ sections, subjects, teachers }: { sections: Section[]; subjects: Option[]; teachers: Option[] }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [teacherId, setTeacherId] = useState('');
   const [subjectId, setSubjectId] = useState('');
@@ -150,7 +148,6 @@ export function BulkAssign({ sections, subjects, teachers }: { sections: Section
       if (r.error) return void toast.error(r.error);
       toast.success(`${teachers.find((t) => t.id === teacherId)?.label} teaches ${subjects.find((s) => s.id === subjectId)?.label} in ${targets.length} sections.`);
       setClassIds([]);
-      router.refresh();
     });
 
   return (
@@ -166,6 +163,7 @@ export function BulkAssign({ sections, subjects, teachers }: { sections: Section
               </option>
             ))}
           </select>
+          <SelectFinder />
         </div>
         <div className="space-y-1">
           <Label htmlFor="bulk-subject">Subject</Label>
@@ -217,7 +215,6 @@ export function BulkAssign({ sections, subjects, teachers }: { sections: Section
 
 /** The days a part-time teacher comes in. Autofill only gives them lessons on these days. */
 export function TeacherDays({ userId, name, schoolDays, days }: { userId: string; name: string; schoolDays: number[]; days: number[] | null }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<number[]>(days ?? schoolDays);
@@ -229,7 +226,6 @@ export function TeacherDays({ userId, name, schoolDays, days }: { userId: string
       if (r.error) return void toast.error(r.error);
       toast.success(`${name}'s days saved.`);
       setOpen(false);
-      router.refresh();
     });
 
   return (
@@ -240,7 +236,7 @@ export function TeacherDays({ userId, name, schoolDays, days }: { userId: string
           setPicked(days ?? schoolDays);
           setOpen(true);
         }}
-        className="ml-1 text-xs text-muted-foreground underline hover:text-foreground"
+        className="ms-1 text-xs text-muted-foreground underline hover:text-foreground"
         data-testid={`teacher-days-${name.replace(/\s+/g, '-')}`}
       >
         {partTime ? days!.map((d) => dayName(d).slice(0, 3)).join(', ') : 'every day'}

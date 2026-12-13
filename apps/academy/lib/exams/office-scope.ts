@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { frameRole } from '@/lib/frame';
 
 /** Roles that run the exam office; mirrors app.fn_exam_office() in the database. */
 export const EXAM_OFFICE_ROLES = ['super_admin', 'owner', 'principal', 'exam_controller'] as const;
@@ -22,7 +23,8 @@ export async function getExamOfficeScope(supabase: SupabaseClient): Promise<Exam
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const { data: appUser } = await supabase.from('app_user').select('app_role').eq('user_id', user!.id).single();
+  // Only pages inside the staff frame call this, so the role comes from the frame (lib/frame.ts).
+  const { data: appUser } = await frameRole();
   const role = (appUser?.app_role as string | undefined) ?? 'none';
   const { data: campuses } = await supabase.from('campus').select('id, name, timezone').eq('status', 'active').order('code');
   const campus = (await pickActiveCampus(campuses)) ?? null;

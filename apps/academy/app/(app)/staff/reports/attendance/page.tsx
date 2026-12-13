@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { supabaseServer } from '@/lib/supabase/server';
 import { todayPk } from '@/lib/dates';
@@ -6,6 +6,9 @@ import { PrintButton } from '@/components/print-button';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { allRows } from '@/lib/supabase/all-rows';
+
+export const metadata = { title: 'Staff attendance by month' };
 
 export const dynamic = 'force-dynamic';
 
@@ -35,7 +38,9 @@ export default async function StaffAttendanceReportPage({ searchParams }: { sear
   const supabase = await supabaseServer();
   const [{ data: staff }, { data: marks }] = await Promise.all([
     supabase.from('staff').select('id, full_name, employee_code').eq('employment_status', 'active').order('full_name'),
-    supabase.from('staff_attendance').select('staff_id, status').gte('att_date', from).lt('att_date', to),
+    // Read in full: 45 staff marked on 23 working days is already more than the 1,000 rows the API
+    // hands back at a time, and the days past that were simply missing from the totals.
+    allRows((first, last) => supabase.from('staff_attendance').select('staff_id, status').gte('att_date', from).lt('att_date', to).order('id').range(first, last)),
   ]);
   const counts = new Map<string, Record<Status, number>>();
   for (const m of marks ?? []) {
@@ -78,7 +83,7 @@ export default async function StaffAttendanceReportPage({ searchParams }: { sear
             <TableRow>
               <TableHead>Name</TableHead>
               {COLS.map(([k, l]) => (
-                <TableHead key={k} className="text-right">
+                <TableHead key={k} className="text-end">
                   {l}
                 </TableHead>
               ))}
@@ -93,7 +98,7 @@ export default async function StaffAttendanceReportPage({ searchParams }: { sear
                     <span className="font-medium">{s.full_name}</span> <span className="text-xs text-muted-foreground">{s.employee_code}</span>
                   </TableCell>
                   {COLS.map(([k]) => (
-                    <TableCell key={k} className={`tabular text-right ${k === 'late' && c?.late ? 'text-warning' : ''} ${k === 'absent' && c?.absent ? 'text-destructive' : ''}`}>
+                    <TableCell key={k} className={`tabular text-end ${k === 'late' && c?.late ? 'text-warning' : ''} ${k === 'absent' && c?.absent ? 'text-destructive' : ''}`}>
                       {c ? c[k] : '—'}
                     </TableCell>
                   ))}
@@ -105,7 +110,7 @@ export default async function StaffAttendanceReportPage({ searchParams }: { sear
             <TableRow>
               <TableCell>Total</TableCell>
               {COLS.map(([k]) => (
-                <TableCell key={k} className="tabular text-right">
+                <TableCell key={k} className="tabular text-end">
                   {total(k)}
                 </TableCell>
               ))}

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -33,14 +34,14 @@ test('batch classroom generation for Class 10 (Jinnah, Iqbal, Fatima) and standa
   const { email, password } = await seedOwner();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/academic-setup/rooms');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   // 1. Switch to "Many rooms" tab
   await page.getByRole('button', { name: 'Many rooms' }).click();

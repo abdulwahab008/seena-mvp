@@ -71,7 +71,7 @@ export function PhotoUpload({
             onChange={(e) => onPick(e.target.files?.[0])}
           />
           <Button type="button" size="sm" variant="ghost" className="h-7 px-2 text-xs" disabled={pending} onClick={() => input.current?.click()}>
-            <Camera className="mr-1 h-3.5 w-3.5" aria-hidden />
+            <Camera className="me-1 h-3.5 w-3.5" aria-hidden />
             {pending ? 'Saving…' : url ? 'Change' : 'Upload photo'}
           </Button>
           {url && (

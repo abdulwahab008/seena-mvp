@@ -1,7 +1,7 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor, one } from '@/lib/hr/current-role';
+import { one } from '@/lib/hr/current-role';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { cn } from '@/lib/utils';
 import { PageHeader, Stat } from '@/components/ui/page-header';
@@ -11,33 +11,46 @@ import { FRONT_DESK_KINDS, FRONT_DESK_ROLES, KIND_CONFIG, type FrontDeskKind } f
 import { EntryList } from './entry-list';
 import { NewEntryForm } from './new-entry-form';
 import { QuickSmsPanel } from './quick-sms-panel';
+import { frameActor, frameCampuses } from '@/lib/frame';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref } from '@/lib/list-controls';
+import { readPage } from '@/lib/supabase/read-page';
+
+export const metadata = { title: 'Front desk' };
 
 export const dynamic = 'force-dynamic';
 
-export default async function FrontDeskPage({ searchParams }: { searchParams: Promise<{ kind?: string }> }) {
-  const actor = await getCurrentActor();
+export default async function FrontDeskPage({ searchParams }: { searchParams: Promise<{ kind?: string; page?: string }> }) {
+  const actor = await frameActor();
   if (!actor || !FRONT_DESK_ROLES.includes(actor.role)) notFound();
-  const { kind: rawKind } = await searchParams;
+  const sp = await searchParams;
+  const rawKind = sp.kind;
   const kind: FrontDeskKind = (FRONT_DESK_KINDS as readonly string[]).includes(rawKind ?? '') ? (rawKind as FrontDeskKind) : 'visitor';
 
   const supabase = await supabaseServer();
-  const { data: campuses } = await supabase.from('campus').select('id, name').eq('status', 'active').order('code');
+  const { data: campuses } = await frameCampuses();
   const campus = await pickActiveCampus(campuses);
   if (!campus) return <EmptyState title="No campus selected" description="Choose a campus from the switcher at the top." />;
 
   const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
   const today = todayPk();
   const startOfToday = `${today}T00:00:00+05:00`;
-  const [{ data: entries }, { data: open }, { data: sectionRows }, { data: todays }, { count: enquiriesToday }] = await Promise.all([
-    supabase
-      .from('front_desk_entry')
-      .select('id, person_name, phone, purpose, host_name, reference, details, opened_at, follow_up_on, closed_at')
-      .eq('campus_id', campus.id)
-      .eq('kind', kind)
-      .or(`closed_at.is.null,opened_at.gte.${since}`)
-      .order('closed_at', { ascending: false, nullsFirst: true })
-      .order('opened_at', { ascending: false })
-      .limit(200),
+  const [{ rows: entries, window }, { data: open }, { data: sectionRows }, { data: todays }, { count: enquiriesToday }] = await Promise.all([
+    // Open entries first, then the last 30 days' closed ones.
+    readPage(
+      (from, to) =>
+        supabase
+          .from('front_desk_entry')
+          .select('id, person_name, phone, purpose, host_name, reference, details, opened_at, follow_up_on, closed_at', { count: 'exact' })
+          .eq('campus_id', campus.id)
+          .eq('kind', kind)
+          .or(`closed_at.is.null,opened_at.gte.${since}`)
+          .order('closed_at', { ascending: false, nullsFirst: true })
+          .order('opened_at', { ascending: false })
+          .order('id')
+          .range(from, to),
+      sp.page,
+    ),
     supabase.from('front_desk_entry').select('kind, follow_up_on').eq('campus_id', campus.id).is('closed_at', null),
     supabase.from('class_section').select('id, name, class_level:class_level_id(name_en, ordinal)').eq('campus_id', campus.id).eq('is_active', true),
     supabase.from('front_desk_entry').select('kind, follow_up_on').eq('campus_id', campus.id).or(`opened_at.gte.${startOfToday},follow_up_on.eq.${today}`),
@@ -82,12 +95,13 @@ export default async function FrontDeskPage({ searchParams }: { searchParams: Pr
         ))}
       </nav>
       <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
-        <EntryList kind={kind} entries={entries ?? []} />
+        <EntryList kind={kind} entries={entries} />
         <div className="space-y-6">
           <NewEntryForm key={kind} kind={kind} campusId={campus.id} />
           <QuickSmsPanel campusId={campus.id} sections={sections} />
         </div>
       </div>
+      <Pager window={window} what="entries, open ones first" hrefFor={(p) => listHref('/front-desk', sp, { page: p > 1 ? String(p) : undefined })} />
     </>
   );
 }

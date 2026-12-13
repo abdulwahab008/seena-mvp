@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-H08: build a syllabus, reorder a chapter, and copy it to next year's session.
 
 test('an owner builds, reorders and copies a syllabus', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, email, tenant } = await seedFeesTenant(0, 'syl-e2e');
   await db.from('subject').insert({ tenant_id: tenant, code: 'PHY', name_en: 'Physics', name_ur: 'طبیعیات' });
   const { data: session } = await db.from('academic_session').select('id, starts_on').eq('tenant_id', tenant).single();
@@ -16,7 +16,7 @@ test('an owner builds, reorders and copies a syllabus', async ({ page }) => {
   const { data: next } = await db.from('academic_session').insert({ tenant_id: tenant, name: 'Next year', starts_on: nextStart.toISOString().slice(0, 10), ends_on: nextEnd.toISOString().slice(0, 10) }).select('id').single();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

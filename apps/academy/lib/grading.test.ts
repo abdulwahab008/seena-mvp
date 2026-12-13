@@ -5,7 +5,7 @@ import {
   gradingBandCoverageError,
   roundPct,
   saveGradingSchemeSchema,
-} from '@/lib/validation';
+} from '@/lib/validation/exams';
 
 /**
  * FR-J01. The editor holds the same coverage rule

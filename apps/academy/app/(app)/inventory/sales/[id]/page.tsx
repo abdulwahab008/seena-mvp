@@ -1,10 +1,17 @@
-import Link from 'next/link';
+import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table';
+import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { pkr } from '@/lib/rpc-action';
 import { PrintButton } from './print-button';
 import { formatDateTimePk } from '@/lib/dates';
+import { ActionForm } from '@/components/action-form';
+import { canSellAtCounter } from '@/lib/stores-access';
+import { frameActor } from '@/lib/frame';
+import { returnItemAction } from '../actions';
+
+export const metadata = { title: 'Sale' };
 
 type Receipt = {
   serial: string;
@@ -22,6 +29,9 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
   const { data, error } = await supabase.rpc('get_sale_receipt', { p_sale_id: id });
   if (error || !data) notFound();
   const r = data as unknown as Receipt;
+  // A sale can be returned from its own receipt, however old (audit UX-07: the form on the sales
+  // page offers the latest 25 only). return_sale_items() makes the same decision as this check.
+  const canReturn = r.doc_type === 'sale' && canSellAtCounter((await frameActor())?.role);
   return (
     <div className="mx-auto max-w-xl space-y-4">
       <Link href="/inventory/sales" className="text-sm text-muted-foreground hover:underline print:hidden">
@@ -45,29 +55,48 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
               {r.student.class ? (/^class\b/i.test(r.student.class) ? r.student.class : `Class ${r.student.class}`) : 'No class'} · {formatDateTimePk(r.sold_at)} · {r.settlement === 'cash' ? 'Cash' : 'Charged to fee'}
             </p>
           </div>
-          <table className="w-full">
-            <tbody>
+          <Table>
+            <TableBody>
               {r.lines.map((l) => (
-                <tr key={l.item_id} className="border-t">
-                  <td className="py-2 pr-3">
+                <TableRow key={l.item_id}>
+                  <TableCell>
                     {l.name}
                     {l.size ? ` (${l.size})` : ''}
                     {l.from_package ? ' · from admission package' : ''}
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-2 text-right text-muted-foreground">
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-end text-muted-foreground">
                     {Number(l.qty)} × {pkr(l.unit_price_paisa)}
-                  </td>
-                  <td className="whitespace-nowrap py-2 pl-3 text-right">{pkr(l.amount_paisa)}</td>
-                </tr>
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-end">{pkr(l.amount_paisa)}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-          <p className="text-right text-base font-semibold" data-testid="receipt-total">
+            </TableBody>
+          </Table>
+          <p className="text-end text-base font-semibold" data-testid="receipt-total">
             Total {pkr(r.total_paisa)}
           </p>
         </CardContent>
       </Card>
       <PrintButton />
+      {canReturn && (
+        <Card className="print:hidden">
+          <CardHeader>
+            <CardTitle className="text-base">Return an item</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ActionForm
+              testId="receipt-return-form"
+              submitLabel="Issue credit note"
+              action={returnItemAction}
+              fields={[
+                { name: 'saleId', label: 'Receipt', type: 'hidden', defaultValue: id },
+                { name: 'itemId', label: 'Item', type: 'select', required: true, options: r.lines.map((l) => ({ value: l.item_id, label: `${l.item_code} · ${l.name}${l.size ? ` (${l.size})` : ''}` })) },
+                { name: 'qty', label: 'Quantity', type: 'number', defaultValue: '1' },
+              ]}
+            />
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

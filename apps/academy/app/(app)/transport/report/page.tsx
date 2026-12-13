@@ -1,14 +1,18 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { one } from '@/lib/hr/current-role';
 import { todayPk } from '@/lib/dates';
 import { PrintButton } from '@/components/print-button';
 import { Stat } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { allRows } from '@/lib/supabase/all-rows';
+import { formatRupees } from '@/lib/format-money';
+
+export const metadata = { title: 'Transport reports' };
 
 export const dynamic = 'force-dynamic';
 
-const pkr = (paisa: number) => new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 }).format(paisa / 100);
+const pkr = (paisa: number) => formatRupees(paisa);
 const OTHER = [
   { href: '/transport/allocations', label: 'Passengers list' },
   { href: '/transport/fleet', label: 'Vehicles report' },
@@ -22,11 +26,16 @@ export default async function TransportReportPage() {
   const supabase = await supabaseServer();
   const [{ data: routes }, { data: allocations }, { data: assignments }, { data: slabs }] = await Promise.all([
     supabase.from('transport_route').select('id, code, name, shift').eq('active', true).order('code'),
-    supabase
-      .from('transport_allocation')
-      .select('route_id, fare_slab:fare_slab_id(campus_id, code)')
-      .lte('starts_on', today)
-      .or(`ends_on.is.null,ends_on.gte.${today}`),
+    // In full: riders and income per route are counted from this list.
+    allRows((from, to) =>
+      supabase
+        .from('transport_allocation')
+        .select('route_id, fare_slab:fare_slab_id(campus_id, code)')
+        .lte('starts_on', today)
+        .or(`ends_on.is.null,ends_on.gte.${today}`)
+        .order('id')
+        .range(from, to),
+    ),
     supabase
       .from('transport_trip_assignment')
       .select('route_id, vehicle:vehicle_id(reg_no, seat_capacity)')
@@ -76,10 +85,10 @@ export default async function TransportReportPage() {
               <TableHead>Route</TableHead>
               <TableHead>Shift</TableHead>
               <TableHead>Vehicle</TableHead>
-              <TableHead className="text-right">Seats</TableHead>
-              <TableHead className="text-right">Riders</TableHead>
-              <TableHead className="text-right">Occupancy</TableHead>
-              <TableHead className="text-right">Monthly fares (PKR)</TableHead>
+              <TableHead className="text-end">Seats</TableHead>
+              <TableHead className="text-end">Riders</TableHead>
+              <TableHead className="text-end">Occupancy</TableHead>
+              <TableHead className="text-end">Monthly fares (PKR)</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -90,20 +99,20 @@ export default async function TransportReportPage() {
                 </TableCell>
                 <TableCell className="capitalize">{r.shift}</TableCell>
                 <TableCell>{r.vehicle}</TableCell>
-                <TableCell className="tabular text-right">{r.seats || ''}</TableCell>
-                <TableCell className="tabular text-right">{r.riders}</TableCell>
-                <TableCell className={`tabular text-right ${r.occupancy !== null && r.occupancy > 100 ? 'font-medium text-destructive' : ''}`}>{r.occupancy === null ? '' : `${r.occupancy}%`}</TableCell>
-                <TableCell className="tabular text-right">{pkr(r.fares)}</TableCell>
+                <TableCell className="tabular text-end">{r.seats || ''}</TableCell>
+                <TableCell className="tabular text-end">{r.riders}</TableCell>
+                <TableCell className={`tabular text-end ${r.occupancy !== null && r.occupancy > 100 ? 'font-medium text-destructive' : ''}`}>{r.occupancy === null ? '' : `${r.occupancy}%`}</TableCell>
+                <TableCell className="tabular text-end">{pkr(r.fares)}</TableCell>
               </TableRow>
             ))}
           </TableBody>
           <TableFooter>
             <TableRow>
               <TableCell colSpan={3}>Total</TableCell>
-              <TableCell className="tabular text-right">{seats}</TableCell>
-              <TableCell className="tabular text-right">{riders}</TableCell>
+              <TableCell className="tabular text-end">{seats}</TableCell>
+              <TableCell className="tabular text-end">{riders}</TableCell>
               <TableCell />
-              <TableCell className="tabular text-right">{pkr(fares)}</TableCell>
+              <TableCell className="tabular text-end">{pkr(fares)}</TableCell>
             </TableRow>
           </TableFooter>
         </Table>

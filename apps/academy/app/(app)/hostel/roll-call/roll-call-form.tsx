@@ -1,7 +1,6 @@
 'use client';
 
 import { useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -17,7 +16,6 @@ const schema = z.object({ marks: z.record(z.string(), z.enum(ROLL_STATUSES)) });
 export type Resident = { studentId: string; name: string; gr: string; bed: string; block: string; status: (typeof ROLL_STATUSES)[number] | null };
 
 export function RollCallForm({ campusId, date, session, residents }: { campusId: string; date: string; session: 'morning' | 'night'; residents: Resident[] }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   // Keys are prefixed: a UUID that starts with a digit would make react-hook-form build an array.
   const { register, handleSubmit, setValue } = useForm<z.infer<typeof schema>>({
@@ -30,7 +28,6 @@ export function RollCallForm({ campusId, date, session, residents }: { campusId:
       const res = await saveRollCall({ campusId, date, session, rows });
       if (res.error) return void toast.error(res.error);
       toast.success(`Roll call saved for ${res.saved} residents.`);
-      router.refresh();
     }),
   );
 

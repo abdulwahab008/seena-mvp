@@ -1,11 +1,15 @@
-import Link from 'next/link';
+import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table';
+import Link from '@/components/app-link';
 import { formatDatePk } from '@/lib/dates';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor, isHrWriter, one } from '@/lib/hr/current-role';
+import { isHrWriter, one } from '@/lib/hr/current-role';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CompetenciesForm, PublishButton } from '../../appraisal-forms';
+import { frameActor } from '@/lib/frame';
+
+export const metadata = { title: 'Appraisal cycle' };
 
 export const dynamic = 'force-dynamic';
 
@@ -18,7 +22,7 @@ export default async function AppraisalCyclePage({ params, searchParams }: { par
   const { cycleId } = await params;
   const { copyFrom } = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(cycleId)) notFound();
-  const actor = await getCurrentActor();
+  const actor = await frameActor();
   if (!isHrWriter(actor?.role)) {
     return (
       <div className="space-y-2">
@@ -103,16 +107,16 @@ export default async function AppraisalCyclePage({ params, searchParams }: { par
               <PublishButton cycleId={cycleId} />
             </>
           ) : (
-            <table className="w-full" data-testid="competency-table">
-              <tbody>
+            <Table data-testid="competency-table">
+              <TableBody>
                 {(competencies ?? []).map((c) => (
-                  <tr key={c.id} className="border-b">
-                    <td className="py-1">{c.name}</td>
-                    <td className="py-1 text-right tabular-nums">{Number(c.weight_pct)}%</td>
-                  </tr>
+                  <TableRow key={c.id}>
+                    <TableCell>{c.name}</TableCell>
+                    <TableCell className="text-end tabular-nums">{Number(c.weight_pct)}%</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           )}
         </CardContent>
       </Card>

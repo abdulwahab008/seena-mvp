@@ -1,9 +1,20 @@
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { formatPkrCompact } from '@/lib/format-money';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 
+export const metadata = { title: 'Today' };
+
 const waLink = (phone: string) => `https://wa.me/${phone.replace(/\D/g, '')}`;
+
+// Why a campus has no register to take today (v_principal_today.closed_reason), in words; null on a
+// school day. The register says the same when it is opened on such a day.
+function closedText(reason: string | null): string | null {
+  if (!reason) return null;
+  if (reason.startsWith('holiday:')) return `Today is a holiday at this campus (${reason.slice('holiday:'.length)}), so there is no register to take.`;
+  return 'Today is not a school day at this campus, so there is no register to take. School days are set under Academic Setup, Bell Templates.';
+}
 
 export default async function PrincipalTodayPage() {
   const supabase = await supabaseServer();
@@ -13,15 +24,24 @@ export default async function PrincipalTodayPage() {
     return <EmptyState title="No campus to show" description="This screen is for principals and owners with a campus assigned." />;
   }
 
+  // Campus names in one read; the two lists are per campus by design and run side by side.
+  const { data: campusRows } = await supabase.from('campus').select('id, name').in('id', campuses.map((c) => c.campus_id as string));
+  const campusName = new Map((campusRows ?? []).map((r) => [r.id, r.name]));
   const panels = await Promise.all(
     campuses.map(async (c) => {
       const campusId = c.campus_id as string;
-      const [{ data: unmarked, error: unmarkedError }, { data: absentees, error: absenteesError }, { data: campus }] = await Promise.all([
+      const [{ data: unmarked, error: unmarkedError }, { data: absentees, error: absenteesError }] = await Promise.all([
         supabase.rpc('fn_unmarked_sections', { p_campus_id: campusId }),
         supabase.rpc('fn_today_absentees', { p_campus_id: campusId }),
-        supabase.from('campus').select('name').eq('id', campusId).maybeSingle(),
       ]);
-      return { c, name: campus?.name ?? 'Campus', unmarked: unmarked ?? [], absentees: absentees ?? [], failed: Boolean(unmarkedError || absenteesError) };
+      return {
+        c,
+        name: campusName.get(campusId) ?? 'Campus',
+        closed: closedText(c.closed_reason),
+        unmarked: unmarked ?? [],
+        absentees: absentees ?? [],
+        failed: Boolean(unmarkedError || absenteesError),
+      };
     }),
   );
 
@@ -32,7 +52,7 @@ export default async function PrincipalTodayPage() {
         <p className="text-sm text-muted-foreground">Live, not the nightly rollup: what needs attention right now.</p>
       </div>
 
-      {panels.map(({ c, name, unmarked, absentees, failed }) => (
+      {panels.map(({ c, name, closed, unmarked, absentees, failed }) => (
         <section key={c.campus_id} className="space-y-4" data-testid="today-campus">
           <h2 className="text-lg font-medium">
             {name} · {c.on_date}
@@ -44,6 +64,7 @@ export default async function PrincipalTodayPage() {
                 <CardTitle className="text-2xl" data-testid="sections-marked">
                   {c.sections_marked}/{c.sections_total} sections marked
                 </CardTitle>
+                {closed && <p className="text-xs text-muted-foreground">Closed today</p>}
               </CardHeader>
             </Card>
             <Card>
@@ -70,22 +91,28 @@ export default async function PrincipalTodayPage() {
           </div>
 
           {failed && (
-            <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            <div role="alert" className="rounded-md border border-warning/30 bg-warning-muted p-3 text-sm text-foreground">
               The section and absence lists could not be loaded for this campus. If you were just given access to it, sign out and sign in again.
             </div>
           )}
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Sections that have not marked attendance ({unmarked.length})</CardTitle>
+              <CardTitle className="text-base">{closed ? 'No register today' : `Sections that have not marked attendance (${unmarked.length})`}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-1 text-sm">
-              {!failed && unmarked.length === 0 && <p className="text-muted-foreground">Every section has marked attendance.</p>}
+              {closed && (
+                <p className="text-muted-foreground" data-testid="campus-closed">
+                  {closed}
+                </p>
+              )}
+              {!closed && !failed && unmarked.length === 0 && <p className="text-muted-foreground">Every section has marked attendance.</p>}
               {unmarked.map((u) => (
                 <div key={u.section_id} className="flex justify-between border-b py-1" data-testid="unmarked-section">
-                  <span>
+                  {/* Opens that section's register for today, ready to mark (audit UX-04). */}
+                  <Link href={`/attendance/register?section=${u.section_id}`} className="font-medium underline-offset-2 hover:underline" data-testid="unmarked-section-link">
                     {u.class_name} · {u.section_name}
-                  </span>
+                  </Link>
                   <span className="text-muted-foreground">{u.class_teacher_name ?? 'no class teacher assigned'}</span>
                 </div>
               ))}
@@ -100,9 +127,9 @@ export default async function PrincipalTodayPage() {
               {!failed && absentees.length === 0 && <p className="text-muted-foreground">No absences recorded yet.</p>}
               {absentees.map((a) => (
                 <div key={a.enrolment_id} className="flex items-center justify-between gap-2 border-b py-1" data-testid="absentee-row">
-                  <span>
+                  <Link href={`/students?by=gr&q=${encodeURIComponent(a.gr_number)}`} className="underline-offset-2 hover:underline" data-testid="absentee-link">
                     {a.student_name} · GR {a.gr_number} · {a.class_name} {a.section_name}
-                  </span>
+                  </Link>
                   {a.guardian_phone ? (
                     <a className="underline-offset-2 hover:underline" href={waLink(a.guardian_phone)} target="_blank" rel="noreferrer" data-testid="whatsapp-link">
                       {a.guardian_name} · {a.guardian_phone} · WhatsApp

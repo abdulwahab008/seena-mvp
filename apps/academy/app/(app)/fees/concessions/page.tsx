@@ -3,6 +3,8 @@ import { CreateSchemeForm } from './create-scheme-form';
 import { SchemeList, type SchemeRow } from './scheme-list';
 import { FeePolicyForm } from './fee-policy-form';
 
+export const metadata = { title: 'Concession schemes' };
+
 export default async function ConcessionsPage() {
   const supabase = await supabaseServer();
 

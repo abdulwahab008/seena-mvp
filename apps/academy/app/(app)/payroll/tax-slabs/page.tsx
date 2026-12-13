@@ -3,7 +3,7 @@ import { getTaxSlabs } from '../actions';
 import { TaxSlabsDesk } from './tax-slabs-desk';
 
 export const metadata: Metadata = {
-  title: 'Tax Slabs & Simulator | Payroll | Classora',
+  title: 'Tax Slabs & Simulator',
 };
 
 export default async function TaxSlabsPage() {

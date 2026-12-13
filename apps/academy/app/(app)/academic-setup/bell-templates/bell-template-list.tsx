@@ -7,7 +7,7 @@ import { setBellTemplateDefault, setTimingDay } from './actions';
 import { dayName } from '@/lib/school-days';
 import { cn } from '@/lib/utils';
 import { CreateBellTemplateForm } from './create-bell-template-form';
-import type { CreateBellTemplateInput } from '@/lib/validation';
+import type { CreateBellTemplateInput } from '@/lib/validation/academic-setup';
 import { KIND_LABELS, SHIFT_LABELS } from './labels';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -84,7 +84,7 @@ function UseOnDays({ t, campusId, canEdit, days, dayRules }: { t: BellTemplateRo
     });
   return (
     <div className="flex flex-wrap items-center gap-1 text-xs" data-testid={`used-on-${t.code}`}>
-      <span className="mr-1 text-muted-foreground">Use on:</span>
+      <span className="me-1 text-muted-foreground">Use on:</span>
       {days.map((d) => {
         const on = dayRules.some((r) => r.bell_template_id === t.id && r.weekday === d);
         return (
@@ -119,11 +119,11 @@ function TimingCard({ t, campusId, canEdit, days, dayRules }: { t: BellTemplateR
             <p className="text-xs text-muted-foreground">
               {SHIFT_LABELS[t.shift] ?? t.shift} shift
               {t.is_default && (
-                <span data-testid={`is-default-${t.id}`} className="text-emerald-700">
+                <span data-testid={`is-default-${t.id}`} className="text-success">
                   {' '}· Main timing
                 </span>
               )}
-              {t.is_locked && <span className="text-amber-700"> · Locked: a published timetable uses it</span>}
+              {t.is_locked && <span className="text-warning"> · Locked: a published timetable uses it</span>}
             </p>
             <UseOnDays t={t} campusId={campusId} canEdit={canEdit} days={days} dayRules={dayRules} />
           </div>

@@ -1,17 +1,18 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { useState, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { changeStudentFees, decideStudentFees } from './actions';
-import { bulkFeePlanOverrideSchema, type BulkFeePlanOverrideInput } from '@/lib/validation';
+import { bulkFeePlanOverrideSchema, type BulkFeePlanOverrideInput } from '@/lib/validation/fees';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { formatPkr } from '@/lib/format-money';
 
 export type StudentFeeRow = {
   lineId: string;
@@ -26,7 +27,7 @@ export type StudentFeeRow = {
   reason: string | null;
 };
 
-const pkr = (paisa: number) => `PKR ${(paisa / 100).toLocaleString()}`;
+const pkr = (paisa: number) => formatPkr(paisa);
 
 export function StudentFeesDesk({
   rows,
@@ -110,7 +111,7 @@ export function StudentFeesDesk({
       )}
 
       {canApprove && selectedPending.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-warning/30 bg-warning-muted p-3 text-sm text-foreground">
           <span>{selectedPending.length} selected changes are waiting for approval.</span>
           <Button type="button" size="sm" disabled={pending} onClick={() => run(() => decideStudentFees(selectedPending, true))}>
             Approve selected
@@ -136,7 +137,7 @@ export function StudentFeesDesk({
               <TableHead>Student</TableHead>
               <TableHead>GR no.</TableHead>
               <TableHead>Section · Roll</TableHead>
-              <TableHead className="text-right">Current fee</TableHead>
+              <TableHead className="text-end">Current fee</TableHead>
               <TableHead>Change</TableHead>
             </TableRow>
           </TableHeader>
@@ -156,7 +157,7 @@ export function StudentFeesDesk({
                   {r.section}
                   {r.rollNo != null && ` · ${r.rollNo}`}
                 </TableCell>
-                <TableCell className="text-right tabular-nums">{pkr(r.amountPaisa)}</TableCell>
+                <TableCell className="text-end tabular-nums">{pkr(r.amountPaisa)}</TableCell>
                 <TableCell>
                   {r.pending && r.pendingAmountPaisa != null && (
                     <Badge variant="warning" title={r.reason ?? undefined}>

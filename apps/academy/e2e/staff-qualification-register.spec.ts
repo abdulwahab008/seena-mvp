@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -40,14 +41,14 @@ test('an owner records two qualifications for a teacher, then verifies one and r
   const { ownerEmail, password } = await seedOwnerAndTeacher();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(ownerEmail);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/staff/qualifications');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   // AC1: an MSc Chemistry (2014) and a BEd (2016) — both save independently.
   await page.getByTestId('qualification-staff-trigger').click();
@@ -91,14 +92,14 @@ test('records a qualification with attached degree document and verifies it afte
   const { ownerEmail, password } = await seedOwnerAndTeacher();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(ownerEmail);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/staff/qualifications');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   await page.getByTestId('qualification-staff-trigger').click();
   await page.getByRole('option', { name: 'Chemistry Teacher' }).click();

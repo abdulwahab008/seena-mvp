@@ -22,8 +22,9 @@ const CRC_TABLE = (() => {
   return t;
 })();
 
-export function crc32(buf: Uint8Array): number {
-  let c = 0xffffffff;
+/** CRC-32 of buf. Pass the result of an earlier call as `seed` to carry on over the next piece of the same data. */
+export function crc32(buf: Uint8Array, seed = 0): number {
+  let c = (seed ^ 0xffffffff) >>> 0;
   for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]!) & 0xff]! ^ (c >>> 8);
   return (c ^ 0xffffffff) >>> 0;
 }

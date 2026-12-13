@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { setChallanTemplate } from './actions';
-import { setChallanTemplateSchema, type SetChallanTemplateInput } from '@/lib/validation';
+import { setChallanTemplateSchema, type SetChallanTemplateInput } from '@/lib/validation/fees';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';

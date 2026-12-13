@@ -1,23 +1,45 @@
 import { supabaseServer } from '@/lib/supabase/server';
+import { allRows, allRowsFor } from '@/lib/supabase/all-rows';
+import { readPage } from '@/lib/supabase/read-page';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref } from '@/lib/list-controls';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ClearanceActions, ItemControls, RecordDepositForm, StartClearanceForm } from './forms';
+import { formatPkr } from '@/lib/format-money';
 
-const pkr = (paisa: number) => `PKR ${(paisa / 100).toLocaleString('en-PK')}`;
+export const metadata = { title: 'Security deposits and no-dues clearance' };
+
+const pkr = (paisa: number) => formatPkr(paisa);
 const DOMAIN_LABEL: Record<string, string> = { fees: 'Fees', library: 'Library', transport: 'Transport', hostel: 'Hostel', inventory: 'Inventory' };
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 
-export default async function NoDuesPage() {
+const COLUMNS =
+  'id, enrolment_id, status, requested_at, override_reason, items:no_dues_item(id, domain, outstanding_paisa, netted_paisa, status, note), enrolment:enrolment_id(student:student_id(name_en, gr_number))';
+
+export default async function NoDuesPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const sp = await searchParams;
   const supabase = await supabaseServer();
-  const [clearanceRes, depositRes] = await Promise.all([
-    supabase
-      .from('no_dues_clearance')
-      .select('id, enrolment_id, status, requested_at, override_reason, items:no_dues_item(id, domain, outstanding_paisa, netted_paisa, status, note), enrolment:enrolment_id(student:student_id(name_en, gr_number))')
-      .order('requested_at', { ascending: false })
-      .limit(40),
-    supabase.from('security_deposit').select('enrolment_id, amount_paisa, netted_paisa, status, approved_at, refund_paisa, received_on').in('status', ['held', 'refunded', 'adjusted', 'forfeited']),
+  // Open clearances are all shown first, the rest are paged after them (audit UX-07); the latest 40
+  // used to be read, so an old clearance still open dropped out of sight.
+  const [{ data: open }, { rows: closed, window }] = await Promise.all([
+    allRows((from, to) => supabase.from('no_dues_clearance').select(COLUMNS).eq('status', 'open').order('requested_at', { ascending: false }).order('id').range(from, to)),
+    readPage((from, to) => supabase.from('no_dues_clearance').select(COLUMNS, { count: 'exact' }).neq('status', 'open').order('requested_at', { ascending: false }).order('id').range(from, to), sp.page),
   ]);
-  const deposits = new Map((depositRes.data ?? []).map((d) => [d.enrolment_id, d]));
+  const clearances = [...open, ...closed];
+  // The deposits of the students shown, and only theirs. Every deposit in the school used to be read
+  // (one for each student) and, past 1,000 of them, a student's card could say there was no deposit
+  // to refund when there was one.
+  const depositRes = await allRowsFor(clearances.map((c) => c.enrolment_id), (ids, from, to) =>
+    supabase
+      .from('security_deposit')
+      .select('enrolment_id, amount_paisa, netted_paisa, status, approved_at, refund_paisa, received_on')
+      .in('enrolment_id', ids)
+      .in('status', ['held', 'refunded', 'adjusted', 'forfeited'])
+      .order('id')
+      .range(from, to),
+  );
+  const deposits = new Map(depositRes.data.map((d) => [d.enrolment_id, d]));
 
   return (
     <div className="space-y-6">
@@ -47,8 +69,8 @@ export default async function NoDuesPage() {
       </Card>
 
       <div className="space-y-4" data-testid="clearance-list">
-        {(clearanceRes.data ?? []).length === 0 && <p className="text-sm text-muted-foreground">No clearances yet.</p>}
-        {(clearanceRes.data ?? []).map((c) => {
+        {clearances.length === 0 && <p className="text-sm text-muted-foreground">No clearances yet.</p>}
+        {clearances.map((c) => {
           const student = one(one(c.enrolment)?.student ?? null);
           const dep = deposits.get(c.enrolment_id);
           const held = dep?.status === 'held';
@@ -84,6 +106,7 @@ export default async function NoDuesPage() {
             </Card>
           );
         })}
+        <Pager window={window} hrefFor={(page) => listHref('/fees/no-dues', sp, { page: page > 1 ? String(page) : undefined })} what="finished clearances" />
       </div>
     </div>
   );

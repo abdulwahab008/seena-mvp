@@ -3,6 +3,7 @@
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { compareStock, type AuditResult } from '@/lib/library-stock-audit';
+import { allRows } from '@/lib/supabase/all-rows';
 
 const schema = z.object({
   campusId: z.string().uuid(),
@@ -17,9 +18,14 @@ export async function runStockAudit(input: z.input<typeof schema>): Promise<{ er
   if (scanned.length === 0) return { error: 'Scan at least one barcode.' };
 
   const supabase = await supabaseServer();
-  let query = supabase.from('library_copy').select('barcode, status, accession_no, shelf, title:title_id(title)').eq('campus_id', p.data.campusId);
-  if (p.data.shelf) query = query.eq('shelf', p.data.shelf);
-  const { data, error } = await query.limit(20000);
+  // The whole register, a page at a time. This used to ask for "up to 20,000" in one request, but
+  // the API never hands back more than 1,000, so in a library with more copies than that every copy
+  // past the first 1,000 was compared as if it did not exist.
+  const { data, error } = await allRows((from, to) => {
+    let query = supabase.from('library_copy').select('barcode, status, accession_no, shelf, title:title_id(title)').eq('campus_id', p.data.campusId);
+    if (p.data.shelf) query = query.eq('shelf', p.data.shelf);
+    return query.order('id').range(from, to);
+  });
   if (error) return { error: 'Could not read the copy register.' };
 
   const copies = (data ?? []).map((c) => ({

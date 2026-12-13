@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -48,7 +49,7 @@ test('owner logs in and manages campuses (FR-A01 seed + FR-A02 create/archive)',
   // ready, SSR'd) submit button before hydration attaches its handler falls
   // through to a native form GET, landing on /login?email=...&password=...
   // Waiting for the network to settle after navigation is enough headroom.
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -60,7 +61,7 @@ test('owner logs in and manages campuses (FR-A01 seed + FR-A02 create/archive)',
   await expect(page.getByRole('heading', { name: 'Branches' })).toBeVisible();
 
   // The seeded MAIN campus from provision_tenant should already be listed.
-  await expect(page.getByText('MAIN')).toBeVisible();
+  await expect(page.getByText('(MAIN)')).toBeVisible();
 
   // Create a second campus.
   await page.getByLabel('Code').fill('DHA');

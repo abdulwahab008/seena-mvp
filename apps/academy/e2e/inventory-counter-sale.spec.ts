@@ -1,11 +1,12 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-R02: sell 2 shirts and a book for cash (PKR 3,050, serial receipt with GR/name/class), then charge a shirt to fee.
 
 async function signIn(page: import('@playwright/test').Page, email: string) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -13,7 +14,6 @@ async function signIn(page: import('@playwright/test').Page, email: string) {
 }
 
 test('a counter sale prints a serial receipt and a charge-to-fee sale lands on the fee ledger', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, owner$, email, tenant, campusId } = await seedFeesTenant(1, 'sale-e2e');
   const { data: student } = await db.from('student').select('id, gr_number, name_en').eq('tenant_id', tenant).single();
   const { data: shirt } = await db.from('inv_item').insert({ tenant_id: tenant, item_code: 'SHIRT-26', name: 'School shirt', category: 'uniform', size: '26', sale_price: 120000 }).select('id').single();

@@ -3,8 +3,8 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
-import { hostelAllocateSchema } from '@/lib/validation';
-import { loose, parseValues, rpcError, todayPk, type ActionResult, type LooseClient } from '@/lib/transport/rpc';
+import { hostelAllocateSchema } from '@/lib/validation/hostel';
+import { parseValues, rpcError, todayPk, type ActionResult, type DbClient } from '@/lib/transport/rpc';
 
 const MESSAGES = {
   BED_TAKEN: 'That bed is already taken for those dates.',
@@ -20,7 +20,7 @@ const MESSAGES = {
   BED_NOT_FOUND: 'No bed has that code.',
 };
 
-async function lookup(supabase: LooseClient, campusId: string, gr: string, bedCode: string): Promise<{ studentId: string; bedId: string } | { error: string }> {
+async function lookup(supabase: DbClient, campusId: string, gr: string, bedCode: string): Promise<{ studentId: string; bedId: string } | { error: string }> {
   const [{ data: s }, { data: b }] = await Promise.all([
     supabase.from('student').select('id').eq('gr_number', gr).is('deleted_at', null).maybeSingle(),
     supabase.from('hostel_bed').select('id').eq('campus_id', campusId).eq('bed_code', bedCode).maybeSingle(),
@@ -33,8 +33,8 @@ async function lookup(supabase: LooseClient, campusId: string, gr: string, bedCo
 export async function allocateBed(campusId: string, values: Record<string, string>): Promise<ActionResult> {
   if (!z.string().uuid().safeParse(campusId).success) return { error: 'Invalid campus.' };
   const p = parseValues(hostelAllocateSchema, values);
-  if (!p.ok) return { error: p.error };
-  const supabase = loose(await supabaseServer());
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
+  const supabase = await supabaseServer();
   const found = await lookup(supabase, campusId, p.data.grNumber, p.data.bedCode);
   if ('error' in found) return found;
   const { error } = await supabase.rpc('allocate_bed', { p_student_id: found.studentId, p_bed_id: found.bedId, p_from: p.data.from, p_to: p.data.to });
@@ -46,8 +46,8 @@ export async function allocateBed(campusId: string, values: Record<string, strin
 export async function transferBed(campusId: string, values: Record<string, string>): Promise<ActionResult> {
   if (!z.string().uuid().safeParse(campusId).success) return { error: 'Invalid campus.' };
   const p = parseValues(hostelAllocateSchema, values);
-  if (!p.ok) return { error: p.error };
-  const supabase = loose(await supabaseServer());
+  if (!p.ok) return { error: p.error, fieldErrors: p.fieldErrors };
+  const supabase = await supabaseServer();
   const found = await lookup(supabase, campusId, p.data.grNumber, p.data.bedCode);
   if ('error' in found) return found;
   const { error } = await supabase.rpc('transfer_bed', { p_student_id: found.studentId, p_to_bed_id: found.bedId, p_from: p.data.from, p_reason: p.data.reason });
@@ -58,7 +58,7 @@ export async function transferBed(campusId: string, values: Record<string, strin
 
 export async function vacate(allocationId: string): Promise<ActionResult> {
   if (!z.string().uuid().safeParse(allocationId).success) return { error: 'Invalid stay.' };
-  const supabase = loose(await supabaseServer());
+  const supabase = await supabaseServer();
   const { error } = await supabase.rpc('vacate_bed', { p_allocation_id: allocationId, p_last_day: todayPk(), p_reason: 'Vacated by hostel staff' });
   if (error) return { error: rpcError(error.message, MESSAGES) };
   revalidatePath('/hostel/allocations');

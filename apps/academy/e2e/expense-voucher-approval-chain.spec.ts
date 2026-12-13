@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 import { pkNow } from './support/pk-time';
@@ -57,7 +58,7 @@ async function seedTenant() {
 
 async function signIn(page: Page, email: string) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -100,7 +101,7 @@ test('a voucher above the limit reaches the Principal, cannot be paid until appr
 
   await signIn(page, accountantEmail);
   await page.goto('/expenses/vouchers');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   // ── AC1: PKR 150,000 is routed to the Principal ────────────────────────
   await submitVoucher(page, { payee: 'K-Electric', amount: '150000', date: today, narrative: 'August bill', attach: true });
@@ -140,12 +141,12 @@ test('a voucher above the limit reaches the Principal, cannot be paid until appr
 
   // The Accountant cannot approve their own voucher either.
   await page.goto('/expenses/approvals');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByTestId('expense-approvals-forbidden')).toBeVisible();
 
   // ── AC3: two PKR 20,000 vouchers for the same payee, head and date ─────
   await page.goto('/expenses/vouchers');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await submitVoucher(page, { payee: 'M/s Ali Traders', amount: '20000', date: today, narrative: 'Part one' });
   await expect(page.getByTestId('voucher-submit-result')).toContainText('Self-approved');
 
@@ -172,7 +173,7 @@ test('a voucher above the limit reaches the Principal, cannot be paid until appr
 
   // The first one — self-approved and not yet paid — is pulled back with it.
   await page.reload();
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByTestId(`voucher-status-${firstSplit!.id}`)).toHaveText('Awaiting approval');
   await expect(page.getByTestId(`voucher-split-${firstSplit!.id}`)).toContainText('Possible threshold split');
   await expect(page.getByTestId(`voucher-split-${firstSplit!.id}`)).toContainText('PKR 40,000 in total');
@@ -188,7 +189,7 @@ test('a voucher above the limit reaches the Principal, cannot be paid until appr
   await page.context().clearCookies();
   await signIn(page, principalEmail);
   await page.goto('/expenses/approvals');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   await expect(page.getByTestId(`approval-row-${bigId}`)).toBeVisible();
   await expect(page.getByTestId(`approval-required-${bigId}`)).toHaveText('Requires: Principal');
@@ -222,7 +223,7 @@ test('a voucher above the limit reaches the Principal, cannot be paid until appr
   await expect(page.getByText('Rejected and locked.')).toBeVisible();
 
   await page.goto('/expenses/vouchers?status=rejected');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByTestId(`voucher-status-${secondSplit!.id}`)).toHaveText('Rejected');
   await expect(page.getByTestId(`voucher-locked-${secondSplit!.id}`)).toContainText('correct it by submitting a new voucher');
   await expect(page.getByTestId(`voucher-pay-${secondSplit!.id}`)).toHaveCount(0);
@@ -245,7 +246,7 @@ test('a voucher above the limit reaches the Principal, cannot be paid until appr
   await page.context().clearCookies();
   await signIn(page, accountantEmail);
   await page.goto('/expenses/vouchers');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByTestId(`voucher-status-${bigId}`)).toHaveText('Approved');
   await page.getByTestId(`voucher-pay-reference-${bigId}`).fill('CHQ-000841');
   await page.getByTestId(`voucher-pay-${bigId}`).click();

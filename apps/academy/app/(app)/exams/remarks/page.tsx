@@ -4,6 +4,10 @@ import { LibraryEntryForm, RemarkSheet, RemarksRequiredToggle, type SheetRow } f
 import { ActionButton } from '@/components/spec-form';
 import { deleteLibraryEntry } from './actions';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { AutoSubmit } from '@/components/ui/auto-submit';
+import { frameCampuses } from '@/lib/frame';
+
+export const metadata = { title: 'Class teacher remarks' };
 
 type SearchParams = { section?: string; term?: string };
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
@@ -11,13 +15,14 @@ const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? nu
 export default async function RemarksPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const sp = await searchParams;
   const supabase = await supabaseServer();
-  const { data: campuses } = await supabase.from('campus').select('id').eq('status', 'active').order('code');
+  const { data: campuses } = await frameCampuses();
   const campusId = (await pickActiveCampus(campuses))?.id;
 
   const { data: sections } = await supabase
     .from('class_section')
     .select('id, name, class_level(name_en)')
     .eq('is_active', true)
+    .eq('is_current', true)
     .order('name');
   // A class teacher is offered only their own section(s); leadership (who teach none) sees every section.
   const {
@@ -71,6 +76,7 @@ export default async function RemarksPage({ searchParams }: { searchParams: Prom
         <button type="submit" className="h-9 rounded-md border px-3">
           Show
         </button>
+        <AutoSubmit />
       </form>
 
       {campusId && <RemarksRequiredToggle campusId={campusId} required={required} />}

@@ -1,11 +1,10 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { libraryPolicySchema, type LibraryPolicyInput } from '@/lib/validation';
+import { libraryPolicySchema, type LibraryPolicyInput } from '@/lib/validation/library';
 import { savePolicy } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,7 +14,6 @@ import { DatePicker } from '@/components/ui/date-picker';
 type Option = { id: string; name: string };
 
 export function PolicyForm({ campuses, classes }: { campuses: Option[]; classes: { ordinal: number; name: string }[] }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
@@ -33,7 +31,6 @@ export function PolicyForm({ campuses, classes }: { campuses: Option[]; classes:
       setError(r.error);
       if (!r.error) {
         toast.success('Borrowing policy saved.');
-        router.refresh();
       }
     }),
   );

@@ -1,7 +1,6 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { getCurrentActor } from '@/lib/hr/current-role';
 import { formatPkr } from '@/lib/challan/html';
 import { formatDatePk, todayPk } from '@/lib/dates';
 import { cn } from '@/lib/utils';
@@ -10,11 +9,34 @@ import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AccountForm, BackfillButton, CloseYearForm, HeadAccountSelect, OpeningBalancesForm, ReverseButton, SetupChartButton, VoucherForm } from './ledger-forms';
 import { DatePicker } from '@/components/ui/date-picker';
+import { AutoSubmit } from '@/components/ui/auto-submit';
+import { frameActor } from '@/lib/frame';
+import { readPage } from '@/lib/supabase/read-page';
+import { Pager } from '@/components/ui/list-controls';
+import { listHref } from '@/lib/list-controls';
+
+export const metadata = { title: 'Accounts' };
 
 export const dynamic = 'force-dynamic';
 
 const READERS = ['super_admin', 'owner', 'principal', 'accountant'];
 const WRITERS = ['super_admin', 'owner', 'accountant'];
+// Closing a year locks it for good, so the accountant who keeps the books does not also close them.
+const CLOSERS = ['super_admin', 'owner'];
+// The kinds of record the accounts are posted from, as ledger_reconciliation() names them.
+const SOURCE_LABEL: Record<string, string> = {
+  fee_payment: 'Fee payments',
+  admission_fee: 'Admission fees',
+  library_fine: 'Library fines',
+  shop_sale: 'Shop sales',
+  expense_voucher: 'Expense vouchers',
+  petty_cash: 'Petty cash',
+  payroll: 'Payroll runs',
+  payroll_payment: 'Salary payments',
+  staff_loan: 'Staff loans and advances',
+  loan_repayment: 'Loan repayments',
+  fee_payment_reversal: 'Fee payments taken back',
+};
 const TABS = [
   { id: 'journal', label: 'Vouchers' },
   { id: 'trial', label: 'Trial balance' },
@@ -33,8 +55,8 @@ function fyStart(today: string): string {
 }
 const TYPE_LABEL: Record<string, string> = { asset: 'Asset', liability: 'Liability', equity: 'Equity', income: 'Income', expense: 'Expense' };
 
-export default async function AccountsPage({ searchParams }: { searchParams: Promise<{ tab?: string; asOf?: string; from?: string; to?: string }> }) {
-  const actor = await getCurrentActor();
+export default async function AccountsPage({ searchParams }: { searchParams: Promise<{ tab?: string; asOf?: string; from?: string; to?: string; page?: string }> }) {
+  const actor = await frameActor();
   if (!actor || !READERS.includes(actor.role)) notFound();
   const canWrite = WRITERS.includes(actor.role);
   const sp = await searchParams;
@@ -66,11 +88,11 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
         ))}
       </nav>
 
-      {tab === 'journal' && <JournalTab canWrite={canWrite} accounts={(accounts ?? []).filter((a) => a.is_active)} />}
+      {tab === 'journal' && <JournalTab canWrite={canWrite} accounts={(accounts ?? []).filter((a) => a.is_active)} sp={sp} />}
       {tab === 'trial' && <TrialTab asOf={asOf} />}
       {tab === 'income' && <IncomeTab from={from} to={to} />}
       {tab === 'balance' && <BalanceTab asOf={asOf} />}
-      {tab === 'year' && <YearTab canWrite={canWrite} accounts={(accounts ?? []).filter((a) => a.is_active)} />}
+      {tab === 'year' && <YearTab canWrite={canWrite} canClose={CLOSERS.includes(actor.role)} accounts={(accounts ?? []).filter((a) => a.is_active)} />}
       {tab === 'mapping' && <MappingTab canWrite={canWrite} accounts={(accounts ?? []).filter((a) => a.is_active)} />}
       {tab === 'chart' && (
         <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
@@ -101,14 +123,21 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
   );
 }
 
-async function JournalTab({ canWrite, accounts }: { canWrite: boolean; accounts: { id: string; code: string; name: string }[] }) {
+async function JournalTab({ canWrite, accounts, sp }: { canWrite: boolean; accounts: { id: string; code: string; name: string }[]; sp: Record<string, string | undefined> }) {
   const supabase = await supabaseServer();
-  const [{ data: entries }, { data: costCenters }] = await Promise.all([
-    supabase
-      .from('journal_entry')
-      .select('id, entry_no, entry_date, narration, reversal_of, reversed_by, source_kind, journal_line(debit, credit, account:account_id(code, name), cost_center:cost_center_id(code))')
-      .order('created_at', { ascending: false })
-      .limit(50),
+  const [{ rows: entries, window }, { data: costCenters }] = await Promise.all([
+    // Every voucher, 50 to a page (audit UX-07). The latest 50 used to be read, and fees, expenses
+    // and payroll post several a day, so an older voucher could not be found to reverse.
+    readPage(
+      (from, to) =>
+        supabase
+          .from('journal_entry')
+          .select('id, entry_no, entry_date, narration, reversal_of, reversed_by, source_kind, journal_line(debit, credit, account:account_id(code, name), cost_center:cost_center_id(code))', { count: 'exact' })
+          .order('created_at', { ascending: false })
+          .order('id')
+          .range(from, to),
+      sp.page,
+    ),
     supabase.from('gl_cost_center').select('id, code, name').eq('is_active', true).order('code'),
   ]);
   return (
@@ -126,8 +155,8 @@ async function JournalTab({ canWrite, accounts }: { canWrite: boolean; accounts:
         </div>
       )}
       <div className="space-y-2">
-        {(entries ?? []).length === 0 && <p className="text-sm text-muted-foreground">No vouchers yet.</p>}
-        {(entries ?? []).map((e) => {
+        {entries.length === 0 && <p className="text-sm text-muted-foreground">No vouchers yet.</p>}
+        {entries.map((e) => {
           const total = (e.journal_line ?? []).reduce((s, l) => s + l.debit, 0);
           return (
             <div key={e.id} className="rounded-md border p-3 text-sm" data-testid="journal-entry">
@@ -156,6 +185,7 @@ async function JournalTab({ canWrite, accounts }: { canWrite: boolean; accounts:
             </div>
           );
         })}
+        <Pager window={window} hrefFor={(page) => listHref('/accounts', sp, { page: page > 1 ? String(page) : undefined })} what="vouchers" />
       </div>
     </div>
   );
@@ -177,15 +207,16 @@ async function TrialTab({ asOf }: { asOf: string }) {
         <button type="submit" className="h-9 rounded-md border px-3">
           Show
         </button>
+        <AutoSubmit />
       </form>
       <Table>
         <TableHeader>
           <TableRow>
             <TableHead>Code</TableHead>
             <TableHead>Account</TableHead>
-            <TableHead className="text-right">Debits</TableHead>
-            <TableHead className="text-right">Credits</TableHead>
-            <TableHead className="text-right">Balance</TableHead>
+            <TableHead className="text-end">Debits</TableHead>
+            <TableHead className="text-end">Credits</TableHead>
+            <TableHead className="text-end">Balance</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -193,9 +224,9 @@ async function TrialTab({ asOf }: { asOf: string }) {
             <TableRow key={r.account_id} data-testid="trial-row">
               <TableCell className="font-mono">{r.code}</TableCell>
               <TableCell>{r.name}</TableCell>
-              <TableCell className="text-right">{formatPkr(r.debit)}</TableCell>
-              <TableCell className="text-right">{formatPkr(r.credit)}</TableCell>
-              <TableCell className="text-right">{formatPkr(r.balance)}</TableCell>
+              <TableCell className="text-end">{formatPkr(r.debit)}</TableCell>
+              <TableCell className="text-end">{formatPkr(r.credit)}</TableCell>
+              <TableCell className="text-end">{formatPkr(r.balance)}</TableCell>
             </TableRow>
           ))}
         </TableBody>
@@ -204,10 +235,10 @@ async function TrialTab({ asOf }: { asOf: string }) {
             <TableCell colSpan={2} className="font-medium">
               Total {debit === credit ? '' : '(does not balance!)'}
             </TableCell>
-            <TableCell className="text-right font-medium" data-testid="trial-debits">
+            <TableCell className="text-end font-medium" data-testid="trial-debits">
               {formatPkr(debit)}
             </TableCell>
-            <TableCell className="text-right font-medium" data-testid="trial-credits">
+            <TableCell className="text-end font-medium" data-testid="trial-credits">
               {formatPkr(credit)}
             </TableCell>
             <TableCell />
@@ -231,6 +262,7 @@ function DateForm({ tab, fields }: { tab: string; fields: { name: string; label:
       <button type="submit" className="h-9 rounded-md border px-3">
         Show
       </button>
+      <AutoSubmit />
     </form>
   );
 }
@@ -250,14 +282,14 @@ function StatementSection({ title, rows, testId }: { title: string; rows: Statem
         <TableRow key={r.account_id ?? r.name}>
           <TableCell className="font-mono">{r.code}</TableCell>
           <TableCell>{r.name}</TableCell>
-          <TableCell className="text-right">{formatPkr(r.amount)}</TableCell>
+          <TableCell className="text-end">{formatPkr(r.amount)}</TableCell>
         </TableRow>
       ))}
       <TableRow>
         <TableCell colSpan={2} className="font-medium">
           Total {title.toLowerCase()}
         </TableCell>
-        <TableCell className="text-right font-medium" data-testid={testId}>
+        <TableCell className="text-end font-medium" data-testid={testId}>
           {formatPkr(total)}
         </TableCell>
       </TableRow>
@@ -283,7 +315,7 @@ async function IncomeTab({ from, to }: { from: string; to: string }) {
             <TableCell colSpan={2} className="font-medium">
               {surplus >= 0 ? 'Surplus' : 'Deficit'} for the period
             </TableCell>
-            <TableCell className="text-right font-medium" data-testid="period-surplus">
+            <TableCell className="text-end font-medium" data-testid="period-surplus">
               {formatPkr(surplus)}
             </TableCell>
           </TableRow>
@@ -314,7 +346,7 @@ async function BalanceTab({ asOf }: { asOf: string }) {
             <TableCell colSpan={2} className="font-medium">
               Liabilities and equity {balanced ? '' : '(does not balance!)'}
             </TableCell>
-            <TableCell className="text-right font-medium">{formatPkr(sum(liabilities) + sum(equity))}</TableCell>
+            <TableCell className="text-end font-medium">{formatPkr(sum(liabilities) + sum(equity))}</TableCell>
           </TableRow>
         </TableFooter>
       </Table>
@@ -357,24 +389,78 @@ async function MappingTab({ canWrite, accounts }: { canWrite: boolean; accounts:
   );
 }
 
-async function YearTab({ canWrite, accounts }: { canWrite: boolean; accounts: { id: string; code: string; name: string; type: string }[] }) {
+async function YearTab({ canWrite, canClose, accounts }: { canWrite: boolean; canClose: boolean; accounts: { id: string; code: string; name: string; type: string }[] }) {
   const supabase = await supabaseServer();
-  const [{ data: setting }, { count: openingCount }] = await Promise.all([
+  const [{ data: setting }, { count: openingCount }, { data: compared }] = await Promise.all([
     supabase.from('gl_setting').select('locked_through').maybeSingle(),
     supabase.from('journal_entry').select('id', { count: 'exact', head: true }).eq('source_kind', 'opening'),
+    supabase.rpc('ledger_reconciliation'),
   ]);
   const lastYearEnd = `${Number(fyStart(todayPk()).slice(0, 4))}-06-30`;
+  const rows = compared ?? [];
+  const missing = rows.reduce((n, r) => n + r.missing, 0);
   return (
     <div className="space-y-6">
       <p className="text-sm" data-testid="locked-through">
         {setting?.locked_through ? `Books are closed through ${formatDatePk(setting.locked_through)}.` : 'No year has been closed yet.'}
       </p>
+
+      <section className="space-y-2" aria-labelledby="compare-heading">
+        <h2 id="compare-heading" className="text-base font-semibold">Records compared with the accounts</h2>
+        <p className="text-sm text-muted-foreground">
+          Every payment, voucher, payroll run and sale should have an entry in the accounts. A record is left out when the account it posts to is missing or switched off, or when it was taken before the accounts were set up.
+        </p>
+        {rows.length === 0 ? (
+          <p className="text-sm text-muted-foreground">There are no records to compare yet.</p>
+        ) : (
+          <Table data-testid="ledger-compare">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Records</TableHead>
+                <TableHead className="text-end">Count</TableHead>
+                <TableHead className="text-end">Amount</TableHead>
+                <TableHead className="text-end">Not in the accounts</TableHead>
+                <TableHead className="text-end">Amount missing</TableHead>
+                <TableHead>Oldest</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((r) => (
+                <TableRow key={r.source} data-testid={`compare-${r.source}`}>
+                  <TableCell>{SOURCE_LABEL[r.source] ?? r.source}</TableCell>
+                  <TableCell className="text-end tabular-nums">{r.items}</TableCell>
+                  <TableCell className="text-end tabular-nums">{formatPkr(r.amount_paisa)}</TableCell>
+                  <TableCell className={cn('text-end tabular-nums', r.missing > 0 && 'font-semibold text-destructive')}>{r.missing}</TableCell>
+                  <TableCell className={cn('text-end tabular-nums', r.missing > 0 && 'font-semibold text-destructive')}>{r.missing > 0 ? formatPkr(r.missing_paisa) : '—'}</TableCell>
+                  <TableCell>{r.oldest_missing ? formatDatePk(r.oldest_missing) : '—'}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+        {missing > 0 ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="text-sm text-destructive" data-testid="compare-missing">
+              {missing} {missing === 1 ? 'record is' : 'records are'} not in the accounts.
+              {canWrite ? ' Post them, and if some stay on this list check that their account is active under Chart of accounts.' : ' Ask the accountant to post them.'}
+            </p>
+            {canWrite && <BackfillButton />}
+          </div>
+        ) : (
+          rows.length > 0 && <p className="text-sm text-muted-foreground" data-testid="compare-clean">Every record is in the accounts.</p>
+        )}
+      </section>
+
       {canWrite && (openingCount ?? 0) === 0 && (
         <OpeningBalancesForm
           accounts={accounts.filter((a) => ['asset', 'liability', 'equity'].includes(a.type) && a.code !== '3000').map((a) => ({ id: a.id, label: `${a.code} · ${a.name}` }))}
         />
       )}
-      {canWrite && <CloseYearForm defaultYearEnd={lastYearEnd} />}
+      {canClose ? (
+        <CloseYearForm defaultYearEnd={lastYearEnd} />
+      ) : (
+        canWrite && <p className="text-sm text-muted-foreground" data-testid="close-owner-only">The owner closes the financial year, once every record above is in the accounts.</p>
+      )}
     </div>
   );
 }

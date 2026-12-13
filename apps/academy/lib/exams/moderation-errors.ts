@@ -4,6 +4,8 @@
  * ("MODERATION_CAP_EXCEEDED: 5" or "...: 5%") and in its DETAIL, and the screen
  * repeats the DETAIL: the controller must see what the limit is.
  */
+import { unexpected } from '@/lib/observability/unexpected';
+
 export function moderationError(message: string, details?: string | null): string {
   const cap = /MODERATION_CAP_EXCEEDED: (\S+)/.exec(message);
   if (cap) return `The adjustment is above the cap. ${details ?? `The maximum is ${cap[1]}.`}`;
@@ -17,5 +19,5 @@ export function moderationError(message: string, details?: string | null): strin
   if (message.includes('SECTION_SUBJECT_MISMATCH')) return 'That section does not sit this paper.';
   if (message.includes('COMPONENT_NOT_CONFIGURED')) return 'This paper has no theory component.';
   if (message.includes('FORBIDDEN')) return 'You do not have permission to do that.';
-  return 'Could not complete that action.';
+  return unexpected(message, 'exams/moderationError', 'Could not complete that action.');
 }

@@ -39,9 +39,15 @@ select set_config('request.jwt.claims', '', true);
 select public.generate_payroll_run(:'campus_a'::uuid, '2026-08-01'::date) as run_a \gset
 select public.generate_payroll_run(:'campus_b'::uuid, '2026-08-01'::date) as run_b \gset
 select is((select count(*)::int from public.payroll_run_line where payroll_run_id = :'run_a'), 2, 'fixture: school A''s run has a line for each of its two staff');
-insert into public.payroll_run_line_component (line_id, component_id, code, name_en, component_type, amount_paisa, is_taxable)
-select l.id, (select c.id from public.salary_component c where c.tenant_id = :'tenant_a' order by c.code limit 1), 'BASIC', 'Basic', 'earning', l.basic_paisa, true
-  from public.payroll_run_line l where l.payroll_run_id = :'run_a';
+-- The run itemises each line into the school's standard components. (This fixture used to add a
+-- component row by hand: a run for a month earlier than the day the standard components were first
+-- added had none. Since audit step 1.14 they apply to any month.)
+select count(*)::int as line1_components from public.payroll_run_line_component c
+  join public.payroll_run_line l on l.id = c.line_id
+ where l.payroll_run_id = :'run_a' and l.staff_id = :'staff1' \gset
+select count(*)::int as run_a_components from public.payroll_run_line_component c
+  join public.payroll_run_line l on l.id = c.line_id
+ where l.payroll_run_id = :'run_a' \gset
 
 -- ── a class teacher at school A ──────────────────────────────────────────────
 set local role authenticated;
@@ -76,7 +82,7 @@ select set_config('request.jwt.claims', json_build_object('role', 'authenticated
 select is((select array_agg(staff_id::text) from public.payroll_run_line), array[:'staff1']::text[], 'an employee sees their own payroll line and nobody else''s');
 select is((select count(*)::int from public.employee_salary_structure), 1, 'their own salary structure');
 select is((select count(*)::int from public.staff_loan), 1, 'and their own loan');
-select is((select count(*)::int from public.payroll_run_line_component), 1, 'and the pay components of their own line only');
+select ok(:line1_components > 0 and (select count(*)::int from public.payroll_run_line_component) = :line1_components, 'and the pay components of their own line only');
 select ok((select count(*) from public.salary_component) > 0, 'staff can still see the school''s pay component catalogue');
 reset role;
 
@@ -99,7 +105,8 @@ select set_config('request.jwt.claims', json_build_object('role', 'authenticated
   'campus_ids', json_build_array(:'campus_a'))::text, true);
 select lives_ok(format($$ select public.generate_payroll_run(%L, '2026-09-01') $$, :'campus_a'), 'an accountant at the campus can generate payroll');
 select is((select count(*)::int from public.payroll_run_line where payroll_run_id = :'run_a'), 2, 'they read the August run''s lines');
-select is((select count(*)::int from public.payroll_run_line_component), 2, 'and their components');
+select ok(:run_a_components > :line1_components and (select count(*)::int from public.payroll_run_line_component c
+   join public.payroll_run_line l on l.id = c.line_id where l.payroll_run_id = :'run_a') = :run_a_components, 'and their components');
 reset role;
 select id as run_a2 from public.payroll_run where campus_id = :'campus_a' and period_month = '2026-09-01' \gset
 set local role authenticated;

@@ -1,11 +1,20 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { readMarkEntryOptions } from '@/lib/exams/mark-query';
 import { ResultBoard } from './result-board';
 import { PositionBoard } from './position-board';
 import { WithholdBoard } from './withhold-board';
 import { ReportCardBoard } from './report-card-board';
+import { ReleaseBoard } from './release-board';
+import { readReleaseBoard } from './actions';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { frameCampuses } from '@/lib/frame';
+
+export const metadata = { title: 'Term results' };
+
+// Whole batches of PDFs are printed from here, by a browser the server starts: allow it the
+// longest time limit (pdf-routes.mjs).
+export const maxDuration = 300;
 
 /**
  * FR-J02. The computed per-subject results for one section of one term.
@@ -25,12 +34,7 @@ export default async function SubjectResultsPage({ searchParams }: { searchParam
   const params = await searchParams;
   const supabase = await supabaseServer();
 
-  const { data: campuses } = await supabase
-    .from('campus')
-    .select('id, name')
-    .eq('status', 'active')
-    .order('code')
-    ;
+  const { data: campuses } = await frameCampuses();
   const campus = (await pickActiveCampus(campuses));
   const { data: sessions } = campus
     ? await supabase
@@ -67,6 +71,8 @@ export default async function SubjectResultsPage({ searchParams }: { searchParam
   }
 
   const { sections, classes } = await readMarkEntryOptions(supabase, campus.id, session.id);
+  // Audit ACAD-04: only the roles that may release results get the board (the database refuses the rest).
+  const releaseBoard = await readReleaseBoard(term.id);
 
   return (
     <div className="space-y-6">
@@ -106,6 +112,22 @@ export default async function SubjectResultsPage({ searchParams }: { searchParam
           <PositionBoard examTermId={term.id} termName={term.name} campusId={campus.id} classes={classes} />
         </div>
       </div>
+
+      {releaseBoard.rows && (
+        <div className="border-t pt-6">
+          <h2 className="text-xl font-semibold" id="release">
+            Release to parents
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Staff see results as soon as they are worked out. Parents and students see nothing of this term (marks,
+            positions, report cards, result messages) until you release the section here. Release a section when its
+            results and positions have been checked, or release every ready section together on result day.
+          </p>
+          <div className="mt-4">
+            <ReleaseBoard key={term.id} examTermId={term.id} termName={term.name} initialRows={releaseBoard.rows} />
+          </div>
+        </div>
+      )}
 
       <div className="border-t pt-6">
         <h2 className="text-xl font-semibold" id="withholds">

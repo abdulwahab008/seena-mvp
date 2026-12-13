@@ -5,7 +5,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { setElectiveChoice } from '../actions';
-import { setStudentElectiveChoiceSchema, type SetStudentElectiveChoiceInput } from '@/lib/validation';
+import { setStudentElectiveChoiceSchema, type SetStudentElectiveChoiceInput } from '@/lib/validation/students';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
@@ -56,7 +56,7 @@ function BucketRow({
           name="subjectId"
           render={({ field }) => (
             <Select value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger data-testid={`elective-bucket-${bucket.bucket}-trigger`} className="w-56">
+              <SelectTrigger aria-label={`Bucket ${bucket.bucket} subject`} data-testid={`elective-bucket-${bucket.bucket}-trigger`} className="w-56">
                 <SelectValue placeholder="Choose subject" />
               </SelectTrigger>
               <SelectContent>

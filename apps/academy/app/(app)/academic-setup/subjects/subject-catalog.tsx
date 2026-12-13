@@ -1,7 +1,8 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useState, useMemo, useTransition } from 'react';
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -85,12 +86,12 @@ export function SubjectCatalog({
       {/* Search & Filter Bar */}
       <div className="flex flex-col sm:flex-row items-center gap-3">
         <div className="relative w-full sm:w-72">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <Input
+          <Search className="w-4 h-4 absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <Input aria-label="Search subjects"
             placeholder="Search subjects"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9"
+            className="ps-9"
           />
         </div>
 
@@ -119,38 +120,34 @@ export function SubjectCatalog({
 
       {/* Subjects Table */}
       <div className="rounded-lg border bg-card overflow-hidden">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b text-left text-xs font-medium text-muted-foreground">
-              <th className="py-3 px-4">Subject</th>
-              <th className="py-3 px-4">Code</th>
-              <th className="py-3 px-4">Type</th>
-              <th className="py-3 px-4">In exams</th>
-              {canManage && <th className="py-3 px-4 text-right">Actions</th>}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border/60">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Subject</TableHead>
+              <TableHead>Code</TableHead>
+              <TableHead>Type</TableHead>
+              <TableHead>In exams</TableHead>
+              {canManage && <TableHead className="text-end">Actions</TableHead>}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {filtered.map((s) => (
-              <tr
-                key={s.id}
-                data-testid={`subject-row-${s.code}`}
-                className="hover:bg-muted/20 transition-colors"
-              >
-                <td className="py-3 px-4 font-medium text-foreground">
+              <TableRow key={s.id} data-testid={`subject-row-${s.code}`}>
+                <TableCell className="font-medium text-foreground">
                   {s.name_en}
-                  {!s.is_active && <span className="ml-2 text-xs font-normal text-muted-foreground">(not in use)</span>}
-                </td>
-                <td className="py-3 px-4 font-mono text-xs text-muted-foreground">{s.code}</td>
+                  {!s.is_active && <span className="ms-2 text-xs font-normal text-muted-foreground">(not in use)</span>}
+                </TableCell>
+                <TableCell className="font-mono text-xs text-muted-foreground">{s.code}</TableCell>
 
-                <td className="py-3 px-4 text-muted-foreground">{TYPE_LABELS[s.subject_type] ?? s.subject_type}</td>
+                <TableCell className="text-muted-foreground">{TYPE_LABELS[s.subject_type] ?? s.subject_type}</TableCell>
 
-                <td className="py-3 px-4 text-muted-foreground">
+                <TableCell className="text-muted-foreground">
                   {s.is_examinable ? `Yes, out of ${s.default_max_marks ?? 100}` : 'No'}
-                </td>
+                </TableCell>
 
                 {/* Actions */}
                 {canManage && (
-                  <td className="py-3 px-4 text-right">
+                  <TableCell className="text-end">
                     <div className="flex items-center justify-end gap-1.5">
                       <Button
                         type="button"
@@ -175,24 +172,23 @@ export function SubjectCatalog({
                         className={`h-8 px-2.5 text-xs gap-1 ${
                           s.is_active
                             ? 'text-destructive hover:text-destructive hover:bg-destructive/10'
-                            : 'text-emerald-600 hover:text-emerald-600 hover:bg-emerald-50'
+                            : 'text-success hover:text-success hover:bg-success-muted'
                         }`}
                       >
                         <Power className="w-3.5 h-3.5" />
                         {s.is_active ? 'Stop using' : 'Use again'}
                       </Button>
                     </div>
-                  </td>
+                  </TableCell>
                 )}
-              </tr>
+              </TableRow>
             ))}
 
             {filtered.length === 0 && (
-              <tr>
-                <td
+              <TableRow>
+                <TableCell
                   colSpan={canManage ? 5 : 4}
-                  className="py-10 text-center text-muted-foreground text-sm"
-                >
+                  className="py-10 text-center text-muted-foreground text-sm">
                   {subjects.length === 0 ? (
                     <>
                       No subjects yet. Use Add Subject, or add the common ones in one click on{' '}
@@ -204,11 +200,11 @@ export function SubjectCatalog({
                   ) : (
                     'No subjects match your search.'
                   )}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
       {/* In-app Modal */}

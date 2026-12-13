@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { BrandMark, BRAND_NAME } from '@/components/brand';
 import { cn } from '@/lib/utils';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
 
 /**
  * The frame every unauthenticated page shares (/login, /register-school,
@@ -36,7 +36,7 @@ export function AuthShell({
       </Link>
       <Card>
         <CardHeader>
-          <CardTitle>{title}</CardTitle>
+          <h1 className="text-lg font-semibold leading-none tracking-tight">{title}</h1>
           {description ? <CardDescription>{description}</CardDescription> : null}
         </CardHeader>
         <CardContent className="space-y-4">{children}</CardContent>
@@ -46,14 +46,14 @@ export function AuthShell({
   );
 
   if (!aside) {
-    return <div className="flex min-h-screen items-center justify-center bg-muted/40 p-4">{card}</div>;
+    return <main className="flex min-h-screen items-center justify-center bg-muted/40 p-4">{card}</main>;
   }
   return (
     <div className="grid min-h-screen bg-muted/40 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <aside className="hidden flex-col justify-between bg-primary p-10 text-primary-foreground lg:flex">
         <Link href="/" className="flex items-center gap-2">
           {school?.logoUrl ? (
-            <img src={school.logoUrl} alt="" className="h-12 w-12 rounded-md bg-white object-contain p-1" data-testid="school-logo" />
+            <img src={school.logoUrl} alt="" className="h-12 w-12 rounded-md bg-card object-contain p-1" data-testid="school-logo" />
           ) : (
             <BrandMark className="h-9 w-9" plain />
           )}
@@ -62,7 +62,7 @@ export function AuthShell({
         {aside}
         <p className="text-sm opacity-70">School management for Pakistan: fees, exams, attendance, staff and parents in one place.</p>
       </aside>
-      <div className="flex items-center justify-center p-4">{card}</div>
+      <main className="flex items-center justify-center p-4">{card}</main>
     </div>
   );
 }

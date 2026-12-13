@@ -1,11 +1,12 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useMemo, useState, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { activateExamTerms, deleteExamTerm, lockExamTerm, upsertExamTerm } from './actions';
-import { formatWeightPct, upsertExamTermSchema, type UpsertExamTermInput } from '@/lib/validation';
+import { formatWeightPct, upsertExamTermSchema, type UpsertExamTermInput } from '@/lib/validation/exams';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -146,42 +147,42 @@ export function TermSetEditor({ campusId, sessionId, canWrite, terms }: Props) {
   return (
     <div className="space-y-6">
       <div className="rounded-lg border">
-        <table className="w-full text-sm">
-          <thead className="border-b bg-muted/40 text-left">
-            <tr>
-              <th className="p-3 font-medium">#</th>
-              <th className="p-3 font-medium">Code</th>
-              <th className="p-3 font-medium">Term</th>
-              <th className="p-3 font-medium">Weight</th>
-              <th className="p-3 font-medium">Counts in final result</th>
-              <th className="p-3 font-medium">Status</th>
-              <th className="p-3 font-medium" />
-            </tr>
-          </thead>
-          <tbody>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>#</TableHead>
+              <TableHead>Code</TableHead>
+              <TableHead>Term</TableHead>
+              <TableHead>Weight</TableHead>
+              <TableHead>Counts in final result</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {terms.length === 0 && (
-              <tr>
-                <td colSpan={7} className="p-4 text-muted-foreground" data-testid="exam-term-empty">
+              <TableRow>
+                <TableCell colSpan={7} className="text-muted-foreground" data-testid="exam-term-empty">
                   No exam terms yet. Add one with the form below.
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             )}
             {terms.map((t) => (
-              <tr key={t.id} className="border-b last:border-0" data-testid={`exam-term-row-${t.code}`}>
-                <td className="p-3 tabular-nums">{t.sequence}</td>
-                <td className="p-3 font-mono text-xs">{t.code}</td>
-                <td className="p-3">
+              <TableRow key={t.id} className="last:border-0" data-testid={`exam-term-row-${t.code}`}>
+                <TableCell className="tabular-nums">{t.sequence}</TableCell>
+                <TableCell className="font-mono text-xs">{t.code}</TableCell>
+                <TableCell>
                   {t.name}
-                  {t.name_ur && <span className="ml-2 text-muted-foreground">{t.name_ur}</span>}
-                </td>
-                <td className="p-3 tabular-nums" data-testid={`exam-term-weight-${t.code}`}>
+                  {t.name_ur && <span className="ms-2 text-muted-foreground">{t.name_ur}</span>}
+                </TableCell>
+                <TableCell className="tabular-nums" data-testid={`exam-term-weight-${t.code}`}>
                   {formatWeightPct(Number(t.weight_pct ?? 0))}%
-                </td>
-                <td className="p-3">{t.counts_toward_annual ? 'Yes' : 'No — not in the 100% total'}</td>
-                <td className="p-3" data-testid={`exam-term-status-${t.code}`}>
+                </TableCell>
+                <TableCell>{t.counts_toward_annual ? 'Yes' : 'No — not in the 100% total'}</TableCell>
+                <TableCell data-testid={`exam-term-status-${t.code}`}>
                   {STATUS_LABEL[t.status] ?? t.status}
-                </td>
-                <td className="p-3 text-right">
+                </TableCell>
+                <TableCell className="text-end">
                   {canWrite && t.status === 'draft' && (
                     <Button
                       variant="ghost"
@@ -204,11 +205,11 @@ export function TermSetEditor({ campusId, sessionId, canWrite, terms }: Props) {
                       Lock (marks approved)
                     </Button>
                   )}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
       <div className="flex flex-wrap items-center gap-4 rounded-lg border p-4">
@@ -225,7 +226,7 @@ export function TermSetEditor({ campusId, sessionId, canWrite, terms }: Props) {
           Counted terms must add up to exactly 100% before you can activate. Other terms still show on the report card.
         </p>
         {canWrite && (
-          <Button className="ml-auto" disabled={pending || !hasDraft} data-testid="activate-terms" onClick={onActivate}>
+          <Button className="ms-auto" disabled={pending || !hasDraft} data-testid="activate-terms" onClick={onActivate}>
             {pending ? 'Working…' : 'Activate exam terms'}
           </Button>
         )}
@@ -262,7 +263,7 @@ export function TermSetEditor({ campusId, sessionId, canWrite, terms }: Props) {
             Counts in final result
           </label>
           {existingTerm && (
-            <p className="col-span-full text-sm text-amber-700" data-testid="exam-term-will-update">
+            <p className="col-span-full text-sm text-warning" data-testid="exam-term-will-update">
               {existingTerm.code} already exists ({existingTerm.name}). Saving replaces it.
             </p>
           )}

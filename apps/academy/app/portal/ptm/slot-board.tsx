@@ -44,7 +44,6 @@ function Board({ studentId, initial, myBookings, lang, setMessage }: BoardProps 
       const r = await bookSlot(slotId, studentId);
       if (r.ok) {
         setMessage(null);
-        router.refresh();
         return;
       }
       setMessage(r.message);
@@ -56,7 +55,6 @@ function Board({ studentId, initial, myBookings, lang, setMessage }: BoardProps 
     startTransition(async () => {
       const r = await cancelBooking(bookingId);
       setMessage(r.error);
-      router.refresh();
     });
   const wait = (slotId: string) =>
     startTransition(async () => {

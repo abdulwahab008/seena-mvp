@@ -2,36 +2,17 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { PrintButton } from '@/components/print-button';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
+export const metadata = { title: 'Student strength report' };
+
 export const dynamic = 'force-dynamic';
 
-const one = <T,>(v: T | T[] | null | undefined) => (Array.isArray(v) ? v[0] : v) ?? null;
-type Row = { cls: string; ordinal: number; section: string; boys: number; girls: number };
+type Row = { cls: string; section: string; boys: number; girls: number };
 
 export default async function StrengthReportPage() {
   const supabase = await supabaseServer();
-  const counts = new Map<string, Row>();
-  // ponytail: pages through enrolments 1000 at a time (the API row cap); move to an SQL aggregate if a school passes a few thousand students.
-  for (let from = 0; ; from += 1000) {
-    const { data } = await supabase
-      .from('enrolment')
-      .select('student:student_id!inner(gender), section:section_id(name), class_level:class_level_id(name_en, ordinal)')
-      .eq('status', 'active')
-      .is('deleted_at', null)
-      .eq('student.status', 'active')
-      .is('student.deleted_at', null)
-      .range(from, from + 999);
-    for (const e of data ?? []) {
-      const cl = one(e.class_level);
-      const section = one(e.section)?.name ?? '';
-      const key = `${cl?.name_en}|${section}`;
-      const row = counts.get(key) ?? { cls: cl?.name_en ?? '', ordinal: cl?.ordinal ?? 0, section, boys: 0, girls: 0 };
-      if (one(e.student)?.gender === 'male') row.boys++;
-      else row.girls++;
-      counts.set(key, row);
-    }
-    if ((data?.length ?? 0) < 1000) break;
-  }
-  const rows = [...counts.values()].sort((a, b) => a.ordinal - b.ordinal || a.section.localeCompare(b.section));
+  // Counted in the database: one call, however many students the school has.
+  const { data } = await supabase.rpc('student_strength_report');
+  const rows: Row[] = (data ?? []).map((r) => ({ cls: r.class_name, section: r.section_name, boys: r.boys, girls: r.girls }));
   const boys = rows.reduce((s, r) => s + r.boys, 0);
   const girls = rows.reduce((s, r) => s + r.girls, 0);
 
@@ -54,9 +35,9 @@ export default async function StrengthReportPage() {
             <TableRow>
               <TableHead>Class</TableHead>
               <TableHead>Section</TableHead>
-              <TableHead className="text-right">Boys</TableHead>
-              <TableHead className="text-right">Girls</TableHead>
-              <TableHead className="text-right">Total</TableHead>
+              <TableHead className="text-end">Boys</TableHead>
+              <TableHead className="text-end">Girls</TableHead>
+              <TableHead className="text-end">Total</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -64,18 +45,18 @@ export default async function StrengthReportPage() {
               <TableRow key={`${r.cls}|${r.section}`} data-testid="strength-row">
                 <TableCell className="font-medium">{r.cls}</TableCell>
                 <TableCell>{r.section}</TableCell>
-                <TableCell className="tabular text-right">{r.boys}</TableCell>
-                <TableCell className="tabular text-right">{r.girls}</TableCell>
-                <TableCell className="tabular text-right font-medium">{r.boys + r.girls}</TableCell>
+                <TableCell className="tabular text-end">{r.boys}</TableCell>
+                <TableCell className="tabular text-end">{r.girls}</TableCell>
+                <TableCell className="tabular text-end font-medium">{r.boys + r.girls}</TableCell>
               </TableRow>
             ))}
           </TableBody>
           <TableFooter>
             <TableRow data-testid="strength-total">
               <TableCell colSpan={2}>Total</TableCell>
-              <TableCell className="tabular text-right">{boys}</TableCell>
-              <TableCell className="tabular text-right">{girls}</TableCell>
-              <TableCell className="tabular text-right">{boys + girls}</TableCell>
+              <TableCell className="tabular text-end">{boys}</TableCell>
+              <TableCell className="tabular text-end">{girls}</TableCell>
+              <TableCell className="tabular text-end">{boys + girls}</TableCell>
             </TableRow>
           </TableFooter>
         </Table>

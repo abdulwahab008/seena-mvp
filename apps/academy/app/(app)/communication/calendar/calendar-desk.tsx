@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import React, { useState } from 'react';
 import {
   createCampusEventAction,
@@ -13,7 +14,10 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { formatTimePk, formatDatePk, toPkDate } from '@/lib/dates';
+import { formatTimePk, formatDatePk, toPkDate, toPkDateTimeInput } from '@/lib/dates';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Field, FieldErrorsScope, useFieldErrors } from '@/components/ui/field-errors';
+import { toast } from 'sonner';
 
 interface CampusItem {
   id: string;
@@ -61,6 +65,9 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
   const [endsAt, setEndsAt] = useState('');
   const [isAllDay, setIsAllDay] = useState(true);
   const [hijriLabel, setHijriLabel] = useState('');
+  // Each problem goes under its own field (audit UX-08); the database's refusals stay in the line at the top.
+  const eventFields = useFieldErrors();
+  const overrideFields = useFieldErrors();
 
   // Override Modal State (AC 2)
   const [selectedEventForOverride, setSelectedEventForOverride] = useState<EffectiveEventItem | null>(null);
@@ -107,15 +114,16 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
         description: description || undefined,
         campus_id: campusId || null,
         event_type: eventType,
-        starts_at: startsAt,
-        ends_at: endsAt || startsAt,
+        // An all-day event is saved from the start of its first day to the start of its last.
+        starts_at: isAllDay && startsAt ? `${startsAt.slice(0, 10)}T00:00` : startsAt,
+        ends_at: isAllDay && (endsAt || startsAt) ? `${(endsAt || startsAt).slice(0, 10)}T00:00` : endsAt || startsAt,
         is_all_day: isAllDay,
         hijri_label: hijriLabel || undefined,
       };
 
       const res = await createCampusEventAction(payload);
       if (!res.success) {
-        setErrorMessage(res.error || 'Failed to create event.');
+        setErrorMessage(eventFields.take({ ...res, error: res.error || 'Failed to create event.' }));
       } else {
         setSuccessMessage(
           `Event "${title}" saved successfully!${
@@ -126,10 +134,12 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
         );
         setIsNewEventOpen(false);
         // Reset form
+        eventFields.reset();
         setTitle('');
         setDescription('');
         setStartsAt('');
         setEndsAt('');
+        setIsAllDay(true);
         setHijriLabel('');
       }
     } catch (err: any) {
@@ -158,7 +168,7 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
 
       const res = await createCampusEventOverrideAction(payload);
       if (!res.success) {
-        setErrorMessage(res.error || 'Failed to save campus override.');
+        setErrorMessage(overrideFields.take({ ...res, error: res.error || 'Failed to save campus override.' }));
       } else {
         setSuccessMessage(`Campus override saved for "${selectedEventForOverride.title}".`);
         setSelectedEventForOverride(null);
@@ -212,10 +222,10 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
       if (res.success) {
         setRecomputeResult(res.result);
       } else {
-        alert(res.error);
+        toast.error(res.error || 'The attendance effect could not be worked out again.');
       }
     } catch (err: any) {
-      alert(err.message);
+      toast.error(err.message || 'The attendance effect could not be worked out again.');
     } finally {
       setIsRecomputing(false);
     }
@@ -242,7 +252,13 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
           >
             📅 iCal Feed (.ics)
           </Button>
-          <Button id="btn-create-event" onClick={() => setIsNewEventOpen(true)}>
+          <Button
+            id="btn-create-event"
+            onClick={() => {
+              eventFields.reset();
+              setIsNewEventOpen(true);
+            }}
+          >
             + New Campus Event
           </Button>
         </div>
@@ -250,7 +266,7 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
 
       {/* Success / Error Messages */}
       {successMessage && (
-        <div className="p-3 rounded-md bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-800 text-green-800 dark:text-green-300 text-sm">
+        <div className="p-3 rounded-md bg-success-muted border border-success/30 text-success text-sm">
           {successMessage}
         </div>
       )}
@@ -320,36 +336,36 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
 
       {/* Events List Table */}
       <div className="rounded-lg border bg-card text-card-foreground shadow-sm overflow-hidden">
-        <table className="w-full text-sm text-left">
-          <thead className="bg-muted/50 text-muted-foreground font-medium border-b text-xs uppercase tracking-wider">
-            <tr>
-              <th className="px-4 py-3">Event Details</th>
-              <th className="px-4 py-3">Type</th>
-              <th className="px-4 py-3">Campus Scope</th>
-              <th className="px-4 py-3">Date & Time</th>
-              <th className="px-4 py-3">Status & Overrides</th>
-              <th className="px-4 py-3 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Event Details</TableHead>
+              <TableHead>Type</TableHead>
+              <TableHead>Campus Scope</TableHead>
+              <TableHead>Date & Time</TableHead>
+              <TableHead>Status & Overrides</TableHead>
+              <TableHead className="text-end">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {filteredEvents.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
+              <TableRow>
+                <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
                   No campus events found matching the filter criteria.
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ) : (
               filteredEvents.map((ev, idx) => {
                 const isPast = new Date(ev.starts_at) < new Date();
                 const isRetroactiveHoliday = isPast && ev.event_type === 'holiday';
 
                 return (
-                  <tr key={`${ev.event_id}-${ev.campus_id}-${idx}`} className="hover:bg-muted/30 transition-colors">
-                    <td className="px-4 py-3 max-w-xs">
+                  <TableRow key={`${ev.event_id}-${ev.campus_id}-${idx}`}>
+                    <TableCell className="max-w-xs">
                       <div className="font-semibold text-foreground flex items-center gap-1.5">
                         {ev.title}
                         {ev.hijri_label && (
-                          <span className="text-[11px] px-1.5 py-0.5 rounded font-normal bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300">
+                          <span className="text-[11px] px-1.5 py-0.5 rounded font-normal bg-warning-muted text-foreground">
                             {ev.hijri_label}
                           </span>
                         )}
@@ -357,28 +373,28 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
                       {ev.description && (
                         <div className="text-xs text-muted-foreground truncate">{ev.description}</div>
                       )}
-                    </td>
-                    <td className="px-4 py-3">
+                    </TableCell>
+                    <TableCell>
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold uppercase tracking-wider ${
                           ev.event_type === 'holiday'
-                            ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300'
+                            ? 'bg-destructive-muted text-destructive'
                             : ev.event_type === 'exam'
-                            ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300'
+                            ? 'bg-info-muted text-info'
                             : ev.event_type === 'ptm'
-                            ? 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300'
+                            ? 'bg-primary-muted text-primary'
                             : 'bg-muted text-muted-foreground'
                         }`}
                       >
                         {ev.event_type}
                       </span>
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">
                       <div className="font-medium text-foreground">
                         {campusMap.get(ev.campus_id) || 'Campus'}
                       </div>
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap text-xs">
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-xs">
                       <div>
                         {formatDatePk(ev.starts_at)}
                         {toPkDate(new Date(ev.ends_at)) !== toPkDate(new Date(ev.starts_at)) && (
@@ -392,11 +408,11 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
                       <div className="text-muted-foreground">
                         {ev.is_all_day ? 'All Day' : formatTimePk(ev.starts_at)}
                       </div>
-                    </td>
-                    <td className="px-4 py-3">
+                    </TableCell>
+                    <TableCell>
                       <div className="flex flex-col gap-1">
                         {ev.is_override ? (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-primary-muted text-primary">
                             ⚡ Campus Override (AC 2)
                           </span>
                         ) : (
@@ -410,23 +426,25 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
                           </span>
                         )}
                         {isRetroactiveHoliday && (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-amber-50 text-amber-800 dark:bg-amber-900/20 dark:text-amber-400">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-warning-muted text-foreground">
                             Retroactive Holiday
                           </span>
                         )}
                       </div>
-                    </td>
-                    <td className="px-4 py-3 text-right">
+                    </TableCell>
+                    <TableCell className="text-end">
                       <div className="flex items-center justify-end gap-1.5">
                         <Button
                           variant="outline"
                           size="sm"
                           onClick={() => {
+                            overrideFields.reset();
                             setSelectedEventForOverride(ev);
                             setOverrideCampusId(ev.campus_id);
                             setOverrideTitle(ev.title);
-                            setOverrideStartsAt(ev.starts_at.slice(0, 16));
-                            setOverrideEndsAt(ev.ends_at.slice(0, 16));
+                            // The fields show school (Pakistan) time, the same time the list shows.
+                            setOverrideStartsAt(toPkDateTimeInput(ev.starts_at));
+                            setOverrideEndsAt(toPkDateTimeInput(ev.ends_at));
                           }}
                           className="text-xs"
                         >
@@ -444,13 +462,13 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
                           </Button>
                         )}
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
       {/* New Event Modal */}
@@ -458,101 +476,123 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
         <div className="app-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="relative w-full max-w-lg rounded-lg bg-card p-6 shadow-xl border">
             <h2 className="text-xl font-bold text-foreground mb-4">Create Campus Event</h2>
-            <div className="space-y-4">
-              <div>
-                <Label htmlFor="event-title">Title *</Label>
-                <Input
-                  id="event-title"
-                  placeholder="e.g. Eid-ul-Fitr Holidays"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  className="mt-1"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
+            <FieldErrorsScope fields={eventFields}>
+              <div className="space-y-4">
                 <div>
-                  <Label htmlFor="event-type">Event Type *</Label>
-                  <select
-                    id="event-type"
-                    value={eventType}
-                    onChange={(e: any) => setEventType(e.target.value)}
-                    className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm capitalize"
-                  >
-                    <option value="holiday">Holiday</option>
-                    <option value="exam">Exam</option>
-                    <option value="ptm">PTM</option>
-                    <option value="sports">Sports</option>
-                    <option value="academic">Academic</option>
-                    <option value="cultural">Cultural</option>
-                    <option value="other">Other</option>
-                  </select>
-                </div>
-
-                <div>
-                  <Label htmlFor="event-campus">Campus Scope</Label>
-                  <select
-                    id="event-campus"
-                    value={campusId}
-                    onChange={(e) => setCampusId(e.target.value)}
-                    className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
-                  >
-                    <option value="">All Campuses (Tenant-wide)</option>
-                    {campuses.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <Label htmlFor="event-starts-at">Starts At *</Label>
+                  <Label htmlFor="event-title">Title *</Label>
                   <Input
-                    id="event-starts-at"
-                    type="datetime-local"
-                    value={startsAt}
-                    onChange={(e) => setStartsAt(e.target.value)}
+                    id="event-title"
+                  name="title"
+                    placeholder="e.g. Eid-ul-Fitr Holidays"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    className="mt-1"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label htmlFor="event-type">Event Type *</Label>
+                    <Field>
+                      <select
+                        id="event-type"
+                        name="event_type"
+                        value={eventType}
+                        onChange={(e: any) => setEventType(e.target.value)}
+                        className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm capitalize"
+                      >
+                        <option value="holiday">Holiday</option>
+                        <option value="exam">Exam</option>
+                        <option value="ptm">PTM</option>
+                        <option value="sports">Sports</option>
+                        <option value="academic">Academic</option>
+                        <option value="cultural">Cultural</option>
+                        <option value="other">Other</option>
+                      </select>
+                    </Field>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="event-campus">Campus Scope</Label>
+                    <Field>
+                      <select
+                        id="event-campus"
+                        name="campus_id"
+                        value={campusId}
+                        onChange={(e) => setCampusId(e.target.value)}
+                        className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
+                      >
+                        <option value="">All Campuses (Tenant-wide)</option>
+                        {campuses.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <Checkbox id="event-all-day" checked={isAllDay} onCheckedChange={setIsAllDay} />
+                  <Label htmlFor="event-all-day">All day</Label>
+                  {!isAllDay && <span className="text-xs text-muted-foreground">Times are Pakistan time.</span>}
+                </div>
+
+                {/* All day: dates only. Otherwise a date and a time. The date typed so far is kept when the box is ticked or cleared. */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label htmlFor="event-starts-at">{isAllDay ? 'First day *' : 'Starts at *'}</Label>
+                    <Input
+                      id="event-starts-at"
+                      name="starts_at"
+                      type={isAllDay ? 'date' : 'datetime-local'}
+                      value={isAllDay ? startsAt.slice(0, 10) : startsAt}
+                      onChange={(e) => setStartsAt(isAllDay && e.target.value ? `${e.target.value}T00:00` : e.target.value)}
+                      className="mt-1 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="event-ends-at">{isAllDay ? 'Last day' : 'Ends at *'}</Label>
+                    <Input
+                      id="event-ends-at"
+                      name="ends_at"
+                      type={isAllDay ? 'date' : 'datetime-local'}
+                      value={isAllDay ? endsAt.slice(0, 10) : endsAt}
+                      onChange={(e) => setEndsAt(isAllDay && e.target.value ? `${e.target.value}T00:00` : e.target.value)}
+                      className="mt-1 text-sm"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <Label htmlFor="event-hijri">Hijri / Moon Sighting Label (Optional)</Label>
+                  <Input
+                    id="event-hijri"
+                    name="hijri_label"
+                    placeholder="e.g. 1st Shawwal / Confirmed by Ruet"
+                    value={hijriLabel}
+                    onChange={(e) => setHijriLabel(e.target.value)}
                     className="mt-1 text-sm"
                   />
                 </div>
+
                 <div>
-                  <Label htmlFor="event-ends-at">Ends At *</Label>
-                  <Input
-                    id="event-ends-at"
-                    type="datetime-local"
-                    value={endsAt}
-                    onChange={(e) => setEndsAt(e.target.value)}
-                    className="mt-1 text-sm"
-                  />
+                  <Label htmlFor="event-desc">Description (Optional)</Label>
+                  <Field>
+                    <textarea
+                      id="event-desc"
+                      name="description"
+                      rows={2}
+                      placeholder="Additional notes for parents and staff..."
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
+                    />
+                  </Field>
                 </div>
               </div>
-
-              <div>
-                <Label htmlFor="event-hijri">Hijri / Moon Sighting Label (Optional)</Label>
-                <Input
-                  id="event-hijri"
-                  placeholder="e.g. 1st Shawwal / Confirmed by Ruet"
-                  value={hijriLabel}
-                  onChange={(e) => setHijriLabel(e.target.value)}
-                  className="mt-1 text-sm"
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="event-desc">Description (Optional)</Label>
-                <textarea
-                  id="event-desc"
-                  rows={2}
-                  placeholder="Additional notes for parents and staff..."
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
-                />
-              </div>
-            </div>
+            </FieldErrorsScope>
 
             <div className="mt-6 flex justify-end gap-3 border-t pt-4">
               <Button variant="outline" onClick={() => setIsNewEventOpen(false)} disabled={isSubmitting}>
@@ -577,85 +617,97 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
               Create a campus-specific override without affecting other campuses.
             </p>
 
-            <div className="space-y-4">
-              <div>
-                <Label htmlFor="override-campus">Target Campus *</Label>
-                <select
-                  id="override-campus"
-                  value={overrideCampusId}
-                  onChange={(e) => setOverrideCampusId(e.target.value)}
-                  className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
-                >
-                  {campuses.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name} ({c.code})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
+            <FieldErrorsScope fields={overrideFields}>
+              <div className="space-y-4">
                 <div>
-                  <Label htmlFor="override-type">Override Action</Label>
-                  <select
-                    id="override-type"
-                    value={overrideType}
-                    onChange={(e: any) => setOverrideType(e.target.value)}
-                    className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
-                  >
-                    <option value="rescheduled">Reschedule Dates</option>
-                    <option value="modified">Modify Details</option>
-                    <option value="cancelled">Cancel for this Campus</option>
-                  </select>
+                  <Label htmlFor="override-campus">Target Campus *</Label>
+                  <Field>
+                    <select
+                      id="override-campus"
+                      name="campus_id"
+                      value={overrideCampusId}
+                      onChange={(e) => setOverrideCampusId(e.target.value)}
+                      className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
+                    >
+                      {campuses.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name} ({c.code})
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
                 </div>
 
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label htmlFor="override-type">Override Action</Label>
+                    <Field>
+                      <select
+                        id="override-type"
+                        name="override_type"
+                        value={overrideType}
+                        onChange={(e: any) => setOverrideType(e.target.value)}
+                        className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
+                      >
+                        <option value="rescheduled">Reschedule Dates</option>
+                        <option value="modified">Modify Details</option>
+                        <option value="cancelled">Cancel for this Campus</option>
+                      </select>
+                    </Field>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="override-title">Overridden Title</Label>
+                    <Input
+                      id="override-title"
+                      name="title"
+                      value={overrideTitle}
+                      onChange={(e) => setOverrideTitle(e.target.value)}
+                      className="mt-1 text-sm"
+                    />
+                  </div>
+                </div>
+
+                {overrideType !== 'cancelled' && (
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <Label htmlFor="override-starts">New Start Date</Label>
+                      <Input
+                        id="override-starts"
+                        name="starts_at"
+                        type="datetime-local"
+                        value={overrideStartsAt}
+                        onChange={(e) => setOverrideStartsAt(e.target.value)}
+                        className="mt-1 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="override-ends">New End Date</Label>
+                      <Input
+                        id="override-ends"
+                        name="ends_at"
+                        type="datetime-local"
+                        value={overrideEndsAt}
+                        onChange={(e) => setOverrideEndsAt(e.target.value)}
+                        className="mt-1 text-sm"
+                      />
+                    </div>
+                  </div>
+                )}
+
                 <div>
-                  <Label htmlFor="override-title">Overridden Title</Label>
+                  <Label htmlFor="override-reason">Reason for Override</Label>
                   <Input
-                    id="override-title"
-                    value={overrideTitle}
-                    onChange={(e) => setOverrideTitle(e.target.value)}
+                    id="override-reason"
+                    name="reason"
+                    placeholder="e.g. Local sports competition clash"
+                    value={overrideReason}
+                    onChange={(e) => setOverrideReason(e.target.value)}
                     className="mt-1 text-sm"
                   />
                 </div>
               </div>
-
-              {overrideType !== 'cancelled' && (
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <Label htmlFor="override-starts">New Start Date</Label>
-                    <Input
-                      id="override-starts"
-                      type="datetime-local"
-                      value={overrideStartsAt}
-                      onChange={(e) => setOverrideStartsAt(e.target.value)}
-                      className="mt-1 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="override-ends">New End Date</Label>
-                    <Input
-                      id="override-ends"
-                      type="datetime-local"
-                      value={overrideEndsAt}
-                      onChange={(e) => setOverrideEndsAt(e.target.value)}
-                      className="mt-1 text-sm"
-                    />
-                  </div>
-                </div>
-              )}
-
-              <div>
-                <Label htmlFor="override-reason">Reason for Override</Label>
-                <Input
-                  id="override-reason"
-                  placeholder="e.g. Local sports competition clash"
-                  value={overrideReason}
-                  onChange={(e) => setOverrideReason(e.target.value)}
-                  className="mt-1 text-sm"
-                />
-              </div>
-            </div>
+            </FieldErrorsScope>
 
             <div className="mt-6 flex justify-end gap-3 border-t pt-4">
               <Button variant="outline" onClick={() => setSelectedEventForOverride(null)} disabled={isSubmitting}>
@@ -692,7 +744,7 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
                 <div>
                   <Label className="text-xs text-muted-foreground">Your Personal Feed URL</Label>
                   <div className="mt-1 flex items-center gap-2">
-                    <Input
+                    <Input aria-label="Your Personal Feed URL"
                       id="ics-url-input"
                       readOnly
                       value={`${typeof window !== 'undefined' ? window.location.origin : ''}/api/calendar/feed/${generatedToken}`}
@@ -704,7 +756,7 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
                         navigator.clipboard.writeText(
                           `${window.location.origin}/api/calendar/feed/${generatedToken}`
                         );
-                        alert('Feed URL copied to clipboard!');
+                        toast.success('Calendar link copied.');
                       }}
                       className="text-xs"
                     >

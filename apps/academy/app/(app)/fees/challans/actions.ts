@@ -1,8 +1,9 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { generateChallansSchema, setChallanTemplateSchema } from '@/lib/validation';
+import { generateChallansSchema, setChallanTemplateSchema } from '@/lib/validation/fees';
 import { supabaseServer } from '@/lib/supabase/server';
+import { withFieldErrors } from '@/lib/field-errors';
 
 export type GenerateResult = {
   error: string | null;
@@ -31,8 +32,10 @@ export async function generateChallans(_prev: GenerateResult, formData: FormData
     sessionId: formData.get('sessionId'),
     period: formData.get('period'),
     dryRun: formData.get('dryRun') === 'on',
+    classLevelId: formData.get('classLevelId') || undefined,
+    sectionId: formData.get('sectionId') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('generate_challans', {
@@ -40,6 +43,8 @@ export async function generateChallans(_prev: GenerateResult, formData: FormData
     p_session_id: parsed.data.sessionId,
     p_period: `${parsed.data.period}-01`,
     p_dry_run: parsed.data.dryRun,
+    p_class_level_id: parsed.data.classLevelId,
+    p_section_id: parsed.data.sectionId,
   });
   if (error) {
     if (error.message.includes('FORBIDDEN')) return { error: 'You do not have permission to generate challans.' };
@@ -71,7 +76,7 @@ export async function setChallanTemplate(_prev: ActionState, formData: FormData)
     bankAccountNo: formData.get('bankAccountNo'),
     footerNoteEn: formData.get('footerNoteEn') || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('set_challan_template', {

@@ -29,7 +29,7 @@
 --   * withholds are tenant-isolated, cannot be written directly, and the
 --     table cannot be truncated.
 begin;
-select plan(57);
+select plan(58);
 
 select public.provision_tenant('test-hold-co', 'Hold Co', 'owner@holdco.test');
 select id as tenant_id from public.tenant where slug = 'test-hold-co' \gset
@@ -140,6 +140,14 @@ values (:'parent_uid', 'mother@holdco.test', 'x', now(), 'authenticated', 'authe
 insert into public.app_user (user_id, tenant_id, app_role, full_name)
 values (:'parent_uid', :'tenant_id', 'parent', 'Ayesha Mother');
 update public.guardian set auth_user_id = :'parent_uid'::uuid where id = :'g_ayesha'::uuid;
+reset role;
+-- Audit ACAD-04: families see a term's results only once the school has released them, so the
+-- fixture releases every section of every term before anyone signs in as a parent or student.
+insert into public.exam_result_release (tenant_id, campus_id, exam_term_id, section_id)
+select t.tenant_id, t.campus_id, t.id, cs.id
+  from public.exam_term t
+  join public.class_section cs on cs.campus_id = t.campus_id and cs.session_id = t.session_id
+on conflict do nothing;
 set local role authenticated;
 
 -- ── The money ──────────────────────────────────────────────────────────
@@ -154,9 +162,15 @@ select public.post_ledger_entry(:'enr_ayesha'::uuid,  'charge'::public.fee_ledge
 select public.post_ledger_entry(:'enr_chandni'::uuid, 'charge'::public.fee_ledger_entry_type, 1200000::bigint, 'debit'::public.fee_ledger_direction) as _l2 \gset
 -- Bilal and Danish are charged and pay in full, so they carry no balance.
 select public.post_ledger_entry(:'enr_bilal'::uuid,  'charge'::public.fee_ledger_entry_type,  1200000::bigint, 'debit'::public.fee_ledger_direction)  as _l3 \gset
-select public.post_ledger_entry(:'enr_bilal'::uuid,  'payment'::public.fee_ledger_entry_type, 1200000::bigint, 'credit'::public.fee_ledger_direction) as _l4 \gset
+-- A hand-written credit is the owner's, with a reason; the clerk's session resumes after it.
+select set_config('request.jwt.claims', json_build_object('tenant_id', :'tenant_id', 'app_role', 'owner', 'campus_ids', json_build_array(:'campus_a'))::text, true);
+select public.post_ledger_entry(:'enr_bilal'::uuid,  'payment'::public.fee_ledger_entry_type, 1200000::bigint, 'credit'::public.fee_ledger_direction, p_reason => 'fixture entry posted by the owner') as _l4 \gset
+select set_config('request.jwt.claims', json_build_object('tenant_id', :'tenant_id', 'app_role', 'accountant', 'campus_ids', json_build_array(:'campus_a'), 'sub', :'clerk_uid')::text, true);
 select public.post_ledger_entry(:'enr_danish'::uuid, 'charge'::public.fee_ledger_entry_type,  1200000::bigint, 'debit'::public.fee_ledger_direction)  as _l5 \gset
-select public.post_ledger_entry(:'enr_danish'::uuid, 'payment'::public.fee_ledger_entry_type, 1200000::bigint, 'credit'::public.fee_ledger_direction) as _l6 \gset
+-- A hand-written credit is the owner's, with a reason; the clerk's session resumes after it.
+select set_config('request.jwt.claims', json_build_object('tenant_id', :'tenant_id', 'app_role', 'owner', 'campus_ids', json_build_array(:'campus_a'))::text, true);
+select public.post_ledger_entry(:'enr_danish'::uuid, 'payment'::public.fee_ledger_entry_type, 1200000::bigint, 'credit'::public.fee_ledger_direction, p_reason => 'fixture entry posted by the owner') as _l6 \gset
+select set_config('request.jwt.claims', json_build_object('tenant_id', :'tenant_id', 'app_role', 'accountant', 'campus_ids', json_build_array(:'campus_a'), 'sub', :'clerk_uid')::text, true);
 
 select is(
   app.fn_withhold_threshold_paisa(:'campus_a'::uuid),
@@ -473,7 +487,10 @@ select is(
 -- Part payment down to exactly the threshold: 12,000 - 7,000 = 5,000, which
 -- is NOT above 5,000. The boundary is deliberately the one the FR words as
 -- "above the configured threshold".
-select public.post_ledger_entry(:'enr_ayesha'::uuid, 'payment'::public.fee_ledger_entry_type, 700000::bigint, 'credit'::public.fee_ledger_direction) as _pay \gset
+-- A hand-written credit is the owner's, with a reason; the clerk's session resumes after it.
+select set_config('request.jwt.claims', json_build_object('tenant_id', :'tenant_id', 'app_role', 'owner', 'campus_ids', json_build_array(:'campus_a'))::text, true);
+select public.post_ledger_entry(:'enr_ayesha'::uuid, 'payment'::public.fee_ledger_entry_type, 700000::bigint, 'credit'::public.fee_ledger_direction, p_reason => 'fixture entry posted by the owner') as _pay \gset
+select set_config('request.jwt.claims', json_build_object('tenant_id', :'tenant_id', 'app_role', 'accountant', 'campus_ids', json_build_array(:'campus_a'), 'sub', :'clerk_uid')::text, true);
 select public.fn_sync_fee_withholds(:'term_f'::uuid) as sync3 \gset
 
 select is(
@@ -530,7 +547,10 @@ select is(
   1,
   'a new charge takes the balance over the threshold and the sync withholds again'
 );
-select public.post_ledger_entry(:'enr_ayesha'::uuid, 'concession'::public.fee_ledger_entry_type, 800000::bigint, 'credit'::public.fee_ledger_direction) as _c2 \gset
+-- A hand-written credit is the owner's, with a reason; the clerk's session resumes after it.
+select set_config('request.jwt.claims', json_build_object('tenant_id', :'tenant_id', 'app_role', 'owner', 'campus_ids', json_build_array(:'campus_a'))::text, true);
+select public.post_ledger_entry(:'enr_ayesha'::uuid, 'concession'::public.fee_ledger_entry_type, 800000::bigint, 'credit'::public.fee_ledger_direction, p_reason => 'fixture entry posted by the owner') as _c2 \gset
+select set_config('request.jwt.claims', json_build_object('tenant_id', :'tenant_id', 'app_role', 'accountant', 'campus_ids', json_build_array(:'campus_a'), 'sub', :'clerk_uid')::text, true);
 select public.fn_sync_fee_withholds(:'term_f'::uuid) as sync5 \gset
 select is(
   (:'sync5'::jsonb ->> 'released')::int,
@@ -595,11 +615,19 @@ select is(
 -- ═══════════════════════════════════════════════════════════════════════
 
 select set_config('request.jwt.claims', '', true);
+reset role;
 select throws_ok(
   format($$select public.fn_sync_fee_withholds(%L)$$, :'term_f'),
   '42501',
   'fee withholds can only be synced by a signed-in user — the balance function is tenant-scoped',
   'a null-tenant caller is refused, because outstanding_balance_as_of() would read every balance as zero and release everything'
+);
+set local role authenticated;
+select throws_ok(
+  format($$select public.fn_sync_fee_withholds(%L)$$, :'term_f'),
+  '42501',
+  null,
+  'a signed-in session with no school is refused as well (SEC-17)'
 );
 
 select set_config(

@@ -1,9 +1,13 @@
 import { supabaseServer } from '@/lib/supabase/server';
+import { allRowsFor } from '@/lib/supabase/all-rows';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { getExamOfficeScope, one } from '@/lib/exams/office-scope';
 import type { SeatingChart } from '@/lib/exams/seating-html';
 import { SlotPlanner } from './seating-planner';
+import { AutoSubmit } from '@/components/ui/auto-submit';
+
+export const metadata = { title: 'Seating plans' };
 
 /**
  * FR-I09. Seating plans for a term's datesheet. Pick a paper, generate its plan
@@ -14,7 +18,7 @@ import { SlotPlanner } from './seating-planner';
 type SearchParams = { term?: string; slot?: string };
 
 const fmt = (iso: string, tz: string) => new Date(iso).toLocaleString('en-GB', { timeZone: tz, weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
-const PALETTE = ['bg-blue-100', 'bg-green-100', 'bg-red-100', 'bg-yellow-100', 'bg-purple-100', 'bg-orange-100'];
+const PALETTE = ['bg-info-muted', 'bg-success-muted', 'bg-destructive-muted', 'bg-warning-muted', 'bg-primary-muted', 'bg-warning-muted'];
 
 export default async function SeatingPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const sp = await searchParams;
@@ -54,7 +58,11 @@ export default async function SeatingPage({ searchParams }: { searchParams: Prom
     const hit = ((w.warnings ?? []) as unknown as { candidates?: number }[]).find((x) => typeof x.candidates === 'number');
     if (hit?.candidates !== undefined) candidatesBySlot.set(w.slot_id, hit.candidates);
   }
-  const { data: allocRows } = slots.length ? await supabase.from('exam_seat_allocation').select('slot_id').in('slot_id', slots.map((s) => s.id)) : { data: [] };
+  // Every seat of every paper on the datesheet, a batch of papers at a time: "seated" is counted
+  // from these rows, and a term seats far more than the 1,000 rows one request hands back.
+  const { data: allocRows } = await allRowsFor(slots.map((s) => s.id), (ids, from, to) =>
+    supabase.from('exam_seat_allocation').select('slot_id').in('slot_id', ids).order('id').range(from, to),
+  );
   const seated = new Map<string, number>();
   for (const a of allocRows ?? []) seated.set(a.slot_id, (seated.get(a.slot_id) ?? 0) + 1);
   const { data: setGroups } = await supabase.from('exam_paper_set_group').select('exam_subject_id, set_count');
@@ -86,6 +94,7 @@ export default async function SeatingPage({ searchParams }: { searchParams: Prom
         <button type="submit" className="h-9 rounded-md border px-3">
           Show
         </button>
+        <AutoSubmit />
       </form>
 
       {!datesheet ? (
@@ -143,7 +152,7 @@ export default async function SeatingPage({ searchParams }: { searchParams: Prom
                       <tbody>
                         {Array.from({ length: chart.hall.rows }, (_, r) => (
                           <tr key={r}>
-                            <th className="px-1 text-muted-foreground">R{r + 1}</th>
+                            <th scope="row" className="px-1 text-muted-foreground">R{r + 1}</th>
                             {Array.from({ length: chart.hall!.seats_per_row }, (_, s) => {
                               const a = bySeat.get(`${r + 1}:${s + 1}`);
                               const off = unusable.has(`${r + 1}:${s + 1}`);

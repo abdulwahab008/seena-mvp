@@ -1,8 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import Link from '@/components/app-link';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
@@ -11,7 +10,6 @@ import { LoginSlipCard, printSlips } from '../../staff/login-slip';
 import { createTeacherLogins } from './actions';
 
 export function CreateTeacherLogins({ count }: { count: number }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [confirming, setConfirming] = useState(false);
   const [slips, setSlips] = useState<LoginSlip[]>([]);
@@ -24,13 +22,12 @@ export function CreateTeacherLogins({ count }: { count: number }) {
       setSlips(r.slips);
       if (r.failed.length) toast.error(`No login for ${r.failed.join(', ')}.`);
       else toast.success(`${r.slips.length} logins created.`);
-      router.refresh();
     });
 
   return (
     <>
       {count > 0 && (
-        <div className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" data-testid="teachers-without-login">
+        <div className="space-y-2 rounded-md border border-warning/30 bg-warning-muted p-3 text-sm text-foreground" data-testid="teachers-without-login">
           <p>
             {count === 1 ? '1 teacher has' : `${count} teachers have`} no login yet, so they can&apos;t be given subjects or a class.{' '}
             <Link href="/staff/logins" className="font-medium underline">

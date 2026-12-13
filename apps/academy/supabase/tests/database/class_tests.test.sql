@@ -39,6 +39,9 @@ select is((select absent from public.class_test_mark where student_id = :'s2'), 
 select throws_ok(format($$ select public.save_class_test_marks(%L, '[{"student_id": "%s", "marks": 101}]') $$, :'test_id', :'s1'), '22003', 'MARKS_OUT_OF_RANGE', 'marks above the total are refused');
 select throws_ok(format($$ select public.save_class_test_marks(%L, '[{"student_id": "%s", "marks": 5}]') $$, :'test_id', :'s3'), 'P0002', 'STUDENT_NOT_IN_SECTION', 'a student outside the section is refused');
 select is(public.send_class_test_results(:'test_id'::uuid) ->> 'queued', '1', 'one parent with a phone is texted');
+-- The outbox is read by the people who run communication, not by teachers (audit fix COMM-02), so the
+-- queued text is checked from outside the teacher's session.
+reset role;
 select is((select body from public.message where idempotency_key like 'class-test:%'), 'Class Tests School: Test Kid One scored 100/100 in Weekly test 1 (05 Nov).', 'the text reads naturally');
 
 select * from finish();

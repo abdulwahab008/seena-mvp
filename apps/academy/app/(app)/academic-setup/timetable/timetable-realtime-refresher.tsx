@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { supabaseBrowser } from '@/lib/supabase/client';
+import { loadSupabaseBrowser } from '@/lib/supabase/client-lazy';
 
 // FR-F04 AC: a co-builder's write to this version's grid shows up in the
 // other builder's screen without a reload. Same subscribe-only-after-
@@ -14,30 +14,42 @@ export function TimetableRealtimeRefresher({ versionId }: { versionId: string })
   const [status, setStatus] = useState('connecting');
 
   useEffect(() => {
-    const supabase = supabaseBrowser();
-    let channel: ReturnType<typeof supabase.channel> | undefined;
-    let subscribed = false;
+    // Loaded after the page is on screen: see lib/supabase/client-lazy.ts.
+    let left = false;
+    let disconnect: (() => void) | undefined;
+    void loadSupabaseBrowser()
+      .then((supabase) => {
+        if (left) return;
+        let channel: ReturnType<typeof supabase.channel> | undefined;
+        let subscribed = false;
 
-    const {
-      data: { subscription: authSubscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!session) return;
-      supabase.realtime.setAuth(session.access_token);
-      if (subscribed) return;
-      subscribed = true;
-      channel = supabase
-        .channel(`timetable-version-${versionId}`)
-        .on(
-          'postgres_changes',
-          { event: '*', schema: 'public', table: 'timetable_slot', filter: `timetable_version_id=eq.${versionId}` },
-          () => router.refresh(),
-        )
-        .subscribe((subscribeStatus) => setStatus(subscribeStatus));
-    });
+        const {
+          data: { subscription: authSubscription },
+        } = supabase.auth.onAuthStateChange((_event, session) => {
+          if (!session) return;
+          supabase.realtime.setAuth(session.access_token);
+          if (subscribed) return;
+          subscribed = true;
+          channel = supabase
+            .channel(`timetable-version-${versionId}`)
+            .on(
+              'postgres_changes',
+              { event: '*', schema: 'public', table: 'timetable_slot', filter: `timetable_version_id=eq.${versionId}` },
+              () => router.refresh(),
+            )
+            .subscribe((subscribeStatus) => setStatus(subscribeStatus));
+        });
+
+        disconnect = () => {
+          authSubscription.unsubscribe();
+          if (channel) supabase.removeChannel(channel);
+        };
+      })
+      .catch(() => setStatus('UNAVAILABLE'));
 
     return () => {
-      authSubscription.unsubscribe();
-      if (channel) supabase.removeChannel(channel);
+      left = true;
+      disconnect?.();
     };
   }, [router, versionId]);
 

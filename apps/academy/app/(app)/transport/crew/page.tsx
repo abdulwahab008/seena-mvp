@@ -1,9 +1,12 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SpecForm } from '@/components/spec-form';
-import { currentRole, loose, pickCampus, todayPk } from '@/lib/transport/rpc';
+import { currentRole, pickCampus, todayPk } from '@/lib/transport/rpc';
 import { saveCrew } from './actions';
+
+export const metadata = { title: 'Drivers and crew' };
 
 export const dynamic = 'force-dynamic';
 
@@ -16,7 +19,7 @@ const EDITORS = ['owner', 'super_admin', 'principal', 'transport_manager', 'hr_m
 
 export default async function CrewPage({ searchParams }: { searchParams: Promise<{ campus_id?: string }> }) {
   const sp = await searchParams;
-  const supabase = loose(await supabaseServer());
+  const supabase = await supabaseServer();
   const [campus, role] = await Promise.all([pickCampus(supabase, sp.campus_id), currentRole(supabase)]);
   if (!campus) return <p className="text-sm text-muted-foreground">No campus is assigned to you.</p>;
   const today = todayPk();
@@ -42,23 +45,23 @@ export default async function CrewPage({ searchParams }: { searchParams: Promise
           <CardTitle className="text-base">Crew</CardTitle>
         </CardHeader>
         <CardContent>
-          <table className="w-full text-sm" data-testid="crew-list">
-            <thead>
-              <tr className="text-left text-muted-foreground">
-                <th className="py-1">Name</th>
-                <th>Role</th>
-                <th>CNIC</th>
-                <th>Licence</th>
-                <th>Police verification</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table data-testid="crew-list">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Name</TableHead>
+                <TableHead>Role</TableHead>
+                <TableHead>CNIC</TableHead>
+                <TableHead>Licence</TableHead>
+                <TableHead>Police verification</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {crew.map((c) => (
-                <tr key={c.id} className="border-t" data-testid="crew-row">
-                  <td className="py-1">{c.full_name}</td>
-                  <td>{c.crew_role}</td>
-                  <td data-testid="crew-cnic">{c.cnic ?? '-'}</td>
-                  <td>
+                <TableRow key={c.id} data-testid="crew-row">
+                  <TableCell>{c.full_name}</TableCell>
+                  <TableCell>{c.crew_role}</TableCell>
+                  <TableCell data-testid="crew-cnic">{c.cnic ?? '-'}</TableCell>
+                  <TableCell>
                     {c.licence_class ? (
                       <Badge variant={c.licence_expires_on && c.licence_expires_on < today ? 'destructive' : 'success'}>
                         {c.licence_class} until {c.licence_expires_on}
@@ -66,19 +69,19 @@ export default async function CrewPage({ searchParams }: { searchParams: Promise
                     ) : (
                       '-'
                     )}
-                  </td>
-                  <td>{c.crew_role === 'driver' ? policeStale(c) ? <Badge variant="warning">{c.police_verified_on ? `stale (${c.police_verified_on})` : 'not recorded'}</Badge> : c.police_verified_on : '-'}</td>
-                </tr>
+                  </TableCell>
+                  <TableCell>{c.crew_role === 'driver' ? policeStale(c) ? <Badge variant="warning">{c.police_verified_on ? `stale (${c.police_verified_on})` : 'not recorded'}</Badge> : c.police_verified_on : '-'}</TableCell>
+                </TableRow>
               ))}
               {crew.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="py-2 text-muted-foreground">
+                <TableRow>
+                  <TableCell colSpan={5} className="py-2 text-muted-foreground">
                     No crew yet.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
       {EDITORS.includes(role) && (

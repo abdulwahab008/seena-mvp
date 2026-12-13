@@ -1,15 +1,15 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { NAV_SECTIONS, activeTabHref, findActiveItem, navSectionsForRole } from '@/lib/navigation';
 import { visibleNavSections, type FeatureSet } from '@/lib/features';
 
 /** The tab bar for a sidebar item that groups several pages, shown above whichever of them is open. */
-export function SectionTabs({ role, features }: { role?: string; features?: FeatureSet }) {
+export function SectionTabs({ role, features, actsAs }: { role?: string; features?: FeatureSet; actsAs?: readonly string[] }) {
   const pathname = usePathname();
-  const forRole = navSectionsForRole(NAV_SECTIONS, role);
+  const forRole = navSectionsForRole(NAV_SECTIONS, role, actsAs);
   const item = findActiveItem(pathname, features ? visibleNavSections(forRole, features) : forRole);
   if (!item?.tabs || item.tabs.length < 2) return null;
   const current = activeTabHref(item, pathname);

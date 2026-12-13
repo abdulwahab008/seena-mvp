@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { BadgeCheck, BookOpen, CalendarClock, CalendarDays, ClipboardList, GraduationCap, NotebookPen } from 'lucide-react';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Button } from '@/components/ui/button';
@@ -33,7 +33,7 @@ export async function TeacherDashboard({ userId }: { userId: string }) {
       .is('effective_to', null),
     supabase
       .from('section_subject_teacher')
-      .select('section_id, class_section(name, class_level(name_en)), subject(name_en)')
+      .select('section_id, subject_id, class_section(name, class_level(name_en)), subject(name_en)')
       .eq('staff_id', userId)
       .is('effective_to', null),
     supabase.from('homework').select('id').eq('teacher_id', userId).gte('due_date', today).lte('due_date', weekAhead),
@@ -89,7 +89,7 @@ export async function TeacherDashboard({ userId }: { userId: string }) {
             <p className="text-muted-foreground">No lessons today.</p>
           ) : (
             lessonsToday.map((l) => (
-              <p key={`${l.period_no}-${l.section_id}`} className={l.is_substitution ? 'text-amber-900' : undefined}>
+              <p key={`${l.period_no}-${l.section_id}`} className={l.is_substitution ? 'text-foreground' : undefined}>
                 <span className="tabular-nums text-muted-foreground">{l.start_time.slice(0, 5)}–{l.end_time.slice(0, 5)}</span> · {l.subject_name_en} · {l.class_level_name}{' '}
                 {l.section_name}
                 {l.room_code && ` · Room ${l.room_code}`}
@@ -128,16 +128,34 @@ export async function TeacherDashboard({ userId }: { userId: string }) {
               {(classTeacher ?? []).map((r) => (
                 <p key={`ct-${r.section_id}`}>
                   {sectionLabel(one(r.class_section))} · class teacher
-                  {!markedIds.has(r.section_id) && (
-                    <Link href="/attendance/register" className="ml-2 text-primary underline">
-                      mark today&apos;s register
-                    </Link>
-                  )}
+                  <Link
+                    href={`/attendance/register?section=${r.section_id}`}
+                    className="ms-2 text-primary underline"
+                    data-testid={`teacher-register-link-${r.section_id}`}
+                  >
+                    {markedIds.has(r.section_id) ? 'open today’s register' : 'mark today’s register'}
+                  </Link>
                 </p>
               ))}
               {(subjects ?? []).map((r, i) => (
                 <p key={`st-${i}`}>
                   {sectionLabel(one(r.class_section))} · {one(r.subject)?.name_en}
+                  {/* Opens the mark sheet for this class and subject, with nothing left to choose. */}
+                  <Link
+                    href={`/exams/marks?section=${r.section_id}&subject=${r.subject_id}`}
+                    className="ms-2 text-primary underline"
+                    data-testid={`teacher-marks-link-${r.section_id}-${r.subject_id}`}
+                  >
+                    enter marks
+                  </Link>
+                  {/* And the homework form on this class and subject, with the caret in Title. */}
+                  <Link
+                    href={`/homework?section=${r.section_id}&subject=${r.subject_id}`}
+                    className="ms-2 text-primary underline"
+                    data-testid={`teacher-homework-link-${r.section_id}-${r.subject_id}`}
+                  >
+                    set homework
+                  </Link>
                 </p>
               ))}
             </>

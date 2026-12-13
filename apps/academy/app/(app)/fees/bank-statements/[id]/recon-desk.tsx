@@ -5,12 +5,13 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { resolveBankExceptionSchema, type ResolveBankExceptionInput } from '@/lib/validation';
+import { resolveBankExceptionSchema, type ResolveBankExceptionInput } from '@/lib/validation/fees';
 import { closeImport, reconcileImport, resolveException } from './actions';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { formatPkr } from '@/lib/format-money';
 
 export type ExceptionRow = {
   id: string;
@@ -24,10 +25,9 @@ export type ExceptionRow = {
   date: string | null;
 };
 
-const pkr = (paisa: number | null) => (paisa === null ? '—' : `PKR ${(paisa / 100).toLocaleString('en-PK', { minimumFractionDigits: 2 })}`);
+const pkr = (paisa: number | null) => formatPkr(paisa, { paisa: 'always' });
 
 function ExceptionCard({ importId, row }: { importId: string; row: ExceptionRow }) {
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const form = useForm<ResolveBankExceptionInput>({
@@ -43,7 +43,6 @@ function ExceptionCard({ importId, row }: { importId: string; row: ExceptionRow 
         if (result.error) setError(result.error);
         else {
           toast.success(action === 'post' ? 'Payment posted.' : 'Line dismissed.');
-          router.refresh();
         }
       });
     })();
@@ -67,9 +66,9 @@ function ExceptionCard({ importId, row }: { importId: string; row: ExceptionRow 
           <p className="text-muted-foreground">Resolved — {row.note}</p>
         ) : (
           <div className="space-y-2">
-            <Input placeholder="Note (required)" {...form.register('note')} />
+            <Input aria-label="Note (required)" placeholder="Note (required)" {...form.register('note')} />
             {(row.reason === 'unmatched' || row.reason === 'check_digit_fail' || row.reason === 'possible_duplicate') && (
-              <Input placeholder="Challan number to post against (12 digits, optional)" inputMode="numeric" {...form.register('challanNo')} />
+              <Input aria-label="Challan number to post against (12 digits, optional)" placeholder="Challan number to post against (12 digits, optional)" inputMode="numeric" {...form.register('challanNo')} />
             )}
             {(form.formState.errors.note || form.formState.errors.challanNo) && (
               <p className="text-destructive">{form.formState.errors.note?.message ?? form.formState.errors.challanNo?.message}</p>

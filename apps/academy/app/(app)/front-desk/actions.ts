@@ -6,6 +6,7 @@ import { todayPk } from '@/lib/dates';
 import { supabaseServer } from '@/lib/supabase/server';
 import { FRONT_DESK_KINDS } from './kinds';
 import { quickSmsSchema } from './quick-sms-schema';
+import { withFieldErrors } from '@/lib/field-errors';
 
 const opt = (max: number) => z.string().trim().max(max, `Keep this under ${max} characters`).optional();
 
@@ -23,7 +24,7 @@ const entrySchema = z.object({
 
 export async function logEntry(input: z.input<typeof entrySchema>): Promise<{ error: string | null }> {
   const p = entrySchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.', ...withFieldErrors(p.error) };
   const v = p.data;
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('log_front_desk_entry', {
@@ -53,7 +54,7 @@ export async function closeEntry(entryId: string): Promise<{ error: string | nul
 
 export async function sendQuickSms(input: unknown): Promise<{ error: string | null; queued?: number; skipped?: number }> {
   const p = quickSmsSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the message.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the message.', ...withFieldErrors(p.error) };
   const v = p.data;
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('queue_quick_sms', {

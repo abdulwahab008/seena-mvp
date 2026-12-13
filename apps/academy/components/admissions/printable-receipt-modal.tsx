@@ -5,6 +5,7 @@ import { Printer, CheckCircle2, Building2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
 import { Badge } from '@/components/ui/badge';
+import { formatPkr } from '@/lib/format-money';
 
 export interface PrintableReceiptModalProps {
   open: boolean;
@@ -42,10 +43,10 @@ export function PrintableReceiptModal({ open, onClose, receiptData }: PrintableR
     >
       <div className="space-y-4 pt-1">
         {/* Printable Area */}
-        <div id="admission-receipt-print-area" className="p-5 rounded-lg border bg-white dark:bg-zinc-900 shadow-sm space-y-4 text-zinc-900 dark:text-zinc-100 font-sans">
+        <div id="admission-receipt-print-area" className="p-5 rounded-lg border bg-card shadow-sm space-y-4 text-foreground font-sans">
           {/* Header */}
           <div className="text-center border-b pb-3 space-y-1">
-            <div className="flex items-center justify-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-indigo-700 dark:text-indigo-400">
+            <div className="flex items-center justify-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary">
               <Building2 className="h-3.5 w-3.5" />
               {receiptData.campusName}
             </div>
@@ -63,9 +64,9 @@ export function PrintableReceiptModal({ open, onClose, receiptData }: PrintableR
               <span className="text-muted-foreground block">Student Name:</span>
               <span className="font-semibold text-sm">{receiptData.studentName}</span>
             </div>
-            <div className="text-right">
+            <div className="text-end">
               <span className="text-muted-foreground block">GR Number:</span>
-              <span className="font-mono font-bold text-sm text-indigo-700 dark:text-indigo-400">
+              <span className="font-mono font-bold text-sm text-primary">
                 {receiptData.grNumber}
               </span>
             </div>
@@ -73,7 +74,7 @@ export function PrintableReceiptModal({ open, onClose, receiptData }: PrintableR
               <span className="text-muted-foreground block">Guardian:</span>
               <span className="font-medium">{receiptData.parentName}</span>
             </div>
-            <div className="text-right">
+            <div className="text-end">
               <span className="text-muted-foreground block">Class & Section:</span>
               <span className="font-medium">{receiptData.className} · Sec {receiptData.sectionName}</span>
             </div>
@@ -81,7 +82,7 @@ export function PrintableReceiptModal({ open, onClose, receiptData }: PrintableR
               <span className="text-muted-foreground block">Academic Session:</span>
               <span className="font-medium">{receiptData.sessionName}</span>
             </div>
-            <div className="text-right">
+            <div className="text-end">
               <span className="text-muted-foreground block">Application Ref:</span>
               <span className="font-mono text-xs">{receiptData.applicationNo}</span>
             </div>
@@ -91,7 +92,7 @@ export function PrintableReceiptModal({ open, onClose, receiptData }: PrintableR
           <div className="border-t border-b py-2 text-xs space-y-1">
             <div className="flex justify-between font-medium">
               <span>Admission & Enrolment Charges</span>
-              <span>PKR {receiptData.feeAmount.toLocaleString()}</span>
+              <span>{formatPkr(receiptData.feeAmount * 100)}</span>
             </div>
             <div className="flex justify-between text-muted-foreground">
               <span>Payment Mode:</span>
@@ -99,8 +100,8 @@ export function PrintableReceiptModal({ open, onClose, receiptData }: PrintableR
             </div>
             <div className="flex justify-between items-center pt-2 border-t font-bold text-sm">
               <span>Total Received:</span>
-              <span className="text-green-700 dark:text-green-400">
-                PKR {receiptData.feeAmount.toLocaleString()}
+              <span className="text-success">
+                {formatPkr(receiptData.feeAmount * 100)}
               </span>
             </div>
           </div>
@@ -108,17 +109,17 @@ export function PrintableReceiptModal({ open, onClose, receiptData }: PrintableR
           {/* Status & Stamp Footer */}
           <div className="flex items-center justify-between pt-2 text-[11px]">
             {receiptData.paymentMode === 'cash' ? (
-              <div className="flex items-center gap-1 text-green-700 dark:text-green-400 font-semibold">
+              <div className="flex items-center gap-1 text-success font-semibold">
                 <CheckCircle2 className="h-4 w-4" />
                 <span>PAID IN CASH</span>
               </div>
             ) : (
-              <div className="font-semibold text-amber-700 dark:text-amber-400">
+              <div className="font-semibold text-warning">
                 RECEIVED, PENDING BANK CLEARANCE
               </div>
             )}
-            <div className="text-right text-muted-foreground">
-              <div className="h-8 border-b border-dashed border-zinc-400 w-28 ml-auto" />
+            <div className="text-end text-muted-foreground">
+              <div className="h-8 border-b border-dashed border-border w-28 ms-auto" />
               <span className="text-[10px]">Cashier Stamp / Signature</span>
             </div>
           </div>
@@ -129,7 +130,7 @@ export function PrintableReceiptModal({ open, onClose, receiptData }: PrintableR
           <Button variant="outline" size="sm" onClick={onClose}>
             Close
           </Button>
-          <Button size="sm" onClick={handlePrint} className="gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white">
+          <Button size="sm" onClick={handlePrint} className="gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground">
             <Printer className="h-4 w-4" />
             Print Receipt
           </Button>

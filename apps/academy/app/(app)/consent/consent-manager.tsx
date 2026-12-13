@@ -1,5 +1,6 @@
 'use client';
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useEffect, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import {
@@ -10,12 +11,15 @@ import {
   type ConsentStateRow,
   type GuardianDecisionRow,
 } from './actions';
-import { CONSENT_CHANNELS, CONSENT_DECISIONS, type ConsentChannel, type ConsentDecision } from '@/lib/validation';
+import { CONSENT_CHANNELS, CONSENT_DECISIONS } from '@/lib/validation/common';
+import type { ConsentChannel, ConsentDecision } from '@/lib/validation/students';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatDatePk } from '@/lib/dates';
+import { PersonPicker } from '@/components/ui/person-picker';
+import { Field, FieldErrorsScope, useFieldErrors } from '@/components/ui/field-errors';
 
 export type StudentOption = { id: string; name_en: string; gr_number: string | null };
 
@@ -70,6 +74,8 @@ export function ConsentManager({
   const [decision, setDecision] = useState<ConsentDecision>('granted');
   const [channel, setChannel] = useState<ConsentChannel>('counter');
   const [evidence, setEvidence] = useState<File | null>(null);
+  // Each problem with a decision goes under its own field (audit UX-08); the database's refusals stay in the toast.
+  const fields = useFieldErrors();
 
   const [campusId, setCampusId] = useState(campuses[0]?.id ?? '');
   const [gallery, setGallery] = useState<{ included: number; denied: number; notRecorded: number; noPhoto: number } | null>(null);
@@ -97,11 +103,15 @@ export function ConsentManager({
 
   const onRecord = () => {
     if (!studentId || !purposeCode || !guardianId) {
-      toast.error('Choose a student, a purpose and a guardian.');
+      const message = 'Choose a student, a purpose and a guardian.';
+      const empty = Object.entries({ studentId, purposeCode, guardianId }).filter(([, v]) => !v);
+      const rest = fields.take({ error: message, fieldErrors: Object.fromEntries(empty.map(([name]) => [name, message])) });
+      if (rest) toast.error(rest);
       return;
     }
     if (channel === 'paper' && !evidence) {
-      toast.error('A paper capture needs the signed form attached.');
+      const rest = fields.take({ error: 'A paper capture needs the signed form attached.', fieldErrors: { evidence: 'A paper capture needs the signed form attached.' } });
+      if (rest) toast.error(rest);
       return;
     }
     const fd = new FormData();
@@ -115,10 +125,12 @@ export function ConsentManager({
     startTransition(async () => {
       const result = await recordConsent({ error: null }, fd);
       if (result.error) {
-        toast.error(result.error);
+        const rest = fields.take(result);
+        if (rest) toast.error(rest);
         return;
       }
       toast.success(result.effective ? 'Recorded — consent is in force.' : 'Recorded — this purpose is now blocked.');
+      fields.reset();
       setEvidence(null);
       refresh(studentId);
     });
@@ -236,66 +248,70 @@ export function ConsentManager({
       {/* Per-student state + capture (AC5) */}
       <section className="space-y-4 rounded-lg border p-4">
         <h2 className="text-lg font-medium">Student consent</h2>
-        <div className="space-y-1">
-          <Label htmlFor="consent-student">Student</Label>
-          <Select value={studentId} onValueChange={setStudentId}>
-            <SelectTrigger id="consent-student" className="max-w-md" data-testid="consent-student-trigger">
-              <SelectValue placeholder="Choose a student" />
-            </SelectTrigger>
-            <SelectContent>
-              {students.map((s) => (
-                <SelectItem key={s.id} value={s.id} data-testid={`consent-student-option-${s.name_en}`}>
-                  {s.name_en}
-                  {s.gr_number ? ` (GR ${s.gr_number})` : ''}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        <FieldErrorsScope fields={fields}>
+          <div className="space-y-1">
+            <Label htmlFor="consent-student">Student</Label>
+            <PersonPicker
+              id="consent-student"
+              name="studentId"
+              className="max-w-md"
+              data-testid="consent-student-trigger"
+              value={studentId}
+              onValueChange={setStudentId}
+              placeholder="Choose a student"
+              searchPlaceholder="Type a name or GR number…"
+              options={students.map((s) => ({
+                value: s.id,
+                label: `${s.name_en}${s.gr_number ? ` (GR ${s.gr_number})` : ''}`,
+                testId: `consent-student-option-${s.name_en}`,
+              }))}
+            />
+          </div>
+        </FieldErrorsScope>
 
         {detail && (
           <>
             <div className="overflow-x-auto rounded-lg border">
-              <table className="w-full text-sm">
-                <thead className="bg-muted/50 text-left">
-                  <tr>
-                    <th className="p-2">Purpose</th>
-                    <th className="p-2">Effective</th>
-                    <th className="p-2">Guardians</th>
-                    <th className="p-2">Flags</th>
-                  </tr>
-                </thead>
-                <tbody>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Purpose</TableHead>
+                    <TableHead>Effective</TableHead>
+                    <TableHead>Guardians</TableHead>
+                    <TableHead>Flags</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {detail.purposes.map((p) => (
-                    <tr key={p.purpose_code} className="border-t" data-testid={`consent-purpose-${p.purpose_code}`}>
-                      <td className="p-2">
+                    <TableRow key={p.purpose_code} data-testid={`consent-purpose-${p.purpose_code}`}>
+                      <TableCell>
                         <span className="font-medium">{p.purpose_code.replace(/_/g, ' ')}</span>
                         <span className="block text-xs text-muted-foreground">{p.description_en}</span>
-                      </td>
-                      <td className="p-2" data-testid={`consent-effective-${p.purpose_code}`}>
+                      </TableCell>
+                      <TableCell data-testid={`consent-effective-${p.purpose_code}`}>
                         {p.effective ? 'Yes' : 'No'}
-                      </td>
-                      <td className="p-2 text-xs text-muted-foreground">
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground">
                         {p.guardian_count === 0
                           ? p.requires_explicit_grant
                             ? 'Never asked — treated as no'
                             : 'Never asked — treated as yes'
                           : `${p.granted_count} granted / ${p.denied_count} denied`}
-                      </td>
-                      <td className="p-2 text-xs">
+                      </TableCell>
+                      <TableCell className="text-xs">
                         {p.has_conflict && (
-                          <span className="mr-2 text-destructive" data-testid={`consent-flag-conflict-${p.purpose_code}`}>
+                          <span className="me-2 text-destructive" data-testid={`consent-flag-conflict-${p.purpose_code}`}>
                             Conflict
                           </span>
                         )}
                         {p.reconsent_required && (
                           <span data-testid={`consent-flag-reconsent-${p.purpose_code}`}>Re-consent required (v{p.current_version})</span>
                         )}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
 
             {detail.decisions.length > 0 && (
@@ -325,90 +341,95 @@ export function ConsentManager({
               </div>
             )}
 
-            <div className="space-y-3 rounded-lg border p-3">
-              <h3 className="text-sm font-medium">Record a decision</h3>
-              <div className="flex flex-wrap items-end gap-3">
-                <div className="space-y-1">
-                  <Label htmlFor="consent-purpose">Purpose</Label>
-                  <Select value={purposeCode} onValueChange={setPurposeCode}>
-                    <SelectTrigger id="consent-purpose" data-testid="consent-purpose-trigger">
-                      <SelectValue placeholder="Purpose" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {purposes.map((p) => (
-                        <SelectItem key={p.code} value={p.code} data-testid={`consent-purpose-option-${p.code}`}>
-                          {p.code.replace(/_/g, ' ')}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+            <FieldErrorsScope fields={fields}>
+              <div className="space-y-3 rounded-lg border p-3">
+                <h3 className="text-sm font-medium">Record a decision</h3>
+                <div className="flex flex-wrap items-end gap-3">
+                  <div className="space-y-1">
+                    <Label htmlFor="consent-purpose">Purpose</Label>
+                    <Select name="purposeCode" value={purposeCode} onValueChange={setPurposeCode}>
+                      <SelectTrigger id="consent-purpose" data-testid="consent-purpose-trigger">
+                        <SelectValue placeholder="Purpose" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {purposes.map((p) => (
+                          <SelectItem key={p.code} value={p.code} data-testid={`consent-purpose-option-${p.code}`}>
+                            {p.code.replace(/_/g, ' ')}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="consent-guardian">Guardian</Label>
+                    <Select name="guardianId" value={guardianId} onValueChange={setGuardianId}>
+                      <SelectTrigger id="consent-guardian" data-testid="consent-guardian-trigger">
+                        <SelectValue placeholder="Guardian" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {detail.guardians.map((g) => (
+                          <SelectItem key={g.id} value={g.id} data-testid={`consent-guardian-option-${g.name}`}>
+                            {g.name} ({g.relationship})
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="consent-decision">Decision</Label>
+                    <Select name="decision" value={decision} onValueChange={(v) => setDecision(v as ConsentDecision)}>
+                      <SelectTrigger id="consent-decision" data-testid="consent-decision-trigger">
+                        <SelectValue placeholder="Decision" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {CONSENT_DECISIONS.map((d) => (
+                          <SelectItem key={d} value={d} data-testid={`consent-decision-option-${d}`}>
+                            {DECISION_LABEL[d]}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="consent-channel">Channel</Label>
+                    <Select name="channel" value={channel} onValueChange={(v) => setChannel(v as ConsentChannel)}>
+                      <SelectTrigger id="consent-channel" data-testid="consent-channel-trigger">
+                        <SelectValue placeholder="Channel" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {CONSENT_CHANNELS.filter((c) => c !== 'portal').map((c) => (
+                          <SelectItem key={c} value={c} data-testid={`consent-channel-option-${c}`}>
+                            {CHANNEL_LABEL[c]}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
-                <div className="space-y-1">
-                  <Label htmlFor="consent-guardian">Guardian</Label>
-                  <Select value={guardianId} onValueChange={setGuardianId}>
-                    <SelectTrigger id="consent-guardian" data-testid="consent-guardian-trigger">
-                      <SelectValue placeholder="Guardian" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {detail.guardians.map((g) => (
-                        <SelectItem key={g.id} value={g.id} data-testid={`consent-guardian-option-${g.name}`}>
-                          {g.name} ({g.relationship})
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-1">
-                  <Label htmlFor="consent-decision">Decision</Label>
-                  <Select value={decision} onValueChange={(v) => setDecision(v as ConsentDecision)}>
-                    <SelectTrigger id="consent-decision" data-testid="consent-decision-trigger">
-                      <SelectValue placeholder="Decision" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {CONSENT_DECISIONS.map((d) => (
-                        <SelectItem key={d} value={d} data-testid={`consent-decision-option-${d}`}>
-                          {DECISION_LABEL[d]}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-1">
-                  <Label htmlFor="consent-channel">Channel</Label>
-                  <Select value={channel} onValueChange={(v) => setChannel(v as ConsentChannel)}>
-                    <SelectTrigger id="consent-channel" data-testid="consent-channel-trigger">
-                      <SelectValue placeholder="Channel" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {CONSENT_CHANNELS.filter((c) => c !== 'portal').map((c) => (
-                        <SelectItem key={c} value={c} data-testid={`consent-channel-option-${c}`}>
-                          {CHANNEL_LABEL[c]}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
 
-              {/* AC5 */}
-              <div className="space-y-1">
-                <Label htmlFor="consent-evidence">
-                  Signed form {channel === 'paper' ? '(required for a paper capture)' : '(optional)'}
-                </Label>
-                <input
-                  id="consent-evidence"
-                  type="file"
-                  accept="image/jpeg,image/png,application/pdf"
-                  data-testid="consent-evidence-input"
-                  className="block text-sm"
-                  onChange={(e) => setEvidence(e.target.files?.[0] ?? null)}
-                />
-              </div>
+                {/* AC5 */}
+                <div className="space-y-1">
+                  <Label htmlFor="consent-evidence">
+                    Signed form {channel === 'paper' ? '(required for a paper capture)' : '(optional)'}
+                  </Label>
+                  <Field>
+                    <input
+                      id="consent-evidence"
+                      name="evidence"
+                      type="file"
+                      accept="image/jpeg,image/png,application/pdf"
+                      data-testid="consent-evidence-input"
+                      className="block text-sm"
+                      onChange={(e) => setEvidence(e.target.files?.[0] ?? null)}
+                    />
+                  </Field>
+                </div>
 
-              <Button type="button" disabled={pending} onClick={onRecord} data-testid="consent-record-button">
-                {pending ? 'Recording…' : 'Record decision'}
-              </Button>
-            </div>
+                <Button type="button" disabled={pending} onClick={onRecord} data-testid="consent-record-button">
+                  {pending ? 'Recording…' : 'Record decision'}
+                </Button>
+              </div>
+            </FieldErrorsScope>
           </>
         )}
       </section>

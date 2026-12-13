@@ -6,7 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
 import { collectFamilyPayment, lookupFamily, type FamilyChild } from './family-actions';
-import { FEE_PAYMENT_MODES } from '@/lib/validation';
+import { COUNTER_PAYMENT_MODES } from '@/lib/validation/common';
 import { formatPkr } from '@/lib/challan/html';
 import { formatDatePk } from '@/lib/dates';
 import { Button } from '@/components/ui/button';
@@ -18,7 +18,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 const searchSchema = z.object({ query: z.string().trim().min(1, 'Enter a family number, CNIC, mobile or GR number') });
 const paySchema = z.object({
   amountRupees: z.coerce.number().positive('Enter an amount'),
-  mode: z.enum(FEE_PAYMENT_MODES),
+  mode: z.enum(COUNTER_PAYMENT_MODES),
   referenceNo: z.string().trim().max(100).optional(),
 });
 type PayValues = z.infer<typeof paySchema>;
@@ -95,7 +95,7 @@ export function FamilyCounterView() {
                   <TableHead>GR</TableHead>
                   <TableHead>Class</TableHead>
                   <TableHead>Oldest due date</TableHead>
-                  <TableHead className="text-right">Owes</TableHead>
+                  <TableHead className="text-end">Owes</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -105,14 +105,14 @@ export function FamilyCounterView() {
                     <TableCell>{c.gr_number}</TableCell>
                     <TableCell>{c.class_name}</TableCell>
                     <TableCell>{c.oldest_due_date ? formatDatePk(c.oldest_due_date) : '—'}</TableCell>
-                    <TableCell className="text-right">{formatPkr(c.balance_paisa)}</TableCell>
+                    <TableCell className="text-end">{formatPkr(c.balance_paisa)}</TableCell>
                   </TableRow>
                 ))}
                 <TableRow>
                   <TableCell colSpan={4} className="font-medium">
                     Family total
                   </TableCell>
-                  <TableCell className="text-right font-medium" data-testid="family-total">
+                  <TableCell className="text-end font-medium" data-testid="family-total">
                     {formatPkr(total)}
                   </TableCell>
                 </TableRow>
@@ -129,7 +129,7 @@ export function FamilyCounterView() {
                 <div className="space-y-1">
                   <Label htmlFor="family-mode">Paid by</Label>
                   <select id="family-mode" className={SELECT} {...pay.register('mode')}>
-                    {FEE_PAYMENT_MODES.map((m) => (
+                    {COUNTER_PAYMENT_MODES.map((m) => (
                       <option key={m} value={m}>
                         {MODE_LABEL[m] ?? m}
                       </option>

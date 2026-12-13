@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { randomUUID } from 'node:crypto';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
@@ -9,7 +10,7 @@ import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 async function signIn(page: Page, email: string) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -17,7 +18,6 @@ async function signIn(page: Page, email: string) {
 }
 
 test('only the fee staff see the fees area; the admissions officer keeps concessions, sibling discounts and the cash counter', async ({ page }) => {
-  test.setTimeout(240000);
   const { db, tenant, campusId, challans } = await seedFeesTenant(1, 'fees-access-e2e');
   const challan = challans[0]!;
   const runId = randomUUID().slice(0, 8);
@@ -38,16 +38,20 @@ test('only the fee staff see the fees area; the admissions officer keeps concess
 
   const feesNav = (p: Page) => p.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Fees', exact: true });
 
-  // 1. A teacher has no Fees section, no fee figures, and is sent home from every fees URL.
+  // 1. A teacher has no Fees section, no fee figures, and is told so at every fees URL (the page
+  //    is not drawn; being sent to the dashboard without a word looked like a broken link).
   await signIn(page, teacherEmail);
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
   await expect(feesNav(page)).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Fee receivable by month' })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Collect fees' })).toHaveCount(0);
-  for (const path of ['/fees/challans', '/fees/counter', '/fees/concessions', '/fees/reports']) {
+  for (const path of ['/fees/challans', '/fees/counter', '/fees/concessions', '/fees/reports', '/dashboard/collection']) {
     await page.goto(path);
-    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page.getByTestId('no-access-screen'), path).toContainText('not part of your role');
+    await expect(page.getByTestId('generate-button'), path).toHaveCount(0);
   }
+  await page.getByRole('link', { name: 'Back to the dashboard' }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
   // the student profile shows the student but none of their money
   await page.goto(`/students/${studentId}`);
   await expect(page.getByRole('heading', { name: 'Guardians' })).toBeVisible();
@@ -82,7 +86,7 @@ test('only the fee staff see the fees area; the admissions officer keeps concess
   }
   for (const path of ['/fees/challans']) {
     await page.goto(path);
-    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page.getByTestId('no-access-screen'), path).toContainText('This part of Fees is not part of your role');
   }
   await page.goto(`/students/${studentId}`);
   await expect(page.getByRole('heading', { name: 'Concession awards', exact: true })).toBeVisible();

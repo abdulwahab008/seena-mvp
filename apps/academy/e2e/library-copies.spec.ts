@@ -5,7 +5,6 @@ import { seedLibraryTenant, signInAs } from './support/library-seed';
 // barcodes fails atomically and names the offending rows, and the title shows "x of y available".
 
 test('copies are registered with unique accession numbers; a bad CSV import changes nothing', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, tenant, mk } = await seedLibraryTenant('libcopy-e2e');
   const librarian = await mk('librarian', 'librarian');
   const { data: title } = await db.from('library_title').insert({ tenant_id: tenant, title: 'Physics 9', title_ur: 'طبیعیات' }).select('id').single();

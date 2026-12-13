@@ -3,6 +3,7 @@
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
+import { withFieldErrors } from '@/lib/field-errors';
 
 const SubjectSchema = z.object({
   id: z.string().uuid().optional(),
@@ -37,20 +38,20 @@ export async function saveSubject(
 ): Promise<{ error: string | null; id?: string }> {
   const parsed = SubjectSchema.safeParse(data);
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? 'Invalid input' };
+    return { error: parsed.error.issues[0]?.message ?? 'Invalid input', ...withFieldErrors(parsed.error) };
   }
 
   const supabase = await supabaseServer();
 
   if (parsed.data.id) {
     // Update existing subject
-    const { error } = await (supabase.rpc as any)('update_subject', {
+    const { error } = await supabase.rpc('update_subject', {
       p_id: parsed.data.id,
       p_code: parsed.data.code,
       p_name_en: parsed.data.name_en,
       p_subject_type: parsed.data.subject_type,
       p_is_examinable: parsed.data.is_examinable,
-      p_default_max_marks: parsed.data.default_max_marks ?? null,
+      p_default_max_marks: parsed.data.default_max_marks ?? undefined,
       p_name_ur: parsed.data.name_en, // English only per user requirement
     });
 
@@ -67,13 +68,13 @@ export async function saveSubject(
     if (roomError) return { error: roomError };
   } else {
     // Create new subject
-    const { data: newId, error } = await (supabase.rpc as any)('create_subject', {
+    const { data: newId, error } = await supabase.rpc('create_subject', {
       p_code: parsed.data.code,
       p_name_en: parsed.data.name_en,
       p_name_ur: parsed.data.name_en, // English only per user requirement
       p_subject_type: parsed.data.subject_type,
       p_is_examinable: parsed.data.is_examinable,
-      p_default_max_marks: parsed.data.default_max_marks ?? null,
+      p_default_max_marks: parsed.data.default_max_marks ?? undefined,
     });
 
     if (error) {
@@ -106,7 +107,7 @@ export async function toggleSubjectActive(
   is_active: boolean,
 ): Promise<{ error: string | null }> {
   const supabase = await supabaseServer();
-  const { error } = await (supabase.rpc as any)('set_subject_active', {
+  const { error } = await supabase.rpc('set_subject_active', {
     p_id: id,
     p_is_active: is_active,
   });

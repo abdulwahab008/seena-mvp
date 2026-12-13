@@ -108,7 +108,7 @@ export function AddSectionModal({
           <Button type="button" variant="outline" size="sm" onClick={onClose} disabled={pending}>
             Cancel
           </Button>
-          <Button type="submit" size="sm" disabled={pending || !name.trim()} className="bg-indigo-600 hover:bg-indigo-700 text-white">
+          <Button type="submit" size="sm" disabled={pending || !name.trim()} className="bg-primary hover:bg-primary/90 text-primary-foreground">
             {pending ? 'Creating…' : 'Create & Select'}
           </Button>
         </div>

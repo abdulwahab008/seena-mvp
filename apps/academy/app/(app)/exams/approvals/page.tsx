@@ -1,9 +1,12 @@
-import Link from 'next/link';
+import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { readMarkEntryOptions } from '@/lib/exams/mark-query';
-import { MARK_APPROVER_ROLES } from '@/lib/validation';
+import { MARK_APPROVER_ROLES } from '@/lib/validation/exams';
 import { ApprovalBoard } from './approval-board';
 import { pickActiveCampus } from '@/lib/campus-context';
+import { frameCampuses, frameRole } from '@/lib/frame';
+
+export const metadata = { title: 'Mark approval' };
 
 /**
  * FR-I16. The Exam Controller's sign-off screen.
@@ -20,10 +23,7 @@ export default async function MarkApprovalsPage({ searchParams }: { searchParams
   const params = await searchParams;
   const supabase = await supabaseServer();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: appUser } = await supabase.from('app_user').select('app_role').eq('user_id', user!.id).single();
+  const { data: appUser } = await frameRole();
   const role = appUser?.app_role ?? 'none';
 
   if (!MARK_APPROVER_ROLES.includes(role as (typeof MARK_APPROVER_ROLES)[number])) {
@@ -37,12 +37,7 @@ export default async function MarkApprovalsPage({ searchParams }: { searchParams
     );
   }
 
-  const { data: campuses } = await supabase
-    .from('campus')
-    .select('id, name')
-    .eq('status', 'active')
-    .order('code')
-    ;
+  const { data: campuses } = await frameCampuses();
   const campus = (await pickActiveCampus(campuses));
   const { data: sessions } = campus
     ? await supabase

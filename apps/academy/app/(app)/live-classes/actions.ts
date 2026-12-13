@@ -3,6 +3,8 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
+import { unexpected } from '@/lib/observability/unexpected';
+import { withFieldErrors } from '@/lib/field-errors';
 
 function message(m: string) {
   if (m.includes('FORBIDDEN')) return 'You cannot schedule or cancel classes for that section.';
@@ -10,7 +12,7 @@ function message(m: string) {
   if (m.includes('live_class_duration_min_check')) return 'A class lasts 5 to 240 minutes.';
   if (m.includes('START_IN_PAST')) return 'The start time has already passed.';
   if (m.includes('LIVE_CLASS_DUPLICATE')) return 'This class is already scheduled at that time.';
-  return 'Something went wrong. Try again.';
+  return unexpected(m, 'live-classes', 'Something went wrong. Try again.');
 }
 
 const schema = z.object({
@@ -24,7 +26,7 @@ const schema = z.object({
 
 export async function scheduleLiveClass(input: unknown): Promise<{ error: string | null }> {
   const p = schema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.' };
+  if (!p.success) return { error: p.error.issues[0]?.message ?? 'Check the form.', ...withFieldErrors(p.error) };
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc('schedule_live_class', {
     p_section_id: p.data.sectionId, p_subject_id: p.data.subjectId || undefined, p_title: p.data.title,

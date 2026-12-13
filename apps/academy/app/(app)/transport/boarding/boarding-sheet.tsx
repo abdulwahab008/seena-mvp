@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { buildBatch, enqueueBatch, flushQueue, manifestKey, readQueue, type BoardingEvent } from '@/lib/transport/boarding-queue';
+import { storeFor } from '@/lib/offline-queue';
 import { completeLeg, syncBoarding } from './actions';
 
 export type ManifestRow = { student_id: string; name: string; gr_number: string; stop: string; stop_seq: number; state: string | null; boarded_at_pickup: boolean };
@@ -15,7 +16,7 @@ export type ManifestRow = { student_id: string; name: string; gr_number: string;
  * sends it. If the phone is offline the batch stays queued and is re-sent,
  * unchanged, when the connection returns.
  */
-export function BoardingSheet({ legId, legType, rows }: { legId: string; legType: 'pickup' | 'drop'; rows: ManifestRow[] }) {
+export function BoardingSheet({ legId, legType, rows, userId }: { legId: string; legType: 'pickup' | 'drop'; rows: ManifestRow[]; userId: string }) {
   const router = useRouter();
   const okState = legType === 'pickup' ? 'boarded' : 'dropped';
   const okLabel = legType === 'pickup' ? 'boarded' : 'dropped';
@@ -31,8 +32,8 @@ export function BoardingSheet({ legId, legType, rows }: { legId: string; legType
     } catch {
       /* private mode: the sheet still works online */
     }
-    setPending(readQueue(window.localStorage).length);
-  }, [legId, rows]);
+    setPending(readQueue(storeFor(window.localStorage, userId)).length);
+  }, [legId, rows, userId]);
 
   const send = useCallback(async (events: BoardingEvent[]) => {
     const r = await syncBoarding(events);
@@ -40,7 +41,7 @@ export function BoardingSheet({ legId, legType, rows }: { legId: string; legType
   }, []);
 
   const flush = useCallback(async () => {
-    const r = await flushQueue(window.localStorage, send);
+    const r = await flushQueue(storeFor(window.localStorage, userId), send);
     setPending(r.pending);
     if (r.pending === 0 && r.sent > 0) {
       setStatus('Saved on the server.');
@@ -48,7 +49,7 @@ export function BoardingSheet({ legId, legType, rows }: { legId: string; legType
     } else if (r.pending > 0) {
       setStatus(`Offline: ${r.pending} batch(es) saved on this phone and will be sent when the connection returns.`);
     }
-  }, [send, router]);
+  }, [send, router, userId]);
 
   useEffect(() => {
     const onOnline = () => void flush();
@@ -69,7 +70,7 @@ export function BoardingSheet({ legId, legType, rows }: { legId: string; legType
   const submit = async () => {
     setBusy(true);
     const events = buildBatch(legId, eligible.map((r) => r.student_id), exceptions, okState, new Date(), () => crypto.randomUUID());
-    enqueueBatch(window.localStorage, crypto.randomUUID(), events);
+    enqueueBatch(storeFor(window.localStorage, userId), crypto.randomUUID(), events);
     await flush();
     setBusy(false);
   };

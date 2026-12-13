@@ -13,6 +13,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { DatePicker } from '@/components/ui/date-picker';
+import { LatestOnly } from '@/components/ui/list-controls';
+
+/** How many incidents the student's page reads, newest first (its `.limit(50)`). */
+const INCIDENTS_SHOWN = 50;
 
 export type IncidentRow = {
   id: string;
@@ -83,6 +87,7 @@ export function IncidentView({ studentId, incidents }: { studentId: string; inci
           ))}
         </ul>
       )}
+      <LatestOnly shown={incidents.length} limit={INCIDENTS_SHOWN} what="incidents" />
       <details className="rounded-md border p-3">
         <summary className="cursor-pointer text-sm font-medium">Record an incident</summary>
         <form onSubmit={onSubmit} className="mt-3 grid gap-3 sm:grid-cols-3" noValidate>

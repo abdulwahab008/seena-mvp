@@ -45,7 +45,7 @@ export function EntryList({ kind, entries }: { kind: FrontDeskKind; entries: Ent
           <TableHead>Details</TableHead>
           <TableHead>Logged</TableHead>
           <TableHead>Status</TableHead>
-          <TableHead className="text-right" />
+          <TableHead className="text-end" />
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -69,7 +69,7 @@ export function EntryList({ kind, entries }: { kind: FrontDeskKind; entries: Ent
                 <Badge variant="warning" data-testid="entry-open">{config.open}</Badge>
               )}
             </TableCell>
-            <TableCell className="text-right">
+            <TableCell className="text-end">
               {!e.closed_at && (
                 <Button size="sm" variant="outline" disabled={pending} onClick={() => close(e.id)}>
                   {config.close}
