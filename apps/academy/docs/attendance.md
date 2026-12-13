@@ -3,7 +3,7 @@
 ## What counts as a school day
 
 One definition is used everywhere (the register, the monthly summary, the shortage warning, the
-report card, the unmarked-register check, and staff leave counts):
+report card, the unmarked-register check, the principal's Today screen, and staff leave counts):
 
 > A school day is a weekday the campus works on, that is not a holiday.
 
@@ -15,6 +15,12 @@ report card, the unmarked-register check, and staff leave counts):
 
 In the database this is `app.fn_is_school_day(tenant, campus, date)`. Nothing else should decide
 what a school day is; `working_days_between` and `is_working_day` both call it.
+
+On a day the campus is closed, the principal's Today screen (Dashboard, Today) says so, with the
+holiday's name or that it is not a school day, and lists no section as not having marked
+attendance: there is no register to take. In the database this is the `closed_reason` column of
+`v_principal_today` (from `app.fn_campus_closed_reason`), and `fn_unmarked_sections` returns
+nothing for a closed day.
 
 ## When the register can be marked
 

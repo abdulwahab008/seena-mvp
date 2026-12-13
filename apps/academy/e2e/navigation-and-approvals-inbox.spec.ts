@@ -199,3 +199,39 @@ test('dashboard figures and the Today lists lead to the work', async ({ page }) 
   await expect(page).toHaveURL(new RegExp(`/attendance/register\\?section=${sectionId}`));
   await expect(page.getByText('Sara Ahmed')).toBeVisible();
 });
+
+test('on a day the campus is closed, Today says so and lists no section to chase', async ({ page }) => {
+  const owner = await seedSchoolOwner('nav-today-closed');
+  await seedSection(owner);
+  // Pakistan's date and weekday, whatever the time zone of the machine running the test.
+  const karachi = new Date(Date.now() + 5 * 3600_000);
+  const today = karachi.toISOString().slice(0, 10);
+  const weekday = karachi.getUTCDay() || 7;
+
+  // Today is the campus's weekly day off.
+  const { error: offError } = await owner.admin
+    .from('campus')
+    .update({ working_days: [1, 2, 3, 4, 5, 6, 7].filter((d) => d !== weekday) })
+    .eq('id', owner.campusId);
+  expect(offError).toBeNull();
+  await signIn(page, owner.email, owner.password);
+  await page.goto('/dashboard/today');
+  await expect(page.getByTestId('campus-closed')).toContainText('Today is not a school day at this campus');
+  await expect(page.getByTestId('unmarked-section')).toHaveCount(0);
+
+  // A holiday on a school day is named.
+  await owner.admin.from('campus').update({ working_days: [1, 2, 3, 4, 5, 6, 7] }).eq('id', owner.campusId);
+  const { error: holidayError } = await owner.admin
+    .from('holiday_calendar')
+    .insert({ tenant_id: owner.tenantId, campus_id: owner.campusId, holiday_date: today, name: 'Founders Day' });
+  expect(holidayError).toBeNull();
+  await page.reload();
+  await expect(page.getByTestId('campus-closed')).toContainText('Today is a holiday at this campus (Founders Day)');
+  await expect(page.getByTestId('unmarked-section')).toHaveCount(0);
+
+  // An open day lists the section waiting for its register again.
+  await owner.admin.from('holiday_calendar').delete().eq('tenant_id', owner.tenantId);
+  await page.reload();
+  await expect(page.getByTestId('campus-closed')).toHaveCount(0);
+  await expect(page.getByTestId('unmarked-section')).toHaveCount(1);
+});

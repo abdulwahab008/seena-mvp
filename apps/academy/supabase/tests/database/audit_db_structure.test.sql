@@ -274,7 +274,9 @@ insert into _no_school values
   ('tax_slab_version', 'shared', ''),
   ('template_placeholder', 'shared', ''),
   ('tenant', 'shared', ''),
+  ('tenant_export_bucket_exclusion', 'shared', ''),
   ('tenant_export_exclusion', 'shared', ''),
+  ('tenant_export_file_source', 'shared', ''),
   ('tenant_export_source', 'shared', ''),
   ('ticket_counter', 'child', 'campus');
 

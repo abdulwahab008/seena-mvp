@@ -9,6 +9,8 @@ select is(current_setting('TimeZone'), 'Asia/Karachi', 'BUG-05: database session
 select public.provision_tenant('test-audit-fixes-co', 'Audit Fixes Co', 'owner@auditfixes.test');
 select id as tenant_id from public.tenant where slug = 'test-audit-fixes-co' \gset
 select id as campus_id from public.campus where tenant_id = :'tenant_id' \gset
+-- Every day is a school day here, so the register can be taken whatever day the test runs.
+update public.campus set working_days = '{1,2,3,4,5,6,7}' where id = :'campus_id';
 select id as session_id from public.academic_session where tenant_id = :'tenant_id' \gset
 select id as class1_id from public.class_level where tenant_id = :'tenant_id' and code = '1' \gset
 

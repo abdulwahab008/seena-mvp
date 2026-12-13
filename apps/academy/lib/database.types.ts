@@ -47240,6 +47240,7 @@ export type Database = {
         Row: {
           absent_count: number | null
           campus_id: string | null
+          closed_reason: string | null
           collected_today_paisa: number | null
           on_date: string | null
           pending_online_count: number | null
@@ -47250,6 +47251,7 @@ export type Database = {
         Insert: {
           absent_count?: never
           campus_id?: string | null
+          closed_reason?: never
           collected_today_paisa?: never
           on_date?: never
           pending_online_count?: never
@@ -47260,6 +47262,7 @@ export type Database = {
         Update: {
           absent_count?: never
           campus_id?: string | null
+          closed_reason?: never
           collected_today_paisa?: never
           on_date?: never
           pending_online_count?: never

@@ -63,7 +63,10 @@ select is(
   -- 227 with tenant_export_exclusion: a fixed list, the same for every school, written by
   -- migrations only (like tenant_export_source beside it).
   -- 226 since step 3.33: staff_grievance is audited (its text is kept out of the log).
-  226, 'the number of tables without an audit trigger is the known one (see the comment above this test)');
+  -- 229 since step 3.37 (HR-16): tenant_export_file_source and tenant_export_bucket_exclusion are
+  -- fixed lists written by migrations only, like tenant_export_source; data_export_file_part is
+  -- the record of the archive parts an export wrote, computed by the export itself.
+  229, 'the number of tables without an audit trigger is the known one (see the comment above this test)');
 
 -- ── a table with a tenant_id ──────────────────────────────────────────────
 insert into public.user_campus (user_id, tenant_id, campus_id) values (:'teacher_uid', :'tenant_id', :'campus_id');
