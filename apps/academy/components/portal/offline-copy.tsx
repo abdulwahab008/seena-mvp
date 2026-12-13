@@ -163,7 +163,18 @@ export function OfflineCopy({ userId, lang }: { userId: string; lang: Lang }) {
 export function OfflineNotice({ lang }: { lang: Lang }) {
   const [offline, setOffline] = useState(false);
   useEffect(() => {
-    const update = () => setOffline(!navigator.onLine);
+    const update = () => {
+      if (!navigator.onLine) return setOffline(true);
+      setOffline(false);
+      // The browser can say "online" while nothing gets through (Wi-Fi with no internet, some
+      // browsers once a kept copy is shown). With a kept copy on, ask the server too: a small file
+      // the offline worker never answers for.
+      if (!navigator.serviceWorker?.controller) return;
+      fetch('/portal-sw.js', { method: 'HEAD', cache: 'no-store' }).then(
+        (r) => setOffline(!r.ok),
+        () => setOffline(true),
+      );
+    };
     update();
     window.addEventListener('online', update);
     window.addEventListener('offline', update);
