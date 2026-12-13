@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 import { seedFreshOwner } from './fixtures/fresh-owner';
@@ -7,7 +8,7 @@ const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'http://127.0.0.1:5
 
 async function signIn(page: Page, id: string, password: string) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(id);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();

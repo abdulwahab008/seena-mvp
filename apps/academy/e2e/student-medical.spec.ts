@@ -3,7 +3,6 @@ import { seedFeesTenant } from './support/fees-seed';
 import { signInAs } from './support/hr-seed';
 
 test('an owner records a student\'s medical details and sees the critical allergy warning', async ({ page }) => {
-  test.setTimeout(120000);
   const seed = await seedFeesTenant(1, 'medical-e2e');
   const { data: student } = await seed.db.from('student').select('id').eq('tenant_id', seed.tenant).single();
   await signInAs(page, seed.email);

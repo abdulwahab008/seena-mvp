@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-I03: building a datesheet. A pupil registered for two overlapping papers blocks the save and the
 // GR numbers are listed; a non-overlapping slot saves; a hall that is too small raises a warning.
 
 test('overlapping papers with shared candidates are blocked; a hall too small is a warning', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, owner$, email, tenant, campusId } = await seedFeesTenant(3, 'datesheet-e2e');
   const { data: session } = await db.from('academic_session').select('id').eq('tenant_id', tenant).single();
   const { data: level } = await db.from('class_level').select('id').eq('tenant_id', tenant).eq('code', '1').single();
@@ -29,7 +29,7 @@ test('overlapping papers with shared candidates are blocked; a hall too small is
   expect((await owner$.rpc('upsert_exam_subject', { p_exam_term_id: term as string, p_class_subject_id: csSci, p_components: components })).error).toBeNull();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

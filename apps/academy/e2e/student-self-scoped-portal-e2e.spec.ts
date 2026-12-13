@@ -18,7 +18,6 @@ test.describe('FR-N09: Student self-scoped portal', () => {
   test('Complete student lifecycle: GR login, mandatory password change, self-scoped data, fee denial, rank gating, and TC deprovisioning', async ({
     page,
   }) => {
-    test.setTimeout(90000);
     const db = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false } });
     const runId = randomUUID().slice(0, 8);
     const ownerEmail = `principal-${runId}@studentportal-e2e.test`;

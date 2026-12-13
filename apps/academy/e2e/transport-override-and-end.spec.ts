@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 const karachiDay = (offset = 0) => new Date(Date.now() + offset * 86400000).toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
 
 test('a principal lets a blocked van run for a set period, it is assigned, then the assignment is ended', async ({ page }) => {
-  test.setTimeout(150000);
   const { db, owner$, email, campusId } = await seedFeesTenant(0, 'van-override-e2e');
   const today = karachiDay();
 
@@ -19,7 +19,7 @@ test('a principal lets a blocked van run for a set period, it is assigned, then 
   expect(driver.error).toBeNull();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

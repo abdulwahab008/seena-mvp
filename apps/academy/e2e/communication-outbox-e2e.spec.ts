@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedSchoolOwner } from './support/school-owner-seed';
 
 test.describe('FR-M01: Unified Outbound Message Outbox End-to-End Flow', () => {
@@ -6,7 +7,7 @@ test.describe('FR-M01: Unified Outbound Message Outbox End-to-End Flow', () => {
     // 1. Sign in as Owner
     const owner = await seedSchoolOwner('comm-outbox');
     await page.goto('/login');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await page.getByLabel('Email').fill(owner.email);
     await page.getByLabel('Password').fill(owner.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
@@ -14,7 +15,7 @@ test.describe('FR-M01: Unified Outbound Message Outbox End-to-End Flow', () => {
 
     // 2. Navigate to Message Outbox
     await page.goto('/communication/outbox');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
 
     // 3. Verify Page Header and Metrics
     await expect(page.locator('h1')).toContainText('Unified Outbound Message Outbox');
@@ -41,7 +42,6 @@ test.describe('FR-M01: Unified Outbound Message Outbox End-to-End Flow', () => {
     await expect(dispatchBtn).toBeVisible();
     await dispatchBtn.click();
     await expect(page.getByTestId('outbox-dispatch-note')).toBeVisible({ timeout: 20000 });
-    await page.waitForLoadState('networkidle');
 
     // 7. Inspect the message details
     const inspectBtn = page.locator('tr', { hasText: uniquePhone }).getByRole('button', { name: 'Inspect' });

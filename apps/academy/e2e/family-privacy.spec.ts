@@ -25,7 +25,6 @@ async function must<T>(q: PromiseLike<{ data: T; error: { message: string } | nu
 type SearchHit = { entity_type: string; match_field: string };
 
 test('a parent CNIC is shown to and searched by the office, and kept from a class teacher', async ({ page, browser }) => {
-  test.setTimeout(120000);
   const s = await seedHrTenant('family-privacy-cnic');
   const teacher = await s.mkUser('teacher', 'class_teacher');
   const kid = await admit(s, 'Privacy Kid');
@@ -89,7 +88,6 @@ test('a parent CNIC is shown to and searched by the office, and kept from a clas
 });
 
 test('a parent the office blocked from a child cannot add the child again', async ({ page, browser }) => {
-  test.setTimeout(180000);
   const s = await seedHrTenant('family-privacy-block');
   const kidA = await admit(s, 'Block Kid A');
   const kidB = await admit(s, 'Block Kid B');

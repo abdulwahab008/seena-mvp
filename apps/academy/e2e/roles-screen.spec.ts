@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -54,14 +55,14 @@ test('the Roles screen shows what each built-in role opens, offers no custom rol
   const { principalEmail, password, tenantId, holderId, admin } = await seed();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(principalEmail);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/roles');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByTestId('roles-view')).toBeVisible();
 
   // 1. No custom roles are offered, and a school that never made one is not told about them.
@@ -116,7 +117,7 @@ test('the Roles screen shows what each built-in role opens, offers no custom rol
   expect(assignError).toBeNull();
 
   await page.reload();
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByTestId('earlier-custom-roles')).toContainText('a custom role changed nothing');
   await expect(page.getByTestId('role-holders-coordinator')).toContainText('1 person · 2 permissions listed');
   // Holding it changed nothing about what the teacher is counted as.

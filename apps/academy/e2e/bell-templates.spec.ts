@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -38,14 +39,14 @@ test('an owner builds a bell template, sees correct period numbering, and overla
   const { email, password } = await seedOwner();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/academic-setup/bell-templates');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   // No timing yet: the page offers standard timings, or building your own.
   await expect(page.getByTestId('standard-timings-card')).toBeVisible();
@@ -114,14 +115,14 @@ test('an owner shortens Friday by turning on Friday for a shorter timing, and tu
   const { email, password } = await seedOwner();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/academic-setup/bell-templates');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   // Default regular template.
   await page.getByText('Or set your own timings').click();
@@ -154,14 +155,14 @@ test('a new owner sets standard school timings in one click', async ({ page }) =
   const { email, password } = await seedOwner();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/academic-setup/bell-templates');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByRole('radio', { name: '8:00 to 2:00' }).click();
   await page.getByTestId('use-standard-timings').click();
 

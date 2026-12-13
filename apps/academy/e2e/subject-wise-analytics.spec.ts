@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { randomUUID } from 'node:crypto';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 import { pkNow } from './support/pk-time';
@@ -11,7 +12,6 @@ import { pkNow } from './support/pk-time';
 //   AC4  a term with no locked marks is omitted, not plotted as zero.
 
 test('a parent sees their child against the section average; a small section is suppressed', async ({ page, browser, baseURL }) => {
-  test.setTimeout(150000);
   const { db, email: ownerEmail, tenant, campusId, challans } = await seedFeesTenant(6, 'trend-e2e');
   const { data: session } = await db.from('academic_session').select('id').eq('tenant_id', tenant).single();
   const { data: section } = await db.from('class_section').select('id, class_level_id').eq('tenant_id', tenant).single();
@@ -86,7 +86,7 @@ test('a parent sees their child against the section average; a small section is 
 
   const signIn = async (p: import('@playwright/test').Page, addr: string) => {
     await p.goto('/login');
-    await p.waitForLoadState('networkidle');
+    await pageReady(p);
     await p.getByLabel('Email').fill(addr);
     await p.getByLabel('Password').fill(SEED_PASSWORD);
     await p.getByRole('button', { name: 'Sign in' }).click();

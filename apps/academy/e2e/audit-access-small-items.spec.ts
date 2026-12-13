@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 import { HR_SEED_PASSWORD, seedHrTenant, signInAs, userClient } from './support/hr-seed';
@@ -20,7 +21,6 @@ test('a path that ends in .png goes through the gate like any other', async ({ r
 });
 
 test('a GR number signs in to its own school, and a wrong sign-in says the same thing whoever was named', async ({ page }) => {
-  test.setTimeout(150000);
   const a = await seedHrTenant('gr-scope-a');
   const b = await seedHrTenant('gr-scope-b');
   const gr = `GR-${a.runId}`;
@@ -60,7 +60,7 @@ test('a GR number signs in to its own school, and a wrong sign-in says the same 
   // name gets, word for word.
   const message = async (name: string) => {
     await page.goto('/login');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await page.getByLabel('Email').fill(name);
     await page.getByLabel('Password').fill('not-the-password-1!');
     await page.getByRole('button', { name: 'Sign in' }).click();
@@ -80,7 +80,7 @@ test('a GR number signs in to its own school, and a wrong sign-in says the same 
 
   // Typed as GR@school-code, with the right password, it is school A's student who signs in.
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(`${gr}@${slugA}`);
   await page.getByLabel('Password').fill(HR_SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -101,7 +101,7 @@ test('asking for a sign-in code answers the same for a number with no account, a
     [abroad.replace('+971', '+971 '), abroad],
   ] as const) {
     await page.goto('/login/otp');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await page.getByLabel('Mobile number').fill(typed);
     await page.getByRole('button', { name: 'Send code' }).click();
     // No "there is no such account": the next screen, with a sentence that promises nothing.
@@ -115,14 +115,13 @@ test('asking for a sign-in code answers the same for a number with no account, a
 
   // A number with no country code is still refused, and told how to write one from abroad.
   await page.goto('/login/otp');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Mobile number').fill('971501234567');
   await page.getByRole('button', { name: 'Send code' }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'country code' })).toContainText('start with + and the country code');
 });
 
 test('staff documents and census files are checked before and after the upload, and the office sees paused sign-ups', async ({ page }) => {
-  test.setTimeout(150000);
   const { db, tenantId, campusId, runId, mkUser, owner } = await seedHrTenant('small-access');
   const teacher = await mkUser('teacher', 'subject_teacher', { staff: {} });
   const colleague = await mkUser('colleague', 'subject_teacher', { staff: {} });

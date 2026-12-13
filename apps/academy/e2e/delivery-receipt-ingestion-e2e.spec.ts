@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedSchoolOwner } from './support/school-owner-seed';
 import { seedFreshOwner } from './fixtures/fresh-owner';
 import { createClient } from '@supabase/supabase-js';
@@ -69,7 +70,6 @@ test.describe('FR-M09: Delivery Receipt Ingestion & Monotonic State Machine', ()
   // named in the address, outside what the signature covers: whoever held the key could report
   // "delivered" or "failed" for any school's messages. Each school now makes a key of its own.
   test("a school's own receipt key reaches that school's messages and no other school's", async ({ page, request }) => {
-    test.setTimeout(120000);
     const mine = await seedFreshOwner('rcptkey-a');
     const other = await seedFreshOwner('rcptkey-b');
     const shared = `REF-SHARED-${crypto.randomUUID().slice(0, 8)}`;
@@ -82,7 +82,7 @@ test.describe('FR-M09: Delivery Receipt Ingestion & Monotonic State Machine', ()
     const otherOnly = await seedSentMessage(other.tenantId, onlyOther, '+923001110003');
 
     await page.goto('/login');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await page.getByLabel('Email').fill(mine.email);
     await page.getByLabel('Password').fill(mine.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
@@ -175,7 +175,6 @@ test.describe('FR-M09: Delivery Receipt Ingestion & Monotonic State Machine', ()
   // Audit API-12. Meta checks a webhook address before it uses it, and signs every notice with the
   // app secret. The route had neither: no answer to the check, and one shared key for the notices.
   test('WhatsApp: the address check is answered, and a signed notice from Meta moves each message it reports on', async ({ request }) => {
-    test.setTimeout(60000);
     const school = await seedFreshOwner('wa-rcpt');
     const first = `wamid.${crypto.randomUUID().replace(/-/g, '')}`;
     const second = `wamid.${crypto.randomUUID().replace(/-/g, '')}`;
@@ -220,7 +219,7 @@ test.describe('FR-M09: Delivery Receipt Ingestion & Monotonic State Machine', ()
     // 1. Sign in as Owner
     const owner = await seedSchoolOwner('delivery-receipt');
     await page.goto('/login');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await page.getByLabel('Email').fill(owner.email);
     await page.getByLabel('Password').fill(owner.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
@@ -228,7 +227,7 @@ test.describe('FR-M09: Delivery Receipt Ingestion & Monotonic State Machine', ()
 
     // 2. Navigate to Delivery Receipts desk
     await page.goto('/communication/receipts');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
 
     // 3. Verify page title and KPI cards
     await expect(page.locator('h1')).toContainText('Delivery Receipt Ingestion & Analytics');

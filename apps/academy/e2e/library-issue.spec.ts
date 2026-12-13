@@ -5,7 +5,6 @@ import { seedLibraryTenant, signInAs } from './support/library-seed';
 // student with unpaid fines over the threshold is blocked, with the outstanding amount shown.
 
 test('a librarian issues books by scan; the loan limit and the fine block are enforced', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, owner$, tenant, campusId, mk } = await seedLibraryTenant('libissue-e2e');
   const librarian = await mk('librarian', 'librarian');
 

@@ -5,7 +5,6 @@ import { seedHrTenant, signInAs, userClient } from './support/hr-seed';
 // is rendered once: the second download returns the stored file with an identical SHA-256.
 
 test('settlement lines match the AC figures and the approved PDF is served identically twice', async ({ page }) => {
-  test.setTimeout(180000);
   const { db, tenantId, mkUser } = await seedHrTenant('settle-e2e');
   const hr = await mkUser('hrmanager', 'hr_manager');
   const accountant = await mkUser('accountant', 'accountant');

@@ -4,7 +4,6 @@ import { test, expect } from '@playwright/test';
 const PATHS = ['/api/internal/admissions/reminders', '/api/internal/messages', '/api/internal/digests/run', '/api/internal/exports/purge', '/api/internal/storage/purge', '/api/internal/retention/run', '/api/internal/audit/seal'];
 
 test('every scheduled worker runs for the cron secret and refuses anyone else', async ({ request }) => {
-  test.setTimeout(120000);
   const auth = { authorization: `Bearer ${process.env.CRON_SECRET}` };
   for (const path of PATHS) {
     expect((await request.get(path)).status(), `${path} without a secret`).toBe(401);

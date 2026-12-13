@@ -3,7 +3,6 @@ import { seedFeesTenant } from './support/fees-seed';
 import { signInAs } from './support/hr-seed';
 
 test('the owner changes expense approval limits and the refund, TC and shop return rules', async ({ page }) => {
-  test.setTimeout(120000);
   const seed = await seedFeesTenant(0, 'finance-rules-e2e');
   await signInAs(page, seed.email);
 

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 import { pkNow } from './support/pk-time';
@@ -71,7 +72,7 @@ test('an owner runs absentee notifications and sees a queued message plus a no-c
   const { ownerEmail, password, tenantId, campusId, sessionId, sectionId } = await seedOwnerWithSection();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(ownerEmail);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -82,7 +83,7 @@ test('an owner runs absentee notifications and sees a queued message plus a no-c
   // a JWT, the established gotcha every e2e spec in this session works
   // around the same way).
   await page.goto('/students');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Male', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('Absent Kid With Phone');
@@ -97,7 +98,7 @@ test('an owner runs absentee notifications and sees a queued message plus a no-c
   await expect(page.getByText('Enrolled.')).toBeVisible();
 
   await page.goto('/students');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Female', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('Absent Kid No Contact');
@@ -157,7 +158,7 @@ test('an owner runs absentee notifications and sees a queued message plus a no-c
   if (e5) throw e5;
 
   await page.goto('/attendance/absentee-notifications');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('absentee-date').fill(today);
   await page.getByTestId('absentee-load').click();
   await expect(page.getByText('No notifications for this date yet.')).toBeVisible();

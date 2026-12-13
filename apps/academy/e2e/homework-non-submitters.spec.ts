@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-H07: the teacher lists who has not submitted an overdue assignment and notifies parents once a day.
 
 test('overdue non-submitters are listed and notified once per day', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, owner$, email, tenant, campusId, challans } = await seedFeesTenant(3, 'hwnon-e2e');
   const enrolments = challans.map((c) => c.enrolment_id);
   const { data: enrol } = await db.from('enrolment').select('student_id, section_id, session_id').eq('id', enrolments[0]!).single();
@@ -24,7 +24,7 @@ test('overdue non-submitters are listed and notified once per day', async ({ pag
   }
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

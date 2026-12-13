@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 import { pkNow } from './support/pk-time';
 
@@ -27,7 +28,6 @@ const snapshot = (name: string, grNumber: string, renderedAt: string) => ({
 });
 
 test('packet = card + challan; card alone without a challan; nothing for a withheld result', async ({ page }) => {
-  test.setTimeout(180000);
   const { db, email, tenant, campusId, challans } = await seedFeesTenant(3, 'packet-e2e');
   const { data: session } = await db.from('academic_session').select('id').eq('tenant_id', tenant).single();
   const { data: section } = await db.from('class_section').select('id').eq('tenant_id', tenant).single();
@@ -70,7 +70,7 @@ test('packet = card + challan; card alone without a challan; nothing for a withh
   await db.from('result_withhold').insert({ tenant_id: tenant, campus_id: campusId, exam_term_id: term!.id, enrolment_id: withheld!.enrolmentId, reason: 'discipline', cutoff_date: pkNow().toISOString().slice(0, 10) });
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -89,8 +89,8 @@ test('packet = card + challan; card alone without a challan; nothing for a withh
   await expect(page.getByTestId(`assemble-${withheld!.gr}`)).toHaveCount(0);
 
   await page.getByTestId('assemble-all').click();
-  await expect(page.getByTestId(`packet-download-${withChallan!.gr}`)).toBeVisible({ timeout: 90000 });
-  await expect(page.getByTestId(`packet-download-${cardOnly!.gr}`)).toBeVisible({ timeout: 90000 });
+  await expect(page.getByTestId(`packet-download-${withChallan!.gr}`)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId(`packet-download-${cardOnly!.gr}`)).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId(`packet-download-${withheld!.gr}`)).toHaveCount(0);
 
   const pages = (bytes: Buffer) => (bytes.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ?? []).length;

@@ -1,11 +1,12 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-T07: a Grade 12 leaver gets a Leaving Certificate (board, roll, group, "Result Awaited"); a Grade 8 leaver is turned away to the Transfer Certificate screen.
 
 async function signIn(page: import('@playwright/test').Page, email: string) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -13,7 +14,6 @@ async function signIn(page: import('@playwright/test').Page, email: string) {
 }
 
 test('leaving certificate for Grade 12 and a Transfer Certificate redirect for Grade 8', async ({ page }) => {
-  test.setTimeout(180000);
   const { db, owner$, email, tenant, campusId } = await seedFeesTenant(0, 'slc-e2e');
   const { data: session } = await db.from('academic_session').select('id').eq('tenant_id', tenant).single();
   const levels = await db.from('class_level').select('id, code').eq('tenant_id', tenant).in('code', ['8', '12']);
@@ -63,7 +63,7 @@ test('leaving certificate for Grade 12 and a Transfer Certificate redirect for G
 
   await page.getByLabel(/Student \(Grade 10 or 12\)/).selectOption({ label: 'Hira Medical (2019-1001) · Class 12 · passed out' });
   await page.getByTestId('slc-submit').click();
-  await expect(page.getByTestId('slc-result')).toBeVisible({ timeout: 60000 });
+  await expect(page.getByTestId('slc-result')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId('slc-result-status')).toHaveText('Result Awaited');
   await expect(page.getByTestId('slc-row')).toHaveCount(1);
   await expect(page.getByTestId('slc-row')).toContainText('SLC-');

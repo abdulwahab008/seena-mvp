@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { randomUUID } from 'node:crypto';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
@@ -14,7 +15,7 @@ const PAGES = 'portal-pages-v1';
 
 async function signIn(page: Page, email: string) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -46,7 +47,6 @@ const savedStores = (page: Page) => page.evaluate(() => caches.keys());
 const workers = (page: Page) => page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length);
 
 test('a parent keeps portal pages on the phone, opens them without a connection, and signing out deletes them', async ({ browser }) => {
-  test.setTimeout(180000);
   const { db, tenant, challans } = await seedFeesTenant(1, 'offline-e2e');
   const challan = challans[0]!;
   const { data: enrolment } = await db.from('enrolment').select('student_id').eq('id', challan.enrolment_id).single();

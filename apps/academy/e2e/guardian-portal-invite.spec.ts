@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -59,7 +60,7 @@ test('an owner sends a print invite and the guardian activates their portal acco
   const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -69,7 +70,7 @@ test('an owner sends a print invite and the guardian activates their portal acco
   // trigger (fee-plan auto-build) needs a JWT, same gotcha every e2e spec
   // in this suite works around by never inserting enrolment rows directly.
   await page.goto('/students');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Male', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('Guardian E2E Kid');
@@ -97,7 +98,7 @@ test('an owner sends a print invite and the guardian activates their portal acco
   if (el) throw el;
 
   await page.goto(`/students/${studentId}`);
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByTestId('guardian-row-E2E Guardian')).toBeVisible();
 
   const channelTrigger = page.locator('[data-testid^="guardian-invite-channel-"]');
@@ -113,7 +114,7 @@ test('an owner sends a print invite and the guardian activates their portal acco
   const activationPath = new URL(activationUrl).pathname;
 
   await page.goto(activationPath);
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByText('Activate your parent portal account, E2E Guardian.')).toBeVisible();
   await expect(page.getByText(`We'll send a verification code to ${TEST_PHONE_MASKED}.`)).toBeVisible();
   // The link alone gives away no phone number: not on the page, not in what the page was sent,
@@ -144,6 +145,6 @@ test('an owner sends a print invite and the guardian activates their portal acco
 
   // Re-visiting the same (now-consumed) link must not activate a second time.
   await page.goto(activationPath);
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByText('Invitation not valid')).toBeVisible();
 });

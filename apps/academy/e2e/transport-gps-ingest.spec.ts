@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createHmac } from 'node:crypto';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-P06: the ingest hook answers 404 while transport_gps is off, accepts pings once it is on, and the office sees the position.
 
 test('GPS pings are refused while the flag is off and land once it is on', async ({ page, request }) => {
-  test.setTimeout(120000);
   const { db, owner$, email, tenant, campusId } = await seedFeesTenant(0, 'gps-e2e');
   const bus = await owner$.rpc('save_transport_vehicle', { p_campus_id: campusId, p_reg_no: 'TRK-1', p_seat_capacity: 30 });
   expect(bus.error).toBeNull();
@@ -57,7 +57,7 @@ test('GPS pings are refused while the flag is off and land once it is on', async
   expect(await back.json()).toMatchObject({ accepted: 1 });
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

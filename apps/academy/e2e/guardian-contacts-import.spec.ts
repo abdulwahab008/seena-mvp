@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedSchoolOwner } from './support/school-owner-seed';
 
 test('an owner links fathers to existing students from a CSV and siblings share one guardian', async ({ page }) => {
@@ -10,12 +11,12 @@ test('an owner links fathers to existing students from a CSV and siblings share 
   if (error) throw error;
 
   await page.goto('/login?redirectTo=%2Fstudents%2Fimport');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/students\/import$/);
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   const csv = 'gr_number,father_cnic,father_phone\nGE-1,35202-1234567-1,0300 1234567\nGE-2,3520212345671,\nNOPE,35202-1111111-1,\n';
   await page.getByLabel('Guardian file (.csv)').setInputFiles({ name: 'fathers.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });

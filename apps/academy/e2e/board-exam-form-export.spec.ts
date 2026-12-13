@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-T12: board examination form export and fee reconciliation.
@@ -10,7 +11,6 @@ import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 //   AC4  the fee schedule is effective-dated (covered in depth by the pgTAP).
 
 test('the export is blocked on a missing mandatory subject, reconciles the fee, and produces the file once fixed', async ({ page }) => {
-  test.setTimeout(150000);
   const { db, owner$, email, tenant, campusId, challans } = await seedFeesTenant(3, 'board-e2e');
   const { data: session } = await db.from('academic_session').select('id').eq('tenant_id', tenant).single();
   const { data: head } = await db.from('fee_head').select('id').eq('tenant_id', tenant).eq('code', 'BOARD_EXAM').maybeSingle();
@@ -40,7 +40,7 @@ test('the export is blocked on a missing mandatory subject, reconciles the fee, 
   await db.from('fee_payment_allocation').insert({ payment_id: payment!.id, challan_id: regularChallan.id, fee_head_id: boardHead.id, amount_paisa: 265000 });
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -101,7 +101,7 @@ test('the export is blocked on a missing mandatory subject, reconciles the fee, 
   await expect(page.getByTestId('blocking-count')).toHaveText('0');
   await expect(page.getByTestId('ex-generate')).toBeEnabled();
   await page.getByTestId('ex-generate').click();
-  await expect(page.getByTestId('ex-download')).toBeVisible({ timeout: 60000 });
+  await expect(page.getByTestId('ex-download')).toBeVisible({ timeout: 30_000 });
 
   // AC3 + the file: the improvement candidate is exported with only ENG, at PKR 1,900.
   const href = await page.getByTestId('ex-download').locator('a').getAttribute('href');

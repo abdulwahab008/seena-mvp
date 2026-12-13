@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedHrTenant, signInAs } from './support/hr-seed';
 
 test('the owner gives a staff member a username login from their profile, then resets the password', async ({ page }) => {
@@ -38,7 +39,7 @@ test('the owner gives a staff member a username login from their profile, then r
   // The plain sign-in page, with only the username: it finds the school itself.
   await page.context().clearCookies();
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email, username or GR number').fill(username.toUpperCase());
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();

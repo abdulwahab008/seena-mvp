@@ -1,9 +1,9 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 import { signInAs } from './support/hr-seed';
 
 test('a teacher schedules a live class and a student joins it and is counted present', async ({ page, browser, baseURL }) => {
-  test.setTimeout(120000);
   const seed = await seedFeesTenant(1, 'live-class');
   const { data: enrolment } = await seed.db.from('enrolment').select('student_id').eq('campus_id', seed.campusId).single();
   const studentEmail = `student.${enrolment!.student_id}@student.seena.local`;
@@ -25,7 +25,7 @@ test('a teacher schedules a live class and a student joins it and is counted pre
   await sctx.route('https://meet.example.com/**', (route) => route.fulfill({ body: 'meeting room' }));
   const sp = await sctx.newPage();
   await sp.goto('/login');
-  await sp.waitForLoadState('networkidle');
+  await pageReady(sp);
   await sp.getByLabel('Email').fill(studentEmail);
   await sp.getByLabel('Password').fill(SEED_PASSWORD);
   await sp.getByRole('button', { name: 'Sign in' }).click();

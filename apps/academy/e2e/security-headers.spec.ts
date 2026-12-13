@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFreshOwner } from './fixtures/fresh-owner';
 
 // Audit PLAT-04: every response carries the fixed security headers, and every page carries a content
@@ -57,17 +58,17 @@ test('the app runs under its policy without a single blocked resource, and injec
 
   const owner = await seedFreshOwner('headers');
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(owner.email);
   await page.getByLabel('Password').fill(owner.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   // A handful of screens with different moving parts: tables, forms, charts, client-side navigation.
   for (const path of ['/students', '/fees', '/attendance', '/account', '/users']) {
     await page.goto(path);
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await expect(page.locator('main')).toBeVisible();
   }
   expect(blocked).toEqual([]);

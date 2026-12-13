@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFreshOwner } from './fixtures/fresh-owner';
 import { createClient } from '@supabase/supabase-js';
 
@@ -10,7 +11,7 @@ test('the front desk logs a visitor in and signs them out, and a gate pass', asy
   await admin.from('user_campus').insert({ user_id: u!.user_id, tenant_id: owner.tenantId, campus_id: campus!.id });
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(owner.email);
   await page.getByLabel('Password').fill(owner.password);
   await page.getByRole('button', { name: 'Sign in' }).click();

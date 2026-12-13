@@ -3,7 +3,6 @@ import { seedFeesTenant } from './support/fees-seed';
 import { signInAs } from './support/hr-seed';
 
 test('stock moves between two stores and the shop profit report nets revenue against cost', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, email, tenant, campusId, challans } = await seedFeesTenant(1, 'inv-transfer');
   const { data: item } = await db.from('inv_item').insert({ tenant_id: tenant, item_code: 'SHIRT-26', name: 'School shirt', category: 'uniform', uom: 'pcs', reorder_level: 0, sale_price: 150000 }).select('id').single();
   const { data: main } = await db.from('inv_store').insert({ tenant_id: tenant, campus_id: campusId, name: 'Main Store' }).select('id').single();

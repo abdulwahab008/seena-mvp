@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 import { pkNow } from './support/pk-time';
@@ -243,14 +244,14 @@ test('an owner covers an absent teacher\'s period, then a cancelled leave flags 
   const { ownerEmail, absentEmail, password, absentName, busyName, freeName, leaveAppId, absentSlotSectionId, absentUserId, freeUserId } = await seedTenant();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(ownerEmail);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/academic-setup/substitutions');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   // The day's absences load as soon as the date is chosen.
   await page.getByTestId('sub-date-input').fill(SUB_DATE);
@@ -313,33 +314,33 @@ test('an owner covers an absent teacher\'s period, then a cancelled leave flags 
   const teacherContext = await browser.newContext();
   const teacherPage = await teacherContext.newPage();
   await teacherPage.goto('/login');
-  await teacherPage.waitForLoadState('networkidle');
+  await pageReady(teacherPage);
   await teacherPage.getByLabel('Email').fill(absentEmail);
   await teacherPage.getByLabel('Password').fill(password);
   await teacherPage.getByRole('button', { name: 'Sign in' }).click();
   await expect(teacherPage).toHaveURL(/\/dashboard$/);
 
   await teacherPage.goto('/leave');
-  await teacherPage.waitForLoadState('networkidle');
+  await pageReady(teacherPage);
   await expect(teacherPage.getByTestId(`leave-app-status-CASUAL-${SUB_DATE}`)).toHaveText('approved');
   await expect(teacherPage.getByTestId(`leave-started-${leaveAppId}`)).toBeVisible();
   await expect(teacherPage.getByTestId(`leave-cancel-${leaveAppId}`)).toHaveCount(0);
 
   await page.goto('/leave');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByRole('button', { name: 'Staff Leave Roster' }).click();
   await page.getByTestId(`roster-cancel-${leaveAppId}`).click();
   await page.getByTestId('confirm-action').click();
   await expect(page.getByText('Application cancelled successfully.')).toBeVisible();
 
   await teacherPage.reload();
-  await teacherPage.waitForLoadState('networkidle');
+  await pageReady(teacherPage);
   await expect(teacherPage.getByTestId(`leave-app-status-CASUAL-${SUB_DATE}`)).toHaveText('cancelled');
 
   // AC4: the substitution built against that date is never deleted — it
   // surfaces on the review worklist instead.
   await page.goto('/academic-setup/substitutions');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByTestId('sub-review-worklist')).toBeVisible();
   await expect(page.getByTestId('sub-review-worklist')).toContainText(absentName);
   await expect(page.getByTestId('sub-review-worklist')).toContainText(freeName);

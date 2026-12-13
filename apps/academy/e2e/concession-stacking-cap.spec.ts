@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 import { pkNow } from './support/pk-time';
@@ -93,7 +94,7 @@ test('an owner caps stacked concessions and the monthly challan job honours it',
   const awardTo = `${Number(period.slice(0, 4)) + 1}-12-31`;
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -101,7 +102,7 @@ test('an owner caps stacked concessions and the monthly challan job honours it',
 
   // Set the tenant-wide stacking cap to 50%.
   await page.goto('/fees/concessions');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Max stacked concession (%)').fill('50');
   await page.getByTestId('save-fee-policy-button').click();
   await expect(page.getByText('Fee policy saved.')).toBeVisible();
@@ -125,7 +126,7 @@ test('an owner caps stacked concessions and the monthly challan job honours it',
 
   // Admit a student and enrol them.
   await page.goto('/students');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Male', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('Stacking Cap Child');
@@ -165,7 +166,7 @@ test('an owner caps stacked concessions and the monthly challan job honours it',
   // Generate the challan: 30% + 40% (350000 paisa raw) caps at 50% of the
   // 500000-paisa TUITION line — exactly 250000 paisa, net 250000.
   await page.goto('/fees/challans');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('challan-period-input').fill(period);
   await page.getByTestId('generate-button').click();
   await expect(page.getByText('Challans generated.')).toBeVisible();

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -148,20 +149,20 @@ test('an Exam Controller configures Class 9 Pre-Medical Biology as theory plus p
   const { email, password } = await seedCurriculum();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/exams/subjects');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByTestId('exam-subject-empty')).toBeVisible();
 
   // AC4 first, so "pending" is demonstrably the state BEFORE any setup
   // exists rather than a message that only ever shows for one subject.
   await page.goto('/exams/marks');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('mark-section-select').selectOption({ label: 'Class 9 — PM' });
   await page.getByTestId('mark-subject-select').selectOption({ label: 'Biology' });
   await page.getByTestId('open-mark-entry').click();
@@ -169,7 +170,7 @@ test('an Exam Controller configures Class 9 Pre-Medical Biology as theory plus p
   await expect(page.getByTestId('mark-entry-pending-message')).toHaveText(SETUP_PENDING);
 
   await page.goto('/exams/subjects');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   // AC2: practical pass 7 out of a maximum of 5 is refused.
   await page.getByTestId('class-subject-select').selectOption({ label: 'Class 9 Pre-Medical — Biology' });
@@ -204,7 +205,7 @@ test('an Exam Controller configures Class 9 Pre-Medical Biology as theory plus p
 
   // AC1: the mark entry grid now renders TWO component columns.
   await page.goto('/exams/marks');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('mark-section-select').selectOption({ label: 'Class 9 — PM' });
   await page.getByTestId('mark-subject-select').selectOption({ label: 'Biology' });
   await page.getByTestId('open-mark-entry').click();

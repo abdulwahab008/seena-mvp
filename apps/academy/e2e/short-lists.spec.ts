@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // Audit UX-07: a short panel says when it shows only its latest rows, a work list is read in full,
@@ -6,7 +7,7 @@ import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 async function signIn(page: import('@playwright/test').Page, email: string) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -14,7 +15,6 @@ async function signIn(page: import('@playwright/test').Page, email: string) {
 }
 
 test('fee reminders count every open call and say the log is the latest 30', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, email, tenant, campusId, challans } = await seedFeesTenant(1, 'short-lists-fees');
   const guardian = await db.from('guardian').insert({ tenant_id: tenant, name_en: 'Reminder Father', phone_e164: '+923005550101' }).select('id').single();
   expect(guardian.error).toBeNull();
@@ -47,7 +47,6 @@ test('fee reminders count every open call and say the log is the latest 30', asy
 });
 
 test('an item is returned from the sale receipt itself', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, owner$, email, tenant, campusId } = await seedFeesTenant(1, 'short-lists-sale');
   const { data: student } = await db.from('student').select('id').eq('tenant_id', tenant).single();
   const { data: shirt } = await db.from('inv_item').insert({ tenant_id: tenant, item_code: 'SHIRT-28', name: 'School shirt', category: 'uniform', size: '28', sale_price: 120000 }).select('id').single();

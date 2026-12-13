@@ -60,7 +60,6 @@ async function seedIntent() {
 
 test.describe('FR-K22: payment webhook route', () => {
   test('rejects a bad signature, posts once, and answers replays with "duplicate"', async ({ request }) => {
-    test.setTimeout(60000);
     const { db, merchant, ref, challanId, enrolId } = await seedIntent();
     const txn = `T-${randomUUID().slice(0, 8)}`;
     const body = JSON.stringify({ merchant_id: merchant, gateway_txn_id: txn, gateway_ref: ref, status: 'success', amount_paisa: 850000 });
@@ -92,7 +91,6 @@ test.describe('FR-K22: payment webhook route', () => {
   // nothing was posted, nobody was told, and the gateway's corrected notice was then dropped as a
   // repeat because its transaction id was taken.
   test('a "paid" notice with no amount is refused, the accountant is alerted, and the corrected notice is accepted', async ({ request }) => {
-    test.setTimeout(60000);
     const { db, merchant, ref, challanId, enrolId } = await seedIntent();
     const txn = `T-${randomUUID().slice(0, 8)}`;
     const post = (payload: Record<string, unknown>) => {
@@ -125,7 +123,6 @@ test.describe('FR-K22: payment webhook route', () => {
   // Audit API-08. The once-only rule was "one event per gateway and transaction id" across every
   // school, so a second school whose gateway issued the same id lost its payment as a "repeat".
   test('two schools whose gateway issues the same transaction id are both paid', async ({ request }) => {
-    test.setTimeout(90000);
     const first = await seedIntent();
     const second = await seedIntent();
     const txn = `T-SAME-${randomUUID().slice(0, 8)}`;

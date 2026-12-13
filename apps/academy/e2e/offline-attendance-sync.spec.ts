@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 import { todayPk } from './support/today';
@@ -87,7 +88,7 @@ async function seedOwnerAndClassTeacher() {
 
 async function admitAndEnrol(page: import('@playwright/test').Page, name: string) {
   await page.goto('/students');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Male', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill(name);
@@ -105,11 +106,10 @@ async function admitAndEnrol(page: import('@playwright/test').Page, name: string
 // with no signal at all, watch it land on the device, then reconnect and
 // watch it upload itself with the device capture time intact.
 test('a register marked with the network down is saved on device and uploads on reconnect', async ({ page, browser }) => {
-  test.setTimeout(120_000);
   const { ownerEmail, teacherEmail, password, sectionId } = await seedOwnerAndClassTeacher();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(ownerEmail);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -122,14 +122,14 @@ test('a register marked with the network down is saved on device and uploads on 
   const teacherContext = await browser.newContext();
   const teacherPage = await teacherContext.newPage();
   await teacherPage.goto('/login');
-  await teacherPage.waitForLoadState('networkidle');
+  await pageReady(teacherPage);
   await teacherPage.getByLabel('Email').fill(teacherEmail);
   await teacherPage.getByLabel('Password').fill(password);
   await teacherPage.getByRole('button', { name: 'Sign in' }).click();
   await expect(teacherPage).toHaveURL(/\/dashboard$/);
 
   await teacherPage.goto('/attendance/register');
-  await teacherPage.waitForLoadState('networkidle');
+  await pageReady(teacherPage);
   await teacherPage.getByTestId('register-load').click();
   await expect(teacherPage.locator('[data-testid^="register-row-"]')).toHaveCount(2);
 
@@ -191,11 +191,10 @@ test('a register marked with the network down is saved on device and uploads on 
 // AC4: the date is locked between capture and sync, so the register is
 // refused and turned into correction requests rather than vanishing.
 test('a register captured offline for a date locked before the sync becomes correction requests', async ({ page, browser }) => {
-  test.setTimeout(120_000);
   const { ownerEmail, teacherEmail, password, sectionId } = await seedOwnerAndClassTeacher();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(ownerEmail);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -205,14 +204,14 @@ test('a register captured offline for a date locked before the sync becomes corr
   const teacherContext = await browser.newContext();
   const teacherPage = await teacherContext.newPage();
   await teacherPage.goto('/login');
-  await teacherPage.waitForLoadState('networkidle');
+  await pageReady(teacherPage);
   await teacherPage.getByLabel('Email').fill(teacherEmail);
   await teacherPage.getByLabel('Password').fill(password);
   await teacherPage.getByRole('button', { name: 'Sign in' }).click();
   await expect(teacherPage).toHaveURL(/\/dashboard$/);
 
   await teacherPage.goto('/attendance/register');
-  await teacherPage.waitForLoadState('networkidle');
+  await pageReady(teacherPage);
   await teacherPage.getByTestId('register-load').click();
   await expect(teacherPage.locator('[data-testid^="register-row-"]')).toHaveCount(1);
 
@@ -261,11 +260,10 @@ test('a register captured offline for a date locked before the sync becomes corr
 // Audit FE-03: a staff-room computer or a shared phone. What one person marked offline belongs to
 // that person: it is not uploaded under whoever signs in next, and it is still there when they return.
 test('a register queued by one person is not uploaded when someone else signs in on the same device', async ({ page, browser }) => {
-  test.setTimeout(150_000);
   const { ownerEmail, teacherEmail, password, sectionId, teacherId } = await seedOwnerAndClassTeacher();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(ownerEmail);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -276,13 +274,13 @@ test('a register queued by one person is not uploaded when someone else signs in
   const signIn = async (email: string) => {
     const p = await device.newPage();
     await p.goto('/login');
-    await p.waitForLoadState('networkidle');
+    await pageReady(p);
     await p.getByLabel('Email').fill(email);
     await p.getByLabel('Password').fill(password);
     await p.getByRole('button', { name: 'Sign in' }).click();
     await expect(p).toHaveURL(/\/dashboard$/);
     await p.goto('/attendance/register');
-    await p.waitForLoadState('networkidle');
+    await pageReady(p);
     return p;
   };
 

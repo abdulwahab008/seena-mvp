@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -38,14 +39,14 @@ test('an owner requests an audit trail export, generates it, and gets a download
   const { email, password } = await seedOwner();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/audit-export');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByRole('heading', { name: 'Audit trail export' })).toBeVisible();
 
   // A wide range around "now" — occurred_at is clock_timestamp() at

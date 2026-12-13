@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { randomUUID } from 'node:crypto';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
@@ -9,7 +10,7 @@ import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 async function signIn(page: Page, email: string) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -17,7 +18,6 @@ async function signIn(page: Page, email: string) {
 }
 
 test('only the fee staff see the fees area; the admissions officer keeps concessions, sibling discounts and the cash counter', async ({ page }) => {
-  test.setTimeout(240000);
   const { db, tenant, campusId, challans } = await seedFeesTenant(1, 'fees-access-e2e');
   const challan = challans[0]!;
   const runId = randomUUID().slice(0, 8);

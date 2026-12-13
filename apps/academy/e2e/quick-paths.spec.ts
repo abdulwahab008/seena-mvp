@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 import { pkNow } from './support/pk-time';
@@ -110,14 +111,14 @@ test('the register opens loaded from a link, and the cash counter runs from sear
   const { email, password, sectionB } = await seedSchool();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/students');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Male', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('Quick Path Child');
@@ -137,7 +138,7 @@ test('the register opens loaded from a link, and the cash counter runs from sear
 
   // ── The counter ─────────────────────────────────────────────────────────
   await page.goto('/fees/challans');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('challan-period-input').fill(BILLING_PERIOD);
   await page.getByTestId('generate-button').click();
   await expect(page.getByText('Challans generated.')).toBeVisible();
@@ -147,7 +148,7 @@ test('the register opens loaded from a link, and the cash counter runs from sear
   );
 
   await page.goto('/fees/counter');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   // The challan box is ready for typing as soon as the page opens.
   await expect(page.getByTestId('counter-challan-no-input')).toBeFocused();
   await page.getByLabel('Counter name').fill('Front desk');
@@ -187,7 +188,7 @@ test('the register opens loaded from a link, and the cash counter runs from sear
 test('the search box names the right shortcut key and opens a page with Enter', async ({ page }) => {
   const { email, password } = await seedSchool();
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -225,7 +226,7 @@ test('the leave form and the challan generator open pre-filled from a link', asy
   const tomorrow = new Date(pkNow().getTime() + 86_400_000).toISOString().slice(0, 10);
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();

@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-S11: the owner reads the trail, filters it, and exporting it is audited.
 
 test('the owner filters the audit trail; exporting it writes a further audit row', async ({ page }) => {
-  test.setTimeout(90000);
   const { db, owner$, email, tenant } = await seedFeesTenant(0, 'audit-e2e');
   const { data: me } = await owner$.auth.getUser();
 
@@ -16,7 +16,7 @@ test('the owner filters the audit trail; exporting it writes a further audit row
   await owner$.rpc('record_report_run', { p_report_key: 'fee_summary', p_dataset_key: 'fees', p_columns: ['net_paisa'], p_filters: {}, p_row_count: 5, p_destination: 'screen' });
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -42,7 +42,6 @@ test('the owner filters the audit trail; exporting it writes a further audit row
 
 // Audit UX-07: the trail is paged and sorted, and a person is picked by name, not by user id.
 test('the audit trail pages, sorts and filters by a person picked by name', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, owner$, email, tenant } = await seedFeesTenant(0, 'audit-list-e2e');
 
   const runs = await Promise.all(
@@ -62,7 +61,7 @@ test('the audit trail pages, sorts and filters by a person picked by name', asyn
   expect(clerkRun).toBeNull();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

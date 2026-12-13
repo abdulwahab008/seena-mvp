@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 import { todayPk } from './support/today';
@@ -95,7 +96,7 @@ async function seedSchool(label: string) {
 
 async function signIn(page: import('@playwright/test').Page, email: string) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -180,7 +181,7 @@ test('the register knows about leave, days with no school, and a day nobody mark
 
   // ── The monthly summary shows the days the register was taken, and the percentage is over those ──
   await page.goto('/attendance/monthly-summary');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('summary-recompute').click();
   await expect(page.getByTestId('summary-formula')).toContainText('days the register was taken');
   // Present on every day that was marked: 100%, however many school days have gone by.

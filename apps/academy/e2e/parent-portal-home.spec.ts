@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { randomUUID } from 'node:crypto';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 import { PORTAL_PAGES } from '../lib/portal/pages';
@@ -14,7 +15,7 @@ const PHONE = { width: 360, height: 780 };
 
 async function signIn(page: Page, email: string) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -39,7 +40,6 @@ async function parentOf(db: Awaited<ReturnType<typeof seedFeesTenant>>['db'], te
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 test('a parent of two lands on a home screen that fits a phone, and the chosen child follows them from page to page', async ({ browser }) => {
-  test.setTimeout(150000);
   const { db, tenant, challans } = await seedFeesTenant(2, 'home-e2e');
   const { data: enrolments } = await db.from('enrolment').select('id, student_id, student:student_id(name_en)').in('id', challans.map((c) => c.enrolment_id));
   const kids = (enrolments ?? [])
@@ -130,7 +130,6 @@ test('a parent of two lands on a home screen that fits a phone, and the chosen c
 });
 
 test('choosing Urdu turns the whole portal to Urdu, right to left, in a typeface the app brings with it', async ({ browser }) => {
-  test.setTimeout(150000);
   const { db, tenant, challans } = await seedFeesTenant(1, 'home-ur-e2e');
   const { data: enrolment } = await db.from('enrolment').select('student_id').eq('id', challans[0]!.enrolment_id).single();
   const email = await parentOf(db, tenant, [enrolment!.student_id as string], 'home-ur-e2e');
@@ -188,7 +187,6 @@ test('choosing Urdu turns the whole portal to Urdu, right to left, in a typeface
 });
 
 test('a parent whose child has left is told so, and is not asked to link a child again', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, tenant, challans } = await seedFeesTenant(1, 'home-left-e2e');
   const { data: enrolment } = await db.from('enrolment').select('id, student_id, student:student_id(name_en)').eq('id', challans[0]!.enrolment_id).single();
   const studentId = enrolment!.student_id as string;

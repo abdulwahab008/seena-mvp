@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 import { makeSolidPng } from './fixtures/png';
@@ -27,7 +28,7 @@ test('the owner names the school and uploads its logo, and both show in the app,
 
   const signIn = async (email: string, path = '/login') => {
     await page.goto(path);
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await page.getByLabel(/^Email/).fill(email);
     await page.getByLabel('Password').fill(PASSWORD);
     await page.getByRole('button', { name: 'Sign in' }).click();

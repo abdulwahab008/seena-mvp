@@ -46,7 +46,6 @@ test('an HR manager adds a staff member without being offered a login they canno
 });
 
 test('a leaver with a library book and timetable periods is not signed off until both are dealt with', async ({ page }) => {
-  test.setTimeout(180000);
   const { db, tenantId, campusId, mkUser, owner } = await seedHrTenant('exit-checks-e2e');
   const hr = await mkUser('hr', 'hr_manager');
   const librarian = await mkUser('lib', 'librarian');

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { randomUUID } from 'node:crypto';
 import { seedSchoolOwner, seedSection, SCHOOL_OWNER_PASSWORD, type SeededSchoolOwner } from './support/school-owner-seed';
 
@@ -9,7 +10,7 @@ import { seedSchoolOwner, seedSection, SCHOOL_OWNER_PASSWORD, type SeededSchoolO
 
 async function signIn(page: Page, email: string, password: string) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -174,6 +175,8 @@ test('requests waiting for a decision are counted in the header and listed in on
 
 test('dashboard figures and the Today lists lead to the work', async ({ page }) => {
   const owner = await seedSchoolOwner('nav-219-dashboard');
+  // The campus works every day, so today is a school day with a register to take, whatever day the test runs.
+  await owner.admin.from('campus').update({ working_days: [1, 2, 3, 4, 5, 6, 7] }).eq('id', owner.campusId);
   const { sectionId } = await seedLeaveRequests(owner, 0);
   const today = new Date().toISOString().slice(0, 10);
   const from = new Date(Date.now() - 2 * 86400_000).toISOString().slice(0, 10);

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -95,7 +96,7 @@ test('an owner joins a waitlisted applicant to the queue, and a lapsed offer aut
   const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -103,7 +104,7 @@ test('an owner joins a waitlisted applicant to the queue, and a lapsed offer aut
 
   // The second applicant, taken through the real enquiry -> application UI.
   await page.goto('/admissions/enquiries');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('enquiry-class-trigger').click();
   await page.getByRole('option', { name: 'Class 1', exact: true }).click();
   await page.getByLabel("Child's name").fill('Second In Line');
@@ -121,7 +122,7 @@ test('an owner joins a waitlisted applicant to the queue, and a lapsed offer aut
   await expect(page.getByText('Application submitted.')).toBeVisible();
 
   await page.goto('/admissions/applications');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   const row = page.locator('[data-testid^="application-row-"]').filter({ hasText: 'Second In Line' });
   await expect(row).toContainText('0 seat(s) left');
@@ -134,7 +135,7 @@ test('an owner joins a waitlisted applicant to the queue, and a lapsed offer aut
   if (error) throw error;
 
   await page.reload();
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.locator('[data-testid^="application-row-"]').filter({ hasText: 'Second In Line' })).toContainText(
     'Promoted — ready for an offer'
   );

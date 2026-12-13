@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -79,7 +80,7 @@ async function seedStaffUser(
 
 async function login(page: import('@playwright/test').Page, email: string, password: string) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -95,7 +96,7 @@ test('FR-A12 AC2: an accountant scoped to 4 campuses sees 4 campus options plus 
   await login(page, email, password);
 
   await page.goto('/fees/reports');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('report-campus-trigger').click();
 
   await expect(page.getByRole('option')).toHaveCount(5);

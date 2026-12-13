@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 import { pkNow } from './support/pk-time';
@@ -67,7 +68,7 @@ async function seed() {
 
 async function signIn(page: Page, email: string) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -88,7 +89,7 @@ test('consent, session, banner, blocked write, and a mid-session withdrawal that
   // ── AC1: the Owner grants, nobody else ───────────────────────────────
   await signIn(page, ownerEmail);
   await page.goto('/impersonation');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByTestId('impersonation-view')).toBeVisible();
 
   await page.getByTestId('consent-target').click();
@@ -111,7 +112,7 @@ test('consent, session, banner, blocked write, and a mid-session withdrawal that
   // ── AC2: the engineer opens a session against that consent ───────────
   await signIn(page, engineerEmail);
   await page.goto('/impersonation');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('impersonation-target').click();
   await page.getByRole('option', { name: 'E2E Accountant (accountant)' }).click();
   await page.getByTestId('impersonation-minutes').fill('30');
@@ -145,12 +146,12 @@ test('consent, session, banner, blocked write, and a mid-session withdrawal that
 
   // ── The banner is on every page of the shell, not just the one ───────
   await page.goto('/students');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByTestId('impersonation-banner')).toBeVisible();
 
   // ── AC3: a money write is refused, and the refusal is recorded ───────
   await page.goto('/expenses/vouchers');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('voucher-head-trigger').click();
   await page.getByTestId('voucher-head-option-UTILITIES').click();
   await page.getByTestId('voucher-payee-input').fill('K-Electric');
@@ -213,7 +214,7 @@ test('consent, session, banner, blocked write, and a mid-session withdrawal that
 
   // AC6: the Owner's log tells them exactly what happened.
   await page.goto('/impersonation');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByTestId(`session-status-${session!.id}`)).toHaveText('Consent withdrawn');
   await expect(page.getByTestId(`session-blocked-${session!.id}`)).toHaveText('1');
 });
@@ -223,7 +224,7 @@ test('without consent there is nothing to use, and an Owner is never a target', 
 
   await signIn(page, engineerEmail);
   await page.goto('/impersonation');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   // chk_impersonation_role_ceiling, mirrored in the picker: the Owner is the
   // consent granter, so an engineer who could act as one could authorise

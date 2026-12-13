@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { randomUUID } from 'node:crypto';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
@@ -11,7 +12,7 @@ import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 async function signIn(page: Page, email: string, landing: RegExp) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -19,7 +20,6 @@ async function signIn(page: Page, email: string, landing: RegExp) {
 }
 
 test('only a guardian can open the parent portal; staff and students are sent home', async ({ page }) => {
-  test.setTimeout(150000);
   const { db, tenant, campusId, email: ownerEmail, challans } = await seedFeesTenant(1, 'portal-guard-e2e');
   const challan = challans[0]!;
   const runId = randomUUID().slice(0, 8);

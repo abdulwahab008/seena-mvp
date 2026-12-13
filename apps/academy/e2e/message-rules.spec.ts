@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 import { seedSchoolOwner } from './support/school-owner-seed';
@@ -13,7 +14,6 @@ const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'http://127.0.0.1:5
 const hhmm = (d: Date) => `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}:00`;
 
 test('the sender skips an opted-out parent, holds a reminder during quiet hours, and the Outbox says so', async ({ page, request }) => {
-  test.setTimeout(120000);
   const owner = await seedSchoolOwner('msg-rules');
   const db = owner.admin;
 
@@ -56,7 +56,7 @@ test('the sender skips an opted-out parent, holds a reminder during quiet hours,
   expect(['failed', 'sending', 'delivered']).toContain(absence.status);
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(owner.email);
   await page.getByLabel('Password').fill(owner.password);
   await page.getByRole('button', { name: 'Sign in' }).click();

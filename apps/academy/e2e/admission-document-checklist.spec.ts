@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -31,14 +32,14 @@ test('an owner configures a document requirement, and a submitted application is
   const { email, password } = await seedOwner();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/admissions/checklist');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   await page.getByTestId('doc-type-trigger').click();
   await page.getByRole('option', { name: 'passport photo', exact: true }).click();
@@ -58,7 +59,7 @@ test('an owner configures a document requirement, and a submitted application is
   // A new application for class 1 picks up the requirement and shows it as
   // incomplete until enough photos are recorded.
   await page.goto('/admissions/enquiries');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('enquiry-class-trigger').click();
   await page.getByRole('option', { name: 'Class 1', exact: true }).click();
   await page.getByLabel("Child's name").fill('Checklist Child');
@@ -73,7 +74,7 @@ test('an owner configures a document requirement, and a submitted application is
   await expect(page.getByText('Application submitted.')).toBeVisible();
 
   await page.goto('/admissions/applications');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   const appRow = page.locator('[data-testid^="application-row-"]').filter({ hasText: 'Checklist Child' });
 
   await appRow.getByRole('button', { name: 'Check checklist' }).click();

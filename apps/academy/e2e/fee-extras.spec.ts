@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 import { openCashShift } from './support/cash-shift';
 
@@ -10,7 +11,7 @@ test('an owner splits a challan into installments, reads fee analytics, sends fe
   await db.from('student_guardian').insert({ tenant_id: tenant, student_id: enrol!.student_id, guardian_id: father!.id, relationship: 'father', is_primary: true, receives_billing: true });
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

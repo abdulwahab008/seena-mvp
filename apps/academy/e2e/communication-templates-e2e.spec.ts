@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedSchoolOwner } from './support/school-owner-seed';
 
 test.describe('FR-M03 · FR-M04: Message Template Library & SMS Segment Engine End-to-End Flow', () => {
@@ -13,7 +14,7 @@ test.describe('FR-M03 · FR-M04: Message Template Library & SMS Segment Engine E
     });
     if (seedError) throw seedError;
     await page.goto('/login');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await page.getByLabel('Email').fill(owner.email);
     await page.getByLabel('Password').fill(owner.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
@@ -21,7 +22,7 @@ test.describe('FR-M03 · FR-M04: Message Template Library & SMS Segment Engine E
 
     // 2. Navigate to Message Template Library
     await page.goto('/communication/templates');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
 
     // 3. Verify Page Header and Badges
     await expect(page.locator('h1')).toContainText('Message Template Library');

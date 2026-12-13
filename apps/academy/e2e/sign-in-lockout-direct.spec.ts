@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { seedFreshOwner } from './fixtures/fresh-owner';
 
@@ -31,7 +32,7 @@ test('wrong passwords sent straight to the sign-in service lock the account, eve
 
   // The app's own form says the same thing.
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(owner.email);
   await page.getByLabel('Password').fill(owner.password);
   await page.getByRole('button', { name: 'Sign in' }).click();

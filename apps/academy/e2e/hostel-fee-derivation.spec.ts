@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-Q06: a tariff and mess rate drive the room and mess ledger lines; the deposit is charged once; the month is explained line by line.
 
 test('hostel charges follow the tariff, mess days and a once-only deposit', async ({ page }) => {
-  test.setTimeout(150000);
   const { db, owner$, email, tenant, campusId } = await seedFeesTenant(1, 'hfee-e2e');
   expect((await owner$.rpc('create_hostel_block', { p_campus_id: campusId, p_code: 'IQ', p_name: 'Iqbal Block', p_gender: 'male', p_rooms: 2, p_beds_per_room: 4 })).error).toBeNull();
   const { data: stu } = await db.from('student').select('id, gr_number').eq('tenant_id', tenant).single();
@@ -13,7 +13,7 @@ test('hostel charges follow the tariff, mess days and a once-only deposit', asyn
   expect((await owner$.rpc('record_mess_off', { p_student_id: stu!.id, p_from: '2026-08-10', p_to: '2026-08-14' })).error).toBeNull();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

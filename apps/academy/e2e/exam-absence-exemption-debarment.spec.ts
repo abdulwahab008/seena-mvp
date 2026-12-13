@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -185,7 +186,7 @@ async function seed() {
 
 async function signIn(page: import('@playwright/test').Page, email: string) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -194,7 +195,7 @@ async function signIn(page: import('@playwright/test').Page, email: string) {
 
 async function openGrid(page: import('@playwright/test').Page, subject: string) {
   await page.goto('/exams/marks');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('mark-section-select').selectOption({ label: 'Class 9 — A' });
   await page.getByTestId('mark-subject-select').selectOption({ label: subject });
   await page.getByTestId('open-mark-entry').click();

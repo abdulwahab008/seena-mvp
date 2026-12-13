@@ -7,7 +7,6 @@ import { seedLibraryTenant, signInAs } from './support/library-seed';
 const karachiDate = (offsetDays: number) => new Date(Date.now() + offsetDays * 86_400_000).toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
 
 test('the nightly accrual is capped and idempotent; the Accountant settles and waives', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, owner$, tenant, campusId, mk } = await seedLibraryTenant('libfine-e2e');
   const accountant = await mk('accountant', 'accountant');
 

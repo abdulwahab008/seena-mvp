@@ -1,10 +1,11 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFreshOwner } from './fixtures/fresh-owner';
 
 test('an owner connects an SMS gateway and the API key is never shown back', async ({ page }) => {
   const owner = await seedFreshOwner('smsgw');
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(owner.email);
   await page.getByLabel('Password').fill(owner.password);
   await page.getByRole('button', { name: 'Sign in' }).click();

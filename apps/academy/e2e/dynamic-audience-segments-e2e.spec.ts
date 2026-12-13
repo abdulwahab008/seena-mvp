@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedSchoolOwner, seedDefaultSegments } from './support/school-owner-seed';
 
 test.describe('FR-M06: Dynamic Audience Segments & Immutable Snapshot Engine', () => {
@@ -10,7 +11,7 @@ test.describe('FR-M06: Dynamic Audience Segments & Immutable Snapshot Engine', (
     // The default segments are only backfilled for campuses that existed when the migration ran.
     await seedDefaultSegments(owner);
     await page.goto('/login');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await page.getByLabel('Email').fill(owner.email);
     await page.getByLabel('Password').fill(owner.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
@@ -18,7 +19,7 @@ test.describe('FR-M06: Dynamic Audience Segments & Immutable Snapshot Engine', (
 
     // 2. Navigate to Dynamic Audience Segments Desk
     await page.goto('/communication/segments');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
 
     // 3. Verify Page Title and Metrics
     await expect(page.locator('h1')).toContainText('Dynamic Audience Segments');
@@ -126,7 +127,7 @@ test.describe('FR-M06: Dynamic Audience Segments & Immutable Snapshot Engine', (
     if (error) throw error;
 
     await page.goto('/login');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await page.getByLabel('Email').fill(owner.email);
     await page.getByLabel('Password').fill(owner.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
@@ -150,14 +151,14 @@ test.describe('FR-M06: Dynamic Audience Segments & Immutable Snapshot Engine', (
     const owner = await seedSchoolOwner('audience-segments-all');
     await seedDefaultSegments(owner);
     await page.goto('/login');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await page.getByLabel('Email').fill(owner.email);
     await page.getByLabel('Password').fill(owner.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(page).toHaveURL(/\/dashboard/);
 
     await page.goto('/communication/segments');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     const name = `All parents ${Date.now()}`;
     await page.getByRole('button', { name: 'New Segment' }).click();
     const dialog = page.getByRole('dialog');

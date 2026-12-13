@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -22,7 +23,6 @@ test.describe('FR-N08: Moderated Teacher Remarks & Guardian Portal', () => {
   test('Complete remarks lifecycle: approval gating, versioning on edit, rejection feedback, and Urdu RTL rendering', async ({
     page,
   }) => {
-    test.setTimeout(90000);
     const db = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false } });
     const runId = randomUUID().slice(0, 8);
     const ownerEmail = `principal-${runId}@remarks-e2e.test`;
@@ -151,7 +151,7 @@ test.describe('FR-N08: Moderated Teacher Remarks & Guardian Portal', () => {
     const signInAs = async (email: string, targetPath: string) => {
       await page.context().clearCookies();
       await page.goto(`/login?redirectTo=${encodeURIComponent(targetPath)}`);
-      await page.waitForLoadState('networkidle');
+      await pageReady(page);
       // The sign-in identifier takes an email or a GR number (FR-N09), so it is a
       // type="text" input; find it by its label rather than by input type.
       await page.getByLabel('Email').fill(email);
@@ -164,7 +164,7 @@ test.describe('FR-N08: Moderated Teacher Remarks & Guardian Portal', () => {
     await signInAs(ownerEmail, '/staff/remarks');
 
     await page.goto('/staff/remarks');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await expect(page.locator('h1')).toContainText('Notes for parents');
 
     const writeNote = async (text: string, urdu = false) => {
@@ -244,7 +244,7 @@ test.describe('FR-N08: Moderated Teacher Remarks & Guardian Portal', () => {
     await signInAs(parentEmail, '/portal/remarks');
 
     await page.goto('/portal/remarks');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
 
     // Verify Urdu remark rendered RTL without horizontal overflow / clipping
     const urduBlock = page.locator('div[dir="rtl"]', { hasText: urduRemarkText });

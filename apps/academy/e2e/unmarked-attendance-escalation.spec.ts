@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 import { todayPk } from './support/today';
@@ -63,7 +64,7 @@ test('an owner runs the unmarked-attendance check and sees fully-marked excluded
   const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(ownerEmail);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -79,7 +80,7 @@ test('an owner runs the unmarked-attendance check and sees fully-marked excluded
     for (const suffix of ['1', '2'] as const) {
       const name = `${section}${suffix} Kid`;
       await page.goto('/students');
-      await page.waitForLoadState('networkidle');
+      await pageReady(page);
       await page.getByTestId('student-gender-trigger').click();
       await page.getByRole('option', { name: 'Male', exact: true }).click();
       await page.getByLabel('Name', { exact: true }).fill(name);
@@ -104,7 +105,7 @@ test('an owner runs the unmarked-attendance check and sees fully-marked excluded
   // Section A: the genuine UI zero-touch path — load, save, everyone
   // defaults to present. This is what "fully marked" looks like for real.
   await page.goto('/attendance/register');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('register-section-trigger').click();
   await page.getByRole('option', { name: 'Class 1 · A' }).click();
   await page.getByTestId('register-date').fill(today);
@@ -130,7 +131,7 @@ test('an owner runs the unmarked-attendance check and sees fully-marked excluded
 
   // AC1/AC4: run the check from the real screen.
   await page.goto('/attendance/unmarked');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('unmarked-date').fill(today);
   await page.getByTestId('unmarked-run').click();
 

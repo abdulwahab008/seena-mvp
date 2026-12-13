@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-T13: generate a return as of a census date, see the roll reconcile, download the file, and
 // see that a student who left after the census date is still counted.
 
 test('the owner generates a census return counted as of the census date', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, email, tenant } = await seedFeesTenant(3, 'census-e2e');
 
   // Two students joined long ago; one of them left AFTER the census date; one joined AFTER it.
@@ -15,14 +15,14 @@ test('the owner generates a census return counted as of the census date', async 
   await db.from('enrolment').update({ joined_on: '2026-03-15' }).eq('id', enrolments![2]!.id);
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/compliance/census');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.locator('#framework').selectOption('kpk_emis');
   await page.locator('#censusDate').fill('2026-03-01');
   await page.getByTestId('generate-census').click();

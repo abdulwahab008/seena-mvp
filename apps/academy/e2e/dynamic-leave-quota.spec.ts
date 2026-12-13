@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { seedSchoolOwner } from './support/school-owner-seed';
 
@@ -20,7 +21,7 @@ test('dynamic leave policy quota customization and recalculation', async ({ page
   const { error: policyError } = await ownerClient.rpc('initialize_school_leave_policies');
   if (policyError) throw policyError;
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(owner.email);
   await page.getByLabel('Password').fill(owner.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -28,7 +29,7 @@ test('dynamic leave policy quota customization and recalculation', async ({ page
 
   // 2. Navigate to Leave Hub
   await page.goto('/leave');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   // 3. Switch to Policies tab
   const policiesTab = page.getByRole('button', { name: /Leave types & quotas/i });
@@ -76,5 +77,5 @@ test('dynamic leave policy quota customization and recalculation', async ({ page
   await page.getByRole('button', { name: 'Add standard leave types' }).first().click();
   await expect(page.getByText('Standard leave types are ready: Casual, Sick and Unpaid.')).toBeVisible();
   await page.reload();
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 });

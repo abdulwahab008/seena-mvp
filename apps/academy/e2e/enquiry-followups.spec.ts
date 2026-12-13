@@ -3,7 +3,6 @@ import { seedFeesTenant } from './support/fees-seed';
 import { signInAs } from './support/hr-seed';
 
 test('an owner schedules a follow-up on an enquiry and marks it done with the outcome', async ({ page }) => {
-  test.setTimeout(120000);
   const seed = await seedFeesTenant(1, 'followup-e2e');
   const { data: session } = await seed.db.from('academic_session').select('id').eq('tenant_id', seed.tenant).limit(1).single();
   const { data: cls } = await seed.db.from('class_level').select('id').eq('tenant_id', seed.tenant).eq('code', '1').single();

@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-H11: a teacher marks chapters covered; the weighted percentage updates and the history records the change.
 
 test('a teacher records syllabus coverage and sees the period-weighted percentage', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, owner$, tenant, campusId } = await seedFeesTenant(0, 'cover-e2e');
   const { data: session } = await db.from('academic_session').select('id').eq('tenant_id', tenant).single();
   const { data: section } = await db.from('class_section').select('id, class_level_id').eq('tenant_id', tenant).single();
@@ -26,7 +26,7 @@ test('a teacher records syllabus coverage and sees the period-weighted percentag
   await db.from('section_subject_teacher').insert({ tenant_id: tenant, campus_id: campusId, session_id: session!.id, section_id: section!.id, subject_id: subject!.id, staff_id: created.user!.id, effective_from: '2000-01-01' });
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

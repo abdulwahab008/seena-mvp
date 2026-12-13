@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 import { pkNow } from './support/pk-time';
@@ -87,6 +88,8 @@ async function seedTenant() {
     .select('id, code')
     .single();
   if (e8 || !campusB) throw e8 ?? new Error('campus B creation failed');
+  // Both campuses work every day, so the week always has a column for today, whatever day the test runs.
+  await admin.from('campus').update({ working_days: [1, 2, 3, 4, 5, 6, 7] }).eq('tenant_id', tenantId as string);
 
   // Campus A ONLY, deliberately — this is the case FR-F12 exists for: Ms
   // Ayesha's own campus_ids claim does not cover every campus she teaches
@@ -244,14 +247,14 @@ test('a teacher sees her own cross-campus week with resolved times and today\'s 
   const { ayeshaEmail, password, campusACode, campusBCode } = await seedTenant();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(ayeshaEmail);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto(`/my-timetable?week=${REF_DATE}`);
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   // AC1/cross-campus: campus A and campus B both appear in the SAME
   // weekly view, each resolving its own campus's real bell time — and

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -98,7 +99,7 @@ test('a class teacher marks the daily register for their assigned section', asyn
   // create_student()/enrol_student() both check JWT claims a service-role
   // seed can't carry, and GR allocation only ever happens inside them.
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(ownerEmail);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -106,7 +107,7 @@ test('a class teacher marks the daily register for their assigned section', asyn
 
   for (const name of ['Present Kid', 'Late Kid']) {
     await page.goto('/students');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await page.getByTestId('student-gender-trigger').click();
     await page.getByRole('option', { name: 'Male', exact: true }).click();
     await page.getByLabel('Name', { exact: true }).fill(name);
@@ -125,14 +126,14 @@ test('a class teacher marks the daily register for their assigned section', asyn
   const teacherContext = await browser.newContext();
   const teacherPage = await teacherContext.newPage();
   await teacherPage.goto('/login');
-  await teacherPage.waitForLoadState('networkidle');
+  await pageReady(teacherPage);
   await teacherPage.getByLabel('Email').fill(teacherEmail);
   await teacherPage.getByLabel('Password').fill(password);
   await teacherPage.getByRole('button', { name: 'Sign in' }).click();
   await expect(teacherPage).toHaveURL(/\/dashboard$/);
 
   await teacherPage.goto('/attendance/register');
-  await teacherPage.waitForLoadState('networkidle');
+  await pageReady(teacherPage);
 
   await teacherPage.getByTestId('register-load').click();
   await expect(teacherPage.locator('[data-testid^="register-row-"]')).toHaveCount(2);

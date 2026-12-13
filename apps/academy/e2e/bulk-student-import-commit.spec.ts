@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -86,14 +87,14 @@ test('an owner commits a validated register atomically, keeps the school GR numb
   const { admin, tenantId, campusId, sessionId, email, password } = await seedSchool();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/students/import');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   await page.getByTestId('import-file-input').setInputFiles({
     name: 'register.csv',

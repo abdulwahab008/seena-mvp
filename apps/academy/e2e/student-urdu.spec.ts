@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // Audit UX-06: a student reads the student pages in Urdu, right to left, as a parent does in the
 // parent portal. The choice is kept on the student's account.
 test('a student switches the student pages to Urdu and back', async ({ page }) => {
-  test.setTimeout(120000);
   const seed = await seedFeesTenant(1, 'student-urdu');
   const { data: enrolment } = await seed.db.from('enrolment').select('student_id').eq('campus_id', seed.campusId).single();
   const studentEmail = `student.${enrolment!.student_id}@student.seena.local`;
@@ -12,7 +12,7 @@ test('a student switches the student pages to Urdu and back', async ({ page }) =
   await seed.db.from('student_portal_account').insert({ tenant_id: seed.tenant, campus_id: seed.campusId, student_id: enrolment!.student_id, user_id: su.user!.id, must_change_password: false });
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(studentEmail);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

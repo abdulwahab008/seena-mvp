@@ -3,7 +3,6 @@ import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 import { signInAs } from './support/hr-seed';
 
 test('the office blocks, then restores, a parent\'s portal access to one child', async ({ page }) => {
-  test.setTimeout(120000);
   const seed = await seedFeesTenant(1, 'portal-access-e2e');
   const { data: student } = await seed.db.from('student').select('id').eq('tenant_id', seed.tenant).single();
   const { data: user } = await seed.db.auth.admin.createUser({ email: `parent-${seed.tenant.slice(0, 8)}@portal-access.test`, password: SEED_PASSWORD, email_confirm: true });

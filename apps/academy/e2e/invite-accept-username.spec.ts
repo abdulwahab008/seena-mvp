@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedHrTenant } from './support/hr-seed';
 
 test('an invitee whose earlier try left an unconfirmed account accepts, picks a username and signs in with it', async ({ page, browser, baseURL }) => {
@@ -20,7 +21,7 @@ test('an invitee whose earlier try left an unconfirmed account accepts, picks a 
   const fresh = await browser.newContext({ baseURL: baseURL ?? undefined });
   const p2 = await fresh.newPage();
   await p2.goto('/login');
-  await p2.waitForLoadState('networkidle');
+  await pageReady(p2);
   await p2.getByLabel('Email, username or GR number').fill(`sana.k@${tenant!.slug}`);
   await p2.getByLabel('Password').fill('a-brand-new-password-9');
   await p2.getByRole('button', { name: 'Sign in' }).click();

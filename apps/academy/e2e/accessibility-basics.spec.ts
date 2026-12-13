@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFreshOwner } from './fixtures/fresh-owner';
 
 // Screens anyone can use (docs/architecture.md): the parts that only show in a real browser.
@@ -18,7 +19,7 @@ test('the sign-in page has one main heading, its own tab title, and fields a scr
 test('the keyboard reaches a skip link first, and it jumps past the menu to the page', async ({ page }) => {
   const owner = await seedFreshOwner('a11y');
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(owner.email);
   await page.getByLabel('Password').fill(owner.password);
   await page.getByRole('button', { name: 'Sign in' }).click();

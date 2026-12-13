@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedHrTenant, signInAs, userClient } from './support/hr-seed';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
@@ -14,7 +15,7 @@ test('a loan entered by the accountant waits for the owner, who approves one and
 
   await signInAs(page, clerk.email);
   await page.goto('/payroll/loans');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByRole('button', { name: 'Request Loan / Advance' }).click();
   await page.locator('#staff_id').selectOption(teacher.staffId!);
   await page.locator('#principal_pkr').fill('20000');
@@ -60,7 +61,7 @@ test('a loan entered by the accountant waits for the owner, who approves one and
   await expect(page.getByText('Staff loans and advances')).toBeVisible();
 
   await page.goto('/payroll/loans');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId(`loan-approve-${first!.id}`).click();
   await expect(page.getByText('Approved. Recovery starts with payroll.')).toBeVisible();
   await expect

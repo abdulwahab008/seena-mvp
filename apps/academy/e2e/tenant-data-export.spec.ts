@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 import { readZip } from '../lib/tenant-export/archive';
 
@@ -13,7 +14,6 @@ import { readZip } from '../lib/tenant-export/archive';
 const SECRET = process.env.EXPORT_WORKER_SECRET!;
 
 test('the owner exports all school data; a principal cannot; the link expires', async ({ page, browser, baseURL, request }) => {
-  test.setTimeout(180000);
   const { db, email, tenant, campusId } = await seedFeesTenant(3, 'tenantexport-e2e');
 
   const principalEmail = `principal-${tenant.slice(0, 8)}@tenantexport-e2e.test`;
@@ -33,7 +33,7 @@ test('the owner exports all school data; a principal cannot; the link expires', 
 
   const signIn = async (pg: import('@playwright/test').Page, e: string) => {
     await pg.goto('/login');
-    await pg.waitForLoadState('networkidle');
+    await pageReady(pg);
     await pg.getByLabel('Email').fill(e);
     await pg.getByLabel('Password').fill(SEED_PASSWORD);
     await pg.getByRole('button', { name: 'Sign in' }).click();
@@ -42,16 +42,16 @@ test('the owner exports all school data; a principal cannot; the link expires', 
 
   await signIn(page, email);
   await page.goto('/settings/data-export');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByTestId('export-contents')).toContainText('names in place of codes');
   await expect(page.getByTestId('export-contents')).toContainText('Uploaded files: photographs');
   await expect(page.getByTestId('export-contents')).toContainText('Not in the file: passwords and keys');
   await page.getByTestId('request-tenant-export').click();
   await expect(page.getByTestId('tenant-export')).toHaveCount(1);
 
-  await expect.poll(async () => (await request.post('/api/internal/exports/run', { headers: { 'x-worker-secret': SECRET } })).status(), { timeout: 60_000 }).toBe(200);
+  await expect.poll(async () => (await request.post('/api/internal/exports/run', { headers: { 'x-worker-secret': SECRET } })).status(), { timeout: 30_000 }).toBe(200);
   await page.reload();
-  await expect(page.getByTestId('tenant-export').first()).toContainText('done', { timeout: 60000 });
+  await expect(page.getByTestId('tenant-export').first()).toContainText('done', { timeout: 30_000 });
 
   const link = await page.getByTestId('tenant-export-download').first().getAttribute('href');
   const file = await page.request.get(link!);

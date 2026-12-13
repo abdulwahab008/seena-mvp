@@ -7,7 +7,6 @@ import { seedLibraryTenant, signInAs } from './support/library-seed';
 const karachiDate = (offsetDays: number) => new Date(Date.now() + offsetDays * 86_400_000).toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
 
 test('a lost book is written off onto the fee ledger and later reversed by credit note', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, owner$, tenant, campusId, mk } = await seedLibraryTenant('libwo-e2e');
   const librarian = await mk('librarian', 'librarian');
 

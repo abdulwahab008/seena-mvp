@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedSchoolOwner } from './support/school-owner-seed';
 
 test.describe('FR-M08: Event-Triggered Message Rules & Asynchronous Deduplication Engine', () => {
@@ -8,7 +9,7 @@ test.describe('FR-M08: Event-Triggered Message Rules & Asynchronous Deduplicatio
     // 1. Sign in as Owner
     const owner = await seedSchoolOwner('trigger-rules');
     await page.goto('/login');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await page.getByLabel('Email').fill(owner.email);
     await page.getByLabel('Password').fill(owner.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
@@ -16,7 +17,7 @@ test.describe('FR-M08: Event-Triggered Message Rules & Asynchronous Deduplicatio
 
     // 2. Navigate to Event-Triggered Message Rules Desk
     await page.goto('/communication/triggers');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
 
     // 3. Verify Page Title and Metrics
     await expect(page.locator('h1')).toContainText('Event-Triggered Message Rules');

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedHrTenant, signInAs } from './support/hr-seed';
 
 test('HR places a teacher under the head and the org chart nests them', async ({ page }) => {
@@ -8,7 +9,7 @@ test('HR places a teacher under the head and the org chart nests them', async ({
   await signInAs(page, owner.email);
 
   await page.goto('/staff/org-chart');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Staff member').selectOption(teacher.staffId!);
   await page.getByLabel('Reports to').selectOption(head.staffId!);
   await page.getByRole('button', { name: 'Save' }).click();
@@ -22,7 +23,7 @@ test('HR adds a pay scale and it can be picked on a salary structure', async ({ 
   await signInAs(page, owner.email);
 
   await page.goto('/payroll/pay-scales');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Code').fill('bps-14');
   await page.getByLabel('Name').fill('Basic Pay Scale 14');
   await page.getByLabel('Minimum basic (PKR)').fill('35000');
@@ -43,7 +44,7 @@ test('the front desk queues a quick SMS into the outbox', async ({ page }) => {
   await signInAs(page, owner.email);
 
   await page.goto('/front-desk');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   const panel = page.getByTestId('quick-sms');
   await panel.getByLabel('Send to').selectOption('numbers');
   await panel.getByLabel('Mobile numbers').fill('0300 1234567, 0321-7654321, 12');
@@ -81,7 +82,7 @@ test('staff start a discussion and reply to it', async ({ page }) => {
   await signInAs(page, owner.email);
 
   await page.goto('/communication/discussions');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Title').fill('Sports day duties');
   await page.getByLabel('Message').fill('Who can cover the relay track?');
   await page.getByRole('button', { name: 'Start thread' }).click();

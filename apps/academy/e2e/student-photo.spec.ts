@@ -4,7 +4,6 @@ import { signInAs } from './support/hr-seed';
 import { makeSolidPng } from './fixtures/png';
 
 test('an owner uploads, replaces and removes a student photo, and ID cards print with it', async ({ page, context }) => {
-  test.setTimeout(120000);
   const seed = await seedFeesTenant(1, 'photo-e2e');
   const { data: student } = await seed.db.from('student').select('id').eq('tenant_id', seed.tenant).single();
   await signInAs(page, seed.email);

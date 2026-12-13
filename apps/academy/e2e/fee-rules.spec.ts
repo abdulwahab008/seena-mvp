@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 import { openCashShift } from './support/cash-shift';
 import { pkNow } from './support/pk-time';
@@ -16,7 +17,6 @@ const lookUp = async (page: Page, challanNo: string) => {
 };
 
 test('one section is billed, the counter collects what is owed today with its late fee, and a reversed payment reopens the challan', async ({ page }) => {
-  test.setTimeout(180000);
   const seed = await seedFeesTenant(2, 'feerules');
   const { db, owner$ } = seed;
 
@@ -39,7 +39,7 @@ test('one section is billed, the counter collects what is owed today with its la
   const nextMonth = next.toISOString().slice(0, 7);
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(seed.email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -47,7 +47,7 @@ test('one section is billed, the counter collects what is owed today with its la
 
   // ── FIN-13: next month's challans for section A only ──────────────────────────────────────
   await page.goto('/fees/challans');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('challan-period-input').fill(nextMonth);
   await page.getByTestId('challan-class-select').selectOption(sectionA!.class_level_id);
   await page.getByTestId('challan-section-select').selectOption(sectionA!.id);
@@ -103,7 +103,7 @@ test('one section is billed, the counter collects what is owed today with its la
 
   // Next month still prints PKR 17,000, but only its own PKR 8,500 is owed now.
   await page.reload();
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await lookUp(page, later.challan_no);
   await expect(page.getByTestId('counter-lookup-result')).toContainText('Total PKR 17,000');
   await expect(page.getByTestId('counter-lookup-result')).toContainText('Still due PKR 8,500');
@@ -114,7 +114,7 @@ test('one section is billed, the counter collects what is owed today with its la
   const { data: enrolment } = await db.from('enrolment').select('student_id').eq('id', first.enrolment_id).single();
   const { data: payment } = await db.from('fee_payment').select('id').eq('enrolment_id', first.enrolment_id).single();
   await page.goto(`/students/${enrolment!.student_id}`);
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId(`payment-reverse-${payment!.id}`).click();
   await page.getByTestId(`payment-reverse-reason-${payment!.id}`).fill('Entered against the wrong child');
   await page.getByTestId(`payment-reverse-confirm-${payment!.id}`).click();
@@ -128,7 +128,7 @@ test('one section is billed, the counter collects what is owed today with its la
   expect(receipt.data!.voided_at).not.toBeNull();
 
   await page.goto('/fees/counter');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await lookUp(page, first.challan_no);
   await expect(page.getByTestId('counter-lookup-result')).toContainText('Still due PKR 8,600');
 });

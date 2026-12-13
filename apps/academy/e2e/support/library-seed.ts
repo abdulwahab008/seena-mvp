@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { pageReady } from './ready';
 import { seedFeesTenant, SEED_PASSWORD } from './fees-seed';
 
 // A school (one campus, class 1 section A, TUITION fee head, published fee structure)
@@ -20,7 +21,7 @@ export async function seedLibraryTenant(label: string) {
 
 export async function signInAs(page: Page, email: string) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 import { pkNow } from './support/pk-time';
@@ -92,14 +93,14 @@ async function seedOwnerWithPublishedStructure() {
 // Signs in, admits one child into Class 1 · A and bills the month: hands back the challan number.
 async function signInAdmitAndBill(page: Page, email: string, password: string, childName: string) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/students');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Male', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill(childName);
@@ -113,7 +114,7 @@ async function signInAdmitAndBill(page: Page, email: string, password: string, c
   await expect(page.getByText('Enrolled.')).toBeVisible();
 
   await page.goto('/fees/challans');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('challan-period-input').fill(BILLING_PERIOD);
   await page.getByTestId('generate-button').click();
   await expect(page.getByText('Challans generated.')).toBeVisible();
@@ -130,7 +131,7 @@ test('an accountant collects a cash payment at the counter and prints a receipt,
   const challanNo = await signInAdmitAndBill(page, email, password, 'Cash Counter Child');
 
   await page.goto('/fees/counter');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   await page.getByTestId('counter-challan-no-input').fill(challanNo);
   await page.getByTestId('counter-lookup-button').click();
@@ -193,7 +194,7 @@ test('with the box ticked, taking a payment prints the slip without another pres
   const challanNo = await signInAdmitAndBill(page, email, password, 'Auto Print Child');
 
   await page.goto('/fees/counter');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Counter name').fill('Front desk');
   await page.getByTestId('create-counter').click();
   await expect(page.getByText('Counter added.')).toBeVisible();
@@ -227,7 +228,7 @@ test('with the box ticked, taking a payment prints the slip without another pres
 
   // The choice stays on this device, and the next payment prints the same way.
   await page.reload();
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('counter-challan-no-input').fill(challanNo);
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('counter-lookup-result')).toContainText('Still due PKR 3,000');

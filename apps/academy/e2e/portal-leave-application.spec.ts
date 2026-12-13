@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { randomUUID } from 'node:crypto';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
@@ -8,7 +9,6 @@ const day = (n: number) => new Date(Date.now() + n * 86400000).toLocaleDateStrin
 // FR-G07: a parent applies for leave for a linked child only, in their own language, with attachments capped at 10 MB.
 
 test('a parent applies for leave: own children only, date order, overlap, attachment cap', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, tenant, challans } = await seedFeesTenant(2, 'leave-e2e');
   const { data: enrolment } = await db.from('enrolment').select('student_id').eq('id', challans[0]!.enrolment_id).single();
   const email = `parent-${randomUUID().slice(0, 8)}@leave-e2e.test`;
@@ -17,7 +17,7 @@ test('a parent applies for leave: own children only, date order, overlap, attach
   await db.from('student_guardian').insert({ tenant_id: tenant, student_id: enrolment!.student_id, guardian_id: guardian!.id, relationship: 'father', is_primary: true, receives_billing: true });
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

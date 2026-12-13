@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { randomUUID } from 'node:crypto';
 import { seedSchoolOwner, seedSection, SCHOOL_OWNER_PASSWORD, type SeededSchoolOwner } from './support/school-owner-seed';
 
@@ -9,7 +10,7 @@ import { seedSchoolOwner, seedSection, SCHOOL_OWNER_PASSWORD, type SeededSchoolO
 
 async function signIn(page: Page, email: string, password: string) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -51,7 +52,7 @@ async function seedClassOneChecklist(owner: SeededSchoolOwner) {
 
 async function recordApplication(page: Page, childName: string, phone: string) {
   await page.goto('/admissions/enquiries');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('enquiry-class-trigger').click();
   await page.getByRole('option', { name: 'Class 1', exact: true }).click();
   await page.getByLabel("Child's name").fill(childName);
@@ -73,7 +74,7 @@ test('a principal admits a walk-in child, and the desk records only the document
 
   await signIn(page, principal.email, principal.password);
   await page.goto('/admissions/walk-in');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.locator('h1')).toContainText('Walk-in Admission Desk');
 
   const childName = `Hamza Tariq ${Date.now().toString().slice(-5)}`;
@@ -137,7 +138,7 @@ test('an application is rejected with a reason, and another is withdrawn after i
   await recordApplication(page, 'Withdraw Me Child', '03007771002');
 
   await page.goto('/admissions/applications');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   // The school turns one down before any offer.
   const rejected = page.locator('[data-testid^="application-row-"]').filter({ hasText: 'Reject Me Child' });

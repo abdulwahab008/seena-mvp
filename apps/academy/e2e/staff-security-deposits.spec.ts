@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedHrTenant, signInAs } from './support/hr-seed';
 
 test('HR sets up a staff security deposit and it stays off the loans list', async ({ page }) => {
@@ -7,7 +8,7 @@ test('HR sets up a staff security deposit and it stays off the loans list', asyn
   await signInAs(page, owner.email);
 
   await page.goto('/payroll/security-deposits');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   const staffValue = await page.getByLabel('Staff member').locator('option', { hasText: 'teacher user' }).getAttribute('value');
   await page.getByLabel('Staff member').selectOption(staffValue!);
   await page.getByLabel('Deposit amount (PKR)').fill('30000');

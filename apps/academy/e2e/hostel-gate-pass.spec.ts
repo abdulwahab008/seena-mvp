@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-Q03: a pass is issued against a guardian CNIC, a second open pass is refused, an unknown collector needs a Principal override, and the printed pass carries a QR.
 
 test('gate pass: guardian match, one open pass, override for an unknown collector, printable QR', async ({ page }) => {
-  test.setTimeout(150000);
   const { db, owner$, email, tenant, campusId } = await seedFeesTenant(1, 'pass-e2e');
   const block = await owner$.rpc('create_hostel_block', { p_campus_id: campusId, p_code: 'IQ', p_name: 'Iqbal Block', p_gender: 'male', p_rooms: 2, p_beds_per_room: 4 });
   expect(block.error).toBeNull();
@@ -16,7 +16,7 @@ test('gate pass: guardian match, one open pass, override for an unknown collecto
   await db.from('student_guardian').insert({ tenant_id: tenant, student_id: stu!.id, guardian_id: g!.id, relationship: 'father', is_primary: true, receives_billing: true });
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

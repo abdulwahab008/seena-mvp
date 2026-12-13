@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -89,14 +90,14 @@ test('a teacher searching the staff directory never sees a colleague\'s mobile n
   const { teacherEmail, hrEmail, password } = await seedTenant();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(teacherEmail);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/staff');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   await page.getByTestId('staff-directory-query').fill('Ahmed');
   await page.getByTestId('staff-directory-search-button').click();
@@ -118,14 +119,14 @@ test('a teacher searching the staff directory never sees a colleague\'s mobile n
   const hrContext = await browser.newContext();
   const hrPage = await hrContext.newPage();
   await hrPage.goto('/login');
-  await hrPage.waitForLoadState('networkidle');
+  await pageReady(hrPage);
   await hrPage.getByLabel('Email').fill(hrEmail);
   await hrPage.getByLabel('Password').fill(password);
   await hrPage.getByRole('button', { name: 'Sign in' }).click();
   await expect(hrPage).toHaveURL(/\/dashboard$/);
 
   await hrPage.goto('/staff');
-  await hrPage.waitForLoadState('networkidle');
+  await pageReady(hrPage);
   await hrPage.getByTestId('staff-directory-query').fill('Ahmed');
   await hrPage.getByTestId('staff-directory-search-button').click();
   await expect(hrPage.getByTestId('staff-directory-mobile-Ahmed Raza')).toHaveText('+923001234567');

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -67,7 +68,7 @@ async function seed() {
 
 async function signIn(page: import('@playwright/test').Page, email: string) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -84,7 +85,7 @@ test('a principal authors, is refused, fixes, activates and previews a certifica
   await signIn(page, ownerEmail);
 
   await page.goto('/certificates/templates');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByRole('heading', { name: 'Certificate layouts' })).toBeVisible();
   await expect(page.getByTestId('cert-template-empty')).toBeVisible();
 
@@ -154,7 +155,7 @@ test('AC4: an Urdu template previews right-to-left with an embedded Nastaliq fac
   await signIn(page, ownerEmail);
 
   await page.goto('/certificates/templates');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   await pick(page, 'cert-new-type-trigger', 'cert-new-type-bonafide');
   await pick(page, 'cert-new-language-trigger', 'cert-new-language-ur');

@@ -1,23 +1,23 @@
 import { createClient } from '@supabase/supabase-js';
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-S07: build, preview, save and reopen a report; column permissions hold for a role that
 // may not see guardian CNIC.
 
 test('an owner builds, previews and saves a report; an accountant cannot use guardian CNIC', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, email, tenant, campusId } = await seedFeesTenant(4, 'builder-e2e');
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/reports/builder');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   // The dataset list is alphabetical (Exam results comes first), so pick Student enrolment explicitly.
   await page.getByLabel('Dataset').selectOption('ds_student_enrolment');
   await expect(page.getByTestId('column-picker')).toContainText('Guardian CNIC');

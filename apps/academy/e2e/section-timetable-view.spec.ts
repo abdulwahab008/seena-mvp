@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -96,14 +97,14 @@ test('a parent sees their child\'s Published timetable, and a Draft revision sta
   // Admit and enrol through the real UI as the owner, matching the
   // established "the enrolment trigger needs a real JWT" workaround.
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(ownerEmail);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/students');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Male', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('Section TT E2E Kid');
@@ -180,7 +181,7 @@ test('a parent sees their child\'s Published timetable, and a Draft revision sta
   // The parent, signing in for the first time in this spec, opens the
   // portal timetable.
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(guardianEmail);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -189,7 +190,7 @@ test('a parent sees their child\'s Published timetable, and a Draft revision sta
   await expect(page).toHaveURL(/\/portal\//);
 
   await page.goto('/portal/timetable');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   // AC: the Published slot renders with subject, teacher and room.
   const publishedCell = page.getByTestId('portal-grid-cell-1-1');

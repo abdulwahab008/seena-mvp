@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -59,7 +60,7 @@ test('an owner maps a sibling rank to a scheme, and the scan proposes a draft aw
   const { email, password } = await seedOwnerWithTuitionHead();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -67,7 +68,7 @@ test('an owner maps a sibling rank to a scheme, and the scan proposes a draft aw
 
   // Create the sibling-discount scheme.
   await page.goto('/fees/concessions');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Code').fill('SIB2ND');
   await page.getByLabel('Name (English)').fill('Sibling 2nd Child');
   await page.getByLabel('Name (Urdu)').fill('دوسرا بہن بھائی');
@@ -78,7 +79,7 @@ test('an owner maps a sibling rank to a scheme, and the scan proposes a draft aw
 
   // Map rank 2 to that scheme.
   await page.goto('/fees/sibling-discounts');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('rank-scheme-trigger').click();
   await page.getByRole('option', { name: 'Sibling 2nd Child' }).click();
   await page.getByTestId('save-rank-scheme-button').click();
@@ -88,7 +89,7 @@ test('an owner maps a sibling rank to a scheme, and the scan proposes a draft aw
   // Admit two siblings sharing the same father CNIC.
   const cnic = '35202-1111111-1';
   await page.goto('/students');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Male', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('Elder Sibling');
@@ -108,7 +109,7 @@ test('an owner maps a sibling rank to a scheme, and the scan proposes a draft aw
   await expect(page.getByText('Enrolled.')).toBeVisible();
 
   await page.goto('/students');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Female', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('Younger Sibling');
@@ -129,7 +130,7 @@ test('an owner maps a sibling rank to a scheme, and the scan proposes a draft aw
 
   // Run the scan: one group, one proposal (the younger sibling, rank 2).
   await page.goto('/fees/sibling-discounts');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('run-sibling-scan-button').click();
   await expect(page.getByText('Scan complete.')).toBeVisible();
   await expect(page.getByTestId('sibling-scan-result')).toHaveText('Groups found: 1 · Proposals created: 1 · Needs review: 0');

@@ -11,7 +11,6 @@ import { deriveSigningSecret, signBody } from '../lib/biometric/signature';
 const SERIAL = `ZK-E2E-${Date.now().toString(36).toUpperCase()}${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
 
 test('a signed batch becomes attendance, a retry changes nothing, and exceptions surface', async ({ page, request }) => {
-  test.setTimeout(120000);
   const { db, tenantId, mkUser, owner } = await seedHrTenant('bio-e2e');
   const teacher = await mkUser('teacher', 'subject_teacher', { staff: {} });
   await signInAs(page, owner.email);
@@ -59,7 +58,6 @@ test('a signed batch becomes attendance, a retry changes nothing, and exceptions
 // serial alone: the second school to register a common serial was refused (and so learned that another school
 // owns such a device). Now each school registers its own, and the webhook tells them apart by the signature.
 test('two schools register devices with the same serial, and each device\'s punches reach its own school only', async ({ request }) => {
-  test.setTimeout(120000);
   const serial = `ZK-SHARED-${Date.now().toString(36).toUpperCase()}${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
   const schools = [];
   for (const label of ['bio-a', 'bio-b']) {

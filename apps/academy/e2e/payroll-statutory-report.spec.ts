@@ -2,7 +2,6 @@ import { test, expect } from '@playwright/test';
 import { seedHrTenant, signInAs, userClient } from './support/hr-seed';
 
 test('the statutory report lists EOBI and tax per staff member with totals and a CSV', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, tenantId, campusId, mkUser, owner } = await seedHrTenant('statutory-e2e');
   const a = await mkUser('emp-a', 'subject_teacher', { staff: { doj: '2025-01-01' } });
   await db.from('employee_salary_structure').insert({ tenant_id: tenantId, campus_id: campusId, staff_id: a.staffId!, validity: '[2026-01-01,2026-12-31]', basic_paisa: 7000000 });

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-T16 and audit HR-03: nothing is purged until the school has turned purging on and someone
@@ -8,7 +9,6 @@ import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 const SECRET = process.env.EXPORT_WORKER_SECRET!;
 
 test('purging is off until turned on, a list must be approved, and a legal hold keeps a student', async ({ page, request }) => {
-  test.setTimeout(150000);
   const { db, tenant, campusId } = await seedFeesTenant(2, 'retention-e2e');
   const email = `sa-${tenant.slice(0, 8)}@retention-e2e.test`;
   const { data: u } = await db.auth.admin.createUser({ email, password: SEED_PASSWORD, email_confirm: true });
@@ -31,7 +31,7 @@ test('purging is off until turned on, a list must be approved, and a legal hold 
   };
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

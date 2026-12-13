@@ -15,7 +15,6 @@ function pdfBaseFonts(body: Buffer): string[] {
 }
 
 test('a certificate is numbered once, prints with Nastaliq, reprints identically and respects the misconduct block', async ({ page, browser, baseURL }) => {
-  test.setTimeout(180000);
   const { db, tenantId, campusId, mkUser, owner } = await seedHrTenant('cert-e2e');
   await db.from('tenant').update({ name_ur: 'برائٹ فیوچر اسکول' }).eq('id', tenantId);
   const hr = await mkUser('hrmanager', 'hr_manager');

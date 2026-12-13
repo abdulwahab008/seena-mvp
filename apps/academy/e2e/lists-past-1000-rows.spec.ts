@@ -10,7 +10,6 @@ import { seedLibraryTenant, signInAs as signInToLibrary } from './support/librar
 const pad = (n: number, width = 4) => String(n).padStart(width, '0');
 
 test('the monthly staff attendance report adds up every mark, not the first 1,000', async ({ page }) => {
-  test.setTimeout(180000);
   const s = await seedHrTenant('rowcap-staff');
 
   // 45 staff marked on 24 days of last month: 1,080 marks.
@@ -72,7 +71,6 @@ test('the monthly staff attendance report adds up every mark, not the first 1,00
 });
 
 test('a library stock audit compares against the whole register, not the first 1,000 copies', async ({ page }) => {
-  test.setTimeout(180000);
   const seed = await seedLibraryTenant('rowcap-library');
   const COPIES = 1205;
   const { data: title } = await seed.db.from('library_title').insert({ tenant_id: seed.tenant, title: 'Rowcap Reader' }).select('id').single();
@@ -96,16 +94,15 @@ test('a library stock audit compares against the whole register, not the first 1
   await page.goto('/library/stock-audit');
   await page.getByLabel('Scanned barcodes').fill([...copies.map((c) => c.barcode), 'NOPE-9'].join('\n'));
   await page.getByRole('button', { name: 'Compare with register' }).click();
-  await expect(page.getByTestId('audit-summary')).toContainText(`${COPIES} on the shelf as expected · 0 missing · 0 out on the register · 1 unknown codes`, { timeout: 60000 });
+  await expect(page.getByTestId('audit-summary')).toContainText(`${COPIES} on the shelf as expected · 0 missing · 0 out on the register · 1 unknown codes`, { timeout: 30_000 });
 
   // And with only two scanned, every other copy is missing: 1,203 of them, not 998.
   await page.getByLabel('Scanned barcodes').fill(`RC-${pad(1)}\nRC-${pad(COPIES)}`);
   await page.getByRole('button', { name: 'Compare with register' }).click();
-  await expect(page.getByTestId('audit-summary')).toContainText(`2 on the shelf as expected · ${COPIES - 2} missing · 0 out on the register · 0 unknown codes`, { timeout: 60000 });
+  await expect(page.getByTestId('audit-summary')).toContainText(`2 on the shelf as expected · ${COPIES - 2} missing · 0 out on the register · 0 unknown codes`, { timeout: 30_000 });
 });
 
 test('the Outbox figures count every message, not the first 1,000', async ({ page }) => {
-  test.setTimeout(180000);
   const s = await seedHrTenant('rowcap-outbox');
   const DELIVERED = 1100;
   const FAILED = 50;

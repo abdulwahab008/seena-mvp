@@ -1,4 +1,5 @@
 import { test, expect, type Browser, type Page } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
@@ -25,7 +26,7 @@ async function seedUser(seed: Seed, role: string): Promise<{ email: string; user
 
 async function signIn(page: Page, email: string) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -45,7 +46,6 @@ const sectionButton = (page: Page, name: string) => mainNav(page).getByRole('but
 const navLink = (page: Page, name: string) => mainNav(page).getByRole('link', { name, exact: true });
 
 test('a storekeeper finds the stores and sells at the counter; a principal sees stock without the forms', async ({ page, browser }) => {
-  test.setTimeout(120000);
   const seed = await seedFeesTenant(1, 'storekeeper-e2e');
   const { db, tenant, campusId } = seed;
   const { data: student } = await db.from('student').select('id, gr_number, name_en').eq('tenant_id', tenant).single();
@@ -67,7 +67,7 @@ test('a storekeeper finds the stores and sells at the counter; a principal sees 
   // Keeping stock: the forms are theirs, and the database takes the work. Signed in as the
   // storekeeper on a client of their own, as the page's actions are.
   await page.goto('/inventory');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByTestId('stock-forms')).toBeVisible();
   await expect(page.getByTestId('stock-view-only')).toHaveCount(0);
   const keeper$ = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'http://127.0.0.1:54321', process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
@@ -97,18 +97,17 @@ test('a storekeeper finds the stores and sells at the counter; a principal sees 
   // A principal reads the stores. They used to be shown every form, and each one refused them.
   const principalPage = await signedInPage(browser, principal.email);
   await principalPage.goto('/inventory');
-  await principalPage.waitForLoadState('networkidle');
+  await pageReady(principalPage);
   await expect(principalPage.getByTestId('stock-view-only')).toBeVisible();
   await expect(principalPage.getByTestId('stock-forms')).toHaveCount(0);
   await expect(principalPage.getByText('Shop Counter').first()).toBeVisible();
   await principalPage.goto('/inventory/sales');
-  await principalPage.waitForLoadState('networkidle');
+  await pageReady(principalPage);
   await expect(principalPage.getByTestId('counter-view-only')).toBeVisible();
   await principalPage.context().close();
 });
 
 test('a hostel warden takes roll call and is not shown hostel fees; a teacher named on a block is shown the hostel', async ({ page, browser }) => {
-  test.setTimeout(120000);
   const seed = await seedFeesTenant(1, 'warden-e2e');
   const { db, owner$, tenant, campusId } = seed;
   const warden = await seedUser(seed, 'hostel_warden');
@@ -138,7 +137,7 @@ test('a hostel warden takes roll call and is not shown hostel fees; a teacher na
 
   await navLink(page, 'Roll Call').click();
   await expect(page).toHaveURL(/\/hostel\/roll-call/);
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   const row = page.getByTestId('roll-call-row').filter({ hasText: students![0]!.name_en });
   await expect(row).toContainText('IQ-101-B1');
   await row.getByLabel('Absent').check();

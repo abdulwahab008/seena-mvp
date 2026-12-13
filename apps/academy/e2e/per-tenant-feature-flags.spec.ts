@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -60,7 +61,7 @@ async function seedPlatformAdmin() {
 
 async function signIn(page: Page, email: string) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -98,7 +99,7 @@ test('the platform team switches Expenses off for one school: the nav goes, the 
 
   // Its own Super Admin reads the modules but has nothing to switch.
   await school.goto('/feature-flags');
-  await school.waitForLoadState('networkidle');
+  await pageReady(school);
   await expect(school.getByTestId('feature-flags-view')).toBeVisible();
   await expect(school.getByTestId('flag-state-module.expenses')).toHaveText('On');
   await expect(school.getByTestId('flag-toggle-module.expenses')).toHaveCount(0);
@@ -121,7 +122,7 @@ test('the platform team switches Expenses off for one school: the nav goes, the 
   await expect(platform.getByTestId('flag-override-module.expenses')).toBeVisible();
 
   await school.reload();
-  await school.waitForLoadState('networkidle');
+  await pageReady(school);
   await expect(school.getByTestId('flag-state-module.expenses')).toHaveText('Off');
   await expect(school.getByRole('navigation', { name: 'Main' }).getByText('Expenses')).toHaveCount(0);
 
@@ -171,7 +172,7 @@ test('the platform team switches Expenses off for one school: the nav goes, the 
   await expect(platform.getByTestId('flag-state-module.expenses')).toHaveText('On');
 
   await school.reload();
-  await school.waitForLoadState('networkidle');
+  await pageReady(school);
   await expect(school.getByTestId('flag-state-module.expenses')).toHaveText('On');
   await expect(school.getByRole('navigation', { name: 'Main' }).getByText('Expenses')).toBeVisible();
 
@@ -191,7 +192,7 @@ test('an owner sees the resolved modules read-only and cannot toggle one', async
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/feature-flags');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByTestId('flag-state-module.expenses')).toHaveText('On');
   await expect(page.getByTestId('flag-toggle-module.expenses')).toHaveCount(0);
   await expect(page.getByTestId('plan-select')).toHaveCount(0);

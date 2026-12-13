@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-J10: a class teacher works through a section's remarks: library pick, 250-character cap, apply to selected,
 // an Urdu/English mixed remark, and the remarks_required guard on bulk report cards.
 
 test('a class teacher writes remarks with the library, the 250 cap and apply-to-selected', async ({ page }) => {
-  test.setTimeout(150000);
   const { db, owner$, tenant, campusId } = await seedFeesTenant(5, 'remark-e2e');
   const { data: session } = await db.from('academic_session').select('id').eq('tenant_id', tenant).single();
   const { data: section } = await db.from('class_section').select('id').eq('tenant_id', tenant).single();
@@ -19,7 +19,7 @@ test('a class teacher writes remarks with the library, the 250 cap and apply-to-
   await db.from('section_class_teacher').insert({ tenant_id: tenant, campus_id: campusId, session_id: session!.id, section_id: section!.id, staff_id: created.user!.id, effective_from: '2000-01-01' });
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

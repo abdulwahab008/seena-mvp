@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -36,13 +37,13 @@ test('a visitor submits a public enquiry in Urdu, and it appears live on the sta
   const staffContext = await browser.newContext();
   const staffPage = await staffContext.newPage();
   await staffPage.goto('/login');
-  await staffPage.waitForLoadState('networkidle');
+  await pageReady(staffPage);
   await staffPage.getByLabel('Email').fill(email);
   await staffPage.getByLabel('Password').fill(password);
   await staffPage.getByRole('button', { name: 'Sign in' }).click();
   await expect(staffPage).toHaveURL(/\/dashboard$/);
   await staffPage.goto('/admissions/enquiries');
-  await staffPage.waitForLoadState('networkidle');
+  await pageReady(staffPage);
   // The realtime subscription's auth handshake is async — wait for it to
   // actually reach SUBSCRIBED before triggering the public submission, so
   // the 5-second budget below measures real delivery latency, not a cold
@@ -55,7 +56,7 @@ test('a visitor submits a public enquiry in Urdu, and it appears live on the sta
   const publicContext = await browser.newContext();
   const publicPage = await publicContext.newPage();
   await publicPage.goto(`/apply/${slug}`);
-  await publicPage.waitForLoadState('networkidle');
+  await pageReady(publicPage);
   await expect(publicPage.getByTestId('public-apply-card')).toBeVisible();
 
   // AC: the Urdu locale accepts Urdu script and renders the confirmation

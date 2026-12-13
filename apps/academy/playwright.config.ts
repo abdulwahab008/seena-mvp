@@ -18,6 +18,11 @@ export default defineConfig({
   // Tells the local database it is a test database, so the messaging simulators answer (e2e/global-setup.ts).
   globalSetup: './e2e/global-setup.ts',
   fullyParallel: true,
+  // One time limit for every test (audit TEST-01). Measured on a full run: the slowest test took 22 s
+  // and 95 in 100 took under 10 s, so 60 s leaves room for a slower machine. A test that needs more
+  // is one to split or speed up; if the machines get slower, raise this number, not single tests.
+  // The one exception times an export against its own promise (e2e/async-excel-export.spec.ts).
+  timeout: 60_000,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   // CI additionally writes an HTML report so a failure is debuggable from

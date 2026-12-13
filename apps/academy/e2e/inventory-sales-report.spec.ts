@@ -3,7 +3,6 @@ import { seedFeesTenant } from './support/fees-seed';
 import { signInAs } from './support/hr-seed';
 
 test('the sales report totals counter sales by item and payment', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, owner$, email, tenant, campusId } = await seedFeesTenant(1, 'salesreport');
   const { data: student } = await db.from('student').select('gr_number').eq('tenant_id', tenant).single();
   const { data: juice } = await db.from('inv_item').insert({ tenant_id: tenant, item_code: 'JUICE', name: 'Juice box', category: 'consumable', sale_price: 5000 }).select('id').single();

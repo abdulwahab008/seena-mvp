@@ -2,7 +2,6 @@ import { test, expect } from '@playwright/test';
 import { seedHrTenant, signInAs } from './support/hr-seed';
 
 test('HR links a login to a staff record and makes a new document required', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, mkUser } = await seedHrTenant('staff-link-e2e');
   const hr = await mkUser('hrmanager', 'hr_manager');
   const clerk = await mkUser('clerk', 'accountant', { staff: {} });

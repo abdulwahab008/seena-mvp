@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedSchoolOwner, seedStandardDepartments, seedStaffMember } from './support/school-owner-seed';
 
 test.describe('Teacher Departments End-to-End Flow', () => {
@@ -16,7 +17,7 @@ test.describe('Teacher Departments End-to-End Flow', () => {
       departmentCode: 'SCI',
     });
     await page.goto('/login');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await page.getByLabel('Email').fill(owner.email);
     await page.getByLabel('Password').fill(owner.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
@@ -24,7 +25,7 @@ test.describe('Teacher Departments End-to-End Flow', () => {
 
     // 2. Navigate to Departments
     await page.goto('/staff/departments');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await expect(page.locator('h1')).toContainText('Departments');
 
     // 3. Verify standard seeded departments are present
@@ -54,13 +55,12 @@ test.describe('Teacher Departments End-to-End Flow', () => {
 
     // 5. Navigate to Staff Directory
     await page.goto('/staff');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await expect(page.locator('h1')).toContainText('All Staff');
 
     // 6. Search for Prof. Zafar Iqbal
     await page.getByTestId('staff-directory-query').fill('Zafar');
     await page.getByTestId('staff-directory-search-button').click();
-    await page.waitForLoadState('networkidle');
 
     const zafarRow = page.getByTestId('staff-directory-row-Prof. Zafar Iqbal');
     await expect(zafarRow).toBeVisible();
@@ -105,7 +105,7 @@ test.describe('Teacher Departments End-to-End Flow', () => {
     // The standard departments are only backfilled for tenants that existed when the migration ran.
     await seedStandardDepartments(owner);
     await page.goto('/login');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await page.getByLabel('Email').fill(owner.email);
     await page.getByLabel('Password').fill(owner.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
@@ -113,7 +113,7 @@ test.describe('Teacher Departments End-to-End Flow', () => {
 
     // 2. Navigate to Departments
     await page.goto('/staff/departments');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
 
     // 3. Verify minimal layout: NO "Academic Wing" footer and NO "No faculty assigned to this department yet."
     await expect(page.getByText('Academic Wing')).not.toBeVisible();

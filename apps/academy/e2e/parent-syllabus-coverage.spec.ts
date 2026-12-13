@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { randomUUID } from 'node:crypto';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-H13: a parent sees covered / pending chapters only when the campus enables it, with an Urdu title where one exists.
 
 test('a parent sees covered and pending chapters only when the campus shares them', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, owner$, tenant, campusId, challans } = await seedFeesTenant(1, 'psc-e2e');
   const { data: session } = await db.from('academic_session').select('id').eq('tenant_id', tenant).single();
   const { data: section } = await db.from('class_section').select('id, class_level_id').eq('tenant_id', tenant).single();
@@ -29,7 +29,7 @@ test('a parent sees covered and pending chapters only when the campus shares the
   await db.from('student_guardian').insert({ tenant_id: tenant, student_id: enrolment!.student_id, guardian_id: guardian!.id, relationship: 'father', is_primary: true, receives_billing: true });
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

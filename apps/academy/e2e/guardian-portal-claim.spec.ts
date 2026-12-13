@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -59,7 +60,6 @@ async function seed() {
 
 test.describe('FR-N01: guardian portal access claim', () => {
   test('never discloses which half was wrong, locks the 4th attempt, then a valid claim activates via OTP with a masked phone', async ({ browser }) => {
-    test.setTimeout(90000);
     const { slug, gr, cnicTail } = await seed();
 
     const lockedOut = await browser.newContext();
@@ -67,7 +67,7 @@ test.describe('FR-N01: guardian portal access claim', () => {
 
     async function submit(school: string, grNumber: string, cnic: string) {
       await page.goto('/guardian/claim');
-      await page.waitForLoadState('networkidle');
+      await pageReady(page);
       await page.getByLabel('School code').fill(school);
       await page.getByLabel(/GR number/).fill(grNumber);
       await page.getByLabel(/last 6 digits/i).fill(cnic);
@@ -90,7 +90,7 @@ test.describe('FR-N01: guardian portal access claim', () => {
     const fresh = await browser.newContext();
     const p2 = await fresh.newPage();
     await p2.goto('/guardian/claim');
-    await p2.waitForLoadState('networkidle');
+    await pageReady(p2);
     await p2.getByLabel('School code').fill(slug);
     await p2.getByLabel(/GR number/).fill(gr);
     await p2.getByLabel(/last 6 digits/i).fill(cnicTail);

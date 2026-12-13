@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 test('an owner places unsectioned students, sets teacher load rules, adds a package item and clears notifications', async ({ page }) => {
-  test.setTimeout(150000);
   const { db, owner$, email, tenant, campusId } = await seedFeesTenant(1, 'office-gaps-e2e');
   for (const name of ['Unplaced One', 'Unplaced Two']) {
     const { error } = await owner$.rpc('create_student', { p_campus_id: campusId, p_name_en: name, p_dob: '2016-03-01', p_gender: 'female' });
@@ -14,7 +14,7 @@ test('an owner places unsectioned students, sets teacher load rules, adds a pack
   await db.from('user_notification').insert({ tenant_id: tenant, user_id: ownerRow!.user_id, kind: 'export_ready', title: 'Export ready', body: 'Students export is ready.' });
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

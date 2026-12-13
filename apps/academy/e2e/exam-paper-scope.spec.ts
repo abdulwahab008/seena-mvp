@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 import { DevPaperGenerator, paperPayloadSchema } from '../lib/exam-papers/generator';
 
 // FR-H09: an Exam Controller scopes a paper to taught chapters; an untaught chapter is refused until explicitly overridden.
 
 test('an untaught chapter is refused, taught chapters generate a paper with per-question provenance, and the override is recorded', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, owner$, tenant, campusId } = await seedFeesTenant(0, 'paper-e2e');
   const { data: session } = await db.from('academic_session').select('id').eq('tenant_id', tenant).single();
   const { data: section } = await db.from('class_section').select('id, class_level_id').eq('tenant_id', tenant).single();
@@ -33,7 +33,7 @@ test('an untaught chapter is refused, taught chapters generate a paper with per-
   await db.from('user_campus').insert({ user_id: created.user!.id, tenant_id: tenant, campus_id: campusId });
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

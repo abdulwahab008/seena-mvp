@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-S05: subscribe, the dispatcher + worker deliver on schedule, the screen shows the
@@ -7,7 +8,6 @@ import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 const SECRET = process.env.EXPORT_WORKER_SECRET!;
 
 test('an owner subscribes to the daily summary, receives it in the app, then pauses it', async ({ page, request }) => {
-  test.setTimeout(120000);
   const { db, email, tenant, campusId } = await seedFeesTenant(2, 'digest-e2e');
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
   await db.rpc('refresh_agg_campus_day', { p_from: today, p_to: today, p_tenant_id: tenant });
@@ -15,14 +15,14 @@ test('an owner subscribes to the daily summary, receives it in the app, then pau
   expect(agg).toHaveLength(1);
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/reports/digests');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   // a slot that opened a minute ago in Karachi, delivered in-app
   const now = new Date();
   const local = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Karachi' }));
@@ -48,7 +48,6 @@ test('an owner subscribes to the daily summary, receives it in the app, then pau
 // Audit fix API-01: an SMS or email digest used to go to a development stub that answered
 // "sent", so the owner saw delivered digests nobody received.
 test('an SMS digest for a school with no SMS gateway is shown as failed, with the reason', async ({ page, request }) => {
-  test.setTimeout(120000);
   const { db, email, tenant } = await seedFeesTenant(1, 'digest-sms-e2e');
   // SMS digests go to the mobile number on the owner's profile.
   expect((await db.from('app_user').update({ phone_e164: '+923001234567' }).eq('tenant_id', tenant)).error).toBeNull();
@@ -57,14 +56,14 @@ test('an SMS digest for a school with no SMS gateway is shown as failed, with th
   await db.rpc('refresh_agg_campus_day', { p_from: today, p_to: today, p_tenant_id: tenant });
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/reports/digests');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   const now = new Date();
   const local = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Karachi' }));
   local.setMinutes(local.getMinutes() - 1);

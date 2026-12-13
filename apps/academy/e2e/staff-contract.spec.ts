@@ -2,7 +2,6 @@ import { test, expect } from '@playwright/test';
 import { seedHrTenant, signInAs } from './support/hr-seed';
 
 test('HR records a probation contract, confirms it, then revises the salary with a new contract', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, mkUser } = await seedHrTenant('contract-e2e');
   const hr = await mkUser('hrmanager', 'hr_manager');
   const teacher = await mkUser('teacher', 'subject_teacher', { staff: { doj: '2026-01-01' } });

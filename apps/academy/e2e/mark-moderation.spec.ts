@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-I15: the exam controller moderates a section: an over-cap adjustment and a thin reason are refused, a valid +4 is
@@ -6,7 +7,6 @@ import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 // reversed, and approved marks cannot be moderated.
 
 test('moderate a section within the cap, once, before approval', async ({ page }) => {
-  test.setTimeout(150000);
   const { db, owner$, email, tenant, campusId } = await seedFeesTenant(0, 'moderation-e2e');
   const { data: session } = await db.from('academic_session').select('id').eq('tenant_id', tenant).single();
   const { data: level } = await db.from('class_level').select('id').eq('tenant_id', tenant).eq('code', '1').single();
@@ -31,7 +31,7 @@ test('moderate a section within the cap, once, before approval', async ({ page }
   const capGrNumber = (Array.isArray(capGr!.student) ? capGr!.student[0] : capGr!.student)!.gr_number as string;
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

@@ -12,7 +12,6 @@ const PASSWORD = 'e2e-test-password-123!';
 
 test.describe('UX-07: the challan list', () => {
   test('pages, sorts and finds challans from the address', async ({ page }) => {
-    test.setTimeout(120_000);
     const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false } });
     const runId = randomUUID().slice(0, 8);
     const email = `owner-${runId}@challan-list-e2e.test`;

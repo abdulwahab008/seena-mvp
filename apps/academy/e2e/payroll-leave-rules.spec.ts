@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedHrTenant, signInAs, userClient } from './support/hr-seed';
 
 // Audit step 1.14: payroll and leave correctness (FIN-06, FIN-07, HR-04).
@@ -11,7 +12,6 @@ const addDays = (iso: string, n: number) => {
 };
 
 test('a locked payroll run is marked paid, with its date and bank reference', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, tenantId, campusId, mkUser, owner } = await seedHrTenant('paid-e2e');
   const a = await mkUser('emp-a', 'subject_teacher', { staff: { doj: '2025-01-01' } });
   await db.from('employee_salary_structure').insert({ tenant_id: tenantId, campus_id: campusId, staff_id: a.staffId!, validity: '[2026-01-01,2026-12-31]', basic_paisa: 7000000 });
@@ -53,7 +53,7 @@ test('a locked payroll run is marked paid, with its date and bank reference', as
   // FIN-07: the owner records the payment from the runs list.
   await signInAs(page, owner.email);
   await page.goto('/payroll/runs');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId(`run-mark-paid-${runId}`).click();
   await page.getByTestId('run-paid-on-input').fill('2026-09-02');
   await page.getByTestId('run-payment-reference-input').fill('HBL-BATCH-77');
@@ -77,7 +77,6 @@ test('a locked payroll run is marked paid, with its date and bank reference', as
 });
 
 test('leave that has started is cancelled by HR, not by the employee', async ({ page, browser, baseURL }) => {
-  test.setTimeout(120000);
   const { db, tenantId, campusId, mkUser, owner } = await seedHrTenant('leave-cancel-e2e');
   const t = await mkUser('teacher', 'subject_teacher', { staff: { doj: '2025-01-01' } });
   const { data: leaveType } = await db.from('leave_type').insert({ tenant_id: tenantId, code: 'CASUAL', name_en: 'Casual Leave', entitlement_days: 10 }).select('id').single();
@@ -98,7 +97,7 @@ test('leave that has started is cancelled by HR, not by the employee', async ({ 
   const tp = await ctx.newPage();
   await signInAs(tp, t.email);
   await tp.goto('/leave');
-  await tp.waitForLoadState('networkidle');
+  await pageReady(tp);
   await expect(tp.getByTestId(`leave-started-${started!.id}`)).toBeVisible();
   await expect(tp.getByTestId(`leave-cancel-${started!.id}`)).toHaveCount(0);
   await tp.getByTestId(`leave-cancel-${upcoming!.id}`).click();
@@ -115,7 +114,7 @@ test('leave that has started is cancelled by HR, not by the employee', async ({ 
   // The owner cancels it from the staff leave roster, and the day comes off the staff register.
   await signInAs(page, owner.email);
   await page.goto('/leave');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByRole('button', { name: 'Staff Leave Roster' }).click();
   await page.getByTestId(`roster-cancel-${started!.id}`).click();
   await page.getByTestId('confirm-action').click();

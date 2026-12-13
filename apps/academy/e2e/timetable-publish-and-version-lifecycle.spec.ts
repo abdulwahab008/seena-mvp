@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -98,14 +99,14 @@ test('an owner is blocked from publishing a short timetable, overrides it, then 
   const { ownerEmail, password, versionId, sectionId } = await seedTenant();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(ownerEmail);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto(`/academic-setup/timetable?version=${versionId}&section=${sectionId}`);
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByTestId('version-info')).toContainText('Draft');
   await expect(page.getByTestId('version-picker')).toHaveCount(0);
 

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { openCashShift } from './support/cash-shift';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
@@ -51,7 +52,7 @@ test('an owner gates enrolment on the admission fee — a shortfall is refused, 
   const { email, password } = await seedOwnerWithSeatedClass();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -60,7 +61,7 @@ test('an owner gates enrolment on the admission fee — a shortfall is refused, 
   // Admission-fee cash needs an open counter shift.
   await openCashShift(page);
   await page.goto('/admissions/enquiries');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('enquiry-class-trigger').click();
   await page.getByRole('option', { name: 'Class 1', exact: true }).click();
   await page.getByLabel("Child's name").fill('Gate Flow Child');
@@ -74,7 +75,7 @@ test('an owner gates enrolment on the admission fee — a shortfall is refused, 
   await expect(page.getByText('Application submitted.')).toBeVisible();
 
   await page.goto('/admissions/applications');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   const appCard = page.locator('[data-testid^="application-row-"]').filter({ hasText: 'Gate Flow Child' });
   await expect(appCard).toBeVisible();
   await appCard.getByLabel('Admission fee').fill('25000');
@@ -111,7 +112,7 @@ test('an owner gates enrolment on the admission fee — a shortfall is refused, 
   await expect(appCard.getByTestId(/^enrol-submit-/)).toHaveCount(0);
 
   await page.goto('/students');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByText('Gate Flow Child')).toBeVisible();
 
   // the student is placed in the section and gets the section's first roll number

@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-P04: allocating a student to a stop posts the transport fee; a full route refuses and offers the waiting list.
 
 test('allocation posts the slab fee, a full route is refused and the student joins the waiting list', async ({ page }) => {
-  test.setTimeout(150000);
   const { db, owner$, email, tenant, campusId } = await seedFeesTenant(2, 'alloc-e2e');
 
   const rpc = async <T,>(p: PromiseLike<{ data: T; error: { message: string } | null }>) => {
@@ -26,7 +26,7 @@ test('allocation posts the slab fee, a full route is refused and the student joi
   expect(students).toHaveLength(2);
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

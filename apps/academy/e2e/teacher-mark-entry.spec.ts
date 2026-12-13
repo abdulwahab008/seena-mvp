@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -244,7 +245,7 @@ async function seed(opts: { secondPaper?: boolean } = {}) {
 
 async function signIn(page: import('@playwright/test').Page, email: string, password: string) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -253,7 +254,7 @@ async function signIn(page: import('@playwright/test').Page, email: string, pass
 
 async function openGrid(page: import('@playwright/test').Page) {
   await page.goto('/exams/marks');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('mark-section-select').selectOption({ label: 'Class 9 — A' });
   await page.getByTestId('mark-subject-select').selectOption({ label: 'Physics' });
   await page.getByTestId('open-mark-entry').click();
@@ -417,6 +418,7 @@ test('marks typed while the connection is dropping are kept, warned about and sa
 
   // The connection is back. Nobody presses anything: the page was trying by itself.
   cut = false;
+  // The page waits up to 30 s between tries (mark-grid.tsx), so allow one full wait and a little more.
   await expect(banner).toHaveCount(0, { timeout: 40000 });
   await expect(page.getByTestId('mark-entry-save-status')).toHaveText(/^Saved/);
   await expect(page.getByTestId('mark-entry-queued-count')).toHaveCount(0);
@@ -430,7 +432,7 @@ test('marks typed while the connection is dropping are kept, warned about and sa
 
   // And they are what the next visit shows.
   await page.reload();
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByTestId('mark-cell-1-theory')).toHaveValue('41');
   await expect(page.getByTestId('mark-cell-3-theory')).toHaveValue('43');
 });
@@ -466,7 +468,7 @@ test('a teacher who does not teach the class subject gets a read-only grid', asy
   });
   expect(markErr).toBeNull();
   await page.reload();
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByTestId('mark-entry-readonly')).toBeVisible();
   await expect(page.getByTestId('mark-cell-1-theory')).toHaveValue('');
   await expect(page.getByTestId('mark-entry-readonly')).toContainText('not shown');

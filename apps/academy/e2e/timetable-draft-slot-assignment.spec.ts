@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -109,19 +110,18 @@ test('an owner builds a draft timetable slot with prefill, is only offered the c
   const { ownerEmail, owner2Email, password } = await seedTenant();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(ownerEmail);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/academic-setup/timetable');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   await page.getByLabel('Name').fill('Draft v1');
   await page.getByTestId('create-version-button').click();
   await expect(page.getByText('Draft v1 started.')).toBeVisible();
-  await page.waitForLoadState('networkidle');
 
   // AC: choosing Physics pre-fills the section's primary teacher and home
   // room, both still overridable (left as-is here).
@@ -152,14 +152,14 @@ test('an owner builds a draft timetable slot with prefill, is only offered the c
   const coBuilderContext = await browser.newContext();
   const coBuilderPage = await coBuilderContext.newPage();
   await coBuilderPage.goto('/login');
-  await coBuilderPage.waitForLoadState('networkidle');
+  await pageReady(coBuilderPage);
   await coBuilderPage.getByLabel('Email').fill(owner2Email);
   await coBuilderPage.getByLabel('Password').fill(password);
   await coBuilderPage.getByRole('button', { name: 'Sign in' }).click();
   await expect(coBuilderPage).toHaveURL(/\/dashboard$/);
 
   await coBuilderPage.goto('/academic-setup/timetable');
-  await coBuilderPage.waitForLoadState('networkidle');
+  await pageReady(coBuilderPage);
   await expect(coBuilderPage.getByTestId('timetable-realtime-status')).toHaveAttribute('data-status', 'SUBSCRIBED');
   await expect(coBuilderPage.getByTestId('grid-cell-4-2')).toContainText('Free');
 

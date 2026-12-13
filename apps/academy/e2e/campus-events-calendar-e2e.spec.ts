@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedSchoolOwner } from './support/school-owner-seed';
 
 test.describe('FR-M14: Campus Events Calendar', () => {
@@ -14,7 +15,7 @@ test.describe('FR-M14: Campus Events Calendar', () => {
       .insert({ tenant_id: owner.tenantId, name_en: 'Calendar Parent', phone_e164: '+923001230014' });
     if (guardianError) throw guardianError;
     await page.goto('/login');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await page.getByLabel('Email').fill(owner.email);
     await page.getByLabel('Password').fill(owner.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
@@ -22,7 +23,7 @@ test.describe('FR-M14: Campus Events Calendar', () => {
 
     // 2. Navigate to Campus Events Calendar Desk
     await page.goto('/communication/calendar');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await expect(page.locator('h1')).toContainText('Campus Events & Calendar');
 
     // 3. Create a new event

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -42,7 +43,7 @@ async function seedSchool() {
 
 async function signIn(page: Page, email: string) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -150,7 +151,7 @@ test('an address with nothing behind it shows a plain "not found" page with a wa
 test('a slow page shows a progress bar instead of looking like a dead click', async ({ page }) => {
   const { owner } = await seedSchool();
   await signIn(page, owner);
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   // Hold back the next page's data for a moment, as a slow connection would.
   await page.route('**/students**', async (route) => {
@@ -158,7 +159,7 @@ test('a slow page shows a progress bar instead of looking like a dead click', as
     await route.continue();
   });
   await page.goto('/dashboard');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   // A link inside the app, so the navigation is the app's own and not a full page load.
   await page.locator('main a[href="/students"]').first().click();
   await expect(page.getByTestId('navigation-progress')).toBeVisible();

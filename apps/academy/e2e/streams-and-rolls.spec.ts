@@ -3,7 +3,6 @@ import { seedFeesTenant } from './support/fees-seed';
 import { signInAs } from './support/hr-seed';
 
 test('an owner sets the campus exam board, adds a stream and puts a section on it', async ({ page }) => {
-  test.setTimeout(120000);
   const seed = await seedFeesTenant(0, 'streams-e2e');
   const { error: subjectError } = await seed.db.from('subject').insert({ tenant_id: seed.tenant, code: 'PHY', name_en: 'Physics' });
   if (subjectError) throw subjectError;
@@ -80,7 +79,6 @@ test('an owner sets the campus exam board, adds a stream and puts a section on i
 });
 
 test('a roll number is changed by hand, then the section is renumbered A to Z', async ({ page }) => {
-  test.setTimeout(120000);
   const seed = await seedFeesTenant(3, 'rolls-e2e');
   const { data: section } = await seed.db.from('class_section').select('id').eq('tenant_id', seed.tenant).single();
   await signInAs(page, seed.email);
@@ -93,8 +91,8 @@ test('a roll number is changed by hand, then the section is renumbered A to Z', 
   await kid3.fill('9');
   await kid3.blur();
   await expect(page.getByText('Roll number saved.')).toBeVisible();
-  // Let the saved roll's page refresh land before the next action, so a late refresh cannot overwrite the renumbering.
-  await page.waitForLoadState('networkidle');
+  // The saved roll's refreshed page comes back with the save itself (revalidatePath in the action), so it has
+  // landed once the message shows: a late refresh cannot overwrite the renumbering below.
   await expect(page.getByLabel('Roll number of rolls-e2e Kid 3')).toHaveValue('9');
 
   await page.getByTestId('renumber-rolls').click();

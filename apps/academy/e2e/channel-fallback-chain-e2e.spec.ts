@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedSchoolOwner } from './support/school-owner-seed';
 
 test.describe('FR-M02: Channel Fallback Chains End-to-End Flow', () => {
@@ -15,7 +16,7 @@ test.describe('FR-M02: Channel Fallback Chains End-to-End Flow', () => {
     });
     if (chainError) throw chainError;
     await page.goto('/login');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await page.getByLabel('Email').fill(owner.email);
     await page.getByLabel('Password').fill(owner.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
@@ -23,7 +24,7 @@ test.describe('FR-M02: Channel Fallback Chains End-to-End Flow', () => {
 
     // 2. Navigate to Channel Fallback Chains
     await page.goto('/communication/fallback-chains');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
 
     // 3. Verify Page Header and Badges
     await expect(page.locator('h1')).toContainText('Backup channels');

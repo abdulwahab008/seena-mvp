@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { randomUUID } from 'node:crypto';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 import { PORTAL_PAGES } from '../lib/portal/pages';
@@ -12,7 +13,7 @@ import { PORTAL_PAGES } from '../lib/portal/pages';
 
 async function signIn(page: Page, email: string, landing: RegExp) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -28,7 +29,6 @@ async function setModule(db: Db, tenant: string, code: string, enabled: boolean)
 }
 
 test('with Transport switched off its pages are closed to staff and parents, and come back when it is switched on', async ({ browser }) => {
-  test.setTimeout(150000);
   const { db, tenant, email, challans } = await seedFeesTenant(1, 'module-off-e2e');
   const { data: enrolment } = await db.from('enrolment').select('student_id').eq('id', challans[0]!.enrolment_id).single();
 
@@ -98,7 +98,6 @@ test('with Transport switched off its pages are closed to staff and parents, and
 });
 
 test('with Homework switched off the parent and staff homework pages are closed, and Expenses closes its own', async ({ browser }) => {
-  test.setTimeout(120000);
   const { db, tenant, email } = await seedFeesTenant(1, 'module-off2-e2e');
   const staff = await (await browser.newContext()).newPage();
   await signIn(staff, email, /\/dashboard$/);

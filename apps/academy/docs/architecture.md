@@ -235,6 +235,21 @@ makes a repeated send harmless.
 | Unit (Vitest) | Next to the code, `*.test.ts` | Pure logic: parsing, formatting, menu rules, validation |
 | Browser (Playwright) | `e2e/` | A whole task, as a person would do it |
 
+### Writing a browser test
+
+- After `page.goto` or `page.reload`, call `pageReady(page)` (`e2e/support/ready.ts`). It returns
+  once the page's HTML has fully arrived and React has taken over every control on it; before
+  that, a click only does what the bare HTML does and a typed value can be wiped. It does not wait
+  for pictures or background calls the test does not need.
+- After a click that changes the page, wait for what the next step needs: `toHaveURL`,
+  `expect(...).toBeVisible()`, `toHaveText`. Playwright already waits for each element it acts on.
+- Never wait for the network to go quiet (`networkidle`). It waits for the wrong things, and after
+  a click inside the app it does not wait at all: it only counts the first quiet moment of a page.
+- Every test has the same time limit, 60 s (`playwright.config.ts`); the slowest takes about 20 s.
+  Do not give a test its own. A wait for something slow (a PDF, an export) may be up to 45 s. The
+  one exception is the test that times a 45,000-row export against its three-minute promise.
+- `scripts/e2e-rules.test.ts` checks these three rules with the unit tests.
+
 ## Money, time and names
 
 - Money is stored as whole paisa in integer columns. Convert at the edge (`toPaisa`, `pkr`,

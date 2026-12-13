@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedHrTenant, signInAs, HR_SEED_PASSWORD } from './support/hr-seed';
 
 // Audit step 1.15 (ACAD-04, ACAD-03): results reach families only once the school releases
@@ -47,7 +48,6 @@ async function seedResults(label: string) {
 }
 
 test('parents see a term only after the exam office releases the section, and lose it again if the release is taken back', async ({ page, browser, baseURL }) => {
-  test.setTimeout(120000);
   const { db, mkUser, sectionId, emptySectionId, termId, parentEmail } = await seedResults('release-e2e');
   const controller = await mkUser('exams', 'exam_controller');
 
@@ -92,7 +92,6 @@ test('parents see a term only after the exam office releases the section, and lo
 });
 
 test('a teacher cannot open the release board, and a paper with marks cannot be deleted', async ({ page }) => {
-  test.setTimeout(120000);
   const { db, mkUser, termId, examSubjectId, owner } = await seedResults('paper-freeze-e2e');
   const teacher = await mkUser('teacher', 'subject_teacher', { staff: {} });
 
@@ -105,7 +104,7 @@ test('a teacher cannot open the release board, and a paper with marks cannot be 
   // The owner tries to delete the paper that already has a mark.
   await signInAs(page, owner.email);
   await page.goto('/exams/subjects');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('exam-subject-row-Mathematics').getByRole('button', { name: 'Remove' }).click();
   await page.getByTestId('confirm-action').click();
   await expect(page.getByText(/This paper cannot be deleted/).first()).toBeVisible();

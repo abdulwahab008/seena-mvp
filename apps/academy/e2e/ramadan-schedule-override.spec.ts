@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -47,14 +48,14 @@ test('a Principal activates a Ramadan window, is blocked from an overlapping one
   const { email, password } = await seedOwner();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/academic-setup/bell-templates');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
 
   await createTemplate(page, 'Regular Morning', '08:00', '08:40', true);
   await createTemplate(page, 'Ramadan Day', '08:00', '08:30', false);

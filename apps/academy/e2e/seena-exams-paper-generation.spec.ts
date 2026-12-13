@@ -1,5 +1,6 @@
 import { createHmac, randomUUID } from 'node:crypto';
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // FR-I05: request a paper from a board pattern. The request is a job card at once; a worker result that matches the
@@ -17,7 +18,6 @@ const questions = (longMarks: number) => [
 ];
 
 test('request a paper, see the job card, accept a matching result and reject a mismatching one', async ({ page, request }) => {
-  test.setTimeout(150000);
   const { db, owner$, email, tenant, campusId } = await seedFeesTenant(0, 'paper-e2e');
   const { data: session } = await db.from('academic_session').select('id').eq('tenant_id', tenant).single();
   const { data: level } = await db.from('class_level').select('id').eq('tenant_id', tenant).eq('code', '1').single();
@@ -28,7 +28,7 @@ test('request a paper, see the job card, accept a matching result and reject a m
   expect((await owner$.rpc('upsert_exam_subject', { p_exam_term_id: term as string, p_class_subject_id: cs as string, p_components: [{ component: 'theory', max_marks: 65, pass_marks: 23 }] })).error).toBeNull();
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

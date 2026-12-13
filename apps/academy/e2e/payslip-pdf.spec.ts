@@ -5,7 +5,6 @@ import { seedHrTenant, signInAs, userClient } from './support/hr-seed';
 // an employee cannot fetch a colleague's payslip (403, audited); a regeneration after an adjustment adds a new version.
 
 test('payslips are generated for a locked run and guarded for everyone else', async ({ page, browser, baseURL }) => {
-  test.setTimeout(240000);
   const { db, tenantId, campusId, mkUser, owner } = await seedHrTenant('payslip-e2e');
   const a = await mkUser('emp-a', 'subject_teacher', { staff: { doj: '2025-01-01' } });
   const b = await mkUser('emp-b', 'subject_teacher', { staff: { doj: '2025-01-01' } });

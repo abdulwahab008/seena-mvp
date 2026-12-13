@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 import { todayPk } from './support/today';
@@ -144,7 +145,7 @@ async function seed() {
 
 async function signIn(page: import('@playwright/test').Page, email: string) {
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -157,7 +158,7 @@ test('an Admissions Officer issues a Transfer Certificate, and a second one is r
 
   await signIn(page, clerkEmail);
   await page.goto('/certificates/issue');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await expect(page.getByRole('heading', { name: 'Issue a Transfer Certificate' })).toBeVisible();
   await expect(page.getByTestId('cert-issue-register-empty')).toBeVisible();
 
@@ -172,7 +173,7 @@ test('an Admissions Officer issues a Transfer Certificate, and a second one is r
   await page.getByTestId('cert-issue-submit').click();
 
   const result = page.getByTestId('cert-issue-result');
-  await expect(result).toBeVisible({ timeout: 60_000 });
+  await expect(result).toBeVisible({ timeout: 30_000 });
 
   const year = new Date().getFullYear();
   const expectedSerial = `TC-${year}-000001`;
@@ -243,7 +244,7 @@ test('an Admissions Officer issues a Transfer Certificate, and a second one is r
   // and the server is what has to refuse it.
   await page.getByTestId('cert-issue-submit').click();
   const issueError = page.getByTestId('cert-issue-error');
-  await expect(issueError).toBeVisible({ timeout: 60_000 });
+  await expect(issueError).toBeVisible({ timeout: 30_000 });
   await expect(issueError).toContainText(`TC already issued, serial ${expectedSerial}`);
   await expect(issueError).toContainText('use Duplicate instead');
 
@@ -290,7 +291,7 @@ test('a student who was already withdrawn is issued a Transfer Certificate from 
   await page.getByTestId('cert-issue-conduct').fill('Good');
   await page.getByTestId('cert-issue-reason').fill('Family relocation');
   await page.getByTestId('cert-issue-submit').click();
-  await expect(page.getByTestId('cert-issue-result')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId('cert-issue-result')).toBeVisible({ timeout: 30_000 });
 
   // The withdrawal stands: the enrolment is still 'left' on the same date, now with its certificate.
   const { data: enrolment } = await admin.from('enrolment').select('status, left_on, tc_issued_at').eq('student_id', aliId).single();

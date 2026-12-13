@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { readFile } from 'node:fs/promises';
 import { seedHrTenant, signInAs, userClient } from './support/hr-seed';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
@@ -7,7 +8,6 @@ import { todayPk } from './support/today';
 // Audit fixes HR-12, HR-08, HR-23 and HR-18, seen from the screens.
 
 test('leave is given by the nightly job, carries over only up to the limit, and its entries cannot be edited', async ({ page }) => {
-  test.setTimeout(150000);
   const { db, tenantId, mkUser, owner } = await seedHrTenant('leave-year-e2e');
   const first = await mkUser('teacher', 'subject_teacher', { staff: {} });
   const owner$ = await userClient(owner.email);
@@ -59,7 +59,6 @@ test('leave is given by the nightly job, carries over only up to the limit, and 
 });
 
 test('the report builder shows who owes what by class, hides personal data on screen, and the register download is recorded', async ({ page }) => {
-  test.setTimeout(180000);
   const { db, email, tenant } = await seedFeesTenant(2, 'balances-e2e');
   const { data: students } = await db.from('student').select('id, gr_number, name_en').eq('tenant_id', tenant).order('gr_number');
   const { data: guardian } = await db
@@ -70,7 +69,7 @@ test('the report builder shows who owes what by class, hides personal data on sc
   await db.from('student_guardian').insert({ tenant_id: tenant, student_id: students![0]!.id, guardian_id: guardian!.id, relationship: 'father', is_primary: true, receives_billing: true });
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -117,7 +116,6 @@ test('the report builder shows who owes what by class, hides personal data on sc
 });
 
 test('a bus seat that is free today but taken from a later date is not given away', async ({ page }) => {
-  test.setTimeout(150000);
   const { db, owner$, email, tenant, campusId } = await seedFeesTenant(3, 'seats-e2e');
   const rpc = async <T,>(p: PromiseLike<{ data: T; error: { message: string } | null }>) => {
     const r = await p;
@@ -147,7 +145,7 @@ test('a bus seat that is free today but taken from a later date is not given awa
   await rpc(owner$.rpc('allocate_transport', { p_student_id: students![1]!.id, p_pickup_stop: stop as string, p_drop_stop: stop as string, p_from: laterStart }));
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

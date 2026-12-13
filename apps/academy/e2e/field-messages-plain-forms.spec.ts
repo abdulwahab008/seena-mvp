@@ -1,4 +1,5 @@
 import { test, expect, type Locator } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
 // Audit UX-08, third pass: a form built on plain state shows each of its action's messages under
@@ -13,17 +14,16 @@ async function messageOf(field: Locator): Promise<string | null> {
 }
 
 test('the vehicle document form puts each message under its field', async ({ page }) => {
-  test.setTimeout(120000);
   const { email } = await seedFeesTenant(0, 'fieldmsg-e2e');
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).not.toHaveURL(/\/login/);
 
   await page.goto('/transport/fleet');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   const form = page.getByTestId('vehicle-form');
   await form.getByLabel(/Registration no/).fill('LEB-7788');
   await form.getByLabel(/Seats/).fill('30');

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 import { pkNow } from './support/pk-time';
@@ -113,7 +114,7 @@ test('an owner configures a per_day late fee rule and previews the accrued amoun
   const asOf = addDays(dueDate, 10);
 
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -122,7 +123,7 @@ test('an owner configures a per_day late fee rule and previews the accrued amoun
   // Admit a student and enrol into the section — enrolling auto-builds a
   // fee plan (FR-K04) against the published TUITION structure line.
   await page.goto('/students');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Male', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('Late Fee Child');
@@ -137,7 +138,7 @@ test('an owner configures a per_day late fee rule and previews the accrued amoun
 
   // Generate a challan for the first safe (non-Sunday-due) upcoming period.
   await page.goto('/fees/challans');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByTestId('challan-period-input').fill(period);
   await page.getByTestId('generate-button').click();
   await expect(page.getByText('Challans generated.')).toBeVisible();
@@ -145,7 +146,7 @@ test('an owner configures a per_day late fee rule and previews the accrued amoun
 
   // Configure a per_day rule: 3 grace days, PKR 50/day, capped at PKR 1,000.
   await page.goto('/fees/late-fee-rules');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Grace days').fill('3');
   await page.getByLabel('Amount (PKR)').fill('50');
   await page.getByLabel('Cap (PKR, optional)').fill('1000');

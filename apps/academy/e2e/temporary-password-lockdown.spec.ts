@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 import { seedFreshOwner } from './fixtures/fresh-owner';
@@ -74,7 +75,7 @@ test('a principal on a temporary password reaches nothing until they choose thei
 
   // In the browser: every page leads to the password screen, and an API route says no outright.
   await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(TEMP_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

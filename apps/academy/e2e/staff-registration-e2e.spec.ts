@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pageReady } from './support/ready';
 import { seedSchoolOwner } from './support/school-owner-seed';
 
 test.describe('Comprehensive Staff & Teacher Registration Flow', () => {
@@ -6,7 +7,7 @@ test.describe('Comprehensive Staff & Teacher Registration Flow', () => {
     // 1. Sign in as Owner
     const owner = await seedSchoolOwner('staff-reg');
     await page.goto('/login');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await page.getByLabel('Email').fill(owner.email);
     await page.getByLabel('Password').fill(owner.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
@@ -14,7 +15,7 @@ test.describe('Comprehensive Staff & Teacher Registration Flow', () => {
 
     // 2. Navigate to Staff Directory
     await page.goto('/staff');
-    await page.waitForLoadState('networkidle');
+    await pageReady(page);
     await expect(page.locator('h1')).toContainText('All Staff');
 
     // 3. Open Registration Modal
@@ -61,7 +62,6 @@ test.describe('Comprehensive Staff & Teacher Registration Flow', () => {
     // 9. Also verify querying directory finds the teacher
     await page.getByTestId('staff-directory-query').fill(teacherName);
     await page.getByTestId('staff-directory-search-button').click();
-    await page.waitForLoadState('networkidle');
 
     await expect(page.getByTestId(`staff-directory-row-${teacherName}`)).toBeVisible();
   });
