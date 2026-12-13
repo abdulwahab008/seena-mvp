@@ -444,6 +444,32 @@ create index if not exists message_claimed_at_idx on public.message (claimed_at)
 -- each following month on the 20th. The current month gets one only if none of its rows already
 -- sits in the default partition: Postgres refuses to create a partition over rows the default
 -- already holds, and this table is append-only, so those rows stay where they are.
+--
+-- A month's bounds are UTC midnights. The partitions made so far have UTC bounds, but the function
+-- turned its dates into times in the session's time zone, and the database's is Asia/Karachi: a
+-- partition made from a Karachi session started five hours before the previous one ended, and
+-- Postgres refused it as overlapping.
+create or replace function public.create_audit_partition(p_month date default (date_trunc('month', now()))::date)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_start date := date_trunc('month', p_month)::date;
+  v_end   date := (date_trunc('month', p_month) + interval '1 month')::date;
+  v_name  text := 'audit_log_' || to_char(v_start, 'YYYY_MM');
+begin
+  if not exists (select 1 from pg_catalog.pg_class where relname = v_name) then
+    execute format(
+      'create table public.%I partition of public.audit_log for values from (%L) to (%L)',
+      v_name, v_start::timestamp at time zone 'UTC', v_end::timestamp at time zone 'UTC'
+    );
+  end if;
+  perform app.secure_audit_log_partition(v_name);
+end;
+$$;
+
 do $$
 declare
   v_month date := date_trunc('month', now())::date;
@@ -451,7 +477,8 @@ begin
   if to_regclass('public.audit_log_' || to_char(v_month, 'YYYY_MM')) is null
      and not exists (
        select 1 from public.audit_log_default d
-        where d.occurred_at >= v_month and d.occurred_at < v_month + interval '1 month'
+        where d.occurred_at >= v_month::timestamp at time zone 'UTC'
+          and d.occurred_at < (v_month + interval '1 month')::timestamp at time zone 'UTC'
      ) then
     perform public.create_audit_partition(v_month);
   end if;
