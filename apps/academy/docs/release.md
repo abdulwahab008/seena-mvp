@@ -145,8 +145,9 @@ Add the screens the release changed.
 
 ### One time only: the audit-fix branch
 
-The migrations of the audit work (25 files, `20270105010000` to `20270112030000`) sort around two
-files that `main` already had (`20270106000100`, `20270107000100`). `supabase db push` refuses to
+The migrations of the audit work (96 files, `20270105010000` to `20270122060000`; the list and the
+whole procedure are in `RELEASE_TO_PRODUCTION.md` at the top of the repository) include 15 that sort
+before two files that `main` already had (`20270106000100`, `20270107000100`). `supabase db push` refuses to
 apply files that sort before one production has already run. For this one release use:
 
 ```bash
@@ -154,7 +155,7 @@ supabase db push --include-all
 ```
 
 They give the same result in either order: the two files on `main` add one policy to two tables
-and replace one function, and none of the 25 creates or changes those. Every later migration must
+and replace one function, and none of the 15 creates or changes those. Every later migration must
 sort after the newest file, and the migration check enforces it.
 
 ## Backups
