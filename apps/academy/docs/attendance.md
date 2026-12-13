@@ -118,3 +118,39 @@ Events saved before this rule were stored five hours late (the typed time was sa
 migration `20270121010000_audit_calendar_times.sql` moves them once. It has to go out together
 with the app change: an event saved by the old app after the migration has run is five hours off
 and has to be saved again.
+
+### Checking the move before and after it runs
+
+Before deploying, see what the migration will do (read only; it changes nothing):
+
+```sql
+select e.id, e.title,
+       e.starts_at at time zone 'Asia/Karachi'                                      as shown_today,
+       ((e.starts_at at time zone 'UTC') at time zone 'Asia/Karachi') at time zone 'Asia/Karachi' as shown_after
+  from public.campus_event e
+ order by e.starts_at desc
+ limit 50;
+```
+
+`shown_today` is the time every screen shows now (five hours late); `shown_after` is the time
+that was typed, which is what the screens show once the migration has run.
+
+The migration keeps each row's old and new times in `app.calendar_time_fix_backup` and never
+moves a row that is already in it. To put the old times back on every row that nobody has changed
+since (run it together with the old app, or the times are off by five hours the other way):
+
+```sql
+update public.campus_event e
+   set starts_at = b.old_starts_at, ends_at = b.old_ends_at
+  from app.calendar_time_fix_backup b
+ where b.table_name = 'campus_event' and b.row_id = e.id
+   and e.starts_at is not distinct from b.new_starts_at and e.ends_at is not distinct from b.new_ends_at;
+
+update public.campus_event_override o
+   set starts_at = b.old_starts_at, ends_at = b.old_ends_at
+  from app.calendar_time_fix_backup b
+ where b.table_name = 'campus_event_override' and b.row_id = o.id
+   and o.starts_at is not distinct from b.new_starts_at and o.ends_at is not distinct from b.new_ends_at;
+```
+
+Once the school has checked its calendar, the backup can go: `drop table app.calendar_time_fix_backup;`.

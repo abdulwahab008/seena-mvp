@@ -145,7 +145,7 @@ Add the screens the release changed.
 
 ### One time only: the audit-fix branch
 
-The migrations of the audit work (96 files, `20270105010000` to `20270122060000`; the list and the
+The migrations of the audit work (97 files, `20270105010000` to `20270122070000`; the list and the
 whole procedure are in `RELEASE_TO_PRODUCTION.md` at the top of the repository) include 15 that sort
 before two files that `main` already had (`20270106000100`, `20270107000100`). `supabase db push` refuses to
 apply files that sort before one production has already run. For this one release use:

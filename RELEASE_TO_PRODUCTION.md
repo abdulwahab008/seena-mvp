@@ -2,7 +2,7 @@
 
 > **NOT APPLIED. Nothing in this file has been applied to production.**
 >
-> As of 13 December 2026 the 96 database migrations, the app changes and the settings below exist
+> As of 13 December 2026 the 97 database migrations, the app changes and the settings below exist
 > only on the branch `claude/friendly-cray-1b94g8` and in the local test database used during
 > development. No hosted Supabase project and no Vercel deployment was changed. The production
 > database does not have these migrations yet, and the live app does not have this code.
@@ -13,17 +13,66 @@
 The general rules for a release are in `apps/academy/docs/release.md`. This file applies them to
 this one release.
 
+## Changed after the production review (13 December 2026)
+
+A read-only review and dry run against production (nothing applied) found three things that were
+not safe. All three are changed on the branch; fetch it again before you go on.
+
+| Finding | What it was | What changed |
+|---|---|---|
+| Cross-school delete | Five database functions treat a signed-in account with **no school** as "the system" and sweep **every** school: `purge_soft_deleted_records` (hard-deletes deleted students and enrolments; the caller picks the age), `purge_import_staging`, `purge_timetable_exports`, `sweep_attendance_locks`, `fn_relock_expired_unlocks`. About 40 more skip their school check the same way. This is **already live on production** for any self-registered account, and the branch widened it: a temporary password, a pending second sign-in step and a suspended school also leave a session with no school. | New migration `20270122070000_audit_no_school_is_not_the_system.sql`: a signed-in session with no school gets a school id that no school has, so all of those functions match nothing or refuse. pg_cron, the SQL editor and the service key still cover every school. Finding SEC-17; test `audit_no_school_is_not_the_system` (26 checks). Do "Step 0" below today. |
+| Calendar times | `20270121010000_audit_calendar_times.sql` moves every saved event five hours (it was stored five hours late, CAL-01), and the move could not be undone. | The move is unchanged (it is the fix), but it now first saves every row's old and new times in `app.calendar_time_fix_backup`, never moves a row twice, and can be previewed and undone with the SQL in `apps/academy/docs/attendance.md`, "Checking the move before and after it runs". |
+| Jobs that charge, message or delete | `20270105040000_audit_schedules.sql` registered every job, so late fees, monthly transport and hostel fees, library fines, fee reminders and other notices, staff exits, purges and sweeps would all have started on the first night. | Such a job is now added **switched off**, unless pg_cron was already running a job of that name (then nothing changes for it). After the release you switch on the ones each school is ready for (Step 3b). |
+
+## Step 0: do this on production today, before the release
+
+This closes the cross-school delete on the live database now. The live app never calls these four
+functions (only scheduled jobs do, and those run as the database itself), so nothing a person uses
+changes. Run in the production project's SQL editor:
+
+```sql
+revoke execute on function public.purge_soft_deleted_records(integer) from public, anon, authenticated;
+revoke execute on function public.purge_import_staging(integer) from public, anon, authenticated;
+revoke execute on function public.purge_timetable_exports(integer) from public, anon, authenticated;
+revoke execute on function public.sweep_attendance_locks() from public, anon, authenticated;
+revoke execute on function public.expire_impersonation_sessions(timestamptz) from public, anon, authenticated;
+```
+
+`fn_relock_expired_unlocks` stays: the Exams > Unlocks screen calls it. Until the release, someone
+with no school can only make it re-lock mark corrections early (no data is lost; a principal can
+approve the correction again). The release fixes that too.
+
+To see whether any account outside a school exists (read only):
+
+```sql
+select u.id, u.email, u.phone, u.created_at, u.last_sign_in_at
+  from auth.users u
+ where not exists (select 1 from public.app_user a where a.user_id = u.id)
+   and not exists (select 1 from public.guardian g where g.auth_user_id = u.id)
+   and not exists (select 1 from public.student_portal_account s where s.user_id = u.id)
+   and not exists (select 1 from public.platform_admin p where p.user_id = u.id)
+ order by u.created_at desc;
+```
+
+Parents who are part-way through activating their account can show up there; anything else is an
+account nobody invited. Self-sign-up stays on until the new app is live (the old parent activation
+page needs it); switch it off then (Step 5).
+
+
 ## What is waiting
 
 | What | Where it is now | Where it has to go |
 |---|---|---|
 | App code (the audit fixes) | branch `claude/friendly-cray-1b94g8`, not merged | `main`, then the Vercel production deployment |
-| 96 database migrations (`20270105010000` to `20270122060000`, listed at the end) | `apps/academy/supabase/migrations/` on the branch | the production Supabase project |
+| 97 database migrations (`20270105010000` to `20270122070000`, listed at the end) | `apps/academy/supabase/migrations/` on the branch | the production Supabase project |
 | New settings | described below | the Supabase dashboard and the Vercel environment |
 
-All of them were checked on the local stack: the whole database test suite (445 files, 10,292
-checks) on a freshly rebuilt database, 1,675 unit tests, the production build, and the browser
-tests (see `ACADEMY_AUDIT_FIXES.md` for each fix).
+All of them were checked on the local stack, including the changes made after the production
+review: the whole database test suite (446 files, 10,326 checks) on a freshly rebuilt database,
+1,675 unit tests, the production build, and the browser tests (see `ACADEMY_AUDIT_FIXES.md` for
+each fix). After the review, the browser tests for parent activation, temporary passwords, two-step
+sign-in, school registration, onboarding, the platform console and support sessions were run again
+(all pass).
 
 ## Before you start
 
@@ -32,7 +81,9 @@ tests (see `ACADEMY_AUDIT_FIXES.md` for each fix).
   (currently paused); make sure that is Academy's database before you use it, and write its ref
   into the table at the top of `docs/release.md`.
 - [ ] **Take a backup** (`docs/release.md`, "Backups"). Several migrations change existing rows
-  (for example the calendar times move to Pakistan time, CAL-01).
+  (for example the calendar times move to Pakistan time, CAL-01; to see that move before it happens,
+  run the preview query in `apps/academy/docs/attendance.md`, "Checking the move before and after it
+  runs").
 - [ ] **Staging first, if you have one.** Run Step 1 to Step 3 against staging, look at the preview
   deployment, then do the same on production.
 - [ ] **Extensions.** Supabase dashboard, Database > Extensions: `pg_cron` and `pg_net` are on.
@@ -50,10 +101,10 @@ select version, name
 ```
 
 - If the newest row is `20270107000100` (`fill_adds_missing_teachers`), production is level with
-  `main` and needs exactly the 96 files listed at the end.
+  `main` and needs exactly the 97 files listed at the end.
 - If it is older, production is also missing migrations that are already on `main`; Step 2 applies
   those too, in order. Look at what they are before going on.
-- If any of the 96 versions is already there, stop: something was applied by hand. Compare before
+- If any of the 97 versions is already there, stop: something was applied by hand. Compare before
   pushing.
 
 ## Step 2: apply the migrations
@@ -93,9 +144,9 @@ migration fails half-way".
 ## Step 3: check the database
 
 ```sql
--- Every new migration is recorded (expect 96):
+-- Every new migration is recorded (expect 97):
 select count(*) from supabase_migrations.schema_migrations
- where version between '20270105010000' and '20270122060000';
+ where version between '20270105010000' and '20270122070000';
 
 -- Tell the scheduler where the app is and what the worker secret is (once; both go to Vault):
 select public.configure_worker_endpoint('https://<site address>', '<EXPORT_WORKER_SECRET>');
@@ -106,6 +157,31 @@ select * from app.schedule_health() where problem is not null;
 ```
 
 Details of the scheduler: `apps/academy/docs/background-jobs.md`, "One-time setup in production".
+
+### Step 3b: switch on the jobs the school is ready for
+
+Jobs that charge money, post payments, send notices, create records or delete records start
+switched off (unless pg_cron already ran them before). See which are off:
+
+```sql
+select jobname, schedule, effect, purpose from app.scheduled_job where not enabled order by effect, jobname;
+```
+
+Switch on the ones you want, then register them:
+
+```sql
+update app.scheduled_job set enabled = true where jobname in ('fees_reminder_escalation', 'library_fine_accrual');
+select * from app.ensure_schedules();
+```
+
+What each one does: `apps/academy/docs/background-jobs.md`, "Jobs that start switched off".
+
+### Step 3c: look at the calendar
+
+The calendar move saved the old times. Check a few events on the Calendar screen; if something is
+wrong, the undo SQL is in `apps/academy/docs/attendance.md`, "Checking the move before and after it
+runs".
+
 
 ## Step 4: deploy the app
 
@@ -164,7 +240,7 @@ See `docs/release.md`, "Going back".
   it. Restore the backup taken before Step 2 only if data was destroyed and cannot be rebuilt.
 - **A migration fails half-way:** `docs/release.md`, "If a migration fails half-way".
 
-## The 96 migrations
+## The 97 migrations
 
 | # | File | Note |
 |---|---|---|
@@ -264,3 +340,4 @@ See `docs/release.md`, "Going back".
 | 94 | `20270122040000_audit_staff_directory_all_staff.sql` | |
 | 95 | `20270122050000_audit_export_uploaded_files.sql` | |
 | 96 | `20270122060000_audit_today_closed_days.sql` | |
+| 97 | `20270122070000_audit_no_school_is_not_the_system.sql` | added after the production review (SEC-17) |

@@ -29,7 +29,7 @@
 --   * withholds are tenant-isolated, cannot be written directly, and the
 --     table cannot be truncated.
 begin;
-select plan(57);
+select plan(58);
 
 select public.provision_tenant('test-hold-co', 'Hold Co', 'owner@holdco.test');
 select id as tenant_id from public.tenant where slug = 'test-hold-co' \gset
@@ -615,11 +615,19 @@ select is(
 -- ═══════════════════════════════════════════════════════════════════════
 
 select set_config('request.jwt.claims', '', true);
+reset role;
 select throws_ok(
   format($$select public.fn_sync_fee_withholds(%L)$$, :'term_f'),
   '42501',
   'fee withholds can only be synced by a signed-in user — the balance function is tenant-scoped',
   'a null-tenant caller is refused, because outstanding_balance_as_of() would read every balance as zero and release everything'
+);
+set local role authenticated;
+select throws_ok(
+  format($$select public.fn_sync_fee_withholds(%L)$$, :'term_f'),
+  '42501',
+  null,
+  'a signed-in session with no school is refused as well (SEC-17)'
 );
 
 select set_config(

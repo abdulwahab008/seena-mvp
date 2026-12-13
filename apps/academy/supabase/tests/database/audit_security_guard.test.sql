@@ -164,7 +164,7 @@ set local role authenticated;
 select set_config('request.jwt.claims', json_build_object('role', 'authenticated', 'tenant_id', :'tenant_a',
   'app_role', 'owner', 'campus_ids', json_build_array(:'campus_a'), 'sub', :'owner_a',
   'app_metadata', json_build_object('must_change_password', true))::text, true);
-select is(app.auth_tenant_id(), null, 'AUTH-07: with a temporary password the session has no school');
+select is(app.auth_tenant_id(), app.no_school_id(), 'AUTH-07: with a temporary password the session has no school (the id no school has, SEC-17)');
 select is(app.auth_role(), 'none', 'AUTH-07: and no role');
 select is((select count(*)::int from public.campus), 0, 'AUTH-07: so it reads nothing');
 select is((select count(*)::int from public.student), 0, 'AUTH-07: no students either');

@@ -198,7 +198,7 @@ select public.leave_year_run('2026-12-11');
 select is((select string_agg(days::text || ' ' || period_key, ', ') from public.leave_ledger where staff_id = :'sz'), '10.00 2026',
           'once it is active again its staff receive the year''s leave');
 select is((select schedule || ' | ' || effect || ' | ' || enabled::text from app.scheduled_job where jobname = 'leave_year_and_accrual'),
-          '20 19 * * * | record | true', 'the job runs every night at 00:20 Pakistan time');
+          '20 19 * * * | record | false', 'the job runs every night at 00:20 Pakistan time, once the school switches it on');
 select is((select command from app.scheduled_job where jobname = 'leave_year_and_accrual'), 'select public.leave_year_run();', 'and calls the yearly run');
 
 -- ── 9. the employee is removed: the entries go with them ─────────────────────

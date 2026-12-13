@@ -16,7 +16,7 @@
 --
 -- pg_cron is deliberately NOT created here: it stays off on a developer machine and in CI, so
 -- that jobs do not fire in the middle of test runs. Where it is on, the last statement of this
--- file registers every job on the list.
+-- file registers every job on the list that is switched on.
 
 -- ── 1. the list ───────────────────────────────────────────────────────────────────────────────
 -- One row per job. This is the source of truth; cron.job is made to match it by
@@ -39,6 +39,72 @@ create table if not exists app.scheduled_job (
 
 revoke all on app.scheduled_job from public, anon, authenticated;
 grant select on app.scheduled_job to service_role;
+
+-- Jobs that people notice start switched off. A job that charges money (fees, fines,
+-- depreciation), posts payments, sends or raises notices, creates staff, student or attendance
+-- records, or deletes records is put on the list switched off the first time it is added, and a
+-- person switches it on when the school is ready (docs/background-jobs.md, "Jobs that start
+-- switched off"). Where the database already runs a job of that name (pg_cron had it before this
+-- list existed), it stays on: nothing that is running today is stopped, and nothing new starts by
+-- itself. Figure refreshes, expiries, partitions and the app workers (which do nothing until
+-- configure_worker_endpoint has been run) start on.
+create or replace function app.fn_cron_has_job(p_jobname text)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_found boolean;
+begin
+  if not exists (select 1 from pg_catalog.pg_extension e where e.extname = 'pg_cron') then
+    return false;
+  end if;
+  execute 'select exists (select 1 from cron.job j where j.jobname = $1)' into v_found using p_jobname;
+  return coalesce(v_found, false);
+end;
+$$;
+revoke execute on function app.fn_cron_has_job(text) from public, anon, authenticated;
+
+create or replace function app.fn_job_starts_off(p_jobname text, p_effect text)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select p_effect in ('charge', 'notify', 'record')
+      or p_jobname in (
+           -- deletes records or files
+           'hostel_visitor_retention_purge', 'orphan_attachment_sweep', 'transport_ping_purge',
+           'retention-purge', 'homework_submission_sweep',
+           -- tells readers their hold has lapsed
+           'library_reservation_expiry',
+           -- posts gateway payments that arrived before their payment link was matched
+           'fees-retry-orphan-webhooks',
+           -- writes staff attendance from biometric punches
+           'biometric-derive');
+$$;
+revoke execute on function app.fn_job_starts_off(text, text) from public, anon, authenticated;
+
+create or replace function app.tg_scheduled_job_starts_off()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if app.fn_job_starts_off(new.jobname, new.effect) and not app.fn_cron_has_job(new.jobname) then
+    new.enabled := false;
+  end if;
+  return new;
+end;
+$$;
+revoke execute on function app.tg_scheduled_job_starts_off() from public, anon, authenticated;
+
+drop trigger if exists scheduled_job_starts_off on app.scheduled_job;
+create trigger scheduled_job_starts_off
+  before insert on app.scheduled_job
+  for each row execute function app.tg_scheduled_job_starts_off();
 
 insert into app.scheduled_job (jobname, schedule, command, purpose, effect) values
   ('agg_campus_day_nightly', '30 20 * * *', 'select public.refresh_agg_nightly();', 'Rebuilds the nightly campus figures the owner dashboard reads', 'refresh'),
@@ -94,6 +160,7 @@ on conflict (jobname) do update
       effect = excluded.effect,
       updated_at = clock_timestamp();
 -- "enabled" is left as it is on a conflict, so a job the school switched off stays off.
+-- A job that people notice was put on the list switched off (above), unless it was already running.
 
 -- ── 2. make cron.job match the list ───────────────────────────────────────────────────────────
 -- Safe to run any number of times. Does nothing (and says so) where pg_cron is not installed.

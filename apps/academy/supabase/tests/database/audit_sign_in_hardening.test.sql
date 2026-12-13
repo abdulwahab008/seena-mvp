@@ -221,7 +221,7 @@ select public.set_platform_two_step(false);
 set local role authenticated;
 select set_config('request.jwt.claims', json_build_object('role', 'authenticated', 'tenant_id', :'tenant_a',
   'app_role', 'owner', 'sub', :'owner_a', 'aal', 'aal1', 'two_step_pending', true)::text, true);
-select ok(app.auth_tenant_id() is null and app.auth_role() = 'none',
+select ok(app.auth_tenant_id() = app.no_school_id() and app.auth_role() = 'none',
   'a session that owes its second step belongs to no school and has no role');
 select is((select count(*)::int from public.campus), 0, 'so it reads nothing');
 select throws_ok($$ select public.set_two_step_required(false) $$, '42501', null, 'and cannot switch the rule off to let itself in');

@@ -4,7 +4,7 @@
 -- calendar holiday are Pakistan days. The one-off move of the rows saved the old way is checked on
 -- rows written here the old way, with the same expression the migration uses.
 begin;
-select plan(14);
+select plan(17);
 
 select public.provision_tenant('test-audit-cal-co', 'Audit Calendar Co', 'owner@auditcal.test');
 select id as tenant_id from public.tenant where slug = 'test-audit-cal-co' \gset
@@ -118,6 +118,24 @@ select set_config('request.jwt.claims', '', true);
 set local role anon;
 select throws_ok(format($$ select public.recompute_past_holiday_impact(%L) $$, :'late_id'), '42501', null, 'the count stays closed to visitors who are not signed in');
 reset role;
+
+-- ══ The move keeps the old times, and is never done twice ══════════════════════════════════════
+select ok(not has_table_privilege('authenticated', 'app.calendar_time_fix_backup', 'select'),
+  'CAL-01: signed-in users cannot read the backup of the old times');
+select is(
+  (select count(*)::int from information_schema.columns
+    where table_schema = 'app' and table_name = 'calendar_time_fix_backup'
+      and column_name in ('table_name', 'row_id', 'old_starts_at', 'old_ends_at', 'new_starts_at', 'new_ends_at')),
+  6,
+  'CAL-01: the backup holds each moved row''s old and new times, so the move can be undone'
+);
+select is(
+  (select count(*)::int from pg_constraint
+    where conrelid = 'app.calendar_time_fix_backup'::regclass and contype = 'p'
+      and pg_get_constraintdef(oid) = 'PRIMARY KEY (table_name, row_id)'),
+  1,
+  'CAL-01: a row is in the backup once, so running the move again does not move it again'
+);
 
 select * from finish();
 rollback;

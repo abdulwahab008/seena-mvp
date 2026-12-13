@@ -32,7 +32,8 @@ On a developer machine and in CI `pg_cron` is off on purpose, so nothing fires d
 
 1. In the Supabase dashboard, **Database > Extensions**, make sure `pg_cron` and `pg_net` are on.
 2. Deploy the migrations. The last statement of `20270105040000_audit_schedules.sql` registers
-   every job on the list.
+   every job on the list that is switched on. Jobs people would notice start switched off (see
+   "Jobs that start switched off" below); switch those on when the school is ready.
 3. Tell the database where the app is and what the worker secret is. Run this once in the SQL
    editor, with the site's real address and the value of the app's `EXPORT_WORKER_SECRET`
    environment variable:
@@ -66,24 +67,45 @@ select * from app.ensure_schedules();
 
 Set `enabled = true` and run `app.ensure_schedules()` again to switch it back on.
 
-## Jobs that do something people will notice
+## Jobs that start switched off
 
-These were defined long ago but were not running where `pg_cron` was switched on after their
-migrations had been applied. They start running when step 2 above is done. Switch off any that
-the school is not ready for **before** deploying, or straight after.
+A job that charges money, posts payments, sends notices, creates staff, student or attendance
+records, or deletes records is added to the list **switched off**, so deploying the migrations
+starts none of them. The one exception: a job that `pg_cron` was already running before the list
+existed stays on, so nothing that runs today stops. The rule is `app.fn_job_starts_off()`.
+
+See which jobs are off and what each does:
+
+```sql
+select jobname, schedule, effect, purpose from app.scheduled_job where not enabled order by effect, jobname;
+```
+
+Switch on the ones the school is ready for, one at a time or a few together, then register them:
+
+```sql
+update app.scheduled_job set enabled = true where jobname in ('fees_reminder_escalation', 'library_fine_accrual');
+select * from app.ensure_schedules();
+```
 
 | Job | When (Pakistan time) | What it does |
 | --- | --- | --- |
 | `fees_reminder_escalation` | daily 09:00 | Queues fee reminders to parents by the reminder rules |
+| `fees_apply_late_fee` | daily 00:10 | Adds the late fee to overdue invoices by the fee rules |
 | `digest_dispatcher` | every 5 minutes | Queues the digests that are due |
 | `hostel_fee_monthly_post` | 2nd of the month 01:20 | Posts the monthly hostel fee to each boarder |
 | `transport_fee_monthly_post` | 2nd of the month 01:15 | Posts the monthly transport fee to each rider |
 | `library_fine_accrual` | daily 02:00 | Adds the daily fine on overdue library books |
+| `library_reservation_expiry` | every 30 minutes | Lets an uncollected book hold lapse and tells the reader |
+| `fees-retry-orphan-webhooks` | every 5 minutes | Posts gateway payments that arrived before their payment link was matched |
 | `asset_depreciation_run` | 3rd of the month 01:30 | Posts the monthly depreciation of fixed assets |
 | `contract-expiry-exit` | daily 04:00 | Starts the exit process for staff whose contract has ended |
 | `leave_year_and_accrual` | daily 00:20 | Gives staff the year's leave and the monthly share; on 1 January lets last year's unused days lapse beyond each leave type's carry-over limit ([payroll.md](payroll.md)) |
 | `student-account-sync` | daily 02:00 | Switches off the login of students who have left |
+| `biometric-derive` | every 30 minutes | Writes staff attendance from biometric punches |
 | `retention-purge` | daily 03:30 | Only for schools that turned purging on: carries out the purge lists an owner approved, and on the 1st prepares the next list for approval ([data-retention.md](data-retention.md)) |
+| `homework_submission_sweep`, `orphan_attachment_sweep` | Sundays 04:00–04:30 | Delete week-old draft submissions and unused uploads |
+| `hostel_visitor_retention_purge`, `transport_ping_purge` | daily 02:30–03:00 | Delete old visitor entries and bus location pings |
+| every other job whose effect is `notify` | | Alerts and reminders (overdue gate passes, document expiry, reorder levels, and so on) |
 
 The full list, with every job's purpose: `select jobname, schedule, effect, purpose from app.scheduled_job order by effect, jobname;`
 

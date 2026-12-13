@@ -4,7 +4,7 @@
 -- inside this file's transaction, which is rolled back at the end: nothing is ever scheduled for
 -- real, and pg_net never sends the request these tests queue.
 begin;
-select plan(46);
+select plan(50);
 
 -- ── the list ─────────────────────────────────────────────────────────────────
 select ok((select count(*) >= 46 from app.scheduled_job), 'the job list holds every job the earlier migrations defined, plus the new ones');
@@ -21,7 +21,25 @@ select is(
   null,
   'every job on the list calls a function that exists'
 );
-select is((select count(*)::int from app.scheduled_job where not enabled), 0, 'every job starts switched on');
+select is(
+  (select array_agg(jobname order by jobname) from app.scheduled_job where not enabled),
+  (select array_agg(jobname order by jobname) from app.scheduled_job where app.fn_job_starts_off(jobname, effect)),
+  'a job that charges, sends notices, creates records or deletes starts switched off, and no other job does'
+);
+select is(
+  (select array_agg(jobname || ':' || enabled::text order by jobname) from app.scheduled_job
+    where jobname in ('fees_apply_late_fee', 'fees_reminder_escalation', 'library_fine_accrual', 'retention-purge', 'hostel_visitor_retention_purge', 'contract-expiry-exit')),
+  array['contract-expiry-exit:false', 'fees_apply_late_fee:false', 'fees_reminder_escalation:false', 'hostel_visitor_retention_purge:false', 'library_fine_accrual:false', 'retention-purge:false'],
+  'late fees, fee reminders, library fines, purges and staff exits wait for a person to switch them on'
+);
+select is(
+  (select array_agg(jobname || ':' || enabled::text order by jobname) from app.scheduled_job
+    where jobname in ('agg_campus_day_nightly', 'worker_messages', 'relock-expired-unlocks', 'audit_partition_create_ahead')),
+  array['agg_campus_day_nightly:true', 'audit_partition_create_ahead:true', 'relock-expired-unlocks:true', 'worker_messages:true'],
+  'figure refreshes, re-locks, partitions and the workers start on'
+);
+-- The rest of this file is about running jobs: switch them all on, as a school that is ready would.
+update app.scheduled_job set enabled = true;
 select ok(
   (select bool_and(s.jobname in (select jobname from app.scheduled_job))
      from (values ('fees_reminder_escalation'), ('fees_refresh_defaulters'), ('fees-expire-payment-intents'), ('relock-expired-unlocks'),
@@ -56,6 +74,17 @@ select is(
 
 -- ── with pg_cron: the list is registered, and running it again changes nothing ─
 create extension pg_cron;
+
+-- A job that the database already runs keeps running when it is added to the list; a new one
+-- that people would notice does not start by itself.
+select cron.schedule('zz_already_running', '0 0 * * *', 'select 1');
+insert into app.scheduled_job (jobname, schedule, command, purpose, effect)
+values ('zz_already_running', '0 0 * * *', 'select 1', 'test', 'charge'),
+       ('zz_new_charge', '0 0 * * *', 'select 1', 'test', 'charge');
+select is((select enabled from app.scheduled_job where jobname = 'zz_already_running'), true, 'a charging job that is already running stays on');
+select is((select enabled from app.scheduled_job where jobname = 'zz_new_charge'), false, 'a new charging job starts off');
+delete from app.scheduled_job where jobname like 'zz\_%';
+select cron.unschedule('zz_already_running');
 
 select is(
   (select count(*)::int from app.ensure_schedules() where action = 'scheduled'),

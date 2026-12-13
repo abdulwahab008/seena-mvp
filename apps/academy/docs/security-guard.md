@@ -149,3 +149,28 @@ page shows it only when it is a signed link to this app's own `timetable-exports
 Migration `20270118010000_audit_file_paths_and_gps.sql`; tests in
 `supabase/tests/database/audit_access_small_items.test.sql`.
 
+
+## 8. No school is not the same as "the system"
+
+Many database functions were written so that "no school in the token" means "the database or a
+scheduled job is calling, so every school is in scope". That is true for the database itself
+(pg_cron, the SQL editor) and the service key. It is not true for a person: an account that
+signed up on its own, a temporary password (section 5), a second sign-in step not yet done, or the
+staff of a suspended school all have a session with no school.
+
+So `app.auth_tenant_id()` answers in three ways:
+
+| Caller (database role) | Answer |
+| --- | --- |
+| A member of a school (`authenticated`) | their school |
+| Signed in or signed out with no usable school (`authenticated`, `anon`) | `app.no_school_id()`, `00000000-0000-0000-0000-000000000000`: no school has it |
+| The database, pg_cron, the SQL editor (`postgres`); the service key (`service_role`) | no school (null): every school is in scope |
+
+With that, `app.auth_tenant_id() is null or tenant_id = app.auth_tenant_id()` matches nothing for a
+person with no school, and `if app.auth_tenant_id() is not null then <check>` runs its check and
+refuses. When writing a new function, still refuse a caller with no school up front
+(`if app.auth_tenant_id() is null or app.auth_role() not in (...) then raise ...`), and leave
+"every school" to functions only the service key or a scheduled job can run.
+
+Migration `20270122070000_audit_no_school_is_not_the_system.sql`; tests in
+`supabase/tests/database/audit_no_school_is_not_the_system.test.sql`.

@@ -18,6 +18,10 @@
 --
 -- Deploy this file together with the app change. An event created by the old app after this file
 -- has run (or by the new app before it) is off by five hours and has to be saved again.
+--
+-- Every row's old and new times are kept in app.calendar_time_fix_backup before it is moved, and
+-- a row already in that table is never moved again. To see what will move before deploying, and
+-- to put the old times back, see docs/attendance.md ("Times on the school calendar").
 
 set lock_timeout = '5s';
 
@@ -25,14 +29,50 @@ set lock_timeout = '5s';
 -- 1. Existing rows: the typed wall-clock time, kept, and read as Pakistan time from now on
 -- ---------------------------------------------------------------------------------------------
 
-update public.campus_event
-   set starts_at = (starts_at at time zone 'UTC') at time zone 'Asia/Karachi',
-       ends_at   = (ends_at   at time zone 'UTC') at time zone 'Asia/Karachi';
+-- The old and new times of every row this file moves. Only the database owner reads it; nobody
+-- signed in to the app can. It can be dropped once the school has checked its calendar.
+create table if not exists app.calendar_time_fix_backup (
+  table_name    text not null check (table_name in ('campus_event', 'campus_event_override')),
+  row_id        uuid not null,
+  old_starts_at timestamptz,
+  old_ends_at   timestamptz,
+  new_starts_at timestamptz,
+  new_ends_at   timestamptz,
+  moved_at      timestamptz not null default clock_timestamp(),
+  primary key (table_name, row_id)
+);
+revoke all on app.calendar_time_fix_backup from public, anon, authenticated;
 
-update public.campus_event_override
-   set starts_at = (starts_at at time zone 'UTC') at time zone 'Asia/Karachi',
-       ends_at   = (ends_at   at time zone 'UTC') at time zone 'Asia/Karachi'
- where starts_at is not null or ends_at is not null;
+with saved as (
+  insert into app.calendar_time_fix_backup (table_name, row_id, old_starts_at, old_ends_at, new_starts_at, new_ends_at)
+  select 'campus_event', e.id, e.starts_at, e.ends_at,
+         (e.starts_at at time zone 'UTC') at time zone 'Asia/Karachi',
+         (e.ends_at   at time zone 'UTC') at time zone 'Asia/Karachi'
+    from public.campus_event e
+  on conflict (table_name, row_id) do nothing
+  returning row_id, new_starts_at, new_ends_at
+)
+update public.campus_event e
+   set starts_at = saved.new_starts_at,
+       ends_at   = saved.new_ends_at
+  from saved
+ where e.id = saved.row_id;
+
+with saved as (
+  insert into app.calendar_time_fix_backup (table_name, row_id, old_starts_at, old_ends_at, new_starts_at, new_ends_at)
+  select 'campus_event_override', o.id, o.starts_at, o.ends_at,
+         (o.starts_at at time zone 'UTC') at time zone 'Asia/Karachi',
+         (o.ends_at   at time zone 'UTC') at time zone 'Asia/Karachi'
+    from public.campus_event_override o
+   where o.starts_at is not null or o.ends_at is not null
+  on conflict (table_name, row_id) do nothing
+  returning row_id, new_starts_at, new_ends_at
+)
+update public.campus_event_override o
+   set starts_at = saved.new_starts_at,
+       ends_at   = saved.new_ends_at
+  from saved
+ where o.id = saved.row_id;
 
 -- ---------------------------------------------------------------------------------------------
 -- 2. The days of a calendar holiday are Pakistan days

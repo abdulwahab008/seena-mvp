@@ -147,8 +147,8 @@ reset role;
 insert into public.late_fee_rule (tenant_id, campus_id, session_id, grace_days, basis, amount_paisa, effective_from)
 values (:'tenant_id', :'campus1_id', :'session_id', 0, 'flat', 10000, '2000-01-01') returning id as rule1 \gset
 update public.fee_challan set due_date = current_date - 6 where id = :'b1';
-select ok(exists (select 1 from app.scheduled_job where jobname = 'fees_apply_late_fee' and enabled and effect = 'charge'),
-  'FIN-08: the nightly late-fee job is on the schedule');
+select ok(exists (select 1 from app.scheduled_job where jobname = 'fees_apply_late_fee' and not enabled and effect = 'charge'),
+  'FIN-08: the nightly late-fee job is on the schedule, switched off until the school switches it on');
 select ok(not has_function_privilege('authenticated', 'app.fn_challan_due_now_raw(uuid, date)', 'execute')
           and not has_function_privilege('authenticated', 'app.fn_post_late_fee(uuid, date, uuid)', 'execute')
           and not has_function_privilege('anon', 'app.fn_portal_challan_dues(uuid)', 'execute'),
