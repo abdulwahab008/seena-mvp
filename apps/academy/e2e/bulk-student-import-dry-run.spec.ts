@@ -9,12 +9,12 @@ const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 const HEADER = 'gr_number,name_en,name_ur,father_name_en,father_name_ur,dob,gender,class,b_form_no,religion,nationality,blood_group,father_phone';
 
 // Row 2 is clean; row 3 has no B-Form (warning, still importable); row 4
-// names a class that is not configured; rows 5 and 6 share a GR number.
+// gives no class; rows 5 and 6 share a GR number.
 const REGISTER_CSV = [
   HEADER,
   ',Ayesha Khan,,Imran Khan,,2016-04-12,female,1,42101-0000001-1,,PK,,0300 1234567',
   ',Bilal Ahmed,,Imran Khan,,2016-05-12,male,2,,,PK,,0300 1234567',
-  ',Sana Malik,,Imran Khan,,2016-06-12,female,Playgroup,42101-0000002-1,,PK,,0300 1234567',
+  ',Sana Malik,,Imran Khan,,2016-06-12,female,,42101-0000002-1,,PK,,0300 1234567',
   'PAPER-7,Hassan Ali,,Imran Khan,,2016-07-12,male,3,42101-0000003-1,,PK,,0300 1234567',
   'PAPER-7,Zoya Ali,,Imran Khan,,2016-08-12,female,4,42101-0000004-1,,PK,,0300 1234567',
   '',
@@ -105,7 +105,7 @@ test('a principal validates a register as a dry run and sees every blocked row w
 
   // AC: every blocked row is reported with its row number, its column and
   // a message.
-  await expect(page.getByTestId('import-issue-4-class')).toContainText("Unknown class 'Playgroup' - expected one of NUR, KG, 1..12");
+  await expect(page.getByTestId('import-issue-4-class')).toContainText('Class is required - expected one of NUR, KG, 1..12');
 
   // AC: BOTH occurrences of the duplicated GR number are blocked.
   await expect(page.getByTestId('import-issue-5-gr_number')).toContainText('appears more than once in this file (rows 5, 6)');

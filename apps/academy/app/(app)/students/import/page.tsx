@@ -110,10 +110,14 @@ export default async function StudentImportPage({ searchParams }: { searchParams
       const level = new Map((levels ?? []).map((l) => [l.id, l]));
       const count = new Map<string, { label: string; students: number; ordinal: number }>();
       for (const { normalised } of planned ?? []) {
-        const n = normalised as { class_level_id?: string; new_section?: string };
+        const n = normalised as { class_level_id?: string | null; new_class?: string | null; new_section?: string };
         const cl = level.get(n.class_level_id ?? '');
-        const k = `${n.class_level_id}|${n.new_section}`;
-        const entry = count.get(k) ?? { label: `${cl?.name_en ?? 'Class'} ${n.new_section}`, students: 0, ordinal: cl?.ordinal ?? 0 };
+        const k = `${n.class_level_id ?? n.new_class?.toLowerCase()}|${n.new_section}`;
+        const entry = count.get(k) ?? {
+          label: cl ? `${cl.name_en} ${n.new_section}` : `${n.new_class} ${n.new_section} (new class)`,
+          students: 0,
+          ordinal: cl?.ordinal ?? Number.MAX_SAFE_INTEGER,
+        };
         entry.students += 1;
         count.set(k, entry);
       }
@@ -154,9 +158,9 @@ export default async function StudentImportPage({ searchParams }: { searchParams
 
           {newSections.length > 0 && (
             <div className="rounded-lg border border-warning/30 bg-warning-muted p-4 text-sm text-foreground" data-testid="import-new-sections">
-              <p className="font-medium">These sections do not exist yet and are made when you import:</p>
+              <p className="font-medium">These classes and sections do not exist yet and are made when you import:</p>
               <p className="mt-1">{newSections.map((n) => `${n.label} (${n.students} student${n.students === 1 ? '' : 's'})`).join(', ')}</p>
-              <p className="mt-1 text-xs">Each starts with 40 seats, or more if more students go into it. Change the seats later under Classes &amp; Sections.</p>
+              <p className="mt-1 text-xs">Each starts with 40 seats, or more if more students go into it. A new class goes at the end of the class list. Change seats and order later under Classes &amp; Sections.</p>
             </div>
           )}
 
