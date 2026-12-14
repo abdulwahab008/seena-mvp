@@ -86,7 +86,7 @@ export default async function ClassListPage({ searchParams }: { searchParams: Pr
                 <TableCell className="font-medium">{s.name_en}</TableCell>
                 <TableCell>{s.father_name_en ?? ''}</TableCell>
                 <TableCell className="capitalize">{s.gender}</TableCell>
-                <TableCell>{formatDatePk(s.dob)}</TableCell>
+                <TableCell>{s.dob ? formatDatePk(s.dob) : ''}</TableCell>
               </TableRow>
             ))}
           </TableBody>

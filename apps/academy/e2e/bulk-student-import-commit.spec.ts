@@ -24,7 +24,8 @@ const REGISTER_CSV = [
 const SECOND_CSV = [
   HEADER,
   ',Zoya Ali,,Imran Khan,,2016-08-12,female,1,42101-0000005-1,,PK,,,',
-  ',Umar Farooq,,Imran Khan,,2016-09-12,male,1,42101-0000006-1,,PK,,,',
+  // No date of birth: a school's old records often have none, and the student still imports.
+  ',Umar Farooq,,Imran Khan,,,male,1,42101-0000006-1,,PK,,,',
   '',
 ].join('\n');
 
@@ -224,6 +225,8 @@ test('an owner commits a validated register atomically, keeps the school GR numb
     .select('id', { count: 'exact', head: true })
     .eq('tenant_id', tenantId);
   expect(afterSecond).toBe(5);
+  const { data: umar } = await admin.from('student').select('dob').eq('tenant_id', tenantId).eq('name_en', 'Umar Farooq').single();
+  expect(umar!.dob).toBeNull();
 
   await page.getByTestId('import-undo').click();
   await expect(page.getByTestId('import-undone')).toBeVisible();
