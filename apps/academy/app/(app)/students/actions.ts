@@ -525,13 +525,13 @@ export async function updateStudentDetails(studentId: string, _prev: UpdateStude
   const nameEn = field('nameEn', current.name_en).trim();
   const dob = field('dob', current.dob);
   if (!nameEn) return onField('nameEn', "Enter the student's name.");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dob)) return onField('dob', 'Enter a date of birth.');
+  if (dob !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(dob)) return onField('dob', 'Enter a date of birth, or leave it blank.');
   if (gender !== 'male' && gender !== 'female' && gender !== 'other') return onField('gender', 'Choose a gender.');
 
   const { error } = await supabase.rpc('update_student_details', {
     p_student_id: studentId,
     p_name_en: nameEn,
-    p_dob: dob,
+    p_dob: dob || null,
     p_gender: gender,
     p_name_ur: field('nameUr', current.name_ur) || undefined,
     p_father_name_en: field('fatherNameEn', current.father_name_en) || undefined,

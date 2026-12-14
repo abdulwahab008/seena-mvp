@@ -100,7 +100,7 @@ describe('validateImportHeader', () => {
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.missing).toContain('name_en');
-    expect(result.missing).toContain('dob');
+    expect(result.missing).toContain('gender');
     expect(result.unexpected).toEqual(['student_name', 'date_of_birth', 'sex']);
     expect(result.message).toContain('do not match the student import template');
     expect(result.message).toContain('Download the template');
@@ -229,10 +229,10 @@ describe('validateStudentImportRows', () => {
     expect(row!.normalised.b_form_no).toBe('42101-1234567-8');
   });
 
-  it("requires a name, the father's name, a date of birth and a gender", () => {
+  it("requires a name, the father's name and a gender; a missing date of birth only warns", () => {
     const [row] = validate(fileOf(goodRow({ name_en: '', father_name_en: '', dob: '', gender: '' })));
     expect(row!.errors.map((e) => `${e.column}:${e.code}`).sort()).toEqual([
-      'dob:REQUIRED',
+      'dob:DOB_MISSING',
       'father_name_en:REQUIRED',
       'gender:REQUIRED',
       'name_en:REQUIRED',
@@ -240,19 +240,20 @@ describe('validateStudentImportRows', () => {
   });
 
   it('accepts a file with only the required columns', () => {
-    const csv = 'name_en,father_name_en,dob,gender,class\nAyesha Khan,Imran Khan,2016-04-12,female,1\n';
+    const csv = 'name_en,father_name_en,gender,class\nAyesha Khan,Imran Khan,female,1\n';
     const matrix = parseCsv(csv);
     const header = validateImportHeader(matrix[0]!);
     expect(header.ok).toBe(true);
     const [row] = validateStudentImportRows(toRawRows(matrix, (header as { columns: string[] }).columns), CLASSES, TODAY);
     expect(row!.severity).toBe('warning');
-    expect(row!.errors.map((e) => e.code).sort()).toEqual(['BFORM_MISSING', 'FATHER_CONTACT_MISSING']);
+    expect(row!.errors.map((e) => e.code).sort()).toEqual(['BFORM_MISSING', 'DOB_MISSING', 'FATHER_CONTACT_MISSING']);
+    expect(row!.normalised.dob).toBeNull();
   });
 
   it('rejects a file missing a required column and lists required and optional columns', () => {
     const result = validateImportHeader(['name_en', 'dob', 'gender', 'class']);
     expect(result).toMatchObject({ ok: false, missing: ['father_name_en'] });
-    if (!result.ok) expect(result.message).toContain('Optional: gr_number, section');
+    if (!result.ok) expect(result.message).toContain('Optional: dob, gr_number, section');
   });
 
   it("places a student in the named section of their class, and marks a section the class doesn't have yet for making", () => {

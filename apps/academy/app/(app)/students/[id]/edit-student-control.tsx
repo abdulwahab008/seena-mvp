@@ -14,7 +14,7 @@ export type EditableStudent = {
   id: string;
   name_en: string;
   name_ur: string | null;
-  dob: string;
+  dob: string | null;
   gender: string;
   father_name_en: string | null;
   b_form_no: string | null;
@@ -64,7 +64,7 @@ export function EditStudentControl({ student, options }: { student: EditableStud
               const original: Record<string, string> = {
                 nameEn: student.name_en,
                 nameUr: student.name_ur ?? '',
-                dob: student.dob,
+                dob: student.dob ?? '',
                 gender: student.gender,
                 fatherNameEn: student.father_name_en ?? '',
                 bFormNo: student.b_form_no ?? '',
@@ -100,7 +100,7 @@ export function EditStudentControl({ student, options }: { student: EditableStud
             </div>
             <div className="space-y-1">
               <Label htmlFor="edit-dob">Date of birth</Label>
-              <DatePicker id="edit-dob" name="dob" defaultValue={student.dob} />
+              <DatePicker id="edit-dob" name="dob" defaultValue={student.dob ?? undefined} />
             </div>
             <div className="space-y-1">
               <Label htmlFor="edit-gender">Gender</Label>

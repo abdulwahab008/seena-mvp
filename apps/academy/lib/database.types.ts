@@ -36733,14 +36733,12 @@ export type Database = {
           bform_digits: string | null
           bform_override_reason: string | null
           blood_group: string | null
-          category_id: string | null
-          previous_school_id: string | null
-          region_id: string | null
           campus_id: string
+          category_id: string | null
           created_at: string
           deleted_at: string | null
           deleted_by: string | null
-          dob: string
+          dob: string | null
           family_group_id: string | null
           father_name_en: string | null
           father_name_ur: string | null
@@ -36755,6 +36753,8 @@ export type Database = {
           nationality: string
           no_readmission_flag: boolean
           photo_path: string | null
+          previous_school_id: string | null
+          region_id: string | null
           religion: string | null
           status: Database['public']['Enums']['student_status']
           tenant_id: string
@@ -36762,31 +36762,31 @@ export type Database = {
         Insert: {
           address?: Json
           b_form_no?: string | null
-          bform_digits?: never
+          bform_digits?: string | null
           bform_override_reason?: string | null
           blood_group?: string | null
-          category_id?: string | null
-          previous_school_id?: string | null
-          region_id?: string | null
           campus_id: string
+          category_id?: string | null
           created_at?: string
           deleted_at?: string | null
           deleted_by?: string | null
-          dob: string
+          dob?: string | null
           family_group_id?: string | null
           father_name_en?: string | null
           father_name_ur?: string | null
           gender: Database['public']['Enums']['gender']
-          gr_digits?: never
+          gr_digits?: string | null
           gr_number: string
           house_id?: string | null
           id?: string
           name_en: string
           name_ur?: string | null
-          name_ur_roman?: never
+          name_ur_roman?: string | null
           nationality?: string
           no_readmission_flag?: boolean
           photo_path?: string | null
+          previous_school_id?: string | null
+          region_id?: string | null
           religion?: string | null
           status?: Database['public']['Enums']['student_status']
           tenant_id: string
@@ -36794,57 +36794,36 @@ export type Database = {
         Update: {
           address?: Json
           b_form_no?: string | null
-          bform_digits?: never
+          bform_digits?: string | null
           bform_override_reason?: string | null
           blood_group?: string | null
-          category_id?: string | null
-          previous_school_id?: string | null
-          region_id?: string | null
           campus_id?: string
+          category_id?: string | null
           created_at?: string
           deleted_at?: string | null
           deleted_by?: string | null
-          dob?: string
+          dob?: string | null
           family_group_id?: string | null
           father_name_en?: string | null
           father_name_ur?: string | null
           gender?: Database['public']['Enums']['gender']
-          gr_digits?: never
+          gr_digits?: string | null
           gr_number?: string
           house_id?: string | null
           id?: string
           name_en?: string
           name_ur?: string | null
-          name_ur_roman?: never
+          name_ur_roman?: string | null
           nationality?: string
           no_readmission_flag?: boolean
           photo_path?: string | null
+          previous_school_id?: string | null
+          region_id?: string | null
           religion?: string | null
           status?: Database['public']['Enums']['student_status']
           tenant_id?: string
         }
         Relationships: [
-          {
-            foreignKeyName: 'student_category_id_fkey'
-            columns: ['category_id']
-            isOneToOne: false
-            referencedRelation: 'student_lookup'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'student_previous_school_id_fkey'
-            columns: ['previous_school_id']
-            isOneToOne: false
-            referencedRelation: 'student_lookup'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'student_region_id_fkey'
-            columns: ['region_id']
-            isOneToOne: false
-            referencedRelation: 'student_lookup'
-            referencedColumns: ['id']
-          },
           {
             foreignKeyName: 'student_campus_id_fkey'
             columns: ['campus_id']
@@ -36858,6 +36837,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: 'v_principal_today'
             referencedColumns: ['campus_id']
+          },
+          {
+            foreignKeyName: 'student_category_id_fkey'
+            columns: ['category_id']
+            isOneToOne: false
+            referencedRelation: 'student_lookup'
+            referencedColumns: ['id']
           },
           {
             foreignKeyName: 'student_deleted_by_fkey'
@@ -36878,6 +36864,20 @@ export type Database = {
             columns: ['house_id']
             isOneToOne: false
             referencedRelation: 'house'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'student_previous_school_id_fkey'
+            columns: ['previous_school_id']
+            isOneToOne: false
+            referencedRelation: 'student_lookup'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'student_region_id_fkey'
+            columns: ['region_id']
+            isOneToOne: false
+            referencedRelation: 'student_lookup'
             referencedColumns: ['id']
           },
           {
@@ -57802,7 +57802,7 @@ export type Database = {
       update_student_details: {
         Args: {
           p_b_form_no?: string
-          p_dob: string
+          p_dob: string | null
           p_father_name_en?: string
           p_father_name_ur?: string
           p_gender: Database['public']['Enums']['gender']

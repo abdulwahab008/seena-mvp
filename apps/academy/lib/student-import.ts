@@ -18,8 +18,9 @@
 import { toIsoDate } from './staff-import';
 
 // Required columns must be in the file and filled on every row; optional ones may be left out entirely.
-export const REQUIRED_IMPORT_COLUMNS = ['name_en', 'father_name_en', 'dob', 'gender', 'class'] as const;
+export const REQUIRED_IMPORT_COLUMNS = ['name_en', 'father_name_en', 'gender', 'class'] as const;
 export const OPTIONAL_IMPORT_COLUMNS = [
+  'dob',
   'gr_number',
   'section',
   'father_cnic',
@@ -311,7 +312,12 @@ export function validateStudentImportRows(
     const dobRaw = get('dob');
     let dob: string | null = null;
     if (dobRaw === '') {
-      errors.push({ column: 'dob', code: 'REQUIRED', severity: 'error', message: 'Date of birth is required.' });
+      errors.push({
+        column: 'dob',
+        code: 'DOB_MISSING',
+        severity: 'warning',
+        message: 'No date of birth - the student imports, but add it before issuing certificates or board forms.',
+      });
     } else {
       const iso = toIsoDate(dobRaw);
       const parsed = iso ? parseIsoDate(iso) : null;
