@@ -66,6 +66,8 @@ export type NormalisedStudentRow = {
   section_id: string | null;
   /** A section the file names that does not exist yet; commit_import_batch() makes it first. */
   new_section: string | null;
+  /** A class the file names that the school does not have yet; commit_import_batch() makes it first. */
+  new_class: string | null;
   father_cnic: string | null;
   father_phone: string | null;
   b_form_no: string | null;
@@ -362,6 +364,7 @@ export function validateStudentImportRows(
     // row, and the message names what the file said and what is allowed.
     const classRaw = get('class');
     let classLevelId: string | null = null;
+    let newClass: string | null = null;
     if (classRaw === '') {
       errors.push({
         column: 'class',
@@ -372,11 +375,12 @@ export function validateStudentImportRows(
     } else {
       const match = classByKey.get(key(classRaw)) ?? classByKey.get(classKey(classRaw));
       if (!match) {
+        newClass = classRaw.replace(/\s+/g, ' ');
         errors.push({
           column: 'class',
-          code: 'UNKNOWN_CLASS',
-          severity: 'error',
-          message: `Unknown class '${classRaw}' - expected one of ${classChoices}`,
+          code: 'CLASS_WILL_BE_CREATED',
+          severity: 'warning',
+          message: `Class '${newClass}' does not exist yet; it is made when you import.`,
         });
       } else classLevelId = match.id;
     }
@@ -384,8 +388,8 @@ export function validateStudentImportRows(
     const sectionRaw = get('section');
     let sectionId: string | null = null;
     let newSection: string | null = null;
-    if (classLevelId && sections) {
-      const ofClass = sections.filter((s) => s.class_level_id === classLevelId);
+    if (newClass || (classLevelId && sections)) {
+      const ofClass = classLevelId && sections ? sections.filter((s) => s.class_level_id === classLevelId) : [];
       const wanted = sectionRaw === '' ? (ofClass.length ? null : 'A') : sectionName(sectionRaw);
       const match = wanted === null ? undefined : ofClass.find((s) => key(s.name) === key(wanted));
       if (match) sectionId = match.id;
@@ -460,6 +464,7 @@ export function validateStudentImportRows(
       class_level_id: classLevelId,
       section_id: sectionId,
       new_section: newSection,
+      new_class: newClass,
       father_cnic: fatherCnic,
       father_phone: fatherPhone,
       b_form_no: bForm,

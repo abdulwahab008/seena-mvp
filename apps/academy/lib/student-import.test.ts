@@ -153,17 +153,25 @@ describe('formatClassChoices', () => {
 });
 
 describe('validateStudentImportRows', () => {
-  // AC: class names that do not match configured classes block every
-  // affected row, with the offending value and the allowed set.
-  it('blocks a row whose class is not configured, naming the value and the choices', () => {
-    const [row] = validate(fileOf(goodRow({ class: 'Playgroup' })));
-    expect(row!.severity).toBe('error');
-    expect(row!.errors).toContainEqual({
+  it('marks a class the school does not have for making, with its named section or Section A', () => {
+    const rows = validate(fileOf(goodRow({ class: ' Seena  Starter ' }), goodRow({ class: 'Hifz', section: 'b' })));
+    expect(rows.map((r) => r.severity)).toEqual(['warning', 'warning']);
+    expect(rows[0]!.errors).toContainEqual({
       column: 'class',
-      code: 'UNKNOWN_CLASS',
-      severity: 'error',
-      message: "Unknown class 'Playgroup' - expected one of NUR, KG, 1..12",
+      code: 'CLASS_WILL_BE_CREATED',
+      severity: 'warning',
+      message: "Class 'Seena Starter' does not exist yet; it is made when you import.",
     });
+    expect(rows.map((r) => [r.normalised.class_level_id, r.normalised.new_class, r.normalised.new_section])).toEqual([
+      [null, 'Seena Starter', 'A'],
+      [null, 'Hifz', 'B'],
+    ]);
+  });
+
+  it('still blocks a row with no class', () => {
+    const [row] = validate(fileOf(goodRow({ class: '' })));
+    expect(row!.severity).toBe('error');
+    expect(row!.errors.map((e) => e.code)).toContain('UNKNOWN_CLASS');
   });
 
   it('accepts a class given by code or by name, case- and space-insensitively', () => {
@@ -350,7 +358,7 @@ describe('validateStudentImportRows', () => {
   it('counts a large file the way the batch summary does', () => {
     const lines: string[] = [];
     for (let i = 0; i < 4882; i++) lines.push(goodRow({ gr_number: `OK-${i}` }));
-    for (let i = 0; i < 118; i++) lines.push(goodRow({ gr_number: `BAD-${i}`, class: 'Playgroup' }));
+    for (let i = 0; i < 118; i++) lines.push(goodRow({ gr_number: `BAD-${i}`, gender: 'unknown' }));
     const rows = validate(fileOf(...lines));
 
     expect(rows).toHaveLength(5000);

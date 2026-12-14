@@ -10,20 +10,21 @@ const HEADER = 'gr_number,name_en,name_ur,father_name_en,father_name_ur,dob,gend
 
 // Three importable rows — one of them carrying the school's own historical
 // GR number 8450 and a chosen section, one naming a section the school does
-// not have yet — and one blocked by an unknown class.
+// not have yet — and one blocked for giving no class.
 // Ayesha and Bilal share a father's CNIC, written two ways.
 const REGISTER_CSV = [
   HEADER,
   ',Ayesha Khan,,Imran Khan,,2016-04-12,female,1,42101-0000001-1,,PK,,,35202-1111111-1',
   ',Bilal Ahmed,,Imran Khan,,2016-05-12,male,1,42101-0000002-1,,PK,,section c,3520211111111',
   '8450,Hassan Ali,,Imran Khan,,2016-07-12,male,1,42101-0000003-1,,PK,,B,35202-2222222-2',
-  ',Sana Malik,,Imran Khan,,2016-06-12,female,Playgroup,42101-0000004-1,,PK,,,',
+  ',Sana Malik,,Imran Khan,,2016-06-12,female,,42101-0000004-1,,PK,,,',
   '',
 ].join('\n');
 
 const SECOND_CSV = [
   HEADER,
-  ',Zoya Ali,,Imran Khan,,2016-08-12,female,1,42101-0000005-1,,PK,,,',
+  // Hifz is not a class at this school yet: the import makes it.
+  ',Zoya Ali,,Imran Khan,,2016-08-12,female,Hifz,42101-0000005-1,,PK,,,',
   // No date of birth: a school's old records often have none, and the student still imports.
   ',Umar Farooq,,Imran Khan,,,male,1,42101-0000006-1,,PK,,,',
   '',
@@ -216,6 +217,7 @@ test('an owner commits a validated register atomically, keeps the school GR numb
   });
   await page.getByTestId('import-submit').click();
   await expect(page.getByTestId('import-report-ready')).toHaveText('2');
+  await expect(page.getByTestId('import-new-sections')).toContainText('Hifz A (new class) (1 student)');
 
   await page.getByTestId('import-commit').click();
   await expect(page.getByTestId('import-committed-rows')).toHaveText('2');
@@ -225,6 +227,8 @@ test('an owner commits a validated register atomically, keeps the school GR numb
     .select('id', { count: 'exact', head: true })
     .eq('tenant_id', tenantId);
   expect(afterSecond).toBe(5);
+  const { data: hifz } = await admin.from('class_level').select('id').eq('tenant_id', tenantId).eq('name_en', 'Hifz');
+  expect(hifz).toHaveLength(1);
   const { data: umar } = await admin.from('student').select('dob').eq('tenant_id', tenantId).eq('name_en', 'Umar Farooq').single();
   expect(umar!.dob).toBeNull();
 
