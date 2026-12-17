@@ -1,6 +1,7 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { certificateDownloadPath } from '@/lib/certificates/issue';
 import { IssueTransferCertificate, type CandidateRow, type IssuedRow, type TemplateOption } from './issue-transfer-certificate';
+import { UnsignedNote } from './unsigned-note';
 import { frameRole } from '@/lib/frame';
 import { allRows } from '@/lib/supabase/all-rows';
 import { readPage } from '@/lib/supabase/read-page';
@@ -104,6 +105,7 @@ export default async function IssueCertificatePage({ searchParams }: { searchPar
         </p>
       </div>
 
+      {canIssue && <UnsignedNote />}
       {!canIssue ? (
         <p className="text-sm text-muted-foreground" data-testid="cert-issue-forbidden">
           Only an Owner, Super Admin, Principal or Admissions Officer can issue certificates.

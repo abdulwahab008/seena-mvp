@@ -29,4 +29,7 @@ test('the family list groups siblings and finds a family by CNIC', async ({ page
   await expect(rows).toHaveCount(1);
   await page.goto('/students/families?q=nobody');
   await expect(rows).toHaveCount(0);
+  // Emptying the search box is enough; nobody has to find Clear.
+  await page.getByLabel('Search families').fill('');
+  await expect(rows).toHaveCount(1);
 });

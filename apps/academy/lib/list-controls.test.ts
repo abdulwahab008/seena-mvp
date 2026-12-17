@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ariaSort, filterUrl, listHref, nextSort, pageWindow, parseSort, shouldApplyOnChange, sortParam, sortRows } from './list-controls';
+import { ariaSort, filterUrl, listHref, nextSort, pageWindow, parseSort, shouldApplyOnChange, shouldApplyOnClear, sortParam, sortRows } from './list-controls';
 
 const field = (over: Partial<Parameters<typeof shouldApplyOnChange>[0]>) => ({ tag: 'input', type: 'text', value: '', dateField: false, optedOut: false, ...over });
 
@@ -16,6 +16,13 @@ describe('filters that apply on change (audit UX-07)', () => {
     expect(shouldApplyOnChange(field({ type: 'search', value: 'Ahm' }))).toBe(false);
     expect(shouldApplyOnChange(field({ type: null, value: 'Ahm' }))).toBe(false);
     expect(shouldApplyOnChange(field({ tag: 'textarea', type: null }))).toBe(false);
+  });
+
+  it('brings the list back when a search box is emptied, only if it was filtering', () => {
+    expect(shouldApplyOnClear(field({ type: 'text', value: '' }), 'Khan')).toBe(true);
+    expect(shouldApplyOnClear(field({ type: null, value: '' }), 'Khan')).toBe(true);
+    expect(shouldApplyOnClear(field({ type: 'text', value: '' }), null)).toBe(false);
+    expect(shouldApplyOnClear(field({ type: 'text', value: 'Kha' }), 'Khan')).toBe(false);
   });
 
   it('applies the app date field only when the date is whole or cleared', () => {

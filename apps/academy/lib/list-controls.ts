@@ -44,6 +44,11 @@ export function shouldApplyOnChange(field: ChangedField): boolean {
  * form's fields as the query. The same address the browser builds when the button is pressed,
  * including fields left empty, so a page sees no difference between the two.
  */
+/** A search box that has just been emptied: the list it was filtering comes back without a press on Clear. */
+export function shouldApplyOnClear(field: ChangedField, applied: string | null): boolean {
+  return field.tag === 'input' && ['text', 'search'].includes((field.type ?? 'text').toLowerCase()) && !field.optedOut && !field.dateField && field.value === '' && !!applied;
+}
+
 export function filterUrl(action: string | null, currentHref: string, entries: readonly (readonly [string, string])[]): string {
   const url = new URL(action || currentHref, currentHref);
   const params = new URLSearchParams();

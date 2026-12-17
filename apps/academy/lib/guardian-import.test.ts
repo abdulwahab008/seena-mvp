@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { toGuardianImportRows } from './guardian-import';
+import { GUARDIAN_IMPORT_TEMPLATE, toGuardianImportRows } from './guardian-import';
+import { parseCsv } from './student-import';
 
 describe('toGuardianImportRows', () => {
+  it('accepts the template it publishes', () => {
+    expect(toGuardianImportRows(parseCsv(GUARDIAN_IMPORT_TEMPLATE))).toMatchObject({ ok: true, rows: [{ gr_number: '1001', father_phone: '0300 1234567' }] });
+  });
+
   it('maps columns in any order and numbers rows from the file line', () => {
     const r = toGuardianImportRows([
       ['father_phone', 'GR_Number', 'father_cnic'],

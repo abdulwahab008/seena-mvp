@@ -87,7 +87,11 @@ export async function GET(req: NextRequest) {
     const classOf = (c: IdCard) => c.lines.find((l) => l.label === 'Class')?.value ?? '';
     cards.sort((a, b) => classOf(a).localeCompare(classOf(b), undefined, { numeric: true }) || a.name.localeCompare(b.name));
   }
-  if (cards.length === 0) return NextResponse.json({ error: 'Nobody matches these filters.' }, { status: 404 });
+  // Opened as a page of its own, so it is read by the person printing rather than by code.
+  if (cards.length === 0) {
+    const reason = q.data.kind === 'student' ? 'No students to print. ID cards are printed for students who are in a class: check the class and gender you chose, or open the student and enrol them into a section.' : 'No staff to print. ID cards are printed for active staff of this campus.';
+    return new NextResponse(reason, { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  }
 
   // photo holds the storage path until here; swap in the image itself.
   // ponytail: batches of 20 downloads; a signed-URL renderer with network access would skip this.

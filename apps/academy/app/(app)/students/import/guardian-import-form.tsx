@@ -32,7 +32,8 @@ export function GuardianImportForm() {
         <h2 className="text-lg font-medium">Link fathers to existing students</h2>
         <p className="text-sm text-muted-foreground">
           One row per student, matched by GR number. Siblings with the same father&apos;s CNIC share one guardian record, which is
-          what sibling discounts, the parent portal and fee messages use.
+          what sibling discounts, the parent portal and fee messages use. Each row needs the GR number and the father&apos;s CNIC or
+          phone.
         </p>
       </div>
       <div className="flex flex-wrap items-end gap-3">
