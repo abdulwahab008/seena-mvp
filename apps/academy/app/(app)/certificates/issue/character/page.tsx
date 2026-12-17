@@ -5,6 +5,7 @@ import { Pager } from '@/components/ui/list-controls';
 import { listHref, type PageWindow } from '@/lib/list-controls';
 import { certificateDownloadPath } from '@/lib/certificates/issue';
 import { IssueCharacterCertificate, type IssuedRow, type StudentRow, type TemplateOption } from './issue-character-certificate';
+import { UnsignedNote } from '../unsigned-note';
 import { frameRole } from '@/lib/frame';
 
 export const metadata = { title: 'Issue a Character Certificate' };
@@ -82,6 +83,7 @@ export default async function IssueCharacterCertificatePage({ searchParams }: { 
         </p>
       </div>
 
+      {canIssue && <UnsignedNote />}
       {!canIssue ? (
         <p className="text-sm text-muted-foreground" data-testid="cc-issue-forbidden">
           Only an Owner, Super Admin, Principal or Admissions Officer can issue certificates.

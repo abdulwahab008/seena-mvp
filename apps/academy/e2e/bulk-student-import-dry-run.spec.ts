@@ -78,11 +78,20 @@ test('a principal validates a register as a dry run and sees every blocked row w
   await expect(page.getByTestId('import-error')).toContainText('missing');
   await expect(page.getByTestId('import-report')).toHaveCount(0);
 
+  // An Excel workbook is named as one, with what to do about it.
+  await page.getByTestId('import-file-input').setInputFiles({
+    name: 'students.xlsx',
+    mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    buffer: Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00]),
+  });
+  await page.getByTestId('import-submit').click();
+  await expect(page.getByTestId('import-error')).toContainText('This is an Excel file');
+
   const templateLink = page.getByTestId('import-template-link');
   await expect(templateLink).toBeVisible();
   const templateResponse = await page.request.get((await templateLink.getAttribute('href'))!);
   expect(templateResponse.ok()).toBe(true);
-  expect(await templateResponse.text()).toContain('name_en,father_name_en');
+  expect(await templateResponse.text()).toContain('name_en (required),father_name_en (required)');
 
   // Nothing was staged: a rejected header never reaches the database.
   const { count: batchesAfterReject } = await admin

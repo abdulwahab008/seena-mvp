@@ -161,6 +161,7 @@ test('an Admissions Officer issues a Transfer Certificate, and a second one is r
   await pageReady(page);
   await expect(page.getByRole('heading', { name: 'Issue a Transfer Certificate' })).toBeVisible();
   await expect(page.getByTestId('cert-issue-register-empty')).toBeVisible();
+  await expect(page.getByTestId('certificate-unsigned-note')).toBeVisible();
 
   // ── AC1: issue the certificate ────────────────────────────────────────
   await page.getByTestId('cert-issue-student-trigger').click();
@@ -263,6 +264,10 @@ test('an Admissions Officer issues a Transfer Certificate, and a second one is r
     .select('id', { count: 'exact', head: true })
     .eq('student_id', aliId);
   expect(count).toBe(1);
+
+  // The certificate is on the student's own page too.
+  await page.goto(`/students/${aliId}`);
+  await expect(page.getByTestId('student-certificates')).toContainText(expectedSerial);
 });
 
 // A student who was withdrawn first (Students, Withdraw) asks for the certificate afterwards. Their

@@ -29,6 +29,15 @@ test('an owner prints student ID cards for the campus as a PDF', async ({ page, 
   expect([200, 404]).toContain((await page.request.get(portraitUrl.toString())).status());
 });
 
+test('printing cards for nobody says why in plain words', async ({ page }) => {
+  const seed = await seedFeesTenant(1, 'idcards-none');
+  await signInAs(page, seed.email);
+  await seed.db.from('enrolment').update({ status: 'transferred', left_on: '2026-12-01' }).eq('tenant_id', seed.tenant);
+  const response = await page.request.get(`/api/id-cards?kind=student&campusId=${seed.campusId}&validUntil=2027-03-31`);
+  expect(response.status()).toBe(404);
+  expect(await response.text()).toContain('No students to print');
+});
+
 test('a teacher cannot print ID cards', async ({ page }) => {
   const seed = await seedFeesTenant(1, 'idcards-deny');
   await signInAs(page, seed.email);

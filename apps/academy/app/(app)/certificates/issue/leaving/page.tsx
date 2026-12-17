@@ -1,6 +1,7 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { certificateDownloadPath } from '@/lib/certificates/issue';
 import { IssueLeavingCertificate, type LeaverOption, type LeavingIssued, type LeavingTemplate } from './leaving-form';
+import { UnsignedNote } from '../unsigned-note';
 import { frameRole } from '@/lib/frame';
 import { allRows } from '@/lib/supabase/all-rows';
 import { readPage } from '@/lib/supabase/read-page';
@@ -83,6 +84,7 @@ export default async function IssueLeavingCertificatePage({ searchParams }: { se
           For a student who completed Grade 10 or 12, on its own serial series (SLC). It prints the board, roll number, group and class from the exam registration; until the board result is imported it states “Result Awaited” rather than leaving a blank. Students leaving any other class need a Transfer Certificate.
         </p>
       </div>
+      {canIssue && <UnsignedNote />}
       {!canIssue ? (
         <p className="text-sm text-muted-foreground" data-testid="slc-forbidden">
           Only an Owner, Super Admin, Principal, Admissions Officer or Exam Controller can issue certificates.

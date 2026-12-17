@@ -107,6 +107,7 @@ export function ImportForm({ campuses, sessions }: { campuses: CampusChoice[]; s
           <span className="font-medium">Optional:</span> <span className="font-mono text-xs">{OPTIONAL_IMPORT_COLUMNS.join(', ')}</span>. A blank
           section places the student in the least-filled section of the class. The father&apos;s CNIC links siblings for
           the sibling discount; the phone is used for fee and absence messages.
+          Write dates day first (25/04/2016) or as 2016-04-25.
         </p>
       </div>
 

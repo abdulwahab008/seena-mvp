@@ -287,6 +287,9 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
     : { data: null };
   const username = login ? loginName(student.gr_number, (await schoolSignIn()).code) : null;
   const showLogin = isLeadership && (login !== null || student.status === 'active');
+  const { data: certificates } = canIssueCertificate
+    ? await supabase.from('certificate_issue').select('id, certificate_type, serial_no, issued_at, status').eq('student_id', student.id).in('status', ['issued', 'cancelled']).order('issued_at', { ascending: false })
+    : { data: null };
   const facts: [string, string | null][] = [
     ['GR number', student.gr_number],
     ['Class', classLevel && enrolledSection ? `${classLevel.name_en} · ${enrolledSection.name}` : 'Not enrolled'],
@@ -298,6 +301,7 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
   ];
   const nav = [
     ['enrolment', 'Enrolment'],
+    ...(certificates?.length ? [['certificates', 'Certificates']] : []),
     ...(showLogin ? [['login', 'Login']] : []),
     ['guardians', 'Guardians'],
     ['discipline', 'Discipline'],
@@ -447,6 +451,27 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
         )}
       </Section>
 
+      {!!certificates?.length && (
+        <Section id="certificates" title="Certificates" description="Every certificate issued to this student.">
+          <ul className="divide-y text-sm" data-testid="student-certificates">
+            {certificates.map((c) => (
+              <li key={c.id} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-2">
+                <span>
+                  <span className="capitalize">{c.certificate_type.replace(/_/g, ' ')}</span> certificate · {c.serial_no} · {formatDatePk(c.issued_at)}
+                </span>
+                {c.status === 'issued' ? (
+                  <a href={`/api/certificates/${c.id}/download`} target="_blank" rel="noopener" className="text-primary underline">
+                    Open
+                  </a>
+                ) : (
+                  <span className="text-muted-foreground">Cancelled</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+
       {showLogin && (
         <Section id="login" title="Student login" description="For the student portal: timetable, homework, attendance and results.">
           <StudentLogin studentId={student.id} username={username} active={login?.status === 'active'} enrolled={!!enrolment} />
@@ -490,13 +515,13 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
       )}
 
       {enrolment && showFees && (
-        <Section id="payments" title="Payments">
+        <Section id="payments" title="Payments" description="Money received from this student. Record a payment here.">
           <PaymentView studentId={student.id} enrolmentId={enrolment.id} payments={payments} canRecord={canRecordPayment} canAdjust={canLowerDues} canReverse={canReverseLedger} />
         </Section>
       )}
 
       {enrolment && showFees && (
-        <Section id="ledger" title="Ledger" description="Every charge, payment and adjustment on this student's account.">
+        <Section id="ledger" title="Ledger" description="The full account history: every charge, payment and adjustment, with the balance.">
           <LedgerView
             studentId={student.id}
             enrolmentId={enrolment.id}
