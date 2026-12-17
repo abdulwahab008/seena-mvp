@@ -110,13 +110,11 @@ test('a locked date refuses edits and shows a banner; an owner can force an earl
   await page.getByRole('option', { name: 'Male', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('Lock Test Kid');
   await page.getByLabel('Date of birth').fill('2015-04-12');
+  await page.getByTestId('student-section-trigger').click();
+  await page.getByRole('option', { name: 'Class 1 A', exact: true }).click();
   await page.getByRole('button', { name: 'Admit student' }).click();
   await expect(page.getByText('Lock Test Kid admitted.')).toBeVisible();
   await expect(page).toHaveURL(/\/students\/[0-9a-f-]+$/);
-  await page.getByTestId('enrol-section-trigger').click();
-  await page.getByRole('option', { name: 'Class 1 · A' }).click();
-  await page.getByRole('button', { name: 'Enrol into section' }).click();
-  await expect(page.getByText('Enrolled.')).toBeVisible();
 
   // AC1/AC3: a class teacher hitting a date whose window has long since
   // elapsed sees the locked banner, and no Save control at all.

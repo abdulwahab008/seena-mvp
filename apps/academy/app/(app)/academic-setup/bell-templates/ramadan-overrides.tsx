@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
@@ -19,6 +19,8 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DatePicker } from '@/components/ui/date-picker';
+import { Modal } from '@/components/ui/modal';
+import { CreateBellTemplateForm } from './create-bell-template-form';
 
 export type DateRangeRuleRow = {
   id: string;
@@ -152,12 +154,21 @@ export function RamadanOverrides({
     handleSubmit,
     reset,
     watch,
+    setValue,
     formState: { errors },
   } = useForm<CreateDateRangeBellRuleInput>({
     resolver: zodResolver(createDateRangeBellRuleSchema),
     defaultValues: DEFAULT_VALUES,
   });
   const selectedShift = watch('shift');
+  const [adding, setAdding] = useState(false);
+  const [created, setCreated] = useState<string | null>(null);
+  // The dropdown drops a value it has no option for, so a new timing is chosen once the list has it.
+  useEffect(() => {
+    if (!created || !templates.some((t) => t.id === created)) return;
+    setValue('bellTemplateId', created, { shouldValidate: true });
+    setCreated(null);
+  }, [created, templates, setValue]);
   const shiftTemplates = templates.filter((t) => t.shift === selectedShift);
 
   const onSubmit = handleSubmit((values) => {
@@ -235,6 +246,9 @@ export function RamadanOverrides({
             )}
           />
           {errors.bellTemplateId && <p className="text-xs text-destructive">{errors.bellTemplateId.message}</p>}
+          <button type="button" onClick={() => setAdding(true)} className="text-xs text-primary underline" data-testid="add-override-timing">
+            Set new times
+          </button>
         </div>
         <div className="space-y-1">
           <Label htmlFor="override-date-from">From</Label>
@@ -307,6 +321,20 @@ export function RamadanOverrides({
           {pending ? 'Saving…' : 'Use this timing'}
         </Button>
       </form>
+      <Modal open={adding} onClose={() => setAdding(false)} title="New timing" description="Name it, for example Ramadan, then set when each period starts and ends." size="xl">
+        {adding && (
+          <CreateBellTemplateForm
+            campusId={campusId}
+            makeDefault={false}
+            shift={selectedShift}
+            onCreated={(id, shift) => {
+              setValue('shift', shift);
+              setCreated(id);
+              setAdding(false);
+            }}
+          />
+        )}
+      </Modal>
 
       {rules.length === 0 ? (
         <p className="text-sm text-muted-foreground" data-testid="no-date-rules">

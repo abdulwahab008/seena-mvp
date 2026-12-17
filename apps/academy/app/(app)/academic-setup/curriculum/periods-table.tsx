@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useTransition } from 'react';
 import { toast } from 'sonner';
+import Link from '@/components/app-link';
 import { addSubjects, saveWeeklyPeriods } from './actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -133,6 +134,7 @@ export function PeriodsTable({
   return (
     <div className="space-y-4 rounded-lg border bg-card p-4" data-testid="periods-table">
       {streamId === null && (
+        <div className="print:hidden">
         <StagesPanel stages={stages} classes={stageClasses} subjects={subjects} startOpen={mappings.length === 0}>
           {staged.length > 0 && (
             <div className="flex flex-wrap items-center gap-3 border-t pt-4">
@@ -146,8 +148,9 @@ export function PeriodsTable({
             </div>
           )}
         </StagesPanel>
+        </div>
       )}
-      <div className="flex flex-wrap items-end gap-2">
+      <div className="flex flex-wrap items-end gap-2 print:hidden">
         <form
           className="flex gap-2"
           onSubmit={(e) => {
@@ -166,12 +169,15 @@ export function PeriodsTable({
             Add subject
           </Button>
         </form>
+        <Button asChild variant="ghost">
+          <Link href="/academic-setup/subjects">Edit or remove subjects</Link>
+        </Button>
       </div>
 
       {subjects.length === 0 ? (
         <p className="text-sm text-muted-foreground">No subjects yet. Open &ldquo;Quick fill&rdquo; above and start from the national scheme, or add a subject here.</p>
       ) : (
-        <div className="overflow-x-auto rounded-md border">
+        <div className="overflow-x-auto rounded-md border print:overflow-visible">
           <table className="w-full border-separate border-spacing-0 text-sm">
             <thead>
               <tr className="text-xs text-muted-foreground">
@@ -253,7 +259,7 @@ export function PeriodsTable({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3 print:hidden">
         <Button type="button" onClick={save} disabled={pending || changed.length === 0} data-testid="save-periods">
           {pending ? 'Saving…' : 'Save'}
         </Button>

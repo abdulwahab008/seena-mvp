@@ -94,6 +94,8 @@ test('an owner maps a sibling rank to a scheme, and the scan proposes a draft aw
   await page.getByRole('option', { name: 'Male', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('Elder Sibling');
   await page.getByLabel('Date of birth').fill('2012-01-01');
+  await page.getByTestId('student-section-trigger').click();
+  await page.getByRole('option', { name: 'Class 1 A', exact: true }).click();
   await page.getByRole('button', { name: 'Admit student' }).click();
   await expect(page).toHaveURL(/\/students\/[0-9a-f-]+$/);
   await page.getByLabel('Name', { exact: true }).fill('Shared Father');
@@ -103,10 +105,6 @@ test('an owner maps a sibling rank to a scheme, and the scan proposes a draft aw
   await page.getByLabel('Receives fee notices').check();
   await page.getByRole('button', { name: 'Link guardian' }).click();
   await expect(page.getByText('Shared Father linked.')).toBeVisible();
-  await page.getByTestId('enrol-section-trigger').click();
-  await page.getByRole('option', { name: 'Class 1 · A' }).click();
-  await page.getByRole('button', { name: 'Enrol into section' }).click();
-  await expect(page.getByText('Enrolled.')).toBeVisible();
 
   await page.goto('/students');
   await pageReady(page);
@@ -114,6 +112,8 @@ test('an owner maps a sibling rank to a scheme, and the scan proposes a draft aw
   await page.getByRole('option', { name: 'Female', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('Younger Sibling');
   await page.getByLabel('Date of birth').fill('2014-01-01');
+  await page.getByTestId('student-section-trigger').click();
+  await page.getByRole('option', { name: 'Class 1 A', exact: true }).click();
   await page.getByRole('button', { name: 'Admit student' }).click();
   await expect(page).toHaveURL(/\/students\/[0-9a-f-]+$/);
   await page.getByLabel('Name', { exact: true }).fill('Shared Father');
@@ -123,10 +123,6 @@ test('an owner maps a sibling rank to a scheme, and the scan proposes a draft aw
   await page.getByLabel('Receives fee notices').check();
   await page.getByRole('button', { name: 'Link guardian' }).click();
   await expect(page.getByText('Shared Father linked.')).toBeVisible();
-  await page.getByTestId('enrol-section-trigger').click();
-  await page.getByRole('option', { name: 'Class 1 · A' }).click();
-  await page.getByRole('button', { name: 'Enrol into section' }).click();
-  await expect(page.getByText('Enrolled.')).toBeVisible();
 
   // Run the scan: one group, one proposal (the younger sibling, rank 2).
   await page.goto('/fees/sibling-discounts');

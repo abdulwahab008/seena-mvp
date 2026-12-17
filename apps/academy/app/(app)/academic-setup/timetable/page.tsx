@@ -225,10 +225,15 @@ export default async function TimetablePage({
       <PageHeader
         title="Build timetable"
         description="Fill every class's week automatically, click any period to change it, then publish."
+        className="print:hidden"
       />
-      {campusId && sessionId && <SetupChecklist campusId={campusId} sessionId={sessionId} />}
+      {campusId && sessionId && (
+        <div className="print:hidden">
+          <SetupChecklist campusId={campusId} sessionId={sessionId} />
+        </div>
+      )}
       {missing.length > 0 && (
-        <p className="rounded-md border border-warning bg-warning-muted p-3 text-sm text-foreground" data-testid="timetable-missing">
+        <p className="rounded-md border border-warning bg-warning-muted p-3 text-sm text-foreground print:hidden" data-testid="timetable-missing">
           Set up{' '}
           {missing.map((m, i) => (
             <span key={m.href}>
@@ -259,6 +264,7 @@ export default async function TimetablePage({
             </Card>
           ) : (
             <>
+            <div className="space-y-6 print:hidden">
             {versionId && (
               <CheckPanel
                 failed={!!checkError}
@@ -271,6 +277,7 @@ export default async function TimetablePage({
               />
             )}
             <ClassTally rows={tally.filter((t) => t.section_id === sectionId)} />
+            </div>
             <TimetableGrid
               toolbar={
                 selectedVersion?.status === 'DRAFT' && sectionId ? (
@@ -299,14 +306,14 @@ export default async function TimetablePage({
             </>
           )}
           {versions && versions.length > 0 && (
-            <details className="rounded-lg border bg-card p-4" data-testid="start-another-timetable">
+            <details className="rounded-lg border bg-card p-4 print:hidden" data-testid="start-another-timetable">
               <summary className="cursor-pointer select-none text-sm font-medium">Start another timetable</summary>
               <div className="pt-4">
                 <CreateVersionForm campusId={campusId} sessionId={sessionId} showShift={hasAfternoon} />
               </div>
             </details>
           )}
-          <details className="rounded-lg border bg-card p-4">
+          <details className="rounded-lg border bg-card p-4 print:hidden">
             <summary className="cursor-pointer select-none text-sm font-medium">Advanced: warn when a teacher has too many periods</summary>
             <div className="space-y-3 pt-4 text-sm">
               <p data-testid="timetable-rules">

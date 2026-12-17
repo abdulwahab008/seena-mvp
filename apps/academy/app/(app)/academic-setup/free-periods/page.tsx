@@ -5,6 +5,7 @@ import { pickActiveCampus } from '@/lib/campus-context';
 import { freeAt } from '@/lib/timetable-free';
 import { dayName, lessonDays } from '@/lib/school-days';
 import { PageHeader } from '@/components/ui/page-header';
+import { PrintButton } from '@/components/print-button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AutoSubmit } from '@/components/ui/auto-submit';
@@ -64,8 +65,11 @@ export default async function FreePeriodsPage({ searchParams }: { searchParams: 
 
   return (
     <>
-      <PageHeader title="Free teachers and rooms" description="Who is not teaching, and which rooms are empty, in a given period of the published timetable." />
-      <form method="get" className="mb-4 flex flex-wrap items-end gap-2 text-sm">
+      <PageHeader title="Free teachers and rooms" description="Who is not teaching, and which rooms are empty, in a given period of the published timetable." actions={<div className="print:hidden"><PrintButton /></div>} />
+      <p className="mb-4 hidden font-medium print:block">
+        {dayName(day)}, period {options.find((o) => o.no === period)!.label}
+      </p>
+      <form method="get" className="mb-4 flex flex-wrap items-end gap-2 text-sm print:hidden">
         <label className="space-y-1">
           <span className="block text-muted-foreground">Day</span>
           <select name="day" defaultValue={day} className="h-9 rounded-md border bg-background px-2">

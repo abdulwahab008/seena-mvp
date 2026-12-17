@@ -2,6 +2,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { PeriodsTable } from './periods-table';
 import type { Stage } from './stages-panel';
 import { PageHeader } from '@/components/ui/page-header';
+import { PrintButton } from '@/components/print-button';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { weekPeriods, weeklyTeachingPeriods } from '@/lib/weekly-periods';
 import Link from '@/components/app-link';
@@ -118,7 +119,7 @@ export default async function CurriculumPage({ searchParams }: { searchParams: P
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Subjects & Periods" description="Choose the subjects each class studies, and how many periods a week. The timetable is made from this." />
+      <PageHeader title="Subjects & Periods" description="Choose the subjects each class studies, and how many periods a week. The timetable is made from this." actions={<div className="print:hidden"><PrintButton /></div>} />
       {!campusId || !sessionId ? (
         <p className="text-sm text-muted-foreground">No campus or current school year found. Set them up first.</p>
       ) : (

@@ -54395,6 +54395,10 @@ export type Database = {
         Args: { p_staff_id: string; p_user_id: string | null }
         Returns: undefined
       }
+      link_student_login: {
+        Args: { p_student_id: string; p_user_id: string }
+        Returns: undefined
+      }
       link_unit_source_chapter: {
         Args: {
           p_source_book: string

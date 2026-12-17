@@ -1,5 +1,6 @@
 import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
+import { PrintButton } from '@/components/print-button';
 import { dayName, weekDays } from '@/lib/school-days';
 import { todayPk } from '@/lib/dates';
 import { cn } from '@/lib/utils';
@@ -64,19 +65,26 @@ export default async function MyTimetablePage({ searchParams }: { searchParams: 
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">My Timetable</h1>
-        <p className="text-sm text-muted-foreground">Your lessons for the week in every class and campus you teach, with any periods you are covering.</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold">My Timetable</h1>
+          <p className="text-sm text-muted-foreground">Your lessons for the week in every class and campus you teach, with any periods you are covering.</p>
+        </div>
+        {rows.length > 0 && (
+          <div className="print:hidden">
+            <PrintButton />
+          </div>
+        )}
       </div>
 
       <div className="flex items-center gap-3">
-        <Link href={`/my-timetable?week=${prevWeek}`} data-testid="my-timetable-prev-week" className="text-sm text-muted-foreground hover:text-foreground">
+        <Link href={`/my-timetable?week=${prevWeek}`} data-testid="my-timetable-prev-week" className="print:hidden text-sm text-muted-foreground hover:text-foreground">
           ← Previous week
         </Link>
         <span className="text-sm font-medium" data-testid="my-timetable-week-label">
           Week of {monday}
         </span>
-        <Link href={`/my-timetable?week=${nextWeek}`} data-testid="my-timetable-next-week" className="text-sm text-muted-foreground hover:text-foreground">
+        <Link href={`/my-timetable?week=${nextWeek}`} data-testid="my-timetable-next-week" className="print:hidden text-sm text-muted-foreground hover:text-foreground">
           Next week →
         </Link>
       </div>
@@ -88,7 +96,7 @@ export default async function MyTimetablePage({ searchParams }: { searchParams: 
           No published periods for this week.
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border">
+        <div className="overflow-x-auto rounded-lg border print:overflow-visible">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b bg-muted/50">

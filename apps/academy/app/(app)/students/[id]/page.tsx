@@ -15,6 +15,7 @@ import { WithdrawStudentControl } from './withdraw-student-control';
 import { ReadmitStudentControl } from './readmit-student-control';
 import { MedicalView, type StudentMedical } from './medical-view';
 import { IncidentView } from './incident-view';
+import { StudentLogin } from './student-login';
 import { canSeeConcessionAwards, hasFeeAccess } from '@/lib/auth/fee-access';
 import { formatDatePk } from '@/lib/dates';
 import { PhotoUpload } from '@/components/photo-upload';
@@ -22,6 +23,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatPkr } from '@/lib/format-money';
 import { frameRole } from '@/lib/frame';
+import { loginName, schoolSignIn } from '@/lib/staff-login';
 
 export const metadata = { title: 'Student profile' };
 
@@ -279,6 +281,12 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
   const { data: photo } = student.photo_path
     ? await supabase.storage.from('student-photos').createSignedUrl(student.photo_path, 3600)
     : { data: null };
+  // Mirrors link_student_login()'s roles, the only ones who can read these accounts.
+  const { data: login } = isLeadership
+    ? await supabase.from('student_portal_account').select('status').eq('student_id', student.id).maybeSingle()
+    : { data: null };
+  const username = login ? loginName(student.gr_number, (await schoolSignIn()).code) : null;
+  const showLogin = isLeadership && (login !== null || student.status === 'active');
   const facts: [string, string | null][] = [
     ['GR number', student.gr_number],
     ['Class', classLevel && enrolledSection ? `${classLevel.name_en} · ${enrolledSection.name}` : 'Not enrolled'],
@@ -290,6 +298,7 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
   ];
   const nav = [
     ['enrolment', 'Enrolment'],
+    ...(showLogin ? [['login', 'Login']] : []),
     ['guardians', 'Guardians'],
     ['discipline', 'Discipline'],
     ...(showMedical ? [['medical', 'Medical']] : []),
@@ -437,6 +446,12 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
           </div>
         )}
       </Section>
+
+      {showLogin && (
+        <Section id="login" title="Student login" description="For the student portal: timetable, homework, attendance and results.">
+          <StudentLogin studentId={student.id} username={username} active={login?.status === 'active'} enrolled={!!enrolment} />
+        </Section>
+      )}
 
       <Section id="guardians" title="Guardians" description="Parents and others who may collect the child or receive fee notices.">
         <div className="space-y-4">

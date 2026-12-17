@@ -10,6 +10,7 @@ import { Modal } from '@/components/ui/modal';
 import { upsertTimetableSlotSchema, publishTimetableSchema, type UpsertTimetableSlotInput, type PublishTimetableInput } from '@/lib/validation/academic-setup';
 import { TimetableRealtimeRefresher } from './timetable-realtime-refresher';
 import { Button } from '@/components/ui/button';
+import { PrintButton } from '@/components/print-button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -625,6 +626,7 @@ export function TimetableGrid({
     roomId ? roomWarnings.find((w) => w.room_id === roomId && w.weekday === weekday && w.period_no === periodNo) : undefined;
   const teacherName = (id: string | null) => (id ? staff.find((t) => t.user_id === id)?.full_name : undefined);
   const selectedVersion = versions.find((v) => v.id === selectedVersionId);
+  const printedClass = sections.find((s) => s.id === selectedSectionId);
   const pick = (weekday: number, periodNo: number) => {
     const existing = slots.find((s) => s.weekday === weekday && s.period_no === periodNo && !s.parallel_group_id);
     setCell({ weekday, periodNo, subjectId: existing?.subject_id ?? '', staffId: existing?.staff_id ?? undefined, roomId: existing?.room_id ?? undefined });
@@ -633,10 +635,15 @@ export function TimetableGrid({
   return (
     <div className="space-y-4">
       <TimetableRealtimeRefresher versionId={selectedVersionId} />
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <h2 className="hidden text-lg font-semibold print:block">
+        Timetable: {printedClass?.class_level?.name_en ?? printedClass?.class_level?.code} {printedClass?.name}
+        {isDraft && ' (draft)'}
+      </h2>
+      <div className="flex flex-wrap items-end justify-between gap-3 print:hidden">
         <VersionSectionPicker versions={versions} selectedVersionId={selectedVersionId} sections={sections} selectedSectionId={selectedSectionId} />
         {selectedVersion && (
           <div className="flex items-center gap-3">
+            {slots.length > 0 && <PrintButton />}
             <p className="text-sm text-muted-foreground" data-testid="version-info">
               {selectedVersion.status === 'DRAFT'
                 ? 'Draft: only you can see it until you publish'
@@ -651,7 +658,7 @@ export function TimetableGrid({
         )}
       </div>
 
-      {toolbar}
+      {toolbar && <div className="print:hidden">{toolbar}</div>}
 
       {moving && (
         <p className="flex flex-wrap items-center gap-2 rounded-md border border-primary/40 bg-primary/5 p-3 text-sm" data-testid="move-banner">
@@ -663,7 +670,7 @@ export function TimetableGrid({
       )}
 
       {selectedSectionId && outside.length > 0 && (
-        <p className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive" data-testid="outside-timing">
+        <p className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive print:hidden" data-testid="outside-timing">
           {outside.length === 1 ? '1 lesson is' : `${outside.length} lessons are`} in a period its day no longer has (
           {outside.map((s) => `${dayName(s.weekday)} ${s.period_no}`).join(', ')}). {isDraft ? 'Move or clear them.' : 'Click “Make changes” to move them.'}
         </p>
@@ -672,7 +679,7 @@ export function TimetableGrid({
       {!selectedSectionId ? (
         <p className="text-sm text-muted-foreground">No classes found. Add classes and sections first.</p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border bg-card">
+        <div className="overflow-x-auto rounded-lg border bg-card print:overflow-visible">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b bg-muted/50">
@@ -752,7 +759,7 @@ export function TimetableGrid({
                               );
                             })}
                             {isDraft && !moving && (
-                              <span onClick={(e) => e.stopPropagation()} className="flex gap-2">
+                              <span onClick={(e) => e.stopPropagation()} className="flex gap-2 print:hidden">
                                 <ClearSlotButton versionId={selectedVersionId} sectionId={selectedSectionId} weekday={w.value} periodNo={periodNo} />
                                 {!cellSlots[0]!.parallel_group_id && (
                                   <button
@@ -768,7 +775,7 @@ export function TimetableGrid({
                             )}
                           </div>
                         ) : (
-                          <span className="text-xs text-muted-foreground">{isDraft ? 'Free · click to add' : 'Free'}</span>
+                          <span className="text-xs text-muted-foreground">Free{isDraft && <span className="print:hidden"> · click to add</span>}</span>
                         )}
                       </td>
                     );
@@ -780,6 +787,7 @@ export function TimetableGrid({
         </div>
       )}
 
+      <div className="space-y-4 print:hidden">
       {selectedSectionId && isDraft && (
         <WriteSlotForm
           versionId={selectedVersionId}
@@ -800,6 +808,7 @@ export function TimetableGrid({
           A published timetable can&apos;t be edited directly. Click &ldquo;Make changes&rdquo; to get a draft copy.
         </p>
       )}
+      </div>
     </div>
   );
 }
