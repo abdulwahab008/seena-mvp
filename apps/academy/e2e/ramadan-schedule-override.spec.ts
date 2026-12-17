@@ -99,3 +99,31 @@ test('a Principal activates a Ramadan window, is blocked from an overlapping one
   await expect(page.getByText('Date range removed.')).toBeVisible();
   await expect(page.getByTestId('no-date-rules')).toBeVisible();
 });
+
+test('new times are set from the date-range form itself and chosen there', async ({ page }) => {
+  const { email, password } = await seedOwner();
+  await page.goto('/login');
+  await pageReady(page);
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill(password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.goto('/academic-setup/bell-templates');
+  await pageReady(page);
+  await createTemplate(page, 'Regular Morning', '08:00', '08:40', true);
+  await page.getByText('Ramadan and other date ranges').click();
+
+  await page.getByTestId('add-override-timing').click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Name').fill('Ramadan Hours');
+  await dialog.getByTestId('segment-start-0').fill('08:30');
+  await dialog.getByTestId('segment-end-0').fill('09:00');
+  await dialog.getByTestId('create-bell-template-button').click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByTestId('override-template-trigger')).toContainText('Ramadan Hours');
+
+  await page.getByTestId('override-date-from').fill('2027-02-18');
+  await page.getByTestId('override-date-to').fill('2027-03-19');
+  await page.getByTestId('create-date-rule-button').click();
+  await expect(page.locator('[data-testid^="date-rule-row-"]')).toContainText('Ramadan Hours');
+});

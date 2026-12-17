@@ -109,14 +109,12 @@ test('a parent sees their child\'s Published timetable, and a Draft revision sta
   await page.getByRole('option', { name: 'Male', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('Section TT E2E Kid');
   await page.getByLabel('Date of birth').fill('2015-04-12');
+  await page.getByTestId('student-section-trigger').click();
+  await page.getByRole('option', { name: 'Class 1 A', exact: true }).click();
   await page.getByRole('button', { name: 'Admit student' }).click();
   await expect(page.getByText('Section TT E2E Kid admitted.')).toBeVisible();
   await expect(page).toHaveURL(/\/students\/[0-9a-f-]+$/);
   const studentId = page.url().split('/students/')[1];
-  await page.getByTestId('enrol-section-trigger').click();
-  await page.getByRole('option', { name: 'Class 1 · A' }).click();
-  await page.getByRole('button', { name: 'Enrol into section' }).click();
-  await expect(page.getByText('Enrolled.')).toBeVisible();
 
   const { data: guardian, error: eg } = await admin
     .from('guardian')

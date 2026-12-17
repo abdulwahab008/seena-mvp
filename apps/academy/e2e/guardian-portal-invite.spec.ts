@@ -75,14 +75,12 @@ test('an owner sends a print invite and the guardian activates their portal acco
   await page.getByRole('option', { name: 'Male', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('Guardian E2E Kid');
   await page.getByLabel('Date of birth').fill('2015-04-12');
+  await page.getByTestId('student-section-trigger').click();
+  await page.getByRole('option', { name: 'Class 1 A', exact: true }).click();
   await page.getByRole('button', { name: 'Admit student' }).click();
   await expect(page.getByText('Guardian E2E Kid admitted.')).toBeVisible();
   await expect(page).toHaveURL(/\/students\/[0-9a-f-]+$/);
   const studentId = page.url().split('/students/')[1];
-  await page.getByTestId('enrol-section-trigger').click();
-  await page.getByRole('option', { name: 'Class 1 · A' }).click();
-  await page.getByRole('button', { name: 'Enrol into section' }).click();
-  await expect(page.getByText('Enrolled.')).toBeVisible();
 
   // Linking a guardian record (not an enrolment row) has no such trigger —
   // seeded directly, same as this suite's other non-enrolment fixtures.

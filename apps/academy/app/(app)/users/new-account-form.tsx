@@ -95,6 +95,9 @@ export function NewAccountButton({ roles, campuses, schoolSlug }: { roles: reado
                 </option>
               ))}
             </select>
+            <p className="text-xs text-muted-foreground">
+              For a student, use Student logins lower on this page, or Create login on the student&apos;s own page.
+            </p>
             <FieldError message={errors.role?.message} />
           </div>
 

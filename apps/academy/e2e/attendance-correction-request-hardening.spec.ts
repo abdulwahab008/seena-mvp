@@ -128,14 +128,12 @@ test('FR-G10: a reason under 15 characters is refused, and a second request whil
   await page.getByRole('option', { name: 'Male', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('Hardening Kid');
   await page.getByLabel('Date of birth').fill('2015-04-12');
+  await page.getByTestId('student-section-trigger').click();
+  await page.getByRole('option', { name: 'Class 1 A', exact: true }).click();
   await page.getByRole('button', { name: 'Admit student' }).click();
   await expect(page.getByText('Hardening Kid admitted.')).toBeVisible();
   await expect(page).toHaveURL(/\/students\/[0-9a-f-]+$/);
   const studentId = page.url().split('/students/')[1];
-  await page.getByTestId('enrol-section-trigger').click();
-  await page.getByRole('option', { name: 'Class 1 · A' }).click();
-  await page.getByRole('button', { name: 'Enrol into section' }).click();
-  await expect(page.getByText('Enrolled.')).toBeVisible();
 
   const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false } });
   const { data: enrolment, error: enrolFetchError } = await admin.from('enrolment').select('id').eq('student_id', studentId!).single();

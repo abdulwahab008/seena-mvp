@@ -123,12 +123,10 @@ test('the register opens loaded from a link, and the cash counter runs from sear
   await page.getByRole('option', { name: 'Male', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('Quick Path Child');
   await page.getByLabel('Date of birth').fill('2015-04-12');
+  await page.getByTestId('student-section-trigger').click();
+  await page.getByRole('option', { name: 'Class 1 B', exact: true }).click();
   await page.getByRole('button', { name: 'Admit student' }).click();
   await expect(page).toHaveURL(/\/students\/[0-9a-f-]+$/);
-  await page.getByTestId('enrol-section-trigger').click();
-  await page.getByRole('option', { name: 'Class 1 · B' }).click();
-  await page.getByRole('button', { name: 'Enrol into section' }).click();
-  await expect(page.getByText('Enrolled.')).toBeVisible();
 
   // ── The register: a link that names the section opens it already loaded ──
   await page.goto(`/attendance/register?section=${sectionB}`);

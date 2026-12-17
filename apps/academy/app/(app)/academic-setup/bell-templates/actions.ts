@@ -37,7 +37,7 @@ function mapError(message: string): string {
   return unexpected(message, 'academic-setup/bell-templates', 'Something went wrong.');
 }
 
-export async function createBellTemplate(campusId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
+export async function createBellTemplate(campusId: string, _prev: ActionState, formData: FormData): Promise<ActionState & { id?: string }> {
   const raw = formData.get('segments');
   const parsed = createBellTemplateSchema.safeParse({
     shift: formData.get('shift'),
@@ -49,7 +49,7 @@ export async function createBellTemplate(campusId: string, _prev: ActionState, f
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error) };
 
   const supabase = await supabaseServer();
-  const { error } = await supabase.rpc('create_bell_template', {
+  const { data: id, error } = await supabase.rpc('create_bell_template', {
     p_campus_id: campusId,
     p_shift: parsed.data.shift,
     p_code: parsed.data.code,
@@ -60,7 +60,7 @@ export async function createBellTemplate(campusId: string, _prev: ActionState, f
   if (error) return { error: mapError(error.message) };
 
   revalidatePath('/academic-setup/bell-templates');
-  return { error: null };
+  return { error: null, id };
 }
 
 export async function setBellTemplateDefault(id: string, _prev: ActionState, _formData: FormData): Promise<ActionState> {

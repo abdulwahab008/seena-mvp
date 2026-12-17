@@ -210,11 +210,20 @@ export function StandardTimingsCard({
 
 type Editing = { id: string; name: string; segments: Segment[]; onDone: () => void };
 
-export function CreateBellTemplateForm({ campusId, makeDefault, editing }: { campusId: string; makeDefault: boolean; editing?: Editing }) {
+type CreateProps = {
+  campusId: string;
+  makeDefault: boolean;
+  editing?: Editing;
+  /** Opened from the date-range form: the shift to start on, and who to tell about the new timing. */
+  shift?: CreateBellTemplateInput['shift'];
+  onCreated?: (id: string, shift: CreateBellTemplateInput['shift']) => void;
+};
+
+export function CreateBellTemplateForm({ campusId, makeDefault, editing, shift = 'MORNING', onCreated }: CreateProps) {
   const [pending, startTransition] = useTransition();
   const nameId = useId();
   const defaults: CreateBellTemplateInput = {
-    shift: 'MORNING',
+    shift,
     // Editing keeps the stored code; this value only satisfies the shared schema.
     code: editing ? 'EDIT' : '',
     name: editing?.name ?? '',
@@ -245,6 +254,7 @@ export function CreateBellTemplateForm({ campusId, makeDefault, editing }: { cam
       else {
         toast.success(`${values.name} created.`);
         reset({ ...defaults, isDefault: false });
+        if (result.id) onCreated?.(result.id, values.shift);
       }
     });
   });
@@ -335,7 +345,7 @@ export function CreateBellTemplateForm({ campusId, makeDefault, editing }: { cam
         </Button>
       </div>
 
-      {!editing && (
+      {!editing && !onCreated && (
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" {...register('isDefault')} />
           Use as the main timing for this shift

@@ -112,14 +112,12 @@ test('a class teacher marks the daily register for their assigned section', asyn
     await page.getByRole('option', { name: 'Male', exact: true }).click();
     await page.getByLabel('Name', { exact: true }).fill(name);
     await page.getByLabel('Date of birth').fill('2015-04-12');
+    await page.getByTestId('student-section-trigger').click();
+    await page.getByRole('option', { name: 'Class 1 A', exact: true }).click();
     await page.getByRole('button', { name: 'Admit student' }).click();
     await expect(page.getByText(`${name} admitted.`)).toBeVisible();
     await expect(page).toHaveURL(/\/students\/[0-9a-f-]+$/);
 
-    await page.getByTestId('enrol-section-trigger').click();
-    await page.getByRole('option', { name: 'Class 1 · A' }).click();
-    await page.getByRole('button', { name: 'Enrol into section' }).click();
-    await expect(page.getByText('Enrolled.')).toBeVisible();
   }
 
   // A fully separate session for the class teacher.

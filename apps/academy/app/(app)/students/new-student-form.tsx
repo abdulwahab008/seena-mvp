@@ -25,6 +25,7 @@ export function NewStudentForm({ campuses, sections }: { campuses: Campus[]; sec
     control,
     watch,
     setValue,
+    setError,
     formState: { errors },
   } = useForm<CreateStudentInput>({
     resolver: zodResolver(createStudentSchema),
@@ -35,6 +36,7 @@ export function NewStudentForm({ campuses, sections }: { campuses: Campus[]; sec
   const campusSections = sections.filter((s) => s.campusId === campusId);
 
   const onSubmit = handleSubmit((values) => {
+    if (!values.sectionId && campusSections.length > 0) return setError('sectionId', { message: 'Choose a class' }, { shouldFocus: true });
     const fd = new FormData();
     fd.set('campusId', values.campusId);
     fd.set('nameEn', values.nameEn);
@@ -146,7 +148,7 @@ export function NewStudentForm({ campuses, sections }: { campuses: Campus[]; sec
         {errors.bFormNo && <p className="text-xs text-destructive">{errors.bFormNo.message}</p>}
       </div>
       <div className="space-y-1">
-        <Label htmlFor="sectionId">Class (optional)</Label>
+        <Label htmlFor="sectionId">Class</Label>
         <Controller
           control={control}
           name="sectionId"
@@ -165,6 +167,7 @@ export function NewStudentForm({ campuses, sections }: { campuses: Campus[]; sec
             </Select>
           )}
         />
+        {errors.sectionId && <p className="text-xs text-destructive">{errors.sectionId.message}</p>}
       </div>
 
       <Button type="submit" disabled={pending} className="col-span-full w-fit">

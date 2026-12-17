@@ -43,6 +43,16 @@ export async function createStudent(_prev: CreateStudentState, formData: FormDat
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Invalid input.', ...withFieldErrors(parsed.error), studentId: null };
 
   const supabase = await supabaseServer();
+  // A school that has no classes yet can still admit; everyone else chooses one.
+  if (!parsed.data.sectionId) {
+    const { count } = await supabase
+      .from('class_section')
+      .select('id', { count: 'exact', head: true })
+      .eq('campus_id', parsed.data.campusId)
+      .eq('is_active', true)
+      .eq('is_current', true);
+    if (count) return { error: 'Choose a class.', studentId: null };
+  }
   const { data: studentId, error } = await supabase.rpc('create_student', {
     p_campus_id: parsed.data.campusId,
     p_name_en: parsed.data.nameEn,
