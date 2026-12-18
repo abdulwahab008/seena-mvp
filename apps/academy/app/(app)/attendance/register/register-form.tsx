@@ -1,5 +1,6 @@
 'use client';
 
+import Link from '@/components/app-link';
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import {
@@ -417,7 +418,13 @@ export function RegisterForm({
       {loaded && !holiday && !dayBlock && (
         <div className="space-y-2">
           {students.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No active students in this section.</p>
+            <p className="rounded-lg border bg-card p-4 text-sm text-muted-foreground" data-testid="register-no-students">
+              No students are in this section yet.{' '}
+              <Link href="/students" className="font-medium text-primary underline">
+                Add students
+              </Link>{' '}
+              first, then come back to mark them.
+            </p>
           ) : (
             <ul className="divide-y rounded-lg border">
               {students.map((s) => (
@@ -483,14 +490,14 @@ export function RegisterForm({
             </div>
           )}
           {/* Kept in view at the bottom of the screen, so a long class list never hides Save. */}
-          {!locked && (students.length > 0 || isAdmin) && (
+          {!locked && students.length > 0 && (
             <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap gap-2 border-t bg-background/95 px-1 py-3 backdrop-blur">
               {students.length > 0 && (
                 <Button type="button" disabled={pending} onClick={onSave} data-testid="register-save">
                   {pending ? 'Saving…' : 'Save register'}
                 </Button>
               )}
-              {isAdmin && (
+              {isAdmin && students.length > 0 && (
                 <Button type="button" variant="outline" disabled={pending} onClick={onLockNow} data-testid="register-lock-now">
                   Lock now
                 </Button>

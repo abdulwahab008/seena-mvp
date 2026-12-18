@@ -88,7 +88,7 @@ test('an owner maps a sibling rank to a scheme, and the scan proposes a draft aw
 
   // Admit two siblings sharing the same father CNIC.
   const cnic = '35202-1111111-1';
-  await page.goto('/students');
+  await page.goto('/students?admit=1');
   await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Male', exact: true }).click();
@@ -106,7 +106,7 @@ test('an owner maps a sibling rank to a scheme, and the scan proposes a draft aw
   await page.getByRole('button', { name: 'Link guardian' }).click();
   await expect(page.getByText('Shared Father linked.')).toBeVisible();
 
-  await page.goto('/students');
+  await page.goto('/students?admit=1');
   await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Female', exact: true }).click();

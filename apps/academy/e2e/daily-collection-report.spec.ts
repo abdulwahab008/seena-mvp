@@ -94,7 +94,7 @@ test('an owner runs the daily collection report and finalises the cash book for 
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
-  await page.goto('/students');
+  await page.goto('/students?admit=1');
   await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Male', exact: true }).click();

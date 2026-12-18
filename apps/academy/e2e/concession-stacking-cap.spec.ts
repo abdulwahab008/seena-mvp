@@ -125,7 +125,7 @@ test('an owner caps stacked concessions and the monthly challan job honours it',
   await expect(page.getByText('Merit 40% created.')).toBeVisible();
 
   // Admit a student and enrol them.
-  await page.goto('/students');
+  await page.goto('/students?admit=1');
   await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Male', exact: true }).click();

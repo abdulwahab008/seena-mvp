@@ -1,6 +1,7 @@
 import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Button } from '@/components/ui/button';
+import { Foldaway } from '@/components/ui/foldaway';
 import { NewStudentForm } from './new-student-form';
 import { StudentList, type StudentRow } from './student-list';
 import { activeCampusFirst } from '@/lib/campus-context';
@@ -21,7 +22,7 @@ const PAGE_SIZE = 50;
 const SEARCH_BY = { name: 'Student name', father: 'Father name', gr: 'GR number', phone: 'Parent phone', cnic: 'Parent CNIC' } as const;
 type SearchBy = keyof typeof SEARCH_BY;
 
-type Filters = { q?: string; by?: string; cls?: string; gender?: string; category?: string; status?: string; page?: string; sort?: string };
+type Filters = { /** `?admit=1` opens the admit form, for a link that says "admit a student". */ admit?: string; q?: string; by?: string; cls?: string; gender?: string; category?: string; status?: string; page?: string; sort?: string };
 
 // The columns a heading can order by, and the database column behind each.
 const SORT_COLUMNS = { gr: 'gr_number', name: 'name_en', father: 'father_name_en' } as const;
@@ -140,7 +141,12 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
         <h1 className="text-2xl font-semibold">Students</h1>
         <p className="text-sm text-muted-foreground">Find a student or admit a new one. Each student gets a GR number that never changes.</p>
       </div>
-      {actor && ADMITTING_ROLES.includes(actor.role) && <NewStudentForm campuses={admitCampuses} sections={admitSections} />}
+      {actor && ADMITTING_ROLES.includes(actor.role) && (
+        // The list is what this page is opened for; the admit form waits under its title, open only while the school has no students.
+        <Foldaway title="Admit a new student" hint="One student at a time" startOpen={f.admit === '1' || (total === 0 && !isFiltered)} data-testid="admit-panel" className="print:hidden">
+          <NewStudentForm campuses={admitCampuses} sections={admitSections} />
+        </Foldaway>
+      )}
 
       <form method="get" className="space-y-3 rounded-lg border p-4 text-sm print:hidden" data-testid="student-filters">
         <div className="flex flex-wrap items-end gap-2">

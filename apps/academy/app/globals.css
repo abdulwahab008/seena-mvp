@@ -320,3 +320,48 @@
 [lang='ur'] :is(p, li, label, th, td) {
   line-height: 1.9;
 }
+
+/* One look for every plain field. Pages were written with fields of three heights, two paddings and
+   two border colours, often side by side with the styled ones; outside the layers above so a page's
+   own size classes cannot bring the differences back. A field inside a table (a marks grid) or
+   marked data-compact keeps its own size. */
+main select:not([aria-hidden='true'], [data-compact], table select),
+main input:not([type='checkbox'], [type='radio'], [type='file'], [type='hidden'], [type='range'], [type='color'], [data-compact], table input),
+main textarea:not([data-compact], table textarea) {
+  border: 1px solid hsl(var(--input));
+  border-radius: calc(var(--radius) - 2px);
+  background-color: hsl(var(--background));
+  padding-inline: 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+main select:not([aria-hidden='true'], [data-compact], table select),
+main input:not([type='checkbox'], [type='radio'], [type='file'], [type='hidden'], [type='range'], [type='color'], [data-compact], table input) {
+  height: 2.5rem;
+}
+main select:not([aria-hidden='true'], [data-compact], [multiple], table select) {
+  appearance: none;
+  padding-inline-end: 2rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23737373' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.6rem center;
+}
+[dir='rtl'] main select:not([aria-hidden='true'], [data-compact], [multiple], table select) {
+  background-position: left 0.6rem center;
+}
+main select:not([aria-hidden='true']):focus-visible,
+main input:not([type='checkbox'], [type='radio'], [type='file']):focus-visible,
+main textarea:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+main select[multiple] {
+  height: auto;
+}
+
+/* A label sits above its field. A few forms put the two on one line, which broke the row's alignment. */
+main label:has(+ select:not([aria-hidden='true'])),
+main label:has(+ input:not([type='checkbox'], [type='radio'])),
+main label:has(+ textarea) {
+  display: block;
+}

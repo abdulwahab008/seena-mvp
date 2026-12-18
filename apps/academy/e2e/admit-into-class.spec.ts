@@ -10,7 +10,7 @@ test('a student is admitted straight into a class from the admit form', async ({
   if (error) throw new Error(error.message);
 
   await signInAs(page, owner.email);
-  await page.goto('/students');
+  await page.goto('/students?admit=1');
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Female', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('Hira Saleem');
@@ -37,7 +37,7 @@ test('the owner gives a Nursery student a login from their page, and the student
   if (error) throw new Error(error.message);
 
   await signInAs(page, owner.email);
-  await page.goto('/students');
+  await page.goto('/students?admit=1');
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Female', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('Asma Noor');

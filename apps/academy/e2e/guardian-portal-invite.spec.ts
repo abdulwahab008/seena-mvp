@@ -69,7 +69,7 @@ test('an owner sends a print invite and the guardian activates their portal acco
   // Admit and enrol through the real UI — enrolment's own AFTER INSERT
   // trigger (fee-plan auto-build) needs a JWT, same gotcha every e2e spec
   // in this suite works around by never inserting enrolment rows directly.
-  await page.goto('/students');
+  await page.goto('/students?admit=1');
   await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Male', exact: true }).click();

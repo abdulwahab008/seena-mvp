@@ -122,7 +122,7 @@ test('an owner configures a per_day late fee rule and previews the accrued amoun
 
   // Admit a student and enrol into the section — enrolling auto-builds a
   // fee plan (FR-K04) against the published TUITION structure line.
-  await page.goto('/students');
+  await page.goto('/students?admit=1');
   await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Male', exact: true }).click();

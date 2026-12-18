@@ -290,7 +290,7 @@ test('AC3: a student picks one elective per bucket on their profile, and the cho
   // seed insert can't carry the tenant claim they check, so the student is
   // admitted and enrolled through the real UI, same as every other e2e
   // spec in this codebase that needs a real enrolment.
-  await page.goto('/students');
+  await page.goto('/students?admit=1');
   await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Male', exact: true }).click();
