@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { pageReady } from './support/ready';
+import { pageReady, showFullMenu } from './support/ready';
 import { randomUUID } from 'node:crypto';
 import { seedSchoolOwner, seedSection, SCHOOL_OWNER_PASSWORD, type SeededSchoolOwner } from './support/school-owner-seed';
 
@@ -8,13 +8,17 @@ import { seedSchoolOwner, seedSection, SCHOOL_OWNER_PASSWORD, type SeededSchoolO
 //          opened last, and a teacher is not shown screens that only refuse them;
 //   UX-04  one approvals inbox with a count in the header, and dashboards that lead to the work.
 
-async function signIn(page: Page, email: string, password: string) {
+async function signIn(page: Page, email: string, password: string, fullMenu = true) {
   await page.goto('/login');
   await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
+  if (fullMenu) {
+    await pageReady(page);
+    await showFullMenu(page);
+  }
 }
 
 async function seedUser(owner: SeededSchoolOwner, role: string): Promise<{ email: string; password: string; userId: string }> {
@@ -111,6 +115,39 @@ test('the menu keeps the sections you opened, your pinned pages and the pages yo
   await page.reload();
   await expect(sectionButton(page, 'Students')).toHaveAttribute('aria-expanded', 'false');
   await expect(sectionButton(page, 'Attendance')).toHaveAttribute('aria-expanded', 'true');
+});
+
+test('the menu starts short: a dozen entries, each opening a page of jobs, with the full menu one click away', async ({ page }) => {
+  const owner = await seedSchoolOwner('nav-short-menu');
+  await signIn(page, owner.email, owner.password, false);
+  await pageReady(page);
+
+  // The home page leads with jobs, not figures.
+  await expect(page.getByTestId('dashboard-tasks').getByRole('link', { name: 'Mark attendance' })).toBeVisible();
+
+  const short = page.getByTestId('nav-short').first();
+  await expect(short.getByRole('link')).toHaveText([
+    'Setup', 'Home', 'Students', 'Attendance', 'Classes & Timetable', 'Exams & Results', 'Fees', 'Accounts & Salaries', 'Staff', 'Messages',
+    'Transport, Hostel & Library', 'Reports', 'Settings',
+  ]);
+
+  // Fees opens a page of everyday jobs, with every fees page under them.
+  await short.getByRole('link', { name: 'Fees', exact: true }).click();
+  await expect(page).toHaveURL(/\/menu\/fees$/);
+  await expect(page.getByRole('heading', { name: 'Fees', level: 1 })).toBeVisible();
+  await expect(page.getByTestId('menu-section-fees').getByRole('link', { name: 'Fee Structure' })).toBeVisible();
+  await page.getByTestId('menu-tasks').getByRole('link', { name: 'Take a fee payment' }).click();
+  await expect(page).toHaveURL(/\/fees\/counter$/);
+  await expect(short.getByRole('link', { name: 'Fees', exact: true })).toHaveAttribute('aria-current', 'page');
+
+  // The full menu is one click away, and the choice is remembered.
+  await page.getByTestId('nav-mode').first().click();
+  await expect(sectionButton(page, 'Payroll')).toBeVisible();
+  await page.reload();
+  await pageReady(page);
+  await expect(sectionButton(page, 'Payroll')).toBeVisible();
+  await page.getByTestId('nav-mode').first().click();
+  await expect(page.getByTestId('nav-short').first()).toBeVisible();
 });
 
 test('a class teacher is not shown the screens that would only refuse them', async ({ page }) => {

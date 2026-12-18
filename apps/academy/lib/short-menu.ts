@@ -1,0 +1,227 @@
+import {
+  BadgeCheck,
+  Banknote,
+  BookOpen,
+  Building2,
+  FileBarChart,
+  GraduationCap,
+  LayoutDashboard,
+  ListChecks,
+  MessageSquare,
+  Settings,
+  UserCog,
+  Users,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react';
+import type { NavSection } from '@/lib/navigation';
+
+export type MenuTask = { href: string; label: string };
+
+type ShortEntry = {
+  id: string;
+  label: string;
+  /** One line under the title of the entry's front page. */
+  about: string;
+  icon: LucideIcon;
+  /** Ids of the full menu's sections that this entry stands for. */
+  sections: string[];
+  /** The jobs people open this part of the app for, in the words they would use. */
+  tasks: MenuTask[];
+};
+
+/**
+ * The short menu: a dozen entries in place of the full menu's twenty-two sections. Each one opens a
+ * front page (`/menu/<id>`) with its everyday jobs as buttons and every page of its sections under
+ * them. Presentation only, like the full menu: what a person may open is decided by the pages.
+ */
+const SHORT_MENU: ShortEntry[] = [
+  {
+    id: 'students',
+    label: 'Students',
+    about: 'Admit, find and manage students, and give them certificates.',
+    icon: Users,
+    sections: ['admissions', 'students', 'certificates'],
+    tasks: [
+      { href: '/students', label: 'Admit or find a student' },
+      { href: '/students/import', label: 'Bring students from Excel' },
+      { href: '/admissions/enquiries', label: 'Note a new enquiry' },
+      { href: '/id-cards', label: 'Print ID cards' },
+      { href: '/certificates/issue', label: 'Give a certificate' },
+      { href: '/students/promotion', label: 'Promote to the next class' },
+    ],
+  },
+  {
+    id: 'attendance',
+    label: 'Attendance',
+    about: 'Mark who is present and see who is away.',
+    icon: BadgeCheck,
+    sections: ['attendance'],
+    tasks: [
+      { href: '/attendance/register', label: "Mark today's attendance" },
+      { href: '/attendance/daily-report', label: 'See who is absent today' },
+      { href: '/attendance/student-leaves', label: 'Answer leave requests' },
+      { href: '/attendance/staff', label: 'Mark staff attendance' },
+    ],
+  },
+  {
+    id: 'classes',
+    label: 'Classes & Timetable',
+    about: 'Classes, subjects, the timetable and what is taught.',
+    icon: BookOpen,
+    sections: ['academics'],
+    tasks: [
+      { href: '/academic-setup/classes-sections', label: 'Classes and sections' },
+      { href: '/academic-setup/timetable', label: 'Make or change the timetable' },
+      { href: '/academic-setup/substitutions', label: 'Cover an absent teacher' },
+      { href: '/my-timetable', label: 'See my timetable' },
+      { href: '/homework', label: 'Give homework' },
+    ],
+  },
+  {
+    id: 'exams',
+    label: 'Exams & Results',
+    about: 'Exam dates, marks, results and report cards.',
+    icon: GraduationCap,
+    sections: ['exams', 'results'],
+    tasks: [
+      { href: '/exams/marks', label: 'Enter marks' },
+      { href: '/exams/terms', label: 'Start an exam term' },
+      { href: '/exams/datesheet', label: 'Set exam dates' },
+      { href: '/exams/results', label: 'See results' },
+      { href: '/exams/packets', label: 'Print report cards' },
+    ],
+  },
+  {
+    id: 'fees',
+    label: 'Fees',
+    about: 'Set fees, make challans and take payments.',
+    icon: Wallet,
+    sections: ['fees'],
+    tasks: [
+      { href: '/fees/counter', label: 'Take a fee payment' },
+      { href: '/fees/challans', label: "Make this month's challans" },
+      { href: '/fees/defaulters', label: 'See who has not paid' },
+      { href: '/fees/structure', label: 'Set the fees for each class' },
+      { href: '/fees/reports', label: 'See what was collected' },
+    ],
+  },
+  {
+    id: 'accounts',
+    label: 'Accounts & Salaries',
+    about: 'Expenses, salaries and the school accounts.',
+    icon: Banknote,
+    sections: ['accounts', 'expenses', 'payroll'],
+    tasks: [
+      { href: '/expenses/vouchers', label: 'Record an expense' },
+      { href: '/payroll/runs', label: 'Pay salaries' },
+      { href: '/expenses/petty-cash', label: 'Petty cash' },
+      { href: '/accounts', label: 'Open the ledger' },
+    ],
+  },
+  {
+    id: 'staff',
+    label: 'Staff',
+    about: 'Your teachers and office staff, their logins and leave.',
+    icon: UserCog,
+    sections: ['staff'],
+    tasks: [
+      { href: '/staff', label: 'Add or find staff' },
+      { href: '/staff/logins', label: 'Give staff a login' },
+      { href: '/leave', label: 'Leave requests' },
+      { href: '/my-work', label: 'My work' },
+    ],
+  },
+  {
+    id: 'messages',
+    label: 'Messages',
+    about: 'Notices, SMS and WhatsApp to parents and staff.',
+    icon: MessageSquare,
+    sections: ['communication'],
+    tasks: [
+      { href: '/communication/circulars', label: 'Send a notice to parents' },
+      { href: '/communication/calendar', label: 'School events' },
+      { href: '/communication/outbox', label: 'See what was sent' },
+      { href: '/communication/sms-gateway', label: 'Connect SMS' },
+    ],
+  },
+  {
+    id: 'campus',
+    label: 'Transport, Hostel & Library',
+    about: 'Buses, the hostel, the library and the school stores.',
+    icon: Building2,
+    sections: ['transport', 'hostel', 'library', 'inventory'],
+    tasks: [],
+  },
+  {
+    id: 'reports',
+    label: 'Reports',
+    about: 'Reports across the whole school.',
+    icon: FileBarChart,
+    sections: ['reports'],
+    tasks: [],
+  },
+  {
+    id: 'settings',
+    label: 'Settings',
+    about: 'School details, modules, roles and records.',
+    icon: Settings,
+    sections: ['setup', 'settings', 'compliance'],
+    tasks: [
+      { href: '/onboarding', label: 'Set-up steps' },
+      { href: '/feature-flags', label: 'Choose your modules' },
+      { href: '/users', label: 'User accounts' },
+      { href: '/branding', label: 'School name and logo' },
+    ],
+  },
+];
+
+/** A person with one section of an entry (a storekeeper, of the campus entry) sees that section's own name. */
+const labelFor = (entry: ShortEntry, mine: NavSection[]) => (mine.length === 1 && entry.sections.length > 1 ? mine[0]!.label : entry.label);
+
+export type ShortLink = { id: string; label: string; icon: LucideIcon; href: string; sectionIds: string[] };
+
+const hrefsOf = (sections: NavSection[]) => new Set(sections.flatMap((s) => s.items.flatMap((i) => [i.href, ...(i.tabs?.map((t) => t.href) ?? [])])));
+
+/**
+ * The short menu for the menu a person already has (`sections`: filtered by role and by the
+ * school's modules). An entry with none of its sections left is dropped; one that comes down to a
+ * single page links straight to it. Setup leads the list until the school has finished it, and
+ * is then found under Settings.
+ */
+export function shortMenu(sections: NavSection[]): ShortLink[] {
+  const present = new Set(sections.map((s) => s.id));
+  const links: ShortLink[] = [{ id: 'home', label: 'Home', icon: LayoutDashboard, href: '/dashboard', sectionIds: ['overview'] }];
+  if (sections[0]?.id === 'setup') links.unshift({ id: 'setup', label: 'Setup', icon: ListChecks, href: '/onboarding', sectionIds: ['setup'] });
+  for (const entry of SHORT_MENU) {
+    const mine = sections.filter((s) => entry.sections.includes(s.id));
+    if (mine.length === 0) continue;
+    const pages = mine.flatMap((s) => s.items);
+    links.push({
+      id: entry.id,
+      label: labelFor(entry, mine),
+      icon: entry.icon,
+      href: pages.length === 1 ? pages[0]!.href : `/menu/${entry.id}`,
+      sectionIds: entry.sections.filter((id) => present.has(id)),
+    });
+  }
+  return links;
+}
+
+export type MenuFrontPage = { label: string; about: string; tasks: MenuTask[]; sections: NavSection[] };
+
+/** What an entry's front page shows: its jobs this person can open, then its sections. Undefined for an unknown or empty entry. */
+export function menuFrontPage(id: string, sections: NavSection[]): MenuFrontPage | undefined {
+  const entry = SHORT_MENU.find((e) => e.id === id);
+  if (!entry) return undefined;
+  const mine = sections.filter((s) => entry.sections.includes(s.id));
+  if (mine.length === 0) return undefined;
+  const open = hrefsOf(mine);
+  return { label: labelFor(entry, mine), about: entry.about, tasks: entry.tasks.filter((t) => open.has(t.href)), sections: mine };
+}
+
+/** The front page that holds a section of the full menu, for the way back from one of its pages. */
+export function frontPageOfSection(sectionId: string): string | undefined {
+  const entry = SHORT_MENU.find((e) => e.sections.includes(sectionId));
+  return entry && `/menu/${entry.id}`;
+}

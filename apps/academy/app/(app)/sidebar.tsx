@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Link from '@/components/app-link';
 import { usePathname } from 'next/navigation';
-import { ChevronDown, Clock, Pin, Search } from 'lucide-react';
+import { ChevronDown, Clock, LayoutList, Pin, Search } from 'lucide-react';
 import { BrandMark } from '@/components/brand';
 import { cn } from '@/lib/utils';
 import { NAV_SECTIONS, arrangeNav, findActiveItem, navSectionsForRole, type NavSection, type NavState } from '@/lib/navigation';
@@ -11,6 +11,7 @@ import { NAV_SECTIONS, arrangeNav, findActiveItem, navSectionsForRole, type NavS
 import { visibleNavSections, type FeatureSet } from '@/lib/features';
 import { MAX_PINNED, isPinned, recordVisit, resolveNavPages, setSectionOpen, togglePinned, type NavMemory } from '@/lib/nav-memory';
 import { useNavMemory } from '@/lib/use-nav-memory';
+import { shortMenu } from '@/lib/short-menu';
 
 type ActiveItem = ReturnType<typeof findActiveItem>;
 
@@ -322,7 +323,30 @@ export function SidebarContent({
                 ) : null}
               </div>
             ) : null}
-            {recent.length ? (
+            {!memory.full ? (
+              <ul className="space-y-0.5" data-testid="nav-short">
+                {shortMenu(sections).map(({ id, label, icon: Icon, href, sectionIds }) => {
+                  const isActive = pathname === href || pathname === `/menu/${id}` || (!!active && sectionIds.includes(active.section.id));
+                  return (
+                    <li key={id}>
+                      <Link
+                        href={href}
+                        onClick={onNavigate}
+                        aria-current={isActive ? 'page' : undefined}
+                        className={cn(
+                          'flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors',
+                          isActive ? 'bg-sidebar-accent text-white' : 'text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-white',
+                        )}
+                      >
+                        <Icon className="h-4 w-4 shrink-0" aria-hidden />
+                        <span className="truncate">{label}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : null}
+            {memory.full && recent.length ? (
               <div data-testid="nav-recent">
                 <button
                   type="button"
@@ -351,7 +375,7 @@ export function SidebarContent({
                 ) : null}
               </div>
             ) : null}
-            {sections.map((section, i) => (
+            {memory.full && sections.map((section, i) => (
               <React.Fragment key={section.id}>
                 {section.group && section.group !== sections[i - 1]?.group ? (
                   <p className="px-3 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-wider text-sidebar-muted">{section.group}</p>
@@ -362,6 +386,17 @@ export function SidebarContent({
           </>
         )}
       </nav>
+
+      <button
+        type="button"
+        onClick={() => updateMemory((m) => ({ ...m, full: !m.full }))}
+        aria-pressed={memory.full}
+        data-testid="nav-mode"
+        className="flex items-center gap-3 border-t border-sidebar-border px-6 py-3 text-start text-sm text-sidebar-muted transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sidebar-accent"
+      >
+        <LayoutList className="h-4 w-4 shrink-0" aria-hidden />
+        {memory.full ? 'Short menu' : 'Full menu: all features'}
+      </button>
     </div>
   );
 }

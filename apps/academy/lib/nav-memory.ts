@@ -15,9 +15,11 @@ export type NavMemory = {
   pinned: string[];
   /** Hrefs of the sidebar pages opened last, newest first. */
   recent: string[];
+  /** True once the person has asked for the full menu in place of the short one. */
+  full: boolean;
 };
 
-export const EMPTY_NAV_MEMORY: NavMemory = { open: [], pinned: [], recent: [] };
+export const EMPTY_NAV_MEMORY: NavMemory = { open: [], pinned: [], recent: [], full: false };
 
 export const MAX_PINNED = 8;
 export const MAX_RECENT = 6;
@@ -35,7 +37,7 @@ export function parseNavMemory(raw: string | null | undefined): NavMemory {
   try {
     const value = JSON.parse(raw) as Partial<Record<keyof NavMemory, unknown>> | null;
     if (!value || typeof value !== 'object') return EMPTY_NAV_MEMORY;
-    return { open: strings(value.open, MAX_OPEN), pinned: strings(value.pinned, MAX_PINNED), recent: strings(value.recent, MAX_RECENT) };
+    return { open: strings(value.open, MAX_OPEN), pinned: strings(value.pinned, MAX_PINNED), recent: strings(value.recent, MAX_RECENT), full: value.full === true };
   } catch {
     return EMPTY_NAV_MEMORY;
   }

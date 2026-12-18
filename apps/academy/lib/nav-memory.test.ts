@@ -20,7 +20,7 @@ describe('nav memory', () => {
   });
 
   it('reads back what it wrote', () => {
-    const memory = { open: ['fees'], pinned: ['/fees/counter'], recent: ['/students', '/fees/counter'] };
+    const memory = { open: ['fees'], pinned: ['/fees/counter'], recent: ['/students', '/fees/counter'], full: true };
     expect(parseNavMemory(JSON.stringify(memory))).toEqual(memory);
   });
 
