@@ -17,7 +17,7 @@ test('a student is admitted straight into a class from the admit form', async ({
   await page.getByLabel('Date of birth').fill('2014-03-01');
   await page.getByRole('button', { name: 'Admit student' }).click();
   await expect(page.getByText('Choose a class', { exact: true }).last()).toBeVisible();
-  await expect(page).toHaveURL(/\/students$/);
+  await expect(page).toHaveURL(/\/students\?admit=1$/);
   await page.getByTestId('student-section-trigger').click();
   await page.getByRole('option', { name: 'Class 6 A', exact: true }).click();
   await page.getByRole('button', { name: 'Admit student' }).click();
