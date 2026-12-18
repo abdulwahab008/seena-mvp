@@ -86,7 +86,7 @@ async function seedOwnerAndClassTeacherWithRoster(studentCount: number) {
 }
 
 async function admitAndEnrol(page: import('@playwright/test').Page, name: string) {
-  await page.goto('/students');
+  await page.goto('/students?admit=1');
   await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Male', exact: true }).click();

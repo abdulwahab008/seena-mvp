@@ -79,7 +79,7 @@ test('an owner runs the unmarked-attendance check and sees fully-marked excluded
   for (const section of ['A', 'B', 'C'] as const) {
     for (const suffix of ['1', '2'] as const) {
       const name = `${section}${suffix} Kid`;
-      await page.goto('/students');
+      await page.goto('/students?admit=1');
       await pageReady(page);
       await page.getByTestId('student-gender-trigger').click();
       await page.getByRole('option', { name: 'Male', exact: true }).click();

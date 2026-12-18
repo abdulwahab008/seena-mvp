@@ -103,7 +103,7 @@ test('a parent sees their child\'s Published timetable, and a Draft revision sta
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
-  await page.goto('/students');
+  await page.goto('/students?admit=1');
   await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Male', exact: true }).click();

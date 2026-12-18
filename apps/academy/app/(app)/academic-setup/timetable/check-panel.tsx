@@ -51,7 +51,7 @@ export function CheckPanel({
   const mustFix = lines.filter((l) => GROUPS.find((g) => g.key === l.group)?.must).length;
 
   return (
-    <details className="rounded-lg border bg-card p-4" open={lines.length > 0} data-testid="check-panel">
+    <details className="rounded-lg border bg-card p-4" open={mustFix > 0} data-testid="check-panel">
       <summary className="cursor-pointer select-none text-sm font-medium">
         Check timetable:{' '}
         {failed ? (

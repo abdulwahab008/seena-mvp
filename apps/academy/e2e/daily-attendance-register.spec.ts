@@ -106,7 +106,7 @@ test('a class teacher marks the daily register for their assigned section', asyn
   await expect(page).toHaveURL(/\/dashboard$/);
 
   for (const name of ['Present Kid', 'Late Kid']) {
-    await page.goto('/students');
+    await page.goto('/students?admit=1');
     await pageReady(page);
     await page.getByTestId('student-gender-trigger').click();
     await page.getByRole('option', { name: 'Male', exact: true }).click();

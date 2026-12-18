@@ -61,7 +61,7 @@ export function NewStudentForm({ campuses, sections }: { campuses: Campus[]; sec
   });
 
   return (
-    <form onSubmit={onSubmit} className="grid grid-cols-2 gap-3 rounded-lg border p-4 md:grid-cols-3" noValidate>
+    <form onSubmit={onSubmit} className="grid grid-cols-2 gap-3 md:grid-cols-3" noValidate>
       <div className="space-y-1">
         <Label htmlFor="campusId">Campus</Label>
         <Controller

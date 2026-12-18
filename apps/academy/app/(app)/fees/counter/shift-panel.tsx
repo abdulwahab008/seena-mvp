@@ -23,6 +23,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { LatestOnly } from '@/components/ui/list-controls';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Foldaway } from '@/components/ui/foldaway';
 
 const selectClass = 'h-10 w-full rounded-md border bg-background px-3 text-sm';
 
@@ -289,10 +290,8 @@ export function ManagePanel({
   return (
     <Card data-testid="manage-panel">
       <CardContent className="space-y-6 pt-6">
-        <div className="space-y-2">
-          <h2 id="cash-counters" className="scroll-mt-24 text-base font-semibold">
-            Cash counters
-          </h2>
+        <Foldaway id="cash-counters" title="Cash counters" hint={counters.length > 0 ? `${counters.length} set up` : 'None yet'} startOpen={counters.length === 0} className="scroll-mt-24">
+          <div className="space-y-2">
           {counters.length > 0 ? (
             <ul className="divide-y rounded-md border text-sm" data-testid="counter-list">
               {counters.map((c) => (
@@ -308,7 +307,8 @@ export function ManagePanel({
             <p className="text-sm text-muted-foreground">No counters yet. Add one for each place cash is taken.</p>
           )}
           <CreateCounterForm campuses={campuses} />
-        </div>
+          </div>
+        </Foldaway>
         <div className="space-y-2">
           <h2 className="text-base font-semibold">Recent shifts</h2>
           {recent.length === 0 ? (

@@ -43,7 +43,7 @@ test('an owner deletes a student, finds them in the Recycle Bin, and restores th
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
-  await page.goto('/students');
+  await page.goto('/students?admit=1');
   await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Female', exact: true }).click();
@@ -77,7 +77,7 @@ test('an owner deletes a student, finds them in the Recycle Bin, and restores th
   await expect(page.getByText('The Recycle Bin is empty.')).toBeVisible();
 
   // Restored student reappears in the ordinary roster.
-  await page.goto('/students');
+  await page.goto('/students?admit=1');
   await pageReady(page);
   await expect(page.getByText(studentName)).toBeVisible();
 });

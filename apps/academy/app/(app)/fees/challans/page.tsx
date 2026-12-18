@@ -3,6 +3,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { ChallanGenerator, type BatchErrorRow, type BatchRow, type ClassChoice, type PrintPlan } from './challan-generator';
 import { ChallanList, CHALLAN_SORTS, CHALLAN_SORT_KEYS, DEFAULT_CHALLAN_SORT, type ChallanRow } from './challan-list';
 import { planChallanPrint } from '@/lib/challan/print-plan';
+import { Foldaway } from '@/components/ui/foldaway';
 import { ChallanTemplateForm, type ChallanTemplateData } from './challan-template-form';
 import { pickActiveCampus, pickSessionForCampus } from '@/lib/campus-context';
 import { Button } from '@/components/ui/button';
@@ -232,11 +233,10 @@ export default async function ChallansPage({ searchParams }: { searchParams: Pro
       {campus && session ? (
         <>
           {canConfigureTemplate && (
-            <div className="space-y-2">
-              <h2 className="text-lg font-medium">Challan bank details</h2>
-              <p className="text-sm text-muted-foreground">Printed on the bank, school and student copies of every challan for this campus.</p>
+            <Foldaway title="Challan bank details" hint={template ? 'Filled in' : 'Not filled in yet'} startOpen={!template} data-testid="challan-bank-details">
+              <p className="mb-3 text-sm text-muted-foreground">Printed on the bank, school and student copies of every challan for this campus.</p>
               <ChallanTemplateForm campusId={campus.id} template={template} />
-            </div>
+            </Foldaway>
           )}
           <ChallanGenerator
             campusId={campus.id}

@@ -82,7 +82,7 @@ test('an owner runs absentee notifications and sees a queued message plus a no-c
   // both through the real UI (enrolment's own AFTER INSERT trigger needs
   // a JWT, the established gotcha every e2e spec in this session works
   // around the same way).
-  await page.goto('/students');
+  await page.goto('/students?admit=1');
   await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Male', exact: true }).click();
@@ -95,7 +95,7 @@ test('an owner runs absentee notifications and sees a queued message plus a no-c
   await expect(page).toHaveURL(/\/students\/[0-9a-f-]+$/);
   const studentWithPhoneId = page.url().split('/students/')[1];
 
-  await page.goto('/students');
+  await page.goto('/students?admit=1');
   await pageReady(page);
   await page.getByTestId('student-gender-trigger').click();
   await page.getByRole('option', { name: 'Female', exact: true }).click();

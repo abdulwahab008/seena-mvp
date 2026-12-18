@@ -88,7 +88,7 @@ test('a class teacher marks a student late (auto-filled or explicit arrival time
   await expect(page).toHaveURL(/\/dashboard$/);
 
   for (const name of ['Auto Late Kid', 'Explicit Late Kid']) {
-    await page.goto('/students');
+    await page.goto('/students?admit=1');
     await pageReady(page);
     await page.getByTestId('student-gender-trigger').click();
     await page.getByRole('option', { name: 'Male', exact: true }).click();
