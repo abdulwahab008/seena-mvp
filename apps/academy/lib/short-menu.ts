@@ -23,6 +23,8 @@ type ShortEntry = {
   label: string;
   /** One line under the title of the entry's front page. */
   about: string;
+  /** "How this works": a few plain sentences, in the order things are done. */
+  help: string[];
   icon: LucideIcon;
   /** Ids of the full menu's sections that this entry stands for. */
   sections: string[];
@@ -40,6 +42,11 @@ const SHORT_MENU: ShortEntry[] = [
     id: 'students',
     label: 'Students',
     about: 'Admit, find and manage students, and give them certificates.',
+    help: [
+      'Admit students one at a time from Students, or bring a whole class list from an Excel file.',
+      'Every student gets a GR number that never changes. Open a student to see their class, family, fees and certificates.',
+      'When a student leaves, give a leaving or transfer certificate from their page.',
+    ],
     icon: Users,
     sections: ['admissions', 'students', 'certificates'],
     tasks: [
@@ -55,6 +62,11 @@ const SHORT_MENU: ShortEntry[] = [
     id: 'attendance',
     label: 'Attendance',
     about: 'Mark who is present and see who is away.',
+    help: [
+      'The class teacher marks each section once a day in the Daily Register.',
+      "After the day's cut-off the register locks. A change after that is asked for under Corrections and approved by the owner or principal.",
+      'Parents of absent students can be sent a message from Absentee Alerts.',
+    ],
     icon: BadgeCheck,
     sections: ['attendance'],
     tasks: [
@@ -68,6 +80,11 @@ const SHORT_MENU: ShortEntry[] = [
     id: 'classes',
     label: 'Classes & Timetable',
     about: 'Classes, subjects, the timetable and what is taught.',
+    help: [
+      'First add classes and sections, then set the school timings.',
+      'Choose how many periods a week each class has of each subject, and who teaches what.',
+      'Auto-fill builds the timetable. Change any period by clicking it, then publish so teachers see it.',
+    ],
     icon: BookOpen,
     sections: ['academics'],
     tasks: [
@@ -82,6 +99,11 @@ const SHORT_MENU: ShortEntry[] = [
     id: 'exams',
     label: 'Exams & Results',
     about: 'Exam dates, marks, results and report cards.',
+    help: [
+      'Start an exam term, then set the exam dates.',
+      'Teachers enter marks for their own subjects. The exam office checks and approves them.',
+      'Results, positions and report cards come from the approved marks.',
+    ],
     icon: GraduationCap,
     sections: ['exams', 'results'],
     tasks: [
@@ -96,6 +118,11 @@ const SHORT_MENU: ShortEntry[] = [
     id: 'fees',
     label: 'Fees',
     about: 'Set fees, make challans and take payments.',
+    help: [
+      'Add your fee types (tuition, admission, exams), then set what each class pays.',
+      'Each month, make the challans for every class and print them.',
+      'Take payments at the cash counter. Who has not paid shows under Defaulters.',
+    ],
     icon: Wallet,
     sections: ['fees'],
     tasks: [
@@ -110,6 +137,11 @@ const SHORT_MENU: ShortEntry[] = [
     id: 'accounts',
     label: 'Accounts & Salaries',
     about: 'Expenses, salaries and the school accounts.',
+    help: [
+      'Record each expense as a voucher. Larger ones wait for approval.',
+      "Salaries are paid in a payroll run each month, from each person's salary set-up.",
+      'The ledger shows every entry the school has made.',
+    ],
     icon: Banknote,
     sections: ['accounts', 'expenses', 'payroll'],
     tasks: [
@@ -123,6 +155,11 @@ const SHORT_MENU: ShortEntry[] = [
     id: 'staff',
     label: 'Staff',
     about: 'Your teachers and office staff, their logins and leave.',
+    help: [
+      'Add staff one at a time, or bring them from an Excel file.',
+      'Give each teacher a login so they can mark attendance and enter marks.',
+      'Leave requests come in here for approval.',
+    ],
     icon: UserCog,
     sections: ['staff'],
     tasks: [
@@ -136,6 +173,11 @@ const SHORT_MENU: ShortEntry[] = [
     id: 'messages',
     label: 'Messages',
     about: 'Notices, SMS and WhatsApp to parents and staff.',
+    help: [
+      'Connect an SMS provider once under Connect SMS.',
+      'Send notices to parents of a class or the whole school.',
+      'See what was sent, and whether it arrived, under See what was sent.',
+    ],
     icon: MessageSquare,
     sections: ['communication'],
     tasks: [
@@ -149,6 +191,10 @@ const SHORT_MENU: ShortEntry[] = [
     id: 'campus',
     label: 'Transport, Hostel & Library',
     about: 'Buses, the hostel, the library and the school stores.',
+    help: [
+      'Transport, the hostel, the library and the stores each have their own pages here.',
+      'A part your school does not use can be switched off by Classora support, and it leaves the menu.',
+    ],
     icon: Building2,
     sections: ['transport', 'hostel', 'library', 'inventory'],
     tasks: [],
@@ -157,6 +203,9 @@ const SHORT_MENU: ShortEntry[] = [
     id: 'reports',
     label: 'Reports',
     about: 'Reports across the whole school.',
+    help: [
+      'Reports across the school: build your own, export to Excel, and compare years.',
+    ],
     icon: FileBarChart,
     sections: ['reports'],
     tasks: [],
@@ -165,6 +214,11 @@ const SHORT_MENU: ShortEntry[] = [
     id: 'settings',
     label: 'Settings',
     about: 'School details, modules, roles and records.',
+    help: [
+      "Your school's name, logo, branches and school years.",
+      'Who can sign in, and what each role may do.',
+      'The set-up steps stay here after the school is set up.',
+    ],
     icon: Settings,
     sections: ['setup', 'settings', 'compliance'],
     tasks: [
@@ -208,7 +262,7 @@ export function shortMenu(sections: NavSection[]): ShortLink[] {
   return links;
 }
 
-export type MenuFrontPage = { label: string; about: string; tasks: MenuTask[]; sections: NavSection[] };
+export type MenuFrontPage = { label: string; about: string; help: string[]; tasks: MenuTask[]; sections: NavSection[] };
 
 /** What an entry's front page shows: its jobs this person can open, then its sections. Undefined for an unknown or empty entry. */
 export function menuFrontPage(id: string, sections: NavSection[]): MenuFrontPage | undefined {
@@ -217,7 +271,7 @@ export function menuFrontPage(id: string, sections: NavSection[]): MenuFrontPage
   const mine = sections.filter((s) => entry.sections.includes(s.id));
   if (mine.length === 0) return undefined;
   const open = hrefsOf(mine);
-  return { label: labelFor(entry, mine), about: entry.about, tasks: entry.tasks.filter((t) => open.has(t.href)), sections: mine };
+  return { label: labelFor(entry, mine), about: entry.about, help: entry.help, tasks: entry.tasks.filter((t) => open.has(t.href)), sections: mine };
 }
 
 /** The front page that holds a section of the full menu, for the way back from one of its pages. */

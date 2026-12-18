@@ -136,6 +136,8 @@ test('the menu starts short: a dozen entries, each opening a page of jobs, with 
   await expect(page).toHaveURL(/\/menu\/fees$/);
   await expect(page.getByRole('heading', { name: 'Fees', level: 1 })).toBeVisible();
   await expect(page.getByTestId('menu-section-fees').getByRole('link', { name: 'Fee Structure' })).toBeVisible();
+  await page.getByTestId('menu-help').locator('summary').click();
+  await expect(page.getByTestId('menu-help')).toContainText('make the challans for every class');
   await page.getByTestId('menu-tasks').getByRole('link', { name: 'Take a fee payment' }).click();
   await expect(page).toHaveURL(/\/fees\/counter$/);
   await expect(short.getByRole('link', { name: 'Fees', exact: true })).toHaveAttribute('aria-current', 'page');

@@ -42,7 +42,8 @@ describe('module switches', () => {
     expect(switchFor('/transportation')).toBeUndefined();
     expect(switchFor('/fees/counter')).toBe('module.fees');
     expect(switchFor('/students')).toBeUndefined();
-    expect(switchFor('/portal/fees')).toBeUndefined();
+    expect(switchFor('/portal/fees')).toBe('module.fees');
+    expect(switchFor('/portal/attendance')).toBeUndefined();
   });
 
   // The staff menu hides an entry whose `feature` is off. If the page behind it had no gate, typing
@@ -65,16 +66,18 @@ describe('module switches', () => {
   });
 
   it('leaves a switched-off module out of the parent menu and home screen', () => {
-    const all = { 'module.homework': true, 'module.transport': true, 'module.expenses': true };
+    const all = Object.fromEntries(Object.values(SWITCHED_AREAS).map((a) => [a.feature, true]));
     expect(portalPagesFor(all)).toEqual(PORTAL_PAGES);
     const noTransport = portalPagesFor({ ...all, 'module.transport': false }).map((p) => p.href);
     expect(noTransport).not.toContain('/portal/transport');
     expect(noTransport).toContain('/portal/homework');
     expect(noTransport).toHaveLength(PORTAL_PAGES.length - 1);
-    const neither = portalPagesFor({ 'module.expenses': true }).map((p) => p.href);
+    const neither = portalPagesFor({ ...all, 'module.homework': false, 'module.transport': false }).map((p) => p.href);
     expect(neither).not.toContain('/portal/transport');
     expect(neither).not.toContain('/portal/homework');
     expect(neither).toContain('/portal/fees');
+    const noFees = portalPagesFor({ ...all, 'module.fees': false }).map((p) => p.href);
+    expect(noFees).not.toContain('/portal/fees');
   });
 
   // A new folder under a portal that reads a module's tables must be added to SWITCHED_AREAS.
