@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { SendFeeSlips } from './send-fee-slips';
 import { frameCampuses } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Fee analytics' };
 
@@ -29,10 +30,7 @@ export default async function FeeAnalyticsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Fee analytics</h1>
-        <p className="text-sm text-muted-foreground">Billed against collected over the last twelve months, and what is overdue by how long.</p>
-      </div>
+      <PageHeader title="Fee analytics" description="Billed against collected over the last twelve months, and what is overdue by how long." />
       <div className="grid gap-4 sm:grid-cols-3">
         {[
           { label: 'Billed (12 months)', value: formatPkr(billed), id: 'billed' },

@@ -12,6 +12,7 @@ import { frameActor } from '@/lib/frame';
 import { Pager } from '@/components/ui/list-controls';
 import { listHref } from '@/lib/list-controls';
 import { readPage } from '@/lib/supabase/read-page';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Hifz progress register' };
 
@@ -47,12 +48,7 @@ export default async function HifzProgressPage({ searchParams }: { searchParams:
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Hifz progress register</h1>
-          <p className="text-sm text-muted-foreground">
-            Every sabaq, sabqi and manzil recorded from {formatDatePk(from)} to {formatDatePk(to)}.
-          </p>
-        </div>
+        <PageHeader title="Hifz progress register" description={<>Every sabaq, sabqi and manzil recorded from {formatDatePk(from)} to {formatDatePk(to)}.</>} className="mb-0" />
         <div className="flex gap-2 print:hidden">
           <Link href="/hifz" className="h-9 px-2 text-sm leading-9 text-muted-foreground underline">
             Halqas

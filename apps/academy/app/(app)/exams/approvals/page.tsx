@@ -5,6 +5,7 @@ import { MARK_APPROVER_ROLES } from '@/lib/validation/exams';
 import { ApprovalBoard } from './approval-board';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { frameCampuses, frameRole } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Mark approval' };
 
@@ -77,14 +78,7 @@ export default async function MarkApprovalsPage({ searchParams }: { searchParams
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Mark approval</h1>
-        <p className="text-sm text-muted-foreground">
-          Approving a paper for a section makes its marks read-only for everyone, including the teacher who
-          entered them and any service-role job. A set is only approvable once every candidate has a mark or an exam
-          status.
-        </p>
-      </div>
+      <PageHeader title="Mark approval" description="Approving a paper for a section makes its marks read-only for everyone, including the teacher who entered them and any service-role job. A set is only approvable once every candidate has a mark or an exam status." />
 
       <p className="text-sm text-muted-foreground">
         {campus.name} &middot; {session.name} &middot; {term.name}

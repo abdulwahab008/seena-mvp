@@ -2,6 +2,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { activeCampusFirst, withCampusLabel } from '@/lib/campus-context';
 import { BoardExportView, type PastRun } from './board-export-view';
 import { frameCampuses, frameRole } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Board registration export' };
 
@@ -71,14 +72,7 @@ export default async function BoardExportPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Board registration export</h1>
-        <p className="text-sm text-muted-foreground">
-          The registration file your board demands, in its exact column order, checked candidate by candidate
-          before it is produced. A board bounces the whole file for one bad row, so nothing is generated while anything is
-          blocking. Check the data early and often; the deadline does not move.
-        </p>
-      </div>
+      <PageHeader title="Board registration export" description="The registration file your board demands, in its exact column order, checked candidate by candidate before it is produced. A board bounces the whole file for one bad row, so nothing is generated while anything is blocking. Check the data early and often; the deadline does not move." />
 
       <BoardExportView
         campuses={await activeCampusFirst(campusRows)}

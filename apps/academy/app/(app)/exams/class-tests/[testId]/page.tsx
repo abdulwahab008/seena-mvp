@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { one } from '@/lib/hr/current-role';
 import { formatDatePk } from '@/lib/dates';
-import { Stat } from '@/components/ui/page-header';
+import { Stat, PageHeader } from '@/components/ui/page-header';
 import { PrintButton } from '@/components/print-button';
 import { CLASS_TEST_ROLES } from '../schemas';
 import { MarksGrid, type MarkRow } from './marks-grid';
@@ -43,13 +43,7 @@ export default async function ClassTestPage({ params }: { params: Promise<{ test
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">{test.title}</h1>
-          <p className="text-sm text-muted-foreground">
-            {`${one(sec?.class_level)?.name_en ?? ''} ${sec?.name ?? ''}`.trim()}
-            {one(test.subject) ? ` · ${one(test.subject)!.name_en}` : ''} · {formatDatePk(test.test_date)} · out of {total}
-          </p>
-        </div>
+        <PageHeader title={<>{test.title}</>} description={<>{`${one(sec?.class_level)?.name_en ?? ''} ${sec?.name ?? ''}`.trim()} {one(test.subject) ? ` · ${one(test.subject)!.name_en}` : ''} · {formatDatePk(test.test_date)} · out of {total}</>} className="mb-0" />
         <div className="flex gap-2 print:hidden">
           <Link href="/exams/class-tests" className="h-9 px-2 text-sm leading-9 text-muted-foreground underline">
             All tests

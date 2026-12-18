@@ -6,6 +6,7 @@ import { pickActiveCampus, pickSessionForCampus } from '@/lib/campus-context';
 import { DatePicker } from '@/components/ui/date-picker';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 import { frameCampuses } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Houses' };
 
@@ -33,12 +34,7 @@ export default async function HousesPage({ searchParams }: { searchParams: Promi
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Houses</h1>
-        <p className="text-sm text-muted-foreground">
-          Students are allotted to houses with siblings kept together, then the least-populated house. Moves are date-effective: points stay with the house the student was in on the day they were earned.
-        </p>
-      </div>
+      <PageHeader title="Houses" description="Students are allotted to houses with siblings kept together, then the least-populated house. Moves are date-effective: points stay with the house the student was in on the day they were earned." />
 
       {campusId && (
         <Card>

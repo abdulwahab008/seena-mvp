@@ -3,6 +3,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { PeriodForm } from './period-form';
 import { DatePicker } from '@/components/ui/date-picker';
 import { AutoSubmit } from '@/components/ui/auto-submit';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Period attendance' };
 
@@ -31,12 +32,7 @@ export default async function PeriodAttendancePage({ searchParams }: { searchPar
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Period attendance</h1>
-        <p className="text-sm text-muted-foreground">
-          Mark the students of your own period. The day is worked out from the periods overnight (none present = absent, under half = half day); a day mark made by hand is never overwritten.
-        </p>
-      </div>
+      <PageHeader title="Period attendance" description="Mark the students of your own period. The day is worked out from the periods overnight (none present = absent, under half = half day); a day mark made by hand is never overwritten." />
 
       <form method="get" className="flex flex-wrap items-end gap-3 text-sm">
         <label className="space-y-1">

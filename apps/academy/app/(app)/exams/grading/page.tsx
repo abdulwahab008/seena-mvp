@@ -3,6 +3,7 @@ import { GRADING_SCHEME_ROLES } from '@/lib/validation/exams';
 import { GradingSchemeBoard } from './grading-board';
 import type { GradingSchemeRow } from './grading-board';
 import { frameRole } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Grades' };
 
@@ -50,13 +51,7 @@ export default async function GradingSchemesPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Grades</h1>
-        <p className="text-sm text-muted-foreground">
-          Set which marks get which grade, from 0% to 100% with no gaps. Once active, grades are locked. To change
-          them, start a new version.
-        </p>
-      </div>
+      <PageHeader title="Grades" description="Set which marks get which grade, from 0% to 100% with no gaps. Once active, grades are locked. To change them, start a new version." />
 
       {!canEdit && (
         <p className="text-sm text-muted-foreground" data-testid="grading-forbidden">

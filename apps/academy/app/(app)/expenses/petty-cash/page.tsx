@@ -5,6 +5,7 @@ import { CreateAccountForm, CustodianForm, DecideButtons, PayForm, ReplenishForm
 import { formatPkr } from '@/lib/format-money';
 import { frameCampuses } from '@/lib/frame';
 import { LatestOnly } from '@/components/ui/list-controls';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Petty cash' };
 
@@ -53,12 +54,7 @@ export default async function PettyCashPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Petty cash</h1>
-        <p className="text-sm text-muted-foreground">
-          A fixed float per campus. Payments cannot exceed the balance or the per-payment cap; the tin is topped up only after a count the Principal signs off, and it always returns to exactly the float.
-        </p>
-      </div>
+      <PageHeader title="Petty cash" description="A fixed float per campus. Payments cannot exceed the balance or the per-payment cap; the tin is topped up only after a count the Principal signs off, and it always returns to exactly the float." />
 
       {accounts.map((a) => {
         const txns = txnsByAccount.get(a.id) ?? [];

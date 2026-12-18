@@ -7,6 +7,7 @@ import { formatDateTimePk, formatTimePk } from '@/lib/dates';
 import { formatPkr } from '@/lib/format-money';
 import { parseRupees } from '@/lib/money';
 import { LatestOnly } from '@/components/ui/list-controls';
+import { PageHeader } from '@/components/ui/page-header';
 
 interface RateCardItem {
   id: string;
@@ -125,14 +126,7 @@ export function WalletDesk({
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Message Cost Ledger & Credit Guard
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Prepaid balance controls, effective-dated rate cards, exact PKR unit costing & credit exhaustion guard.
-          </p>
-        </div>
+        <PageHeader title="Message Cost Ledger & Credit Guard" description="Prepaid balance controls, effective-dated rate cards, exact PKR unit costing & credit exhaustion guard." className="mb-0" />
       </div>
 
       {notice && (

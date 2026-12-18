@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SpecForm } from '@/components/spec-form';
 import { currentRole, pickCampus, todayPk } from '@/lib/transport/rpc';
 import { saveCrew } from './actions';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Drivers and crew' };
 
@@ -34,12 +35,7 @@ export default async function CrewPage({ searchParams }: { searchParams: Promise
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Drivers and crew</h1>
-        <p className="text-sm text-muted-foreground">
-          Licences, classes and police verification. An expired licence or a class too low for the bus blocks the assignment; a lapsed police verification is a warning. CNIC is masked unless your role may see it.
-        </p>
-      </div>
+      <PageHeader title="Drivers and crew" description="Licences, classes and police verification. An expired licence or a class too low for the bus blocks the assignment; a lapsed police verification is a warning. CNIC is masked unless your role may see it." />
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Crew</CardTitle>

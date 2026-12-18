@@ -6,6 +6,7 @@ import { deleteLibraryEntry } from './actions';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 import { frameCampuses } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Class teacher remarks' };
 
@@ -63,12 +64,7 @@ export default async function RemarksPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Class teacher remarks</h1>
-        <p className="text-sm text-muted-foreground">
-          One short remark (up to 250 characters, English or Urdu) per student per term. Pick from the library, type your own, or apply one remark to several students. It prints in the report card&apos;s remark box.
-        </p>
-      </div>
+      <PageHeader title="Class teacher remarks" description="One short remark (up to 250 characters, English or Urdu) per student per term. Pick from the library, type your own, or apply one remark to several students. It prints in the report card&apos;s remark box." />
 
       <form method="get" className="flex flex-wrap items-end gap-3 text-sm">
         {select('Section', sectionId, sectionOptions)}

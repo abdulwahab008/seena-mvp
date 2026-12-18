@@ -7,6 +7,7 @@ import { allRows } from '@/lib/supabase/all-rows';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 import { SortableHead } from '@/components/ui/list-controls';
 import { listHref, parseSort, sortParam, sortRows } from '@/lib/list-controls';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Withdrawal register' };
 
@@ -55,10 +56,7 @@ export default async function WithdrawalRegisterPage({ searchParams }: { searchP
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Withdrawal register</h1>
-        <p className="text-sm text-muted-foreground">Students who left or transferred out between two dates, with admissions over the same period and how many students the school kept.</p>
-      </div>
+      <PageHeader title="Withdrawal register" description="Students who left or transferred out between two dates, with admissions over the same period and how many students the school kept." />
       <form method="get" className="flex flex-wrap items-end gap-2 text-sm">
         {sp.sort && <input type="hidden" name="sort" value={sortParam(sort)} />}
         {[

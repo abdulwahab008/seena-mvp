@@ -5,6 +5,7 @@ import { frameCampuses, frameRole } from '@/lib/frame';
 import { Pager } from '@/components/ui/list-controls';
 import { listHref, type PageWindow } from '@/lib/list-controls';
 import { readPage } from '@/lib/supabase/read-page';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Certificate signing identity' };
 
@@ -70,13 +71,7 @@ export default async function SigningIdentityPage({ searchParams }: { searchPara
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Certificate signing identity</h1>
-        <p className="text-sm text-muted-foreground">
-          The signature and school stamp composited onto every certificate this campus issues, at 300 DPI, with a
-          per-issue digest that a download re-checks before it hands the file over.
-        </p>
-      </div>
+      <PageHeader title="Certificate signing identity" description="The signature and school stamp composited onto every certificate this campus issues, at 300 DPI, with a per-issue digest that a download re-checks before it hands the file over." />
 
       {!canManage ? (
         <p className="text-sm text-muted-foreground" data-testid="signing-forbidden">

@@ -6,6 +6,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { RegisterForm } from './register-form';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { frameCampuses, frameRole } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Attendance Register' };
 
@@ -63,10 +64,7 @@ export default async function AttendanceRegisterPage({ searchParams }: { searchP
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Attendance Register</h1>
-        <p className="text-sm text-muted-foreground">One mark per student per school day. Holidays, weekly off days and approved leave are applied for you.</p>
-      </div>
+      <PageHeader title="Attendance Register" description="One mark per student per school day. Holidays, weekly off days and approved leave are applied for you." />
       {!campusId ? (
         <p className="text-sm text-muted-foreground">No active campus found.</p>
       ) : sections.length === 0 ? (

@@ -5,6 +5,7 @@ import { formatDatePk, todayPk } from '@/lib/dates';
 import { cn } from '@/lib/utils';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { InstallmentForm } from './installment-form';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Installments' };
 
@@ -25,12 +26,7 @@ export default async function InstallmentsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Installments</h1>
-        <p className="text-sm text-muted-foreground">
-          Let a family pay one challan in monthly parts. Payments still go against the challan as usual; a part counts as paid once the challan&apos;s payments reach it. Overdue parts are listed first.
-        </p>
-      </div>
+      <PageHeader title="Installments" description="Let a family pay one challan in monthly parts. Payments still go against the challan as usual; a part counts as paid once the challan&apos;s payments reach it. Overdue parts are listed first." />
       <InstallmentForm />
       {open.length === 0 ? (
         <p className="text-sm text-muted-foreground">No unpaid installments.</p>

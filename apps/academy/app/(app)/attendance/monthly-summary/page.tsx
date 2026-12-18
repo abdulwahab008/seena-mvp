@@ -2,6 +2,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { MonthlySummaryView } from './monthly-summary-view';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { frameCampuses, frameRole } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Monthly Attendance Summary' };
 
@@ -31,12 +32,7 @@ export default async function MonthlyAttendanceSummaryPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Monthly Attendance Summary</h1>
-        <p className="text-sm text-muted-foreground">
-          Per-student working days, present days and attendance % for a section and month.
-        </p>
-      </div>
+      <PageHeader title="Monthly Attendance Summary" description="Per-student working days, present days and attendance % for a section and month." />
       {!campusId ? (
         <p className="text-sm text-muted-foreground">No active campus found.</p>
       ) : sections.length === 0 ? (

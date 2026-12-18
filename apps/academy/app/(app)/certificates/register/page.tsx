@@ -3,6 +3,7 @@ import { CERTIFICATE_TYPES, type CertificateType } from '@/lib/validation/certif
 import { readRegister } from '@/lib/certificates/register-query';
 import { CertificateRegisterView } from './certificate-register-view';
 import { frameCampuses, frameRole } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Statutory certificate register' };
 
@@ -67,14 +68,7 @@ export default async function CertificateRegisterPage({ searchParams }: { search
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Statutory certificate register</h1>
-        <p className="text-sm text-muted-foreground">
-          Every certificate this campus ever issued, in serial order and written once. A cancelled entry keeps its
-          number and stays in sequence with its reason and the serial that replaced it; nothing here can be edited or deleted,
-          by anyone.
-        </p>
-      </div>
+      <PageHeader title="Statutory certificate register" description="Every certificate this campus ever issued, in serial order and written once. A cancelled entry keeps its number and stays in sequence with its reason and the serial that replaced it; nothing here can be edited or deleted, by anyone." />
 
       <CertificateRegisterView
         campuses={campuses}

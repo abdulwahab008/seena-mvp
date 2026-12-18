@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { getExamOfficeScope, one } from '@/lib/exams/office-scope';
 import { AddDutyForm, ExclusionForm, RemoveDutyButton, RemoveExclusionButton, RunPanel } from './invigilation-board';
 import { AutoSubmit } from '@/components/ui/auto-submit';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Invigilation duties' };
 
@@ -25,12 +26,7 @@ export default async function InvigilationPage({ searchParams }: { searchParams:
   const scope = await getExamOfficeScope(supabase);
 
   const header = (
-    <div>
-      <h1 className="text-2xl font-semibold">Invigilation duties</h1>
-      <p className="text-sm text-muted-foreground">
-        Assign invigilators fairly: nobody invigilates a subject they teach to that class, the load is spread evenly, and staff on leave are skipped.
-      </p>
-    </div>
+    <PageHeader title="Invigilation duties" description="Assign invigilators fairly: nobody invigilates a subject they teach to that class, the load is spread evenly, and staff on leave are skipped." />
   );
 
   // Everyone, teachers included, sees their own duties.

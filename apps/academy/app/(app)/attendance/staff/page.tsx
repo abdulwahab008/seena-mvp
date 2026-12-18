@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { roleLabel } from '@/lib/staff-roles';
 import { StaffAttendanceDate, StaffRegister, type StaffMark } from './staff-register';
 import { frameActor, frameCampuses } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Staff attendance' };
 
@@ -42,10 +43,7 @@ export default async function StaffAttendancePage({ searchParams }: { searchPara
   return (
     <div className="mx-auto max-w-5xl space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Staff attendance</h1>
-          <p className="text-sm text-muted-foreground">{campus.name}. Approved leave and biometric punches are kept.</p>
-        </div>
+        <PageHeader title="Staff attendance" description={<>{campus.name}. Approved leave and biometric punches are kept.</>} className="mb-0" />
         <StaffAttendanceDate date={date} max={todayPk()} />
       </div>
       {staff.length === 0 ? (

@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ActionButton, SpecForm } from '@/components/spec-form';
 import { pickCampus, todayPk } from '@/lib/transport/rpc';
 import { allocateBed, transferBed, vacate } from './actions';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Bed allocation' };
 
@@ -39,12 +40,7 @@ export default async function HostelAllocationsPage({ searchParams }: { searchPa
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Bed allocation</h1>
-        <p className="text-sm text-muted-foreground">
-          A bed can hold one student at a time and a student one bed at a time; the database refuses a double booking even when two clerks submit at once.
-        </p>
-      </div>
+      <PageHeader title="Bed allocation" description="A bed can hold one student at a time and a student one bed at a time; the database refuses a double booking even when two clerks submit at once." />
 
       <Card>
         <CardHeader>

@@ -27,6 +27,7 @@ import { formatDatePk, formatTimePk } from '@/lib/dates';
 import { outboxNote } from '@/lib/comm/outbox-note';
 import { toast } from 'sonner';
 import { DEFAULT_SENDER_MASK } from '@/lib/brand';
+import { PageHeader } from '@/components/ui/page-header';
 
 type Campus = { id: string; code: string; name: string };
 
@@ -184,14 +185,7 @@ export function OutboxDesk({
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b pb-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Unified Outbound Message Outbox
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Auditable multi-channel message queue with concurrent batch locking and aggregator timeout protection.
-          </p>
-        </div>
+        <PageHeader title="Unified Outbound Message Outbox" description="Auditable multi-channel message queue with concurrent batch locking and aggregator timeout protection." className="mb-0" />
         <div className="flex flex-wrap items-center gap-3">
           <select aria-label="Campus"
             value={selectedCampusId || ''}

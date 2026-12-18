@@ -1,5 +1,6 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { CompetencyRegistry } from './competency-registry';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Teacher competency' };
 
@@ -27,14 +28,7 @@ export default async function CompetencyPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Teacher competency</h1>
-        <p className="text-sm text-muted-foreground">
-          Which subjects and class levels each teacher can teach, so allocation and substitution suggestions propose people
-          who can actually take the class. Only teaching staff are listed: subject and class teachers, heads of department,
-          the vice principal, the principal, and anyone marked &quot;Also teaches&quot; on their profile.
-        </p>
-      </div>
+      <PageHeader title="Teacher competency" description="Which subjects and class levels each teacher can teach, so allocation and substitution suggestions propose people who can actually take the class. Only teaching staff are listed: subject and class teachers, heads of department, the vice principal, the principal, and anyone marked &quot;Also teaches&quot; on their profile." />
       <CompetencyRegistry
         staff={teachers.map((s) => ({ id: s.id, full_name: s.full_name }))}
         subjects={(subjects ?? []).filter((s) => s.is_active).map((s) => ({ id: s.id, name_en: s.name_en }))}

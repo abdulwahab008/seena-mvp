@@ -4,6 +4,7 @@ import { readMarkEntryOptions } from '@/lib/exams/mark-query';
 import { CaptureBoard } from './capture-board';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { frameCampuses } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Per-question marks' };
 
@@ -29,10 +30,7 @@ export default async function CapturePage() {
   const session = sessions?.[0];
   if (!campus || !session) {
     return (
-      <div className="space-y-6">
-        <h1 className="text-2xl font-semibold">Per-question marks</h1>
-        <p className="text-sm text-muted-foreground">No current academic session found for this campus.</p>
-      </div>
+      <PageHeader title="Per-question marks" description="No current academic session found for this campus." />
     );
   }
 
@@ -55,17 +53,7 @@ export default async function CapturePage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Per-question marks</h1>
-        <p className="text-sm text-muted-foreground">
-          Define the questions of a paper and the chapter each tests, then capture each student&rsquo;s mark per
-          question. This is what{' '}
-          <Link href="/exams/mastery" className="underline">
-            topic mastery
-          </Link>{' '}
-          is computed from; a paper entered as one total has no breakdown.
-        </p>
-      </div>
+      <PageHeader title="Per-question marks" description={<>Define the questions of a paper and the chapter each tests, then capture each student&rsquo;s mark per question. This is what{' '} <Link href="/exams/mastery" className="underline"> topic mastery </Link>{' '} is computed from; a paper entered as one total has no breakdown.</>} />
       <CaptureBoard sections={sections} papers={options} />
     </div>
   );

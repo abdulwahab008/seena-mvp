@@ -8,6 +8,7 @@ import { EnquiryList } from './enquiry-list';
 import { RealtimeEnquiryRefresher } from './realtime-refresher';
 import { allRows } from '@/lib/supabase/all-rows';
 import { frameCampuses } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Admissions enquiries' };
 
@@ -43,10 +44,7 @@ export default async function EnquiriesPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Admissions enquiries</h1>
-          <p className="text-sm text-muted-foreground">Capture every walk-in, phone, web and referral enquiry.</p>
-        </div>
+        <PageHeader title="Admissions enquiries" description="Capture every walk-in, phone, web and referral enquiry." className="mb-0" />
         <Button asChild size="sm" className="gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm" data-testid="goto-walkin-desk-button">
           <Link href="/admissions/walk-in">
             <Zap className="h-4 w-4" />

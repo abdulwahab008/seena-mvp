@@ -2,6 +2,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { CreateSchemeForm } from './create-scheme-form';
 import { SchemeList, type SchemeRow } from './scheme-list';
 import { FeePolicyForm } from './fee-policy-form';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Concession schemes' };
 
@@ -32,12 +33,7 @@ export default async function ConcessionsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Concession schemes</h1>
-        <p className="text-sm text-muted-foreground">
-          The schemes concession awards are made under. Applicability is per fee head, never global.
-        </p>
-      </div>
+      <PageHeader title="Concession schemes" description="The schemes concession awards are made under. Applicability is per fee head, never global." />
       <div className="space-y-2">
         <h2 className="text-lg font-medium">Fee policy</h2>
         <p className="text-sm text-muted-foreground">

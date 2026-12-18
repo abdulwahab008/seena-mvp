@@ -4,6 +4,7 @@ import { PrintButton } from '@/components/print-button';
 import { dayName, weekDays } from '@/lib/school-days';
 import { todayPk } from '@/lib/dates';
 import { cn } from '@/lib/utils';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'My Timetable' };
 
@@ -66,10 +67,7 @@ export default async function MyTimetablePage({ searchParams }: { searchParams: 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">My Timetable</h1>
-          <p className="text-sm text-muted-foreground">Your lessons for the week in every class and campus you teach, with any periods you are covering.</p>
-        </div>
+        <PageHeader title="My Timetable" description="Your lessons for the week in every class and campus you teach, with any periods you are covering." className="mb-0" />
         {rows.length > 0 && (
           <div className="print:hidden">
             <PrintButton />

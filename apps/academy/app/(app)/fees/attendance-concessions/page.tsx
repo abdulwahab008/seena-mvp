@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { RefreshButton, ResolveForm, ThresholdForm } from './controls';
 import { allRows, allRowsFor } from '@/lib/supabase/all-rows';
 import { formatPkr } from '@/lib/format-money';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Attendance-linked concessions' };
 
@@ -50,12 +51,7 @@ export default async function AttendanceConcessionsPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Attendance-linked concessions</h1>
-          <p className="text-sm text-muted-foreground">
-            A scheme with a minimum attendance applies to a month&apos;s challan only if the student met it last month. A student with no attendance data keeps the concession. An issued challan is never changed: if attendance is corrected afterwards, an adjustment task is raised here.
-          </p>
-        </div>
+        <PageHeader title="Attendance-linked concessions" description="A scheme with a minimum attendance applies to a month&apos;s challan only if the student met it last month. A student with no attendance data keeps the concession. An issued challan is never changed: if attendance is corrected afterwards, an adjustment task is raised here." className="mb-0" />
         <RefreshButton />
       </div>
 

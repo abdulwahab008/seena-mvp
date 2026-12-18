@@ -1,6 +1,7 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { PrintButton } from '@/components/print-button';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Staff strength report' };
 
@@ -33,10 +34,7 @@ export default async function StaffStrengthPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Staff strength report</h1>
-          <p className="text-sm text-muted-foreground">Active staff by department and designation, men and women.</p>
-        </div>
+        <PageHeader title="Staff strength report" description="Active staff by department and designation, men and women." className="mb-0" />
         <div className="print:hidden">
           <PrintButton />
         </div>

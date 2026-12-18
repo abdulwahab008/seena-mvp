@@ -7,6 +7,7 @@ import { allRows } from '@/lib/supabase/all-rows';
 import { readPage } from '@/lib/supabase/read-page';
 import { Pager } from '@/components/ui/list-controls';
 import { listHref, type PageWindow } from '@/lib/list-controls';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Issue a School Leaving Certificate' };
 
@@ -78,12 +79,7 @@ export default async function IssueLeavingCertificatePage({ searchParams }: { se
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Issue a School Leaving Certificate</h1>
-        <p className="text-sm text-muted-foreground">
-          For a student who completed Grade 10 or 12, on its own serial series (SLC). It prints the board, roll number, group and class from the exam registration; until the board result is imported it states “Result Awaited” rather than leaving a blank. Students leaving any other class need a Transfer Certificate.
-        </p>
-      </div>
+      <PageHeader title="Issue a School Leaving Certificate" description="For a student who completed Grade 10 or 12, on its own serial series (SLC). It prints the board, roll number, group and class from the exam registration; until the board result is imported it states “Result Awaited” rather than leaving a blank. Students leaving any other class need a Transfer Certificate." />
       {canIssue && <UnsignedNote />}
       {!canIssue ? (
         <p className="text-sm text-muted-foreground" data-testid="slc-forbidden">

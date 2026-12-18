@@ -10,6 +10,7 @@ import { formatDateTimePk } from '@/lib/dates';
 import { allRows } from '@/lib/supabase/all-rows';
 import { LatestOnly } from '@/components/ui/list-controls';
 import { frameCampuses, frameRole } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Bulk student import' };
 
@@ -50,13 +51,7 @@ export default async function StudentImportPage({ searchParams }: { searchParams
   const { data: appUser } = await frameRole();
 
   const heading = (
-    <div>
-      <h1 className="text-2xl font-semibold">Bulk student import</h1>
-      <p className="text-sm text-muted-foreground">
-        Upload your existing student register, see exactly what is wrong with it, then import the rows that are ready — all of
-        them or none of them. A validation run on its own creates nothing.
-      </p>
-    </div>
+    <PageHeader title="Bulk student import" description="Upload your existing student register, see exactly what is wrong with it, then import the rows that are ready — all of them or none of them. A validation run on its own creates nothing." />
   );
 
   if (!appUser || !IMPORT_ROLES.includes(appUser.app_role)) {

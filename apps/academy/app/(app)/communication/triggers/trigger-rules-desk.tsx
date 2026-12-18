@@ -32,6 +32,7 @@ import { todayPk, formatTimePk } from '@/lib/dates';
 import { useConfirm } from '@/components/use-confirm';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Pager } from '@/components/ui/list-controls';
+import { PageHeader } from '@/components/ui/page-header';
 
 interface Props {
   initialData: TriggerRulesData;
@@ -190,14 +191,7 @@ export function TriggerRulesDesk({ initialData }: Props) {
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-warning/10 text-warning border border-warning/20">
             <Zap className="h-5 w-5" />
           </div>
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              Event-Triggered Message Rules
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              Automatic absence notifications, overdue fee reminders (D+1, D+7, D+15), and decoupled outbox enqueueing.
-            </p>
-          </div>
+          <PageHeader title="Event-Triggered Message Rules" description="Automatic absence notifications, overdue fee reminders (D+1, D+7, D+15), and decoupled outbox enqueueing." className="mb-0" />
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">

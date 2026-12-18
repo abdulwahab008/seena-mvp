@@ -11,6 +11,7 @@ import { Pager } from '@/components/ui/list-controls';
 import { listHref, parseSort, sortParam } from '@/lib/list-controls';
 import { readPage } from '@/lib/supabase/read-page';
 import { frameActor, frameCampuses } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Students' };
 
@@ -137,10 +138,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Students</h1>
-        <p className="text-sm text-muted-foreground">Find a student or admit a new one. Each student gets a GR number that never changes.</p>
-      </div>
+      <PageHeader title="Students" description="Find a student or admit a new one. Each student gets a GR number that never changes." />
       {actor && ADMITTING_ROLES.includes(actor.role) && (
         // The list is what this page is opened for; the admit form waits under its title, open only while the school has no students.
         <Foldaway title="Admit a new student" hint="One student at a time" startOpen={f.admit === '1' || (total === 0 && !isFiltered)} data-testid="admit-panel" className="print:hidden">

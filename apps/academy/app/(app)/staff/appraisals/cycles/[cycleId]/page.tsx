@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CompetenciesForm, PublishButton } from '../../appraisal-forms';
 import { frameActor } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Appraisal cycle' };
 
@@ -25,10 +26,7 @@ export default async function AppraisalCyclePage({ params, searchParams }: { par
   const actor = await frameActor();
   if (!isHrWriter(actor?.role)) {
     return (
-      <div className="space-y-2">
-        <h1 className="text-2xl font-semibold">Appraisal cycle</h1>
-        <p className="text-sm text-muted-foreground">Cycles are managed by HR and the Owner.</p>
-      </div>
+      <PageHeader title="Appraisal cycle" description="Cycles are managed by HR and the Owner." />
     );
   }
   const supabase = await supabaseServer();

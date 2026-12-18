@@ -2,6 +2,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { allRows, allRowsFor } from '@/lib/supabase/all-rows';
 import { RecycleBinList, type RecycleBinRow } from './recycle-bin-list';
 import { frameRole } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Recycle Bin' };
 
@@ -45,12 +46,7 @@ export default async function RecycleBinPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Recycle Bin</h1>
-        <p className="text-sm text-muted-foreground">
-          Soft-deleted students. Restore brings a student, its enrolment, and its challans back exactly as they were.
-        </p>
-      </div>
+      <PageHeader title="Recycle Bin" description="Soft-deleted students. Restore brings a student, its enrolment, and its challans back exactly as they were." />
       {canView ? (
         <RecycleBinList students={rows} />
       ) : (

@@ -3,6 +3,7 @@ import { PolicyForm } from './policy-form';
 import { WeightForm } from './weight-form';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { frameCampuses } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Attendance Policy' };
 
@@ -29,12 +30,7 @@ export default async function AttendancePolicyPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Attendance Policy</h1>
-        <p className="text-sm text-muted-foreground">
-          Configure once per session; every edit is effective-dated, never a retroactive rewrite.
-        </p>
-      </div>
+      <PageHeader title="Attendance Policy" description="Configure once per session; every edit is effective-dated, never a retroactive rewrite." />
       {!campusId || !sessionId ? (
         <p className="text-sm text-muted-foreground">No active campus or current session found.</p>
       ) : (

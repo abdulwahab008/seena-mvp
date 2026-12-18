@@ -7,6 +7,7 @@ import { SubjectTrendChart } from '@/components/subject-trend-chart';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 import { frameCampuses } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Subject analytics' };
 
@@ -40,10 +41,7 @@ export default async function SubjectAnalyticsPage({ searchParams }: { searchPar
 
   if (!campus || !session) {
     return (
-      <div className="space-y-6">
-        <h1 className="text-2xl font-semibold">Subject analytics</h1>
-        <p className="text-sm text-muted-foreground">No current academic session found for this campus.</p>
-      </div>
+      <PageHeader title="Subject analytics" description="No current academic session found for this campus." />
     );
   }
 
@@ -90,16 +88,7 @@ export default async function SubjectAnalyticsPage({ searchParams }: { searchPar
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Subject analytics</h1>
-        <p className="text-sm text-muted-foreground">
-          Section averages per subject and term, and one student&rsquo;s trend against them. For the chapters behind a subject&rsquo;s result, see{' '}
-          <Link href="/exams/mastery" className="underline">
-            topic mastery
-          </Link>
-          .
-        </p>
-      </div>
+      <PageHeader title="Subject analytics" description={<>Section averages per subject and term, and one student&rsquo;s trend against them. For the chapters behind a subject&rsquo;s result, see{' '} <Link href="/exams/mastery" className="underline"> topic mastery </Link> .</>} />
 
       <form method="get" className="flex flex-wrap items-end gap-3 text-sm">
         <label className="space-y-1">

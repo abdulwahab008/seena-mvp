@@ -8,6 +8,7 @@ import { CompleteFollowupControl } from './complete-followup-control';
 import { Pager, LatestOnly } from '@/components/ui/list-controls';
 import { listHref } from '@/lib/list-controls';
 import { readPage } from '@/lib/supabase/read-page';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Follow-ups' };
 
@@ -39,16 +40,7 @@ export default async function FollowupsPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Follow-ups</h1>
-        <p className="text-sm text-muted-foreground">
-          Calls and messages to parents who enquired. Schedule one from{' '}
-          <Link href="/admissions/enquiries" className="underline">
-            Enquiries
-          </Link>
-          ; mark it done here with what happened.
-        </p>
-      </div>
+      <PageHeader title="Follow-ups" description={<>Calls and messages to parents who enquired. Schedule one from{' '} <Link href="/admissions/enquiries" className="underline"> Enquiries </Link> ; mark it done here with what happened.</>} />
 
       <Card>
         <CardHeader className="pb-2">

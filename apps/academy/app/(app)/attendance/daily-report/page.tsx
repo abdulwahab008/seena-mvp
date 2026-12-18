@@ -4,7 +4,7 @@ import { allRows } from '@/lib/supabase/all-rows';
 import { formatDatePk, todayPk } from '@/lib/dates';
 import { cn } from '@/lib/utils';
 import { PrintButton } from '@/components/print-button';
-import { Stat } from '@/components/ui/page-header';
+import { Stat, PageHeader } from '@/components/ui/page-header';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -80,12 +80,7 @@ export default async function DailyAttendanceReportPage({ searchParams }: { sear
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Daily attendance report</h1>
-          <p className="text-sm text-muted-foreground">
-            Who was present, absent, late or on leave on {formatDatePk(date)}.
-          </p>
-        </div>
+        <PageHeader title="Daily attendance report" description={<>Who was present, absent, late or on leave on {formatDatePk(date)}.</>} className="mb-0" />
         <div className="print:hidden">
           <PrintButton />
         </div>

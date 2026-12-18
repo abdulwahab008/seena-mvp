@@ -7,6 +7,7 @@ import { LatestOnly } from '@/components/ui/list-controls';
 import { EventForm, SlotsForm } from './ptm-forms';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { frameCampuses } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Parent-teacher meetings' };
 
@@ -42,12 +43,7 @@ export default async function PtmPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Parent-teacher meetings</h1>
-        <p className="text-sm text-muted-foreground">
-          Open a PTM, generate slots for the teachers taking part and let parents book from the portal. A slot can be held by one family only; booking closes at the cutoff; each child gets one slot per teacher.
-        </p>
-      </div>
+      <PageHeader title="Parent-teacher meetings" description="Open a PTM, generate slots for the teachers taking part and let parents book from the portal. A slot can be held by one family only; booking closes at the cutoff; each child gets one slot per teacher." />
 
       {campusId && (
         <Card>

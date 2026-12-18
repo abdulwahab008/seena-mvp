@@ -1,6 +1,7 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { PromotionView } from './promotion-view';
 import { frameCampuses, frameRole } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Student promotion' };
 
@@ -25,14 +26,7 @@ export default async function PromotionPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Student promotion</h1>
-        <p className="text-sm text-muted-foreground">
-          Roll the whole school into the next academic session in one run, with a per-student promote / retain / pass-out
-          decision. Enrolments and their new class placements are created only once you drive the run to completion below; nothing
-          is written while you are still reviewing the decision list.
-        </p>
-      </div>
+      <PageHeader title="Student promotion" description="Roll the whole school into the next academic session in one run, with a per-student promote / retain / pass-out decision. Enrolments and their new class placements are created only once you drive the run to completion below; nothing is written while you are still reviewing the decision list." />
       {canView ? (
         <PromotionView campuses={campuses} sessions={sessions} />
       ) : (

@@ -6,6 +6,7 @@ import { pickActiveCampus, pickSessionForCampus } from '@/lib/campus-context';
 import { StudentFeesDesk, type StudentFeeRow } from './student-fees-desk';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 import { frameActor, frameCampuses } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Student fees' };
 
@@ -65,13 +66,7 @@ export default async function StudentFeesPage({ searchParams }: { searchParams: 
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Student fees</h1>
-        <p className="text-sm text-muted-foreground">
-          Change one fee for many students at once, e.g. a lower tuition fee for staff children. Changes apply to challans generated after
-          approval.
-        </p>
-      </div>
+      <PageHeader title="Student fees" description="Change one fee for many students at once, e.g. a lower tuition fee for staff children. Changes apply to challans generated after approval." />
       <form method="get" className="flex flex-wrap items-end gap-3">
         <label className="space-y-1 text-sm">
           <span className="block text-muted-foreground">Class</span>

@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DecideButtons, DisburseForm, ProposeForm } from './settlement-forms';
 import { formatPkr } from '@/lib/format-money';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Withdrawal settlements' };
 
@@ -39,12 +40,7 @@ export default async function SettlementsPage({ searchParams }: { searchParams: 
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Withdrawal settlements</h1>
-        <p className="text-sm text-muted-foreground">
-          Unearned fees are credited back pro-rata, what the family owes is netted, and only the remainder is refunded. The Principal approves; above the owner threshold the Owner approves too; only then can the refund be disbursed.
-        </p>
-      </div>
+      <PageHeader title="Withdrawal settlements" description="Unearned fees are credited back pro-rata, what the family owes is netted, and only the remainder is refunded. The Principal approves; above the owner threshold the Owner approves too; only then can the refund be disbursed." />
 
       <Card>
         <CardHeader>

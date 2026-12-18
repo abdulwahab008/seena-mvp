@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { BuilderForm, type DatasetOption } from './builder-form';
 import { DeleteReportButton } from './report-actions';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Report builder' };
 
@@ -23,10 +24,7 @@ export default async function ReportBuilderPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Report builder</h1>
-        <p className="text-sm text-muted-foreground">Pick a dataset, choose columns, filter and group, preview, and save. Shared reports run for each person with their own campus access.</p>
-      </div>
+      <PageHeader title="Report builder" description="Pick a dataset, choose columns, filter and group, preview, and save. Shared reports run for each person with their own campus access." />
 
       <Card>
         <CardHeader>

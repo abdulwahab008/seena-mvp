@@ -4,6 +4,7 @@ import { readExamSubjectSetup } from '@/lib/exams/subject-query';
 import { SubjectSetup } from './subject-setup';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { frameCampuses, frameRole } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Exam subjects' };
 
@@ -95,13 +96,7 @@ export default async function ExamSubjectsPage({ searchParams }: { searchParams:
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Exam subjects</h1>
-        <p className="text-sm text-muted-foreground">
-          Max and pass marks per component, so mark entry and pass/fail logic have an unambiguous denominator.
-          Configured once per class; every section of that class inherits it.
-        </p>
-      </div>
+      <PageHeader title="Exam subjects" description="Max and pass marks per component, so mark entry and pass/fail logic have an unambiguous denominator. Configured once per class; every section of that class inherits it." />
 
       <p className="text-sm text-muted-foreground">
         {campus.name} &middot; {session.name} &middot; {term.name}

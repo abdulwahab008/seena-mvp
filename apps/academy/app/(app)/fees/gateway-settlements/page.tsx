@@ -6,6 +6,7 @@ import { formatPkr } from '@/lib/format-money';
 import { LatestOnly, Pager } from '@/components/ui/list-controls';
 import { listHref } from '@/lib/list-controls';
 import { readPage } from '@/lib/supabase/read-page';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Gateway settlements' };
 
@@ -48,12 +49,7 @@ export default async function GatewaySettlementsPage({ searchParams }: { searchP
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Gateway settlements</h1>
-        <p className="text-sm text-muted-foreground">
-          The student is credited the full amount paid; the gateway&apos;s commission is recorded as a school expense and never reduces what a family has paid. Commission recorded so far: {pkr(totalCommission)}.
-        </p>
-      </div>
+      <PageHeader title="Gateway settlements" description={<>The student is credited the full amount paid; the gateway&apos;s commission is recorded as a school expense and never reduces what a family has paid. Commission recorded so far: {pkr(totalCommission)}.</>} />
 
       <Card>
         <CardHeader>

@@ -4,6 +4,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { sessionStatusText, type TranscriptSnapshot } from '@/lib/transcripts/html';
 import { IssueForm } from './issue-form';
 import { AutoSubmit } from '@/components/ui/auto-submit';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Academic transcripts' };
 
@@ -50,14 +51,7 @@ export default async function TranscriptsPage({ searchParams }: { searchParams: 
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Academic transcripts</h1>
-        <p className="text-sm text-muted-foreground">
-          Every session a student attended, across campuses, in order. A year the student left is marked
-          incomplete; a withheld result is marked withheld and shows no marks. Issuing allocates a serial number and
-          freezes the document.
-        </p>
-      </div>
+      <PageHeader title="Academic transcripts" description="Every session a student attended, across campuses, in order. A year the student left is marked incomplete; a withheld result is marked withheld and shows no marks. Issuing allocates a serial number and freezes the document." />
 
       <form method="get" className="flex items-end gap-3 text-sm">
         <label className="space-y-1">

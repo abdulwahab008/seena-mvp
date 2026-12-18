@@ -3,6 +3,7 @@ import { activeCampusFirst } from '@/lib/campus-context';
 import { isTenantWideRole } from '@/lib/campus-scope';
 import { CollectionReportView } from './collection-report-view';
 import { frameCampuses, frameRole } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Daily collection report' };
 
@@ -34,13 +35,7 @@ export default async function CollectionReportsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Daily collection report</h1>
-        <p className="text-sm text-muted-foreground">
-          Ties exactly to the ledger by value_date. A reversal always lands in the day it was posted, never rewriting an
-          earlier, already-reported day.
-        </p>
-      </div>
+      <PageHeader title="Daily collection report" description="Ties exactly to the ledger by value_date. A reversal always lands in the day it was posted, never rewriting an earlier, already-reported day." />
       {canView && campuses.length > 0 ? (
         <CollectionReportView campuses={await activeCampusFirst(campuses)} canFinalise={canFinalise} />
       ) : (

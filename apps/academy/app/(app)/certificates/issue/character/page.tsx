@@ -7,6 +7,7 @@ import { certificateDownloadPath } from '@/lib/certificates/issue';
 import { IssueCharacterCertificate, type IssuedRow, type StudentRow, type TemplateOption } from './issue-character-certificate';
 import { UnsignedNote } from '../unsigned-note';
 import { frameRole } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Issue a Character Certificate' };
 
@@ -74,14 +75,7 @@ export default async function IssueCharacterCertificatePage({ searchParams }: { 
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Issue a Character Certificate</h1>
-        <p className="text-sm text-muted-foreground">
-          States the student&apos;s conduct and the period they actually attended, taken from their enrolment
-          history rather than from today&apos;s date. Issuable to a student who has already left, on its own serial
-          series, and as often as one is asked for.
-        </p>
-      </div>
+      <PageHeader title="Issue a Character Certificate" description="States the student&apos;s conduct and the period they actually attended, taken from their enrolment history rather than from today&apos;s date. Issuable to a student who has already left, on its own serial series, and as often as one is asked for." />
 
       {canIssue && <UnsignedNote />}
       {!canIssue ? (

@@ -2,6 +2,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { TermSetEditor, type ExamTermRow } from './term-set-editor';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { frameCampuses, frameRole } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Exam terms' };
 
@@ -49,12 +50,7 @@ export default async function ExamTermsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Exam terms</h1>
-        <p className="text-sm text-muted-foreground">
-          Add each exam term and how much it counts toward the final result. Counted terms must add up to 100%.
-        </p>
-      </div>
+      <PageHeader title="Exam terms" description="Add each exam term and how much it counts toward the final result. Counted terms must add up to 100%." />
 
       {!campus || !session ? (
         <p className="text-sm text-muted-foreground" data-testid="exam-terms-no-session">

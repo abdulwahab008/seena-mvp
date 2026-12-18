@@ -8,6 +8,7 @@ import { Pager } from '@/components/ui/list-controls';
 import { listHref } from '@/lib/list-controls';
 import { readPage } from '@/lib/supabase/read-page';
 import { allRows } from '@/lib/supabase/all-rows';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Campus transfers' };
 
@@ -37,12 +38,7 @@ export default async function TransfersPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Campus transfers</h1>
-        <p className="text-sm text-muted-foreground">
-          Move a student to another campus of the school. The sending campus asks; the receiving campus&apos;s principal approves, and the student moves into the chosen section the same day. Challans already issued stay with the campus that issued them.
-        </p>
-      </div>
+      <PageHeader title="Campus transfers" description="Move a student to another campus of the school. The sending campus asks; the receiving campus&apos;s principal approves, and the student moves into the chosen section the same day. Challans already issued stay with the campus that issued them." />
       {(campuses ?? []).length > 1 ? (
         <TransferRequestForm sections={sectionOptions} />
       ) : (

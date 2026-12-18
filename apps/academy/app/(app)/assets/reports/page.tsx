@@ -2,7 +2,7 @@ import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { pkr } from '@/lib/rpc-action';
 import { PrintButton } from '@/components/print-button';
-import { Stat } from '@/components/ui/page-header';
+import { Stat, PageHeader } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { allRows } from '@/lib/supabase/all-rows';
 
@@ -35,10 +35,7 @@ export default async function AssetReportsPage() {
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Asset and stock reports</h1>
-          <p className="text-sm text-muted-foreground">What the school owns and what it is worth, stock running low, and purchase requests.</p>
-        </div>
+        <PageHeader title="Asset and stock reports" description="What the school owns and what it is worth, stock running low, and purchase requests." className="mb-0" />
         <div className="flex gap-2 print:hidden">
           <Link href="/assets" className="h-9 px-2 text-sm leading-9 text-muted-foreground underline">
             Asset register

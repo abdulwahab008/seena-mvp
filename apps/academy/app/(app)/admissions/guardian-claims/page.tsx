@@ -4,6 +4,7 @@ import { Pager } from '@/components/ui/list-controls';
 import { listHref } from '@/lib/list-controls';
 import { readPage } from '@/lib/supabase/read-page';
 import { allRows } from '@/lib/supabase/all-rows';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Parent portal claims' };
 
@@ -62,13 +63,7 @@ export default async function GuardianClaimsPage({ searchParams }: { searchParam
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Parent portal claims</h1>
-        <p className="text-sm text-muted-foreground">
-          Parents who could not receive the activation code on the number we hold land here. Fix the phone on the
-          guardian record, then approve; nobody can self-enter a different number.
-        </p>
-      </div>
+      <PageHeader title="Parent portal claims" description="Parents who could not receive the activation code on the number we hold land here. Fix the phone on the guardian record, then approve; nobody can self-enter a different number." />
       <ClaimsDesk
         claims={claims}
         attempts={attempts}

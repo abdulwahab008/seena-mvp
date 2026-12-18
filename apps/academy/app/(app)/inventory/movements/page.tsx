@@ -10,6 +10,7 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 import { formatPkr } from '@/lib/format-money';
 import { allRows } from '@/lib/supabase/all-rows';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Stock movement report' };
 
@@ -52,10 +53,7 @@ export default async function StockMovementsPage({ searchParams }: { searchParam
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Stock movement report</h1>
-          <p className="text-sm text-muted-foreground">Every item received, sold, issued, returned, adjusted or written off, store by store.</p>
-        </div>
+        <PageHeader title="Stock movement report" description="Every item received, sold, issued, returned, adjusted or written off, store by store." className="mb-0" />
         <div className="print:hidden">
           <PrintButton />
         </div>

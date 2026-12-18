@@ -5,6 +5,7 @@ import Link from '@/components/app-link';
 import { Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { admissionFeeKey, loadAdmissionFeeDefaults } from '@/lib/admissions/admission-fee-defaults';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Applications' };
 
@@ -159,12 +160,7 @@ export default async function ApplicationsPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Applications</h1>
-          <p className="text-sm text-muted-foreground">
-            Issue offers against live seat availability, record responses, and reject or withdraw an application that will not go ahead.
-          </p>
-        </div>
+        <PageHeader title="Applications" description="Issue offers against live seat availability, record responses, and reject or withdraw an application that will not go ahead." className="mb-0" />
         <Button asChild size="sm" className="gap-1.5">
           <Link href="/admissions/walk-in">
             <Zap className="h-4 w-4" />

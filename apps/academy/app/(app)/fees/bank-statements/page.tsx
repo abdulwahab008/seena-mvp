@@ -6,6 +6,7 @@ import { BankAccountForm, UploadForm, ProfileForm } from './bank-forms';
 import { formatDatePk } from '@/lib/dates';
 import { frameCampuses } from '@/lib/frame';
 import { LatestOnly } from '@/components/ui/list-controls';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Bank statements' };
 
@@ -24,12 +25,7 @@ export default async function BankStatementsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Bank statements</h1>
-        <p className="text-sm text-muted-foreground">
-          Upload the bank&apos;s collection scroll (CSV). Each file can be imported once per account; unreadable rows are kept for review.
-        </p>
-      </div>
+      <PageHeader title="Bank statements" description="Upload the bank&apos;s collection scroll (CSV). Each file can be imported once per account; unreadable rows are kept for review." />
 
       <Card>
         <CardHeader>

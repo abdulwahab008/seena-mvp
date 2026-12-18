@@ -3,6 +3,7 @@ import { activeCampusFirst } from '@/lib/campus-context';
 import { allRows } from '@/lib/supabase/all-rows';
 import { ConsentManager, type AttentionRow, type StudentOption } from './consent-manager';
 import { frameCampuses, frameRole } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Consent' };
 
@@ -41,14 +42,7 @@ export default async function ConsentPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Consent</h1>
-        <p className="text-sm text-muted-foreground">
-          What each family has agreed to for photographs, data sharing and messaging, and where those choices are
-          enforced: the marketing gallery excludes anyone without a live grant, and a withdrawn messaging consent suppresses that
-          guardian on the next broadcast.
-        </p>
-      </div>
+      <PageHeader title="Consent" description="What each family has agreed to for photographs, data sharing and messaging, and where those choices are enforced: the marketing gallery excludes anyone without a live grant, and a withdrawn messaging consent suppresses that guardian on the next broadcast." />
       {canView ? (
         <ConsentManager campuses={await activeCampusFirst(campuses)} students={students} attention={attention} purposes={purposes} role={role} />
       ) : (

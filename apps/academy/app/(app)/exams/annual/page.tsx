@@ -4,6 +4,7 @@ import { readMarkEntryOptions } from '@/lib/exams/mark-query';
 import { AnnualBoard } from './annual-board';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { frameCampuses } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Annual results' };
 
@@ -46,21 +47,7 @@ export default async function AnnualResultsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Annual results</h1>
-        <p className="text-sm text-muted-foreground">
-          Each subject&rsquo;s year is the weighted sum of its{' '}
-          <Link href="/exams/results" className="underline">
-            term results
-          </Link>
-          , using the{' '}
-          <Link href="/exams/terms" className="underline">
-            term weightages
-          </Link>
-          . The arithmetic rounds once, at the end. A candidate who joined mid-session has the missing term&rsquo;s
-          weight redistributed across the terms they sat, and the report card says so.
-        </p>
-      </div>
+      <PageHeader title="Annual results" description={<>Each subject&rsquo;s year is the weighted sum of its{' '} <Link href="/exams/results" className="underline"> term results </Link> , using the{' '} <Link href="/exams/terms" className="underline"> term weightages </Link> . The arithmetic rounds once, at the end. A candidate who joined mid-session has the missing term&rsquo;s weight redistributed across the terms they sat, and the report card says so.</>} />
 
       <p className="text-sm text-muted-foreground">
         {campus.name} &middot; {session.name}

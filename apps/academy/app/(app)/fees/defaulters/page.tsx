@@ -12,6 +12,7 @@ import { AutoSubmit } from '@/components/ui/auto-submit';
 import { Pager, SortLink } from '@/components/ui/list-controls';
 import { ariaSort, listHref, parseSort, sortParam } from '@/lib/list-controls';
 import { readPage } from '@/lib/supabase/read-page';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Fee defaulters' };
 
@@ -66,12 +67,7 @@ export default async function DefaultersPage({ searchParams }: { searchParams: P
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Fee defaulters</h1>
-        <p className="text-sm text-muted-foreground">
-          Days overdue are counted from the oldest unpaid challan. Rebuilt nightly{refreshed ? `; as of ${formatDateTimePk(refreshed)}` : ''}. Students on an approved hardship concession are hidden unless you ask.
-        </p>
-      </div>
+      <PageHeader title="Fee defaulters" description={<>Days overdue are counted from the oldest unpaid challan. Rebuilt nightly{refreshed ? `; as of ${formatDateTimePk(refreshed)}` : ''}. Students on an approved hardship concession are hidden unless you ask.</>} />
 
       <div className="grid gap-3 sm:grid-cols-5" data-testid="bucket-totals">
         {(totals ?? []).map((t) => (

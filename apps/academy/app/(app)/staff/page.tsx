@@ -7,6 +7,7 @@ import type { StaffDirectoryRow } from './directory/actions';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { withLoginRoles } from '@/lib/staff-directory';
 import { frameActor, frameCampuses } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'All Staff' };
 
@@ -30,10 +31,7 @@ export default async function StaffPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">All Staff</h1>
-          <p className="text-sm text-muted-foreground">Add your staff here, or import them from Excel. Only leaders and HR see mobile numbers and ID documents.</p>
-        </div>
+        <PageHeader title="All Staff" description="Add your staff here, or import them from Excel. Only leaders and HR see mobile numbers and ID documents." className="mb-0" />
         {firstCampus && actor && STAFF_REGISTRAR_ROLES.includes(actor.role) && (
           <div className="flex flex-wrap gap-2">
             <Button asChild variant="outline">

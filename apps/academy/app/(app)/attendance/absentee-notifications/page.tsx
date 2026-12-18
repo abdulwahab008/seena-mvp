@@ -1,6 +1,7 @@
 import { AbsenteeNotificationsView } from './absentee-notifications-view';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { frameCampuses, frameRole } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Absentee Notifications' };
 
@@ -16,12 +17,7 @@ export default async function AbsenteeNotificationsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Absentee Notifications</h1>
-        <p className="text-sm text-muted-foreground">
-          One SMS per absent student per day to the primary guardian, with an exception list for the office.
-        </p>
-      </div>
+      <PageHeader title="Absentee Notifications" description="One SMS per absent student per day to the primary guardian, with an exception list for the office." />
       {!campusId ? (
         <p className="text-sm text-muted-foreground">No active campus found.</p>
       ) : (

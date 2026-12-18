@@ -3,7 +3,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { one } from '@/lib/hr/current-role';
 import { todayPk } from '@/lib/dates';
 import { PrintButton } from '@/components/print-button';
-import { Stat } from '@/components/ui/page-header';
+import { Stat, PageHeader } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { allRows } from '@/lib/supabase/all-rows';
 import { formatRupees } from '@/lib/format-money';
@@ -62,10 +62,7 @@ export default async function TransportReportPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Transport reports</h1>
-          <p className="text-sm text-muted-foreground">Riders, seats and the monthly fare each route brings in today.</p>
-        </div>
+        <PageHeader title="Transport reports" description="Riders, seats and the monthly fare each route brings in today." className="mb-0" />
         <div className="print:hidden">
           <PrintButton />
         </div>

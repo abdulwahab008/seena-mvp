@@ -8,6 +8,7 @@ import { allocateStudent, endAllocation, joinWaitlist, moveStudent, postCharges,
 import { allRows } from '@/lib/supabase/all-rows';
 import { SortableHead } from '@/components/ui/list-controls';
 import { listHref, parseSort, sortParam, sortRows } from '@/lib/list-controls';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Transport allocation' };
 
@@ -80,12 +81,7 @@ export default async function AllocationsPage({ searchParams }: { searchParams: 
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Transport allocation</h1>
-        <p className="text-sm text-muted-foreground">
-          The transport fee follows from the stop a student is allocated to. Seats are counted against the vehicle assigned to the route on the start date.
-        </p>
-      </div>
+      <PageHeader title="Transport allocation" description="The transport fee follows from the stop a student is allocated to. Seats are counted against the vehicle assigned to the route on the start date." />
 
       <Card>
         <CardHeader>

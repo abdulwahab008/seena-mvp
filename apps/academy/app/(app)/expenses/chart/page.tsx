@@ -3,6 +3,7 @@ import { ExpenseChartDesk } from './expense-chart-desk';
 import { getExpenseChartData } from './actions';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { frameCampuses, frameRole } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Expense Chart & Budgets' };
 
@@ -75,14 +76,7 @@ export default async function ExpenseChartPage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Expense Chart &amp; Budgets</h1>
-        <p className="text-sm text-muted-foreground">
-          Hierarchical chart of expense heads with monthly budget
-          allocation and spend tracking. Only leaf-level heads can have vouchers
-          charged against them.
-        </p>
-      </div>
+      <PageHeader title="Expense Chart &amp; Budgets" description="Hierarchical chart of expense heads with monthly budget allocation and spend tracking. Only leaf-level heads can have vouchers charged against them." />
 
       <ExpenseChartDesk
         role={role}

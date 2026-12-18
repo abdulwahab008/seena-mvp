@@ -8,6 +8,7 @@ import { decideStudentLeave } from './actions';
 import { Pager } from '@/components/ui/list-controls';
 import { listHref } from '@/lib/list-controls';
 import { readPage } from '@/lib/supabase/read-page';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Student leave requests' };
 
@@ -40,10 +41,7 @@ export default async function StudentLeavesPage({ searchParams }: { searchParams
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Student leave requests</h1>
-        <p className="text-sm text-muted-foreground">Leave asked for by parents from the portal or by the office. Approve or reject each one.</p>
-      </div>
+      <PageHeader title="Student leave requests" description="Leave asked for by parents from the portal or by the office. Approve or reject each one." />
       <nav className="flex flex-wrap gap-2" aria-label="Status">
         {Object.keys(STATUS_TONE).map((s) => (
           <Link

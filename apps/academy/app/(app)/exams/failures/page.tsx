@@ -5,7 +5,7 @@ import { one } from '@/lib/hr/current-role';
 import { PrintButton } from '@/components/print-button';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Stat } from '@/components/ui/page-header';
+import { Stat, PageHeader } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 
@@ -49,10 +49,7 @@ export default async function ExamFailuresPage({ searchParams }: { searchParams:
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Failure list</h1>
-          <p className="text-sm text-muted-foreground">Students who failed one or more subjects in an exam, with the subjects and marks.</p>
-        </div>
+        <PageHeader title="Failure list" description="Students who failed one or more subjects in an exam, with the subjects and marks." className="mb-0" />
         <div className="flex gap-2 print:hidden">
           <Link href="/exams/results" className="h-9 px-2 text-sm leading-9 text-muted-foreground underline">
             Merit list

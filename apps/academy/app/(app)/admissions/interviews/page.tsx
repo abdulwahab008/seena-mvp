@@ -4,6 +4,7 @@ import { InterviewList, type InterviewRow } from './interview-list';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { allRows } from '@/lib/supabase/all-rows';
 import { frameCampuses } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Admission interviews' };
 
@@ -69,12 +70,7 @@ export default async function InterviewsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Admission interviews</h1>
-        <p className="text-sm text-muted-foreground">
-          Book conflict-free interview slots against a panel member's calendar.
-        </p>
-      </div>
+      <PageHeader title="Admission interviews" description="Book conflict-free interview slots against a panel member's calendar." />
       {!campusId ? (
         <p className="text-sm text-muted-foreground">No active campus found.</p>
       ) : (

@@ -12,6 +12,7 @@ import { Pager } from '@/components/ui/list-controls';
 import { listHref, pageWindow, parseSort, sortParam, type PageWindow } from '@/lib/list-controls';
 import { readPage } from '@/lib/supabase/read-page';
 import { frameCampuses, frameRole } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Monthly challans' };
 
@@ -223,13 +224,7 @@ export default async function ChallansPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Monthly challans</h1>
-        <p className="text-sm text-muted-foreground">
-          Generate a challan for every enrolled student for a billing month, or for one class or section. Running a month again skips
-          challans that already exist.
-        </p>
-      </div>
+      <PageHeader title="Monthly challans" description="Generate a challan for every enrolled student for a billing month, or for one class or section. Running a month again skips challans that already exist." />
       {campus && session ? (
         <>
           {canConfigureTemplate && (

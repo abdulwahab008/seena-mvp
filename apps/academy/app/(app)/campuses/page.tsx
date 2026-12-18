@@ -1,6 +1,7 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { CampusList } from './campus-list';
 import { CreateCampusForm } from './create-campus-form';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Branches' };
 
@@ -15,10 +16,7 @@ export default async function CampusesPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Branches</h1>
-        <p className="text-sm text-muted-foreground">Add each branch of your school here.</p>
-      </div>
+      <PageHeader title="Branches" description="Add each branch of your school here." />
       <CreateCampusForm />
       <CampusList campuses={campuses ?? []} />
     </div>

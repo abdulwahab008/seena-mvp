@@ -5,7 +5,7 @@ import { hasFeeAccess } from '@/lib/auth/fee-access';
 import { formatDatePk, todayPk } from '@/lib/dates';
 import { PrintButton } from '@/components/print-button';
 import { Button } from '@/components/ui/button';
-import { Stat } from '@/components/ui/page-header';
+import { Stat, PageHeader } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DatePicker } from '@/components/ui/date-picker';
 import { AutoSubmit } from '@/components/ui/auto-submit';
@@ -48,12 +48,7 @@ export default async function FeeClassReportPage({ searchParams }: { searchParam
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Fee reports</h1>
-          <p className="text-sm text-muted-foreground">
-            Class-wise billing and collection from {formatDatePk(from)} to {formatDatePk(to)}, and how long unpaid fees have been overdue.
-          </p>
-        </div>
+        <PageHeader title="Fee reports" description={<>Class-wise billing and collection from {formatDatePk(from)} to {formatDatePk(to)}, and how long unpaid fees have been overdue.</>} className="mb-0" />
         <div className="print:hidden">
           <PrintButton />
         </div>

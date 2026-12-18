@@ -1,6 +1,7 @@
 import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { MergeForm } from './merge-form';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Merge duplicate students' };
 
@@ -21,12 +22,7 @@ export default async function MergeStudentsPage({ searchParams }: { searchParams
   const [{ keep, remove }, pairs] = await Promise.all([searchParams, likelyDuplicates()]);
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Merge duplicate students</h1>
-        <p className="text-sm text-muted-foreground">
-          When the same child was entered twice, move everything from the duplicate onto the record you keep: guardians, fees, attendance, results and the rest. Check the preview first. The duplicate goes to the recycle bin. If both records have something that can exist only once, such as an enrolment in the same session, nothing moves until you remove one.
-        </p>
-      </div>
+      <PageHeader title="Merge duplicate students" description="When the same child was entered twice, move everything from the duplicate onto the record you keep: guardians, fees, attendance, results and the rest. Check the preview first. The duplicate goes to the recycle bin. If both records have something that can exist only once, such as an enrolment in the same session, nothing moves until you remove one." />
       <MergeForm key={`${keep ?? ''}:${remove ?? ''}`} initialKeep={keep ?? ''} initialRemove={remove ?? ''} />
       {pairs.length > 0 && (
         <section className="space-y-2" data-testid="likely-duplicates">

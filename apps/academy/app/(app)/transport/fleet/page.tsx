@@ -6,6 +6,7 @@ import { currentRole, pickCampus, todayPk, TRANSPORT_STAFF } from '@/lib/transpo
 import { overrideVehicleBlock, saveVehicle, setTokenTaxPolicy } from './actions';
 import { DocumentForm } from './document-form';
 import { frameActor } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Fleet and vehicle documents' };
 
@@ -46,12 +47,7 @@ export default async function FleetPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Fleet and vehicle documents</h1>
-        <p className="text-sm text-muted-foreground">
-          A bus whose fitness certificate (or other enforced document) has expired cannot be assigned to a route. Only a Principal can override, with a recorded reason.
-        </p>
-      </div>
+      <PageHeader title="Fleet and vehicle documents" description="A bus whose fitness certificate (or other enforced document) has expired cannot be assigned to a route. Only a Principal can override, with a recorded reason." />
 
       <Card>
         <CardHeader>

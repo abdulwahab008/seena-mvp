@@ -5,6 +5,7 @@ import { MarkGrid } from './mark-grid';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { frameActor, frameCampuses } from '@/lib/frame';
 import { todayPk } from '@/lib/dates';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Mark entry' };
 
@@ -81,13 +82,7 @@ export default async function MarkEntryPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Mark entry</h1>
-        <p className="text-sm text-muted-foreground">
-          Obtained marks per candidate per component, validated against the configured maximum. Every cell
-          autosaves as a draft; nothing is submitted by typing it.
-        </p>
-      </div>
+      <PageHeader title="Mark entry" description="Obtained marks per candidate per component, validated against the configured maximum. Every cell autosaves as a draft; nothing is submitted by typing it." />
 
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="text-muted-foreground">

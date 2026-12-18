@@ -5,7 +5,7 @@ import { pickActiveCampus } from '@/lib/campus-context';
 import { todayPk } from '@/lib/dates';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Stat } from '@/components/ui/page-header';
+import { Stat, PageHeader } from '@/components/ui/page-header';
 import { Button } from '@/components/ui/button';
 import { RollCallForm, type Resident } from './roll-call-form';
 import { ROLL_SESSIONS } from './statuses';
@@ -51,10 +51,7 @@ export default async function HostelRollCallPage({ searchParams }: { searchParam
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Hostel roll call</h1>
-        <p className="text-sm text-muted-foreground">Morning and night attendance of residents at {campus.name}.</p>
-      </div>
+      <PageHeader title="Hostel roll call" description={<>Morning and night attendance of residents at {campus.name}.</>} />
       <div className="flex flex-wrap items-end gap-4">
         <nav className="flex gap-2" aria-label="Session">
           {ROLL_SESSIONS.map((s) => (

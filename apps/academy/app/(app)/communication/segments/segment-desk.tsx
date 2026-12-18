@@ -49,6 +49,7 @@ import { toast } from 'sonner';
 import { formatPkr } from '@/lib/format-money';
 import { segmentFilterMatches, segmentRuleLabel, type SegmentTypeFilter } from '@/lib/comm/segment-types';
 import { LatestOnly } from '@/components/ui/list-controls';
+import { PageHeader } from '@/components/ui/page-header';
 
 interface Props {
   initialSegments: MessageSegmentRow[];
@@ -292,15 +293,7 @@ export function DynamicSegmentDesk({
       {confirmDialog}
       {/* Header and Controls */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
-            <Users className="h-6 w-6 text-primary" />
-            Dynamic Audience Segments
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Rules engine for automated fee defaulters, morning absentee alerts with cutoff guards, and immutable audit snapshots.
-          </p>
-        </div>
+        <PageHeader title={<><Users className="me-2 inline h-6 w-6 align-[-4px] text-primary" />Dynamic Audience Segments</>} description="Rules engine for automated fee defaulters, morning absentee alerts with cutoff guards, and immutable audit snapshots." className="mb-0" />
         <div className="flex items-center gap-2">
           <Button
             onClick={handleOpenCreateModal}

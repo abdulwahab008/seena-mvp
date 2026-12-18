@@ -2,6 +2,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { SiblingDiscountView, type RankRow } from './sibling-discount-view';
 import { pickActiveCampus, pickSessionForCampus } from '@/lib/campus-context';
 import { frameCampuses, frameRole } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Sibling discounts' };
 
@@ -38,12 +39,7 @@ export default async function SiblingDiscountsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Sibling discounts</h1>
-        <p className="text-sm text-muted-foreground">
-          Detects families by guardian CNIC and proposes a draft award per configured rank. Never auto-approved.
-        </p>
-      </div>
+      <PageHeader title="Sibling discounts" description="Detects families by guardian CNIC and proposes a draft award per configured rank. Never auto-approved." />
       {campus && session ? (
         <SiblingDiscountView campusId={campus.id} sessionId={session.id} ranks={ranks} schemes={schemes ?? []} canConfigure={canConfigure} />
       ) : (

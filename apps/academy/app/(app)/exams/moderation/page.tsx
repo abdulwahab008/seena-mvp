@@ -5,6 +5,7 @@ import { getExamOfficeScope, one } from '@/lib/exams/office-scope';
 import { ModerationForm, ReverseForm } from './moderation-forms';
 import { formatDatePk } from '@/lib/dates';
 import { AutoSubmit } from '@/components/ui/auto-submit';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Moderation' };
 
@@ -33,12 +34,7 @@ export default async function ModerationPage({ searchParams }: { searchParams: P
   const scope = await getExamOfficeScope(supabase);
 
   const header = (
-    <div>
-      <h1 className="text-2xl font-semibold">Moderation</h1>
-      <p className="text-sm text-muted-foreground">
-        Adjust a section whose paper proved unfair: bounded by the campus cap, reasoned, applied once and only before approval. The original marks are always kept.
-      </p>
-    </div>
+    <PageHeader title="Moderation" description="Adjust a section whose paper proved unfair: bounded by the campus cap, reasoned, applied once and only before approval. The original marks are always kept." />
   );
   if (!scope.campus || !scope.session) return <div className="space-y-6">{header}<p className="text-sm text-muted-foreground">No active campus or current session found.</p></div>;
   if (!scope.canWrite) {

@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SpecForm } from '@/components/spec-form';
 import { currentRole, pickCampus, pkr, TRANSPORT_STAFF } from '@/lib/transport/rpc';
 import { createRoute, saveFareSlab } from './actions';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Transport routes' };
 
@@ -31,12 +32,7 @@ export default async function TransportRoutesPage({ searchParams }: { searchPara
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Transport routes</h1>
-        <p className="text-sm text-muted-foreground">
-          Each route is an ordered list of stops with pickup and drop times; the fare comes from the stop&apos;s fare slab, never from a per-student figure.
-        </p>
-      </div>
+      <PageHeader title="Transport routes" description="Each route is an ordered list of stops with pickup and drop times; the fare comes from the stop&apos;s fare slab, never from a per-student figure." />
 
       <Card>
         <CardHeader>
