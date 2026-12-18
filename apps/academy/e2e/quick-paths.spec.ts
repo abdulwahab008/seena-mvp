@@ -205,6 +205,13 @@ test('the search box names the right shortcut key and opens a page with Enter', 
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(new RegExp(`${second.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`));
+
+  // A job is found by the words people use for it, not only by the page's name.
+  await page.getByTestId('global-search-trigger').click();
+  await page.getByTestId('global-search-input').fill('collect');
+  await expect(page.getByTestId('global-search-page-/fees/counter')).toContainText('Take a fee payment');
+  await page.getByTestId('global-search-input').fill('absent');
+  await expect(page.getByTestId('global-search-page-/attendance/register')).toContainText("Mark today's attendance");
 });
 
 // Audit fix UX-03, second part: the leave form and the challan generator open on what a link names.

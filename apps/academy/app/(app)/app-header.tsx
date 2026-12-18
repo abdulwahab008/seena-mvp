@@ -7,7 +7,7 @@ import { Bell, ChevronRight, ClipboardCheck, LogOut, Menu, User, X } from 'lucid
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { NAV_SECTIONS, breadcrumbsFor, findActiveItem, navSectionsForRole, type NavState } from '@/lib/navigation';
-import { frontPageOfSection } from '@/lib/short-menu';
+import { frontPageOfSection, searchableTasks } from '@/lib/short-menu';
 import { visibleNavSections, type FeatureSet } from '@/lib/features';
 import { SidebarContent } from './sidebar';
 import { GlobalSearch } from './global-search';
@@ -164,11 +164,15 @@ export function AppHeader({
   const pages = React.useMemo(() => {
     const forRole = navSectionsForRole(NAV_SECTIONS, role, navState?.actsAs);
     const sections = features ? visibleNavSections(forRole, features) : forRole;
-    return sections.flatMap((s) =>
-      s.items.flatMap((i) =>
-        i.tabs ? i.tabs.map((t) => ({ href: t.href, label: t.label, section: i.label })) : [{ href: i.href, label: i.label, section: s.label }],
+    // Jobs first ("Take a fee payment"), then every page by its own name.
+    return [
+      ...searchableTasks(sections),
+      ...sections.flatMap((s) =>
+        s.items.flatMap((i) =>
+          i.tabs ? i.tabs.map((t) => ({ href: t.href, label: t.label, section: i.label })) : [{ href: i.href, label: i.label, section: s.label }],
+        ),
       ),
-    );
+    ];
   }, [role, features, navState?.actsAs]);
 
   // A drawer that survives navigation hides the page the user just asked for.

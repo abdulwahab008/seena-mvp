@@ -6,16 +6,19 @@ import { Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { globalSearch, type GlobalSearchHit } from './global-search-actions';
 
-export type PageLink = { href: string; label: string; section: string };
+export type PageLink = { href: string; label: string; section: string; keywords?: string };
 
 // Pages are matched in the browser, instantly, so "rooms" or "fee heads" opens the screen without
-// knowing which module it lives in. Every word typed must appear in the label or section.
+// knowing which module it lives in. Every word typed must appear in the label, the section or the
+// other words a job is known by ("collect" finds "Take a fee payment").
 function matchPages(pages: PageLink[], q: string): PageLink[] {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   if (words.length === 0) return [];
   return pages
-    .filter((p) => words.every((w) => `${p.label} ${p.section}`.toLowerCase().includes(w)))
+    .filter((p) => words.every((w) => `${p.label} ${p.section} ${p.keywords ?? ''}`.toLowerCase().includes(w)))
     .sort((a, b) => Number(!a.label.toLowerCase().startsWith(words[0]!)) - Number(!b.label.toLowerCase().startsWith(words[0]!)))
+    // A job and the page it opens are one result.
+    .filter((p, i, all) => all.findIndex((o) => o.href === p.href) === i)
     .slice(0, 6);
 }
 
