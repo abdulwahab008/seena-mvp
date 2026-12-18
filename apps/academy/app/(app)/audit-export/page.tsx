@@ -1,6 +1,7 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { AuditExportView, type AuditExportJobRow } from './audit-export-view';
 import { frameCampuses, frameRole } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Audit trail export' };
 
@@ -32,13 +33,7 @@ export default async function AuditExportPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Audit trail export</h1>
-        <p className="text-sm text-muted-foreground">
-          Export every write event for a date range and set of entities as evidence for an auditor or a court, with a
-          signed download link valid for 24 hours.
-        </p>
-      </div>
+      <PageHeader title="Audit trail export" description="Export every write event for a date range and set of entities as evidence for an auditor or a court, with a signed download link valid for 24 hours." />
       {canView ? (
         <AuditExportView campuses={campuses} jobs={jobs} />
       ) : (

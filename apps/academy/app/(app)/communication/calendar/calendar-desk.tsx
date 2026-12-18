@@ -18,6 +18,7 @@ import { formatTimePk, formatDatePk, toPkDate, toPkDateTimeInput } from '@/lib/d
 import { Checkbox } from '@/components/ui/checkbox';
 import { Field, FieldErrorsScope, useFieldErrors } from '@/components/ui/field-errors';
 import { toast } from 'sonner';
+import { PageHeader } from '@/components/ui/page-header';
 
 interface CampusItem {
   id: string;
@@ -235,12 +236,7 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b pb-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">Campus Events & Calendar</h1>
-          <p className="text-sm text-muted-foreground">
-            Manage official school holidays, examinations, PTM days, and campus-specific overrides with iCalendar feeds.
-          </p>
-        </div>
+        <PageHeader title="Campus Events & Calendar" description="Manage official school holidays, examinations, PTM days, and campus-specific overrides with iCalendar feeds." className="mb-0" />
         <div className="flex items-center gap-2">
           <Button
             id="btn-calendar-feed"

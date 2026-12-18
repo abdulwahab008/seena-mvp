@@ -5,6 +5,7 @@ import { CloneForm, UnitForm, UnitList, type UnitRow } from './syllabus-editor';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 import { frameCampuses } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Annual syllabus' };
 
@@ -54,12 +55,7 @@ export default async function SyllabusPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Annual syllabus</h1>
-        <p className="text-sm text-muted-foreground">
-          Chapters and topics per class, subject and board, in order. FBISE and Punjab Board versions of the same subject sit side by side; copying to a new session keeps every chapter&apos;s lineage and moves its target month a year on.
-        </p>
-      </div>
+      <PageHeader title="Annual syllabus" description="Chapters and topics per class, subject and board, in order. FBISE and Punjab Board versions of the same subject sit side by side; copying to a new session keeps every chapter&apos;s lineage and moves its target month a year on." />
 
       <form method="get" className="flex flex-wrap items-end gap-3 text-sm">
         {select('Class', classId, (classes ?? []).map((c) => ({ id: c.id, label: c.name_en })))}

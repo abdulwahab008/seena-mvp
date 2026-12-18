@@ -3,6 +3,7 @@ import type { MarkUnlockException, MarkUnlockRequestRow } from '@/lib/exams/mark
 import { MARK_UNLOCK_APPROVER_ROLES, MARK_UNLOCK_REQUESTER_ROLES } from '@/lib/validation/exams';
 import { UnlockBoard } from './unlock-board';
 import { frameRole } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Emergency unlocks' };
 
@@ -66,15 +67,7 @@ export default async function MarkUnlocksPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Emergency unlocks</h1>
-        <p className="text-sm text-muted-foreground">
-          An emergency (&ldquo;break-glass&rdquo;) unlock reopens marks that were approved and locked, for a short time and on the
-          record. It is the only way past an approved mark lock. Two people, a written reason and a window that closes
-          on the clock rather than when the tab does. Every mark changed inside one is recorded against the request that
-          allowed it.
-        </p>
-      </div>
+      <PageHeader title="Emergency unlocks" description="An emergency (&ldquo;break-glass&rdquo;) unlock reopens marks that were approved and locked, for a short time and on the record. It is the only way past an approved mark lock. Two people, a written reason and a window that closes on the clock rather than when the tab does. Every mark changed inside one is recorded against the request that allowed it." />
 
       <UnlockBoard
         currentUserId={user!.id}

@@ -2,6 +2,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { activeCampusFirst } from '@/lib/campus-context';
 import { TemplateDesigner, type CampusOption, type CatalogRow, type TemplateRow } from './template-designer';
 import { frameCampuses, frameRole } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Certificate layouts' };
 
@@ -45,13 +46,7 @@ export default async function CertificateTemplatesPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Certificate layouts</h1>
-        <p className="text-sm text-muted-foreground">
-          Set the wording and look of each certificate. You can activate a layout only when all its fields are
-          valid.
-        </p>
-      </div>
+      <PageHeader title="Certificate layouts" description="Set the wording and look of each certificate. You can activate a layout only when all its fields are valid." />
       {canAuthor ? (
         <TemplateDesigner
           templates={templates}

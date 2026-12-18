@@ -5,6 +5,7 @@ import { FamilyCounterView } from './family-view';
 import { ManagePanel, ShiftPanel, type CounterOption, type OpenSession, type RecentSession } from './shift-panel';
 import { frameCampuses, frameRole } from '@/lib/frame';
 import { allRows } from '@/lib/supabase/all-rows';
+import { PageHeader } from '@/components/ui/page-header';
 
 /** How many closed shifts the manager's panel lists. */
 const RECENT_CLOSED = 15;
@@ -100,12 +101,7 @@ export default async function CashCounterPage({ searchParams }: { searchParams: 
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Cash counter</h1>
-        <p className="text-sm text-muted-foreground">
-          Open the counter, take fee cash, then count the cash and close the counter.
-        </p>
-      </div>
+      <PageHeader title="Cash counter" description="Open the counter, take fee cash, then count the cash and close the counter." />
       {runsShift && <ShiftPanel counters={counters} openSession={openSession} canManage={canManage} />}
       {canCollect ? (
         <>

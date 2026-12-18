@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CensusForm } from './census-form';
 import { frameCampuses } from '@/lib/frame';
 import { LatestOnly } from '@/components/ui/list-controls';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Census & EMIS returns' };
 
@@ -22,12 +23,7 @@ export default async function CensusPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Census & EMIS returns</h1>
-        <p className="text-sm text-muted-foreground">
-          Enrolment counted as it stood on the census date: a student who left afterwards is still counted, one admitted afterwards is not. Class-by-gender and class-by-age tables must add up to the roll or the return is refused.
-        </p>
-      </div>
+      <PageHeader title="Census & EMIS returns" description="Enrolment counted as it stood on the census date: a student who left afterwards is still counted, one admitted afterwards is not. Class-by-gender and class-by-age tables must add up to the roll or the return is refused." />
 
       <Card>
         <CardHeader>

@@ -18,6 +18,7 @@ import { Field, FieldErrorsScope, useFieldErrors } from '@/components/ui/field-e
 import { formatDatePk, formatTimePk } from '@/lib/dates';
 import { toast } from 'sonner';
 import { discardUnusedUpload } from '@/lib/uploads/discard';
+import { PageHeader } from '@/components/ui/page-header';
 
 interface MessageSegment {
   id: string;
@@ -279,12 +280,7 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b pb-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">Circular Publishing Desk</h1>
-          <p className="text-sm text-muted-foreground">
-            Publish school circulars with bilingual text (English & Urdu), target specific segments, and attach up to 5 files (max 10MB each).
-          </p>
-        </div>
+        <PageHeader title="Circular Publishing Desk" description="Publish school circulars with bilingual text (English & Urdu), target specific segments, and attach up to 5 files (max 10MB each)." className="mb-0" />
         <Button
           id="compose-circular-btn"
           onClick={() => setIsComposeOpen(true)}

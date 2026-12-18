@@ -7,6 +7,7 @@ import { pickActiveCampus } from '@/lib/campus-context';
 import { allRows } from '@/lib/supabase/all-rows';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 import { frameCampuses } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Syllabus variance' };
 
@@ -45,12 +46,7 @@ export default async function SyllabusVariancePage({ searchParams }: { searchPar
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Syllabus variance</h1>
-        <p className="text-sm text-muted-foreground">
-          Which class-subjects are behind their annual plan. Expected coverage counts every chapter whose target month has begun; behind means more than 5 points short. Rebuilt every day at 05:00.
-        </p>
-      </div>
+      <PageHeader title="Syllabus variance" description="Which class-subjects are behind their annual plan. Expected coverage counts every chapter whose target month has begun; behind means more than 5 points short. Rebuilt every day at 05:00." />
 
       <div className="flex flex-wrap items-center gap-4 text-sm">
         <span data-testid="count-behind">

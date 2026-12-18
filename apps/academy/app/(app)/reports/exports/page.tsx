@@ -6,6 +6,7 @@ import { formatDateTimePk } from '@/lib/dates';
 import { ActionButton } from '@/components/spec-form';
 import { markNotificationsRead } from './actions';
 import { LatestOnly } from '@/components/ui/list-controls';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Excel exports' };
 
@@ -35,10 +36,7 @@ export default async function ExportsPage() {
   return (
     <div className="space-y-6">
       <AutoRefresh active={pending} />
-      <div>
-        <h1 className="text-2xl font-semibold">Excel exports</h1>
-        <p className="text-sm text-muted-foreground">Large exports are built in the background. Request one, carry on working, and download it here when it is ready (kept for 30 days).</p>
-      </div>
+      <PageHeader title="Excel exports" description="Large exports are built in the background. Request one, carry on working, and download it here when it is ready (kept for 30 days)." />
 
       {(notesRes.data ?? []).length > 0 && (
         <Card>

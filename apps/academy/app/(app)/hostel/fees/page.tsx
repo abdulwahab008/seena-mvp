@@ -7,6 +7,7 @@ import { currentRole, pickCampus, pkr, todayPk } from '@/lib/transport/rpc';
 import { postCharges, receiveDeposit, refundDeposit, saveTariff } from './actions';
 import { DatePicker } from '@/components/ui/date-picker';
 import { AutoSubmit } from '@/components/ui/auto-submit';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Hostel and mess fees' };
 
@@ -49,12 +50,7 @@ export default async function HostelFeesPage({ searchParams }: { searchParams: P
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Hostel and mess fees</h1>
-        <p className="text-sm text-muted-foreground">
-          Charges come from the room tariff and the days actually housed and fed; nothing is typed per student. The refundable deposit is a liability, not income.
-        </p>
-      </div>
+      <PageHeader title="Hostel and mess fees" description="Charges come from the room tariff and the days actually housed and fed; nothing is typed per student. The refundable deposit is a liability, not income." />
 
       <Card>
         <CardHeader>

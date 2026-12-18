@@ -6,6 +6,7 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import { allRows } from '@/lib/supabase/all-rows';
 import { SortableHead } from '@/components/ui/list-controls';
 import { listHref, parseSort, sortParam, sortRows } from '@/lib/list-controls';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Supplier report' };
 
@@ -49,10 +50,7 @@ export default async function SupplierReportPage({ searchParams }: { searchParam
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Supplier report</h1>
-          <p className="text-sm text-muted-foreground">What has been ordered from each supplier, what has arrived, and orders still open.</p>
-        </div>
+        <PageHeader title="Supplier report" description="What has been ordered from each supplier, what has arrived, and orders still open." className="mb-0" />
         <div className="print:hidden">
           <PrintButton />
         </div>

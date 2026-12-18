@@ -2,6 +2,7 @@ import { SubstitutionBoard } from './substitution-board';
 import { CoverHistory } from './cover-history';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { frameCampuses } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Substitutions' };
 
@@ -11,10 +12,7 @@ export default async function SubstitutionsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Substitutions</h1>
-        <p className="text-sm text-muted-foreground">Mark who is away and give their periods to teachers who are free.</p>
-      </div>
+      <PageHeader title="Substitutions" description="Mark who is away and give their periods to teachers who are free." />
       {!campusId ? (
         <p className="text-sm text-muted-foreground">No active campus found.</p>
       ) : (

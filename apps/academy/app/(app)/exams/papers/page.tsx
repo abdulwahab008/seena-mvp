@@ -8,6 +8,7 @@ import { getExamOfficeScope, one } from '@/lib/exams/office-scope';
 import { BuildSetsForm, CooldownSettingsForm, JobPoller, PatternForm, RequestForm, RetryButton } from './paper-forms';
 import { formatTimePk } from '@/lib/dates';
 import { dispatchSoon } from '@/lib/exams/paper-request';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Question papers' };
 
@@ -70,12 +71,7 @@ export default async function PapersPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Question papers</h1>
-        <p className="text-sm text-muted-foreground">
-          AI writes a paper on the chapters you list, in the board pattern you choose. Review every question before publishing. A paper is stored only when its sections, question counts and marks equal the pattern exactly.
-        </p>
-      </div>
+      <PageHeader title="Question papers" description="AI writes a paper on the chapters you list, in the board pattern you choose. Review every question before publishing. A paper is stored only when its sections, question counts and marks equal the pattern exactly." />
       <JobPoller active={active} />
 
       <Card>

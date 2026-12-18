@@ -11,6 +11,7 @@ import { Pager } from '@/components/ui/list-controls';
 import { listHref } from '@/lib/list-controls';
 import { readPage } from '@/lib/supabase/read-page';
 import { allRows } from '@/lib/supabase/all-rows';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Fee commitments and bad debts' };
 
@@ -72,13 +73,7 @@ export default async function FeeCommitmentsPage({ searchParams }: { searchParam
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Fee commitments and bad debts</h1>
-        <p className="text-sm text-muted-foreground">
-          Promises to pay recorded at the counter or from the defaulter list, and fees written off
-          as bad debt.
-        </p>
-      </div>
+      <PageHeader title="Fee commitments and bad debts" description="Promises to pay recorded at the counter or from the defaulter list, and fees written off as bad debt." />
 
       <div className="grid gap-3 sm:grid-cols-4">
         {tiles.map((t) => (

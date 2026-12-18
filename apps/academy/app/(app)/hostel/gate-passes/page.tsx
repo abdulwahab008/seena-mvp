@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ActionButton, SpecForm } from '@/components/spec-form';
 import { currentRole, pickCampus } from '@/lib/transport/rpc';
 import { issuePass, returnPass } from './actions';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Gate passes' };
 
@@ -55,12 +56,7 @@ export default async function GatePassesPage({ searchParams }: { searchParams: P
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Gate passes</h1>
-        <p className="text-sm text-muted-foreground">
-          Every exit is recorded against an approved pass. The collecting adult&apos;s CNIC must match a guardian; otherwise only a Principal can release the student, with a reason. Passes can&apos;t be edited.
-        </p>
-      </div>
+      <PageHeader title="Gate passes" description="Every exit is recorded against an approved pass. The collecting adult&apos;s CNIC must match a guardian; otherwise only a Principal can release the student, with a reason. Passes can&apos;t be edited." />
 
       <Card>
         <CardHeader>

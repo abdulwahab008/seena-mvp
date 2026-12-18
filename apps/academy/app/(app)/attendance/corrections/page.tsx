@@ -1,6 +1,7 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { CorrectionsList, type CorrectionRow } from './corrections-list';
 import { allRows } from '@/lib/supabase/all-rows';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Attendance Corrections' };
 
@@ -35,12 +36,7 @@ export default async function AttendanceCorrectionsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Attendance Corrections</h1>
-        <p className="text-sm text-muted-foreground">
-          Approve or reject a class teacher&apos;s request to change an already-locked day. Every approval is permanently audited.
-        </p>
-      </div>
+      <PageHeader title="Attendance Corrections" description="Approve or reject a class teacher&apos;s request to change an already-locked day. Every approval is permanently audited." />
       <CorrectionsList corrections={corrections} />
     </div>
   );

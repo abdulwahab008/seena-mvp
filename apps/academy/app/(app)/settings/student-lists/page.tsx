@@ -1,6 +1,7 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { LookupList } from './lookup-list';
 import type { LookupKind } from './schema';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Student lists' };
 
@@ -18,10 +19,7 @@ export default async function StudentListsPage() {
   const { data } = await supabase.from('student_lookup').select('id, kind, name, area, is_active').order('is_active', { ascending: false }).order('name');
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Student lists</h1>
-        <p className="text-sm text-muted-foreground">The choices offered on the student and guardian record. Deactivating an entry hides it from new choices; students who already have it keep it.</p>
-      </div>
+      <PageHeader title="Student lists" description="The choices offered on the student and guardian record. Deactivating an entry hides it from new choices; students who already have it keep it." />
       <div className="grid gap-4 lg:grid-cols-2">
         {LISTS.map((l) => (
           <LookupList key={l.kind} {...l} entries={(data ?? []).filter((e) => e.kind === l.kind)} />

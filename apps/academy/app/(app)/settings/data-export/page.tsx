@@ -5,6 +5,7 @@ import { RequestExportButton } from './request-button';
 import { formatDateTimePk } from '@/lib/dates';
 import { LatestOnly } from '@/components/ui/list-controls';
 import { readableBytes } from '@/lib/tenant-export/archive';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Export school data' };
 
@@ -36,12 +37,7 @@ export default async function DataExportPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Export school data</h1>
-        <p className="text-sm text-muted-foreground">
-          A ZIP file with all of the school&apos;s records, and its uploaded files beside it. Your records are yours: no lock-in.
-        </p>
-      </div>
+      <PageHeader title="Export school data" description="A ZIP file with all of the school&apos;s records, and its uploaded files beside it. Your records are yours: no lock-in." />
 
       {!allowed ? (
         <div role="alert" className="rounded-md border border-warning/30 bg-warning-muted p-3 text-sm text-foreground" data-testid="export-not-permitted">

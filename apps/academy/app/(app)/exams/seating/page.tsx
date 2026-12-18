@@ -6,6 +6,7 @@ import { getExamOfficeScope, one } from '@/lib/exams/office-scope';
 import type { SeatingChart } from '@/lib/exams/seating-html';
 import { SlotPlanner } from './seating-planner';
 import { AutoSubmit } from '@/components/ui/auto-submit';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Seating plans' };
 
@@ -26,12 +27,7 @@ export default async function SeatingPage({ searchParams }: { searchParams: Prom
   const scope = await getExamOfficeScope(supabase);
 
   const header = (
-    <div>
-      <h1 className="text-2xl font-semibold">Seating plans</h1>
-      <p className="text-sm text-muted-foreground">
-        Generate a seating plan per paper: candidates of one section never sit side by side, adjacent seats alternate paper sets, and a regeneration keeps everyone who already has a seat.
-      </p>
-    </div>
+    <PageHeader title="Seating plans" description="Generate a seating plan per paper: candidates of one section never sit side by side, adjacent seats alternate paper sets, and a regeneration keeps everyone who already has a seat." />
   );
   if (!scope.campus || !scope.session) return <div className="space-y-6">{header}<p className="text-sm text-muted-foreground">No active campus or current session found.</p></div>;
   const campus = scope.campus;

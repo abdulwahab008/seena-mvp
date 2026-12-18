@@ -32,6 +32,7 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import { useConfirm } from '@/components/use-confirm';
+import { PageHeader } from '@/components/ui/page-header';
 
 interface Props {
   initialRuns: PayrollRunRow[];
@@ -167,14 +168,7 @@ export function RunsDesk({ initialRuns, campuses, selectedCampusId }: Props) {
       {confirmDialog}
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-border">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Monthly Payroll Runs & Approvals
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Generate monthly payrolls, audit component breakdowns, enforce approval policies, and lock payslips.
-          </p>
-        </div>
+        <PageHeader title="Monthly Payroll Runs & Approvals" description="Generate monthly payrolls, audit component breakdowns, enforce approval policies, and lock payslips." className="mb-0" />
         <Button onClick={() => setGenerateModalOpen(true)} className="gap-2 shadow-sm bg-primary hover:bg-primary/90 text-primary-foreground">
           <Play className="w-4 h-4" />
           Generate Payroll Run

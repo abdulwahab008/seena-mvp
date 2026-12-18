@@ -3,6 +3,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { ResitBoard } from './resit-board';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { frameCampuses } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Re-sits and improvements' };
 
@@ -54,18 +55,7 @@ export default async function ResitsPage({ searchParams }: { searchParams: Promi
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Re-sits and improvements</h1>
-        <p className="text-sm text-muted-foreground">
-          A re-sit or improvement is recorded as a separate attempt and the original is never overwritten. The
-          campus policy decides which attempt is published; the{' '}
-          <Link href="/exams/results" className="underline">
-            term result
-          </Link>
-          , rank, annual aggregate, promotion and transcript all follow that one answer. A published mark taken from a
-          later attempt is marked R on the report card.
-        </p>
-      </div>
+      <PageHeader title="Re-sits and improvements" description={<>A re-sit or improvement is recorded as a separate attempt and the original is never overwritten. The campus policy decides which attempt is published; the{' '} <Link href="/exams/results" className="underline"> term result </Link> , rank, annual aggregate, promotion and transcript all follow that one answer. A published mark taken from a later attempt is marked R on the report card.</>} />
       {termRows.length > 1 && (
         <div className="flex flex-wrap gap-2">
           {termRows.map((t) => (

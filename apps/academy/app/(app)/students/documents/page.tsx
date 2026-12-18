@@ -8,6 +8,7 @@ import { AutoSubmit } from '@/components/ui/auto-submit';
 import { Pager } from '@/components/ui/list-controls';
 import { listHref } from '@/lib/list-controls';
 import { readPage } from '@/lib/supabase/read-page';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Student documents' };
 
@@ -44,10 +45,7 @@ export default async function StudentDocumentsPage({ searchParams }: { searchPar
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Student documents</h1>
-        <p className="text-sm text-muted-foreground">Issue certificates and forms, and find every document already issued.</p>
-      </div>
+      <PageHeader title="Student documents" description="Issue certificates and forms, and find every document already issued." />
 
       <Table>
         <TableHeader>

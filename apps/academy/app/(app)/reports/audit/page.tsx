@@ -10,6 +10,7 @@ import { Pager, SortableHead, LatestOnly } from '@/components/ui/list-controls';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { listHref, parseSort, sortParam, type Sort } from '@/lib/list-controls';
 import { readPage } from '@/lib/supabase/read-page';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Report and export audit' };
 
@@ -67,10 +68,7 @@ export default async function ReportAuditPage({ searchParams }: { searchParams: 
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Report and export audit</h1>
-        <p className="text-sm text-muted-foreground">Who ran or exported what, append-only. Exporting this list is itself recorded.</p>
-      </div>
+      <PageHeader title="Report and export audit" description="Who ran or exported what, append-only. Exporting this list is itself recorded." />
 
       {(alerts ?? []).length > 0 && (
         <Card className="border-warning/30">

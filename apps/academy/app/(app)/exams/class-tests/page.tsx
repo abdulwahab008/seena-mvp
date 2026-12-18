@@ -13,6 +13,7 @@ import { frameActor } from '@/lib/frame';
 import { Pager } from '@/components/ui/list-controls';
 import { listHref } from '@/lib/list-controls';
 import { readPage } from '@/lib/supabase/read-page';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Class tests' };
 
@@ -44,10 +45,7 @@ export default async function ClassTestsPage({ searchParams }: { searchParams: P
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Class tests</h1>
-        <p className="text-sm text-muted-foreground">Weekly and monthly tests for one class: set the test, enter marks, and text the results to parents.</p>
-      </div>
+      <PageHeader title="Class tests" description="Weekly and monthly tests for one class: set the test, enter marks, and text the results to parents." />
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base">Add a test</CardTitle>

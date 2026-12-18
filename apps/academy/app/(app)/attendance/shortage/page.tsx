@@ -8,6 +8,7 @@ import { frameCampuses } from '@/lib/frame';
 import { Pager, LatestOnly } from '@/components/ui/list-controls';
 import { listHref } from '@/lib/list-controls';
 import { readPage } from '@/lib/supabase/read-page';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Attendance shortage warnings' };
 
@@ -39,12 +40,7 @@ export default async function ShortagePage({ searchParams }: { searchParams: Pro
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Attendance shortage warnings</h1>
-          <p className="text-sm text-muted-foreground">
-            Evaluated every Saturday evening. A student below the campus minimum gets a level-1 warning, escalating to 2 and 3 at later weeks while still below; the parent is texted at each level and the Principal is told at level 3. Students with fewer than 20 recorded days are not evaluated.
-          </p>
-        </div>
+        <PageHeader title="Attendance shortage warnings" description="Evaluated every Saturday evening. A student below the campus minimum gets a level-1 warning, escalating to 2 and 3 at later weeks while still below; the parent is texted at each level and the Principal is told at level 3. Students with fewer than 20 recorded days are not evaluated." className="mb-0" />
         <RunButton />
       </div>
 

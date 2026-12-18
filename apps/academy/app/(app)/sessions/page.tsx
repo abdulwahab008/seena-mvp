@@ -3,6 +3,7 @@ import { SessionList, type SessionRow } from './session-list';
 import { CreateSessionForm } from './create-session-form';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { frameCampuses } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'School Years' };
 
@@ -30,10 +31,7 @@ export default async function SessionsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">School Years</h1>
-        <p className="text-sm text-muted-foreground">Add your school years and their terms. Mark one as current.</p>
-      </div>
+      <PageHeader title="School Years" description="Add your school years and their terms. Mark one as current." />
       {firstCampus && <CreateSessionForm campusId={firstCampus.id} campusName={firstCampus.name} />}
       <SessionList sessions={rows} />
     </div>

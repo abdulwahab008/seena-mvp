@@ -3,6 +3,7 @@ import { Pager } from '@/components/ui/list-controls';
 import { listHref } from '@/lib/list-controls';
 import { readPage } from '@/lib/supabase/read-page';
 import { ReminderList, type ReminderRow } from './reminder-list';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Reminders' };
 
@@ -44,13 +45,7 @@ export default async function RemindersPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Reminders</h1>
-        <p className="text-sm text-muted-foreground">
-          Follow-up and appointment reminders are queued automatically every morning and sent by SMS.
-          Use the buttons to queue them now.
-        </p>
-      </div>
+      <PageHeader title="Reminders" description="Follow-up and appointment reminders are queued automatically every morning and sent by SMS. Use the buttons to queue them now." />
       <ReminderList reminders={reminders} />
       <Pager window={window} what="reminders" hrefFor={(p) => listHref('/admissions/reminders', sp, { page: p > 1 ? String(p) : undefined })} />
     </div>

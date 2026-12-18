@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { loadAdmissionRegister, parseRegisterFilters } from './register';
 import { AutoSubmit } from '@/components/ui/auto-submit';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Admission register' };
 
@@ -25,10 +26,7 @@ export default async function AdmissionRegisterPage({ searchParams }: { searchPa
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Admission register</h1>
-          <p className="text-sm text-muted-foreground">Every student by GR number with the date and class of admission, and the date and reason of leaving.</p>
-        </div>
+        <PageHeader title="Admission register" description="Every student by GR number with the date and class of admission, and the date and reason of leaving." className="mb-0" />
         <div className="flex flex-wrap items-end gap-2 print:hidden">
           {/* The file carries names and dates of birth, so the download asks why and records it. */}
           <form action="/students/admission-register/csv" method="post" className="flex flex-wrap items-end gap-2" data-testid="register-csv-form">

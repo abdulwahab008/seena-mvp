@@ -4,7 +4,7 @@ import { one } from '@/lib/hr/current-role';
 import { formatDatePk, todayPk } from '@/lib/dates';
 import { pkr } from '@/lib/rpc-action';
 import { PrintButton } from '@/components/print-button';
-import { Stat } from '@/components/ui/page-header';
+import { Stat, PageHeader } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 
@@ -68,10 +68,7 @@ export default async function HostelReportsPage({ searchParams }: { searchParams
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Hostel reports</h1>
-          <p className="text-sm text-muted-foreground">Who lives where, how full each block is, and what residents owe.</p>
-        </div>
+        <PageHeader title="Hostel reports" description="Who lives where, how full each block is, and what residents owe." className="mb-0" />
         <div className="print:hidden">
           <PrintButton />
         </div>

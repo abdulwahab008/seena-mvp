@@ -2,6 +2,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { frameActor } from '@/lib/frame';
 import { CreateFeeHeadForm } from './create-fee-head-form';
 import { FeeHeadList } from './fee-head-list';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Fee types' };
 
@@ -17,10 +18,7 @@ export default async function FeeHeadsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Fee types</h1>
-        <p className="text-sm text-muted-foreground">Add each kind of fee your school charges, like tuition or admission. A part payment pays the lowest payment order first.</p>
-      </div>
+      <PageHeader title="Fee types" description="Add each kind of fee your school charges, like tuition or admission. A part payment pays the lowest payment order first." />
       <CreateFeeHeadForm />
       <FeeHeadList tenantId={actor!.tenantId} feeHeads={(feeHeads ?? []).map((h) => ({ ...h, priority: priorityOf.get(h.id) ?? null }))} />
     </div>

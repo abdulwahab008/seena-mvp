@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ClearanceActions, ItemControls, RecordDepositForm, StartClearanceForm } from './forms';
 import { formatPkr } from '@/lib/format-money';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Security deposits and no-dues clearance' };
 
@@ -43,12 +44,7 @@ export default async function NoDuesPage({ searchParams }: { searchParams: Promi
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Security deposits and no-dues clearance</h1>
-        <p className="text-sm text-muted-foreground">
-          A deposit is held as a liability and never counted as income. Fees, library, transport, hostel and inventory are cleared by their owners; dues can be netted against the deposit; the Principal approves the refund; only the Owner can override an open clearance to release the Transfer Certificate.
-        </p>
-      </div>
+      <PageHeader title="Security deposits and no-dues clearance" description="A deposit is held as a liability and never counted as income. Fees, library, transport, hostel and inventory are cleared by their owners; dues can be netted against the deposit; the Principal approves the refund; only the Owner can override an open clearance to release the Transfer Certificate." />
 
       <Card>
         <CardHeader>

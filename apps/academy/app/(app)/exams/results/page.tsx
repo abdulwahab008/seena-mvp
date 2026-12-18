@@ -9,6 +9,7 @@ import { ReleaseBoard } from './release-board';
 import { readReleaseBoard } from './actions';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { frameCampuses } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Term results' };
 
@@ -76,18 +77,7 @@ export default async function SubjectResultsPage({ searchParams }: { searchParam
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Term results</h1>
-        <p className="text-sm text-muted-foreground">
-          Per-subject results are computed the moment a section&rsquo;s last paper is signed off. An exempt
-          subject leaves the denominator, an absence scores zero against the full maximum, and a subject can clear its
-          aggregate and still fail on a component&rsquo;s own pass mark. The grade comes from the{' '}
-          <Link href="/exams/grading" className="underline">
-            board grade scale
-          </Link>{' '}
-          that was in effect for this session, and stays on that version afterwards.
-        </p>
-      </div>
+      <PageHeader title="Term results" description={<>Per-subject results are computed the moment a section&rsquo;s last paper is signed off. An exempt subject leaves the denominator, an absence scores zero against the full maximum, and a subject can clear its aggregate and still fail on a component&rsquo;s own pass mark. The grade comes from the{' '} <Link href="/exams/grading" className="underline"> board grade scale </Link>{' '} that was in effect for this session, and stays on that version afterwards.</>} />
 
       <p className="text-sm text-muted-foreground">
         {campus.name} &middot; {session.name} &middot; {term.name}

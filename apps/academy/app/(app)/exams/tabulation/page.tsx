@@ -4,6 +4,7 @@ import { loadTermSection, TermSectionForm } from '@/lib/exams/term-section';
 import { cn } from '@/lib/utils';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PrintButton, SendResultsButton } from './tabulation-actions';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Tabulation register' };
 
@@ -68,12 +69,7 @@ export default async function TabulationPage({ searchParams }: { searchParams: P
 
   return (
     <div className="space-y-4">
-      <div className="print:hidden">
-        <h1 className="text-2xl font-semibold">Tabulation register</h1>
-        <p className="text-sm text-muted-foreground">
-          Every student&apos;s marks in every subject for one term, with totals and positions. The merit list orders by position; the failure list shows anyone who failed a subject. Send each family the result by SMS from here.
-        </p>
-      </div>
+      <PageHeader title="Tabulation register" description="Every student&apos;s marks in every subject for one term, with totals and positions. The merit list orders by position; the failure list shows anyone who failed a subject. Send each family the result by SMS from here." className="print:hidden" />
       <div className="flex flex-wrap items-end justify-between gap-3 print:hidden">
         <TermSectionForm {...picked} hidden={{ view }} />
         <div className="flex gap-2">

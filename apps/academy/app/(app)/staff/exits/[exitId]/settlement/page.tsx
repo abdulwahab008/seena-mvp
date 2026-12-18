@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AddLineForm, ApproveButton, ComputeButton, PaidButton, RemoveLineButton, ReviseButton } from './settlement-forms';
 import { frameActor } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Final settlement' };
 
@@ -23,10 +24,7 @@ export default async function SettlementPage({ params }: { params: Promise<{ exi
   const allowed = ['super_admin', 'owner', 'hr_manager', 'accountant'].includes(actor?.role ?? '');
   if (!allowed) {
     return (
-      <div className="space-y-2">
-        <h1 className="text-2xl font-semibold">Final settlement</h1>
-        <p className="text-sm text-muted-foreground">Settlement statements are visible to the Accountant, HR and the Owner.</p>
-      </div>
+      <PageHeader title="Final settlement" description="Settlement statements are visible to the Accountant, HR and the Owner." />
     );
   }
   const { data: exit } = await supabase

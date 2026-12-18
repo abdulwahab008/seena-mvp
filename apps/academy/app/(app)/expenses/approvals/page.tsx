@@ -4,6 +4,7 @@ import { ApprovalQueue } from './approval-queue';
 import { Pager } from '@/components/ui/list-controls';
 import { listHref } from '@/lib/list-controls';
 import { frameCampuses, frameRole } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Vouchers awaiting approval' };
 
@@ -51,14 +52,7 @@ export default async function ExpenseApprovalsPage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Vouchers awaiting approval</h1>
-        <p className="text-sm text-muted-foreground">
-          Nothing here has been paid, and nothing here can be until it is approved by the role its amount requires. A
-          rejection needs a reason of at least 10 characters and is final: the voucher is locked and a correction means a new
-          one.
-        </p>
-      </div>
+      <PageHeader title="Vouchers awaiting approval" description="Nothing here has been paid, and nothing here can be until it is approved by the role its amount requires. A rejection needs a reason of at least 10 characters and is final: the voucher is locked and a correction means a new one." />
 
       <ApprovalQueue role={role} campuses={campuses} filters={filters} rows={rows} approvals={approvals} />
       <Pager window={window} what="vouchers awaiting approval" hrefFor={(p) => listHref('/expenses/approvals', params, { page: p > 1 ? String(p) : undefined })} />

@@ -9,6 +9,7 @@ import { SpecForm } from '@/components/spec-form';
 import { currentRole, pkr, TRANSPORT_STAFF } from '@/lib/transport/rpc';
 import { addStop, editStop } from '../actions';
 import { StopControls } from './stop-controls';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Transport route' };
 
@@ -37,14 +38,7 @@ export default async function RouteDetailPage({ params }: { params: Promise<{ ro
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">
-            {route.code} · {route.name}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            <Badge variant="outline">{humanize(route.shift)}</Badge> {rows.length} stops. Move a stop to a new position and every sequence number renumbers in one step.
-          </p>
-        </div>
+        <PageHeader title={<>{route.code} · {route.name}</>} description={<><Badge variant="outline">{humanize(route.shift)}</Badge> {rows.length} stops. Move a stop to a new position and every sequence number renumbers in one step.</>} className="mb-0" />
         <span className="flex gap-2 text-sm">
           <Link href="/transport/routes" className="rounded-md border px-3 py-1.5">
             All routes

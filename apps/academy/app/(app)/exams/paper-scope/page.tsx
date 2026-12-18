@@ -7,6 +7,7 @@ import { AutoSubmit } from '@/components/ui/auto-submit';
 import { paperGeneratorAvailable } from '@/lib/exam-papers/generator';
 import { PAPERS_NOT_AVAILABLE_NOTICE } from './availability';
 import { LatestOnly } from '@/components/ui/list-controls';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Exam paper scope' };
 
@@ -59,12 +60,7 @@ export default async function PapersPage({ searchParams }: { searchParams: Promi
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Exam paper scope</h1>
-        <p className="text-sm text-muted-foreground">
-          Choose the syllabus chapters a generated paper may draw questions from. Chapters whose coverage is still not started are refused unless an Exam Controller explicitly includes them.
-        </p>
-      </div>
+      <PageHeader title="Exam paper scope" description="Choose the syllabus chapters a generated paper may draw questions from. Chapters whose coverage is still not started are refused unless an Exam Controller explicitly includes them." />
 
       <Card>
         <CardHeader>

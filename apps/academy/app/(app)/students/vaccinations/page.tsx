@@ -6,6 +6,7 @@ import { VaccinationForm } from './vaccination-form';
 import { MarkGivenButton } from './mark-given-button';
 import { allRows } from '@/lib/supabase/all-rows';
 import { LatestOnly } from '@/components/ui/list-controls';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Vaccinations' };
 
@@ -43,10 +44,7 @@ export default async function VaccinationsPage() {
   ]);
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Vaccinations</h1>
-        <p className="text-sm text-muted-foreground">Doses due in the next 30 days or overdue, and doses given. Record a dose as due, as given, or both.</p>
-      </div>
+      <PageHeader title="Vaccinations" description="Doses due in the next 30 days or overdue, and doses given. Record a dose as due, as given, or both." />
       <VaccinationForm />
       <section className="space-y-2">
         <h2 className="font-medium">Due and overdue</h2>

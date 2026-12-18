@@ -12,6 +12,7 @@ import { frameActor } from '@/lib/frame';
 import { Pager } from '@/components/ui/list-controls';
 import { listHref } from '@/lib/list-controls';
 import { readPage } from '@/lib/supabase/read-page';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Transport requests' };
 
@@ -47,12 +48,7 @@ export default async function TransportRequestsPage({ searchParams }: { searchPa
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Transport requests</h1>
-        <p className="text-sm text-muted-foreground">
-          Parents ask from the portal to start, stop or change the school bus. Approve here, then make the change under Student Allocation.
-        </p>
-      </div>
+      <PageHeader title="Transport requests" description="Parents ask from the portal to start, stop or change the school bus. Approve here, then make the change under Student Allocation." />
       <nav className="flex flex-wrap gap-2" aria-label="Status">
         {Object.keys(STATUS_TONE).map((s) => (
           <Link

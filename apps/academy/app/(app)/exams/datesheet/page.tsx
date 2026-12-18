@@ -5,6 +5,7 @@ import { getExamOfficeScope, one } from '@/lib/exams/office-scope';
 import type { SlotWarning } from './actions';
 import { CreateDatesheetForm, ExamSettingsForm, HallForm, PublishPanel, RemoveSlotButton, SlotForm, WarningList } from './datesheet-editor';
 import { AutoSubmit } from '@/components/ui/auto-submit';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Datesheet' };
 
@@ -25,13 +26,7 @@ export default async function DatesheetPage({ searchParams }: { searchParams: Pr
   const scope = await getExamOfficeScope(supabase);
 
   const header = (
-    <div>
-      <h1 className="text-2xl font-semibold">Datesheet</h1>
-      <p className="text-sm text-muted-foreground">
-        Schedule each paper of a term. A pupil registered for two papers that overlap blocks the save; hall capacity and the Friday Jummah cut-off are
-        warnings.
-      </p>
-    </div>
+    <PageHeader title="Datesheet" description="Schedule each paper of a term. A pupil registered for two papers that overlap blocks the save; hall capacity and the Friday Jummah cut-off are warnings." />
   );
 
   if (!scope.campus || !scope.session) {

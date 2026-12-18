@@ -32,6 +32,7 @@ import {
 } from './actions';
 import { useConfirm } from '@/components/use-confirm';
 import { DatePicker } from '@/components/ui/date-picker';
+import { PageHeader } from '@/components/ui/page-header';
 
 interface Props {
   initialData: ScheduledSendsData;
@@ -346,14 +347,7 @@ export function ScheduledDesk({ initialData }: Props) {
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary border border-primary/20">
               <Clock className="h-5 w-5" />
             </div>
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight text-foreground">
-                Scheduled Sends & Quiet Hours
-              </h1>
-              <p className="text-sm text-muted-foreground">
-                PTA anti-spam regulation compliance, automatic quiet window deferrals, and emergency break-glass dispatch.
-              </p>
-            </div>
+            <PageHeader title="Scheduled Sends & Quiet Hours" description="PTA anti-spam regulation compliance, automatic quiet window deferrals, and emergency break-glass dispatch." className="mb-0" />
           </div>
         </div>
 

@@ -5,6 +5,7 @@ import React, { useState } from 'react';
 import { runStaleSweeperAction, submitSimulatedReceiptAction } from './actions';
 import { formatDatePk, formatTimePk } from '@/lib/dates';
 import { LatestOnly } from '@/components/ui/list-controls';
+import { PageHeader } from '@/components/ui/page-header';
 
 interface DeliveryStats {
   campaign_id: string | null;
@@ -120,14 +121,7 @@ export function ReceiptsDesk({
     <div className="space-y-6">
       {/* Top Banner & Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Delivery Receipt Ingestion & Analytics
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Delivery reports from the SMS and WhatsApp providers, and the messages that could not be delivered.
-          </p>
-        </div>
+        <PageHeader title="Delivery Receipt Ingestion & Analytics" description="Delivery reports from the SMS and WhatsApp providers, and the messages that could not be delivered." className="mb-0" />
         <div className="flex items-center gap-2">
           <button
             onClick={handleSweep}

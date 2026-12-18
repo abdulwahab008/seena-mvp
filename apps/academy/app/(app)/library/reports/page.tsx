@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 import { PrintButton } from '@/components/print-button';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Stat } from '@/components/ui/page-header';
+import { Stat, PageHeader } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DatePicker } from '@/components/ui/date-picker';
 import { AutoSubmit } from '@/components/ui/auto-submit';
@@ -76,10 +76,7 @@ export default async function LibraryReportsPage({ searchParams }: { searchParam
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Library reports</h1>
-          <p className="text-sm text-muted-foreground">Books issued and returned, loans past their due date, and fines by borrower.</p>
-        </div>
+        <PageHeader title="Library reports" description="Books issued and returned, loans past their due date, and fines by borrower." className="mb-0" />
         <div className="flex gap-2 print:hidden">
           <Link href="/library/titles" className="h-9 px-2 text-sm leading-9 text-muted-foreground underline">
             Catalogue

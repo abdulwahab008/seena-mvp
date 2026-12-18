@@ -4,6 +4,7 @@ import { formatDatePk } from '@/lib/dates';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ApplySponsorships, DonationForm, DonorForm, EndSponsorship, SponsorshipForm } from './donor-forms';
 import { LatestOnly } from '@/components/ui/list-controls';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Donors and sponsorships' };
 
@@ -22,12 +23,7 @@ export default async function DonorsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Donors and sponsorships</h1>
-        <p className="text-sm text-muted-foreground">
-          Record donations, and let a donor sponsor a student&apos;s fees each month. Paying sponsored fees records a normal fee payment against the student&apos;s open challans, once per month, so receipts and the ledger match.
-        </p>
-      </div>
+      <PageHeader title="Donors and sponsorships" description="Record donations, and let a donor sponsor a student&apos;s fees each month. Paying sponsored fees records a normal fee payment against the student&apos;s open challans, once per month, so receipts and the ledger match." />
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <div className="space-y-6">
           <section className="space-y-2">

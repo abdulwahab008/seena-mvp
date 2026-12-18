@@ -1,5 +1,6 @@
 import Link from '@/components/app-link';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Student reports' };
 
@@ -25,10 +26,7 @@ const SECTIONS = [
 export default function StudentReportsPage() {
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Student reports</h1>
-        <p className="text-sm text-muted-foreground">Every student report and printable form in one place.</p>
-      </div>
+      <PageHeader title="Student reports" description="Every student report and printable form in one place." />
       {SECTIONS.map((s) => (
         <Table key={s.title}>
           <TableHeader>

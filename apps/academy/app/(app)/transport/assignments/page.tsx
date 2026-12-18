@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SpecForm } from '@/components/spec-form';
 import { currentRole, pickCampus, TRANSPORT_STAFF } from '@/lib/transport/rpc';
 import { assignTrip, endAssignment } from './actions';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Vehicle and crew assignment' };
 
@@ -32,12 +33,7 @@ export default async function AssignmentsPage({ searchParams }: { searchParams: 
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Vehicle and crew assignment</h1>
-        <p className="text-sm text-muted-foreground">
-          A vehicle with an expired required document, or a driver with an expired or too-low licence, cannot be assigned. A Principal can override a blocked vehicle with a recorded reason.
-        </p>
-      </div>
+      <PageHeader title="Vehicle and crew assignment" description="A vehicle with an expired required document, or a driver with an expired or too-low licence, cannot be assigned. A Principal can override a blocked vehicle with a recorded reason." />
       <Card>
         <CardHeader>
           <CardTitle className="text-base">In service today</CardTitle>

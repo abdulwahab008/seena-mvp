@@ -2,6 +2,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { allRowsFor } from '@/lib/supabase/all-rows';
 import { loadTermSection, TermSectionForm } from '@/lib/exams/term-section';
 import { BehaviourGrid, SetupTraitsButton } from './behaviour-grid';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Behaviour ratings' };
 
@@ -34,12 +35,7 @@ export default async function BehaviourPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Behaviour ratings</h1>
-        <p className="text-sm text-muted-foreground">
-          Co-scholastic ratings for each term, A (excellent) to E (needs attention), on traits such as punctuality and discipline.
-        </p>
-      </div>
+      <PageHeader title="Behaviour ratings" description="Co-scholastic ratings for each term, A (excellent) to E (needs attention), on traits such as punctuality and discipline." />
       {(traits ?? []).length === 0 ? (
         <SetupTraitsButton />
       ) : (

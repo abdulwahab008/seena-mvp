@@ -6,6 +6,7 @@ import { ActionButton, SpecForm } from '@/components/spec-form';
 import { currentRole, pickCampus } from '@/lib/transport/rpc';
 import { saveHostelSettings, signOutVisitor } from './actions';
 import { VisitorForm } from './visitor-form';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Hostel visitors' };
 
@@ -39,12 +40,7 @@ export default async function VisitorsPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Hostel visitors</h1>
-        <p className="text-sm text-muted-foreground">
-          Who is inside the premises right now. Visitor details and photographs are kept for {String(cfg.get('hostel.visitor_retention_days') ?? 180)} days and are never visible to parents or students.
-        </p>
-      </div>
+      <PageHeader title="Hostel visitors" description={<>Who is inside the premises right now. Visitor details and photographs are kept for {String(cfg.get('hostel.visitor_retention_days') ?? 180)} days and are never visible to parents or students.</>} />
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Log an entry</CardTitle>

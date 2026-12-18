@@ -1,6 +1,7 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { PrintButton } from '@/components/print-button';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Student strength report' };
 
@@ -19,10 +20,7 @@ export default async function StrengthReportPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Student strength report</h1>
-          <p className="text-sm text-muted-foreground">Active students in each class and section, boys and girls.</p>
-        </div>
+        <PageHeader title="Student strength report" description="Active students in each class and section, boys and girls." className="mb-0" />
         <div className="print:hidden">
           <PrintButton />
         </div>

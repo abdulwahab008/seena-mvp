@@ -6,6 +6,7 @@ import { manualOptOutAction, resubscribeAction, simulateInboundStopAction } from
 import { formatDateTimePk, formatTimePk } from '@/lib/dates';
 import { DEFAULT_SENDER_MASK } from '@/lib/brand';
 import { LatestOnly } from '@/components/ui/list-controls';
+import { PageHeader } from '@/components/ui/page-header';
 
 interface OptOutItem {
   id: string;
@@ -136,14 +137,7 @@ export function OptOutDesk({
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Opt-Out Capture & Message Suppression
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Automated PTA keyword handling (STOP / بند), transactional exemption shield & audit-logged re-subscriptions.
-          </p>
-        </div>
+        <PageHeader title="Opt-Out Capture & Message Suppression" description="Automated PTA keyword handling (STOP / بند), transactional exemption shield & audit-logged re-subscriptions." className="mb-0" />
       </div>
 
       {notice && (

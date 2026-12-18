@@ -3,6 +3,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { allRows } from '@/lib/supabase/all-rows';
 import { PrintButton } from '@/components/print-button';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Class reports' };
 
@@ -32,10 +33,7 @@ export default async function ClassReportsPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Class reports</h1>
-          <p className="text-sm text-muted-foreground">Seats filled against capacity in every section, and printable class lists.</p>
-        </div>
+        <PageHeader title="Class reports" description="Seats filled against capacity in every section, and printable class lists." className="mb-0" />
         <div className="print:hidden">
           <PrintButton />
         </div>

@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { BatchForm, CoachingEnrolForm, EditBatchButton, EndEnrolmentButton, PostChargesForm } from './coaching-forms';
 import { frameCampuses } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Extra coaching' };
 
@@ -43,12 +44,7 @@ export default async function CoachingPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Extra coaching</h1>
-          <p className="text-sm text-muted-foreground">
-            Paid classes outside the timetable. Post a month&apos;s coaching fees before generating that month&apos;s challans; each fee appears on the challan as a Coaching line.
-          </p>
-        </div>
+        <PageHeader title="Extra coaching" description="Paid classes outside the timetable. Post a month&apos;s coaching fees before generating that month&apos;s challans; each fee appears on the challan as a Coaching line." className="mb-0" />
         <PostChargesForm />
       </div>
 

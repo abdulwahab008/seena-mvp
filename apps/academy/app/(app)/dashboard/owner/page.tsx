@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { formatDateTimePk } from '@/lib/dates';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'School KPIs' };
 
@@ -22,10 +23,7 @@ export default async function OwnerDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">School KPIs</h1>
-        <p className="text-sm text-muted-foreground">Fees billed and collected, money still owed, staff cost and attendance for each campus this month. Updated every night.</p>
-      </div>
+      <PageHeader title="School KPIs" description="Fees billed and collected, money still owed, staff cost and attendance for each campus this month. Updated every night." />
 
       {fresh?.is_stale && rows.length > 0 && (
         <div role="alert" className="rounded-md border border-warning/30 bg-warning-muted p-3 text-sm text-foreground" data-testid="stale-banner">

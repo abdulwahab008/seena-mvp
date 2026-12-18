@@ -8,6 +8,7 @@ import { decideAway, recordAway } from './actions';
 import { MenuEditor, type MenuSlot } from './menu-editor';
 import { DatePicker } from '@/components/ui/date-picker';
 import { AutoSubmit } from '@/components/ui/auto-submit';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Mess menu and mess-off' };
 
@@ -49,10 +50,7 @@ export default async function MessPage({ searchParams }: { searchParams: Promise
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Mess menu and mess-off</h1>
-        <p className="text-sm text-muted-foreground">Publish the weekly menu (all 21 meals) and manage the days boarders are away. Approved mess-off days come off the mess charge.</p>
-      </div>
+      <PageHeader title="Mess menu and mess-off" description="Publish the weekly menu (all 21 meals) and manage the days boarders are away. Approved mess-off days come off the mess charge." />
 
       <Card>
         <CardHeader>

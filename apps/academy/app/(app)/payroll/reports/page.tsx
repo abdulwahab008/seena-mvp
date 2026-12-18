@@ -12,6 +12,7 @@ import { SelectFinder } from '@/components/ui/select-finder';
 import { formatRupees } from '@/lib/format-money';
 import { frameActor } from '@/lib/frame';
 import { LatestOnly } from '@/components/ui/list-controls';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Payroll reports' };
 
@@ -53,10 +54,7 @@ export default async function PayrollReportsPage({ searchParams }: { searchParam
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Payroll reports</h1>
-          <p className="text-sm text-muted-foreground">Month-by-month payroll cost, one employee&apos;s salary statement, and every payroll register.</p>
-        </div>
+        <PageHeader title="Payroll reports" description="Month-by-month payroll cost, one employee&apos;s salary statement, and every payroll register." className="mb-0" />
         <div className="print:hidden">
           <PrintButton />
         </div>

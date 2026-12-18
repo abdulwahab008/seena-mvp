@@ -28,6 +28,7 @@ import {
 import { todayPk } from '@/lib/dates';
 import { DatePicker } from '@/components/ui/date-picker';
 import { FieldErrorsForm, useFieldErrors } from '@/components/ui/field-errors';
+import { PageHeader } from '@/components/ui/page-header';
 
 interface Props {
   initialComponents: SalaryComponentRow[];
@@ -116,14 +117,7 @@ export function ComponentsDesk({ initialComponents }: Props) {
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-border">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Salary Component Catalogue
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Configure standardized earnings, deductions, calculation rules, and absence proration for payroll.
-          </p>
-        </div>
+        <PageHeader title="Salary Component Catalogue" description="Configure standardized earnings, deductions, calculation rules, and absence proration for payroll." className="mb-0" />
         <Button onClick={openCreateModal} className="gap-2 shadow-sm">
           <Plus className="w-4 h-4" />
           Add Salary Component

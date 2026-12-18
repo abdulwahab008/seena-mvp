@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DecideRecheck, RecheckRequestForm } from './recheck-forms';
 import { allRows } from '@/lib/supabase/all-rows';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Re-checks' };
 
@@ -47,12 +48,7 @@ export default async function RechecksPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Re-checks</h1>
-        <p className="text-sm text-muted-foreground">
-          A parent asks for a paper to be re-checked: record the request and its fee, then the outcome. If the marks change, correct them through Break-Glass Unlocks so the mark audit stays in one place; this register keeps the before and after.
-        </p>
-      </div>
+      <PageHeader title="Re-checks" description="A parent asks for a paper to be re-checked: record the request and its fee, then the outcome. If the marks change, correct them through Break-Glass Unlocks so the mark audit stays in one place; this register keeps the before and after." />
       <TermSectionForm {...picked} withSection={false} />
       {termId && students.length > 0 && <RecheckRequestForm termId={termId} students={students} subjectsByStudent={subjectsByStudent} />}
       {(rechecks ?? []).length === 0 ? (

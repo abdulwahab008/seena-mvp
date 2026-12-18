@@ -3,6 +3,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { formatPkrCompact } from '@/lib/format-money';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Today' };
 
@@ -47,10 +48,7 @@ export default async function PrincipalTodayPage() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-semibold">Today</h1>
-        <p className="text-sm text-muted-foreground">Live, not the nightly rollup: what needs attention right now.</p>
-      </div>
+      <PageHeader title="Today" description="Live, not the nightly rollup: what needs attention right now." />
 
       {panels.map(({ c, name, closed, unmarked, absentees, failed }) => (
         <section key={c.campus_id} className="space-y-4" data-testid="today-campus">

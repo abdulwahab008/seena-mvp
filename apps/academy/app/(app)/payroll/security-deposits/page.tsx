@@ -5,7 +5,7 @@ import { one } from '@/lib/hr/current-role';
 import { formatDatePk, todayPk } from '@/lib/dates';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Stat } from '@/components/ui/page-header';
+import { Stat, PageHeader } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { getStaffOptions } from '../actions';
 import { DepositForm } from './deposit-form';
@@ -33,12 +33,7 @@ export default async function SecurityDepositsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Staff security deposits</h1>
-        <p className="text-sm text-muted-foreground">
-          A deposit the school holds from salary, deducted each month by payroll until the amount is reached, and paid back in the final settlement.
-        </p>
-      </div>
+      <PageHeader title="Staff security deposits" description="A deposit the school holds from salary, deducted each month by payroll until the amount is reached, and paid back in the final settlement." />
       <section aria-label="Summary" className="grid gap-3 sm:grid-cols-3">
         <Stat label="Held now" value={pkr(held)} hint="Collected and not yet refunded" />
         <Stat label="Still to collect" value={pkr(due)} />

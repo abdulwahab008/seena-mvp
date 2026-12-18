@@ -5,6 +5,7 @@ import { VoucherDesk } from './voucher-desk';
 import { Pager } from '@/components/ui/list-controls';
 import { listHref, parseSort } from '@/lib/list-controls';
 import { frameCampuses, frameRole } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Expense vouchers' };
 
@@ -55,14 +56,7 @@ export default async function ExpenseVouchersPage({ searchParams }: { searchPara
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Expense vouchers</h1>
-        <p className="text-sm text-muted-foreground">
-          A voucher above the campus self-approval limit goes to the approver its amount requires and cannot be paid
-          until they sign. Two vouchers for the same payee, head and date on the same day are flagged as a possible split and
-          both go up for approval.
-        </p>
-      </div>
+      <PageHeader title="Expense vouchers" description="A voucher above the campus self-approval limit goes to the approver its amount requires and cannot be paid until they sign. Two vouchers for the same payee, head and date on the same day are flagged as a possible split and both go up for approval." />
 
       <VoucherDesk
         role={role}

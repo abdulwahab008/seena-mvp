@@ -2,6 +2,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SubscribeForm, SubscriptionActions } from './digest-forms';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Scheduled digests' };
 
@@ -21,10 +22,7 @@ export default async function DigestsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Scheduled digests</h1>
-        <p className="text-sm text-muted-foreground">Get a summary at a fixed time without logging in. Times are local to the timezone you choose. If a report has nothing to say, nothing is sent.</p>
-      </div>
+      <PageHeader title="Scheduled digests" description="Get a summary at a fixed time without logging in. Times are local to the timezone you choose. If a report has nothing to say, nothing is sent." />
 
       <Card>
         <CardHeader>

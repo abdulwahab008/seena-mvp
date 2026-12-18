@@ -6,6 +6,7 @@ import { summaryLine, uncapturedMessage, type MasterySheet } from '@/lib/exams/m
 import { pickActiveCampus } from '@/lib/campus-context';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 import { frameCampuses } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Topic mastery' };
 
@@ -37,10 +38,7 @@ export default async function MasteryPage({ searchParams }: { searchParams: Prom
   const session = sessions?.[0];
   if (!campus || !session) {
     return (
-      <div className="space-y-6">
-        <h1 className="text-2xl font-semibold">Topic mastery</h1>
-        <p className="text-sm text-muted-foreground">No current academic session found for this campus.</p>
-      </div>
+      <PageHeader title="Topic mastery" description="No current academic session found for this campus." />
     );
   }
 
@@ -80,17 +78,7 @@ export default async function MasteryPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Topic mastery</h1>
-        <p className="text-sm text-muted-foreground">
-          Per-chapter mastery from per-question marks. Chapters below 50% for the section are re-teach
-          candidates. Marks are captured on the{' '}
-          <Link href="/exams/mastery/capture" className="underline">
-            per-question marks
-          </Link>{' '}
-          screen.
-        </p>
-      </div>
+      <PageHeader title="Topic mastery" description={<>Per-chapter mastery from per-question marks. Chapters below 50% for the section are re-teach candidates. Marks are captured on the{' '} <Link href="/exams/mastery/capture" className="underline"> per-question marks </Link>{' '} screen.</>} />
 
       <form method="get" className="flex flex-wrap items-end gap-3 text-sm">
         <label className="space-y-1">

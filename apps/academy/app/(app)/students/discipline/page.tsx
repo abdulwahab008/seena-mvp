@@ -9,6 +9,7 @@ import { AutoSubmit } from '@/components/ui/auto-submit';
 import { Pager } from '@/components/ui/list-controls';
 import { listHref } from '@/lib/list-controls';
 import { readPage } from '@/lib/supabase/read-page';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Discipline register' };
 
@@ -41,10 +42,7 @@ export default async function DisciplineRegisterPage({ searchParams }: { searchP
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Discipline register</h1>
-          <p className="text-sm text-muted-foreground">Every incident recorded against a student. Record a new one from the student&apos;s profile.</p>
-        </div>
+        <PageHeader title="Discipline register" description="Every incident recorded against a student. Record a new one from the student&apos;s profile." className="mb-0" />
         <div className="print:hidden">
           <PrintButton />
         </div>

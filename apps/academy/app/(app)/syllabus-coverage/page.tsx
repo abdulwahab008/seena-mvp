@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CoverageRow, type CoverageUnit } from './coverage-row';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 import { LatestOnly } from '@/components/ui/list-controls';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Syllabus coverage' };
 
@@ -74,10 +75,7 @@ export default async function SyllabusCoveragePage({ searchParams }: { searchPar
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Syllabus coverage</h1>
-        <p className="text-sm text-muted-foreground">Mark each chapter as not started, in progress or completed for your section. Coverage is weighted by planned periods, so a 14-period chapter counts for more than a 2-period one.</p>
-      </div>
+      <PageHeader title="Syllabus coverage" description="Mark each chapter as not started, in progress or completed for your section. Coverage is weighted by planned periods, so a 14-period chapter counts for more than a 2-period one." />
 
       {assignments.length === 0 ? (
         <p className="text-sm text-muted-foreground">No section and subject has been assigned to you yet.</p>

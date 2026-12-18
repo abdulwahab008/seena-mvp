@@ -7,6 +7,7 @@ import { allRows } from '@/lib/supabase/all-rows';
 import { readPage } from '@/lib/supabase/read-page';
 import { Pager } from '@/components/ui/list-controls';
 import { listHref, type PageWindow } from '@/lib/list-controls';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Issue a Transfer Certificate' };
 
@@ -96,14 +97,7 @@ export default async function IssueCertificatePage({ searchParams }: { searchPar
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Issue a Transfer Certificate</h1>
-        <p className="text-sm text-muted-foreground">
-          A TC carries the student&apos;s GR number, dates, conduct and last class passed, takes its serial from the
-          campus register and takes the student off the roster from the leaving date. A student who was already
-          withdrawn can be given one too; it carries the leaving date of the withdrawal. One original per enrolment.
-        </p>
-      </div>
+      <PageHeader title="Issue a Transfer Certificate" description="A TC carries the student&apos;s GR number, dates, conduct and last class passed, takes its serial from the campus register and takes the student off the roster from the leaving date. A student who was already withdrawn can be given one too; it carries the leaving date of the withdrawal. One original per enrolment." />
 
       {canIssue && <UnsignedNote />}
       {!canIssue ? (

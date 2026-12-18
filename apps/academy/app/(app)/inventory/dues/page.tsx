@@ -6,7 +6,7 @@ import { formatDatePk } from '@/lib/dates';
 import { pkr } from '@/lib/rpc-action';
 import { PrintButton } from '@/components/print-button';
 import { Badge } from '@/components/ui/badge';
-import { Stat } from '@/components/ui/page-header';
+import { Stat, PageHeader } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 export const metadata = { title: 'Shop dues' };
@@ -41,10 +41,7 @@ export default async function ShopDuesPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Shop dues</h1>
-          <p className="text-sm text-muted-foreground">Shop sales charged to a student&apos;s fee account that have not been paid yet.</p>
-        </div>
+        <PageHeader title="Shop dues" description="Shop sales charged to a student&apos;s fee account that have not been paid yet." className="mb-0" />
         <div className="print:hidden">
           <PrintButton />
         </div>

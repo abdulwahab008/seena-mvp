@@ -1,6 +1,7 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { supabaseServer } from '@/lib/supabase/server';
 import { frameRole } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Certificate serial register' };
 
@@ -51,13 +52,7 @@ export default async function CertificateSerialsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Certificate serial register</h1>
-        <p className="text-sm text-muted-foreground">
-          One unbroken run of numbers per campus, certificate type and academic year. Counters are advanced only
-          by issuing a certificate; nobody, including a Super Admin, can edit one by hand.
-        </p>
-      </div>
+      <PageHeader title="Certificate serial register" description="One unbroken run of numbers per campus, certificate type and academic year. Counters are advanced only by issuing a certificate; nobody, including a Super Admin, can edit one by hand." />
 
       {!canView ? (
         <p className="text-sm text-muted-foreground" data-testid="cert-serial-forbidden">

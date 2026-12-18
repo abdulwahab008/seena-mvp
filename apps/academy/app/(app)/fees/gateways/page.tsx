@@ -5,6 +5,7 @@ import { formatDateTimePk } from '@/lib/dates';
 import { formatPkr } from '@/lib/format-money';
 import { isPaymentSecretName, paymentSecret } from '@/lib/payments/secret';
 import { LatestOnly } from '@/components/ui/list-controls';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Online payments' };
 
@@ -40,12 +41,7 @@ export default async function PaymentGatewaysPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Online payments</h1>
-        <p className="text-sm text-muted-foreground">
-          Gateways parents can pay with, and payment callbacks that need a human look.
-        </p>
-      </div>
+      <PageHeader title="Online payments" description="Gateways parents can pay with, and payment callbacks that need a human look." />
 
       <Card>
         <CardHeader>

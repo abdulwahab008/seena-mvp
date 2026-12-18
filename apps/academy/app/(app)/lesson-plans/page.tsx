@@ -5,6 +5,7 @@ import { PlanForm, StatusButtons, type TopicGroup } from './plan-forms';
 import { DatePicker } from '@/components/ui/date-picker';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 import { SelectFinder } from '@/components/ui/select-finder';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Lesson plans' };
 
@@ -64,10 +65,7 @@ export default async function LessonPlansPage({ searchParams }: { searchParams: 
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Lesson plans</h1>
-        <p className="text-sm text-muted-foreground">Plan which syllabus topics you will cover each week. One plan per section, subject and week; the week always starts on Monday. Planning is optional.</p>
-      </div>
+      <PageHeader title="Lesson plans" description="Plan which syllabus topics you will cover each week. One plan per section, subject and week; the week always starts on Monday. Planning is optional." />
 
       <form method="get" className="flex flex-wrap items-end gap-3 text-sm">
         <label className="space-y-1">

@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { AutoSubmit } from '@/components/ui/auto-submit';
 import { frameCampuses } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Year-on-year comparison' };
 
@@ -63,10 +64,7 @@ export default async function YearOnYearPage({ searchParams }: { searchParams: P
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Year-on-year comparison</h1>
-        <p className="text-sm text-muted-foreground">Months are aligned by position in the session (month 1 is the month the session starts), so April–March and August–July campuses compare like with like.</p>
-      </div>
+      <PageHeader title="Year-on-year comparison" description="Months are aligned by position in the session (month 1 is the month the session starts), so April–March and August–July campuses compare like with like." />
 
       <form method="get" className="flex flex-wrap items-end gap-3 text-sm" data-testid="yoy-filters">
         <label className="space-y-1">

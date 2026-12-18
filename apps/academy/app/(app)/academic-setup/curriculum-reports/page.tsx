@@ -4,7 +4,7 @@ import { one } from '@/lib/hr/current-role';
 import { todayPk } from '@/lib/dates';
 import { PrintButton } from '@/components/print-button';
 import { Badge } from '@/components/ui/badge';
-import { Stat } from '@/components/ui/page-header';
+import { Stat, PageHeader } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { allRows } from '@/lib/supabase/all-rows';
 
@@ -109,10 +109,7 @@ export default async function CurriculumReportsPage() {
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Curriculum reports</h1>
-          <p className="text-sm text-muted-foreground">Who teaches each subject in each class, and how many questions the question bank holds.</p>
-        </div>
+        <PageHeader title="Curriculum reports" description="Who teaches each subject in each class, and how many questions the question bank holds." className="mb-0" />
         <div className="flex gap-2 print:hidden">
           <Link href="/syllabus-coverage" className="h-9 px-2 text-sm leading-9 text-muted-foreground underline">
             Syllabus coverage

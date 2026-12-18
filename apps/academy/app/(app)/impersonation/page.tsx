@@ -3,6 +3,7 @@ import { isImpersonatable } from '@/lib/impersonation';
 import { ImpersonationView, type ConsentRow, type SessionRow, type UserOption } from './impersonation-view';
 import { allRows } from '@/lib/supabase/all-rows';
 import { frameRole } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 
 /** How many revoked or expired consents, and how many ended sessions, the page lists. */
@@ -93,14 +94,7 @@ export default async function ImpersonationPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Support access</h1>
-        <p className="text-sm text-muted-foreground">
-          Platform support can see the product exactly as one of your staff sees it, but only while you say so. Consent
-          lasts at most 24 hours and you can withdraw it mid-session; a session lasts at most 60 minutes; and money and results can
-          never be changed from inside one.
-        </p>
-      </div>
+      <PageHeader title="Support access" description="Platform support can see the product exactly as one of your staff sees it, but only while you say so. Consent lasts at most 24 hours and you can withdraw it mid-session; a session lasts at most 60 minutes; and money and results can never be changed from inside one." />
       {canView ? (
         <ImpersonationView role={role} users={users} consents={consents} sessions={sessions} history={{ ...history, consentLimit: CONSENT_HISTORY, sessionLimit: SESSION_HISTORY }} />
       ) : (

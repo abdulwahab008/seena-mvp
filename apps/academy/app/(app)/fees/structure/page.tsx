@@ -3,6 +3,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { StructureView, type StructureRow, type StructureLineRow, type StructureHistoryRow } from './structure-view';
 import { pickActiveCampus, pickSessionForCampus } from '@/lib/campus-context';
 import { frameCampuses } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Fees for each class' };
 
@@ -24,10 +25,7 @@ export default async function FeeStructurePage() {
   if (feeHeadsStep && feeHeadsStep.status !== 'done') {
     return (
       <div className="space-y-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Fees for each class</h1>
-          <p className="text-sm text-muted-foreground">Set how much each class pays this year, then click Publish.</p>
-        </div>
+        <PageHeader title="Fees for each class" description="Set how much each class pays this year, then click Publish." />
         <p className="text-sm text-muted-foreground">
           First add what you charge for, like tuition and admission.{' '}
           <Link href="/fees/heads" className="text-primary underline">
@@ -97,10 +95,7 @@ export default async function FeeStructurePage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Fees for each class</h1>
-        <p className="text-sm text-muted-foreground">Set how much each class pays this year, then click Publish.</p>
-      </div>
+      <PageHeader title="Fees for each class" description="Set how much each class pays this year, then click Publish." />
       {campus && session ? (
         <StructureView
           campusId={campus.id}

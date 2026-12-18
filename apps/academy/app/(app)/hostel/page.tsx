@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SpecForm } from '@/components/spec-form';
 import { currentRole, HOSTEL_STAFF, pickCampus } from '@/lib/transport/rpc';
 import { createBlock } from './actions';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Hostel' };
 
@@ -27,10 +28,7 @@ export default async function HostelPage({ searchParams }: { searchParams: Promi
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Hostel</h1>
-        <p className="text-sm text-muted-foreground">Blocks, rooms and individual beds. Gender belongs to the block; bed identities are permanent.</p>
-      </div>
+      <PageHeader title="Hostel" description="Blocks, rooms and individual beds. Gender belongs to the block; bed identities are permanent." />
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Blocks and occupancy</CardTitle>

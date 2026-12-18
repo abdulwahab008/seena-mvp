@@ -4,6 +4,7 @@ import { ExternalResultForm } from './external-result-form';
 import { Pager } from '@/components/ui/list-controls';
 import { listHref } from '@/lib/list-controls';
 import { readPage } from '@/lib/supabase/read-page';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Board results' };
 
@@ -27,12 +28,7 @@ export default async function ExternalResultsPage({ searchParams }: { searchPara
   );
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Board results</h1>
-        <p className="text-sm text-muted-foreground">
-          Results from the board (BISE, Federal Board, Cambridge and so on) for students who sat external exams. Entering the same student, exam and year again corrects it.
-        </p>
-      </div>
+      <PageHeader title="Board results" description="Results from the board (BISE, Federal Board, Cambridge and so on) for students who sat external exams. Entering the same student, exam and year again corrects it." />
       <ExternalResultForm defaultYear={new Date().getFullYear()} />
       {rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">No board results entered yet.</p>

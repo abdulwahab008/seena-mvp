@@ -4,6 +4,7 @@ import { InvitationRow } from '../invitation-row';
 import { roleLabel } from '@/lib/staff-roles';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { frameActor, frameCampuses } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Invitations' };
 
@@ -25,12 +26,7 @@ export default async function StaffInvitationsPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Invitations</h1>
-          <p className="text-sm text-muted-foreground">
-            Email invitations waiting to be accepted. Staff on the school&apos;s records get their login from their profile under All Staff.
-          </p>
-        </div>
+        <PageHeader title="Invitations" description="Email invitations waiting to be accepted. Staff on the school&apos;s records get their login from their profile under All Staff." className="mb-0" />
       </div>
       {firstCampus && actor && ['super_admin', 'owner', 'principal'].includes(actor.role) && (
         <div className="space-y-2 rounded-lg border p-4 bg-muted/10">

@@ -3,6 +3,7 @@ import { RequirementForm } from './requirement-form';
 import { RequirementList } from './requirement-list';
 import { pickActiveCampus } from '@/lib/campus-context';
 import { frameCampuses } from '@/lib/frame';
+import { PageHeader } from '@/components/ui/page-header';
 
 export const metadata = { title: 'Document checklist' };
 
@@ -28,13 +29,7 @@ export default async function ChecklistPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Document checklist</h1>
-        <p className="text-sm text-muted-foreground">
-          Which documents are mandatory for which classes, effective-dated so an already-submitted application is never
-          retroactively re-flagged.
-        </p>
-      </div>
+      <PageHeader title="Document checklist" description="Which documents are mandatory for which classes, effective-dated so an already-submitted application is never retroactively re-flagged." />
       {!campusId ? (
         <p className="text-sm text-muted-foreground">No active campus found.</p>
       ) : (
