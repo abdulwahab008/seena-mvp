@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import type { NavSection } from '@/lib/navigation';
 
-export type MenuTask = { href: string; label: string };
+export type MenuTask = { href: string; label: string; /** Other words people type when they look for this job. */ also?: string };
 
 type ShortEntry = {
   id: string;
@@ -43,11 +43,11 @@ const SHORT_MENU: ShortEntry[] = [
     icon: Users,
     sections: ['admissions', 'students', 'certificates'],
     tasks: [
-      { href: '/students', label: 'Admit or find a student' },
-      { href: '/students/import', label: 'Bring students from Excel' },
+      { href: '/students', label: 'Admit or find a student', also: 'admission new enrol add student register' },
+      { href: '/students/import', label: 'Bring students from Excel', also: 'import upload csv bulk' },
       { href: '/admissions/enquiries', label: 'Note a new enquiry' },
-      { href: '/id-cards', label: 'Print ID cards' },
-      { href: '/certificates/issue', label: 'Give a certificate' },
+      { href: '/id-cards', label: 'Print ID cards', also: 'identity card' },
+      { href: '/certificates/issue', label: 'Give a certificate', also: 'issue transfer leaving character tc' },
       { href: '/students/promotion', label: 'Promote to the next class' },
     ],
   },
@@ -58,8 +58,8 @@ const SHORT_MENU: ShortEntry[] = [
     icon: BadgeCheck,
     sections: ['attendance'],
     tasks: [
-      { href: '/attendance/register', label: "Mark today's attendance" },
-      { href: '/attendance/daily-report', label: 'See who is absent today' },
+      { href: '/attendance/register', label: "Mark today's attendance", also: 'present absent roll call' },
+      { href: '/attendance/daily-report', label: 'See who is absent today', also: 'absentees report' },
       { href: '/attendance/student-leaves', label: 'Answer leave requests' },
       { href: '/attendance/staff', label: 'Mark staff attendance' },
     ],
@@ -73,7 +73,7 @@ const SHORT_MENU: ShortEntry[] = [
     tasks: [
       { href: '/academic-setup/classes-sections', label: 'Classes and sections' },
       { href: '/academic-setup/timetable', label: 'Make or change the timetable' },
-      { href: '/academic-setup/substitutions', label: 'Cover an absent teacher' },
+      { href: '/academic-setup/substitutions', label: 'Cover an absent teacher', also: 'substitute replacement proxy' },
       { href: '/my-timetable', label: 'See my timetable' },
       { href: '/homework', label: 'Give homework' },
     ],
@@ -85,11 +85,11 @@ const SHORT_MENU: ShortEntry[] = [
     icon: GraduationCap,
     sections: ['exams', 'results'],
     tasks: [
-      { href: '/exams/marks', label: 'Enter marks' },
+      { href: '/exams/marks', label: 'Enter marks', also: 'numbers scores grades result' },
       { href: '/exams/terms', label: 'Start an exam term' },
       { href: '/exams/datesheet', label: 'Set exam dates' },
       { href: '/exams/results', label: 'See results' },
-      { href: '/exams/packets', label: 'Print report cards' },
+      { href: '/exams/packets', label: 'Print report cards', also: 'result card marksheet' },
     ],
   },
   {
@@ -99,9 +99,9 @@ const SHORT_MENU: ShortEntry[] = [
     icon: Wallet,
     sections: ['fees'],
     tasks: [
-      { href: '/fees/counter', label: 'Take a fee payment' },
-      { href: '/fees/challans', label: "Make this month's challans" },
-      { href: '/fees/defaulters', label: 'See who has not paid' },
+      { href: '/fees/counter', label: 'Take a fee payment', also: 'collect receive pay cash receipt' },
+      { href: '/fees/challans', label: "Make this month's challans", also: 'voucher slip bill generate print' },
+      { href: '/fees/defaulters', label: 'See who has not paid', also: 'defaulters unpaid dues pending' },
       { href: '/fees/structure', label: 'Set the fees for each class' },
       { href: '/fees/reports', label: 'See what was collected' },
     ],
@@ -113,8 +113,8 @@ const SHORT_MENU: ShortEntry[] = [
     icon: Banknote,
     sections: ['accounts', 'expenses', 'payroll'],
     tasks: [
-      { href: '/expenses/vouchers', label: 'Record an expense' },
-      { href: '/payroll/runs', label: 'Pay salaries' },
+      { href: '/expenses/vouchers', label: 'Record an expense', also: 'spend bill payment' },
+      { href: '/payroll/runs', label: 'Pay salaries', also: 'salary payroll pay staff' },
       { href: '/expenses/petty-cash', label: 'Petty cash' },
       { href: '/accounts', label: 'Open the ledger' },
     ],
@@ -126,8 +126,8 @@ const SHORT_MENU: ShortEntry[] = [
     icon: UserCog,
     sections: ['staff'],
     tasks: [
-      { href: '/staff', label: 'Add or find staff' },
-      { href: '/staff/logins', label: 'Give staff a login' },
+      { href: '/staff', label: 'Add or find staff', also: 'teacher employee new hire' },
+      { href: '/staff/logins', label: 'Give staff a login', also: 'password account username' },
       { href: '/leave', label: 'Leave requests' },
       { href: '/my-work', label: 'My work' },
     ],
@@ -139,7 +139,7 @@ const SHORT_MENU: ShortEntry[] = [
     icon: MessageSquare,
     sections: ['communication'],
     tasks: [
-      { href: '/communication/circulars', label: 'Send a notice to parents' },
+      { href: '/communication/circulars', label: 'Send a notice to parents', also: 'message sms whatsapp announcement circular' },
       { href: '/communication/calendar', label: 'School events' },
       { href: '/communication/outbox', label: 'See what was sent' },
       { href: '/communication/sms-gateway', label: 'Connect SMS' },
@@ -224,4 +224,12 @@ export function menuFrontPage(id: string, sections: NavSection[]): MenuFrontPage
 export function frontPageOfSection(sectionId: string): string | undefined {
   const entry = SHORT_MENU.find((e) => e.sections.includes(sectionId));
   return entry && `/menu/${entry.id}`;
+}
+
+/** Every job this person can do, for the search box: found by its own words or by the others people use. */
+export function searchableTasks(sections: NavSection[]): { href: string; label: string; section: string; keywords?: string }[] {
+  return SHORT_MENU.flatMap((entry) => {
+    const page = menuFrontPage(entry.id, sections);
+    return (page?.tasks ?? []).map((t) => ({ href: t.href, label: t.label, section: page!.label, keywords: t.also }));
+  });
 }
