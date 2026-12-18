@@ -1,4 +1,5 @@
 import { headers } from 'next/headers';
+import { FeatureGate } from '@/components/feature-gate';
 import { NoAccess } from '@/components/screens/status-screens';
 import { canOpenFeesPath } from '@/lib/auth/fee-access';
 import { PATHNAME_HEADER } from '@/lib/auth/redirect';
@@ -15,7 +16,7 @@ export default async function FeesLayout({ children }: { children: React.ReactNo
   const { data: verified } = await supabase.auth.getClaims();
   const pathname = ((await headers()).get(PATHNAME_HEADER) ?? '').split('?')[0] ?? '';
   if (!canOpenFeesPath(verified?.claims.app_role, pathname)) return <NoAccess area={FEES_AREA} />;
-  return children;
+  return <FeatureGate area="/fees">{children}</FeatureGate>;
 }
 
 // An admissions officer or a receptionist has one or two fees pages of their own, so the screen

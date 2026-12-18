@@ -24,6 +24,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { FEE_COLLECTOR_ROLES, FEE_STAFF_ROLES, FRONT_DESK_ROLES } from '@/lib/auth/fee-access';
+import { switchFor } from '@/lib/module-switches';
 
 export type NavTab = { href: string; label: string; roles?: readonly string[]; feature?: string };
 
@@ -113,7 +114,7 @@ const FEES_ADMISSIONS_ROLES = [...FEE_STAFF_ROLES, 'admissions_officer'] as cons
  *
  * Every entry here points at a route that exists. Nothing aspirational.
  */
-export const NAV_SECTIONS: NavSection[] = [
+const SECTIONS: NavSection[] = [
   {
     id: 'overview',
     label: 'Overview',
@@ -732,6 +733,17 @@ export const NAV_SECTIONS: NavSection[] = [
     ],
   },
 ];
+
+/** A page inside an area a module switch closes (lib/module-switches.ts) is hidden by that switch, without saying so page by page. */
+const switched = <T extends { href: string; feature?: string }>(page: T): T => {
+  const feature = page.feature ?? switchFor(page.href);
+  return feature ? { ...page, feature } : page;
+};
+
+export const NAV_SECTIONS: NavSection[] = SECTIONS.map((section) => ({
+  ...section,
+  items: section.items.map((item) => switched(item.tabs ? { ...item, tabs: item.tabs.map(switched) } : item)),
+}));
 
 /**
  * Longest-prefix match over each item's own href and its tabs, so `/students/import` selects the

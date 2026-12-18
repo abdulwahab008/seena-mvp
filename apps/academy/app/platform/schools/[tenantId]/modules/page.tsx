@@ -21,7 +21,7 @@ export default async function SchoolModulesPage({ params }: { params: Promise<{ 
   const [{ data: schools }, { data: catalogue }, { data: resolved }, { data: plans }, { data: subscription }, { data: overrides }] =
     await Promise.all([
       supabase.rpc('platform_list_tenants'),
-      supabase.from('feature_flag').select('code, label, description, is_beta').order('code'),
+      supabase.from('feature_flag').select('code, label, description, is_beta').order('label'),
       supabase.rpc('resolved_features', { p_tenant_id: tenantId }),
       supabase.from('plan').select('code, name').order('rank'),
       supabase.from('tenant_subscription').select('plan_code').is('valid_to', null).eq('tenant_id', tenantId).maybeSingle(),
@@ -53,7 +53,7 @@ export default async function SchoolModulesPage({ params }: { params: Promise<{ 
       </Button>
       <PageHeader
         title={`Plan and modules: ${school.name}`}
-        description="Switch a module on or off for this school. Turning one off hides it and refuses writes at the database. It never deletes anything, so switching it back on restores everything as it was."
+        description="Tick the modules this school is shown. Unticking one takes it out of the menu and closes its pages. It never deletes anything, so ticking it again restores everything as it was."
         actions={<Badge data-testid="plan-badge">{planName}</Badge>}
       />
       <FeatureFlagsView
