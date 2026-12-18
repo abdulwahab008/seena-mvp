@@ -16,8 +16,9 @@ import { roleLabel } from '@/lib/staff-roles';
 import { toCsv } from '@/lib/csv';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { SHEET_ACCEPT } from '@/lib/spreadsheet-file';
 
-const schema = z.object({ file: z.custom<FileList>((v) => v instanceof FileList && v.length === 1, 'Choose a CSV file.') });
+const schema = z.object({ file: z.custom<FileList>((v) => v instanceof FileList && v.length === 1, 'Choose an Excel or CSV file.') });
 
 type Result = Required<Pick<ImportResult, 'created' | 'failed' | 'slips' | 'invites' | 'notes'>>;
 
@@ -73,8 +74,8 @@ export function StaffImportForm({ campusId, campusName }: { campusId: string; ca
     <div className="space-y-4">
       <form onSubmit={onCheck} className="flex flex-wrap items-end gap-3 rounded-lg border bg-card p-5" noValidate>
         <div className="space-y-1">
-          <Label htmlFor="staff-file">Your CSV file</Label>
-          <input id="staff-file" type="file" accept=".csv,text/csv" className="block text-sm" {...register('file')} data-testid="staff-file" />
+          <Label htmlFor="staff-file">Your Excel or CSV file</Label>
+          <input id="staff-file" type="file" accept={SHEET_ACCEPT} className="block text-sm" {...register('file')} data-testid="staff-file" />
           {errors.file && <p className="text-xs text-destructive">{String(errors.file.message)}</p>}
         </div>
         <Button type="submit" disabled={pending} data-testid="check-staff-file">

@@ -19,8 +19,8 @@ export function buildOpeningBalanceTemplateCsv(): string {
 }
 
 /** Reads "GR number, Amount owed". A zero balance is skipped: there is nothing to bring over. */
-export function parseOpeningBalances(text: string): { error: string } | { error: null; rows: OpeningBalanceRow[]; problems: OpeningBalanceProblem[] } {
-  const matrix = parseCsv(text);
+export function parseOpeningBalances(file: string | string[][]): { error: string } | { error: null; rows: OpeningBalanceRow[]; problems: OpeningBalanceProblem[] } {
+  const matrix = typeof file === 'string' ? parseCsv(file) : file;
   const header = (matrix[0] ?? []).map((h) => h.trim().toLowerCase().replace(/\s+/g, ' '));
   const gr = header.findIndex((h) => GR_HEADERS.includes(h));
   const amount = header.findIndex((h) => AMOUNT_HEADERS.includes(h));

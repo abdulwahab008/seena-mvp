@@ -30,7 +30,7 @@ export default async function OpeningBalancesPage() {
           and put each student&apos;s GR number and the total they owe, in rupees. Leave out students who owe nothing.
         </li>
         <li>
-          <span className="font-medium">3. Save it as CSV and upload it.</span> You see every row before anything is saved, and uploading the same file again never bills anyone twice.
+          <span className="font-medium">3. Save it and upload it.</span> An Excel file or a CSV file both work. You see every row before anything is saved, and uploading the same file again never bills anyone twice.
         </li>
       </ol>
       <OpeningBalanceForm today={todayPk()} />

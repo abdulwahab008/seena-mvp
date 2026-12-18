@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
-import { parseCsv } from '@/lib/student-import';
+import { readSheetFile } from '@/lib/spreadsheet-file';
 import { todayPk } from '@/lib/dates';
 import { deliverInvitation } from '@/lib/staff-invite';
 import { createStaffLoginFor, type LoginSlip } from '@/lib/staff-login';
@@ -15,11 +15,12 @@ const DEFAULT_NOTICE_DAYS = 30;
 /** Reads the file and checks every row. Saves nothing. */
 export async function checkStaffImport(formData: FormData): Promise<{ error: string | null; rows?: StaffImportRow[] }> {
   const file = formData.get('file');
-  if (!(file instanceof File) || file.size === 0) return { error: 'Choose a CSV file.' };
+  if (!(file instanceof File) || file.size === 0) return { error: 'Choose an Excel or CSV file.' };
   if (file.size > MAX_FILE_SIZE) return { error: 'The file is larger than 2 MB.' };
-  if (!/\.csv$/i.test(file.name)) return { error: 'Save the sheet as CSV first: in Excel, File → Save As → CSV.' };
 
-  const matrix = parseCsv(await file.text());
+  const sheet = await readSheetFile(file);
+  if (sheet.error !== null) return { error: sheet.error };
+  const matrix = sheet.matrix;
   if (matrix.length < 2) return { error: 'The file has no staff rows under the header.' };
   const header = mapStaffHeader(matrix[0]!);
   if (!header.ok) return { error: header.message };

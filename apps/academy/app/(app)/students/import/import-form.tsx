@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { FieldErrorsForm, useFieldErrors } from '@/components/ui/field-errors';
 import { MAX_IMPORT_FILE_SIZE, OPTIONAL_IMPORT_COLUMNS, REQUIRED_IMPORT_COLUMNS } from '@/lib/student-import';
 import { validateStudentImport } from './actions';
+import { SHEET_ACCEPT } from '@/lib/spreadsheet-file';
 
 export type CampusChoice = { id: string; code: string; name: string };
 export type SessionChoice = { id: string; name: string };
@@ -27,7 +28,7 @@ export function ImportForm({ campuses, sessions }: { campuses: CampusChoice[]; s
   const onSubmit = (formData: FormData) => {
     const file = formData.get('file');
     if (!(file instanceof File) || file.size === 0) {
-      setError(fields.take({ error: 'Choose a CSV file to validate.', fieldErrors: { file: 'Choose a CSV file to validate.' } }));
+      setError(fields.take({ error: 'Choose an Excel or CSV file to validate.', fieldErrors: { file: 'Choose an Excel or CSV file to validate.' } }));
       return;
     }
     if (file.size > MAX_IMPORT_FILE_SIZE) {
@@ -85,8 +86,8 @@ export function ImportForm({ campuses, sessions }: { campuses: CampusChoice[]; s
           </Select>
         </div>
         <div className="space-y-1">
-          <Label htmlFor="import-file">Student file (.csv)</Label>
-          <Input id="import-file" ref={fileRef} name="file" type="file" accept=".csv,text/csv" data-testid="import-file-input" />
+          <Label htmlFor="import-file">Student file (Excel or CSV)</Label>
+          <Input id="import-file" ref={fileRef} name="file" type="file" accept={SHEET_ACCEPT} data-testid="import-file-input" />
         </div>
       </div>
 
