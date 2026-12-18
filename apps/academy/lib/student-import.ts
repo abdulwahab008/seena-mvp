@@ -131,13 +131,6 @@ export function parseCsv(text: string): string[][] {
   return rows;
 }
 
-/** An Excel workbook is a zip (PK) or, in the old .xls format, an OLE file; either way it is not CSV. */
-export function isExcelFile(text: string): boolean {
-  return text.startsWith('PK\u0003\u0004') || text.startsWith('\ufffd\ufffd\u0011');
-}
-
-export const EXCEL_FILE_MESSAGE = 'This is an Excel file. In Excel choose File > Save As, pick CSV as the type, and upload that file.';
-
 /** The template marks its headings "name_en (required)"; the mark is not part of the name. */
 export function headerName(cell: string): string {
   return cell.trim().toLowerCase().replace(/\s*\((required|optional)\)$/, '');

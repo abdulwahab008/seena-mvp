@@ -10,9 +10,10 @@ import { pkr } from '@/lib/rpc-action';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Label } from '@/components/ui/label';
+import { SHEET_ACCEPT } from '@/lib/spreadsheet-file';
 
 const schema = z.object({
-  file: z.custom<FileList>((v) => v instanceof FileList && v.length === 1, 'Choose a CSV file.'),
+  file: z.custom<FileList>((v) => v instanceof FileList && v.length === 1, 'Choose an Excel or CSV file.'),
   asOf: z.string().min(1, 'Pick the switch-over date.'),
 });
 type Values = z.infer<typeof schema>;
@@ -59,8 +60,8 @@ export function OpeningBalanceForm({ today }: { today: string }) {
     <div className="space-y-4">
       <form onSubmit={onCheck} className="flex flex-wrap items-end gap-3 rounded-lg border bg-card p-5" noValidate>
         <div className="space-y-1">
-          <Label htmlFor="balance-file">Your CSV file</Label>
-          <input id="balance-file" type="file" accept=".csv,text/csv" className="block text-sm" {...register('file')} data-testid="balance-file" />
+          <Label htmlFor="balance-file">Your Excel or CSV file</Label>
+          <input id="balance-file" type="file" accept={SHEET_ACCEPT} className="block text-sm" {...register('file')} data-testid="balance-file" />
           {errors.file && <p className="text-xs text-destructive">{String(errors.file.message)}</p>}
         </div>
         <div className="space-y-1">

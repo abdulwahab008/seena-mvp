@@ -99,6 +99,11 @@ export function SetupGuideView({ parts, classCtx }: { parts: SetupPart[]; classC
               </Link>
             </Button>
             {next.confirmKey && <ConfirmButton step={next} />}
+            {next.also && (
+              <Button asChild variant="outline" data-testid="setup-next-also">
+                <Link href={next.also.href}>{next.also.label}</Link>
+              </Button>
+            )}
           </div>
           {next.key === 'classes' && classCtx && (
             <div className="mt-4 border-t pt-4">
@@ -145,6 +150,11 @@ export function SetupGuideView({ parts, classCtx }: { parts: SetupPart[]; classC
                       </p>
                       {!s.done && <p className="text-xs text-muted-foreground">{s.why}</p>}
                     </div>
+                    {s.also && (
+                      <Link href={s.also.href} className="shrink-0 text-sm text-muted-foreground hover:underline" data-testid={`setup-also-${s.key}`}>
+                        {s.also.label}
+                      </Link>
+                    )}
                     <Link href={s.href} className={cn('shrink-0 text-sm', s.done ? 'text-muted-foreground hover:underline' : 'font-medium text-primary hover:underline')}>
                       {s.done ? 'Open' : 'Set up'}
                     </Link>

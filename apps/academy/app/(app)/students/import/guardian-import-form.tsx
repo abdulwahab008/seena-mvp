@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { GUARDIAN_IMPORT_TEMPLATE } from '@/lib/guardian-import';
 import { importGuardianContacts, type GuardianImportResult } from './actions';
+import { SHEET_ACCEPT } from '@/lib/spreadsheet-file';
 
 export function GuardianImportForm() {
   const [pending, startTransition] = useTransition();
@@ -38,8 +39,8 @@ export function GuardianImportForm() {
       </div>
       <div className="flex flex-wrap items-end gap-3">
         <div className="space-y-1">
-          <Label htmlFor="guardian-import-file">Guardian file (.csv)</Label>
-          <Input id="guardian-import-file" ref={fileRef} name="file" type="file" accept=".csv,text/csv" />
+          <Label htmlFor="guardian-import-file">Guardian file (Excel or CSV)</Label>
+          <Input id="guardian-import-file" ref={fileRef} name="file" type="file" accept={SHEET_ACCEPT} />
         </div>
         <Button type="submit" disabled={pending} data-testid="guardian-import-submit">
           {pending ? 'Linking…' : 'Link fathers'}

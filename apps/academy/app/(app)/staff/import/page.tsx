@@ -70,7 +70,7 @@ export default async function StaffImportPage() {
           <span className="font-medium">2. Put one staff member on each row,</span> using the guide below for what to write in each column.
         </li>
         <li>
-          <span className="font-medium">3. Save it as CSV</span> (Excel: File → Save As → CSV) and upload it below. You will see every row before
+          <span className="font-medium">3. Save it</span> as an Excel file or a CSV file and upload it below. You will see every row before
           anything is saved.
         </li>
       </ol>

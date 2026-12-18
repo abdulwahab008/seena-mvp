@@ -4,7 +4,6 @@ import {
   STUDENT_IMPORT_COLUMNS,
   buildFailureReportCsv,
   buildStudentImportTemplateCsv,
-  isExcelFile,
   chunkRows,
   formatClassChoices,
   parseCsv,
@@ -130,13 +129,6 @@ describe('validateImportHeader', () => {
     expect(rows.map((r) => r.severity)).toEqual(['ok']);
     expect(matrix[0]).toContain('class (required)');
     expect(matrix[0]).toContain('dob (optional)');
-  });
-
-  it('knows an Excel workbook, new or old, from a CSV file', () => {
-    const decode = (bytes: number[]) => new TextDecoder().decode(new Uint8Array(bytes));
-    expect(isExcelFile(decode([0x50, 0x4b, 0x03, 0x04, 0x14]))).toBe(true);
-    expect(isExcelFile(decode([0xd0, 0xcf, 0x11, 0xe0, 0xa1]))).toBe(true);
-    expect(isExcelFile(buildStudentImportTemplateCsv())).toBe(false);
   });
 });
 

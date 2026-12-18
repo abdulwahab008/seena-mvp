@@ -78,14 +78,14 @@ test('a principal validates a register as a dry run and sees every blocked row w
   await expect(page.getByTestId('import-error')).toContainText('missing');
   await expect(page.getByTestId('import-report')).toHaveCount(0);
 
-  // An Excel workbook is named as one, with what to do about it.
+  // A workbook that cannot be opened says so, with what to do about it.
   await page.getByTestId('import-file-input').setInputFiles({
     name: 'students.xlsx',
     mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     buffer: Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00]),
   });
   await page.getByTestId('import-submit').click();
-  await expect(page.getByTestId('import-error')).toContainText('This is an Excel file');
+  await expect(page.getByTestId('import-error')).toContainText('This Excel file could not be read');
 
   const templateLink = page.getByTestId('import-template-link');
   await expect(templateLink).toBeVisible();
@@ -139,4 +139,12 @@ test('a principal validates a register as a dry run and sees every blocked row w
   const { data: anonDownload, error: anonError } = await anon.storage.from('imports').download(batch!.file_path);
   expect(anonDownload).toBeNull();
   expect(anonError).toBeTruthy();
+
+  // An Excel workbook is read like a CSV file: both of its rows reach the report.
+  await page.goto('/students/import');
+  await pageReady(page);
+  await page.getByTestId('import-file-input').setInputFiles('lib/__fixtures__/students.xlsx');
+  await page.getByTestId('import-submit').click();
+  await expect(page.getByTestId('import-report')).toBeVisible();
+  await expect(page.getByTestId('import-report-summary')).toContainText('out of 2');
 });

@@ -19,7 +19,7 @@ test('an owner links fathers to existing students from a CSV and siblings share 
   await pageReady(page);
 
   const csv = 'gr_number,father_cnic,father_phone\nGE-1,35202-1234567-1,0300 1234567\nGE-2,3520212345671,\nNOPE,35202-1111111-1,\n';
-  await page.getByLabel('Guardian file (.csv)').setInputFiles({ name: 'fathers.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+  await page.getByLabel('Guardian file (Excel or CSV)').setInputFiles({ name: 'fathers.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
   await page.getByTestId('guardian-import-submit').click();
 
   await expect(page.getByTestId('guardian-import-result')).toContainText('2 linked · 1 not linked');

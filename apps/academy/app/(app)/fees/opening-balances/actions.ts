@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { pickActiveCampus, pickSessionForCampus } from '@/lib/campus-context';
 import { OPENING_BALANCE_MESSAGES, parseOpeningBalances, type OpeningBalanceProblem, type OpeningBalanceRow } from '@/lib/opening-balance-import';
+import { readSheetFile } from '@/lib/spreadsheet-file';
 import { unexpected } from '@/lib/observability/unexpected';
 
 const MAX_FILE_SIZE = 2 * 1024 * 1024;
@@ -34,11 +35,12 @@ export async function checkOpeningBalances(formData: FormData): Promise<{ error:
   const file = formData.get('file');
   const asOf = asOfSchema.safeParse(formData.get('asOf'));
   if (!asOf.success) return { error: asOf.error.issues[0]!.message };
-  if (!(file instanceof File) || file.size === 0) return { error: 'Choose a CSV file.' };
+  if (!(file instanceof File) || file.size === 0) return { error: 'Choose an Excel or CSV file.' };
   if (file.size > MAX_FILE_SIZE) return { error: 'The file is larger than 2 MB.' };
-  if (!/\.csv$/i.test(file.name)) return { error: 'Save the sheet as CSV first: in Excel, File → Save As → CSV.' };
 
-  const parsed = parseOpeningBalances(await file.text());
+  const sheet = await readSheetFile(file);
+  if (sheet.error !== null) return { error: sheet.error };
+  const parsed = parseOpeningBalances(sheet.matrix);
   if (parsed.error !== null) return { error: parsed.error };
   if (parsed.rows.length === 0 && parsed.problems.length === 0) return { error: 'The file has no balances in it.' };
 

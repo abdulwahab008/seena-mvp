@@ -13,6 +13,8 @@ export type SetupStep = {
   optional?: boolean;
   /** Steps with nothing in the data to check are confirmed with one click (an onboarding_progress key). */
   confirmKey?: 'campus_details' | 'academic_session';
+  /** A second way to do the step, offered beside the first: bringing a whole list from a file. */
+  also?: { href: string; label: string };
 };
 
 export type SetupPart = { title: string; steps: SetupStep[] };
@@ -81,7 +83,7 @@ export async function loadSetupGuide(supabase: Db, campusId: string | null, sess
       title: 'Staff',
       steps: [
         { key: 'departments', title: 'Add departments', why: 'For example Science, Languages, Admin. Teachers can be in more than one.', href: '/staff/departments', done: n(departments) > 0 },
-        { key: 'staff', title: 'Add your staff', why: 'One by one, or all at once from an Excel file.', href: '/staff', done: n(staff) > 0 },
+        { key: 'staff', title: 'Add your staff', why: 'One by one, or all at once from an Excel file.', href: '/staff', done: n(staff) > 0, also: { href: '/staff/import', label: 'Bring from Excel' } },
         { key: 'logins', title: 'Give teachers a login', why: 'A teacher needs a login to mark attendance and be given classes.', href: '/staff/logins', done: n(staff) > 0 && teachersWithoutLogin === 0 },
       ],
     },
@@ -99,7 +101,7 @@ export async function loadSetupGuide(supabase: Db, campusId: string | null, sess
       steps: [
         { key: 'fees', title: 'Set your fees', why: 'What you charge for each class: tuition, admission, exams and more.', href: '/fees/structure', done: n(fees) > 0 },
         { key: 'counter', title: 'Open a cash counter', why: 'Needed to take fees in cash at the school.', href: '/fees/counter', done: n(counter) > 0 },
-        { key: 'students', title: 'Add your students', why: 'Admit them one by one, or bring them all from an Excel file.', href: '/students', done: n(students) > 0 },
+        { key: 'students', title: 'Add your students', why: 'Admit them one by one, or bring them all from an Excel file.', href: '/students', done: n(students) > 0, also: { href: '/students/import', label: 'Bring from Excel' } },
       ],
     },
     {
