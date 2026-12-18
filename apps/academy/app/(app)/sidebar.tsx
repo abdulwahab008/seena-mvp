@@ -395,7 +395,7 @@ export function SidebarContent({
         className="flex items-center gap-3 border-t border-sidebar-border px-6 py-3 text-start text-sm text-sidebar-muted transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sidebar-accent"
       >
         <LayoutList className="h-4 w-4 shrink-0" aria-hidden />
-        {memory.full ? 'Show the short menu' : 'Show all features'}
+        {memory.full ? 'Short menu' : 'Full menu: all features'}
       </button>
     </div>
   );
