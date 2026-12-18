@@ -6,7 +6,8 @@ import { usePathname } from 'next/navigation';
 import { Bell, ChevronRight, ClipboardCheck, LogOut, Menu, User, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { NAV_SECTIONS, breadcrumbsFor, navSectionsForRole, type NavState } from '@/lib/navigation';
+import { NAV_SECTIONS, breadcrumbsFor, findActiveItem, navSectionsForRole, type NavState } from '@/lib/navigation';
+import { frontPageOfSection } from '@/lib/short-menu';
 import { visibleNavSections, type FeatureSet } from '@/lib/features';
 import { SidebarContent } from './sidebar';
 import { GlobalSearch } from './global-search';
@@ -16,6 +17,9 @@ function Breadcrumbs() {
   const pathname = usePathname();
   const crumbs = breadcrumbsFor(pathname);
   if (crumbs.length === 0) return null;
+  // The first crumb names the part of the app; it leads back to that part's front page.
+  const section = findActiveItem(pathname)?.section.id;
+  if (crumbs.length > 1 && section) crumbs[0] = { ...crumbs[0]!, href: frontPageOfSection(section) };
 
   return (
     <nav aria-label="Breadcrumb" className="hidden min-w-0 sm:block">

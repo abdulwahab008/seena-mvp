@@ -36,7 +36,7 @@ test('only the fee staff see the fees area; the admissions officer keeps concess
   const accountantEmail = await staffUser('accountant');
   const admissionsEmail = await staffUser('admissions_officer');
 
-  const feesNav = (p: Page) => p.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Fees', exact: true });
+  const feesNav = (p: Page) => p.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Fees', exact: true });
 
   // 1. A teacher has no Fees section, no fee figures, and is told so at every fees URL (the page
   //    is not drawn; being sent to the dashboard without a word looked like a broken link).

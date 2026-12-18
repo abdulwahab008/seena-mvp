@@ -40,3 +40,10 @@ export async function pageReady(page: Page, timeout = 30_000): Promise<void> {
     { timeout },
   );
 }
+
+/** Switches the sidebar from the short menu to the full one, for a test about the full menu. Remembered for this person. */
+export async function showFullMenu(page: Page): Promise<void> {
+  const toggle = page.getByTestId('nav-mode').first();
+  if ((await toggle.getAttribute('aria-pressed')) !== 'true') await toggle.click();
+  await page.locator('[data-testid="nav-mode"][aria-pressed="true"]').first().waitFor();
+}

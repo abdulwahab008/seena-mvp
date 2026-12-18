@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { pageReady } from './support/ready';
+import { pageReady, showFullMenu } from './support/ready';
 import { openCashShift } from './support/cash-shift';
 import { seedSchoolOwner, seedSection } from './support/school-owner-seed';
 
@@ -38,6 +38,7 @@ test.describe('Admissions Module E2E & Streamlined Fast-Track Flow', () => {
     }
 
     // 3. Test Sidebar Navigation to Walk-in Desk
+    await showFullMenu(page);
     const admissionsSection = page.getByRole('button', { name: 'Admissions', exact: true });
     if (await admissionsSection.isVisible()) {
       const isExpanded = await admissionsSection.getAttribute('aria-expanded');

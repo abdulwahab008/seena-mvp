@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { pageReady } from './support/ready';
+import { pageReady, showFullMenu } from './support/ready';
 import { randomUUID } from 'node:crypto';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 import { PORTAL_PAGES } from '../lib/portal/pages';
@@ -68,6 +68,7 @@ test('with Transport switched off its pages are closed to staff and parents, and
   await staff.getByRole('link', { name: 'Back to the dashboard' }).click();
   await expect(staff).toHaveURL(/\/dashboard$/);
   // The menu no longer offers Transport, and the other modules are untouched.
+  await showFullMenu(staff);
   await expect(staff.getByRole('navigation', { name: 'Main' }).getByText('Routes & Fares')).toHaveCount(0);
   await staff.goto('/homework');
   await expect(staff.getByTestId('module-off-screen')).toHaveCount(0);

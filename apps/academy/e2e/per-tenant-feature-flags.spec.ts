@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { pageReady } from './support/ready';
+import { pageReady, showFullMenu } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -95,6 +95,7 @@ test('the platform team switches Expenses off for one school: the nav goes, the 
   const school = await schoolContext.newPage();
   await signIn(school, email);
   await expect(school).toHaveURL(/\/dashboard$/);
+  await showFullMenu(school);
   await expect(school.getByRole('navigation', { name: 'Main' }).getByText('Expenses')).toBeVisible();
 
   // Its own Super Admin reads the modules but has nothing to switch.

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { pageReady } from './support/ready';
+import { pageReady, showFullMenu } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -79,6 +79,9 @@ test('once setup is finished, Setup moves to the bottom of the menu', async ({ p
   await signIn(page, email, password);
   await expect(page.getByTestId('dashboard-setup-card')).toHaveCount(0);
   const links = page.getByRole('navigation', { name: 'Main' }).first().getByRole('link');
+  await expect(links.first()).toHaveText('Home');
+  await expect(links.last()).toHaveText('Settings');
+  await showFullMenu(page);
   await expect(links.first()).toHaveText('Dashboard');
   await expect(links.last()).toHaveText('Setup');
 });

@@ -112,7 +112,7 @@ export default async function DashboardPage() {
   const mine = (l: (typeof QUICK_LINKS)[number]) => (l.first?.includes(String(role)) ? 0 : 1);
   const quickLinks = QUICK_LINKS.filter((l) => (!l.collectorsOnly || canCollectFees(role)) && !isPageHiddenFromRole(l.href, role))
     .sort((a, b) => mine(a) - mine(b))
-    .slice(0, 6);
+    .slice(0, 8);
   // A figure leads to the screen behind it, when that screen is in this person's menu.
   const open = (...hrefs: string[]) => hrefs.find((h) => !isPageHiddenFromRole(h, role));
 
@@ -202,6 +202,27 @@ export default async function DashboardPage() {
             </Button>
           </CardContent>
         </Card>
+      )}
+
+      {quickLinks.length > 0 && (
+        <section aria-labelledby="dashboard-tasks" className="mb-6 space-y-3" data-testid="dashboard-tasks">
+          <h2 id="dashboard-tasks" className="text-sm font-semibold text-muted-foreground">
+            What do you want to do?
+          </h2>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {quickLinks.map(({ href, label, icon: Icon }) => (
+              <Link
+                key={href}
+                href={href}
+                className="flex items-center gap-3 rounded-lg border bg-card px-4 py-4 text-sm font-medium shadow-sm transition-colors hover:border-primary hover:bg-primary/5"
+              >
+                <Icon className="h-5 w-5 shrink-0 text-primary" aria-hidden />
+                <span className="flex-1">{label}</span>
+                <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+              </Link>
+            ))}
+          </div>
+        </section>
       )}
 
       <section aria-label="Key figures" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -378,26 +399,7 @@ export default async function DashboardPage() {
       )}
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">Quick actions</CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-2">
-            {quickLinks.map(({ href, label, icon: Icon }) => (
-              <Link
-                key={href}
-                href={href}
-                className="flex items-center gap-3 rounded-md border px-3 py-2.5 text-sm transition-colors hover:border-primary/40 hover:bg-primary-muted"
-              >
-                <Icon className="h-4 w-4 shrink-0 text-primary" aria-hidden />
-                <span className="flex-1">{label}</span>
-                <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
-              </Link>
-            ))}
-          </CardContent>
-        </Card>
-
-      <Card className="lg:col-span-2">
+      <Card className="lg:col-span-3">
         <CardHeader className="flex-row items-center justify-between space-y-0 pb-3">
           <CardTitle className="text-base">Recently added students</CardTitle>
           <Button asChild variant="ghost" size="sm">

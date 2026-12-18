@@ -1,5 +1,5 @@
 import { test, expect, type Browser, type Page } from '@playwright/test';
-import { pageReady } from './support/ready';
+import { pageReady, showFullMenu } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
@@ -24,13 +24,17 @@ async function seedUser(seed: Seed, role: string): Promise<{ email: string; user
   return { email, userId: created.user.id };
 }
 
-async function signIn(page: Page, email: string) {
+async function signIn(page: Page, email: string, fullMenu = true) {
   await page.goto('/login');
   await pageReady(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(SEED_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
+  if (fullMenu) {
+    await pageReady(page);
+    await showFullMenu(page);
+  }
 }
 
 /** A second person at their own browser, so nobody has to sign out. */
