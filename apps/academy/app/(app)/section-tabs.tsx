@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from '@/components/app-link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { NAV_SECTIONS, activeTabHref, findActiveItem, navSectionsForRole, type NavTab } from '@/lib/navigation';
@@ -29,8 +29,8 @@ const tabClass = (active: boolean) =>
 /** The tab bar for a sidebar item that groups several pages, shown above whichever of them is open. */
 export function SectionTabs({ role, features, actsAs }: { role?: string; features?: FeatureSet; actsAs?: readonly string[] }) {
   const pathname = usePathname();
-  const router = useRouter();
   const more = React.useRef<HTMLDetailsElement>(null);
+  const phone = React.useRef<HTMLDetailsElement>(null);
   const forRole = navSectionsForRole(NAV_SECTIONS, role, actsAs);
   const item = findActiveItem(pathname, features ? visibleNavSections(forRole, features) : forRole);
   if (!item?.tabs || item.tabs.length < 2) return null;
@@ -40,17 +40,28 @@ export function SectionTabs({ role, features, actsAs }: { role?: string; feature
 
   return (
     <div className="mb-6 print:hidden">
-      {/* A phone has no room for a row of tabs: one dropdown names the page and lists the others. */}
-      <label className="block sm:hidden">
-        <span className="sr-only">{item.label} pages</span>
-        <select value={current} onChange={(e) => router.push(e.target.value)} data-testid="section-tabs-select">
+      {/* A phone has no room for a row of tabs: one button names the page and opens the others. Links, not a
+          <select>, so the page's own fields stay the only ones a label finds. */}
+      <details ref={phone} className="relative sm:hidden" data-testid="section-tabs-phone">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-md border bg-background px-3 py-2 text-sm font-medium [&::-webkit-details-marker]:hidden">
+          {item.tabs.find((t) => t.href === current)?.label}
+          <ChevronDown className="h-4 w-4 text-muted-foreground" aria-hidden />
+        </summary>
+        <ul className="absolute inset-x-0 z-20 mt-1 rounded-md border bg-popover py-1 shadow-md">
           {item.tabs.map((t) => (
-            <option key={t.href} value={t.href}>
-              {t.label}
-            </option>
+            <li key={t.href}>
+              <Link
+                href={t.href}
+                aria-current={t.href === current ? 'page' : undefined}
+                onClick={() => phone.current?.removeAttribute('open')}
+                className={cn('block px-3 py-2 text-sm hover:bg-muted', t.href === current && 'font-medium text-primary')}
+              >
+                {t.label}
+              </Link>
+            </li>
           ))}
-        </select>
-      </label>
+        </ul>
+      </details>
       <nav aria-label={`${item.label} pages`} className="hidden items-end gap-1 border-b sm:flex">
         {split.row.map((t) => (
           <Link key={t.href} href={t.href} aria-current={t.href === current ? 'page' : undefined} className={tabClass(t.href === current)}>
