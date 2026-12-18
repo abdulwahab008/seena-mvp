@@ -1,6 +1,7 @@
 import Link from '@/components/app-link';
 import { notFound } from 'next/navigation';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, CircleHelp } from 'lucide-react';
+import { Foldaway } from '@/components/ui/foldaway';
 import { PageHeader } from '@/components/ui/page-header';
 import { myMenuSections } from '@/lib/my-menu';
 import { menuFrontPage } from '@/lib/short-menu';
@@ -17,6 +18,14 @@ export default async function MenuFrontPage({ params }: { params: Promise<{ id: 
   return (
     <div className="space-y-8">
       <PageHeader title={page.label} description={page.about} className="mb-0" />
+
+      <Foldaway title={<span className="inline-flex items-center gap-2"><CircleHelp className="h-4 w-4 text-primary" aria-hidden />How this works</span>} data-testid="menu-help">
+        <ol className="list-decimal space-y-1.5 ps-5 text-sm text-muted-foreground">
+          {page.help.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ol>
+      </Foldaway>
 
       {page.tasks.length > 0 && (
         <section aria-labelledby="menu-tasks" className="space-y-3">

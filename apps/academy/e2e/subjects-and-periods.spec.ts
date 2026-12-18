@@ -8,7 +8,12 @@ test('an owner starts stages from the national scheme, makes them their own, and
 
   // The timetable's pages are tabs of one Academics item, in setup order.
   const tabs = page.getByRole('navigation', { name: 'Timetable pages' });
+  // Four in the row with the open page, the rest one click away under More.
+  await expect(tabs.getByRole('link')).toHaveText(['School Timings', 'Subjects & Periods', 'Teachers', 'Timetable']);
+  await expect(tabs.getByTestId('section-tabs-more')).toBeVisible();
+  await tabs.getByTestId('section-tabs-more').locator('summary').click();
   await expect(tabs.getByRole('link')).toHaveText(['School Timings', 'Subjects & Periods', 'Teachers', 'Timetable', 'Substitutions', 'Free Teachers & Rooms', 'Print', 'My Timetable']);
+  await tabs.getByTestId('section-tabs-more').locator('summary').click();
 
   const panel = page.getByTestId('stages-panel');
   await panel.getByTestId('start-national-scheme').click();
