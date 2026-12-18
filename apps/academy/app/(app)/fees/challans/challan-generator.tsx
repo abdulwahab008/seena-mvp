@@ -34,7 +34,7 @@ function ResultSummary({ result }: { result: GenerateResult }) {
   return (
     <div data-testid="generate-result" className="space-y-1 rounded-lg border p-3 text-sm">
       <p>
-        {result.dryRun ? 'Dry run' : 'Generated'}: {result.generated} · Skipped: {result.skipped} · Failed: {result.failed}
+        {result.dryRun ? 'Preview only, nothing saved' : 'Generated'}: {result.generated} · Skipped: {result.skipped} · Failed: {result.failed}
       </p>
       {result.dryRun && result.previewByClass && Object.keys(result.previewByClass).length > 0 && (
         <ul className="text-muted-foreground">
@@ -103,7 +103,7 @@ export function ChallanGenerator({
       const outcome = await generateChallans({ error: null }, fd);
       if (outcome.error) toast.error(outcome.error);
       else {
-        toast.success(dryRun ? 'Dry run complete.' : 'Challans generated.');
+        toast.success(dryRun ? 'Preview ready. Nothing was saved.' : 'Challans generated.');
         setResult(outcome);
       }
     });
@@ -166,7 +166,7 @@ export function ChallanGenerator({
           </>
         )}
         <Button type="button" variant="outline" disabled={pending} onClick={() => run(true)} data-testid="dry-run-button">
-          {pending ? 'Working…' : 'Dry run'}
+          {pending ? 'Working…' : 'Preview first'}
         </Button>
         <Button type="button" disabled={pending} onClick={() => run(false)} data-testid="generate-button">
           {pending ? 'Working…' : 'Generate challans'}
