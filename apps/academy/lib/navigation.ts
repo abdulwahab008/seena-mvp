@@ -215,7 +215,7 @@ export const NAV_SECTIONS: NavSection[] = [
       },
       { href: '/downloads', label: 'Download Centre', roles: ['super_admin', 'owner', 'principal', 'vice_principal', 'head_of_department', 'class_teacher', 'subject_teacher', 'exam_controller', 'admissions_officer'] },
       { href: '/academic-setup/class-reports', label: 'Class Reports' },
-      { href: '/academic-setup/rollover', label: 'Session Rollover', roles: LEADERSHIP },
+      { href: '/academic-setup/rollover', label: 'Start a New School Year', roles: LEADERSHIP },
     ]),
   },
   {
@@ -246,7 +246,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { href: '/students', label: 'All Students' },
       {
         href: '/students/import',
-        label: 'Student Tools',
+        label: 'Import & Clean-up',
         tabs: [
           { href: '/students/import', label: 'Bulk Import', roles: FRONT_OFFICE },
           { href: '/students/merge', label: 'Merge Duplicates', roles: ['super_admin', 'owner', 'principal'] },
@@ -320,8 +320,8 @@ export const NAV_SECTIONS: NavSection[] = [
         label: 'Certificate Settings',
         tabs: [
           { href: '/certificates/templates', label: 'Templates', roles: [...FRONT_OFFICE, 'exam_controller'] },
-          { href: '/certificates/serials', label: 'Serial Numbers', roles: [...FRONT_OFFICE, 'exam_controller'] },
-          { href: '/certificates/signing', label: 'Signing Identities', roles: [...FRONT_OFFICE, 'exam_controller'] },
+          { href: '/certificates/serials', label: 'Certificate Numbers', roles: [...FRONT_OFFICE, 'exam_controller'] },
+          { href: '/certificates/signing', label: 'Who Signs', roles: [...FRONT_OFFICE, 'exam_controller'] },
         ],
       },
       {
@@ -335,7 +335,7 @@ export const NAV_SECTIONS: NavSection[] = [
       },
       { href: '/certificates/requests', label: 'Bonafide Requests', roles: [...FRONT_OFFICE, 'exam_controller'] },
       { href: '/certificates/register', label: 'Register', roles: [...FRONT_OFFICE, 'exam_controller'] },
-      { href: '/certificates/verification', label: 'Verification Activity', roles: [...FRONT_OFFICE, 'exam_controller'] },
+      { href: '/certificates/verification', label: 'Certificate Checks', roles: [...FRONT_OFFICE, 'exam_controller'] },
       { href: '/certificates/board-export', label: 'Board Registration Export', roles: [...FRONT_OFFICE, 'exam_controller'] },
     ],
   },
@@ -348,7 +348,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { href: '/exams/dashboard', label: 'Exams Dashboard', roles: [...LEADERSHIP, 'exam_controller', 'head_of_department'] },
       { href: '/exams/terms', label: 'Exam Terms', roles: TEACHING_SETUP_ROLES },
       { href: '/exams/subjects', label: 'Subjects & Components' },
-      { href: '/exams/paper-scope', label: 'Syllabus Paper Scope' },
+      { href: '/exams/paper-scope', label: 'What Each Paper Covers' },
       {
         href: '/exams/datesheet',
         label: 'Exam Schedule',
@@ -368,7 +368,7 @@ export const NAV_SECTIONS: NavSection[] = [
         label: 'Mark Review',
         roles: MARK_UNLOCK_ROLES,
         tabs: [
-          { href: '/exams/moderation', label: 'Moderation', roles: EXAM_OFFICE },
+          { href: '/exams/moderation', label: 'Check Marks', roles: EXAM_OFFICE },
           { href: '/exams/approvals', label: 'Mark Approval', roles: EXAM_OFFICE },
           { href: '/exams/unlocks', label: 'Emergency unlocks', roles: MARK_UNLOCK_ROLES },
         ],
@@ -393,9 +393,9 @@ export const NAV_SECTIONS: NavSection[] = [
       },
       {
         href: '/exams/tabulation',
-        label: 'Tabulation & Lists',
+        label: 'Result Sheets',
         tabs: [
-          { href: '/exams/tabulation', label: 'Tabulation & Merit' },
+          { href: '/exams/tabulation', label: 'Result Sheet & Merit List' },
           { href: '/exams/failures', label: 'Failure List' },
         ],
       },
@@ -417,9 +417,9 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       {
         href: '/fees/heads',
-        label: 'Fee types',
+        label: 'Fee Types',
         tabs: [
-          { href: '/fees/heads', label: 'Fee types', roles: FEE_STAFF_ROLES },
+          { href: '/fees/heads', label: 'Fee Types', roles: FEE_STAFF_ROLES },
           { href: '/fees/late-fee-rules', label: 'Late Fee Rules', roles: FEE_STAFF_ROLES },
         ],
       },
@@ -440,7 +440,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { href: '/fees/counter', label: 'Cash Counter', roles: [...FEE_STAFF_ROLES, ...FRONT_DESK_ROLES] },
       { href: '/fees/reminders', label: 'Reminders', roles: FEE_STAFF_ROLES },
       { href: '/fees/defaulters', label: 'Defaulters', roles: FEE_STAFF_ROLES },
-      { href: '/fees/commitments', label: 'Commitments & Bad Debts', roles: FEE_STAFF_ROLES },
+      { href: '/fees/commitments', label: 'Promises & Bad Debts', roles: FEE_STAFF_ROLES },
       { href: '/fees/settlements', label: 'Withdrawal Settlements', roles: FEE_STAFF_ROLES },
       { href: '/fees/no-dues', label: 'Deposits and No-Dues', roles: FEE_STAFF_ROLES },
       { href: '/fees/donors', label: 'Donors & Sponsorships', roles: ['super_admin', 'owner', 'principal', 'accountant'] },

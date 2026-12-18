@@ -45,7 +45,7 @@ export function ImportForm({ campuses, sessions }: { campuses: CampusChoice[]; s
         setError(fields.take(result));
         return;
       }
-      toast.success('Dry run finished — nothing was imported.');
+      toast.success('File checked. Nothing has been imported yet.');
       if (fileRef.current) fileRef.current.value = '';
       fields.reset();
       router.push(`/students/import?batch=${result.batchId}`);
@@ -93,7 +93,7 @@ export function ImportForm({ campuses, sessions }: { campuses: CampusChoice[]; s
 
       <div className="flex items-center gap-4">
         <Button type="submit" disabled={pending || !campusId || !sessionId} data-testid="import-submit">
-          {pending ? 'Validating…' : 'Validate (dry run)'}
+          {pending ? 'Checking…' : 'Check the file'}
         </Button>
         <a href="/students/import/template" className="text-sm underline" download data-testid="import-template-link">
           Download the template
