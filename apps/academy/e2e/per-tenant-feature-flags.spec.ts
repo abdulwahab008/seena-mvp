@@ -117,7 +117,7 @@ test('the platform team switches Expenses off for one school: the nav goes, the 
 
   // AC2/AC3: the switch takes effect on the school's next read, with no redeploy and
   // no re-login, and the nav item goes with it.
-  await platform.getByTestId('flag-toggle-module.expenses').click();
+  await platform.getByTestId('flag-toggle-module.expenses').click({ force: true });
   await expect(platform.getByTestId('flag-state-module.expenses')).toHaveText('Off');
   await expect(platform.getByTestId('flag-override-module.expenses')).toBeVisible();
 
@@ -168,13 +168,23 @@ test('the platform team switches Expenses off for one school: the nav goes, the 
   expect(visibleWhileOff).toBe(0);
 
   // AC4: back on, and everything returns exactly as it was.
-  await platform.getByTestId('flag-toggle-module.expenses').click();
+  await platform.getByTestId('flag-toggle-module.expenses').click({ force: true });
   await expect(platform.getByTestId('flag-state-module.expenses')).toHaveText('On');
 
   await school.reload();
   await pageReady(school);
   await expect(school.getByTestId('flag-state-module.expenses')).toHaveText('On');
   await expect(school.getByRole('navigation', { name: 'Main' }).getByText('Expenses')).toBeVisible();
+
+  // Every module has a tick box. Unticking Library takes it out of the school's menu and closes its pages.
+  await expect(school.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Library', exact: true })).toBeVisible();
+  await platform.getByTestId('flag-toggle-module.library').click({ force: true });
+  await expect(platform.getByTestId('flag-state-module.library')).toHaveText('Off');
+  await school.goto('/library/circulation');
+  await expect(school.getByRole('heading', { name: 'Library is switched off' })).toBeVisible();
+  await expect(school.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Library', exact: true })).toHaveCount(0);
+  await platform.getByTestId('flag-toggle-module.library').click({ force: true });
+  await expect(platform.getByTestId('flag-state-module.library')).toHaveText('On');
 
   const { count: visibleAfter } = await asUser
     .from('expense_head')

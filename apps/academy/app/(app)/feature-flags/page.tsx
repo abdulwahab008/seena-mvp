@@ -18,7 +18,7 @@ export default async function FeatureFlagsPage() {
 
   const [{ data: catalogue }, { data: resolved }, { data: plans }, { data: subscription }, { data: overrides }] =
     await Promise.all([
-      supabase.from('feature_flag').select('code, label, description, is_beta').order('code'),
+      supabase.from('feature_flag').select('code, label, description, is_beta').order('label'),
       supabase.rpc('resolved_features'),
       supabase.from('plan').select('code, name').order('rank'),
       supabase

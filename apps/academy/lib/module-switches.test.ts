@@ -40,7 +40,8 @@ describe('module switches', () => {
     expect(switchFor('/student/homework/abc')).toBe('module.homework');
     expect(switchFor('/expenses/petty-cash')).toBe('module.expenses');
     expect(switchFor('/transportation')).toBeUndefined();
-    expect(switchFor('/fees')).toBeUndefined();
+    expect(switchFor('/fees/counter')).toBe('module.fees');
+    expect(switchFor('/students')).toBeUndefined();
     expect(switchFor('/portal/fees')).toBeUndefined();
   });
 
