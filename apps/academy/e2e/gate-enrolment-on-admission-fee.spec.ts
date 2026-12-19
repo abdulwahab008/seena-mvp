@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { pageReady } from './support/ready';
+import { pageReady, openFold } from './support/ready';
 import { openCashShift } from './support/cash-shift';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
@@ -61,6 +61,7 @@ test('an owner gates enrolment on the admission fee — a shortfall is refused, 
   // Admission-fee cash needs an open counter shift.
   await openCashShift(page);
   await page.goto('/admissions/enquiries');
+  await openFold(page, 'enquiry-add');
   await pageReady(page);
   await page.getByTestId('enquiry-class-trigger').click();
   await page.getByRole('option', { name: 'Class 1', exact: true }).click();

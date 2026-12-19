@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { pageReady } from './support/ready';
+import { pageReady, openFold } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -59,6 +59,7 @@ test('an owner configures a document requirement, and a submitted application is
   // A new application for class 1 picks up the requirement and shows it as
   // incomplete until enough photos are recorded.
   await page.goto('/admissions/enquiries');
+  await openFold(page, 'enquiry-add');
   await pageReady(page);
   await page.getByTestId('enquiry-class-trigger').click();
   await page.getByRole('option', { name: 'Class 1', exact: true }).click();

@@ -6,7 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Foldaway } from '@/components/ui/foldaway';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Modal } from '@/components/ui/modal';
@@ -20,7 +20,7 @@ const schema = z.object({
   reason: z.string().trim().min(1, 'Give a reason').max(500),
 });
 
-export function TransferRequestForm({ sections }: { sections: { id: string; label: string }[] }) {
+export function TransferRequestForm({ sections, startOpen }: { sections: { id: string; label: string }[]; startOpen: boolean }) {
   const [pending, startTransition] = useTransition();
   const blank = { grNumber: '', sectionId: '', reason: '' };
   const { register, handleSubmit, reset, formState: { errors } } = useForm<z.infer<typeof schema>>({ resolver: zodResolver(schema), defaultValues: blank });
@@ -33,11 +33,7 @@ export function TransferRequestForm({ sections }: { sections: { id: string; labe
     }),
   );
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Request a transfer</CardTitle>
-      </CardHeader>
-      <CardContent>
+    <Foldaway title="Request a transfer" startOpen={startOpen} data-testid="transfer-add">
         <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-3" noValidate>
           <div className="space-y-1">
             <Label htmlFor="tr-gr">GR number</Label>
@@ -67,8 +63,7 @@ export function TransferRequestForm({ sections }: { sections: { id: string; labe
             </Button>
           </div>
         </form>
-      </CardContent>
-    </Card>
+      </Foldaway>
   );
 }
 

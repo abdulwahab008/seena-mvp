@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openFold } from './support/ready';
 import { seedFeesTenant } from './support/fees-seed';
 import { signInAs } from './support/hr-seed';
 
@@ -26,6 +27,7 @@ test('an owner schedules a follow-up on an enquiry and marks it done with the ou
   await signInAs(page, seed.email);
 
   await page.goto('/admissions/enquiries');
+  await openFold(page, 'enquiry-add');
   await page.getByTestId(`schedule-followup-${no}`).click();
   await page.getByLabel('Follow up on').fill('2099-01-05T10:30');
   await page.getByLabel('Follow up by').selectOption('whatsapp');

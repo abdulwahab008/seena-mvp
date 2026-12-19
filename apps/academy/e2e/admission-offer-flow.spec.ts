@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { pageReady } from './support/ready';
+import { pageReady, openFold } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -65,6 +65,7 @@ test('an owner takes an enquiry through application, offer, and acceptance', asy
   // Capture the enquiry (FR-B01). Campus/session/source all default to the
   // tenant's only campus/session and 'walk_in' — only class is required.
   await page.goto('/admissions/enquiries');
+  await openFold(page, 'enquiry-add');
   await pageReady(page);
   await page.getByTestId('enquiry-class-trigger').click();
   await page.getByRole('option', { name: 'Class 1', exact: true }).click();

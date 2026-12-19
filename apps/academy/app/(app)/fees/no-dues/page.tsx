@@ -1,4 +1,5 @@
 import { supabaseServer } from '@/lib/supabase/server';
+import { Foldaway } from '@/components/ui/foldaway';
 import { allRows, allRowsFor } from '@/lib/supabase/all-rows';
 import { readPage } from '@/lib/supabase/read-page';
 import { Pager } from '@/components/ui/list-controls';
@@ -46,23 +47,13 @@ export default async function NoDuesPage({ searchParams }: { searchParams: Promi
     <div className="space-y-6">
       <PageHeader title="Security deposits and no-dues clearance" description="A deposit is held as a liability and never counted as income. Fees, library, transport, hostel and inventory are cleared by their owners; dues can be netted against the deposit; the Principal approves the refund; only the Owner can override an open clearance to release the Transfer Certificate." />
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Record a security deposit</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <RecordDepositForm />
-        </CardContent>
-      </Card>
+      <Foldaway title="Record a security deposit" startOpen={clearances.length === 0} data-testid="deposit-add">
+        <RecordDepositForm />
+      </Foldaway>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Start a no-dues clearance</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <StartClearanceForm />
-        </CardContent>
-      </Card>
+      <Foldaway title="Start a no-dues clearance" startOpen={clearances.length === 0} data-testid="clearance-add">
+        <StartClearanceForm />
+      </Foldaway>
 
       <div className="space-y-4" data-testid="clearance-list">
         {clearances.length === 0 && <p className="text-sm text-muted-foreground">No clearances yet.</p>}

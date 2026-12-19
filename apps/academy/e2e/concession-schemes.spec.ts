@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { pageReady } from './support/ready';
+import { pageReady, openFold } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -49,6 +49,7 @@ test('an owner creates a concession scheme scoped to one fee head and deactivate
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/fees/concessions');
+  await openFold(page, 'scheme-add');
   await pageReady(page);
 
   await page.getByLabel('Code').fill('SIBLING2');

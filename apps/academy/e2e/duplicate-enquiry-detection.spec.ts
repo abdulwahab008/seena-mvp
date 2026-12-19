@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { pageReady } from './support/ready';
+import { pageReady, openFold } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -76,6 +76,7 @@ test('an owner saving an enquiry with a matching phone sees the existing one fla
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/admissions/enquiries');
+  await openFold(page, 'enquiry-add');
   await pageReady(page);
 
   await page.getByTestId('enquiry-class-trigger').click();

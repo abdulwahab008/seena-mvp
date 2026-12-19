@@ -45,7 +45,7 @@ export default async function VaccinationsPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Vaccinations" description="Doses due in the next 30 days or overdue, and doses given. Record a dose as due, as given, or both." />
-      <VaccinationForm />
+      <VaccinationForm startOpen={(due ?? []).length === 0 && (recent ?? []).length === 0} />
       <section className="space-y-2">
         <h2 className="font-medium">Due and overdue</h2>
         {(due ?? []).length === 0 ? (

@@ -1,4 +1,5 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Foldaway } from '@/components/ui/foldaway';
 import { supabaseServer } from '@/lib/supabase/server';
 import { allRowsFor } from '@/lib/supabase/all-rows';
 import { Badge } from '@/components/ui/badge';
@@ -46,14 +47,9 @@ export default async function PtmPage() {
       <PageHeader title="Parent-teacher meetings" description="Open a PTM, generate slots for the teachers taking part and let parents book from the portal. A slot can be held by one family only; booking closes at the cutoff; each child gets one slot per teacher." />
 
       {campusId && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">New PTM</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <EventForm campusId={campusId} />
-          </CardContent>
-        </Card>
+        <Foldaway title="New PTM" startOpen={(events ?? []).length === 0} data-testid="ptm-add">
+          <EventForm campusId={campusId} />
+        </Foldaway>
       )}
 
       {(events ?? []).length === 0 && <p className="text-sm text-muted-foreground">No PTM has been set up yet.</p>}

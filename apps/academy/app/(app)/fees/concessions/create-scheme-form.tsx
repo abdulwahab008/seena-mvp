@@ -47,7 +47,7 @@ export function CreateSchemeForm({ feeHeads }: { feeHeads: FeeHead[] }) {
   });
 
   return (
-    <form onSubmit={onSubmit} className="grid grid-cols-2 gap-3 rounded-lg border p-4 md:grid-cols-4" noValidate>
+    <form onSubmit={onSubmit} className="grid grid-cols-2 gap-3 md:grid-cols-4" noValidate>
       <div className="space-y-1">
         <Label htmlFor="code">Code</Label>
         <Input id="code" placeholder="SIBLING2" {...register('code')} />

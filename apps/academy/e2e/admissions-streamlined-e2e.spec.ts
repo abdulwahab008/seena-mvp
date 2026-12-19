@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { pageReady, showFullMenu } from './support/ready';
+import { pageReady, showFullMenu, openFold } from './support/ready';
 import { openCashShift } from './support/cash-shift';
 import { seedSchoolOwner, seedSection } from './support/school-owner-seed';
 
@@ -105,6 +105,7 @@ test.describe('Admissions Module E2E & Streamlined Fast-Track Flow', () => {
 
     // 7. Verify Enquiries page has shortcut to Walk-in Desk
     await page.goto('/admissions/enquiries');
+    await openFold(page, 'enquiry-add');
     await pageReady(page);
     await expect(page.getByTestId('goto-walkin-desk-button')).toBeVisible();
 
