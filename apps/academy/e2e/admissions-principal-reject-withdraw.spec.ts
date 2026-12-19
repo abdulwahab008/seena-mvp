@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { pageReady } from './support/ready';
+import { pageReady, openFold } from './support/ready';
 import { randomUUID } from 'node:crypto';
 import { seedSchoolOwner, seedSection, SCHOOL_OWNER_PASSWORD, type SeededSchoolOwner } from './support/school-owner-seed';
 
@@ -52,6 +52,7 @@ async function seedClassOneChecklist(owner: SeededSchoolOwner) {
 
 async function recordApplication(page: Page, childName: string, phone: string) {
   await page.goto('/admissions/enquiries');
+  await openFold(page, 'enquiry-add');
   await pageReady(page);
   await page.getByTestId('enquiry-class-trigger').click();
   await page.getByRole('option', { name: 'Class 1', exact: true }).click();

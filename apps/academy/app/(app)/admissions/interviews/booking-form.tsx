@@ -62,7 +62,7 @@ export function BookingForm({ applications, panelMembers }: { applications: Appl
   };
 
   return (
-    <div className="space-y-2 rounded-lg border p-4">
+    <div className="space-y-2">
       <FieldErrorsScope fields={fields}>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
           <div className="space-y-1">

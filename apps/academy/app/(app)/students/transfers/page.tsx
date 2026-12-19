@@ -40,7 +40,7 @@ export default async function TransfersPage({ searchParams }: { searchParams: Pr
     <div className="space-y-6">
       <PageHeader title="Campus transfers" description="Move a student to another campus of the school. The sending campus asks; the receiving campus&apos;s principal approves, and the student moves into the chosen section the same day. Challans already issued stay with the campus that issued them." />
       {(campuses ?? []).length > 1 ? (
-        <TransferRequestForm sections={sectionOptions} />
+        <TransferRequestForm sections={sectionOptions} startOpen={transfers.length === 0} />
       ) : (
         <p className="text-sm text-muted-foreground">The school has one campus, so there is nowhere to transfer to.</p>
       )}

@@ -1,4 +1,5 @@
 import { supabaseServer } from '@/lib/supabase/server';
+import { Foldaway } from '@/components/ui/foldaway';
 import { CreateSchemeForm } from './create-scheme-form';
 import { SchemeList, type SchemeRow } from './scheme-list';
 import { FeePolicyForm } from './fee-policy-form';
@@ -34,14 +35,15 @@ export default async function ConcessionsPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Concession schemes" description="The schemes concession awards are made under. Applicability is per fee head, never global." />
-      <div className="space-y-2">
-        <h2 className="text-lg font-medium">Fee policy</h2>
-        <p className="text-sm text-muted-foreground">
+      <Foldaway title="Fee policy" hint={policy?.max_stacked_concession_pct == null ? 'No ceiling set' : `At most ${policy.max_stacked_concession_pct}% off one fee line`} data-testid="fee-policy">
+        <p className="mb-3 text-sm text-muted-foreground">
           The ceiling combined concessions on one fee line can never exceed, applied by the monthly challan job itself.
         </p>
         <FeePolicyForm maxStackedConcessionPct={policy?.max_stacked_concession_pct ?? null} />
-      </div>
-      <CreateSchemeForm feeHeads={feeHeads ?? []} />
+      </Foldaway>
+      <Foldaway title="Add a scheme" startOpen={rows.length === 0} data-testid="scheme-add">
+        <CreateSchemeForm feeHeads={feeHeads ?? []} />
+      </Foldaway>
       <SchemeList schemes={rows} />
     </div>
   );

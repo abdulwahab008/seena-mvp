@@ -1,4 +1,5 @@
 import Link from '@/components/app-link';
+import { Foldaway } from '@/components/ui/foldaway';
 import { activeCampusFirst } from '@/lib/campus-context';
 import { Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -53,7 +54,9 @@ export default async function EnquiriesPage() {
         </Button>
       </div>
       <RealtimeEnquiryRefresher />
-      <CreateEnquiryForm campuses={await activeCampusFirst(campuses)} sessions={sessions ?? []} classLevels={classLevels ?? []} />
+      <Foldaway title="Record an enquiry" startOpen={rows.length === 0} data-testid="enquiry-add">
+        <CreateEnquiryForm campuses={await activeCampusFirst(campuses)} sessions={sessions ?? []} classLevels={classLevels ?? []} />
+      </Foldaway>
       <EnquiryList enquiries={rows} />
     </div>
   );

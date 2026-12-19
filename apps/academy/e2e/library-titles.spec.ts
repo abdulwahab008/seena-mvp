@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openFold } from './support/ready';
 import { seedLibraryTenant, signInAs } from './support/library-seed';
 
 // FR-O01: a librarian catalogues titles once per ISBN; the hyphenated form of an existing ISBN is refused,
@@ -11,6 +12,7 @@ test('a librarian catalogues titles, duplicate ISBNs are refused, Urdu search fi
 
   const add = async (title: string, isbn: string, titleUr = '') => {
     await page.goto('/library/titles');
+    await openFold(page, 'title-add');
     await page.getByLabel('Title', { exact: true }).fill(title);
     await page.getByLabel('Title (Urdu)').fill(titleUr);
     await page.getByLabel('ISBN (optional)').fill(isbn);

@@ -6,7 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Foldaway } from '@/components/ui/foldaway';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Modal } from '@/components/ui/modal';
@@ -23,7 +23,7 @@ const requestSchema = z.object({
   reason: z.string().trim().min(1, 'Give a reason').max(500),
 });
 
-export function RecheckRequestForm({ termId, students, subjectsByStudent }: { termId: string; students: Option[]; subjectsByStudent: Record<string, Option[]> }) {
+export function RecheckRequestForm({ termId, students, subjectsByStudent, startOpen }: { termId: string; students: Option[]; subjectsByStudent: Record<string, Option[]>; startOpen: boolean }) {
   const [pending, startTransition] = useTransition();
   const blank = { enrolmentId: '', subjectId: '', fee: '0', reason: '' };
   const { register, handleSubmit, watch, reset, formState: { errors } } = useForm<z.infer<typeof requestSchema>>({ resolver: zodResolver(requestSchema), defaultValues: blank });
@@ -37,11 +37,7 @@ export function RecheckRequestForm({ termId, students, subjectsByStudent }: { te
     }),
   );
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Record a re-check request</CardTitle>
-      </CardHeader>
-      <CardContent>
+    <Foldaway title="Record a re-check request" startOpen={startOpen} data-testid="recheck-add">
         <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-2" noValidate>
           <div className="space-y-1">
             <Label htmlFor="rc-student">Student</Label>
@@ -84,8 +80,7 @@ export function RecheckRequestForm({ termId, students, subjectsByStudent }: { te
             </Button>
           </div>
         </form>
-      </CardContent>
-    </Card>
+      </Foldaway>
   );
 }
 

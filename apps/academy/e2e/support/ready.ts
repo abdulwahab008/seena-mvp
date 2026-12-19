@@ -47,3 +47,11 @@ export async function showFullMenu(page: Page): Promise<void> {
   if ((await toggle.getAttribute('aria-pressed')) !== 'true') await toggle.click();
   await page.locator('[data-testid="nav-mode"][aria-pressed="true"]').first().waitFor();
 }
+
+/** Open a folded part of a page (a `Foldaway`) by its test id; one already open stays open. */
+export async function openFold(page: Page, testId: string): Promise<void> {
+  await pageReady(page);
+  await page.getByTestId(testId).evaluate((d) => {
+    (d as HTMLDetailsElement).open = true;
+  });
+}

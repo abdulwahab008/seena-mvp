@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { pageReady } from './support/ready';
+import { pageReady, openFold } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
@@ -39,6 +39,7 @@ test('an owner records a walk-in enquiry and sees it listed with a generated enq
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/admissions/enquiries');
+  await openFold(page, 'enquiry-add');
   await pageReady(page);
 
   // Campus/session default to the tenant's only one; class level needs an

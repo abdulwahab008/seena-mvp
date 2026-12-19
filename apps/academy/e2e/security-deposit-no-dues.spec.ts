@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { pageReady } from './support/ready';
+import { pageReady, openFold } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { seedFeesTenant, SEED_PASSWORD } from './support/fees-seed';
 
@@ -30,6 +30,7 @@ test('a deposit is refunded once every no-dues item is cleared', async ({ page }
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/fees/no-dues');
+  await openFold(page, 'deposit-add');
   await page.getByLabel('GR number').first().fill(student!.gr_number);
   await page.getByLabel('Amount (PKR)').fill('5000');
   await page.getByLabel('Received on').fill('2021-03-01');

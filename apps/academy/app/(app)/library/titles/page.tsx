@@ -1,4 +1,5 @@
 import { libraryViewer } from '@/lib/library-session';
+import { Foldaway } from '@/components/ui/foldaway';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CoverUpload, TitleForm } from './title-forms';
@@ -47,27 +48,22 @@ export default async function LibraryTitlesPage({ searchParams }: { searchParams
       </form>
 
       {isStaff && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">{editing?.row ? 'Edit title' : 'Catalogue a new title'}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <TitleForm
-              key={editing?.id ?? 'new'}
-              subjects={subjectOptions}
-              titleId={editing?.row ? editing.id : undefined}
-              initial={
-                editing?.row
-                  ? {
-                      title: editing.row.title, titleUr: editing.row.title_ur ?? '', rawIsbn: editing.row.raw_isbn ?? '', author: editing.row.author ?? '',
-                      publisher: editing.row.publisher ?? '', edition: editing.row.edition ?? '', language: editing.row.language as 'en',
-                      dewey: editing.row.dewey ?? '', subjectId: editing.row.subject_id ?? '',
-                    }
-                  : undefined
-              }
-            />
-          </CardContent>
-        </Card>
+        <Foldaway key={editing?.id ?? 'new'} title={editing?.row ? 'Edit title' : 'Catalogue a new title'} startOpen={!!editing?.row || (!q && titles.length === 0)} data-testid="title-add">
+          <TitleForm
+            key={editing?.id ?? 'new'}
+            subjects={subjectOptions}
+            titleId={editing?.row ? editing.id : undefined}
+            initial={
+              editing?.row
+                ? {
+                    title: editing.row.title, titleUr: editing.row.title_ur ?? '', rawIsbn: editing.row.raw_isbn ?? '', author: editing.row.author ?? '',
+                    publisher: editing.row.publisher ?? '', edition: editing.row.edition ?? '', language: editing.row.language as 'en',
+                    dewey: editing.row.dewey ?? '', subjectId: editing.row.subject_id ?? '',
+                  }
+                : undefined
+            }
+          />
+        </Foldaway>
       )}
 
       <Card>

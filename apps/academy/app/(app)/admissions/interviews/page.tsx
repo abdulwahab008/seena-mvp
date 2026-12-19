@@ -1,4 +1,5 @@
 import { supabaseServer } from '@/lib/supabase/server';
+import { Foldaway } from '@/components/ui/foldaway';
 import { BookingForm } from './booking-form';
 import { InterviewList, type InterviewRow } from './interview-list';
 import { pickActiveCampus } from '@/lib/campus-context';
@@ -75,7 +76,9 @@ export default async function InterviewsPage() {
         <p className="text-sm text-muted-foreground">No active campus found.</p>
       ) : (
         <>
-          <BookingForm applications={applications} panelMembers={panelMembers} />
+          <Foldaway title="Book an interview" startOpen={interviews.length === 0} data-testid="interview-add">
+            <BookingForm applications={applications} panelMembers={panelMembers} />
+          </Foldaway>
           <InterviewList interviews={interviews} />
         </>
       )}

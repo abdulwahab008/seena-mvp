@@ -50,7 +50,7 @@ export default async function RechecksPage({ searchParams }: { searchParams: Pro
     <div className="space-y-6">
       <PageHeader title="Re-checks" description="A parent asks for a paper to be re-checked: record the request and its fee, then the outcome. If the marks change, correct them through Break-Glass Unlocks so the mark audit stays in one place; this register keeps the before and after." />
       <TermSectionForm {...picked} withSection={false} />
-      {termId && students.length > 0 && <RecheckRequestForm termId={termId} students={students} subjectsByStudent={subjectsByStudent} />}
+      {termId && students.length > 0 && <RecheckRequestForm termId={termId} students={students} subjectsByStudent={subjectsByStudent} startOpen={(rechecks ?? []).length === 0} />}
       {(rechecks ?? []).length === 0 ? (
         <p className="text-sm text-muted-foreground">No re-checks for this term.</p>
       ) : (

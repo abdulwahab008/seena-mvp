@@ -1,4 +1,5 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Foldaway } from '@/components/ui/foldaway';
 import { supabaseServer } from '@/lib/supabase/server';
 import { isHrWriter, one } from '@/lib/hr/current-role';
 import { PageHeader } from '@/components/ui/page-header';
@@ -49,22 +50,23 @@ export default async function StaffCertificatesPage({ searchParams }: { searchPa
       />
 
       {canIssue && (
-        <section className="space-y-3 rounded-lg border bg-card p-5">
-          <h2 className="font-semibold">Issue a certificate</h2>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md bg-muted/40 px-3 py-2 text-sm" data-testid="certificate-marks">
-            <span>Principal&apos;s signature: {hasMark('signature') ? <span className="text-success">uploaded</span> : <span className="text-muted-foreground">not uploaded</span>}</span>
-            <span>School stamp: {hasMark('stamp') ? <span className="text-success">uploaded</span> : <span className="text-muted-foreground">not uploaded</span>}</span>
-            {canUploadMarks ? (
-              <Button asChild size="sm" variant="outline">
-                <a href="/branding">{hasMark('signature') && hasMark('stamp') ? 'Change signature or stamp' : 'Upload signature and stamp'}</a>
-              </Button>
-            ) : (
-              !(hasMark('signature') && hasMark('stamp')) && <span className="text-muted-foreground">Ask the principal to upload them under School branding.</span>
-            )}
-            <span className="w-full text-xs text-muted-foreground">They are printed on each certificate the first time it is printed. A certificate already printed keeps what it had.</span>
+        <Foldaway title="Issue a certificate" startOpen={certs.length === 0} data-testid="certificate-add">
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md bg-muted/40 px-3 py-2 text-sm" data-testid="certificate-marks">
+              <span>Principal&apos;s signature: {hasMark('signature') ? <span className="text-success">uploaded</span> : <span className="text-muted-foreground">not uploaded</span>}</span>
+              <span>School stamp: {hasMark('stamp') ? <span className="text-success">uploaded</span> : <span className="text-muted-foreground">not uploaded</span>}</span>
+              {canUploadMarks ? (
+                <Button asChild size="sm" variant="outline">
+                  <a href="/branding">{hasMark('signature') && hasMark('stamp') ? 'Change signature or stamp' : 'Upload signature and stamp'}</a>
+                </Button>
+              ) : (
+                !(hasMark('signature') && hasMark('stamp')) && <span className="text-muted-foreground">Ask the principal to upload them under School branding.</span>
+              )}
+              <span className="w-full text-xs text-muted-foreground">They are printed on each certificate the first time it is printed. A certificate already printed keeps what it had.</span>
+            </div>
+            <IssueCertificateForm staff={(staff ?? []).map((s) => ({ id: s.id, name: `${s.full_name} (${s.employee_code})` }))} isOwner={actor?.role === 'owner' || actor?.role === 'super_admin'} />
           </div>
-          <IssueCertificateForm staff={(staff ?? []).map((s) => ({ id: s.id, name: `${s.full_name} (${s.employee_code})` }))} isOwner={actor?.role === 'owner' || actor?.role === 'super_admin'} />
-        </section>
+        </Foldaway>
       )}
 
       <section className="rounded-lg border bg-card">

@@ -6,7 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { todayPk } from '@/lib/dates';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Foldaway } from '@/components/ui/foldaway';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { saveVaccination } from './actions';
@@ -14,7 +14,7 @@ import { vaccinationSchema, type VaccinationInput } from './schema';
 import { DatePicker } from '@/components/ui/date-picker';
 import { StudentGrInput } from '@/components/ui/student-gr-input';
 
-export function VaccinationForm() {
+export function VaccinationForm({ startOpen }: { startOpen: boolean }) {
   const [pending, startTransition] = useTransition();
   const blank: VaccinationInput = { grNumber: '', vaccine: '', doseNo: '1', dueOn: '', givenOn: '', notes: '' };
   const { register, control, handleSubmit, reset, formState: { errors } } = useForm<VaccinationInput>({ resolver: zodResolver(vaccinationSchema), defaultValues: blank });
@@ -27,11 +27,7 @@ export function VaccinationForm() {
     }),
   );
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Record a dose</CardTitle>
-      </CardHeader>
-      <CardContent>
+    <Foldaway title="Record a dose" startOpen={startOpen} data-testid="vaccination-add">
         <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-3" noValidate>
           <div className="space-y-1">
             <Label htmlFor="vx-gr">GR number</Label>
@@ -67,7 +63,6 @@ export function VaccinationForm() {
             </Button>
           </div>
         </form>
-      </CardContent>
-    </Card>
+      </Foldaway>
   );
 }

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { pageReady } from './support/ready';
+import { pageReady, openFold } from './support/ready';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 import { pkNow } from './support/pk-time';
@@ -102,6 +102,7 @@ test('an owner caps stacked concessions and the monthly challan job honours it',
 
   // Set the tenant-wide stacking cap to 50%.
   await page.goto('/fees/concessions');
+  await openFold(page, 'fee-policy');
   await pageReady(page);
   await page.getByLabel('Max stacked concession (%)').fill('50');
   await page.getByTestId('save-fee-policy-button').click();

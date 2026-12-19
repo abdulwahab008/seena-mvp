@@ -1,10 +1,10 @@
 import Link from '@/components/app-link';
+import { Foldaway } from '@/components/ui/foldaway';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
 import { one } from '@/lib/hr/current-role';
 import { formatDatePk, todayPk } from '@/lib/dates';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { NewTestForm } from './new-test-form';
 import { CLASS_TEST_ROLES } from './schemas';
@@ -46,14 +46,9 @@ export default async function ClassTestsPage({ searchParams }: { searchParams: P
   return (
     <div className="space-y-6">
       <PageHeader title="Class tests" description="Weekly and monthly tests for one class: set the test, enter marks, and text the results to parents." />
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base">Add a test</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <NewTestForm sections={sections.map(({ id, label }) => ({ id, label }))} subjects={subjects ?? []} today={todayPk()} />
-        </CardContent>
-      </Card>
+      <Foldaway title="Add a test" startOpen={tests.length === 0 && !section} data-testid="class-test-add">
+        <NewTestForm sections={sections.map(({ id, label }) => ({ id, label }))} subjects={subjects ?? []} today={todayPk()} />
+      </Foldaway>
       <form method="get" className="flex items-end gap-2 text-sm">
         <select name="section" defaultValue={section ?? ''} aria-label="Filter by class" className="h-9 rounded-md border bg-background px-2">
           <option value="">All classes</option>
