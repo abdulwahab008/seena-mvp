@@ -11,7 +11,7 @@
     --surface: 0 0% 100%;
 
     --muted: 240 5% 96%;
-    --muted-foreground: 0 0% 45%;
+    --muted-foreground: 0 0% 39%;
 
     --card: 0 0% 100%;
     --card-foreground: 0 0% 9%;
@@ -36,15 +36,15 @@
     --destructive-foreground: 0 0% 100%;
     --destructive-muted: 0 86% 97%;
 
-    --success: 152 60% 32%;
+    --success: 152 60% 26%;
     --success-foreground: 0 0% 100%;
     --success-muted: 152 60% 96%;
 
-    --warning: 32 85% 40%;
+    --warning: 32 85% 31%;
     --warning-foreground: 0 0% 100%;
     --warning-muted: 40 90% 96%;
 
-    --info: 205 80% 40%;
+    --info: 205 80% 33%;
     --info-foreground: 0 0% 100%;
     --info-muted: 205 85% 96%;
 
@@ -66,7 +66,7 @@
     --surface: 240 4% 10%;
 
     --muted: 240 3% 14%;
-    --muted-foreground: 240 3% 53%;
+    --muted-foreground: 240 4% 68%;
 
     --card: 240 4% 10%;
     --card-foreground: 0 0% 93%;
@@ -167,7 +167,8 @@
   /* Phones: every table scrolls inside itself rather than being cut off or widening the page; stat cards sit
      two to a row and smaller; long button labels wrap instead of running off the screen. */
   @media (max-width: 639px) {
-    main table {
+    /* The shared Table already has a keyboard-accessible scroll container. */
+    main table:not([data-table-scroll] > table) {
       display: block;
       max-width: 100%;
       overflow-x: auto;
@@ -364,4 +365,41 @@ main label:has(+ select:not([aria-hidden='true'])),
 main label:has(+ input:not([type='checkbox'], [type='radio'])),
 main label:has(+ textarea) {
   display: block;
+}
+
+/* The fee document is portalled to body so account navigation never prints with it. */
+@media print {
+  body:has(> dialog.portal-slip[open]) > :not(dialog.portal-slip) { display: none !important; }
+  dialog.portal-slip[open] {
+    position: static;
+    width: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    overflow: visible;
+    border: none;
+    box-shadow: none;
+  }
+  dialog.portal-slip::backdrop { background: transparent; }
+}
+
+/* Keep the same roster links, sort order and print table at every width. */
+@media screen and (max-width: 767px) {
+  .staff-roster tr { display: flex; align-items: center; }
+  .staff-roster th:nth-child(n+5), .staff-roster td:nth-child(n+3):not(:last-child) { display: none; }
+  .staff-roster td:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .staff-roster th, .staff-roster td { height: auto; padding: .5rem; }
+  .staff-roster, .staff-roster thead, .staff-roster tbody,
+  .student-roster, .student-roster thead, .student-roster tbody { display: block; }
+  .student-roster tr { display: flex; align-items: center; justify-content: space-between; }
+  .student-roster tbody tr {
+    margin-block: .5rem;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius);
+    background: hsl(var(--card));
+  }
+  .student-roster th, .student-roster td { height: auto; padding: .65rem; }
+  .student-roster td:nth-child(2) { min-width: 0; overflow-wrap: anywhere; }
+  .student-roster th:not(:nth-child(2), :nth-child(3), :nth-child(7)),
+  .student-roster td:not(:nth-child(2), :nth-child(8)) { display: none; }
 }

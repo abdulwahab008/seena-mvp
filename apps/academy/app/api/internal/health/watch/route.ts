@@ -1,3 +1,4 @@
+import { scheduleProblems } from '@/lib/schedule-health';
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseServiceRole } from '@/lib/supabase/server';
 import { verifyWorkerSecret } from '@/lib/exports/worker-secret';
@@ -33,17 +34,17 @@ function run() {
     const audit = await watchAuditChain(must('read the audit chain health', await db.rpc('audit_chain_health')) ?? []);
 
     const jobs = must('read the job list', await db.rpc('schedule_health')) ?? [];
-    const problems = jobs.filter((job) => job.problem);
+    const problems = scheduleProblems(jobs);
     if (problems.length === 0) return { jobs: jobs.length, problems: 0, alerted: false, audit };
 
-    const names = problems.map((job) => job.jobname).sort();
+    const names = problems.map((problem) => problem.job).sort();
     const summary = names.slice(0, 8).join(', ') + (names.length > 8 ? ` and ${names.length - 8} more` : '');
     logEvent('warn', 'jobs_unhealthy', { count: problems.length, jobs: summary });
     // The key is the set of failing jobs: the same set is announced once per ten minutes at most,
     // a different set straight away.
     const alerted = await sendAlert(`jobs:${names.join(',')}`, `${problems.length} background job${problems.length === 1 ? ' is' : 's are'} not healthy`, {
       jobs: summary,
-      first: `${problems[0]!.jobname}: ${problems[0]!.problem}`,
+      first: `${problems[0]!.job}: ${problems[0]!.problem}`,
     });
     return { jobs: jobs.length, problems: problems.length, alerted, audit };
   });

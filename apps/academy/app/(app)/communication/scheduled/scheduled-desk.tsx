@@ -872,7 +872,6 @@ export function ScheduledDesk({ initialData }: Props) {
                     className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                   >
                     <option value="sms">SMS</option>
-                    <option value="whatsapp">WhatsApp</option>
                     <option value="email">Email</option>
                   </select>
                 </div>

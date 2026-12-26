@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { formatPkr as formatExactPkr } from '@/lib/format-money';
+import { createPortal } from 'react-dom';
+import { formatPkr } from '@/lib/format-money';
 import { t, type Lang } from '@/lib/i18n/messages';
 
 type ChallanLine = {
@@ -27,7 +27,13 @@ type ChallanModalProps = {
     concessionPaisa: number;
     arrearsPaisa: number;
     status: string;
+    paid: number;
+    payNow?: number;
+    pending: boolean;
+    receipts: string[];
+    gateway: boolean;
     lines: ChallanLine[];
+    schoolName?: string;
     studentName: string;
     sectionLabel: string;
     grNumber?: string;
@@ -41,152 +47,166 @@ type ChallanModalProps = {
 export function ChallanActionsClient({ challan, lang }: ChallanModalProps) {
   const [showSlip, setShowSlip] = useState(false);
 
-  // Parents are shown whole rupees.
-  const formatPkr = (paisa: number) => formatExactPkr(paisa, { paisa: 'never' });
-
-  const isOverdue =
-    challan.status !== 'paid' &&
-    new Date(`${challan.dueDate}T23:59:59`) < new Date();
+  const settled = challan.status === 'paid';
+  const cancelled = challan.status === 'cancelled';
+  const canPay = !settled && !cancelled && !challan.pending && (challan.payNow ?? 0) > 0;
+  const title = `slip-${challan.id}`;
+  const close = (event: React.MouseEvent<HTMLButtonElement>) => event.currentTarget.closest('dialog')?.close();
 
   return (
     <div className="flex flex-wrap items-center gap-2">
+      {settled && (
+        <a
+          className="inline-flex min-h-11 items-center rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground"
+          href={`/api/challans/${challan.id}/pdf`}
+          data-testid={`paid-copy-${challan.challanNo}`}
+        >
+          {t(lang, 'fees.paidCopy')}
+        </a>
+      )}
       <Button
         variant="outline"
         size="sm"
         onClick={() => setShowSlip(true)}
         data-testid={`view-slip-${challan.challanNo}`}
+        aria-haspopup="dialog"
       >
-        {t(lang, 'fees.slip.view')}
+        {t(lang, settled ? 'fees.viewPaid' : 'fees.slip.view')}
       </Button>
-
-      {/* Challan Slip Modal */}
-      {showSlip && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm" data-testid="challan-slip-modal">
-          <div className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl border bg-card p-6 shadow-2xl">
-            <div className="flex items-center justify-between border-b pb-4">
+      {showSlip &&
+        createPortal(
+          <dialog
+            aria-labelledby={title}
+            data-testid="challan-slip-modal"
+            ref={(el) => {
+              if (el && !el.open) el.showModal();
+            }}
+            onClose={() => setShowSlip(false)}
+            dir={lang === 'ur' ? 'rtl' : 'ltr'}
+            className="portal-slip m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-xl border bg-card p-4 text-foreground shadow-xl backdrop:bg-black/60 sm:p-6"
+          >
+            <div className="flex items-start justify-between gap-2 border-b pb-3">
               <div>
-                <h3 className="text-lg font-bold">{t(lang, 'fees.slip.title', { no: challan.challanNo })}</h3>
+                {challan.schoolName && <p className="text-sm font-medium">{challan.schoolName}</p>}
+                <h3 id={title} className="break-words text-lg font-bold">
+                  {t(lang, 'fees.slip.title', { no: challan.challanNo })}
+                </h3>
                 <p className="text-xs text-muted-foreground">{t(lang, 'fees.slip.billingPeriod', { period: challan.billingPeriod })}</p>
               </div>
-              <Button variant="ghost" size="sm" aria-label={t(lang, 'common.close')} onClick={() => setShowSlip(false)}>
+              <Button className="print:hidden" variant="ghost" aria-label={t(lang, 'common.close')} onClick={close}>
                 ✕
               </Button>
             </div>
-
-            {/* School and Bank Details */}
-            <div className="mt-4 grid grid-cols-2 gap-4 rounded-lg bg-muted/40 p-4 text-xs">
-              <div>
-                <span className="font-semibold text-muted-foreground">{t(lang, 'fees.slip.student')}</span> {challan.studentName}
-                <br />
-                <span className="font-semibold text-muted-foreground">{t(lang, 'fees.slip.classSection')}</span> {challan.sectionLabel}
+            <div className="my-4 space-y-2 rounded-lg border p-3 text-sm" data-testid="slip-summary">
+              <div className="flex flex-wrap justify-between gap-1 font-bold">
+                {settled ? (
+                  <span className="text-success">{t(lang, 'fees.paid')}</span>
+                ) : cancelled ? (
+                  t(lang, 'fees.cancelled')
+                ) : challan.pending ? (
+                  t(lang, 'fees.underReconciliation')
+                ) : challan.payNow == null ? (
+                  t(lang, 'fees.unavailable')
+                ) : (
+                  t(lang, 'fees.payNow')
+                )}
+                {!challan.pending && !cancelled && challan.payNow != null && (
+                  <span>
+                    {settled && <span className="me-2 text-sm font-normal">{t(lang, 'fees.totalDue')}</span>}
+                    <bdi className="text-base" data-testid="slip-due">
+                      {formatPkr(challan.payNow)}
+                    </bdi>
+                  </span>
+                )}
               </div>
-              {/* Only the school's own bank details are ever shown. With none set, the slip says so:
-                  it once filled the gap with a made-up bank and account number, which a parent
-                  could have paid into. */}
-              {challan.bankAccountNo ? (
-                <div data-testid="challan-slip-bank">
-                  {challan.bankName && (
-                    <>
-                      <span className="font-semibold text-muted-foreground">{t(lang, 'fees.slip.bank')}</span> {challan.bankName}
-                      <br />
-                    </>
-                  )}
-                  {challan.bankAccountTitle && (
-                    <>
-                      <span className="font-semibold text-muted-foreground">{t(lang, 'fees.slip.accountTitle')}</span> {challan.bankAccountTitle}
-                      <br />
-                    </>
-                  )}
-                  <span className="font-semibold text-muted-foreground">{t(lang, 'fees.slip.accountNo')}</span>{' '}
-                  <span dir="ltr" className="font-mono font-bold">{challan.bankAccountNo}</span>
-                </div>
-              ) : (
-                <p className="text-muted-foreground" data-testid="challan-slip-no-bank">
-                  {t(lang, 'fees.slip.noBank')}
+              {challan.pending && <p>{t(lang, 'fees.doNotPayAgain')}</p>}
+              {challan.paid > 0 && (
+                <p>
+                  {t(lang, 'fees.applied')} <bdi>{formatPkr(challan.paid)}</bdi>
+                </p>
+              )}
+              {!!challan.receipts.length && (
+                <p className="flex flex-wrap gap-x-2">
+                  {t(lang, 'fees.receipt')}
+                  {challan.receipts.map((receipt) => (
+                    <bdi key={receipt} className="break-all">
+                      {receipt}
+                    </bdi>
+                  ))}
                 </p>
               )}
             </div>
-
-            {/* Dates & Net Due */}
-            <div className="mt-3 flex items-center justify-between rounded-lg border border-dashed p-3 text-xs">
+            <div className="grid gap-3 text-sm sm:grid-cols-2">
               <div>
-                <span className="text-muted-foreground">{t(lang, 'fees.issueDate')}</span> <span dir="ltr">{challan.issueDate}</span>
+                <p>
+                  {t(lang, 'fees.slip.student')} {challan.studentName}
+                </p>
+                <p>
+                  {t(lang, 'fees.slip.classSection')} {challan.sectionLabel}
+                </p>
+                <p>
+                  {t(lang, 'fees.issueDate')} <bdi>{challan.issueDate}</bdi>
+                </p>
+                <p>
+                  {t(lang, 'fees.dueDate')} <bdi>{challan.dueDate}</bdi>
+                </p>
               </div>
-              <div>
-                <span className="text-muted-foreground">{t(lang, 'fees.dueDate')}</span>{' '}
-                <span className={isOverdue ? 'font-bold text-destructive' : 'font-semibold'}>
-                  <span dir="ltr">{challan.dueDate}</span> {isOverdue && t(lang, 'fees.slip.overdueMark')}
-                </span>
-              </div>
-              <div>
-                <span className="text-muted-foreground">{t(lang, 'fees.slip.totalPayable')}</span>{' '}
-                <span className="text-sm font-bold text-success">
-                  {formatPkr(challan.netPaisa)}
-                </span>
-              </div>
+              {canPay &&
+                (challan.bankAccountNo ? (
+                  <div data-testid="challan-slip-bank" className="break-words">
+                    {challan.bankName && (
+                      <p>
+                        {t(lang, 'fees.slip.bank')} {challan.bankName}
+                      </p>
+                    )}
+                    {challan.bankAccountTitle && (
+                      <p>
+                        {t(lang, 'fees.slip.accountTitle')} {challan.bankAccountTitle}
+                      </p>
+                    )}
+                    <p>
+                      {t(lang, 'fees.slip.accountNo')} <bdi className="break-all font-mono">{challan.bankAccountNo}</bdi>
+                    </p>
+                  </div>
+                ) : (
+                  <p data-testid="challan-slip-no-bank">{t(lang, challan.gateway ? 'fees.onlineHint' : 'fees.slip.noBank')}</p>
+                ))}
             </div>
-
-            {/* Line Items */}
-            <div className="mt-4">
-              <h4 className="text-xs font-semibold uppercase text-muted-foreground mb-2">{t(lang, 'fees.slip.breakdown')}</h4>
-              <table className="w-full text-xs">
-                <thead>
-                  <tr className="border-b text-start text-muted-foreground">
-                    <th scope="col" className="py-1.5 text-start">{t(lang, 'fees.slip.col.description')}</th>
-                    <th scope="col" className="py-1.5 text-end">{t(lang, 'fees.slip.col.amount')}</th>
-                    <th scope="col" className="py-1.5 text-end">{t(lang, 'fees.slip.col.concession')}</th>
-                    <th scope="col" className="py-1.5 text-end">{t(lang, 'fees.slip.col.net')}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {challan.lines.map((l) => (
-                    <tr key={l.id}>
-                      <td className="py-1.5 font-medium">{l.headName}</td>
-                      <td className="py-1.5 text-end font-mono">{formatPkr(l.amountPaisa)}</td>
-                      <td className="py-1.5 text-end font-mono text-success">
-                        {l.concessionPaisa > 0 ? `-${formatPkr(l.concessionPaisa)}` : '—'}
-                      </td>
-                      <td className="py-1.5 text-end font-mono font-semibold">{formatPkr(l.netPaisa)}</td>
-                    </tr>
-                  ))}
-                  {challan.arrearsPaisa > 0 && (
-                    <tr>
-                      <td className="py-1.5 font-medium text-warning">{t(lang, 'fees.slip.arrears')}</td>
-                      <td className="py-1.5 text-end font-mono">—</td>
-                      <td className="py-1.5 text-end font-mono">—</td>
-                      <td className="py-1.5 text-end font-mono font-semibold text-warning">
-                        {formatPkr(challan.arrearsPaisa)}
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-                <tfoot>
-                  <tr className="border-t-2 font-bold text-sm">
-                    <td className="py-2">{t(lang, 'fees.slip.netTotal')}</td>
-                    <td colSpan={3} className="py-2 text-end text-success">
-                      {formatPkr(challan.netPaisa)}
-                    </td>
-                  </tr>
-                </tfoot>
-              </table>
+            <h4 className="mb-2 mt-5 text-sm font-semibold">{t(lang, 'fees.slip.breakdown')}</h4>
+            <ul className="divide-y text-sm">
+              {challan.lines.map((l) => (
+                <li key={l.id} className="flex flex-wrap justify-between gap-2 py-2">
+                  <span className="min-w-0 break-words">{l.headName}</span>
+                  <span className="text-end">
+                    <bdi>{formatPkr(l.netPaisa)}</bdi>
+                    {l.concessionPaisa > 0 && (
+                      <small className="block">
+                        {t(lang, 'fees.concession')} <bdi>{formatPkr(l.concessionPaisa)}</bdi>
+                      </small>
+                    )}
+                  </span>
+                </li>
+              ))}
+              {challan.arrearsPaisa > 0 && (
+                <li className="flex flex-wrap justify-between gap-2 py-2">
+                  {t(lang, 'fees.slip.arrears')} <bdi>{formatPkr(challan.arrearsPaisa)}</bdi>
+                </li>
+              )}
+            </ul>
+            <div className="flex flex-wrap justify-between gap-2 border-t py-2 text-sm font-semibold">
+              {t(lang, 'fees.slip.netTotal')} <bdi>{formatPkr(challan.netPaisa)}</bdi>
             </div>
-
-            {/* Three-part note */}
-            <div className="mt-4 rounded border bg-muted/20 p-2.5 text-center text-[11px] text-muted-foreground">
-              {t(lang, 'fees.slip.note')}
-            </div>
-
-            <div className="mt-6 flex justify-end gap-2">
-              <Button variant="outline" size="sm" onClick={() => window.print()}>
+            <div className="mt-5 flex flex-wrap justify-end gap-2 print:hidden">
+              <Button variant="outline" onClick={() => window.print()}>
                 {t(lang, 'fees.slip.print')}
               </Button>
-              <Button size="sm" onClick={() => setShowSlip(false)} data-testid="btn-close-challan-slip">
+              <Button onClick={close} data-testid="btn-close-challan-slip">
                 {t(lang, 'common.close')}
               </Button>
             </div>
-          </div>
-        </div>
-      )}
+          </dialog>,
+          document.body,
+        )}
     </div>
   );
 }

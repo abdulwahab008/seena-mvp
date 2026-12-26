@@ -59,7 +59,7 @@ export function FallbackChainsDesk({
   // Chain Modal State
   const [isChainModalOpen, setIsChainModalOpen] = useState(false);
   const [chainClass, setChainClass] = useState('attendance');
-  const [chainChannels, setChainChannels] = useState<CommChannel[]>(['whatsapp', 'sms']);
+  const [chainChannels, setChainChannels] = useState<CommChannel[]>(['sms', 'email']);
   const [chainWaitSec, setChainWaitSec] = useState<Record<string, number>>({
     whatsapp: 900,
     sms: 600,
@@ -204,7 +204,7 @@ export function FallbackChainsDesk({
             </h1>
           </div>
           <p className="text-xs text-muted-foreground mt-1 max-w-2xl">
-            When a message does not arrive on the first channel, it is sent again on the next one (WhatsApp ➔ SMS ➔ app notification). Set the order, how long to wait for a delivery receipt, and see what each attempt cost.
+            Choose which connected channel to try first, SMS or email. A backup needs the recipient’s other contact detail.
           </p>
         </div>
 
@@ -234,7 +234,7 @@ export function FallbackChainsDesk({
             size="sm"
             onClick={() => {
               setChainClass('emergency');
-              setChainChannels(['sms', 'whatsapp']);
+              setChainChannels(['sms', 'email']);
               setChainDesc('Immediate emergency delivery sequence');
               setIsChainModalOpen(true);
             }}
@@ -368,7 +368,7 @@ export function FallbackChainsDesk({
                   className="h-6 text-[11px]"
                   onClick={() => {
                     setChainClass(chain.message_class);
-                    setChainChannels(chain.ordered_channels);
+                    setChainChannels(chain.ordered_channels.filter((channel) => channel === 'sms' || channel === 'email'));
                     setChainWaitSec(chain.wait_seconds);
                     setChainDesc(chain.description || '');
                     setIsChainModalOpen(true);
@@ -669,7 +669,7 @@ export function FallbackChainsDesk({
               Choose the backup channels, in the order to try them (left to right):
             </label>
             <div className="flex gap-2 flex-wrap mb-2">
-              {(['whatsapp', 'sms', 'email', 'push'] as CommChannel[]).map((ch) => {
+              {(['sms', 'email'] as CommChannel[]).map((ch) => {
                 const isSelected = chainChannels.includes(ch);
                 return (
                   <button

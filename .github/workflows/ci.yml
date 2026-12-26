@@ -211,7 +211,7 @@ jobs:
       # locally.
       - name: End-to-end tests
         working-directory: apps/academy
-        run: pnpm run test:e2e -- --workers=2 --shard=${{ matrix.shard }}/4
+        run: pnpm run build && pnpm exec playwright test --workers=2 --shard=${{ matrix.shard }}/4
 
       # A failed test is retried (playwright.config.ts). One that then passes leaves the run green;
       # this names it, as a warning on the run and in the run's summary.

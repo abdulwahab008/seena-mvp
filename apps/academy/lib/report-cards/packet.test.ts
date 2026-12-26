@@ -27,6 +27,7 @@ const snapshot: ReportCardSnapshot = {
 const challan: ChallanPayload = {
   challan_no: 'CH-2026-0001',
   barcode_value: 'CH-2026-0001',
+  payment: { status: 'unpaid', due_paisa: 750000, paid_paisa: 0, pending: false, receipts: [] },
   billing_period: '2026-11-01',
   issue_date: '2026-10-01',
   due_date: '2026-11-10',
@@ -63,8 +64,8 @@ describe('buildReportCardPacketHtml', () => {
     expect(html).toContain('Due 2026-11-10');
   });
 
-  it('AC3: prints the fee module payable exactly, with the concession as given', () => {
-    expect(html).toContain('Payable PKR 7,500.00');
+  it('AC3: prints the original fee amount exactly, with the concession as given', () => {
+    expect(html).toContain('Original total PKR 7,500.00');
     expect(html).toContain('-PKR 2,500.00');
   });
 

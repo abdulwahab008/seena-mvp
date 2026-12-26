@@ -170,9 +170,9 @@ export function StaffDirectorySearch({
   return (
     <div className="space-y-3">
       <form onSubmit={onSearch} className="flex flex-wrap items-center gap-2" noValidate>
-        <div className="relative min-w-[240px] flex-1">
+        <div className="relative min-w-[min(100%,16rem)] flex-1">
           <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input id="q" aria-label="Search staff" className="ps-9" data-testid="staff-directory-query" placeholder="Search by name or employee code" {...register('q')} />
+          <Input id="q" aria-label="Search staff" data-compact className="ps-9" data-testid="staff-directory-query" placeholder="Search by name or employee code" {...register('q')} />
         </div>
         {departments.length > 0 && (
           <select
@@ -235,7 +235,7 @@ export function StaffDirectorySearch({
       )}
 
       <div className="overflow-x-auto rounded-lg border bg-card">
-        <Table>
+        <Table className="staff-roster">
           <TableHeader>
             <TableRow>
               <TableHead className="w-10">
@@ -276,6 +276,17 @@ export function StaffDirectorySearch({
                     <span className="ms-2 rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">{r.employment_status.replace('_', ' ')}</span>
                   )}
                   <div className="font-mono text-xs text-muted-foreground">{r.employee_code}</div>
+                  <div className="mt-1 text-xs text-muted-foreground md:hidden print:hidden">
+                    {[r.designation ?? (r.role ? roleLabel(r.role) : 'Role not set'), r.department].filter(Boolean).join(' · ')}
+                    {r.alsoTeaches && ' · also teaches'}
+                    {(r.mobile || r.identity_document_number) && (
+                      <details className="mt-1">
+                        <summary className="cursor-pointer py-2 text-primary">Contact and ID</summary>
+                        {r.mobile && <p>Mobile {r.mobile}</p>}
+                        {r.identity_document_number && <p>CNIC {r.identity_document_number}</p>}
+                      </details>
+                    )}
+                  </div>
                 </TableCell>
                 <TableCell data-testid={`staff-designation-${r.full_name}`}>
                   {r.designation ?? (r.role ? roleLabel(r.role) : <span className="rounded bg-warning-muted px-1.5 py-0.5 text-xs text-foreground">Role not set</span>)}

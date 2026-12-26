@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { TableScroll } from './table-scroll';
 import { cn } from '@/lib/utils';
 
 /**
@@ -13,13 +14,13 @@ export const Table = React.forwardRef<
   // table repeated down a page (a result card per student, a grade scale per board).
   React.TableHTMLAttributes<HTMLTableElement> & { compact?: boolean }
 >(({ className, compact, ...props }, ref) => (
-  <div className="relative w-full overflow-x-auto">
+  <TableScroll>
     <table
       ref={ref}
       className={cn('w-full caption-bottom text-sm', compact && '[&_td]:py-2 sm:[&_td]:px-2.5 sm:[&_th]:px-2.5', className)}
       {...props}
     />
-  </div>
+  </TableScroll>
 ));
 Table.displayName = 'Table';
 

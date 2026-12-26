@@ -55,7 +55,7 @@ select public.create_concession_scheme('HARDSHIP', 'Hardship', 'مالی مشک�
   p_approver_role => 'principal') as scheme_id \gset
 select public.request_concession_award(:'c1_enrol'::uuid, :'scheme_id'::uuid, 10, current_date, current_date + 30) as c1_award \gset
 select public.record_security_deposit(:'c1_enrol'::uuid, 500000::bigint, '2026-01-01'::date, 'cash') as c1_deposit \gset
-select public.propose_fee_settlement(:'c1_enrol_b'::uuid, (date_trunc('month', current_date)::date + 20), 'half_month') as c1_settlement \gset
+select public.propose_fee_settlement(:'c1_enrol_b'::uuid, current_date, 'half_month') as c1_settlement \gset
 
 create function pg_temp.new_accepted_offer(p_campus uuid, p_phone text, p_child text)
 returns uuid language plpgsql as $$

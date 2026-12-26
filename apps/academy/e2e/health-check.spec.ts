@@ -12,8 +12,11 @@ test('the health check answers a signed-out caller and gives nothing private awa
   expect(body.database).toBe('ok');
   expect(['ok', 'degraded']).toContain(body.status);
   expect(['ok', 'failing', 'unknown']).toContain(body.backgroundJobs);
-  // "degraded" means exactly one thing: the database answers but a background job does not
-  expect(body.status === 'degraded').toBe(body.backgroundJobs === 'failing');
+  // A missing scheduler report cannot establish readiness.
+  expect(body.status === 'degraded').toBe(body.backgroundJobs !== 'ok');
+  const probe = await request.get('/api/health?strict=1');
+  const readiness = await probe.json();
+  expect(probe.status()).toBe(readiness.status === 'ok' ? 200 : 503);
   expect(Number.isNaN(Date.parse(body.time))).toBe(false);
 });
 

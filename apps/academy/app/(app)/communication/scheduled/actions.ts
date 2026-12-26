@@ -1,5 +1,7 @@
 'use server';
 
+import { supportsOutbox, channelUnavailable } from '@/lib/comm/outbox-channels';
+
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { todayPk } from '@/lib/dates';
@@ -296,6 +298,7 @@ export async function scheduleCampaignAction(input: {
   draftId?: string | null;
 }): Promise<{ ok: boolean; campaignId?: string; data?: ScheduledSendsData; error?: string }> {
   try {
+    if (!supportsOutbox(input.channel || 'sms')) return { ok: false, error: channelUnavailable };
     const { client, tenantId, campusId } = await resolveTenantAndCampus();
     if (!tenantId) {
       return { ok: false, error: 'Tenant context required' };

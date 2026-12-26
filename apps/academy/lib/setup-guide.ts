@@ -1,3 +1,4 @@
+import { loadTeachingSetup, shiftCoverage } from './teaching-setup';
 import type { supabaseServer } from '@/lib/supabase/server';
 import { TEACHING_ROLES } from '@/lib/teaching-staff';
 
@@ -28,23 +29,19 @@ export async function loadSetupGuide(supabase: Db, campusId: string | null, sess
   const onCampus = <T extends { eq: (c: string, v: string) => T }>(q: T) => (campusId ? q.eq('campus_id', campusId) : q);
 
   const [
-    progress, logo, sections, bells, rooms, departments, staff, noLogin, subjects, teachers, classTeachers, timetable,
+    progress, logo, teaching, bells, rooms, departments, staff, noLogin, classTeachers, timetable,
     fees, counter, students, terms, grading, tc, signing, sms,
   ] = await Promise.all([
     supabase.from('onboarding_progress').select('step_key, status'),
     supabase.from('branding_asset').select('id', { count: 'exact', head: true }).eq('asset_type', 'logo').eq('is_current', true),
-    sessionId
-      ? onCampus(supabase.from('class_section').select('id').eq('is_active', true).eq('session_id', sessionId))
-      : Promise.resolve({ data: [] as { id: string }[] }),
-    onCampus(supabase.from('bell_template').select('id', { count: 'exact', head: true }).eq('is_default', true)),
+    loadTeachingSetup(supabase, campusId, sessionId),
+    onCampus(supabase.from('bell_template').select('shift').eq('is_default', true)),
     onCampus(supabase.from('room').select('id', { count: 'exact', head: true })),
     supabase.from('department').select('id', { count: 'exact', head: true }),
     supabase.from('staff').select('id', { count: 'exact', head: true }).eq('employment_status', 'active'),
     supabase.from('staff').select('login_role, also_teaches').is('user_id', null).eq('employment_status', 'active'),
-    onCampus(supabase.from('class_subject').select('id', { count: 'exact', head: true })),
-    supabase.from('section_subject_teacher').select('id', { count: 'exact', head: true }).is('effective_to', null),
-    supabase.from('section_class_teacher').select('section_id').is('effective_to', null),
-    onCampus(supabase.from('timetable_version').select('id', { count: 'exact', head: true }).eq('status', 'PUBLISHED')),
+    sessionId ? onCampus(supabase.from('section_class_teacher').select('section_id').eq('session_id', sessionId).is('effective_to', null).not('staff_id', 'is', null)) : { data: [] },
+    sessionId ? onCampus(supabase.from('timetable_version').select('id', { count: 'exact', head: true }).eq('session_id', sessionId).eq('status', 'PUBLISHED')) : { count: 0 },
     onCampus(supabase.from('fee_structure').select('id', { count: 'exact', head: true }).eq('status', 'published')),
     onCampus(supabase.from('cash_counter').select('id', { count: 'exact', head: true }).eq('is_active', true)),
     onCampus(supabase.from('student').select('id', { count: 'exact', head: true }).is('deleted_at', null)),
@@ -56,7 +53,8 @@ export async function loadSetupGuide(supabase: Db, campusId: string | null, sess
   ]);
 
   const confirmed = (k: string) => (progress.data ?? []).some((r) => r.step_key === k && r.status !== 'pending');
-  const sectionIds = (sections.data ?? []).map((s) => s.id);
+  const sectionIds = teaching.sections.map((s) => s.id);
+  const timings = shiftCoverage(teaching.sections, bells.data ?? []);
   const withClassTeacher = new Set((classTeachers.data ?? []).map((r) => r.section_id));
   const teachersWithoutLogin = (noLogin.data ?? []).filter(
     (s) => !s.login_role || s.also_teaches || (TEACHING_ROLES as readonly string[]).includes(s.login_role),
@@ -75,7 +73,7 @@ export async function loadSetupGuide(supabase: Db, campusId: string | null, sess
       title: 'Classes',
       steps: [
         { key: 'classes', title: 'Add your classes and sections', why: 'For example Class 1 A and Class 1 B. Everything else hangs off these.', href: '/academic-setup/classes-sections', done: sectionIds.length > 0 },
-        { key: 'timings', title: 'Set the school timings', why: 'When each period starts and ends, and the breaks.', href: '/academic-setup/bell-templates', done: n(bells) > 0 },
+        { key: 'timings', title: 'Set the school timings', why: teaching.sections.length ? `Timings set for ${timings.timingsDetail}.` : 'When each period starts and ends, and the breaks.', href: '/academic-setup/bell-templates', done: timings.timingsDone },
         { key: 'rooms', title: 'Add your rooms', why: 'Classrooms and labs, so the timetable can give each class a room.', href: '/academic-setup/rooms', done: n(rooms) > 0, optional: true },
       ],
     },
@@ -90,8 +88,8 @@ export async function loadSetupGuide(supabase: Db, campusId: string | null, sess
     {
       title: 'Teaching',
       steps: [
-        { key: 'subjects', title: 'Choose subjects and periods for each class', why: 'How many periods a week each class has of each subject.', href: '/academic-setup/curriculum', done: n(subjects) > 0 },
-        { key: 'subject-teachers', title: 'Choose who teaches what', why: 'A teacher for each subject in each section.', href: '/academic-setup/timetable-teachers', done: n(teachers) > 0 },
+        { key: 'subjects', title: 'Choose subjects and periods for each class', why: `${teaching.subjectDetail} have weekly periods.`, href: '/academic-setup/curriculum', done: teaching.subjectsDone },
+        { key: 'subject-teachers', title: 'Choose who teaches what', why: `${teaching.teacherDetail}.`, href: '/academic-setup/timetable-teachers', done: teaching.teachersDone },
         { key: 'class-teachers', title: 'Give each section a class teacher', why: 'The class teacher marks the daily attendance.', href: '/academic-setup/classes-sections', done: sectionIds.length > 0 && sectionIds.every((id) => withClassTeacher.has(id)) },
         { key: 'timetable', title: 'Make and publish the timetable', why: 'Auto-fill does most of it. Teachers see it once it is published.', href: '/academic-setup/timetable', done: n(timetable) > 0 },
       ],

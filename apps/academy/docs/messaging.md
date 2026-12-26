@@ -1,8 +1,17 @@
 # Messaging: what happens when a message is sent
 
-Every SMS, WhatsApp message and email the app sends is a row in the `message` table (the
-Outbox). A worker sends what is queued: the scheduler calls it every minute, and the "Send
-queued messages now" button on the Outbox calls the same worker.
+The ordinary Outbox sends SMS through a school's connected gateway and email through the
+configured email service. The scheduler runs the sender every minute. The “Send queued
+messages now” button runs the same worker. For a new message, choose a connected channel
+and supply the corresponding phone number or email address.
+
+WhatsApp templates for report digests have a separate delivery path. The ordinary worker
+cannot send WhatsApp or push notifications. Historical entries can still show these channels.
+Review existing backup lists and replace unsupported entries with connected channels.
+
+Before enabling a channel, send a staging message to a controlled address. Match its provider
+reference with the destination and the delivery event. Repeat with a failed send and a
+duplicate callback. Verify quiet hours and opt-outs with a non-transactional template.
 
 ## The class of a message decides how it is treated
 

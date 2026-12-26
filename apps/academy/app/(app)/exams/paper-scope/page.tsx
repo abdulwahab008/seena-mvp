@@ -60,7 +60,7 @@ export default async function PapersPage({ searchParams }: { searchParams: Promi
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Exam paper scope" description="Choose the syllabus chapters a generated paper may draw questions from. Chapters whose coverage is still not started are refused unless an Exam Controller explicitly includes them." />
+      <PageHeader title="Exam paper scope" description="Choose the chapters to draft questions from. Review every question against your textbook before use. Only an Exam Controller can include chapters that have not been taught." />
 
       <Card>
         <CardHeader>

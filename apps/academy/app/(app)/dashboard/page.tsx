@@ -209,16 +209,16 @@ export default async function DashboardPage() {
           <h2 id="dashboard-tasks" className="text-sm font-semibold text-muted-foreground">
             What do you want to do?
           </h2>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
             {quickLinks.map(({ href, label, icon: Icon }) => (
               <Link
                 key={href}
                 href={href}
-                className="flex items-center gap-3 rounded-lg border bg-card px-4 py-4 text-sm font-medium shadow-sm transition-colors hover:border-primary hover:bg-primary/5"
+                className="flex min-h-14 items-center gap-2 rounded-lg border bg-card p-3 text-sm font-medium shadow-sm transition-colors hover:border-primary hover:bg-primary/5"
               >
                 <Icon className="h-5 w-5 shrink-0 text-primary" aria-hidden />
                 <span className="flex-1">{label}</span>
-                <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                <ArrowRight className="hidden h-4 w-4 shrink-0 text-muted-foreground sm:block" aria-hidden />
               </Link>
             ))}
           </div>

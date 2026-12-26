@@ -44,7 +44,7 @@ export function StudentList({
   }
 
   return (
-    <Table>
+    <Table className="student-roster">
       <TableHeader>
         <TableRow>
           <TableHead className="w-10">#</TableHead>
@@ -68,6 +68,16 @@ export function StudentList({
                 </span>
                 {s.name_en}
               </Link>
+              <div className="ms-9 mt-1 flex flex-wrap gap-x-2 text-xs text-muted-foreground md:hidden print:hidden">
+                <span>{s.className}</span><span>GR {s.gr_number}</span>
+                {s.category && <span>{s.category}</span>}
+                {s.father_name_en && <span>Father {s.father_name_en}</span>}
+                {s.phone && (
+                  <a className="py-1 text-primary underline" href={`https://wa.me/${s.phone.replace(/\D/g, '')}`} target="_blank" rel="noreferrer">
+                    WhatsApp {localPhone(s.phone)}
+                  </a>
+                )}
+              </div>
               {s.status !== 'active' && <span className="ms-9 text-xs text-muted-foreground">{s.status}</span>}
             </TableCell>
             <TableCell>{s.father_name_en ?? ''}</TableCell>
@@ -82,7 +92,7 @@ export function StudentList({
             <TableCell>{s.category && <Badge variant="outline">{s.category}</Badge>}</TableCell>
             <TableCell className="tabular font-mono">{s.gr_number}</TableCell>
             <TableCell className="print:hidden">
-              <Link href={`/students/${s.id}`} className="text-sm text-primary hover:underline">
+              <Link href={`/students/${s.id}`} className="inline-flex min-h-11 items-center rounded-md px-3 font-medium text-primary hover:underline max-md:bg-primary-muted">
                 Open
               </Link>
             </TableCell>

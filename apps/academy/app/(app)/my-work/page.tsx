@@ -204,7 +204,7 @@ export default async function MyWorkPage() {
         )}
 
         <p className="text-sm text-muted-foreground">
-          Need time off? <Link href="/leave" className="text-primary hover:underline">Apply for leave</Link>.
+          Need time off? <Link href="/leave" className="text-primary underline underline-offset-2">Apply for leave</Link>.
         </p>
       </div>
     </>

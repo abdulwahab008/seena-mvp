@@ -1,5 +1,7 @@
 'use server';
 
+import { supportsOutbox, channelUnavailable } from '@/lib/comm/outbox-channels';
+
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { allRows } from '@/lib/supabase/all-rows';
@@ -98,6 +100,9 @@ export async function saveChannelChain(input: {
   description?: string;
   is_active?: boolean;
 }): Promise<{ success: boolean; error?: string }> {
+  if (input.ordered_channels.some((channel) => !supportsOutbox(channel))) {
+    return { success: false, error: channelUnavailable };
+  }
   const supabase = await supabaseServer();
   const client = supabase;
 

@@ -103,7 +103,10 @@ describe('printing with a real browser', () => {
       await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
       origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
-    afterAll(() => new Promise<void>((done) => server.close(() => done())));
+    afterAll(() => new Promise<void>((done) => {
+      server.close(() => done());
+      server.closeAllConnections();
+    }));
 
     it('reaches nothing outside the document: no address on the network, internal or not', async (ctx) => {
       needsBrowser(ctx);

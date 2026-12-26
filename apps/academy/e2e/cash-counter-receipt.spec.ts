@@ -166,6 +166,8 @@ test('an accountant collects a cash payment at the counter and prints a receipt,
   await expect(page.getByTestId('counter-duplicate-watermark')).toContainText('DUPLICATE');
 
   // FR-K18: the shift closes against a physical count, and the tally agrees.
+  await expect(page.getByTestId('close-counter-form')).toBeHidden();
+  await page.getByTestId('counter-end-shift').click();
   await page.getByLabel('PKR 5000', { exact: true }).fill('1');
   await expect(page.getByTestId('expected-total')).toHaveText('PKR 5,000');
   await expect(page.getByTestId('declared-total')).toHaveText('PKR 5,000');

@@ -41,7 +41,7 @@ export function PayPanel({ challanId, challanNo, status, balancePaisa, underReco
   const [error, setError] = useState<string | null>(null);
   const [voucher, setVoucher] = useState<string | null>(null);
 
-  if (status === 'paid') return null;
+  if (status === 'paid' || status === 'cancelled') return null;
 
   if (underReconciliation) {
     return (
@@ -53,6 +53,8 @@ export function PayPanel({ challanId, challanNo, status, balancePaisa, underReco
       </div>
     );
   }
+
+  if (balancePaisa <= 0) return null;
 
   if (gateways.length === 0) {
     return (

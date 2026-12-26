@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { scheduleProblems } from '@/lib/schedule-health';
 import { env } from '@/lib/env';
 import { supabaseServiceRole } from '@/lib/supabase/server';
 import { logEvent, messageOf } from '@/lib/observability/log';
@@ -54,7 +55,7 @@ async function checkJobs(now: number): Promise<Jobs> {
   let value: Jobs = 'unknown';
   try {
     const { data, error } = await supabaseServiceRole().rpc('schedule_health');
-    if (!error) value = (data ?? []).some((job) => job.problem) ? 'failing' : 'ok';
+    if (!error) value = scheduleProblems(data ?? [], now).length ? 'failing' : 'ok';
   } catch {
     value = 'unknown';
   }
@@ -62,13 +63,15 @@ async function checkJobs(now: number): Promise<Jobs> {
   return value;
 }
 
-export async function GET() {
+// A release probe or an HTTP-only monitor can opt into a 503 for unhealthy jobs.
+export async function GET(request: Request) {
+  const strict = new URL(request.url).searchParams.get('strict') === '1';
   const now = Date.now();
   const database = await checkDatabase(now);
   const backgroundJobs = database === 'ok' ? await checkJobs(now) : 'unknown';
-  const status = database === 'down' ? 'down' : backgroundJobs === 'failing' ? 'degraded' : 'ok';
+  const status = database === 'down' ? 'down' : backgroundJobs !== 'ok' ? 'degraded' : 'ok';
   return NextResponse.json(
     { status, database, backgroundJobs, release: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? null, time: new Date(now).toISOString() },
-    { status: status === 'down' ? 503 : 200, headers: { 'cache-control': 'no-store' } },
+    { status: status === 'down' || (strict && status !== 'ok') ? 503 : 200, headers: { 'cache-control': 'no-store' } },
   );
 }

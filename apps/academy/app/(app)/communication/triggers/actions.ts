@@ -1,5 +1,7 @@
 'use server';
 
+import { supportsOutbox, channelUnavailable } from '@/lib/comm/outbox-channels';
+
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { todayPk } from '@/lib/dates';
@@ -195,6 +197,7 @@ export async function createTriggerRuleAction(input: {
   isEnabled?: boolean;
 }): Promise<{ ok: boolean; data?: TriggerRulesData; error?: string }> {
   try {
+    if (!supportsOutbox(input.channel || 'sms')) return { ok: false, error: channelUnavailable };
     const { client, tenantId, campusId } = await resolveTenantAndCampus();
     if (!tenantId) {
       return { ok: false, error: 'Tenant context required' };

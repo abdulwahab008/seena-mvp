@@ -15,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 type Segment = CreateBellTemplateInput['segments'][number];
 
 // The browser's own clock icon is loud and sits mid-field; keep it small and at the end.
-const TIME = 'tabular-nums [&::-webkit-calendar-picker-indicator]:ms-auto [&::-webkit-calendar-picker-indicator]:opacity-40 [&::-webkit-calendar-picker-indicator]:hover:opacity-80';
+const TIME = 'min-w-0 tabular-nums [&::-webkit-calendar-picker-indicator]:ms-auto [&::-webkit-calendar-picker-indicator]:opacity-40 [&::-webkit-calendar-picker-indicator]:hover:opacity-80';
 
 const day = (rows: [Segment['kind'], string, string][]): Segment[] => rows.map(([kind, startTime, endTime]) => ({ kind, startTime, endTime }));
 
@@ -302,19 +302,19 @@ export function CreateBellTemplateForm({ campusId, makeDefault, editing, shift =
       </div>
 
       <div className="space-y-2">
-        <div className="grid grid-cols-[minmax(7rem,1fr)_minmax(8.5rem,1fr)_minmax(8.5rem,1fr)_4.5rem] gap-2 text-xs font-medium text-muted-foreground">
+        <div className="hidden gap-2 sm:grid sm:grid-cols-[1fr_1.1fr_1.1fr_5rem] text-xs font-medium text-muted-foreground">
           <span>What</span>
           <span>Starts</span>
           <span>Ends</span>
         </div>
         {fields.map((field, i) => (
-          <div key={field.id} className="grid grid-cols-[minmax(7rem,1fr)_minmax(8.5rem,1fr)_minmax(8.5rem,1fr)_4.5rem] items-center gap-2">
+          <div key={field.id} className="grid min-w-0 grid-cols-1 items-center gap-2 rounded-lg border p-3 min-[420px]:grid-cols-2 sm:grid-cols-[1fr_1.1fr_1.1fr_5rem] sm:border-0 sm:p-0">
             <Controller
               control={control}
               name={`segments.${i}.kind`}
               render={({ field: kindField }) => (
                 <Select value={kindField.value} onValueChange={kindField.onChange}>
-                  <SelectTrigger data-testid={`segment-kind-trigger-${i}`} aria-label={`Row ${i + 1} type`}>
+                  <SelectTrigger className="min-w-0 min-[420px]:max-sm:col-span-2" data-testid={`segment-kind-trigger-${i}`} aria-label={`Row ${i + 1} type`}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -327,9 +327,15 @@ export function CreateBellTemplateForm({ campusId, makeDefault, editing, shift =
                 </Select>
               )}
             />
-            <Input type="time" step={300} className={TIME} aria-label={`Row ${i + 1} starts`} data-testid={`segment-start-${i}`} {...register(`segments.${i}.startTime`)} />
-            <Input type="time" step={300} className={TIME} aria-label={`Row ${i + 1} ends`} data-testid={`segment-end-${i}`} {...register(`segments.${i}.endTime`)} />
-            <Button type="button" variant="ghost" size="sm" onClick={() => remove(i)} disabled={fields.length <= 1}>
+            <label className="min-w-0 text-sm">
+              <span className="mb-1 block sm:hidden">Starts</span>
+              <Input type="time" step={300} className={TIME} aria-label={`Row ${i + 1} starts`} data-testid={`segment-start-${i}`} {...register(`segments.${i}.startTime`)} />
+            </label>
+            <label className="min-w-0 text-sm">
+              <span className="mb-1 block sm:hidden">Ends</span>
+              <Input type="time" step={300} className={TIME} aria-label={`Row ${i + 1} ends`} data-testid={`segment-end-${i}`} {...register(`segments.${i}.endTime`)} />
+            </label>
+            <Button type="button" variant="ghost" size="sm" className="min-[420px]:max-sm:col-span-2" aria-label={`Remove row ${i + 1}`} onClick={() => remove(i)} disabled={fields.length <= 1}>
               Remove
             </Button>
           </div>

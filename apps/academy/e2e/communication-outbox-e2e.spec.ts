@@ -13,18 +13,36 @@ test.describe('FR-M01: Unified Outbound Message Outbox End-to-End Flow', () => {
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(page).toHaveURL(/\/dashboard/);
 
+    // Connect a synthetic SMS provider. The reserved .invalid domain cannot deliver a real message.
+    await page.goto('/communication/sms-gateway');
+    await page.getByLabel('Send URL').fill('https://sms.invalid/send');
+    await page.getByLabel('Sender name (mask)').fill('TEST');
+    await page.getByLabel('API key', { exact: true }).fill('local-only');
+    await page.getByRole('button', { name: 'Save SMS settings' }).click();
+    await expect(page.getByText('connected')).toBeVisible();
+
     // 2. Navigate to Message Outbox
     await page.goto('/communication/outbox');
     await pageReady(page);
 
     // 3. Verify Page Header and Metrics
-    await expect(page.locator('h1')).toContainText('Unified Outbound Message Outbox');
+    await expect(page.locator('h1')).toContainText('Message Outbox');
     await expect(page.getByText('Queued', { exact: true })).toBeVisible();
     await expect(page.getByText('Delivered', { exact: true })).toBeVisible();
 
     // 4. Compose a new outbound notification
     await page.getByRole('button', { name: 'New Message' }).click();
-    await expect(page.getByText('Compose Outbound Message')).toBeVisible();
+    await expect(page.getByRole('dialog').getByText('New message', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('Recipient phone')).toHaveValue('');
+    const channel = page.getByLabel('Channel', { exact: true });
+    await expect(channel.locator('option[value=whatsapp], option[value=push]')).toHaveCount(0);
+    if (await channel.locator('option[value=email]').count()) {
+      await channel.selectOption('email');
+      await expect(page.getByLabel('Recipient email')).toHaveAttribute('type', 'email');
+      await page.getByLabel('Recipient email').fill('school@example.test');
+      await channel.selectOption('sms');
+      await expect(page.getByLabel('Recipient phone')).toHaveValue('');
+    }
 
     const uniquePhone = `+92300${Math.floor(1000000 + Math.random() * 9000000)}`;
     const testBody = `Notice: Annual sports meet timings updated for tomorrow. Ref: ${Date.now()}`;
