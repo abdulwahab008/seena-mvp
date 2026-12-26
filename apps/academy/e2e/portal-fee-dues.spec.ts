@@ -98,6 +98,16 @@ test('partial payments, settlement and reversal reach the parent slip and paid P
     await expect(open).toBeFocused();
   };
   await check('PKR 8,500');
+  // Simulate a touch browser that leaves focus elsewhere when opening a button.
+  await open.evaluate((button) => {
+    if (!(button instanceof HTMLButtonElement)) throw new Error('Expected the View slip button');
+    button.blur();
+    button.click();
+  });
+  const slip = page.getByTestId('challan-slip-modal');
+  await slip.getByTestId('btn-close-challan-slip').click();
+  await expect(slip).toHaveCount(0);
+  await expect(open).toBeFocused();
   for (const [amount, due] of [[300000, 'PKR 5,500'], [550000, 'PKR 0']] as const) {
     const { error } = await owner$.rpc('record_payment', { p_enrolment_id: challan.enrolment_id, p_amount_paisa: amount, p_mode: 'bank_challan' });
     expect(error).toBeNull();

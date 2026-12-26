@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { createPortal } from 'react-dom';
 import { formatPkr } from '@/lib/format-money';
@@ -46,6 +46,7 @@ type ChallanModalProps = {
 
 export function ChallanActionsClient({ challan, lang }: ChallanModalProps) {
   const [showSlip, setShowSlip] = useState(false);
+  const slipButton = useRef<HTMLButtonElement>(null);
 
   const settled = challan.status === 'paid';
   const cancelled = challan.status === 'cancelled';
@@ -67,6 +68,7 @@ export function ChallanActionsClient({ challan, lang }: ChallanModalProps) {
       <Button
         variant="outline"
         size="sm"
+        ref={slipButton}
         onClick={() => setShowSlip(true)}
         data-testid={`view-slip-${challan.challanNo}`}
         aria-haspopup="dialog"
@@ -81,7 +83,11 @@ export function ChallanActionsClient({ challan, lang }: ChallanModalProps) {
             ref={(el) => {
               if (el && !el.open) el.showModal();
             }}
-            onClose={() => setShowSlip(false)}
+            onClose={() => {
+              setShowSlip(false);
+              // A touch in WebKit can open the dialog without focusing its trigger.
+              slipButton.current?.focus({ preventScroll: true });
+            }}
             dir={lang === 'ur' ? 'rtl' : 'ltr'}
             className="portal-slip m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-xl border bg-card p-4 text-foreground shadow-xl backdrop:bg-black/60 sm:p-6"
           >
