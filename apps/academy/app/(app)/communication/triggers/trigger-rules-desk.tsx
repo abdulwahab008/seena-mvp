@@ -1,5 +1,6 @@
 'use client';
 
+import type { Json } from '@/lib/database.types';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import React, { useState, useTransition, useEffect } from 'react';
 import {
@@ -8,15 +9,11 @@ import {
   Calendar,
   CheckCircle2,
   XCircle,
-  AlertTriangle,
   Play,
   Plus,
-  RefreshCw,
   Power,
-  Trash2,
   ShieldCheck,
   Send,
-  Layers,
   Sparkles,
 } from 'lucide-react';
 import {
@@ -79,7 +76,7 @@ export function TriggerRulesDesk({ initialData }: Props) {
       return;
     }
 
-    let condition: Record<string, any> = {};
+    let condition: Record<string, Json> = {};
     if (eventType === 'fee_challan_overdue') {
       const days = daysOverdueStr
         .split(',')
@@ -363,7 +360,7 @@ export function TriggerRulesDesk({ initialData }: Props) {
                   data.rules.map((rule) => {
                     const conditionSummary =
                       rule.event_type === 'fee_challan_overdue'
-                        ? `Days Overdue: ${(rule.condition?.days_overdue || [1, 7, 15]).join(', ')}`
+                        ? `Days Overdue: ${(Array.isArray(rule.condition.days_overdue) ? rule.condition.days_overdue : [1, 7, 15]).join(', ')}`
                         : rule.event_type === 'attendance_absent'
                         ? 'Status = absent (Instant trigger)'
                         : JSON.stringify(rule.condition);

@@ -72,7 +72,10 @@ export default async function DailyAttendanceReportPage({ searchParams }: { sear
   const shown = status ? rows.filter((r) => r.status === status) : rows;
   const href = (p: Record<string, string | null>) => {
     const q = new URLSearchParams({ date, who, ...(status ? { status } : {}) });
-    for (const [k, v] of Object.entries(p)) v === null ? q.delete(k) : q.set(k, v);
+    for (const [k, v] of Object.entries(p)) {
+      if (v === null) q.delete(k);
+      else q.set(k, v);
+    }
     return `/attendance/daily-report?${q}`;
   };
   const pill = (active: boolean) => cn('rounded-full border px-3 py-1 text-sm', active ? 'border-primary bg-primary text-primary-foreground' : 'hover:bg-muted');

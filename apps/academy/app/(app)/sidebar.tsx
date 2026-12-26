@@ -1,5 +1,6 @@
 'use client';
 
+import NextImage from 'next/image';
 import * as React from 'react';
 import Link from '@/components/app-link';
 import { usePathname } from 'next/navigation';
@@ -241,7 +242,7 @@ export function SidebarContent({
         )}
       >
         {schoolLogoUrl ? (
-          <img src={schoolLogoUrl} alt="" className="h-9 w-9 shrink-0 rounded-md bg-card object-contain p-0.5" data-testid="school-logo" />
+          <NextImage unoptimized width={36} height={36} src={schoolLogoUrl} alt="" className="h-9 w-9 shrink-0 rounded-md bg-card object-contain p-0.5" data-testid="school-logo" />
         ) : (
           <BrandMark className="h-8 w-8 rounded-md" />
         )}

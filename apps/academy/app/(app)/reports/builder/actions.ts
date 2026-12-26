@@ -60,7 +60,7 @@ export async function previewReport(datasetKey: string, definition: ReportDefini
   const r = z
     .object({
       columns: z.array(z.object({ key: z.string(), label: z.string(), type: z.string() })),
-      rows: z.array(z.record(z.union([z.string(), z.number(), z.boolean(), z.null()]))),
+      rows: z.array(z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()]))),
       total_rows: z.number(),
       capped: z.boolean(),
       notice: z.string().nullable().optional(),

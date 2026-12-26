@@ -2,7 +2,7 @@
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import React, { useState } from 'react';
-import { manualOptOutAction, resubscribeAction, simulateInboundStopAction } from './actions';
+import { resubscribeAction, simulateInboundStopAction } from './actions';
 import { formatDateTimePk, formatTimePk } from '@/lib/dates';
 import { DEFAULT_SENDER_MASK } from '@/lib/brand';
 import { LatestOnly } from '@/components/ui/list-controls';
@@ -10,9 +10,10 @@ import { PageHeader } from '@/components/ui/page-header';
 
 interface OptOutItem {
   id: string;
-  recipient_phone: string;
+  recipient_phone: string | null;
+  recipient_email?: string | null;
   channel: string;
-  reason: string;
+  reason: string | null;
   source: string;
   opted_out_at: string;
 }
@@ -51,7 +52,6 @@ export function OptOutDesk({
   audits: initialAudits,
   inboundTotal,
   auditTotal,
-  role,
   testTools = false,
 }: OptOutDeskProps & { testTools?: boolean }) {
   const [optOutList, setOptOutList] = useState(initialOptOuts);
@@ -96,8 +96,8 @@ export function OptOutDesk({
       } else {
         setNotice({ text: res.error || 'Failed to simulate inbound message', type: 'error' });
       }
-    } catch (err: any) {
-      setNotice({ text: err.message || 'Error executing simulation', type: 'error' });
+    } catch (err) {
+      setNotice({ text: (err instanceof Error && err.message) || 'Error executing simulation', type: 'error' });
     } finally {
       setIsSimulating(false);
     }
@@ -128,8 +128,8 @@ export function OptOutDesk({
       } else {
         setNotice({ text: res.error || 'Failed to resubscribe', type: 'error' });
       }
-    } catch (err: any) {
-      setNotice({ text: err.message || 'Error during resubscribe', type: 'error' });
+    } catch (err) {
+      setNotice({ text: (err instanceof Error && err.message) || 'Error during resubscribe', type: 'error' });
     }
   };
 
@@ -280,7 +280,7 @@ export function OptOutDesk({
               ) : (
                 optOutList.map((item) => (
                   <TableRow key={item.id}>
-                    <TableCell className="font-mono font-medium text-foreground">{item.recipient_phone}</TableCell>
+                    <TableCell className="font-mono font-medium text-foreground">{item.recipient_phone ?? item.recipient_email ?? '—'}</TableCell>
                     <TableCell className="font-semibold uppercase">{item.channel}</TableCell>
                     <TableCell className="text-destructive font-medium">{item.reason}</TableCell>
                     <TableCell>
@@ -293,8 +293,11 @@ export function OptOutDesk({
                     </TableCell>
                     <TableCell className="text-end">
                       <button
-                        onClick={() => handleResubscribe(item.recipient_phone, item.channel)}
-                        className="rounded border border-primary/30 hover:bg-primary hover:text-primary-foreground text-primary text-[11px] font-medium px-2.5 py-1 transition-colors"
+                        disabled={!item.recipient_phone}
+                        onClick={() => {
+                          if (item.recipient_phone) void handleResubscribe(item.recipient_phone, item.channel);
+                        }}
+                        className="rounded border border-primary/30 hover:bg-primary hover:text-primary-foreground text-primary text-[11px] font-medium px-2.5 py-1 transition-colors disabled:opacity-50"
                       >
                         Re-subscribe (AC 3)
                       </button>

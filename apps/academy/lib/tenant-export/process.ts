@@ -82,7 +82,7 @@ const tablesSchema = z.array(
   }),
 );
 type ExportTable = z.infer<typeof tablesSchema>[number];
-const pageSchema = z.array(z.record(z.unknown()));
+const pageSchema = z.array(z.record(z.string(), z.unknown()));
 const keyedPageSchema = z.object({ rows: pageSchema, last: z.string().nullable() });
 
 // Reads one source page by page and compresses each page as it arrives. A source with a key is

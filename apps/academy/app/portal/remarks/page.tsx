@@ -16,6 +16,7 @@ export default async function PortalRemarksPage() {
     .select('*')
     .order('remark_date', { ascending: false });
 
+  if (error) throw error;
   const remarksList = remarks || [];
 
   return (
@@ -33,7 +34,7 @@ export default async function PortalRemarksPage() {
         </div>
       ) : (
         <div className="flex flex-col gap-4">
-          {remarksList.map((remark: any) => {
+          {remarksList.map((remark) => {
             const isUrdu = remark.language === 'ur';
             const remarkDate = remark.remark_date
               ? new Date(remark.remark_date).toLocaleDateString(lang === 'ur' ? localeFor(lang) : 'en-GB', {

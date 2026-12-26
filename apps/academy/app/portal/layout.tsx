@@ -1,3 +1,4 @@
+import NextImage from 'next/image';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { requireSession } from '@/lib/auth/require-session';
@@ -65,7 +66,7 @@ export default async function PortalLayout({ children }: { children: React.React
       <SkipLink label={t(lang, 'portal.skip')} />
       <div className="mb-2 flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2" data-testid="portal-school">
-          {brand?.logoUrl && <img src={brand.logoUrl} alt="" className="h-10 w-10 shrink-0 object-contain" data-testid="school-logo" />}
+          {brand?.logoUrl && <NextImage unoptimized width={40} height={40} src={brand.logoUrl} alt="" className="h-10 w-10 shrink-0 object-contain" data-testid="school-logo" />}
           <div className="min-w-0">
             {brand && <p className="text-sm font-medium leading-snug">{lang === 'ur' && brand.nameUr ? brand.nameUr : brand.name}</p>}
             <h1 className="text-lg font-semibold leading-tight">{t(lang, 'portal.title')}</h1>

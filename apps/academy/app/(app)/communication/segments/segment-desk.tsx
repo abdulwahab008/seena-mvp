@@ -1,29 +1,22 @@
 'use client';
 
+import type { Json } from '@/lib/database.types';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import React, { useState } from 'react';
 import {
   Users,
   AlertOctagon,
   Clock,
-  Sparkles,
   Plus,
-  Play,
-  RotateCcw,
   CheckCircle2,
-  XCircle,
   AlertTriangle,
   Coins,
   Trash2,
   Send,
   Sliders,
-  Check,
   Search,
-  Calendar,
   ShieldCheck,
-  Phone,
   Eye,
-  FileSpreadsheet,
   Zap,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -64,11 +57,10 @@ export function DynamicSegmentDesk({
   initialSnapshots,
   initialStats,
   initialCutoffTime,
-  campusId,
 }: Props) {
   const [ask, confirmDialog] = useConfirm();
   const [segments, setSegments] = useState<MessageSegmentRow[]>(initialSegments);
-  const [snapshots, setSnapshots] = useState<AudienceSnapshotRow[]>(initialSnapshots);
+  const snapshots = initialSnapshots;
   const [stats, setStats] = useState<SegmentStats>(initialStats);
   const [cutoffTime, setCutoffTime] = useState<string>(initialCutoffTime);
   const [isUpdatingCutoff, setIsUpdatingCutoff] = useState(false);
@@ -79,7 +71,6 @@ export function DynamicSegmentDesk({
   const [typeFilter, setTypeFilter] = useState<SegmentTypeFilter>('all');
 
   // Preview / Resolver Modal State
-  const [previewSegmentId, setPreviewSegmentId] = useState<string | null>(null);
   const [previewSegmentName, setPreviewSegmentName] = useState<string>('');
   const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
   const [isResolving, setIsResolving] = useState(false);
@@ -124,7 +115,6 @@ export function DynamicSegmentDesk({
 
   // Action: Open Preview & Resolve
   const handleOpenPreview = async (segment: MessageSegmentRow) => {
-    setPreviewSegmentId(segment.id);
     setPreviewSegmentName(segment.name);
     setIsPreviewModalOpen(true);
     setIsResolving(true);
@@ -199,7 +189,7 @@ export function DynamicSegmentDesk({
     setIsSavingSegment(true);
     setSaveSegmentError(null);
 
-    const definition: Record<string, any> = {};
+    const definition: Record<string, Json> = {};
     if (segmentType === 'defaulters') {
       definition.min_dues_pkr = Number(minDuesPkr) || 5000;
       definition.exclude_hardship = excludeHardship;
@@ -253,8 +243,8 @@ export function DynamicSegmentDesk({
       }
 
       setIsCreateModalOpen(false);
-    } catch (err: any) {
-      setSaveSegmentError(err.message || 'Error saving segment');
+    } catch (err) {
+      setSaveSegmentError((err instanceof Error && err.message) || 'Error saving segment');
     } finally {
       setIsSavingSegment(false);
     }

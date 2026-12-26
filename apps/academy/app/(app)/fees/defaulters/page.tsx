@@ -3,7 +3,7 @@ import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { formatPkrCompact } from '@/lib/format-money';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ExportDefaultersButton } from './export-button';
 import { PromiseButton, WriteOffButton } from '../commitments/commitment-forms';

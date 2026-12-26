@@ -1,9 +1,9 @@
 import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { NewTicketDialog } from './new-ticket-dialog';
-import { AlertCircle, CheckCircle2, Clock, MessageSquare, ChevronRight } from 'lucide-react';
+import { AlertCircle, Clock, MessageSquare, ChevronRight } from 'lucide-react';
 import { formatDatePk } from '@/lib/dates';
 import { getLang } from '@/lib/i18n/server';
 import { t, tCode } from '@/lib/i18n/messages';

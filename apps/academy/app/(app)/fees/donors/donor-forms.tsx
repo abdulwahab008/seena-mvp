@@ -1,7 +1,7 @@
 'use client';
 
 import { useTransition } from 'react';
-import { useForm, Controller, type FieldValues, type Path, type UseFormRegister } from 'react-hook-form';
+import { useForm, Controller, type DefaultValues, type FieldValues, type Path, type UseFormRegister } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
@@ -45,15 +45,15 @@ function Field<T extends FieldValues>({ id, label, name, register, error, option
   );
 }
 
-function useAction<T extends FieldValues>(schema: z.ZodType<T>, blank: T, run: (v: T) => Promise<{ error: string | null }>, ok: string) {
+function useAction<Input extends FieldValues, Output extends FieldValues>(schema: z.ZodType<Output, Input>, blank: DefaultValues<Input>, run: (v: Output) => Promise<{ error: string | null }>, ok: string) {
   const [pending, startTransition] = useTransition();
-  const form = useForm<T>({ resolver: zodResolver(schema), defaultValues: blank as never });
+  const form = useForm<Input, unknown, Output>({ resolver: zodResolver(schema), defaultValues: blank });
   const onSubmit = form.handleSubmit((v) =>
     startTransition(async () => {
       const r = await run(v);
       if (r.error) return void toast.error(r.error);
       toast.success(ok);
-      form.reset(blank as never);
+      form.reset(blank);
     }),
   );
   return { form, onSubmit, pending };

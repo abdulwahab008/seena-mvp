@@ -19,8 +19,6 @@ import { Badge } from '@/components/ui/badge';
 import { Modal } from '@/components/ui/modal';
 import {
   Plus,
-  DollarSign,
-  CheckCircle2,
   AlertCircle,
   CreditCard,
   Wallet,

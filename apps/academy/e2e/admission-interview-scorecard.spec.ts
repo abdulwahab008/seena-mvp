@@ -40,8 +40,8 @@ async function seedOwnerWithRankedApplicantAndPanel() {
     return user.user.id;
   }
 
-  const panel1UserId = await createPanelist('Panel One');
-  const panel2UserId = await createPanelist('Panel Two');
+  await createPanelist('Panel One');
+  await createPanelist('Panel Two');
 
   // One seat, one candidate — the candidate ranks 1st for 1 seat, so a
   // 'reject' recommendation on their scorecard is a merit override.

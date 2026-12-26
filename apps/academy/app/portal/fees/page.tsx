@@ -49,22 +49,6 @@ type FeeChallan = {
   campus_id: string;
 };
 
-type FeeLine = {
-  id: string;
-  challan_id: string;
-  amount_paisa: number;
-  concession_paisa: number;
-  net_paisa: number;
-  line_type: string;
-  fee_head_id: string;
-};
-
-type FeeHead = {
-  id: string;
-  name_en: string;
-  code: string;
-};
-
 const STATUS_CONFIG: Record<
   string,
   { label: string; badgeClass: string }

@@ -7,14 +7,11 @@ import { toast } from 'sonner';
 import {
   Zap,
   UserCheck,
-  Building2,
-  Plus,
   ArrowRight,
   CheckCircle2,
   RotateCcw,
   Printer,
   Receipt,
-  Sparkles,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

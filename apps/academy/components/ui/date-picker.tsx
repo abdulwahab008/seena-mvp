@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, X, Clock, Check } from 'lucide-react';
+import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, X, Clock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useFieldError } from '@/components/ui/field-errors';
@@ -445,8 +445,6 @@ export interface DateTimePickerProps {
   onChange?: (datetime: string) => void;
   onBlur?: () => void;
   placeholder?: string;
-  min?: string;
-  max?: string;
   disabled?: boolean;
   className?: string;
   required?: boolean;
@@ -497,8 +495,6 @@ export function DateTimePicker({
   onChange: onChangeProp,
   onBlur,
   placeholder = 'Select date & time (YYYY-MM-DDTHH:mm)',
-  min,
-  max,
   disabled = false,
   className,
   required,

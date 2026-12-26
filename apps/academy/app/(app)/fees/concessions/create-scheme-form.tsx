@@ -2,6 +2,7 @@
 
 import { useTransition } from 'react';
 import { useForm, Controller } from 'react-hook-form';
+import type { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { createConcessionScheme } from './actions';
@@ -21,7 +22,7 @@ export function CreateSchemeForm({ feeHeads }: { feeHeads: FeeHead[] }) {
     control,
     reset,
     formState: { errors },
-  } = useForm<CreateConcessionSchemeInput>({
+  } = useForm<z.input<typeof createConcessionSchemeSchema>, unknown, CreateConcessionSchemeInput>({
     resolver: zodResolver(createConcessionSchemeSchema),
     defaultValues: { calcType: 'percentage', requiresDocument: false, applicableHeadIds: [] },
   });

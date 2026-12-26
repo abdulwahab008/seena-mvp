@@ -23,7 +23,7 @@ export async function fetchOptOutDashboardData() {
 
   // 1. Fetch active opt-outs
   //    In full: this is the list of numbers the school must not message.
-  const { data: optOuts } = await allRows<any>((from, to) =>
+  const { data: optOuts } = await allRows((from, to) =>
     supabase
       .from('comm_opt_out')
       .select('*')

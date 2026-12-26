@@ -12,7 +12,7 @@ import { keysOf } from './common';
 export const CONTRACT_TYPE_LABEL = { permanent: 'Permanent', contract: 'Fixed-term contract', probation: 'Probation', visiting: 'Visiting', part_time: 'Part-time' } as const;
 const optInt = (max: number) => z.preprocess((v) => (v === '' || v == null ? undefined : v), z.coerce.number().int().min(0).max(max).optional());
 export const staffContractSchema = z.object({
-  contractType: z.enum(keysOf(CONTRACT_TYPE_LABEL), { errorMap: () => ({ message: 'Choose a contract type' }) }),
+  contractType: z.enum(keysOf(CONTRACT_TYPE_LABEL), { error: 'Choose a contract type' }),
   startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Enter the start date'),
   grossSalaryPkr: z.coerce.number({ message: 'Enter the monthly gross salary' }).positive('Enter the monthly gross salary').max(100_000_000),
   noticeDays: optInt(365),

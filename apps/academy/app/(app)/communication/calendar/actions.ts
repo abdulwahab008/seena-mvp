@@ -224,5 +224,12 @@ export async function recomputeRetroactiveHolidayAction(eventId: string) {
     return { success: false, error: error.message };
   }
 
-  return { success: true, result: data };
+  if (!data || typeof data !== 'object' || Array.isArray(data) ||
+      typeof data.affected_attendance_records !== 'number' || typeof data.recomputed_at !== 'string') {
+    return { success: false as const, error: 'Could not read the attendance update.' };
+  }
+  return {
+    success: true as const,
+    result: { affected_attendance_records: data.affected_attendance_records, recomputed_at: data.recomputed_at },
+  };
 }

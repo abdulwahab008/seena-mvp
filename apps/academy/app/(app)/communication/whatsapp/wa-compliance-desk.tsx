@@ -15,7 +15,6 @@ import {
   PhoneIncoming,
   Search,
   Check,
-  ChevronRight,
   Info,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -565,7 +564,6 @@ export function WhatsAppComplianceDesk({ initialData, testTools = false }: { ini
             {filteredTemplates.map((tmpl) => {
               const isApproved = tmpl.status === 'APPROVED';
               const isPending = tmpl.status === 'PENDING';
-              const isRejected = tmpl.status === 'REJECTED' || tmpl.status === 'PAUSED';
 
               return (
                 <Card key={tmpl.id} className="border-border flex flex-col justify-between">

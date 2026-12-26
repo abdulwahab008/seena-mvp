@@ -4,7 +4,6 @@ import * as React from 'react';
 import { Printer, CheckCircle2, Building2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
-import { Badge } from '@/components/ui/badge';
 import { formatPkr } from '@/lib/format-money';
 
 export interface PrintableReceiptModalProps {

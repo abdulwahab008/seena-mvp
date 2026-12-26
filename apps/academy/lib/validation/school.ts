@@ -32,7 +32,7 @@ export const pettyCashLimitsSchema = z
   .object({ accountId: z.string().uuid('Choose a petty cash account'), floatPkr: pkrAmount('Enter the float').refine((v) => v > 0, 'Enter the float'), txnCapPkr: pkrAmount('Enter the limit per payment').refine((v) => v > 0, 'Enter the limit per payment') })
   .refine((v) => v.txnCapPkr <= v.floatPkr, { message: 'The limit per payment cannot be above the float' });
 export const settlementThresholdSchema = z.object({ thresholdPkr: pkrAmount('Enter an amount') });
-export const tcNoDuesSchema = z.object({ required: z.enum(['yes', 'no'], { errorMap: () => ({ message: 'Choose yes or no' }) }) });
+export const tcNoDuesSchema = z.object({ required: z.enum(['yes', 'no'], { error: 'Choose yes or no' }) });
 export const returnWindowSchema = z.object({ days: z.coerce.number({ message: 'Enter 0 to 90 days' }).int('Enter 0 to 90 days').min(0, 'Enter 0 to 90 days').max(90, 'Enter 0 to 90 days') });
 
 // Mirrors create_branding_asset()'s own checks in

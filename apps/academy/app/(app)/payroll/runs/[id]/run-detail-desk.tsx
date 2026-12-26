@@ -18,16 +18,11 @@ import { Badge } from '@/components/ui/badge';
 import { Modal } from '@/components/ui/modal';
 import {
   ArrowLeft,
-  Calendar,
   Lock,
   CheckCircle2,
   Send,
   Download,
   FileText,
-  UserCheck,
-  TrendingDown,
-  Building2,
-  DollarSign,
 } from 'lucide-react';
 import { formatDateTimePk } from '@/lib/dates';
 import { useConfirm } from '@/components/use-confirm';

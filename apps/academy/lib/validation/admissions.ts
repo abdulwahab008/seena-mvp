@@ -49,10 +49,10 @@ export const FOLLOWUP_OUTCOME_LABEL = {
 } as const;
 export const scheduleFollowupSchema = z.object({
   dueAt: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, 'Choose when to follow up').refine((v) => new Date(`${v}:00+05:00`) > new Date(), 'The follow-up must be in the future'),
-  channel: z.enum(keysOf(FOLLOWUP_CHANNEL_LABEL), { errorMap: () => ({ message: 'Choose how to follow up' }) }),
+  channel: z.enum(keysOf(FOLLOWUP_CHANNEL_LABEL), { error: 'Choose how to follow up' }),
 });
 export const completeFollowupSchema = z.object({
-  outcome: z.enum(keysOf(FOLLOWUP_OUTCOME_LABEL), { errorMap: () => ({ message: 'Choose what happened' }) }),
+  outcome: z.enum(keysOf(FOLLOWUP_OUTCOME_LABEL), { error: 'Choose what happened' }),
   note: z.string().trim().max(500).optional(),
 });
 
@@ -114,7 +114,7 @@ export const setDocumentRequirementSchema = z
     maxClassOrdinal: z.coerce.number({ message: 'Choose the ending class' }).int(),
     docType: z.enum(DOCUMENT_TYPES),
     isMandatory: z.boolean(),
-    minCount: z.coerce.number().int().positive('Must be at least 1'),
+    minCount: z.coerce.number<number>().int().positive('Must be at least 1'),
   })
   .refine((v) => v.minClassOrdinal <= v.maxClassOrdinal, {
     message: 'The starting class must be at or before the ending class',

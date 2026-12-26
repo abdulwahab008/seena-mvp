@@ -22,13 +22,8 @@ import {
   Users,
   ShieldCheck,
   Search,
-  CheckCircle2,
-  AlertCircle,
   Calendar,
-  FileText,
   RotateCcw,
-  Sparkles,
-  Info,
   Plus,
   Pencil,
   Power,
@@ -130,7 +125,6 @@ function carryRule(p: LeavePolicy): string {
 
 export function LeaveDashboard({
   isApprover,
-  userRole,
   staffId,
   staffList,
   initialApply,

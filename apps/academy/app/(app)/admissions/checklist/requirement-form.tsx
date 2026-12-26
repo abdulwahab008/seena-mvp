@@ -2,6 +2,7 @@
 
 import { useTransition } from 'react';
 import { useForm, Controller } from 'react-hook-form';
+import type { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { setDocumentRequirement } from './actions';
@@ -20,7 +21,7 @@ export function RequirementForm({ campusId, classLevels }: { campusId: string; c
     control,
     reset,
     formState: { errors },
-  } = useForm<SetDocumentRequirementInput>({
+  } = useForm<z.input<typeof setDocumentRequirementSchema>, unknown, SetDocumentRequirementInput>({
     resolver: zodResolver(setDocumentRequirementSchema),
     defaultValues: { campusId, isMandatory: true, minCount: 1 },
   });

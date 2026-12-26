@@ -11,8 +11,6 @@ import {
   Play,
   RotateCcw,
   CheckCircle2,
-  XCircle,
-  AlertTriangle,
   Coins,
   Trash2,
   Send,
@@ -50,9 +48,9 @@ export function FallbackChainsDesk({
   initialEscalations,
   testTools = false,
 }: Props & { testTools?: boolean }) {
-  const [chains, setChains] = useState<CommChannelChainRow[]>(initialChains);
+  const chains = initialChains;
   const [optOuts, setOptOuts] = useState<CommOptOutRow[]>(initialOptOuts);
-  const [escalations, setEscalations] = useState<FallbackMessageReportRow[]>(initialEscalations);
+  const escalations = initialEscalations;
 
   const [activeTab, setActiveTab] = useState<'chains' | 'escalations' | 'optouts' | 'simulator'>('chains');
 

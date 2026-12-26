@@ -302,10 +302,10 @@ test.describe('FR-N09: Student self-scoped portal', () => {
     expect(provRpcErr).toBeNull();
     expect(provisioned).toBeTruthy();
 
-    const bilalAccount = (provisioned as any[]).find((p) => p.student_id === studentId);
+    const bilalAccount = provisioned?.find((p: { student_id: string }) => p.student_id === studentId);
     expect(bilalAccount).toBeTruthy();
     // First passwords are random; the provisioning call is the only place they are handed out.
-    const initialPassword = bilalAccount.initial_password as string;
+    const initialPassword = bilalAccount?.initial_password;
     expect(initialPassword).toBeTruthy();
     expect(initialPassword).not.toContain('Seena@');
 

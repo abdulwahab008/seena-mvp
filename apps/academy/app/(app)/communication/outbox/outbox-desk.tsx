@@ -10,7 +10,6 @@ import {
   CheckCircle2,
   Clock,
   Radio,
-  FileText,
   Search,
   Plus,
 } from 'lucide-react';

@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useTransition } from 'react';
 import { useForm, useWatch, Controller } from 'react-hook-form';
+import type { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { createHomework } from './actions';
@@ -36,7 +37,7 @@ export function CreateHomeworkForm({
     setValue,
     reset,
     formState: { errors },
-  } = useForm<CreateHomeworkInput>({
+  } = useForm<z.input<typeof createHomeworkSchema>, unknown, CreateHomeworkInput>({
     resolver: zodResolver(createHomeworkSchema),
     defaultValues: {
       sectionId: initial?.sectionId ?? assignments[0]?.sectionId,

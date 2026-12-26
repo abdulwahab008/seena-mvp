@@ -1,5 +1,6 @@
 'use client';
 
+import NextImage from 'next/image';
 import { useRef, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { uploadBrandingAsset, setTenantTheme } from './actions';
@@ -68,8 +69,8 @@ function Slot({ type, asset, campusId }: { type: AssetType; asset: AssetRow | un
       </div>
       <div className="flex h-24 items-center justify-center rounded-md bg-muted/40">
         {asset?.url ? (
-          // A short-lived signed storage URL, so a plain img rather than next/image's cached optimiser.
-          <img src={asset.url} alt={SLOT[type].title} className="max-h-20 max-w-full object-contain" />
+          // Load the short-lived signed URL directly so the optimizer cannot cache a private image.
+          <NextImage unoptimized width={80} height={80} src={asset.url} alt={SLOT[type].title} className="h-auto max-h-20 w-auto max-w-full object-contain" />
         ) : (
           <span className="text-xs text-muted-foreground">Not uploaded</span>
         )}

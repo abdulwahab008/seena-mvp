@@ -88,8 +88,8 @@ export async function fetchCircularsDashboardData() {
       .select('*'),
   ]);
 
-  const statsMap = new Map((statsRes.data || []).map((s: any) => [s.circular_id, s]));
-  const circularsWithStats = (circularsRes.data || []).map((c: any) => ({
+  const statsMap = new Map((statsRes.data || []).map((s) => [s.circular_id, s]));
+  const circularsWithStats = (circularsRes.data || []).map((c) => ({
     ...c,
     stats: statsMap.get(c.id) || null,
   }));

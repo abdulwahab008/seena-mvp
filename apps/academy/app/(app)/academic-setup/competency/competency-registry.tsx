@@ -3,6 +3,7 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useState, useTransition } from 'react';
 import { useForm, Controller } from 'react-hook-form';
+import type { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { declareCompetency, verifyCompetency, suggestSubstitutes, type SubstituteCandidate } from './actions';
@@ -13,7 +14,6 @@ import {
   type SuggestSubstitutesInput,
 } from '@/lib/validation/academic-setup';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PersonPicker } from '@/components/ui/person-picker';
@@ -56,7 +56,7 @@ export function CompetencyRegistry({
     control,
     reset,
     formState: { errors },
-  } = useForm<DeclareCompetencyInput>({ resolver: zodResolver(declareCompetencySchema) });
+  } = useForm<z.input<typeof declareCompetencySchema>, unknown, DeclareCompetencyInput>({ resolver: zodResolver(declareCompetencySchema) });
 
   const onDeclare = handleSubmit((values) => {
     const fd = new FormData();

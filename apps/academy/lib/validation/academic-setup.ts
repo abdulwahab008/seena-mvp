@@ -58,11 +58,11 @@ export const streamSchema = z.object({
   code: z.string().trim().min(1, 'Enter a code').max(20),
   nameEn: z.string().trim().min(1, 'Enter a name').max(100),
   nameUr: z.string().trim().max(100).optional(),
-  board: z.enum(keysOf(BOARD_LABEL), { errorMap: () => ({ message: 'Choose a board' }) }),
+  board: z.enum(keysOf(BOARD_LABEL), { error: 'Choose a board' }),
   fromOrdinal: z.coerce.number({ message: 'Choose the first class' }).int().min(1, 'Choose the first class').max(32767),
 });
 export const sectionStreamSchema = z.object({ sectionId: z.string().uuid('Choose a section'), streamId: z.string().uuid().or(z.literal('')).optional() });
-export const markPrecisionSchema = z.object({ campusId: z.string().uuid('Choose a campus'), precision: z.enum(['0', '1', '2'], { errorMap: () => ({ message: 'Choose decimal places' }) }) });
+export const markPrecisionSchema = z.object({ campusId: z.string().uuid('Choose a campus'), precision: z.enum(['0', '1', '2'], { error: 'Choose decimal places' }) });
 const optCap = (max: number, msg: string) => z.preprocess((v) => (v === '' || v == null ? undefined : v), z.coerce.number({ message: msg }).int(msg).min(1, msg).max(max, msg).optional());
 export const homeworkLoadSchema = z
   .object({
@@ -72,7 +72,7 @@ export const homeworkLoadSchema = z
   })
   .refine((v) => v.maxAssignments !== undefined || v.maxMinutes !== undefined, { message: 'Set at least one limit' });
 export const homeworkNotificationCapSchema = z.object({ cap: z.coerce.number({ message: 'Enter a number from 0 to 5000' }).int().min(0, 'Enter a number from 0 to 5000').max(5000, 'Enter a number from 0 to 5000') });
-export const subjectBoardCodeSchema = z.object({ subjectId: z.string().uuid('Choose a subject'), board: z.enum(keysOf(BOARD_LABEL), { errorMap: () => ({ message: 'Choose a board' }) }), code: z.string().trim().min(1, 'Enter the board code').max(20) });
+export const subjectBoardCodeSchema = z.object({ subjectId: z.string().uuid('Choose a subject'), board: z.enum(keysOf(BOARD_LABEL), { error: 'Choose a board' }), code: z.string().trim().min(1, 'Enter the board code').max(20) });
 
 // Mirrors upsert_class_subject()'s own checks in
 // supabase/migrations/20260730103544_class_subject_map.sql /
@@ -145,9 +145,9 @@ export type SuggestSubstitutesInput = z.infer<typeof suggestSubstitutesSchema>;
 // supabase/migrations/20260731340000_academic_structure_rollover.sql.
 export const cloneAcademicStructureSchema = z
   .object({
-    campusId: z.string({ required_error: 'Choose a campus' }).uuid('Choose a campus'),
-    fromSessionId: z.string({ required_error: 'Choose the source session' }).uuid('Choose the source session'),
-    toSessionId: z.string({ required_error: 'Choose the target session' }).uuid('Choose the target session'),
+    campusId: z.string({ error: 'Choose a campus' }).uuid('Choose a campus'),
+    fromSessionId: z.string({ error: 'Choose the source session' }).uuid('Choose the source session'),
+    toSessionId: z.string({ error: 'Choose the target session' }).uuid('Choose the target session'),
   })
   .refine((v) => v.fromSessionId !== v.toSessionId, {
     message: 'The source and target sessions must be different',
@@ -231,7 +231,7 @@ export type CreateBellCalendarRuleInput = z.infer<typeof createBellCalendarRuleS
 // "Ramadan Friday" case, shorter still than an ordinary Ramadan day.
 const bellRuleDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD');
 const optionalBellRuleDate = z.preprocess(
-  (v) => (v === '' || v === null || v === undefined ? undefined : v),
+  (v: string | undefined) => (v === '' || v === null || v === undefined ? undefined : v),
   bellRuleDate.optional(),
 );
 
@@ -273,11 +273,11 @@ export type CreateTimetableVersionInput = z.infer<typeof createTimetableVersionS
 // blank to undefined the same way createHomeworkSchema treats a blank
 // optional number, so an intentionally-cleared assignment isn't coerced
 // into a validation error.
-const optionalUuid = z.preprocess((v) => (v === '' || v === null || v === undefined ? undefined : v), z.string().uuid().optional());
+const optionalUuid = z.preprocess((v: string | null | undefined) => (v === '' || v === null || v === undefined ? undefined : v), z.string().uuid().optional());
 
 export const upsertTimetableSlotSchema = z.object({
   weekday: z.coerce.number().int().min(0).max(6),
-  periodNo: z.coerce.number().int().positive(),
+  periodNo: z.coerce.number<number>().int().positive(),
   subjectId: z.string().uuid('Choose a subject'),
   staffId: optionalUuid,
   roomId: optionalUuid,
@@ -383,7 +383,7 @@ export const stageSubjectsSchema = z.object({
     .array(
       z.object({
         subjectId: z.string().uuid(),
-        weeklyPeriods: z.number({ invalid_type_error: 'Enter a number' }).int().min(1, 'At least 1').max(12, 'At most 12'),
+        weeklyPeriods: z.number({ error: 'Enter a number' }).int().min(1, 'At least 1').max(12, 'At most 12'),
         electiveBucket: z.number().int().min(1).max(9).nullable(),
       }),
     )

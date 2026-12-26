@@ -3,6 +3,7 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useMemo, useState, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
+import type { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { activateExamTerms, deleteExamTerm, lockExamTerm, upsertExamTerm } from './actions';
@@ -57,7 +58,7 @@ export function TermSetEditor({ campusId, sessionId, canWrite, terms }: Props) {
     reset,
     watch,
     formState: { errors },
-  } = useForm<UpsertExamTermInput>({
+  } = useForm<z.input<typeof upsertExamTermSchema>, unknown, UpsertExamTermInput>({
     resolver: zodResolver(upsertExamTermSchema),
     defaultValues: {
       campusId,

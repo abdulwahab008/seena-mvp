@@ -5,10 +5,8 @@ import { pkr } from '@/lib/rpc-action';
 import {
   useActionState,
   useEffect,
-  useOptimistic,
   useRef,
   useState,
-  useTransition,
 } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -278,8 +276,6 @@ function CreateHeadModal({
     }
   }, [state, router, onClose, takeFieldErrors]);
 
-  const roots = allHeads.filter((h) => h.level < 5 && !h.is_leaf === false || h.level < 5);
-
   return (
     <div className="app-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/40">
       <div className="bg-background rounded-lg shadow-xl p-6 w-full max-w-md space-y-4">
@@ -361,7 +357,6 @@ function CreateHeadModal({
 
 function EditHeadModal({
   head,
-  allHeads,
   onClose,
 }: {
   head: ExpenseHeadRow;

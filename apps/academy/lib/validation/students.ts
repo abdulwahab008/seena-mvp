@@ -55,7 +55,7 @@ export const WITHDRAWAL_REASON_LABEL: Record<(typeof WITHDRAWAL_REASON_CODES)[nu
 };
 export const withdrawStudentSchema = z.object({
   leavingDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Enter the leaving date'),
-  reason: z.enum(WITHDRAWAL_REASON_CODES, { errorMap: () => ({ message: 'Choose a reason' }) }),
+  reason: z.enum(WITHDRAWAL_REASON_CODES, { error: 'Choose a reason' }),
   note: z.string().trim().max(500).optional(),
 });
 

@@ -15,15 +15,11 @@ export default async function StudentHomeworkPage() {
   // Get student's enrolled section
   const { data: enrolment } = await supabase
     .from('enrolment')
-    .select('id, section_id, class_section:section_id(name, class_level(name_en))')
+    .select('id, section_id')
     .eq('status', 'active')
     .eq('is_current', true)
     .limit(1)
     .maybeSingle();
-
-  const section = enrolment?.class_section
-    ? (Array.isArray(enrolment.class_section) ? enrolment.class_section[0] : enrolment.class_section)
-    : null;
 
   const { data: rows } = enrolment?.section_id
     ? await supabase

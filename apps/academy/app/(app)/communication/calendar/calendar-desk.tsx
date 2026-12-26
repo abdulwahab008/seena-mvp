@@ -87,7 +87,7 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
   const [tokenStatusMessage, setTokenStatusMessage] = useState<string | null>(null);
 
   // Recompute Audit Modal State (AC 4)
-  const [recomputeResult, setRecomputeResult] = useState<any | null>(null);
+  const [recomputeResult, setRecomputeResult] = useState<{ affected_attendance_records: number; recomputed_at: string } | null>(null);
   const [isRecomputing, setIsRecomputing] = useState(false);
 
   // Campus map lookup
@@ -143,8 +143,8 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
         setIsAllDay(true);
         setHijriLabel('');
       }
-    } catch (err: any) {
-      setErrorMessage(err.message || 'An error occurred.');
+    } catch (err) {
+      setErrorMessage((err instanceof Error && err.message) || 'An error occurred.');
     } finally {
       setIsSubmitting(false);
     }
@@ -174,8 +174,8 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
         setSuccessMessage(`Campus override saved for "${selectedEventForOverride.title}".`);
         setSelectedEventForOverride(null);
       }
-    } catch (err: any) {
-      setErrorMessage(err.message || 'An error occurred.');
+    } catch (err) {
+      setErrorMessage((err instanceof Error && err.message) || 'An error occurred.');
     } finally {
       setIsSubmitting(false);
     }
@@ -191,8 +191,8 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
       } else {
         setTokenStatusMessage(res.error || 'Failed to generate token.');
       }
-    } catch (err: any) {
-      setTokenStatusMessage(err.message || 'Generation error.');
+    } catch (err) {
+      setTokenStatusMessage((err instanceof Error && err.message) || 'Generation error.');
     } finally {
       setIsGeneratingToken(false);
     }
@@ -209,8 +209,8 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
       } else {
         setTokenStatusMessage(res.error || 'Revocation failed.');
       }
-    } catch (err: any) {
-      setTokenStatusMessage(err.message || 'Revocation error.');
+    } catch (err) {
+      setTokenStatusMessage((err instanceof Error && err.message) || 'Revocation error.');
     } finally {
       setIsRevokingToken(false);
     }
@@ -220,13 +220,13 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
     setIsRecomputing(true);
     try {
       const res = await recomputeRetroactiveHolidayAction(eventId);
-      if (res.success) {
+      if (res.success && res.result) {
         setRecomputeResult(res.result);
       } else {
         toast.error(res.error || 'The attendance effect could not be worked out again.');
       }
-    } catch (err: any) {
-      toast.error(err.message || 'The attendance effect could not be worked out again.');
+    } catch (err) {
+      toast.error((err instanceof Error && err.message) || 'The attendance effect could not be worked out again.');
     } finally {
       setIsRecomputing(false);
     }
@@ -494,7 +494,7 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
                         id="event-type"
                         name="event_type"
                         value={eventType}
-                        onChange={(e: any) => setEventType(e.target.value)}
+                        onChange={(e) => setEventType(e.target.value as typeof eventType)}
                         className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm capitalize"
                       >
                         <option value="holiday">Holiday</option>
@@ -642,7 +642,7 @@ export function CalendarDesk({ events, campuses }: CalendarDeskProps) {
                         id="override-type"
                         name="override_type"
                         value={overrideType}
-                        onChange={(e: any) => setOverrideType(e.target.value)}
+                        onChange={(e) => setOverrideType(e.target.value as typeof overrideType)}
                         className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
                       >
                         <option value="rescheduled">Reschedule Dates</option>
