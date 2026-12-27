@@ -6,10 +6,9 @@ import { Modal } from '@/components/ui/modal';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
 import { Field, FieldErrorsForm, useFieldErrors } from '@/components/ui/field-errors';
 import { saveSubject, type SubjectInput } from './actions';
-import { BookOpen, Sparkles, Check, FileCheck } from 'lucide-react';
+import { BookOpen, Check, FileCheck } from 'lucide-react';
 
 export type SubjectItem = {
   id: string;

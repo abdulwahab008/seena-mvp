@@ -34,6 +34,7 @@ export default async function PortalCircularsPage() {
     `)
     .order('publish_at', { ascending: false });
 
+  if (error) throw error;
   const activeCirculars = circulars || [];
   const paths = activeCirculars.flatMap((c) => (c.circular_attachment ?? []).map((a) => a.storage_path));
   const { data: signed } = paths.length ? await supabase.storage.from('circulars').createSignedUrls(paths, 3600) : { data: [] };

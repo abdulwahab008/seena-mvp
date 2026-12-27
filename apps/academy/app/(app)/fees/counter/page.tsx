@@ -99,10 +99,16 @@ export default async function CashCounterPage({ searchParams }: { searchParams: 
     }));
   }
 
+  const firstCounter = canManage && counterList.length === 0;
+  const management = canManage && (
+    <ManagePanel campuses={campuses} recent={recent} recentClosed={recentClosed} recentLimit={RECENT_CLOSED} counters={counterList} />
+  );
+
   return (
     <div className="space-y-6">
       <PageHeader title="Cash counter" description="Open the counter, take fee cash, then count the cash and close the counter." />
       {runsShift && <ShiftPanel counters={counters} openSession={openSession} canManage={canManage} />}
+      {firstCounter && management}
       {canCollect ? (
         <>
           <CounterView initialChallanNo={initialChallanNo} />
@@ -112,7 +118,7 @@ export default async function CashCounterPage({ searchParams }: { searchParams: 
         !canManage &&
         !runsShift && <p className="text-sm text-muted-foreground">Only finance and front-desk staff use the cash counter.</p>
       )}
-      {canManage && <ManagePanel campuses={campuses} recent={recent} recentClosed={recentClosed} recentLimit={RECENT_CLOSED} counters={counterList} />}
+      {!firstCounter && management}
     </div>
   );
 }

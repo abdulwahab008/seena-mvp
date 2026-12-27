@@ -2,6 +2,7 @@
 
 import { useState, useTransition, useMemo } from 'react';
 import { useForm, Controller } from 'react-hook-form';
+import type { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { createRoom, batchCreateClassrooms, seedStandardFacilities, classroomsForAllSections } from './actions';
@@ -57,7 +58,7 @@ export function CreateRoomForm({
     control,
     reset,
     formState: { errors },
-  } = useForm<CreateRoomInput>({
+  } = useForm<z.input<typeof createRoomSchema>, unknown, CreateRoomInput>({
     resolver: zodResolver(createRoomSchema),
     defaultValues: { roomType: 'CLASSROOM' },
   });

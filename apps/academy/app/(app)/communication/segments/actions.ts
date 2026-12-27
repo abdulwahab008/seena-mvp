@@ -34,7 +34,7 @@ export type AudienceSnapshotRow = {
   recipient_phone: string;
   dues_pkr: number | null;
   attendance_status: string | null;
-  segment_metadata: Record<string, any>;
+  segment_metadata: Record<string, Json>;
   snapshotted_at: string;
 };
 
@@ -56,7 +56,6 @@ export type SegmentDataResult = {
 
 async function resolveTenantAndCampus() {
   const supabase = await supabaseServer();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const client = supabase;
 
   const { data: userData } = await client.auth.getUser();
@@ -148,7 +147,7 @@ export async function getSegmentsData(): Promise<SegmentDataResult> {
 
   const segmentList: MessageSegmentRow[] = (segments ?? []).map(toSegmentRow);
   const snapshotList: AudienceSnapshotRow[] = (snapshots ?? []).map((row) => {
-    const meta = (row.snapshot_meta ?? {}) as { dues_pkr?: number | null; attendance_status?: string | null; resolved_meta?: Record<string, unknown> };
+    const meta = (row.snapshot_meta ?? {}) as { dues_pkr?: number | null; attendance_status?: string | null; resolved_meta?: Record<string, Json> };
     return {
       id: row.id,
       campaign_id: row.campaign_id,
@@ -231,7 +230,7 @@ export async function resolveSegmentPreview(
       totalDuesPkr,
       durationMs,
     };
-  } catch (err: any) {
+  } catch (err) {
     const durationMs = Date.now() - startTime;
     return {
       success: false,
@@ -239,7 +238,7 @@ export async function resolveSegmentPreview(
       count: 0,
       totalDuesPkr: 0,
       durationMs,
-      error: err.message || 'Failed to resolve dynamic segment',
+      error: (err instanceof Error && err.message) || 'Failed to resolve dynamic segment',
     };
   }
 }
@@ -251,7 +250,7 @@ export async function createSegment(payload: {
   name: string;
   description?: string;
   segmentType: SegmentType;
-  definition: Record<string, any>;
+  definition: Record<string, Json>;
 }): Promise<{ success: boolean; segment?: MessageSegmentRow; error?: string }> {
   const { client, tenantId, campusId } = await resolveTenantAndCampus();
 
@@ -289,7 +288,7 @@ export async function updateSegment(
   payload: {
     name?: string;
     description?: string;
-    definition?: Record<string, any>;
+    definition?: Record<string, Json>;
     isActive?: boolean;
   }
 ): Promise<{ success: boolean; error?: string }> {
@@ -402,11 +401,11 @@ export async function dispatchCampaignAudienceSnapshot(
       success: true,
       snapshottedCount: Number(data) || 0,
     };
-  } catch (err: any) {
+  } catch (err) {
     return {
       success: false,
       snapshottedCount: 0,
-      error: err.message || 'Failed to dispatch campaign and create audience snapshot',
+      error: (err instanceof Error && err.message) || 'Failed to dispatch campaign and create audience snapshot',
     };
   }
 }

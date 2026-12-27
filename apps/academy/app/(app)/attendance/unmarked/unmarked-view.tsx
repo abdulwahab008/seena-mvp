@@ -5,7 +5,6 @@ import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { runUnmarkedAttendanceCheck, type UnmarkedSection } from './actions';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
 import { todayPk } from '@/lib/dates';

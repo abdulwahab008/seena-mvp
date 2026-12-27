@@ -727,7 +727,7 @@ export const bankQuestionSchema = z
     classSubjectId: z.string().uuid('Choose a class and subject'),
     chapter: z.string().trim().min(1, 'Enter the chapter').max(80, 'At most 80 characters'),
     type: z.enum(['mcq', 'short', 'long']),
-    marks: z.number({ invalid_type_error: 'Enter the marks' }).int().min(1, 'At least 1 mark').max(100),
+    marks: z.number({ error: 'Enter the marks' }).int().min(1, 'At least 1 mark').max(100),
     text: z.string().trim().min(1, 'Enter the question').max(2000, 'At most 2000 characters'),
     optionA: z.string().trim().max(500),
     optionB: z.string().trim().max(500),

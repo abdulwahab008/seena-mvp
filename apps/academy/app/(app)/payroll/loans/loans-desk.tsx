@@ -19,8 +19,6 @@ import { Badge } from '@/components/ui/badge';
 import { Modal } from '@/components/ui/modal';
 import {
   Plus,
-  DollarSign,
-  CheckCircle2,
   AlertCircle,
   CreditCard,
   Wallet,
@@ -473,9 +471,9 @@ export function LoansDesk({ initialLoans, staffList, canDecide }: Props) {
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="notes">Reference / Notes</Label>
+            <Label htmlFor="payoff-notes">Reference / Notes</Label>
             <Input
-              id="notes"
+              id="payoff-notes"
               name="notes"
               placeholder="e.g. Direct cash deposit or bank receipt #1234"
               defaultValue="Direct lump sum payment"

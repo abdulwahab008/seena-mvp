@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
 import { Building2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -126,22 +127,28 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       {banner}
       <Sidebar schoolName={schoolName} schoolLogoUrl={schoolLogoUrl} features={features} role={appUser.app_role} navState={navState} userId={user.id} impersonating={!!imp} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <AppHeader
-          email={user.email ?? 'Signed in'}
-          role={appUser.app_role}
-          schoolName={schoolName}
-          schoolLogoUrl={schoolLogoUrl}
-          features={features}
-          impersonating={!!imp}
-          campuses={campusRows.map((c) => ({ id: c.id, name: c.name }))}
-          activeCampusId={activeCampus?.id ?? null}
-          unreadCount={frame.unreadNotifications}
-          navState={navState}
-          userId={user.id}
-          approvalsWaiting={approvalsWaiting}
-        />
+        {/* Hydrate the interactive navigation separately from the page. A delayed
+            navigation bundle must not restart hydration of the main landmark. */}
+        <Suspense fallback={<div aria-hidden className="h-14 shrink-0" />}>
+          <AppHeader
+            email={user.email ?? 'Signed in'}
+            role={appUser.app_role}
+            schoolName={schoolName}
+            schoolLogoUrl={schoolLogoUrl}
+            features={features}
+            impersonating={!!imp}
+            campuses={campusRows.map((c) => ({ id: c.id, name: c.name }))}
+            activeCampusId={activeCampus?.id ?? null}
+            unreadCount={frame.unreadNotifications}
+            navState={navState}
+            userId={user.id}
+            approvalsWaiting={approvalsWaiting}
+          />
+        </Suspense>
         <main id={MAIN_CONTENT_ID} tabIndex={-1} className="mx-auto w-full max-w-[90rem] flex-1 px-4 py-6 focus:outline-none sm:px-6 lg:px-8">
-          <SectionTabs role={appUser.app_role} features={features} actsAs={navState.actsAs} />
+          <Suspense fallback={null}>
+            <SectionTabs role={appUser.app_role} features={features} actsAs={navState.actsAs} />
+          </Suspense>
           {children}
         </main>
       </div>

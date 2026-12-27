@@ -6,7 +6,6 @@ import { RememberChild } from '@/components/portal/remember-child';
 import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { todayPk } from '@/lib/dates';
 import { getLang } from '@/lib/i18n/server';
 import { localeFor, t, tCode } from '@/lib/i18n/messages';
@@ -146,10 +145,8 @@ export default async function PortalAttendancePage({
   const monthPresent = records.filter((r) => r.status === 'present').length;
   const monthAbsent = records.filter((r) => r.status === 'absent').length;
   const monthLate = records.filter((r) => r.status === 'late').length;
-  const monthHalfDay = records.filter((r) => r.status === 'half_day').length;
   const monthExcused = records.filter((r) => r.status === 'excused').length;
 
-  const monthPct = monthTotal > 0 ? Math.round(((monthPresent + monthLate * 0.8 + monthHalfDay * 0.5) / monthTotal) * 100) : 0;
 
   // Calculate overall session statistics
   const sessionTotal = allSessionRecords.length;

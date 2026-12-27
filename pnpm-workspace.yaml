@@ -1,6 +1,9 @@
 packages:
   - "apps/*"
   - "packages/*"
+overrides:
+  # Classora's Next.js release pins an older PostCSS. Match its patched build dependency.
+  'next@15.5.29>postcss': 8.5.34
 allowBuilds:
   '@clerk/shared': true
   esbuild: true

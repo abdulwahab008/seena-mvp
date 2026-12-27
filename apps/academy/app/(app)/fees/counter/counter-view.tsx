@@ -135,7 +135,10 @@ export function CounterView({ initialChallanNo = '' }: { initialChallanNo?: stri
     if (initialChallanNo) {
       setChallanNo(initialChallanNo);
       onLookup(initialChallanNo);
-    } else challanRef.current?.focus();
+    } else if (!window.matchMedia('(pointer: coarse)').matches) {
+      // A keyboard cashier can scan immediately. Don't skip setup or open a phone keyboard.
+      challanRef.current?.focus({ preventScroll: true });
+    }
     // On arrival, and when the link names a different challan.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialChallanNo]);

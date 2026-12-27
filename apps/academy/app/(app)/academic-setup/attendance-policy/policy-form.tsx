@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useForm, Controller } from 'react-hook-form';
+import type { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import Link from '@/components/app-link';
 import { toast } from 'sonner';
@@ -57,7 +58,7 @@ export function PolicyForm({ campusId, sessionId, current }: { campusId: string;
     handleSubmit,
     control,
     formState: { errors },
-  } = useForm<SetAttendancePolicyInput>({
+  } = useForm<z.input<typeof setAttendancePolicySchema>, unknown, SetAttendancePolicyInput>({
     resolver: zodResolver(setAttendancePolicySchema),
     defaultValues: {
       campusId,

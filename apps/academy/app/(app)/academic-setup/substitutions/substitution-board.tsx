@@ -57,7 +57,7 @@ function CandidateRow({ candidate, onPick, disabled }: { candidate: Candidate; o
   );
 }
 
-function PeriodCard({ campusId, period, subDate, reason, onAssigned }: { campusId: string; period: PeriodRow; subDate: string; reason: 'leave' | 'suspension' | 'other'; onAssigned: () => void }) {
+function PeriodCard({ period, subDate, reason, onAssigned }: { period: PeriodRow; subDate: string; reason: 'leave' | 'suspension' | 'other'; onAssigned: () => void }) {
   const [pending, startTransition] = useTransition();
   const [expanded, setExpanded] = useState(false);
   const [candidates, setCandidates] = useState<Candidate[]>([]);
@@ -311,7 +311,7 @@ export function SubstitutionBoard({ campusId }: { campusId: string }) {
           ) : (
             <div className="space-y-2">
               {periods.map((p) => (
-                <PeriodCard key={p.slotId} campusId={campusId} period={p} subDate={subDate} reason={defaultReason(selectedTeacher.status)} onAssigned={refreshPeriods} />
+                <PeriodCard key={p.slotId} period={p} subDate={subDate} reason={defaultReason(selectedTeacher.status)} onAssigned={refreshPeriods} />
               ))}
             </div>
           )}

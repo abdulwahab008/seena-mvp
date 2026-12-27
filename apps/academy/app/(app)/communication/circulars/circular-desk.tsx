@@ -7,6 +7,7 @@ import {
   publishCircularAction,
   unpublishCircularAction,
   fetchCircularStatsAction,
+  type fetchCircularsDashboardData,
   exportUnreadSegmentAction,
   uploadCircularFile,
   CircularAttachmentInput,
@@ -26,39 +27,7 @@ interface MessageSegment {
   segment_type: string;
 }
 
-interface CircularItem {
-  id: string;
-  title: string;
-  body_en: string | null;
-  body_ur: string | null;
-  publish_at: string;
-  expires_at: string | null;
-  status: 'draft' | 'published' | 'unpublished' | 'archived';
-  created_at: string;
-  stats?: {
-    total_targeted_guardians: number;
-    read_guardians_count: number;
-    unread_guardians_count: number;
-    read_percentage: number;
-    formatted_stats: string;
-  } | null;
-  circular_attachment: {
-    id: string;
-    file_name: string;
-    mime_type: string;
-    size_bytes: number;
-    storage_path: string;
-  }[];
-  circular_audience: {
-    id: string;
-    segment_id: string;
-    message_segment: {
-      id: string;
-      name: string;
-      segment_type: string;
-    };
-  }[];
-}
+type CircularItem = Awaited<ReturnType<typeof fetchCircularsDashboardData>>['circulars'][number];
 
 interface CircularDeskProps {
   circulars: CircularItem[];
@@ -93,7 +62,7 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
 
   // Stats Modal State (FR-M13)
   const [selectedStatsCircular, setSelectedStatsCircular] = useState<CircularItem | null>(null);
-  const [statsData, setStatsData] = useState<{ stats: any; unreadGuardians: any[] } | null>(null);
+  const [statsData, setStatsData] = useState<Awaited<ReturnType<typeof fetchCircularStatsAction>> | null>(null);
   const [isLoadingStats, setIsLoadingStats] = useState(false);
   const [exportSegmentName, setExportSegmentName] = useState('');
   const [isExporting, setIsExporting] = useState(false);
@@ -108,8 +77,8 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
     try {
       const data = await fetchCircularStatsAction(circ.id);
       setStatsData(data);
-    } catch (e: any) {
-      setExportFeedback({ type: 'error', message: e.message || 'Failed to load read stats.' });
+    } catch (e) {
+      setExportFeedback({ type: 'error', message: (e instanceof Error && e.message) || 'Failed to load read stats.' });
     } finally {
       setIsLoadingStats(false);
     }
@@ -129,8 +98,8 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
       } else {
         setExportFeedback({ type: 'error', message: res.error || 'Failed to export segment.' });
       }
-    } catch (e: any) {
-      setExportFeedback({ type: 'error', message: e.message || 'Export error.' });
+    } catch (e) {
+      setExportFeedback({ type: 'error', message: (e instanceof Error && e.message) || 'Export error.' });
     } finally {
       setIsExporting(false);
     }
@@ -255,8 +224,8 @@ export function CircularDesk({ circulars, segments, campuses }: CircularDeskProp
         setSelectedSegmentIds([]);
         setAttachments([]);
       }
-    } catch (err: any) {
-      setErrorMessage(err.message || 'An unexpected error occurred.');
+    } catch (err) {
+      setErrorMessage((err instanceof Error && err.message) || 'An unexpected error occurred.');
     } finally {
       setIsSubmitting(false);
     }

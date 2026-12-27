@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { assertProvenance, DevPaperGenerator, getPaperGenerator, NO_PAPER_GENERATOR, paperGeneratorAvailable, paperPayloadSchema, UnconfiguredPaperGenerator, type PaperPayload } from './generator';
+import {
+  assertProvenance,
+  DevPaperGenerator,
+  getPaperGenerator,
+  SyllabusPaperGenerator,
+  NO_PAPER_GENERATOR,
+  paperGeneratorAvailable,
+  paperPayloadSchema,
+  UnconfiguredPaperGenerator,
+  type PaperPayload,
+} from './generator';
 import { processPaperRequests } from './process-requests';
 
 const U1 = '11111111-1111-4111-8111-111111111111';
@@ -12,7 +22,13 @@ const payload: PaperPayload = paperPayloadSchema.parse({
   title: 'Term 1',
   metadata_filter: { syllabus_unit_id: [U1, U2] },
   units: [
-    { id: U1, sequence: 1, title: 'Motion', source_chapters: [{ book: 'Physics 9', chapter: 'Ch 2' }], topics: [{ id: T1, title: 'Speed' }] },
+    {
+      id: U1,
+      sequence: 1,
+      title: 'Motion',
+      source_chapters: [{ book: 'Physics 9', chapter: 'Ch 2' }],
+      topics: [{ id: T1, title: 'Speed' }],
+    },
     { id: U2, sequence: 2, title: 'Force', source_chapters: [], topics: [] },
   ],
 });
@@ -28,7 +44,9 @@ describe('DevPaperGenerator (FR-H09)', () => {
   });
 
   it('assertProvenance refuses a question from a unit outside the scope', () => {
-    expect(() => assertProvenance(payload, [{ question_text: 'What is a wave?', marks: 1, syllabus_unit_id: U5 }])).toThrow(/outside the requested scope/);
+    expect(() => assertProvenance(payload, [{ question_text: 'What is a wave?', marks: 1, syllabus_unit_id: U5 }])).toThrow(
+      /outside the requested scope/,
+    );
   });
 
   it('assertProvenance refuses an empty paper', () => {
@@ -51,7 +69,11 @@ describe('which generator answers (a real school never gets placeholder question
   });
 
   it('has nothing to offer a production server, and says so instead of inventing questions', async () => {
-    for (const production of [env({ NODE_ENV: 'production' }), env({ NODE_ENV: 'production', ACADEMY_TEST_TOOLS: '0' }), env({ NODE_ENV: 'production', ACADEMY_TEST_TOOLS: 'true' })]) {
+    for (const production of [
+      env({ NODE_ENV: 'production' }),
+      env({ NODE_ENV: 'production', ACADEMY_TEST_TOOLS: '0' }),
+      env({ NODE_ENV: 'production', ACADEMY_TEST_TOOLS: 'true' }),
+    ]) {
       expect(paperGeneratorAvailable(production)).toBe(false);
       const generator = getPaperGenerator(production);
       expect(generator).toBeInstanceOf(UnconfiguredPaperGenerator);
@@ -76,6 +98,50 @@ describe('which generator answers (a real school never gets placeholder question
     const result = await processPaperRequests(db as never, new UnconfiguredPaperGenerator());
     expect(result).toEqual({ generated: 0, failed: 1 });
     expect(calls.some((c) => c.fn === 'record_generated_paper')).toBe(false);
-    expect(calls.find((c) => c.fn === 'fail_exam_paper_request')?.args).toEqual({ p_request_id: payload.request_id, p_error: NO_PAPER_GENERATOR });
+    expect(calls.find((c) => c.fn === 'fail_exam_paper_request')?.args).toEqual({
+      p_request_id: payload.request_id,
+      p_error: NO_PAPER_GENERATOR,
+    });
+  });
+});
+
+describe('chapter-based drafts with a configured provider', () => {
+  const reply = (questions: unknown) => async (_input: unknown, init?: RequestInit) => {
+    const body = String(init?.body);
+    expect(body).toContain('Speed');
+    expect(body).not.toContain(payload.request_id);
+    expect(body).not.toContain(U5);
+    return Response.json({ choices: [{ message: { content: JSON.stringify({ questions }) } }] });
+  };
+
+  it('requires explicit production configuration and keeps tests offline', () => {
+    const production = { NODE_ENV: 'production', OPENROUTER_API_KEY: 'fake' } as NodeJS.ProcessEnv;
+    expect(paperGeneratorAvailable(production)).toBe(false);
+    const configured = { ...production, SYLLABUS_AI_MODEL: 'example' };
+    expect(getPaperGenerator(configured)).toBeInstanceOf(SyllabusPaperGenerator);
+    expect(getPaperGenerator({ ...configured, ACADEMY_TEST_TOOLS: '1' })).toBeInstanceOf(DevPaperGenerator);
+  });
+
+  it('maps unordered text to the requested units, with no IDs sent to the writer', async () => {
+    const writer = new SyllabusPaperGenerator(
+      'test',
+      'example',
+      'https://example.invalid',
+      reply([
+        { slot: 2, text: 'Describe the effect of a force.' },
+        { slot: 1, text: 'How could you measure speed?' },
+      ]),
+    );
+    const questions = await writer.generate(payload);
+    expect(questions[0]).toMatchObject({ syllabus_unit_id: U1, syllabus_topic_id: T1, marks: 5, source_chapter: 'Physics 9 / Ch 2' });
+    expect(questions[1]).toMatchObject({ syllabus_unit_id: U2, question_text: 'Describe the effect of a force.' });
+  });
+
+  it('refuses missing, repeated, or foreign slots and malformed output', async () => {
+    const first = { slot: 1, text: 'Explain how to measure speed.' };
+    for (const data of [[first], [first, first], [first, { slot: 3, text: 'How does a force act?' }], null]) {
+      const writer = new SyllabusPaperGenerator('test', 'example', 'https://example.invalid', reply(data));
+      await expect(writer.generate(payload)).rejects.toThrow(/question writer/);
+    }
   });
 });

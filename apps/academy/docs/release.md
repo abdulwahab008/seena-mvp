@@ -207,6 +207,23 @@ would do: it loses nothing.
 **Practise it once on staging.** A backup nobody has restored is a hope. Restore a dump into the
 staging project, sign in, and write down how long it took.
 
+For a rehearsal, use synthetic records and a separate destination. Check the restore log for
+errors and compare the students, challans, roles and access policies against the source.
+Test sign-in through the restored Auth service for an owner, principal and accountant.
+Download a sample file from the separate storage backup as well.
+
+- A database restored under a different name can inherit UTC from its template. From a fresh
+  connection, run `show timezone` and verify `Asia/Karachi` as required by migration
+  `20260806001300_school_time_zone.sql`. If it differs, set the time zone on the **restored**
+  database and reconnect. Check the posting date of a fee receipt around midnight in Pakistan.
+- In a bare Postgres database the Supabase extension setup may not recreate the
+  `graphql_public.graphql` wrapper before its grants run. Use a matching Supabase environment.
+  For a local custom archive, include the source wrapper definition from
+  `pg_get_functiondef('graphql_public.graphql(text,text,jsonb,jsonb)'::regprocedure)`
+  before restoring the wrapper's grants if it is absent. Keep the grants and verify them.
+- Reconfigure the restored worker endpoint with staging-only settings before enabling jobs.
+  Confirm a successful worker response and an actual exported file after recovery.
+
 ## Going back
 
 ### The app

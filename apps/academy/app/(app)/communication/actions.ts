@@ -4,6 +4,8 @@ import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import type { Database } from '@/lib/database.types';
 import { runMessageWorker, type MessageWorkerSummary } from '@/lib/comm/worker';
+import { checkRecipient } from '@/lib/comm/outbox-channels';
+import { outboxSettings } from '@/lib/comm/outbox-settings';
 import { OUTBOX_ROLES } from '@/lib/comm/outbox-roles';
 import { DEFAULT_SENDER_MASK } from '@/lib/brand';
 
@@ -141,14 +143,22 @@ export async function createOutboundMessage(input: {
       return { success: false, error: 'Could not determine tenant for selected campus' };
     }
 
+    const problem = checkRecipient(input.channel, input.recipientPhone, input.recipientEmail);
+    if (problem) return { success: false, error: problem };
+    if (!input.body.trim()) return { success: false, error: 'Enter your message.' };
+    const available = await outboxSettings(tenantId);
+    if (!(input.channel === 'email' ? available.email : available.sms)) {
+      return { success: false, error: 'Connect this channel before queuing a message.' };
+    }
+
     const { data, error } = await supabase
       .from('message')
       .insert({
         tenant_id: tenantId,
         campus_id: input.campusId,
         channel: input.channel,
-        recipient_phone: input.recipientPhone || null,
-        recipient_email: input.recipientEmail || null,
+        recipient_phone: input.channel === 'sms' ? input.recipientPhone?.trim() : null,
+        recipient_email: input.channel === 'email' ? input.recipientEmail?.trim() : null,
         recipient_type: input.recipientType || 'guardian',
         sender_id: input.senderId || DEFAULT_SENDER_MASK,
         subject: input.subject || null,

@@ -1,6 +1,6 @@
 -- pgTAP tests for FR-N04: fee dues view with pay action.
 begin;
-select plan(24);
+select plan(29);
 
 select public.provision_tenant('test-portal-dues-co', 'Portal Dues Co', 'owner@portalduesco.test');
 select id as tenant_id from public.tenant where slug = 'test-portal-dues-co' \gset
@@ -90,6 +90,8 @@ select public.upsert_payment_gateway_config('jazzcash', 'MC-DUES-1', 'PAY_SECRET
 select public.record_payment(:'e1'::uuid, 200000::bigint, 'cash'::public.fee_payment_mode, 'n04-partial');
 select set_config('request.jwt.claims', json_build_object('sub', :'uid1', 'tenant_id', :'tenant_id', 'app_role', 'parent')::text, true);
 select is((select balance_paisa from public.v_portal_dues), 300000::bigint, 'AC: 2,000 paid against 5,000 leaves a balance of 3,000');
+select is((public.portal_challan_payload(:'ch1'::uuid) #>> '{payment,paid_paisa}')::bigint, 200000::bigint, 'the printable copy shows the partial payment');
+select is((public.portal_challan_payload(:'ch1'::uuid) #>> '{payment,due_paisa}')::bigint, 310000::bigint, 'the printable copy includes the remaining charges and late fee');
 select is((select status::text from public.v_portal_dues), 'part_paid', 'and the status is part_paid');
 select is((select gateways from public.v_portal_dues), array['jazzcash'], 'a configured gateway is listed so the Pay button appears');
 -- Audit FIN-08: the late fee the parent is shown is now charged, so the Pay action asks for the
@@ -112,6 +114,9 @@ select set_config('request.jwt.claims', json_build_object('tenant_id', :'tenant_
 -- The late fee is owed too, so "fully paid" is the balance plus the fee.
 select public.record_payment(:'e1'::uuid, 310000::bigint, 'cash'::public.fee_payment_mode, 'n04-rest');
 select set_config('request.jwt.claims', json_build_object('sub', :'uid1', 'tenant_id', :'tenant_id', 'app_role', 'parent')::text, true);
+select is(public.portal_challan_payload(:'ch1'::uuid) #>> '{payment,status}', 'paid', 'a settled reprint is labelled paid');
+select is((public.portal_challan_payload(:'ch1'::uuid) #>> '{payment,due_paisa}')::bigint, 0::bigint, 'a settled reprint asks for nothing');
+select is((public.portal_challan_payload(:'ch1'::uuid) #>> '{payment,paid_paisa}')::bigint, 510000::bigint, 'the printed amount paid includes the late fee');
 select is((select balance_paisa + late_fee_paisa from public.v_portal_dues), 0::bigint, 'a fully paid challan owes nothing, late fee included');
 select is((select under_reconciliation from public.v_portal_dues), false, 'and is never "under reconciliation"');
 select set_config('request.jwt.claims', json_build_object('tenant_id', :'other_tenant_id', 'app_role', 'owner')::text, true);

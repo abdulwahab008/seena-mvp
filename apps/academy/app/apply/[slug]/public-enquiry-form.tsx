@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useForm, Controller } from 'react-hook-form';
+import type { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { publicEnquirySchema, type PublicEnquiryInput } from '@/lib/validation/admissions';
 import { Button } from '@/components/ui/button';
@@ -57,7 +58,7 @@ export function PublicEnquiryForm({ slug, classLevels }: { slug: string; classLe
     handleSubmit,
     control,
     formState: { errors },
-  } = useForm<PublicEnquiryInput>({
+  } = useForm<z.input<typeof publicEnquirySchema>, unknown, PublicEnquiryInput>({
     resolver: zodResolver(publicEnquirySchema),
     defaultValues: { classCode: classLevels[0]?.code ?? '', whatsappOptIn: false },
   });

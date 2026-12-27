@@ -2,7 +2,7 @@
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import React, { useState } from 'react';
-import { topUpWalletAction, checkCampaignCreditGuardAction } from './actions';
+import { topUpWalletAction } from './actions';
 import { formatDateTimePk, formatTimePk } from '@/lib/dates';
 import { formatPkr } from '@/lib/format-money';
 import { parseRupees } from '@/lib/money';
@@ -59,7 +59,6 @@ interface WalletDeskProps {
 
 export function WalletDesk({
   balancePaisa: initialBalance,
-  currency,
   rateCards,
   transactions,
   ledger,
@@ -115,8 +114,8 @@ export function WalletDesk({
       } else {
         setNotice({ text: res.error || 'Failed to top up wallet', type: 'error' });
       }
-    } catch (err: any) {
-      setNotice({ text: err.message || 'Error processing top-up', type: 'error' });
+    } catch (err) {
+      setNotice({ text: (err instanceof Error && err.message) || 'Error processing top-up', type: 'error' });
     } finally {
       setIsSubmitting(false);
     }

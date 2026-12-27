@@ -28,10 +28,7 @@ const config = [
     // in this configuration today.
     linterOptions: { reportUnusedDisableDirectives: 'off' },
     rules: {
-      // Counted as warnings, not errors. There were 153 `as any` casts when lint was introduced,
-      // nearly all on database calls (`supabase.rpc as any`), which hide a wrong function name or
-      // argument from the type check. `pnpm lint` fails when the number of warnings goes UP
-      // (--max-warnings in package.json); bring that number down as casts are removed.
+      // CI enforces zero warnings, including untyped database calls.
       '@typescript-eslint/no-explicit-any': 'warn',
       // `_prev`, `_formData`: an argument a signature requires and the function does not read.
       '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' }],

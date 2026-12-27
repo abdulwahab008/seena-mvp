@@ -2,6 +2,7 @@
 
 import { useTransition } from 'react';
 import { useForm, Controller } from 'react-hook-form';
+import type { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { addStructureLine } from './actions';
@@ -53,7 +54,7 @@ export function StructureLineForm({ structureId, classLevels, feeHeads }: { stru
     reset,
     setValue,
     formState: { errors },
-  } = useForm<AddStructureLineInput>({ resolver: zodResolver(addStructureLineSchema), defaultValues: empty });
+  } = useForm<z.input<typeof addStructureLineSchema>, unknown, AddStructureLineInput>({ resolver: zodResolver(addStructureLineSchema), defaultValues: empty });
 
   const first = classLevels[0];
   const last = classLevels.at(-1);

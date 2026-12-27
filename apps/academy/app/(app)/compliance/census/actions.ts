@@ -18,13 +18,13 @@ function mapError(message: string): string {
   return unexpected(message, 'compliance/census', 'Could not generate the return. Please try again.');
 }
 
-const cellsSchema = z.array(z.object({ metric: z.enum(['enrolment', 'enrolment_by_age']), dimension_key: z.record(z.string()), value: z.number() }));
+const cellsSchema = z.array(z.object({ metric: z.enum(['enrolment', 'enrolment_by_age']), dimension_key: z.record(z.string(), z.string()), value: z.number() }));
 const specSchema = z.object({
   framework: z.string(),
   display_name: z.string(),
   output_format: z.enum(['csv', 'xlsx']),
   cell_spec: z.object({
-    gender_labels: z.record(z.string()),
+    gender_labels: z.record(z.string(), z.string()),
     sheets: z.object({ class_gender: z.string(), age: z.string() }),
     template_map: z.array(z.object({ sheet: z.string(), ref: z.string(), metric: z.enum(['enrolment', 'enrolment_by_age', 'total']), class_code: z.string().optional(), gender: z.string().optional(), age: z.string().optional() })).nullable(),
   }),

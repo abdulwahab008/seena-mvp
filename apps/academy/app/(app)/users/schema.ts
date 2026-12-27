@@ -4,7 +4,7 @@ import { STAFF_ROLES } from '@/lib/staff-roles';
 
 const base = {
   fullName: z.string().trim().min(1, 'Enter a name').max(200),
-  role: z.enum(STAFF_ROLES, { errorMap: () => ({ message: 'Choose a role' }) }),
+  role: z.enum(STAFF_ROLES, { error: 'Choose a role' }),
   campusIds: z.array(z.string().uuid()).min(1, 'Choose at least one campus'),
   password: passwordSchema,
 };

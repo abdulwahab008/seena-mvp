@@ -1,5 +1,8 @@
 'use server';
 
+import type { Database } from '@/lib/database.types';
+import { supportsOutbox, channelUnavailable } from '@/lib/comm/outbox-channels';
+
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { allRows } from '@/lib/supabase/all-rows';
@@ -98,6 +101,9 @@ export async function saveChannelChain(input: {
   description?: string;
   is_active?: boolean;
 }): Promise<{ success: boolean; error?: string }> {
+  if (input.ordered_channels.some((channel) => !supportsOutbox(channel))) {
+    return { success: false, error: channelUnavailable };
+  }
   const supabase = await supabaseServer();
   const client = supabase;
 
@@ -238,7 +244,7 @@ export async function removeOptOut(id: string): Promise<{ success: boolean; erro
 export async function triggerTimeoutScan(): Promise<{
   success: boolean;
   escalated_count: number;
-  results: any[];
+  results: Database['public']['Functions']['escalate_timed_out_attempts']['Returns'];
   error?: string;
 }> {
   const supabase = await supabaseServer();
@@ -349,7 +355,7 @@ export async function getRecentEscalations(): Promise<FallbackMessageReportRow[]
     status: string;
     final_status: string | null;
     created_at: string;
-    message_attempt?: any[];
+    message_attempt?: FallbackMessageReportRow['attempts'];
     message_cost_ledger?: MessageCostLedgerRow[];
   };
 
@@ -365,7 +371,7 @@ export async function getRecentEscalations(): Promise<FallbackMessageReportRow[]
     status: r.status,
     final_status: r.final_status,
     created_at: r.created_at,
-    attempts: (r.message_attempt || []).sort((a: any, b: any) => a.attempt_number - b.attempt_number),
+    attempts: (r.message_attempt || []).sort((a, b) => a.attempt_number - b.attempt_number),
     costs: r.message_cost_ledger || [],
   }));
 }

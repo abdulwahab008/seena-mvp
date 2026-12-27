@@ -1,3 +1,4 @@
+import NextImage from 'next/image';
 import type { Metadata } from 'next';
 import Link from '@/components/app-link';
 import { requireSession } from '@/lib/auth/require-session';
@@ -83,7 +84,7 @@ export default async function StudentPortalLayout({
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-4 sm:px-6">
           <div className="flex items-center gap-3">
             {brand?.logoUrl ? (
-              <img src={brand.logoUrl} alt="" className="h-10 w-10 object-contain" data-testid="school-logo" />
+              <NextImage unoptimized width={40} height={40} src={brand.logoUrl} alt="" className="h-10 w-10 object-contain" data-testid="school-logo" />
             ) : (
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <GraduationCap className="h-6 w-6" />

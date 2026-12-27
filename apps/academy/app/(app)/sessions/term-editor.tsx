@@ -2,6 +2,7 @@
 
 import { useTransition } from 'react';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
+import type { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { termsSchema, type TermsInput } from '@/lib/validation/academic-setup';
@@ -32,7 +33,7 @@ export function TermEditor({
     control,
     handleSubmit,
     formState: { errors },
-  } = useForm<TermsInput>({ resolver: zodResolver(termsSchema), defaultValues: { terms: defaultTerms } });
+  } = useForm<z.input<typeof termsSchema>, unknown, TermsInput>({ resolver: zodResolver(termsSchema), defaultValues: { terms: defaultTerms } });
   const { fields, append, remove } = useFieldArray({ control, name: 'terms' });
 
   const onSubmit = handleSubmit((values) => {

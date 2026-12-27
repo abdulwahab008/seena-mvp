@@ -92,7 +92,17 @@ async function launchBrowser(): Promise<Browser> {
     const serverless = (await import('@sparticuz/chromium')).default;
     return chromium.launch({ executablePath: await serverless.executablePath(), args: serverless.args, headless: true });
   }
-  return chromium.launch({ executablePath: process.env.ACADEMY_CHROMIUM_PATH || undefined });
+  if (process.env.ACADEMY_CHROMIUM_PATH) {
+    return chromium.launch({ executablePath: process.env.ACADEMY_CHROMIUM_PATH });
+  }
+  try {
+    return await chromium.launch();
+  } catch (error) {
+    // A local Playwright installation can include the full browser without
+    // the separate headless shell. Only retry that missing-binary case.
+    if (!(error instanceof Error) || !error.message.includes("Executable doesn't exist")) throw error;
+    return chromium.launch({ channel: 'chromium', headless: true });
+  }
 }
 
 /**
@@ -265,7 +275,11 @@ async function printOnce(doc: PrintDocument, timeoutMs: number): Promise<Buffer>
         void discard(opened);
         throw new RenderTimeoutError(timeoutMs);
       }
-      await opened.setContent(doc.html, { waitUntil: 'load', timeout: timeoutMs });
+      // A refresh can start a navigation while Chrome is preparing print, even with
+      // scripting off. Keep offline mode and request interception on for every page.
+      const printable = doc.html.replace(/<meta\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi,
+        (tag) => /\bhttp-equiv\s*=\s*["']?refresh\b/i.test(tag) ? '' : tag);
+      await opened.setContent(printable, { waitUntil: 'load', timeout: timeoutMs });
       // preferCSSPageSize makes the document's own `@page { size: ... }` rule
       // authoritative, so paper size lives in one place (the stylesheet) and
       // a screen preview of the same HTML paginates identically.

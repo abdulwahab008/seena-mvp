@@ -26,7 +26,6 @@ import {
   Lock,
   Send,
   Calendar,
-  DollarSign,
   Users,
   ChevronRight,
   ShieldAlert,

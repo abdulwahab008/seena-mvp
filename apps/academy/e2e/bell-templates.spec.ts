@@ -177,3 +177,31 @@ test('a new owner sets standard school timings in one click', async ({ page }) =
   await page.getByTestId('use-standard-timings').click();
   await expect(page.getByTestId('bell-template-row-7_30_TO_1_30')).toContainText('12:50 – 13:30');
 });
+
+test.describe('School timings on a phone', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  test('add and remove a custom row without sideways scrolling', async ({ page }) => {
+    const { email, password } = await seedOwner();
+
+    await page.goto('/login');
+    await pageReady(page);
+    await page.getByLabel('Email').fill(email);
+    await page.getByLabel('Password').fill(password);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+
+    await page.goto('/academic-setup/bell-templates');
+    await pageReady(page);
+
+    await page.getByText('Or set your own timings').tap();
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.getByTestId('add-segment-button').tap();
+      await expect(page.getByTestId('segment-end-1')).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      await page.getByRole('button', { name: 'Remove row 2' }).tap();
+      await expect(page.getByTestId('segment-end-1')).toHaveCount(0);
+    }
+  });
+});

@@ -19,7 +19,9 @@ export default async function PortalCalendarPage() {
     .eq('is_cancelled', false)
     .order('starts_at', { ascending: true });
 
-  const activeEvents = events || [];
+  const activeEvents = (events ?? []).flatMap((event) =>
+    event.starts_at ? [{ ...event, starts_at: event.starts_at, ends_at: event.ends_at ?? event.starts_at }] : [],
+  );
 
   return (
     <div className="space-y-6">
@@ -38,7 +40,7 @@ export default async function PortalCalendarPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {activeEvents.map((ev: any, idx: number) => {
+          {activeEvents.map((ev, idx) => {
             const isHoliday = ev.event_type === 'holiday';
             const isExam = ev.event_type === 'exam';
             const isPtm = ev.event_type === 'ptm';

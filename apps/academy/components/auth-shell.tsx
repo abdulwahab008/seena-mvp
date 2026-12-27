@@ -1,3 +1,4 @@
+import NextImage from 'next/image';
 import Link from 'next/link';
 import { BrandMark, BRAND_NAME } from '@/components/brand';
 import { cn } from '@/lib/utils';
@@ -31,7 +32,7 @@ export function AuthShell({
   const card = (
     <div className={cn('w-full space-y-4', wide ? 'max-w-xl' : 'max-w-sm')}>
       <Link href="/" className={cn('flex items-center justify-center gap-2 text-foreground', aside && 'lg:hidden')}>
-        {school?.logoUrl ? <img src={school.logoUrl} alt="" className="h-12 w-12 object-contain" data-testid="school-logo" /> : <BrandMark className="h-8 w-8" />}
+        {school?.logoUrl ? <NextImage unoptimized width={48} height={48} src={school.logoUrl} alt="" className="h-12 w-12 object-contain" data-testid="school-logo" /> : <BrandMark className="h-8 w-8" />}
         <span className="text-lg font-semibold tracking-tight">{school?.name ?? BRAND_NAME}</span>
       </Link>
       <Card>
@@ -53,7 +54,7 @@ export function AuthShell({
       <aside className="hidden flex-col justify-between bg-primary p-10 text-primary-foreground lg:flex">
         <Link href="/" className="flex items-center gap-2">
           {school?.logoUrl ? (
-            <img src={school.logoUrl} alt="" className="h-12 w-12 rounded-md bg-card object-contain p-1" data-testid="school-logo" />
+            <NextImage unoptimized width={48} height={48} src={school.logoUrl} alt="" className="h-12 w-12 rounded-md bg-card object-contain p-1" data-testid="school-logo" />
           ) : (
             <BrandMark className="h-9 w-9" plain />
           )}

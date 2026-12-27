@@ -5,19 +5,14 @@ import { toast } from 'sonner';
 import Link from '@/components/app-link';
 import {
   CalendarDays,
-  Users,
   MapPin,
-  CheckCircle2,
   Lock,
   Unlock,
   Printer,
   FileText,
   Search,
   Award,
-  BookOpen,
   Sparkles,
-  ClipboardList,
-  AlertCircle,
   ArrowUpRight,
   PlusCircle,
 } from 'lucide-react';
@@ -71,17 +66,12 @@ export type EligibleApplication = {
 function AllocateSeatForm({
   sittingId,
   applications,
-  capacity,
-  activeCount,
 }: {
   sittingId: string;
   applications: EligibleApplication[];
-  capacity: number;
-  activeCount: number;
 }) {
   const [pending, startTransition] = useTransition();
   const [applicationId, setApplicationId] = useState('');
-  const remaining = capacity - activeCount;
 
   const onAllocate = () => {
     if (!applicationId) {
@@ -576,7 +566,6 @@ export function SittingList({
   sittings,
   applications,
   campusName = 'Main Campus',
-  sessionName = 'Academic Session',
 }: {
   sittings: SittingRow[];
   applications: EligibleApplication[];
@@ -770,8 +759,6 @@ export function SittingList({
                         <AllocateSeatForm
                           sittingId={s.id}
                           applications={applications.filter((a) => a.classAppliedId === s.classLevelId)}
-                          capacity={s.capacity}
-                          activeCount={s.activeCount}
                         />
                       </div>
                     )}

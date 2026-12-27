@@ -4,8 +4,9 @@ import { z } from 'zod';
 import { supabaseServer } from '@/lib/supabase/server';
 import { getLang } from '@/lib/i18n/server';
 import { t, type Lang } from '@/lib/i18n/messages';
+import { startedQuiz, type StartedQuiz } from '@/lib/quizzes/attempt';
 
-export type StartedQuiz = { title: string; ends_at: string; questions: { id: string; prompt: string; options: string[]; marks: number }[] };
+export type { StartedQuiz };
 
 // In the student's own language, like the pages.
 function message(lang: Lang, m: string) {
@@ -21,7 +22,9 @@ export async function startQuiz(quizId: string): Promise<{ error: string | null;
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc('start_quiz_attempt', { p_quiz_id: quizId });
   if (error) return { error: message(lang, error.message) };
-  return { error: null, quiz: data as unknown as StartedQuiz };
+  const parsed = startedQuiz.safeParse(data);
+  if (!parsed.success) return { error: t(lang, 'student.quiz.incomplete') };
+  return { error: null, quiz: parsed.data };
 }
 
 export async function submitQuiz(quizId: string, answers: number[]): Promise<{ error: string | null; score?: number; maxScore?: number }> {

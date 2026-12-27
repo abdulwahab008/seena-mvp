@@ -1,5 +1,6 @@
 'use client';
 
+import type { Json } from '@/lib/database.types';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import React, { useState } from 'react';
 import { runStaleSweeperAction, submitSimulatedReceiptAction } from './actions';
@@ -23,7 +24,7 @@ interface ReceiptItem {
   provider: string;
   provider_ref: string;
   status: string;
-  raw: any;
+  raw: Json;
   received_at: string;
   message_attempt_id: string | null;
 }
@@ -32,7 +33,7 @@ interface DeadLetterItem {
   id: string;
   provider: string;
   provider_ref: string;
-  payload: any;
+  payload: Json;
   reason: string;
   received_at: string;
   expires_at: string;
@@ -54,7 +55,6 @@ export function ReceiptsDesk({
   deadLetters: initialDeadLetters,
   receiptTotal = initialReceipts.length,
   deadLetterTotal = initialDeadLetters.length,
-  role,
   testTools = false,
 }: ReceiptsDeskProps & { testTools?: boolean }) {
   const [activeTab, setActiveTab] = useState<'stats' | 'receipts' | 'dead_letters'>('stats');
@@ -70,7 +70,6 @@ export function ReceiptsDesk({
   // Compute overall aggregates
   const totalAttempts = stats.reduce((acc, s) => acc + (s.total_attempts || 0), 0);
   const totalDelivered = stats.reduce((acc, s) => acc + (s.delivered_count || 0), 0);
-  const totalFailed = stats.reduce((acc, s) => acc + (s.failed_count || 0), 0);
   const totalExpired = stats.reduce((acc, s) => acc + (s.expired_count || 0), 0);
   const overallRate = totalAttempts > 0 ? ((totalDelivered / totalAttempts) * 100).toFixed(1) : '0.0';
 
@@ -87,8 +86,8 @@ export function ReceiptsDesk({
       } else {
         setMessage({ text: res.error || 'Failed to run sweeper', type: 'error' });
       }
-    } catch (err: any) {
-      setMessage({ text: err.message || 'Error executing sweeper', type: 'error' });
+    } catch (err) {
+      setMessage({ text: (err instanceof Error && err.message) || 'Error executing sweeper', type: 'error' });
     } finally {
       setIsSweeping(false);
     }
@@ -110,8 +109,8 @@ export function ReceiptsDesk({
       } else {
         setMessage({ text: res.error || 'Failed to process receipt', type: 'error' });
       }
-    } catch (err: any) {
-      setMessage({ text: err.message || 'Error processing receipt', type: 'error' });
+    } catch (err) {
+      setMessage({ text: (err instanceof Error && err.message) || 'Error processing receipt', type: 'error' });
     } finally {
       setIsSimulating(false);
     }

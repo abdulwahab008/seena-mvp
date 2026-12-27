@@ -1,5 +1,6 @@
 'use client';
 
+import NextImage from 'next/image';
 import { useRef, useTransition } from 'react';
 import { Camera } from 'lucide-react';
 import { toast } from 'sonner';
@@ -53,8 +54,8 @@ export function PhotoUpload({
   return (
     <div className="flex shrink-0 flex-col items-center gap-1">
       {url ? (
-        // A plain img: the signed URL is short-lived, and next/image would cache it past expiry.
-        <img src={url} alt={`Photo of ${name}`} className="h-20 w-20 rounded-full border object-cover" data-testid="profile-photo" />
+        // Load the short-lived signed URL directly so the optimizer cannot cache a private image.
+        <NextImage unoptimized width={80} height={80} src={url} alt={`Photo of ${name}`} className="h-20 w-20 rounded-full border object-cover" data-testid="profile-photo" />
       ) : (
         <div className="flex h-20 w-20 items-center justify-center rounded-full bg-primary-muted text-xl font-semibold text-primary" aria-hidden>
           {initials}

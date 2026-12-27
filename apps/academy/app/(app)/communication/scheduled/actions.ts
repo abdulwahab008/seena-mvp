@@ -1,5 +1,8 @@
 'use server';
 
+import type { Database, Json, Tables } from '@/lib/database.types';
+import { supportsOutbox, channelUnavailable } from '@/lib/comm/outbox-channels';
+
 import { revalidatePath } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase/server';
 import { todayPk } from '@/lib/dates';
@@ -28,7 +31,7 @@ export type QuietHoursOverride = {
   updated_at: string;
 };
 
-export type CampaignStatus = 'draft' | 'scheduled' | 'deferred_quiet_hours' | 'dispatching' | 'dispatched' | 'cancelled';
+export type CampaignStatus = Tables<'message_campaign'>['status'];
 
 export type MessageCampaignRow = {
   id: string;
@@ -63,7 +66,7 @@ export type QuietHoursBypassLogRow = {
   bypass_reason: string;
   scheduled_at: string;
   dispatched_at: string;
-  metadata: Record<string, any>;
+  metadata: Json;
 };
 
 export type ScheduledSendsStats = {
@@ -187,12 +190,14 @@ export async function getScheduledSendsData(): Promise<ScheduledSendsData> {
     .eq('tenant_id', tenantId)
     .order('created_at', { ascending: false });
 
-  const overrides: QuietHoursOverride[] = (overridesRaw || []).map((o: any) => {
+  const overrides: QuietHoursOverride[] = (overridesRaw || []).map((o) => {
     // date_range is like [2026-10-01,2026-10-31]
-    const cleaned = (o.date_range || '').replace(/[\[\]\(\)]/g, '');
+    const dateRange = typeof o.date_range === 'string' ? o.date_range : '';
+    const cleaned = dateRange.replace(/[\[\]\(\)]/g, '');
     const [start_date = '', end_date = ''] = cleaned.split(',');
     return {
       ...o,
+      date_range: dateRange,
       start_date,
       end_date,
     };
@@ -206,7 +211,7 @@ export async function getScheduledSendsData(): Promise<ScheduledSendsData> {
     .eq('is_active', true)
     .order('name');
 
-  const segments = (segmentsRaw || []).map((s: any) => ({
+  const segments = (segmentsRaw || []).map((s) => ({
     id: s.id,
     name: s.name,
     segment_type: s.segment_type,
@@ -224,7 +229,7 @@ export async function getScheduledSendsData(): Promise<ScheduledSendsData> {
     .eq('tenant_id', tenantId)
     .order('created_at', { ascending: false });
 
-  const campaigns: MessageCampaignRow[] = (campaignsRaw || []).map((c: any) => ({
+  const campaigns: MessageCampaignRow[] = (campaignsRaw || []).map((c) => ({
     ...c,
     segment_name: c.message_segment?.name || null,
   }));
@@ -241,7 +246,7 @@ export async function getScheduledSendsData(): Promise<ScheduledSendsData> {
     .eq('tenant_id', tenantId)
     .order('dispatched_at', { ascending: false });
 
-  const bypassLogs: QuietHoursBypassLogRow[] = (logsRaw || []).map((l: any) => ({
+  const bypassLogs: QuietHoursBypassLogRow[] = (logsRaw || []).map((l) => ({
     ...l,
     campaign_title: l.message_campaign?.title || 'Emergency Campaign',
   }));
@@ -296,6 +301,7 @@ export async function scheduleCampaignAction(input: {
   draftId?: string | null;
 }): Promise<{ ok: boolean; campaignId?: string; data?: ScheduledSendsData; error?: string }> {
   try {
+    if (!supportsOutbox(input.channel || 'sms')) return { ok: false, error: channelUnavailable };
     const { client, tenantId, campusId } = await resolveTenantAndCampus();
     if (!tenantId) {
       return { ok: false, error: 'Tenant context required' };
@@ -348,14 +354,14 @@ export async function scheduleCampaignAction(input: {
     revalidatePath('/communication/scheduled');
     const freshData = await getScheduledSendsData();
     return { ok: true, campaignId, data: freshData };
-  } catch (err: any) {
-    return { ok: false, error: err?.message || 'Failed to schedule campaign' };
+  } catch (err) {
+    return { ok: false, error: (err instanceof Error && err.message) || 'Failed to schedule campaign' };
   }
 }
 
 export async function runDispatcherEvaluationAction(): Promise<{
   ok: boolean;
-  evaluations?: any[];
+  evaluations?: Database['public']['Functions']['evaluate_scheduled_campaigns']['Returns'];
   data?: ScheduledSendsData;
   error?: string;
 }> {
@@ -377,8 +383,8 @@ export async function runDispatcherEvaluationAction(): Promise<{
     revalidatePath('/communication/scheduled');
     const freshData = await getScheduledSendsData();
     return { ok: true, evaluations: evaluations || [], data: freshData };
-  } catch (err: any) {
-    return { ok: false, error: err?.message || 'Dispatcher evaluation failed' };
+  } catch (err) {
+    return { ok: false, error: (err instanceof Error && err.message) || 'Dispatcher evaluation failed' };
   }
 }
 
@@ -413,8 +419,8 @@ export async function updateCommPolicyAction(input: {
     revalidatePath('/communication/scheduled');
     const freshData = await getScheduledSendsData();
     return { ok: true, data: freshData };
-  } catch (err: any) {
-    return { ok: false, error: err?.message || 'Failed to update quiet hours policy' };
+  } catch (err) {
+    return { ok: false, error: (err instanceof Error && err.message) || 'Failed to update quiet hours policy' };
   }
 }
 
@@ -466,8 +472,8 @@ export async function createSeasonalOverrideAction(input: {
     revalidatePath('/communication/scheduled');
     const freshData = await getScheduledSendsData();
     return { ok: true, data: freshData };
-  } catch (err: any) {
-    return { ok: false, error: err?.message || 'Failed to create seasonal override' };
+  } catch (err) {
+    return { ok: false, error: (err instanceof Error && err.message) || 'Failed to create seasonal override' };
   }
 }
 
@@ -491,8 +497,8 @@ export async function deleteSeasonalOverrideAction(overrideId: string): Promise<
     revalidatePath('/communication/scheduled');
     const freshData = await getScheduledSendsData();
     return { ok: true, data: freshData };
-  } catch (err: any) {
-    return { ok: false, error: err?.message || 'Failed to delete override' };
+  } catch (err) {
+    return { ok: false, error: (err instanceof Error && err.message) || 'Failed to delete override' };
   }
 }
 
@@ -516,8 +522,8 @@ export async function cancelCampaignAction(campaignId: string): Promise<{ ok: bo
     revalidatePath('/communication/scheduled');
     const freshData = await getScheduledSendsData();
     return { ok: true, data: freshData };
-  } catch (err: any) {
-    return { ok: false, error: err?.message || 'Failed to cancel campaign' };
+  } catch (err) {
+    return { ok: false, error: (err instanceof Error && err.message) || 'Failed to cancel campaign' };
   }
 }
 

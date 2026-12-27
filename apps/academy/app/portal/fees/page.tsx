@@ -5,11 +5,12 @@ import { RememberChild } from '@/components/portal/remember-child';
 import Link from '@/components/app-link';
 import { supabaseServer, supabaseServiceRole } from '@/lib/supabase/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { schoolBrand } from '@/lib/school-brand';
 import { ChallanActionsClient } from './challan-actions-client';
 import { PayPanel } from './pay-panel';
 import { getLang } from '@/lib/i18n/server';
 import { t, type MessageKey } from '@/lib/i18n/messages';
-import { formatPkr as formatExactPkr } from '@/lib/format-money';
+import { formatPkr } from '@/lib/format-money';
 import { portalTitle } from '@/lib/portal/page-title';
 
 export const generateMetadata = portalTitle('nav.fees');
@@ -18,7 +19,7 @@ export const generateMetadata = portalTitle('nav.fees');
  * FR-N04: Fee dues view with pay action for parents/guardians.
  *
  * Surfaces fee challans, line item breakdowns, outstanding dues,
- * payment deadlines, and payment mechanisms (online 1Bill/mobile & bank challan slip).
+ * payment deadlines, and only the available payment methods and settled copies.
  */
 
 type SearchParams = {
@@ -46,22 +47,6 @@ type FeeChallan = {
   net_paisa: number;
   status: 'unpaid' | 'part_paid' | 'paid' | 'cancelled';
   campus_id: string;
-};
-
-type FeeLine = {
-  id: string;
-  challan_id: string;
-  amount_paisa: number;
-  concession_paisa: number;
-  net_paisa: number;
-  line_type: string;
-  fee_head_id: string;
-};
-
-type FeeHead = {
-  id: string;
-  name_en: string;
-  code: string;
 };
 
 const STATUS_CONFIG: Record<
@@ -93,7 +78,7 @@ export default async function PortalFeesPage({
 }) {
   const params = await searchParams;
   const supabase = await supabaseServer();
-  const lang = await getLang();
+  const [lang, brand] = await Promise.all([getLang(), schoolBrand()]);
 
   // 1. Fetch children enrolled for this guardian
   const { data: enrolments } = await supabase
@@ -120,27 +105,31 @@ export default async function PortalFeesPage({
   const child = pickChildFromAddress(children, params, { studentId: (c) => c.studentId, enrolmentId: (c) => c.enrolmentId }, await rememberedChildId());
 
   // 2. Fetch challans for the selected child
-  const dues = new Map<string, { balance: number; lateFee: number; total: number; earlier: number; payNow: number; underReconciliation: boolean; gateways: string[] }>();
+  const dues = new Map<string, { paid: number; balance: number; lateFee: number; total: number; earlier: number; payNow: number; underReconciliation: boolean; gateways: string[] }>();
+  const receipts = new Map<string, Set<string>>();
   let challans: FeeChallan[] = [];
   const linesByChallan: Record<string, { id: string; headName: string; lineType: string; amountPaisa: number; concessionPaisa: number; netPaisa: number }[]> = {};
   let template: { bank_name?: string; bank_account_title?: string; bank_account_no?: string } | null = null;
 
   if (child) {
-    const { data: challansData } = await supabase
+    const { data: challansData, error: challansError } = await supabase
       .from('fee_challan')
       .select('id, challan_no, billing_period, issue_date, due_date, gross_paisa, concession_paisa, arrears_paisa, net_paisa, status, campus_id')
       .eq('enrolment_id', child.enrolmentId)
       .order('due_date', { ascending: false });
 
+    if (challansError) throw challansError;
     challans = (challansData ?? []) as FeeChallan[];
 
-    const { data: duesData } = await supabase
+    const { data: duesData, error: duesError } = await supabase
       .from('v_portal_dues')
-      .select('challan_id, balance_paisa, late_fee_paisa, total_due_paisa, arrears_due_paisa, pay_now_paisa, under_reconciliation, gateways')
+      .select('challan_id, allocated_paisa, balance_paisa, late_fee_paisa, total_due_paisa, arrears_due_paisa, pay_now_paisa, under_reconciliation, gateways')
       .eq('enrolment_id', child.enrolmentId);
+    if (duesError) throw duesError;
     for (const d of duesData ?? []) {
-      if (d.challan_id) {
+      if (d.challan_id && d.pay_now_paisa != null) {
         dues.set(d.challan_id, {
+          paid: Number(d.allocated_paisa ?? 0),
           balance: Number(d.balance_paisa ?? 0),
           lateFee: Number(d.late_fee_paisa ?? 0),
           total: Number(d.total_due_paisa ?? 0),
@@ -204,11 +193,17 @@ export default async function PortalFeesPage({
   let creditPaisa = 0;
   if (child) {
     const admin = supabaseServiceRole();
-    const { data: pays } = await admin.from('fee_payment').select('id, amount_paisa').eq('enrolment_id', child.enrolmentId).is('reversed_at', null);
+    const { data: pays } = await admin.from('fee_payment').select('id, amount_paisa, fee_receipt(receipt_no, voided_at)').eq('enrolment_id', child.enrolmentId).is('reversed_at', null);
     const payIds = (pays ?? []).map((p) => p.id);
-    const { data: allocs } = payIds.length > 0 ? await admin.from('fee_payment_allocation').select('payment_id, amount_paisa').in('payment_id', payIds) : { data: [] };
+    const { data: allocs } = payIds.length > 0 ? await admin.from('fee_payment_allocation').select('payment_id, amount_paisa, challan_id').in('payment_id', payIds) : { data: [] };
     for (const p of pays ?? []) {
-      const used = (allocs ?? []).filter((a) => a.payment_id === p.id).reduce((sum, a) => sum + Number(a.amount_paisa), 0);
+      const allocations = (allocs ?? []).filter((a) => a.payment_id === p.id);
+      for (const a of allocations) {
+        const refs = receipts.get(a.challan_id) ?? new Set<string>();
+        for (const r of p.fee_receipt) if (!r.voided_at) refs.add(r.receipt_no);
+        receipts.set(a.challan_id, refs);
+      }
+      const used = allocations.reduce((sum, a) => sum + Number(a.amount_paisa), 0);
       creditPaisa += Math.max(0, Number(p.amount_paisa) - used);
     }
   }
@@ -216,12 +211,13 @@ export default async function PortalFeesPage({
   // Outstanding = everything still owed today. Each open challan's "pay now" figure already counts
   // the open challans before it and any dues brought forward, so the latest one is the whole sum;
   // adding the challans up would count the earlier months twice.
+  const unresolved = challans.some((c) => (c.status === 'unpaid' || c.status === 'part_paid') && !dues.has(c.id));
+  const pending = [...dues.values()].some((d) => d.underReconciliation);
   const outstandingPaisa = challans
     .filter((c) => c.status === 'unpaid' || c.status === 'part_paid')
-    .reduce((most, c) => Math.max(most, dues.get(c.id)?.payNow ?? c.net_paisa ?? 0), 0);
+    .reduce((most, c) => Math.max(most, dues.get(c.id)?.payNow ?? 0), 0);
 
-  // Parents are shown whole rupees.
-  const formatPkr = (paisa: number) => formatExactPkr(paisa, { paisa: 'never' });
+
 
   return (
     <div className="space-y-6" data-testid="portal-fees-page">
@@ -258,7 +254,7 @@ export default async function PortalFeesPage({
           {/* Outstanding Balance Banner */}
           <div
             className={`rounded-xl border p-5 transition-all ${
-              outstandingPaisa > 0
+              unresolved ? 'bg-muted' : outstandingPaisa > 0
                 ? 'bg-destructive-muted/50 border-destructive/30'
                 : 'bg-success-muted/50 border-success/30'
             }`}
@@ -274,10 +270,10 @@ export default async function PortalFeesPage({
                   }`}
                   data-testid="fees-outstanding-balance"
                 >
-                  {formatPkr(outstandingPaisa)}
+                  {unresolved ? '—' : formatPkr(outstandingPaisa)}
                 </div>
                 <p className="text-xs text-muted-foreground mt-1">
-                  {outstandingPaisa > 0
+                  {unresolved ? t(lang, 'fees.unavailable') : pending ? t(lang, 'fees.doNotPayAgain') : outstandingPaisa > 0
                     ? t(lang, 'fees.pleaseClear')
                     : t(lang, 'fees.allClear')}
                 </p>
@@ -288,14 +284,6 @@ export default async function PortalFeesPage({
                 )}
               </div>
 
-              {outstandingPaisa > 0 && (
-                <div className="text-xs rounded-lg border bg-card/80 p-3 shadow-sm sm:max-w-xs">
-                  <span className="font-semibold text-foreground">{t(lang, 'fees.quickNotice')}</span>
-                  <p className="text-muted-foreground mt-1">
-                    {t(lang, 'fees.quickNoticeBody')}
-                  </p>
-                </div>
-              )}
             </div>
           </div>
 
@@ -316,9 +304,10 @@ export default async function PortalFeesPage({
                       label: challan.status,
                       badgeClass: 'bg-muted text-muted-foreground',
                     };
-                    const isOverdue =
-                      challan.status !== 'paid' &&
-                      new Date(`${challan.due_date}T23:59:59`) < new Date();
+                    const due = dues.get(challan.id);
+                    const settled = challan.status === 'paid';
+                    const open = !settled && challan.status !== 'cancelled';
+                    const isOverdue = open && !due?.underReconciliation && new Date(`${challan.due_date}T23:59:59+05:00`) < new Date();
 
                     return (
                       <div
@@ -344,8 +333,8 @@ export default async function PortalFeesPage({
                             )}
                           </div>
 
-                          <div className="text-sm font-bold text-success">
-                            {formatPkr(challan.net_paisa)}
+                          <div className="text-sm font-semibold">
+                            {t(lang, 'fees.original')} <bdi>{formatPkr(challan.net_paisa)}</bdi>
                           </div>
                         </div>
 
@@ -372,31 +361,36 @@ export default async function PortalFeesPage({
                           </div>
                         </div>
 
-                        {challan.status !== 'paid' && dues.get(challan.id) && (
+                        {due && due.paid > 0 && (
+                          <p className="pb-2 text-sm font-semibold text-success">
+                            {t(lang, 'fees.applied')} <bdi>{formatPkr(due.paid)}</bdi>
+                          </p>
+                        )}
+                        {open && due && (
                           <div className="space-y-1 border-t py-3 text-sm" data-testid={`dues-${challan.challan_no}`}>
                             <div className="flex justify-between">
                               <span>{t(lang, 'fees.balance')}</span>
-                              <span data-testid={`balance-${challan.challan_no}`}>{formatPkr(dues.get(challan.id)!.balance)}</span>
+                              <span data-testid={`balance-${challan.challan_no}`}>{formatPkr(due.balance)}</span>
                             </div>
-                            {dues.get(challan.id)!.lateFee > 0 && (
+                            {due.lateFee > 0 && (
                               <div className="flex justify-between text-destructive">
                                 <span>{t(lang, 'fees.lateFee')}</span>
-                                <span data-testid={`late-fee-${challan.challan_no}`}>{formatPkr(dues.get(challan.id)!.lateFee)}</span>
+                                <span data-testid={`late-fee-${challan.challan_no}`}>{formatPkr(due.lateFee)}</span>
                               </div>
                             )}
                             <div className="flex justify-between font-semibold">
                               <span>{t(lang, 'fees.totalDue')}</span>
-                              <span data-testid={`total-due-${challan.challan_no}`}>{formatPkr(dues.get(challan.id)!.total)}</span>
+                              <span data-testid={`total-due-${challan.challan_no}`}>{formatPkr(due.total)}</span>
                             </div>
-                            {dues.get(challan.id)!.earlier > 0 && (
+                            {due.earlier > 0 && (
                               <>
                                 <div className="flex justify-between text-muted-foreground">
                                   <span>{t(lang, 'fees.earlierDues')}</span>
-                                  <span data-testid={`earlier-dues-${challan.challan_no}`}>{formatPkr(dues.get(challan.id)!.earlier)}</span>
+                                  <span data-testid={`earlier-dues-${challan.challan_no}`}>{formatPkr(due.earlier)}</span>
                                 </div>
                                 <div className="flex justify-between font-semibold">
                                   <span>{t(lang, 'fees.payNow')}</span>
-                                  <span data-testid={`pay-now-${challan.challan_no}`}>{formatPkr(dues.get(challan.id)!.payNow)}</span>
+                                  <span data-testid={`pay-now-${challan.challan_no}`}>{formatPkr(due.payNow)}</span>
                                 </div>
                               </>
                             )}
@@ -404,16 +398,16 @@ export default async function PortalFeesPage({
                               challanId={challan.id}
                               challanNo={challan.challan_no}
                               status={challan.status}
-                              balancePaisa={dues.get(challan.id)!.payNow}
-                              underReconciliation={dues.get(challan.id)!.underReconciliation}
-                              gateways={dues.get(challan.id)!.gateways}
+                              balancePaisa={due.payNow}
+                              underReconciliation={due.underReconciliation}
+                              gateways={due.gateways}
                               lang={lang}
                             />
                           </div>
                         )}
 
                         {/* Actions */}
-                        <div className="pt-2 border-t flex items-center justify-between">
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
                           <div className="text-[11px] text-muted-foreground">
                             {t(lang, 'fees.headItems', { count: String(linesByChallan[challan.id]?.length ?? 0) })}
                           </div>
@@ -430,12 +424,18 @@ export default async function PortalFeesPage({
                               concessionPaisa: challan.concession_paisa,
                               arrearsPaisa: challan.arrears_paisa,
                               status: challan.status,
+                              paid: due?.paid ?? 0,
+                              payNow: settled ? 0 : open ? due?.payNow : undefined,
+                              pending: due?.underReconciliation ?? false,
+                              gateway: !!due?.gateways.length,
+                              receipts: [...(receipts.get(challan.id) ?? [])],
                               lines: linesByChallan[challan.id] ?? [],
+                              schoolName: lang === 'ur' && brand?.nameUr ? brand.nameUr : brand?.name,
                               studentName: child?.studentName ?? '',
                               sectionLabel: child?.sectionLabel ?? '',
                               bankName: template?.bank_name,
                               bankAccountTitle: template?.bank_account_title,
-                              bankAccountNo: template?.bank_account_no,
+                              bankAccountNo: template?.bank_account_no?.trim(),
                             }}
                             lang={lang}
                           />

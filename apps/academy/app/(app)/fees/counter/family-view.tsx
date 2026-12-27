@@ -34,7 +34,7 @@ export function FamilyCounterView() {
   const [receipts, setReceipts] = useState<Receipt[]>([]);
   const [idemKey, setIdemKey] = useState(() => crypto.randomUUID());
   const search = useForm<z.infer<typeof searchSchema>>({ resolver: zodResolver(searchSchema) });
-  const pay = useForm<PayValues>({ resolver: zodResolver(paySchema), defaultValues: { mode: 'cash' } });
+  const pay = useForm<z.input<typeof paySchema>, unknown, PayValues>({ resolver: zodResolver(paySchema), defaultValues: { mode: 'cash' } });
 
   const family = children[0];
   const total = children.reduce((sum, c) => sum + Math.max(c.balance_paisa, 0), 0);

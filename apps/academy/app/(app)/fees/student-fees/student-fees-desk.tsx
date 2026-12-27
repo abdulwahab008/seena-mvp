@@ -3,6 +3,7 @@
 import Link from '@/components/app-link';
 import { useState, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
+import type { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { changeStudentFees, decideStudentFees } from './actions';
@@ -48,7 +49,7 @@ export function StudentFeesDesk({
     setValue,
     reset,
     formState: { errors },
-  } = useForm<BulkFeePlanOverrideInput>({
+  } = useForm<z.input<typeof bulkFeePlanOverrideSchema>, unknown, BulkFeePlanOverrideInput>({
     resolver: zodResolver(bulkFeePlanOverrideSchema),
     defaultValues: { lineIds: [], reason: '', approve: canApproveNow },
   });

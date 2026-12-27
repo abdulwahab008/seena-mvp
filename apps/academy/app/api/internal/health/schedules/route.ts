@@ -1,3 +1,4 @@
+import { scheduleProblems } from '@/lib/schedule-health';
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseServiceRole } from '@/lib/supabase/server';
 import { verifyWorkerSecret } from '@/lib/exports/worker-secret';
@@ -14,9 +15,9 @@ export async function GET(req: NextRequest) {
   if (error) return NextResponse.json({ healthy: false, error: error.message }, { status: 503 });
 
   const jobs = data ?? [];
-  const problems = jobs.filter((j) => j.problem);
+  const problems = scheduleProblems(jobs);
   return NextResponse.json(
-    { healthy: problems.length === 0, jobs: jobs.length, problems: problems.map((j) => ({ job: j.jobname, problem: j.problem, lastRunAt: j.last_run_at })), detail: jobs },
+    { healthy: problems.length === 0, jobs: jobs.length, problems, detail: jobs },
     { status: problems.length === 0 ? 200 : 503 },
   );
 }

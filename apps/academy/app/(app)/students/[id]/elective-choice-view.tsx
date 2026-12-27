@@ -2,6 +2,7 @@
 
 import { useTransition } from 'react';
 import { useForm, Controller } from 'react-hook-form';
+import type { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { setElectiveChoice } from '../actions';
@@ -28,7 +29,7 @@ function BucketRow({
     control,
     handleSubmit,
     formState: { errors },
-  } = useForm<SetStudentElectiveChoiceInput>({
+  } = useForm<z.input<typeof setStudentElectiveChoiceSchema>, unknown, SetStudentElectiveChoiceInput>({
     resolver: zodResolver(setStudentElectiveChoiceSchema),
     defaultValues: { sessionId, classLevelId, electiveBucket: bucket.bucket, subjectId: bucket.chosenSubjectId ?? '' },
   });

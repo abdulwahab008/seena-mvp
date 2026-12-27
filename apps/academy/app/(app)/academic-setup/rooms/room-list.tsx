@@ -6,7 +6,6 @@ import { setRoomActive } from './actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
 import { EditRoomModal, type RoomItem } from './edit-room-modal';
 import {
   Building,
@@ -19,9 +18,6 @@ import {
   Search,
   Pencil,
   Power,
-  ShieldCheck,
-  Filter,
-  Layers,
   MapPin,
 } from 'lucide-react';
 

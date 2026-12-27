@@ -192,8 +192,8 @@ test('the search box names the right shortcut key and opens a page with Enter', 
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
-  // The search box names the right key on this machine (the test browser is not a Mac).
-  await expect(page.getByTestId('global-search-trigger')).toContainText('Ctrl K');
+  const mac = await page.evaluate(() => /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent));
+  await expect(page.getByTestId('global-search-trigger')).toContainText(mac ? '⌘K' : 'Ctrl K');
 
   // Arrow keys move through page results too: the second page listed can be reached and opened
   // without the mouse.

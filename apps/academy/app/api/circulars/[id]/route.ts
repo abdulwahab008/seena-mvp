@@ -47,7 +47,7 @@ export async function GET(
     }
 
     return NextResponse.json({ circular }, { status: 200 });
-  } catch (err: any) {
-    return failed('api/circulars/[id]', err, { error: err.message || 'Internal server error' }, 500);
+  } catch (err) {
+    return failed('api/circulars/[id]', err, { error: 'Internal server error' }, 500);
   }
 }

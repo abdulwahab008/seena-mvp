@@ -236,36 +236,39 @@ export function ShiftPanel({ counters, openSession, canManage = false }: { count
                 {openSession.libraryFinePaisa > 0 && ` (library fines ${formatPkrCompact(openSession.libraryFinePaisa)})`}
               </p>
             </div>
-            <CloseForm session={openSession} />
+            <details className="rounded-md border p-3" key={openSession.id}>
+              <summary data-testid="counter-end-shift" className="cursor-pointer text-sm font-medium">
+                Count cash and close counter
+              </summary>
+              <div className="mt-4"><CloseForm session={openSession} /></div>
+            </details>
           </>
         ) : (
-          <>
+          <div data-testid={counters.length === 0 ? 'no-counter-setup' : undefined} className="space-y-2">
             <p className="text-sm text-muted-foreground" data-testid="no-open-session">
-              No counter is open. Open one before taking cash.
+              {counters.length ? 'Open a counter before taking cash.' : 'No cash counter is set up yet.'}
             </p>
             {counters.length === 0 ? (
               // A dead end used to be all this said. It now names the exact place and who can use it.
-              <div className="rounded-md border border-warning/30 bg-warning-muted p-3 text-sm text-foreground" data-testid="no-counter-setup">
-                <p className="font-medium">No cash counter is set up yet, so cash cannot be taken.</p>
+              <div className="rounded-md border border-warning/30 bg-warning-muted p-3 text-sm text-foreground" data-testid="counter-setup-help">
                 {canManage ? (
                   <p>
-                    Add one under{' '}
+                    Start under{' '}
                     <a href="#cash-counters" className="font-medium underline" data-testid="go-to-cash-counters">
                       Cash counters
                     </a>{' '}
-                    further down this page. It only needs a name.
+                    below. Enter a name, then open the counter.
                   </p>
                 ) : (
                   <p>
-                    Only the Owner or the Principal can add one. Ask them to open Fees, then Cash counter, and fill in &ldquo;Cash
-                    counters&rdquo; at the bottom of that page for your campus. Reload this page once it is done.
+                    Only the Owner or the Principal can add one. Ask them to open Fees → Cash counter and add one for your campus. Then reload this page.
                   </p>
                 )}
               </div>
             ) : (
               <OpenForm counters={counters} />
             )}
-          </>
+          </div>
         )}
       </CardContent>
     </Card>
@@ -309,7 +312,7 @@ export function ManagePanel({
           <CreateCounterForm campuses={campuses} />
           </div>
         </Foldaway>
-        <div className="space-y-2">
+        {(counters.length > 0 || recent.length > 0) && <div className="space-y-2">
           <h2 className="text-base font-semibold">Recent shifts</h2>
           {recent.length === 0 ? (
             <p className="text-sm text-muted-foreground">No shifts yet.</p>
@@ -334,7 +337,7 @@ export function ManagePanel({
             </ul>
           )}
           <LatestOnly shown={recentClosed} limit={recentLimit} what="closed shifts" />
-        </div>
+        </div>}
       </CardContent>
     </Card>
   );

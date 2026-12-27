@@ -120,6 +120,25 @@ async function signInAdmitAndBill(page: Page, email: string, password: string, c
   return (await challanRow.first().getAttribute('data-testid'))!.replace('challan-row-', '');
 }
 
+// A visibility-only print stylesheet leaves the rest of the desk in the
+// document flow. Check the actual Chromium print job for trailing blank pages.
+async function expectOneSlip(page: Page, duplicate: boolean) {
+  await page.emulateMedia({ media: 'print' });
+  try {
+    const slip = page.getByTestId('thermal-receipt');
+    await expect(slip).toBeVisible();
+    await expect(slip).toContainText('Cash Counter Child');
+    await expect(slip).toContainText('PKR 5,000.00');
+    if (duplicate) await expect(slip).toContainText('DUPLICATE');
+    else await expect(slip).not.toContainText('DUPLICATE');
+    const pdf = await page.pdf({ width: '80mm', height: '165mm', printBackground: true });
+    const pages = pdf.toString('latin1').match(/\/Type\s*\/Page\b/g);
+    expect(pages).toHaveLength(1);
+  } finally {
+    await page.emulateMedia({ media: 'screen' });
+  }
+}
+
 test('an accountant collects a cash payment at the counter and prints a receipt, with a reprint watermarked duplicate', async ({
   page,
 }) => {
@@ -160,12 +179,16 @@ test('an accountant collects a cash payment at the counter and prints a receipt,
   await expect(printResult).toContainText('Rupees Five Thousand Only');
   await expect(printResult).toContainText('Still due after this payment: PKR 0');
   await expect(page.getByTestId('counter-duplicate-watermark')).toHaveCount(0);
+  await expectOneSlip(page, false);
 
   // AC: printing the same receipt again is watermarked DUPLICATE.
   await page.getByTestId('counter-print-button').click();
   await expect(page.getByTestId('counter-duplicate-watermark')).toContainText('DUPLICATE');
+  await expectOneSlip(page, true);
 
   // FR-K18: the shift closes against a physical count, and the tally agrees.
+  await expect(page.getByTestId('close-counter-form')).toBeHidden();
+  await page.getByTestId('counter-end-shift').click();
   await page.getByLabel('PKR 5000', { exact: true }).fill('1');
   await expect(page.getByTestId('expected-total')).toHaveText('PKR 5,000');
   await expect(page.getByTestId('declared-total')).toHaveText('PKR 5,000');

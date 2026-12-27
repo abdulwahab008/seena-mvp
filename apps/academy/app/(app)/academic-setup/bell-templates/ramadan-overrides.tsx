@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useTransition } from 'react';
 import { useForm, Controller } from 'react-hook-form';
+import type { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { createDateRangeBellRule, updateBellRuleDates, deleteBellCalendarRule } from './actions';
@@ -41,11 +42,10 @@ function CorrectDatesForm({ rule }: { rule: DateRangeRuleRow }) {
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const {
-    register,
     control,
     handleSubmit,
     formState: { errors },
-  } = useForm<UpdateBellRuleDatesInput>({
+  } = useForm<z.input<typeof updateBellRuleDatesSchema>, unknown, UpdateBellRuleDatesInput>({
     resolver: zodResolver(updateBellRuleDatesSchema),
     defaultValues: { dateFrom: rule.date_from, dateTo: rule.date_to ?? '' },
   });
@@ -156,7 +156,7 @@ export function RamadanOverrides({
     watch,
     setValue,
     formState: { errors },
-  } = useForm<CreateDateRangeBellRuleInput>({
+  } = useForm<z.input<typeof createDateRangeBellRuleSchema>, unknown, CreateDateRangeBellRuleInput>({
     resolver: zodResolver(createDateRangeBellRuleSchema),
     defaultValues: DEFAULT_VALUES,
   });

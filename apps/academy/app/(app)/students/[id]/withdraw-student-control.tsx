@@ -6,7 +6,6 @@ import { withdrawStudent } from '../actions';
 import { WITHDRAWAL_REASON_CODES, WITHDRAWAL_REASON_LABEL } from '@/lib/validation/students';
 import { todayPk } from '@/lib/dates';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Modal } from '@/components/ui/modal';
 import { Textarea } from '@/components/ui/textarea';

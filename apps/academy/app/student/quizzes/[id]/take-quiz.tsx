@@ -16,16 +16,25 @@ export function TakeQuiz({ quizId, lang }: { quizId: string; lang: Lang }) {
   const { register, handleSubmit } = useForm<Record<string, string>>();
 
   useEffect(() => {
-    startQuiz(quizId).then((r) => (r.error ? setError(r.error) : setQuiz(r.quiz!)));
-  }, [quizId]);
+    let active = true;
+    startQuiz(quizId).then(
+      (r) => {
+        if (!active) return;
+        if (r.quiz) setQuiz(r.quiz);
+        else setError(r.error ?? t(lang, 'student.quiz.unavailable'));
+      },
+      () => { if (active) setError(t(lang, 'student.quiz.unavailable')); },
+    );
+    return () => { active = false; };
+  }, [quizId, lang]);
 
   useEffect(() => {
-    if (!quiz) return;
+    if (!quiz || result || error) return;
     const tick = () => setLeft(Math.max(0, Math.round((Date.parse(quiz.ends_at) - Date.now()) / 1000)));
     tick();
     const t = setInterval(tick, 1000);
     return () => clearInterval(t);
-  }, [quiz]);
+  }, [quiz, result, error]);
 
   const onSubmit = handleSubmit((values) =>
     startTransition(async () => {
@@ -69,7 +78,7 @@ export function TakeQuiz({ quizId, lang }: { quizId: string; lang: Lang }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold">{quiz.title}</h1>
         {left !== null && (
-          <span className={left < 60 ? 'font-medium text-destructive' : 'text-muted-foreground'} aria-live="polite">
+          <span className={left < 60 ? 'font-medium text-destructive' : 'text-muted-foreground'} role="timer">
             {t(lang, 'student.quiz.left', { time: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` })}
           </span>
         )}
@@ -86,6 +95,7 @@ export function TakeQuiz({ quizId, lang }: { quizId: string; lang: Lang }) {
           ))}
         </fieldset>
       ))}
+      {left === 0 && <p role="alert" className="text-destructive">{t(lang, 'student.quiz.timeUp')}</p>}
       <Button type="submit" disabled={pending || left === 0}>
         {t(lang, 'student.quiz.submit')}
       </Button>

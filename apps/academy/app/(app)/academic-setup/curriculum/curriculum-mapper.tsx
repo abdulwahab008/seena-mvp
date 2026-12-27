@@ -3,12 +3,12 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useMemo, useState, useTransition } from 'react';
 import { useForm, Controller } from 'react-hook-form';
+import type { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import {
   upsertClassSubject,
   deleteClassSubject,
-  copyClassSubjectMap,
   copyCurriculumToMultipleClasses,
   assignSubjectToMultipleClasses,
 } from './actions';
@@ -78,7 +78,7 @@ export function CurriculumMapper({
     reset,
     watch,
     formState: { errors },
-  } = useForm<UpsertClassSubjectInput>({
+  } = useForm<z.input<typeof upsertClassSubjectSchema>, unknown, UpsertClassSubjectInput>({
     resolver: zodResolver(upsertClassSubjectSchema),
     defaultValues: { subjectId: '', isCompulsory: true, weeklyPeriods: 6 },
   });

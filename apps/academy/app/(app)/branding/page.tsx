@@ -1,3 +1,4 @@
+import NextImage from 'next/image';
 import { supabaseServer } from '@/lib/supabase/server';
 import { NoAccess } from '@/components/screens/status-screens';
 import { PageHeader } from '@/components/ui/page-header';
@@ -61,7 +62,7 @@ export default async function BrandingPage() {
         <h2 className="font-semibold">How the top of a printed page looks</h2>
         <div className="flex items-center gap-4 rounded-md border bg-card p-4 text-black" data-testid="branding-header-preview">
           {logo?.url ? (
-            <img src={logo.url} alt="School logo" className="h-16 w-16 object-contain" />
+            <NextImage unoptimized width={64} height={64} src={logo.url} alt="School logo" className="h-16 w-16 object-contain" />
           ) : (
             <div className="flex h-16 w-16 items-center justify-center rounded border border-dashed text-[10px] text-muted-foreground">Logo</div>
           )}

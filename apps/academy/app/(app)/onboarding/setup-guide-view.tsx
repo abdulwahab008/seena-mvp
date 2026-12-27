@@ -82,7 +82,7 @@ export function SetupGuideView({ parts, classCtx }: { parts: SetupPart[]; classC
           </p>
           <p className="text-sm text-muted-foreground">{pct}%</p>
         </div>
-        <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+        <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="Required school setup steps completed" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
           <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${pct}%` }} />
         </div>
       </div>

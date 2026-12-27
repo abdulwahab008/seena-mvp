@@ -10,7 +10,6 @@ import {
   CheckCircle2,
   Clock,
   Radio,
-  FileText,
   Search,
   Plus,
 } from 'lucide-react';
@@ -32,11 +31,13 @@ import { PageHeader } from '@/components/ui/page-header';
 type Campus = { id: string; code: string; name: string };
 
 export function OutboxDesk({
+  channels,
   initialMessages,
   initialStats,
   campuses,
   selectedCampusId,
 }: {
+  channels: { sms: boolean; email: boolean };
   initialMessages: OutboxMessageRow[];
   initialStats: OutboxStats;
   campuses: Campus[];
@@ -52,8 +53,9 @@ export function OutboxDesk({
   // Compose Modal State
   const [isComposeOpen, setIsComposeOpen] = React.useState<boolean>(false);
   const [composeCampus, setComposeCampus] = React.useState<string>(selectedCampusId || campuses[0]?.id || '');
-  const [composeChannel, setComposeChannel] = React.useState<'sms' | 'whatsapp' | 'email' | 'push'>('sms');
-  const [composePhone, setComposePhone] = React.useState<string>('+923001234567');
+  const [composeChannel, setComposeChannel] = React.useState<'sms' | 'email'>(channels.sms ? 'sms' : 'email');
+  const [recipient, setRecipient] = React.useState('');
+  const isEmail = composeChannel === 'email';
   const [composeBody, setComposeBody] = React.useState<string>('');
   const [isSubmitting, setIsSubmitting] = React.useState<boolean>(false);
 
@@ -79,10 +81,10 @@ export function OutboxDesk({
     if (activeTab !== 'all' && m.status !== activeTab) return false;
     if (search.trim()) {
       const q = search.toLowerCase();
-      const matchPhone = m.recipient_phone?.toLowerCase().includes(q);
+      const matchContact = (m.recipient_phone || m.recipient_email)?.toLowerCase().includes(q);
       const matchBody = m.body?.toLowerCase().includes(q);
       const matchIdem = m.idempotency_key?.toLowerCase().includes(q);
-      if (!matchPhone && !matchBody && !matchIdem) return false;
+      if (!matchContact && !matchBody && !matchIdem) return false;
     }
     return true;
   });
@@ -104,7 +106,8 @@ export function OutboxDesk({
     const res = await createOutboundMessage({
       campusId: composeCampus,
       channel: composeChannel,
-      recipientPhone: composePhone,
+      recipientPhone: isEmail ? undefined : recipient.trim(),
+      recipientEmail: isEmail ? recipient.trim() : undefined,
       body: composeBody,
     });
     setIsSubmitting(false);
@@ -119,8 +122,8 @@ export function OutboxDesk({
             batch_id: null,
             recipient_type: 'guardian',
             recipient_id: null,
-            recipient_phone: composePhone,
-            recipient_email: null,
+            recipient_phone: isEmail ? null : recipient.trim(),
+            recipient_email: isEmail ? recipient.trim() : null,
             channel: composeChannel,
             sender_id: DEFAULT_SENDER_MASK,
             subject: null,
@@ -139,6 +142,7 @@ export function OutboxDesk({
         setStats((prev) => ({ ...prev, queued: prev.queued + 1, total: prev.total + 1 }));
       }
       setComposeBody('');
+      setRecipient('');
       router.refresh();
     } else {
       toast.error(`The message was not created: ${res.error}`);
@@ -185,7 +189,7 @@ export function OutboxDesk({
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b pb-4">
-        <PageHeader title="Unified Outbound Message Outbox" description="Auditable multi-channel message queue with concurrent batch locking and aggregator timeout protection." className="mb-0" />
+        <PageHeader title="Message Outbox" description="Write a message and check if it was delivered." className="mb-0" />
         <div className="flex flex-wrap items-center gap-3">
           <select aria-label="Campus"
             value={selectedCampusId || ''}
@@ -214,6 +218,7 @@ export function OutboxDesk({
           <Button
             size="sm"
             onClick={() => setIsComposeOpen(true)}
+            disabled={!channels.sms && !channels.email}
             className="gap-1.5"
           >
             <Plus className="h-4 w-4" />
@@ -221,6 +226,13 @@ export function OutboxDesk({
           </Button>
         </div>
       </div>
+
+      {(!channels.sms || !channels.email) && (
+        <p className="text-sm text-muted-foreground" data-testid="channel-setup">
+          {!channels.sms && 'Ask your school owner to connect an SMS provider. '}
+          {!channels.email && 'Email delivery needs to be set up by your administrator.'}
+        </p>
+      )}
 
       {dispatchNote && (
         <p role="status" data-testid="outbox-dispatch-note" className="rounded-md border bg-muted/40 px-3 py-2 text-sm text-foreground">
@@ -299,9 +311,9 @@ export function OutboxDesk({
 
         <div className="relative w-full sm:w-64">
           <Search className="absolute start-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-          <input aria-label="Search phone, text, or key"
+          <input aria-label="Search phone, email or message"
             type="text"
-            placeholder="Search phone, text, or key..."
+            placeholder="Search phone, email or message..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full rounded-md border border-input bg-background ps-8 pe-3 py-1.5 text-sm ring-offset-background"
@@ -336,7 +348,7 @@ export function OutboxDesk({
                   <TableRow key={m.id}>
                     <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
                       {formatTimePk(m.created_at, true)}
-                      <div className="text-[10px] text-muted-foreground/70">
+                      <div className="text-xs text-muted-foreground">
                         {formatDatePk(m.created_at)}
                       </div>
                     </TableCell>
@@ -491,7 +503,7 @@ export function OutboxDesk({
       <Modal
         open={isComposeOpen}
         onClose={() => setIsComposeOpen(false)}
-        title="Compose Outbound Message"
+        title="New message"
         size="md"
       >
         <form onSubmit={handleCompose} className="space-y-4 text-sm">
@@ -511,27 +523,30 @@ export function OutboxDesk({
             </select>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className="block text-xs font-medium text-muted-foreground mb-1">Channel</label>
               <select aria-label="Channel"
                 value={composeChannel}
-                onChange={(e) => setComposeChannel(e.target.value as typeof composeChannel)}
+                onChange={(e) => {
+                  setComposeChannel(e.target.value as typeof composeChannel);
+                  setRecipient('');
+                }}
                 className="w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm"
               >
-                <option value="sms">SMS</option>
-                <option value="whatsapp">WhatsApp</option>
-                <option value="email">Email</option>
-                <option value="push">Push</option>
+                {channels.sms && <option value="sms">SMS</option>}
+                {channels.email && <option value="email">Email</option>}
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-muted-foreground mb-1">Recipient Phone</label>
-              <input aria-label="Recipient Phone"
-                type="text"
-                value={composePhone}
-                onChange={(e) => setComposePhone(e.target.value)}
-                placeholder="+923001234567"
+              <label htmlFor="outbox-recipient" className="block text-xs font-medium text-muted-foreground mb-1">
+                {isEmail ? 'Recipient email' : 'Recipient phone'}
+              </label>
+              <input id="outbox-recipient"
+                type={isEmail ? 'email' : 'tel'}
+                value={recipient}
+                onChange={(e) => setRecipient(e.target.value)}
+                placeholder={isEmail ? 'parent@example.com' : '+923001234567'}
                 className="w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm"
                 required
               />
@@ -559,8 +574,8 @@ export function OutboxDesk({
             >
               Cancel
             </Button>
-            <Button type="submit" size="sm" disabled={isSubmitting}>
-              {isSubmitting ? 'Enqueuing...' : 'Queue Message'}
+            <Button type="submit" size="sm" disabled={isSubmitting || !channels[composeChannel] || !composeBody.trim() || !recipient.trim()}>
+              {isSubmitting ? 'Queuing…' : 'Queue Message'}
             </Button>
           </div>
         </form>

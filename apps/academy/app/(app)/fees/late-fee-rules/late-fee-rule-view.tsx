@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useForm, Controller } from 'react-hook-form';
+import type { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { createLateFeeRule, previewLateFee } from './actions';
@@ -37,7 +38,7 @@ function CreateRuleForm({ campusId, sessionId }: { campusId: string; sessionId: 
     reset,
     watch,
     formState: { errors },
-  } = useForm<CreateLateFeeRuleInput>({
+  } = useForm<z.input<typeof createLateFeeRuleSchema>, unknown, CreateLateFeeRuleInput>({
     resolver: zodResolver(createLateFeeRuleSchema),
     defaultValues: { campusId, sessionId, basis: 'per_day', graceDays: 3 },
   });

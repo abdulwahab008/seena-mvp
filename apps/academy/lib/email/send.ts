@@ -24,7 +24,7 @@ function assertServer() {
 
 export function emailConfigured() {
   assertServer();
-  return Boolean(process.env.RESEND_API_KEY);
+  return Boolean(process.env.RESEND_API_KEY?.trim());
 }
 
 export async function sendEmail({
@@ -40,8 +40,8 @@ export async function sendEmail({
 }): Promise<SendResult> {
   assertServer();
 
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.EMAIL_FROM ?? 'Classora <onboarding@resend.dev>';
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  const from = process.env.EMAIL_FROM?.trim() || 'Classora <onboarding@resend.dev>';
 
   // Missing configuration is reported, never silently swallowed — a reset flow
   // that appears to succeed while sending nothing is worse than a clear failure.

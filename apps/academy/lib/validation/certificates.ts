@@ -114,7 +114,7 @@ const optionalDateSchema = z
 export const issueCharacterCertificateSchema = z.object({
   studentId: z.string().uuid('Choose a student'),
   conduct: z.enum(CHARACTER_CONDUCT_GRADES, {
-    errorMap: () => ({ message: 'Conduct must be Excellent, Very Good, Good or Satisfactory' }),
+    error: 'Conduct must be Excellent, Very Good, Good or Satisfactory',
   }),
   periodFrom: optionalDateSchema,
   periodTo: optionalDateSchema,

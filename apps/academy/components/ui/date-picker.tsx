@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, X, Clock, Check } from 'lucide-react';
+import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, X, Clock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useFieldError } from '@/components/ui/field-errors';
@@ -248,11 +248,12 @@ export function DatePicker({
           disabled={disabled}
           required={required}
           data-testid={testId}
+          data-compact
           aria-label={ariaLabel}
           aria-invalid={ariaInvalid || field.invalid}
           aria-describedby={field.describedBy(ariaDescribedBy)}
           className={cn(
-            'flex h-10 w-full rounded-md border border-input bg-background ps-3 pe-16 py-2 text-sm ring-offset-background transition-colors',
+            'flex h-10 w-full rounded-md border border-input bg-background ps-3 pe-20 py-2 text-sm ring-offset-background transition-colors',
             'file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
             disabled && 'cursor-not-allowed opacity-50',
@@ -267,7 +268,7 @@ export function DatePicker({
             <button
               type="button"
               onClick={handleClear}
-              className="rounded p-1 hover:bg-muted hover:text-foreground cursor-pointer transition-colors"
+              className="inline-flex h-8 w-8 items-center justify-center rounded hover:bg-muted hover:text-foreground cursor-pointer transition-colors"
               aria-label="Clear field"
             >
               <X className="h-3.5 w-3.5" />
@@ -279,7 +280,7 @@ export function DatePicker({
             onClick={() => !disabled && setOpen(!open)}
             disabled={disabled}
             aria-label="Open picker"
-            className="rounded p-1 hover:bg-muted hover:text-foreground cursor-pointer transition-colors"
+            className="inline-flex h-8 w-8 items-center justify-center rounded hover:bg-muted hover:text-foreground cursor-pointer transition-colors"
           >
             <CalendarIcon className="h-4 w-4" />
           </button>
@@ -444,8 +445,6 @@ export interface DateTimePickerProps {
   onChange?: (datetime: string) => void;
   onBlur?: () => void;
   placeholder?: string;
-  min?: string;
-  max?: string;
   disabled?: boolean;
   className?: string;
   required?: boolean;
@@ -496,8 +495,6 @@ export function DateTimePicker({
   onChange: onChangeProp,
   onBlur,
   placeholder = 'Select date & time (YYYY-MM-DDTHH:mm)',
-  min,
-  max,
   disabled = false,
   className,
   required,
@@ -656,11 +653,12 @@ export function DateTimePicker({
           disabled={disabled}
           required={required}
           data-testid={testId}
+          data-compact
           aria-label={ariaLabel}
           aria-invalid={field.invalid}
           aria-describedby={field.describedBy()}
           className={cn(
-            'flex h-9 w-full rounded-md border border-input bg-background ps-3 pe-16 py-1.5 text-xs ring-offset-background transition-colors',
+            'flex h-9 w-full rounded-md border border-input bg-background ps-3 pe-20 py-1.5 text-xs ring-offset-background transition-colors',
             'file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
             disabled && 'cursor-not-allowed opacity-50',
@@ -673,7 +671,7 @@ export function DateTimePicker({
             <button
               type="button"
               onClick={handleClear}
-              className="rounded p-1 hover:bg-muted hover:text-foreground cursor-pointer transition-colors"
+              className="inline-flex h-8 w-8 items-center justify-center rounded hover:bg-muted hover:text-foreground cursor-pointer transition-colors"
               aria-label="Clear date & time"
             >
               <X className="h-3.5 w-3.5" />
@@ -685,7 +683,7 @@ export function DateTimePicker({
             onClick={() => !disabled && setOpen(!open)}
             disabled={disabled}
             aria-label="Toggle calendar date & time picker"
-            className="rounded p-1 hover:bg-muted hover:text-foreground cursor-pointer transition-colors"
+            className="inline-flex h-8 w-8 items-center justify-center rounded hover:bg-muted hover:text-foreground cursor-pointer transition-colors"
           >
             <CalendarIcon className="h-4 w-4" />
           </button>

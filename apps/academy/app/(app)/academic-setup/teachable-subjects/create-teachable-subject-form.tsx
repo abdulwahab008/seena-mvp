@@ -2,6 +2,7 @@
 
 import { useTransition } from 'react';
 import { useForm, Controller } from 'react-hook-form';
+import type { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { createTeachableSubject } from './actions';
@@ -35,7 +36,7 @@ export function CreateTeachableSubjectForm({
     handleSubmit,
     reset,
     formState: { errors },
-  } = useForm<CreateTeachableSubjectInput>({ resolver: zodResolver(createTeachableSubjectSchema) });
+  } = useForm<z.input<typeof createTeachableSubjectSchema>, unknown, CreateTeachableSubjectInput>({ resolver: zodResolver(createTeachableSubjectSchema) });
 
   const onSubmit = handleSubmit((values) => {
     const fd = new FormData();

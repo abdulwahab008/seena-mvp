@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm, Controller } from 'react-hook-form';
+import type { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { upsertTimetableSlot, clearTimetableSlot, getSlotPrefill, publishTimetable, cloneTimetableVersion, createParallelGroup, moveTimetableLesson, deleteTimetableDraft } from './actions';
@@ -142,11 +143,10 @@ function WriteSlotForm({
     control,
     handleSubmit,
     setValue,
-    getValues,
     watch,
     reset,
     formState: { errors },
-  } = useForm<UpsertTimetableSlotInput>({
+  } = useForm<z.input<typeof upsertTimetableSlotSchema>, unknown, UpsertTimetableSlotInput>({
     resolver: zodResolver(upsertTimetableSlotSchema),
     defaultValues: { weekday: weekdays[0]?.value ?? 1, periodNo: 1, subjectId: '', staffId: undefined, roomId: undefined },
   });

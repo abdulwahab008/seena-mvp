@@ -32,7 +32,6 @@ export default async function RoomsPage({
   const { data: campuses } = await frameCampuses();
 
   const selectedCampusId = resolvedParams.campus_id || (await pickActiveCampus(campuses))?.id;
-  const currentCampus = campuses?.find((c) => c.id === selectedCampusId) || (await pickActiveCampus(campuses));
 
   // Only this session's sections: a new session copies them and leaves last year's active.
   const { data: currentSession } = selectedCampusId

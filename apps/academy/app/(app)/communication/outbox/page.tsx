@@ -1,6 +1,7 @@
 import { Metadata } from 'next';
 import { activeCampusFirst } from '@/lib/campus-context';
-import { frameCampuses } from '@/lib/frame';
+import { outboxSettings } from '@/lib/comm/outbox-settings';
+import { frameActor, frameCampuses } from '@/lib/frame';
 import { getOutboxMessages, getOutboxStats } from '../actions';
 import { OutboxDesk } from './outbox-desk';
 
@@ -20,14 +21,17 @@ export default async function CommunicationOutboxPage({
 
   const { data: campuses } = await frameCampuses('name');
 
-  const [messages, stats] = await Promise.all([
+  const actor = await frameActor();
+  const [messages, stats, channels] = await Promise.all([
     getOutboxMessages({ campusId, status: params.status, channel: params.channel }),
     getOutboxStats(campusId),
+    actor ? outboxSettings(actor.tenantId) : { sms: false, email: false },
   ]);
 
   return (
     <div className="space-y-6">
       <OutboxDesk
+        channels={channels}
         initialMessages={messages}
         initialStats={stats}
         campuses={await activeCampusFirst(campuses)}

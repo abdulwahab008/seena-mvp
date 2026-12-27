@@ -4,7 +4,6 @@ import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { generateCensusReturn } from './actions';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Field, FieldErrorsScope, useFieldErrors } from '@/components/ui/field-errors';

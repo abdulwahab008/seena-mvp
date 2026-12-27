@@ -15,7 +15,6 @@ import {
   Library,
   ListChecks,
   Receipt,
-  ScrollText,
   ShieldCheck,
   UserCog,
   Users,

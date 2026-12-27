@@ -4,18 +4,15 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import * as React from 'react';
 import { toast } from 'sonner';
 import {
-  BookOpen,
   Layers,
   Plus,
   Search,
-  CheckCircle2,
-  AlertCircle,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/ui/page-header';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Modal } from '@/components/ui/modal';
 import { DatePicker } from '@/components/ui/date-picker';
@@ -76,7 +73,6 @@ export function ClassesSectionsView({
     router.refresh();
   };
   const [search, setSearch] = React.useState('');
-  const [selectedClassId, setSelectedClassId] = React.useState<string | null>(null);
 
   // Add Section Modal State
   const [addModalOpen, setAddModalOpen] = React.useState(false);

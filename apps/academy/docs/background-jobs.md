@@ -53,10 +53,42 @@ On a developer machine and in CI `pg_cron` is off on purpose, so nothing fires d
 
 ## Checking that it is running
 
-- `GET /api/internal/health/schedules` with the header `x-worker-secret: <EXPORT_WORKER_SECRET>`
-  answers 200 when every switched-on job is registered and its last run did not fail, and 503
-  with the list of problems otherwise. Point an uptime monitor at it.
-- In SQL: `select * from app.schedule_health();`
+- Use `GET /api/health?strict=1` for the release check and for monitors that only read the
+  HTTP status. A 503 means the database or scheduler is unhealthy, or job health is unknown.
+  The regular `/api/health` endpoint still returns 200 when the app is reachable with degraded
+  background work. Its JSON includes `backgroundJobs`.
+- Use `GET /api/internal/health/schedules` with the header `x-worker-secret: <EXPORT_WORKER_SECRET>`
+  for a private list of problems. Keep the secret in the monitoring service. The app checks
+  enabled jobs and the last run of the four workers above. Missing or disabled workers and
+  workers that have missed three intervals fail the check. Allow an initial run of each worker
+  after deployment, including the 15-minute health watch. The public probe caches job status for
+  up to 60 seconds. Use the private report to see changes immediately.
+- The service RPC `public.schedule_health()` checks HTTP results in addition to the registration
+  checks in `app.schedule_health()`. A successful cron SELECT can still mean the app refused
+  the request. The RPC requires HTTP 200 and a JSON content type from each worker. It reports a
+  missing response after 120 seconds and uses the previous result while the next call is in flight.
+  If no response has completed yet, the check remains unhealthy. The private dispatch table keeps
+  only the path, request number and timestamp. Old entries are removed on subsequent calls.
+  Check the worker secret on a 401 and verify that the preview allows scheduled requests to reach
+  the app. Do not disable site-wide deployment protection to make a probe pass.
+- Inspect the job registrations directly with `select * from app.schedule_health();`.
+- A scheduled HTTP call can succeed at dispatch and fail at the destination. In staging,
+  confirm a completed export and a delivered test message in the destination inbox before
+  enabling a school. Check job history and delivery receipts after a retry.
+
+## Chapter-based exam drafts
+
+In production the syllabus writer requires both `OPENROUTER_API_KEY` and an explicit
+`SYLLABUS_AI_MODEL` that supports JSON responses. Leave the model unset to keep it off.
+Keep `ACADEMY_TEST_TOOLS` off outside the test environment. The worker sends chapter and
+topic labels, book references and numbered slots to the selected provider. Review that
+data flow before enabling it for schools.
+
+Each topic gets a five-mark draft question. A selected chapter without topics gets one.
+The writer uses metadata, so a teacher must verify accuracy and alignment with the textbook.
+Test the complete workflow in staging with a small taught chapter. Check its source label,
+topic, marks and saved paper, then retry a failed draft. The separate board-pattern
+generator has its own configuration.
 
 ## Switching a job off or on
 

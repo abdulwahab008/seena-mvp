@@ -24,6 +24,8 @@ import { captchaSettings, isCaptchaPage } from '@/lib/auth/captcha';
  * rather than the only one.
  */
 
+const HEALTH_PATH = '/api/health';
+
 /** Exact paths reachable with no session. */
 const PUBLIC_PATHS = new Set([
   '/',
@@ -36,7 +38,7 @@ const PUBLIC_PATHS = new Set([
   '/reset-password',
   '/api/auth/sign-out',
   // The uptime check: no session, no secret, and nothing private in its answer.
-  '/api/health',
+  HEALTH_PATH,
   // The "add to home screen" description (app/manifest.ts): the app's name, colours and icons,
   // the same for everyone. A browser asks for it without the session cookie.
   '/manifest.webmanifest',
@@ -120,9 +122,22 @@ export async function middleware(request: NextRequest) {
 
   let response = page();
 
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!supabaseUrl?.trim() || !anonKey?.trim()) {
+    // Only the public uptime probe can report the outage without a session
+    // client. All other requests must stop here until auth is configured.
+    if (pathname === HEALTH_PATH && (request.method === 'GET' || request.method === 'HEAD')) return response;
+    const unavailable = { status: 503, headers: { 'Cache-Control': 'no-store' } };
+    const message = 'Classora is temporarily unavailable. Please try again later.';
+    return pathname.startsWith('/api/')
+      ? NextResponse.json({ error: message }, unavailable)
+      : new NextResponse(message, unavailable);
+  }
+
   const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    supabaseUrl,
+    anonKey,
     {
       cookies: {
         getAll: () => request.cookies.getAll(),

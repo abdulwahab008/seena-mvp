@@ -1,6 +1,5 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { supabaseServer } from '@/lib/supabase/server';
-import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { LatestOnly } from '@/components/ui/list-controls';
 import { Calendar, CheckCircle2, XCircle, Clock, AlertTriangle } from 'lucide-react';

@@ -54,7 +54,7 @@ export const addStructureLineSchema = z
   frequency: z.enum(FEE_FREQUENCIES),
   // Checkbox groups hand React Hook Form an array of string values
   // ("0".."11") — coerce rather than expect numbers already.
-  months: z.array(z.coerce.number().int().min(0).max(11)).min(1, 'Choose at least one month'),
+  months: z.array(z.coerce.number<number>().int().min(0).max(11)).min(1, 'Choose at least one month'),
   })
   .refine(monthsFitFrequency, monthsFitFrequencyError);
 export type AddStructureLineInput = z.infer<typeof addStructureLineSchema>;

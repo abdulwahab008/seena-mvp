@@ -73,7 +73,7 @@ Run these before you push. CI runs the same ones.
 | Command | What it checks |
 | --- | --- |
 | `pnpm typecheck` | TypeScript |
-| `pnpm lint` | ESLint. Errors fail; warnings are capped at the number in `package.json`, so the count can only go down |
+| `pnpm lint` | ESLint fails on any error or warning |
 | `pnpm test` | Unit tests |
 | `pnpm db:test` | Database tests (pgTAP), against the local stack |
 | `pnpm check:db-types` | `lib/database.types.ts` names the same tables, columns, foreign keys and functions as the local database |

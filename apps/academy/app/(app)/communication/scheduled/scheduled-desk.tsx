@@ -9,13 +9,11 @@ import {
   AlertTriangle,
   ShieldAlert,
   Send,
-  Calendar,
   CheckCircle2,
   XCircle,
   Plus,
   RefreshCw,
   Sliders,
-  History,
   Info,
   CalendarRange,
 } from 'lucide-react';
@@ -59,7 +57,6 @@ export function ScheduledDesk({ initialData }: Props) {
   const [emergencyReason, setEmergencyReason] = useState('');
   const [draftId, setDraftId] = useState<string | null>(null);
   const [scheduleError, setScheduleError] = useState<string | null>(null);
-  const [scheduleSuccess, setScheduleSuccess] = useState<string | null>(null);
 
   // Form States - Policy Settings
   const [quietStart, setQuietStart] = useState(initialData.policy.quiet_start.slice(0, 5));
@@ -134,7 +131,6 @@ export function ScheduledDesk({ initialData }: Props) {
   const handleScheduleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setScheduleError(null);
-    setScheduleSuccess(null);
 
     if (!title.trim()) {
       setScheduleError('Please enter a campaign title.');
@@ -165,7 +161,6 @@ export function ScheduledDesk({ initialData }: Props) {
         setScheduleError(res.error || 'Failed to schedule campaign');
       } else {
         if (res.data) setData(res.data);
-        setScheduleSuccess('Campaign successfully registered in dispatcher!');
         showToast('success', 'Campaign scheduled successfully');
         setIsScheduleOpen(false);
         // Reset form
@@ -872,7 +867,6 @@ export function ScheduledDesk({ initialData }: Props) {
                     className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                   >
                     <option value="sms">SMS</option>
-                    <option value="whatsapp">WhatsApp</option>
                     <option value="email">Email</option>
                   </select>
                 </div>

@@ -69,7 +69,6 @@ export function SubjectSetup({
   examTermLabel,
   canWrite,
   isTeacher = false,
-  assignedSubjectIds = [],
   configured,
   options,
 }: Props) {

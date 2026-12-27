@@ -10,12 +10,8 @@ import {
   CheckCircle2,
   AlertTriangle,
   History,
-  Languages,
   Eye,
-  Send,
   Layers,
-  Sparkles,
-  Info,
   ShieldAlert,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -27,7 +23,6 @@ import {
   TemplatePlaceholderRow,
   CommRecipientType,
   SmsEncoding,
-  MessageClass,
   getTemplates,
   createTemplate,
   createNextVersion,
@@ -221,33 +216,32 @@ export function TemplateDesk({
     setIsPreviewOpen(true);
   };
 
-  // Handle Live Render
+  // Ignore an older response when the language or preview values have changed.
   React.useEffect(() => {
-    if (isPreviewOpen && previewVersion) {
-      handleLiveRender();
-    }
-  }, [isPreviewOpen, previewVersion, previewLang, previewContext]);
-
-  const handleLiveRender = async () => {
-    if (!previewVersion) return;
+    if (!isPreviewOpen || !previewVersion) return;
+    let active = true;
     setIsRendering(true);
     setPreviewError(null);
-    try {
-      const res = await previewRender(previewVersion.id, previewContext, previewLang);
-      if (res.success && res.renderedText) {
-        setRenderedPreview(res.renderedText);
-      } else {
-        setPreviewError(res.error || 'Failed to render template');
+    void previewRender(previewVersion.id, previewContext, previewLang)
+      .then((res) => {
+        if (!active) return;
+        if (res.success && res.renderedText) {
+          setRenderedPreview(res.renderedText);
+        } else {
+          setPreviewError(res.error || 'Failed to render template');
+          setRenderedPreview('');
+        }
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
+        setPreviewError(err instanceof Error ? err.message : 'Render error');
         setRenderedPreview('');
-      }
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Render error';
-      setPreviewError(msg);
-      setRenderedPreview('');
-    } finally {
-      setIsRendering(false);
-    }
-  };
+      })
+      .finally(() => {
+        if (active) setIsRendering(false);
+      });
+    return () => { active = false; };
+  }, [isPreviewOpen, previewVersion, previewLang, previewContext]);
 
   // Handle Template Creation
   const handleCreateTemplate = async (e: React.FormEvent) => {

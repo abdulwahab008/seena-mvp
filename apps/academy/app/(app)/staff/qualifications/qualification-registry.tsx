@@ -4,6 +4,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm, Controller } from 'react-hook-form';
+import type { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { addStaffQualification, verifyStaffQualification, getStaffDocumentSignedUrl } from './actions';
@@ -53,7 +54,7 @@ export function QualificationRegistry({ staff, qualifications, canVerify }: { st
     register,
     reset,
     formState: { errors },
-  } = useForm<AddStaffQualificationInput>({
+  } = useForm<z.input<typeof addStaffQualificationSchema>, unknown, AddStaffQualificationInput>({
     resolver: zodResolver(addStaffQualificationSchema),
     defaultValues: staff.length === 1 ? { staffId: staff[0]!.id } : undefined,
   });

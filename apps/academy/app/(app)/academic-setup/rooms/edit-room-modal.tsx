@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { FieldErrorsForm, useFieldErrors } from '@/components/ui/field-errors';
-import { ROOM_TYPES, type RoomType } from '@/lib/validation/academic-setup';
+import { ROOM_TYPES } from '@/lib/validation/academic-setup';
 import { updateRoom } from './actions';
 import { Building, Hash, Users, Layers } from 'lucide-react';
 

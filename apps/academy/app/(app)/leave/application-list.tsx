@@ -6,7 +6,7 @@ import { cancelLeave } from './actions';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Calendar, Clock, AlertCircle } from 'lucide-react';
+import { Calendar, Clock } from 'lucide-react';
 import { todayPk } from '@/lib/dates';
 
 export type ApplicationRow = {

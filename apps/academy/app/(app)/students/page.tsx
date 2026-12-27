@@ -1,3 +1,4 @@
+import { StudentFilters } from './student-filters';
 import Link from '@/components/app-link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Button } from '@/components/ui/button';
@@ -151,7 +152,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
           {/* Kept across a search or a filter change, so the list stays in the order chosen. */}
           {f.sort && <input type="hidden" name="sort" value={sortParam(sort)} />}
           {/* What to search by means nothing until there is something to search for. */}
-          <select name="by" defaultValue={by} aria-label="Search by" className={select} data-no-auto-submit>
+          <select name="by" defaultValue={by} aria-label="Search by" className={`${select} max-w-full`} data-no-auto-submit>
             {Object.entries(SEARCH_BY).filter(([k]) => k !== 'cnic' || canSearchCnic).map(([k, label]) => (
               <option key={k} value={k}>
                 {label}
@@ -163,8 +164,8 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
             Search
           </Button>
         </div>
-        <div className="flex flex-wrap items-end gap-2">
-          <select name="cls" defaultValue={f.cls ?? ''} aria-label="Class" className={select}>
+        <StudentFilters active={Boolean(f.cls || f.gender || f.category || (f.status && f.status !== 'active'))}>
+          <select name="cls" defaultValue={f.cls ?? ''} aria-label="Class" className={`${select} max-w-full`}>
             <option value="">All classes</option>
             {classOptions.map(([id, c]) => (
               <optgroup key={id} label={c.name}>
@@ -179,12 +180,12 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
               </optgroup>
             ))}
           </select>
-          <select name="gender" defaultValue={f.gender ?? ''} aria-label="Gender" className={select}>
+          <select name="gender" defaultValue={f.gender ?? ''} aria-label="Gender" className={`${select} max-w-full`}>
             <option value="">All genders</option>
             <option value="male">Male</option>
             <option value="female">Female</option>
           </select>
-          <select name="category" defaultValue={f.category ?? ''} aria-label="Category" className={select}>
+          <select name="category" defaultValue={f.category ?? ''} aria-label="Category" className={`${select} max-w-full`}>
             <option value="">All categories</option>
             {(categories ?? []).map((c) => (
               <option key={c.id} value={c.id}>
@@ -192,7 +193,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
               </option>
             ))}
           </select>
-          <select name="status" defaultValue={status} aria-label="Status" className={select}>
+          <select name="status" defaultValue={status} aria-label="Status" className={`${select} max-w-full`}>
             <option value="active">Active</option>
             <option value="inactive">Inactive</option>
             <option value="left">Left</option>
@@ -204,7 +205,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
             </Link>
           )}
           <AutoSubmit />
-        </div>
+        </StudentFilters>
         <p className="text-muted-foreground">
           {total === 1 ? 'There is' : 'There are'} <span className="tabular font-medium text-foreground">{total}</span> {total === 1 ? 'student' : 'students'} matching.
         </p>

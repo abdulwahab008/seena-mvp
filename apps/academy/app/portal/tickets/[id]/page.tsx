@@ -4,7 +4,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { TicketThreadClient } from './ticket-thread-client';
-import { ArrowLeft, Clock, AlertCircle, User, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Clock, AlertCircle, User } from 'lucide-react';
 import { formatDateTimePk } from '@/lib/dates';
 import { getLang } from '@/lib/i18n/server';
 import { t, tCode } from '@/lib/i18n/messages';
